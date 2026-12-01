@@ -12,7 +12,7 @@
 # Build context: the repository root. backup.Dockerfile.dockerignore lists the
 # only files sent.
 
-FROM node:26.12.1-trixie-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 
 # The base image can trail Debian's security fixes, which the release scan fails on.
 RUN apt-get update \

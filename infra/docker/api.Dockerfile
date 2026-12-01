@@ -12,7 +12,7 @@
 # Every stage runs on Node.js 26 on Debian 13 slim, pinned by digest. ADR 0026
 # compares it with distroless and records the scan counts.
 
-FROM node:26.12.1-trixie-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 AS build
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS build
 
 WORKDIR /app
 # Corepack at an exact version (ADR 0026); it installs pnpm from
@@ -22,7 +22,7 @@ COPY . .
 RUN --mount=type=cache,id=tps-pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --prod --store-dir /pnpm-store --filter "@pixel-scientists/api..."
 
-FROM node:26.12.1-trixie-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 
 # The base image can trail Debian's security fixes, which the release scan fails on.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
