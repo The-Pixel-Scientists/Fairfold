@@ -26,6 +26,7 @@ export {
   type DatabaseTls,
 } from './database.ts';
 export { setLocalLockTimeout } from './lock-timeout.ts';
+export { offlineDatabase, offlineTransaction } from './offline.ts';
 export {
   chargeRateLimits,
   EMAIL_SCOPES,

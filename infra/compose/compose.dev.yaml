@@ -32,14 +32,14 @@ x-postgres-credentials: &postgres-credentials
 
 services:
   postgres:
-    # The pinned PostgreSQL 16.15 image plus the roles script, which runs on
+    # The pinned PostgreSQL 16.16 image plus the roles script, which runs on
     # the container's first start (infra/docker/postgres-dev.Dockerfile).
     build:
       context: ./postgres
       dockerfile: ../../docker/postgres-dev.Dockerfile
       additional_contexts:
         db-scripts: ../../packages/db/scripts
-    image: tps-dev-postgres:16.15
+    image: tps-dev-postgres:16.16
     environment:
       <<: *postgres-credentials
       POSTGRES_DB: postgres

@@ -2,14 +2,14 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { offlineTransaction } from '@pixel-scientists/db';
 import { classification } from '@pixel-scientists/db/classification';
 import { warehouseTableNames, type WarehouseTenant } from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TenantTransaction } from '../../database.ts';
 import { buildSnapshot, type Contribution } from './snapshot.ts';
 
-const tx = {} as TenantTransaction;
+const tx = await offlineTransaction();
 const tenant: WarehouseTenant = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
 
 type Reader = () => Promise<readonly Record<string, unknown>[]>;

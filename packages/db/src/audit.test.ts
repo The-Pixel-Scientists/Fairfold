@@ -12,6 +12,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { insertAuditEvent, keptChanges } from './audit.ts';
+import { offlineTransaction } from './offline.ts';
 
 /** The whole message, so a refused key is never repeated in it. */
 const REFUSED = /^Audit changes are keyed by a classified column id or a form field id\.$/;
@@ -124,7 +125,7 @@ describe('keptChanges, by column and value shape', () => {
 
 describe('insertAuditEvent', () => {
   it('refuses changes over 65,536 bytes before it sends anything', async () => {
-    const trx = {} as Transaction<unknown>;
+    const trx = await offlineTransaction();
     const name = 'n'.repeat(65_536);
     await expect(
       insertAuditEvent(trx, {
