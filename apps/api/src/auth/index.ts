@@ -14,7 +14,9 @@
 //   - a request other than GET or HEAD needs `Origin` to be the resolved
 //     app's own origin, and a body only as application/json, or as
 //     application/octet-stream on a route whose contract takes a raw upload
-//     (ADR 0047).
+//     (ADR 0047). One exemption: a mail client's RFC 8058 one-click
+//     unsubscribe (ADR 0033), a POST with no `Origin`, as a form, to exactly
+//     the portal's one-click route, whose signed token is its only authority.
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
@@ -135,6 +137,33 @@ function takesRawUpload(request: FastifyRequest): boolean {
 }
 
 const mediaType = (type: string): string => (type.split(';', 1)[0] ?? '').trim().toLowerCase();
+
+const ONE_CLICK_URL = `${apiBasePath}/public/unsubscribe`;
+const FORM_TYPE = 'application/x-www-form-urlencoded';
+
+/**
+ * Whether the request is a mail client's one-click unsubscribe (RFC 8058): a
+ * POST with no `Origin`, as a form, to exactly the route whose contract is
+ * the one-click unsubscribe. The contract's strict schema then checks the
+ * body is `List-Unsubscribe=One-Click`, and the route verifies its token.
+ */
+function isOneClickUnsubscribe(request: FastifyRequest): boolean {
+  const { url, config } = request.routeOptions;
+  const type = request.headers['content-type'];
+  if (
+    request.method !== 'POST' ||
+    request.headers.origin !== undefined ||
+    type === undefined ||
+    mediaType(type) !== FORM_TYPE ||
+    url !== ONE_CLICK_URL ||
+    !isRegisteredFromContract({ config }) ||
+    !('contract' in config)
+  ) {
+    return false;
+  }
+  const contract = config.contract as RouteContract;
+  return 'oneClickUnsubscribe' in contract && contract.oneClickUnsubscribe === true;
+}
 
 function hasBody(request: FastifyRequest): boolean {
   const length = request.headers['content-length'];
@@ -261,6 +290,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     const resolved = resolveApp(request);
     if (resolved === null) return new ApiError(404, undefined, { reason: 'unknown_host' });
     if (read) return undefined;
+    if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
     if (request.headers.origin !== settings.origins[resolved]) {
       return new ApiError(403, undefined, { reason: 'origin' });
     }

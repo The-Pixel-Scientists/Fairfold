@@ -2,15 +2,19 @@
 //
 // The auth plugin in the built app, with no database: requests here carry no
 // session cookie, so nothing connects. Hosts, origins, bodies (raw uploads
-// too), CORS, and the rule that no Better Auth endpoint answers.
+// too), the one-click unsubscribe exemption, CORS, and the rule that no
+// Better Auth endpoint answers.
 
 import { connect } from 'node:net';
 
 import { createDatabase } from '@pixel-scientists/db';
+import { defineRoute } from '@pixel-scientists/domain/api';
 import { authRoutes } from '@pixel-scientists/domain/auth';
 import { attachmentRoutes } from '@pixel-scientists/grants/contracts';
+import { confirmUnsubscribe } from '@pixel-scientists/party/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { captureLogs } from '../../test/support.ts';
 import { buildApp } from '../app.ts';
@@ -40,6 +44,10 @@ const database = {
 };
 
 const opened: { app: FastifyInstance; auth: Auth }[] = [];
+
+/** Why the guard or a route refused the last request, from its log line. */
+const reason = (logs: ReturnType<typeof captureLogs>) =>
+  logs.lines().findLast((line) => line.msg === 'The request was refused')?.reason;
 
 /** Better Auth as createAuth() configures it, for its endpoints and options only. */
 const betterAuth = () =>
@@ -319,10 +327,6 @@ describe('a raw upload', () => {
     }) as const;
   const octets = { 'content-type': 'application/octet-stream' };
 
-  /** Why the guard or the route refused the last request, from its log line. */
-  const reason = (logs: ReturnType<typeof captureLogs>) =>
-    logs.lines().findLast((line) => line.msg === 'The request was refused')?.reason;
-
   it('reaches its route from its own origin, which then wants a session', async () => {
     const { app } = await start({ routes: [upload] });
     const response = await app.inject(send({ ...octets, origin: PORTAL }));
@@ -364,6 +368,102 @@ describe('a raw upload', () => {
       expect(response.statusCode, to).toBe(415);
       expect(reason(logs), to).toBe('not_json');
     }
+  });
+});
+
+describe('a one-click unsubscribe', () => {
+  const reached = vi.fn(() => Promise.resolve({ outcome: 'unsubscribed' as const }));
+  const routes = [
+    route(confirmUnsubscribe, reached),
+    // The same contract one segment further down: the match is exact, never a prefix.
+    route(defineRoute({ ...confirmUnsubscribe, path: '/public/unsubscribe/again' }), reached),
+    route(
+      defineRoute({
+        audience: 'public',
+        module: 'party',
+        permission: null,
+        scope: null,
+        method: 'POST',
+        path: '/public/unsubscribe-later',
+        summary: 'A public POST that is not a one-click unsubscribe',
+        query: confirmUnsubscribe.query,
+        body: z.strictObject({ note: z.string().max(100) }),
+        responses: confirmUnsubscribe.responses,
+      }),
+      reached,
+    ),
+  ];
+  const token = 'a'.repeat(43);
+  const url = `/api/public/unsubscribe?token=${token}`;
+  const form = 'application/x-www-form-urlencoded';
+  const post = (
+    headers: Record<string, string>,
+    extra: { method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url?: string } = {},
+  ) =>
+    ({
+      method: 'POST',
+      url,
+      headers: { host: 'apply.example.org', 'content-type': form, ...headers },
+      payload: 'List-Unsubscribe=One-Click',
+      ...extra,
+    }) as const;
+
+  afterEach(() => {
+    reached.mockClear();
+  });
+
+  it('lets a mail client post its form with no origin through to the route', async () => {
+    const { app } = await start({ routes });
+    for (const type of [form, `${form}; charset=utf-8`]) {
+      const response = await app.inject(post({ 'content-type': type }));
+      expect(response.statusCode, type).toBe(200);
+    }
+    expect(reached).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the body to the contract, which takes only List-Unsubscribe=One-Click', async () => {
+    const { app } = await start({ routes });
+    for (const payload of ['List-Unsubscribe=Other', 'List-Unsubscribe=One-Click&more=1', '']) {
+      const response = await app.inject({ ...post({}), payload });
+      expect(response.statusCode, payload).toBe(400);
+    }
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it('is still refused from any origin but our own, which must send JSON', async () => {
+    const { app, logs } = await start({ routes });
+    for (const origin of ['https://evil.example', CONSOLE, 'null', '']) {
+      const response = await app.inject(post({ origin }));
+      expect(response.statusCode, origin).toBe(403);
+      expect(reason(logs), origin).toBe('origin');
+    }
+    const own = await app.inject(post({ origin: PORTAL }));
+    expect(own.statusCode).toBe(415);
+    expect(reason(logs)).toBe('not_json');
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it('is refused with no origin on any other route, method, content type or host', async () => {
+    const { app, logs } = await start({ routes });
+    const refused = [
+      post({}, { url: `/api/public/unsubscribe/again?token=${token}` }),
+      post({}, { url: `/api/public/unsubscribe-later?token=${token}` }),
+      post({}, { url: '/api/public/no-such-route' }),
+      post({}, { url: '/api/auth/sign-out' }),
+      ...(['PUT', 'PATCH', 'DELETE'] as const).map((method) => post({}, { method })),
+      ...['application/json', 'text/plain', 'multipart/form-data; boundary=x'].map((type) =>
+        post({ 'content-type': type }),
+      ),
+      { ...post({}), headers: { host: 'apply.example.org' } },
+      post({ host: 'console.example.org' }),
+    ];
+    for (const request of refused) {
+      const response = await app.inject(request);
+      const label = `${request.method} ${request.url} ${JSON.stringify(request.headers)}`;
+      expect(response.statusCode, label).toBe(403);
+      expect(reason(logs), label).toBe('origin');
+    }
+    expect(reached).not.toHaveBeenCalled();
   });
 });
 
