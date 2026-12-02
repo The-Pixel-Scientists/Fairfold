@@ -396,6 +396,7 @@ describe('a one-click unsubscribe', () => {
   const token = 'a'.repeat(43);
   const url = `/api/public/unsubscribe?token=${token}`;
   const form = 'application/x-www-form-urlencoded';
+  const multipart = 'multipart/form-data; boundary=x';
   const post = (
     headers: Record<string, string>,
     extra: { method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url?: string } = {},
@@ -419,6 +420,23 @@ describe('a one-click unsubscribe', () => {
       expect(response.statusCode, type).toBe(200);
     }
     expect(reached).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a mail client post it as multipart with no origin, which the route then parses', async () => {
+    const { app } = await start({ routes });
+    const response = await app.inject({
+      ...post({ 'content-type': multipart }),
+      payload: [
+        '--x',
+        'Content-Disposition: form-data; name="List-Unsubscribe"',
+        '',
+        'One-Click',
+        '--x--',
+        '',
+      ].join('\r\n'),
+    });
+    expect(response.statusCode).toBe(200);
+    expect(reached).toHaveBeenCalledTimes(1);
   });
 
   it('leaves the body to the contract, which takes only List-Unsubscribe=One-Click', async () => {
@@ -451,9 +469,11 @@ describe('a one-click unsubscribe', () => {
       post({}, { url: '/api/public/no-such-route' }),
       post({}, { url: '/api/auth/sign-out' }),
       ...(['PUT', 'PATCH', 'DELETE'] as const).map((method) => post({}, { method })),
-      ...['application/json', 'text/plain', 'multipart/form-data; boundary=x'].map((type) =>
-        post({ 'content-type': type }),
-      ),
+      ...['application/json', 'text/plain'].map((type) => post({ 'content-type': type })),
+      post({ 'content-type': multipart }, { url: `/api/public/unsubscribe/again?token=${token}` }),
+      post({ 'content-type': multipart }, { url: `/api/public/unsubscribe-later?token=${token}` }),
+      post({ 'content-type': multipart }, { url: '/api/public/no-such-route' }),
+      post({ 'content-type': multipart, host: 'console.example.org' }),
       { ...post({}), headers: { host: 'apply.example.org' } },
       post({ host: 'console.example.org' }),
     ];

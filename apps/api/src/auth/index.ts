@@ -15,8 +15,8 @@
 //     app's own origin, and a body only as application/json, or as
 //     application/octet-stream on a route whose contract takes a raw upload
 //     (ADR 0047). One exemption: a mail client's RFC 8058 one-click
-//     unsubscribe (ADR 0033), a POST with no `Origin`, as a form, to exactly
-//     the portal's one-click route, whose signed token is its only authority.
+//     unsubscribe (ADR 0033), a POST with no `Origin`, as a urlencoded or
+//     multipart form, to exactly the portal's one-click route, whose signed token is its only authority.
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
@@ -139,11 +139,11 @@ function takesRawUpload(request: FastifyRequest): boolean {
 const mediaType = (type: string): string => (type.split(';', 1)[0] ?? '').trim().toLowerCase();
 
 const ONE_CLICK_URL = `${apiBasePath}/public/unsubscribe`;
-const FORM_TYPE = 'application/x-www-form-urlencoded';
+const ONE_CLICK_TYPES = new Set(['application/x-www-form-urlencoded', 'multipart/form-data']);
 
 /**
  * Whether the request is a mail client's one-click unsubscribe (RFC 8058): a
- * POST with no `Origin`, as a form, to exactly the route whose contract is
+ * POST with no `Origin`, as a urlencoded or multipart form, to exactly the route whose contract is
  * the one-click unsubscribe. The contract's strict schema then checks the
  * body is `List-Unsubscribe=One-Click`, and the route verifies its token.
  */
@@ -154,7 +154,7 @@ function isOneClickUnsubscribe(request: FastifyRequest): boolean {
     request.method !== 'POST' ||
     request.headers.origin !== undefined ||
     type === undefined ||
-    mediaType(type) !== FORM_TYPE ||
+    !ONE_CLICK_TYPES.has(mediaType(type)) ||
     url !== ONE_CLICK_URL ||
     !isRegisteredFromContract({ config }) ||
     !('contract' in config)
