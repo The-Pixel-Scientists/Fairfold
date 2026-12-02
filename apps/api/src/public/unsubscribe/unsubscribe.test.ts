@@ -269,6 +269,79 @@ describe('POST', () => {
   });
 });
 
+describe('a multipart one-click form', () => {
+  const type = { 'content-type': 'multipart/form-data; boundary=x1' };
+  const field = 'Content-Disposition: form-data; name="List-Unsubscribe"\r\n\r\nOne-Click';
+  const withType = (media: string) =>
+    field.replace('\r\n\r\n', `\r\nContent-Type: ${media}\r\n\r\n`);
+  const body = (...fields: string[]) =>
+    `${fields.map((part) => `--x1\r\n${part}\r\n`).join('')}--x1--\r\n`;
+  const send = async (payload: string, headers: Record<string, string> = type) => {
+    const { store, record } = fakeStore();
+    const { server } = await start(store);
+    const response = await server.inject({
+      method: 'POST',
+      url: `${URL}?token=${signUnsubscribeToken(keys, target())}`,
+      headers,
+      payload,
+    });
+    return { response, record };
+  };
+
+  it('records the unsubscribe once, as the RFC 8058 preference', async () => {
+    const quoted = { 'content-type': 'multipart/form-data; boundary="x1"; charset=utf-8' };
+    for (const headers of [type, quoted]) {
+      const { response, record } = await send(body(field), headers);
+      expect([response.statusCode, response.json()]).toEqual([200, { outcome: 'unsubscribed' }]);
+      expect(record).toHaveBeenCalledTimes(1);
+    }
+    const typed = withType('text/plain; charset=utf-8');
+    expect((await send(body(typed))).response.statusCode).toBe(200);
+  });
+
+  it.each([
+    ['a file', body(field.replace('"List-Unsubscribe"', '"List-Unsubscribe"; filename="a.txt"'))],
+    ['a repeated key', body(field, field)],
+    ['an extra field', body(field, 'Content-Disposition: form-data; name="more"\r\n\r\n1')],
+    ['another value', body(field.replace('One-Click', 'Other'))],
+    ['another part type', body(withType('application/octet-stream'))],
+    ['a prototype key', body(field, field.replace('List-Unsubscribe', '__proto__'))],
+    ['no parts', body()],
+    ['no closing delimiter', `--x1\r\n${field}\r\n`],
+    ['a preamble', `preamble\r\n${body(field)}`],
+    ['bare line feeds', body(field).replaceAll('\r\n', '\n')],
+    ['no body', ''],
+  ])('refuses %s and records nothing', async (_name, payload) => {
+    const { response, record } = await send(payload);
+
+    expect(response.statusCode).toBe(400);
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'multipart/form-data',
+    'multipart/form-data; boundary=',
+    'multipart/form-data; boundary=y',
+  ])('refuses the boundary in %s', async (value) => {
+    const { response, record } = await send(body(field), { 'content-type': value });
+
+    expect(response.statusCode).toBe(400);
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('caps the body at 4 KiB, form or multipart', async () => {
+    const big = 'a'.repeat(5000);
+    for (const [payload, headers] of [
+      [`${ONE_CLICK}&x=${big}`, FORM],
+      [body(field + big), type],
+    ] as const) {
+      const { response, record } = await send(payload, headers);
+      expect(response.statusCode).toBe(413);
+      expect(record).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe('the form transport', () => {
   it('reads a form only for a one-click unsubscribe route', async () => {
     const other = defineRoute({
@@ -287,14 +360,23 @@ describe('the form transport', () => {
       route(other, ({ input }) => Promise.resolve(input.body)),
     ]);
 
-    const response = await server.inject({
-      method: 'POST',
-      url: `${apiBasePath}/public/other`,
-      headers: FORM,
-      payload: 'name=Jo',
-    });
-
-    expect(response.statusCode).toBe(415);
+    const multipart = 'multipart/form-data; boundary=x1';
+    const forms = [
+      { type: FORM['content-type'], payload: 'name=Jo' },
+      {
+        type: multipart,
+        payload: '--x1\r\nContent-Disposition: form-data; name="name"\r\n\r\nJo\r\n--x1--\r\n',
+      },
+    ];
+    for (const { type, payload } of forms) {
+      const response = await server.inject({
+        method: 'POST',
+        url: `${apiBasePath}/public/other`,
+        headers: { 'content-type': type },
+        payload,
+      });
+      expect(response.statusCode, type).toBe(415);
+    }
   });
 });
 
