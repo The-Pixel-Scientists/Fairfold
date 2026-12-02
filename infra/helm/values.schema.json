@@ -14,6 +14,7 @@
     "extraCaCertificates",
     "subjectKekVersion",
     "secrets",
+    "forms",
     "api",
     "worker",
     "console",
@@ -257,7 +258,12 @@
         "storageScannerSecretKey",
         "storageRemovalSecretKey",
         "smtpPassword",
-        "edgeTls"
+        "edgeTls",
+        "crmPreviewSecret",
+        "suppressionSecret",
+        "unsubscribeSecret",
+        "formsProofKey",
+        "formsHashKey"
       ],
       "properties": {
         "databaseAdminPassword": { "$ref": "#/definitions/name" },
@@ -275,7 +281,21 @@
         "storageScannerSecretKey": { "$ref": "#/definitions/name" },
         "storageRemovalSecretKey": { "$ref": "#/definitions/name" },
         "smtpPassword": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
-        "edgeTls": { "$ref": "#/definitions/name" }
+        "edgeTls": { "$ref": "#/definitions/name" },
+        "crmPreviewSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "suppressionSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "unsubscribeSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "formsProofKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "formsHashKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
+      }
+    },
+    "forms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proofDifficulty", "noProofFallback"],
+      "properties": {
+        "proofDifficulty": { "type": "integer", "minimum": 8, "maximum": 24 },
+        "noProofFallback": { "type": "boolean" }
       }
     },
     "api": {
@@ -343,6 +363,28 @@
       },
       "else": {
         "properties": { "secrets": { "properties": { "smtpPassword": { "minLength": 1 } } } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "secrets": { "properties": { "suppressionSecret": { "const": "" } } } }
+      },
+      "then": {
+        "properties": { "secrets": { "properties": { "unsubscribeSecret": { "const": "" } } } }
+      },
+      "else": {
+        "properties": { "secrets": { "properties": { "unsubscribeSecret": { "minLength": 1 } } } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "secrets": { "properties": { "formsProofKey": { "const": "" } } } }
+      },
+      "then": {
+        "properties": { "secrets": { "properties": { "formsHashKey": { "const": "" } } } }
+      },
+      "else": {
+        "properties": { "secrets": { "properties": { "formsHashKey": { "minLength": 1 } } } }
       }
     }
   ]

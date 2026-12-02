@@ -57,7 +57,7 @@ virus scanner.
 Create each Secret in the release's namespace before you install, and name
 it in `values.yaml` under `secrets`. Each holds its value under the key
 `value`, except `edgeTls`, which is a `kubernetes.io/tls` Secret. The schema
-refuses an install that leaves one out.
+refuses an install that leaves one out, except the optional ones below.
 
 | Value                     | Mounted by      | What it is                                                        |
 | ------------------------- | --------------- | ----------------------------------------------------------------- |
@@ -82,6 +82,23 @@ Each pod mounts only its own, as files under `/run/secrets`, readable by
 group 1000 and no one else. A Secret per value means a node only ever holds
 the secrets of the pods it runs. The database CA, and any extra CA for a
 private mail relay, come from ConfigMaps, since a certificate is not secret.
+
+The modules' features are optional. Each stays off while its Secrets are
+left empty, and the API alone mounts them. Each value is at least 32 random
+bytes; the API refuses to start with a shorter one.
+
+| Value               | What it turns on                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                        |
+| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`              |
+| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`                                                      |
+| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value |
+| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                         |
+
+`forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
+forms' browser check. The registry keys and the sanctions list are not in
+the chart until [ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)
+confirms the registers' terms.
 
 ## Values that differ between cells
 
