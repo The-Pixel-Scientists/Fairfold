@@ -295,7 +295,7 @@ services:
   # image and with the signatures in it: `scan` has no way out, so freshclam
   # does not run. Loading them takes about a minute and over 1 GB of memory.
   clamav:
-    image: clamav/clamav:1.5.4@sha256:0e31ce089574268aefa0b543767d66b70240ab51ed49eec53e07f18d5629d817
+    image: clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
     security_opt: [no-new-privileges:true]
     environment:
       CLAMAV_NO_FRESHCLAMD: 'true'
@@ -320,7 +320,7 @@ services:
   # Catches every email the API and worker send. SMTP is reachable on `mail`
   # only; the inbox is at http://127.0.0.1:<stackMail port>.
   mailpit:
-    image: axllent/mailpit:v1.33.0@sha256:9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
     <<: [*hardening, *read-only]
     networks: [mail, mail-inbox]
     ports:
