@@ -213,6 +213,15 @@ services:
       # ADR 0047: 5 seconds after clamd's MaxScanTime.
       TPS_CLAMD_TIMEOUT_MS: '25000'
       TPS_FILES_MAX_STORES: '4'
+      # The modules' features, each on: crm merge previews, marketing email
+      # and its unsubscribe link (ADR 0033), and public forms (ADR 0036).
+      # The worker uses none of them yet, so it has none. The registry keys
+      # and the sanctions list stay unset until ADR 0031 is amended.
+      TPS_CRM_PREVIEW_SECRET_FILE: /run/secrets/crm_preview_secret
+      TPS_SUPPRESSION_SECRET_FILE: /run/secrets/suppression_secret
+      TPS_UNSUBSCRIBE_SECRET_FILE: /run/secrets/unsubscribe_secret
+      TPS_FORMS_PROOF_KEY_FILE: /run/secrets/forms_proof_key
+      TPS_FORMS_HASH_KEY_FILE: /run/secrets/forms_hash_key
     secrets:
       - { source: app_api_password, <<: *node-secret }
       - { source: app_auth_password, <<: *node-secret }
@@ -222,6 +231,11 @@ services:
       - { source: storage_write_secret_key, <<: *node-secret }
       - { source: storage_read_secret_key, <<: *node-secret }
       - { source: storage_scanner_secret_key, <<: *node-secret }
+      - { source: crm_preview_secret, <<: *node-secret }
+      - { source: suppression_secret, <<: *node-secret }
+      - { source: unsubscribe_secret, <<: *node-secret }
+      - { source: forms_proof_key, <<: *node-secret }
+      - { source: forms_hash_key, <<: *node-secret }
     networks: [database, web, api, files, scan, mail]
     healthcheck:
       test:
@@ -513,6 +527,16 @@ secrets:
     environment: TPS_STACK_REQUEST_LIMIT_KEY
   subject_kek:
     environment: TPS_STACK_SUBJECT_KEK
+  crm_preview_secret:
+    environment: TPS_STACK_CRM_PREVIEW_SECRET
+  suppression_secret:
+    environment: TPS_STACK_SUPPRESSION_SECRET
+  unsubscribe_secret:
+    environment: TPS_STACK_UNSUBSCRIBE_SECRET
+  forms_proof_key:
+    environment: TPS_STACK_FORMS_PROOF_KEY
+  forms_hash_key:
+    environment: TPS_STACK_FORMS_HASH_KEY
   # Made by stack.ts for console.localhost and portal.localhost.
   proxy_certificate:
     environment: TPS_STACK_PROXY_CERTIFICATE
