@@ -134,6 +134,8 @@ beforeAll(async () => {
       log: { warn: ({ code }) => logged.push(code) },
     }),
   });
+  // Start-up warnings, such as registers not set up, are not the public routes' codes.
+  logged.length = 0;
 }, 60_000);
 
 afterAll(async () => {
