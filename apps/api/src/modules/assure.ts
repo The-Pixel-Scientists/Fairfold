@@ -15,8 +15,7 @@
 // list download (the platform has no scheduled module job, and the database
 // has no `assure.load_reference_list()` loader yet), the screening of a
 // person's own record and of an organisation's contacts (party's server has
-// no name read the worker may use), and assure's subject data (the platform
-// does not read a composition's `subjectData`).
+// no name read the worker may use).
 
 import { createHash } from 'node:crypto';
 
@@ -27,6 +26,7 @@ import {
 } from '@pixel-scientists/assure/contracts';
 import {
   assureErasure,
+  assureSubjectData,
   createRegistryAdapters,
   duplicateHandlers,
   REFRESH_QUEUE,
@@ -239,5 +239,10 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     },
   ];
 
-  return { routes, jobs: moduleJobs, erasure: [assureErasure] };
+  return {
+    routes,
+    jobs: moduleJobs,
+    erasure: [assureErasure],
+    subjectData: [assureSubjectData],
+  };
 };

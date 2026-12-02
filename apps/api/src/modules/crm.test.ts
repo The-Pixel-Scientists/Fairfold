@@ -50,11 +50,11 @@ describe('the crm composition', () => {
     expect(crmComposition(withSecret).erasure?.map(({ module }) => module)).toEqual(['crm']);
   });
 
-  it('supplies nothing the platform does not read yet', () => {
+  it('contributes crm to the party merge, and not to subject access while the export job cannot read its columns', () => {
     const composition = crmComposition(withSecret);
 
     expect(composition.subjectData).toBeUndefined();
-    expect(composition.repoints).toBeUndefined();
+    expect(composition.repoints?.map(({ module }) => module)).toEqual(['crm']);
     expect(composition.subjectRules).toBeUndefined();
   });
 });
