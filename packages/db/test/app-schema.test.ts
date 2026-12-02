@@ -96,6 +96,8 @@ describe('the app schema', () => {
         // Anonymous form responses and erasing a subject's answers, migration 0079.
         'owner_forms_submit_public_response USAGE',
         'owner_forms_erase_subject USAGE',
+        // forms.public_form(), migration 0114.
+        'owner_forms_public_form USAGE',
         // Erasing a subject's privacy data, migration 0092.
         'owner_privacy_erase_subject USAGE',
         // The signature callback lookup and document erasure, migrations 0105 and 0106.
