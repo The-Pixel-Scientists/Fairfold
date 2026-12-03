@@ -18,7 +18,7 @@
 import { request } from '@playwright/test';
 
 import type { Api } from '../support/api.ts';
-import { consoleOrigin } from '../support/env.ts';
+import { consoleOrigin, onStack } from '../support/env.ts';
 import {
   ABSENT,
   jsonOf,
@@ -64,7 +64,10 @@ test.describe('unsubscribe and contact preferences', () => {
   });
 
   test('an unsigned token changes nothing: the read and the one-click POST answer one problem that repeats nothing', async () => {
-    const visitor = await request.newContext({ baseURL: consoleOrigin });
+    const visitor = await request.newContext({
+      baseURL: consoleOrigin,
+      ignoreHTTPSErrors: onStack,
+    });
     try {
       const url = `/api/public/unsubscribe?token=${UNSIGNED}`;
       const read = await visitor.get(url, { failOnStatusCode: false });
