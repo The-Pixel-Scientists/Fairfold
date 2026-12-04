@@ -179,12 +179,12 @@ describe(TABLE, { timeout: 30_000 }, () => {
     });
   });
 
-  it('never changes its subject, recipient, kind or occurrence, even for migrator', async () => {
+  // Its recipient moves only in a merge (test/party-repoint).
+  it('never changes its subject, kind or occurrence, even for migrator', async () => {
     const id = await addReminder();
     const other = await asMigratorIn(tenant.id, (client) => addReminded(client, tenant));
     for (const [column, value] of [
       ['application_id', other.application],
-      ['recipient_person_id', other.person],
       ['template_version_id', other.draftTemplate],
       ['occurrence', 1],
     ] as const) {
@@ -195,7 +195,7 @@ describe(TABLE, { timeout: 30_000 }, () => {
     }
   });
 
-  it("is read by app_api for the round's history, and never written by it", async () => {
+  it("is read by app_api for the round's history, and written by it only in a merge", async () => {
     const id = await addReminder();
     await asRoleIn('app_api', tenant.id, async (client) => {
       const { rows } = await client.query<Row>(
@@ -203,7 +203,7 @@ describe(TABLE, { timeout: 30_000 }, () => {
         [id],
       );
       expect(rows).toEqual([{ id, kind: 'draft_closing', status: 'pending', attempts: 0 }]);
-      for (const column of ['status', 'outcome_code', 'recipient_person_id']) {
+      for (const column of ['status', 'outcome_code']) {
         expect(
           await outcome(client, `UPDATE ${TABLE} SET ${column} = ${column} WHERE id = $1`, [id]),
           column,
