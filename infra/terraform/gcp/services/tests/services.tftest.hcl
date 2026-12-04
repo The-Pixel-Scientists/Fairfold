@@ -16,7 +16,8 @@ mock_provider "google" {
 
   mock_data "google_service_account" {
     defaults = {
-      email = "tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+      email  = "tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+      member = "serviceAccount:tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
     }
   }
 
@@ -64,6 +65,7 @@ run "workloads_are_private_and_route_through_the_vpc" {
       [google_cloud_run_v2_worker_pool.worker.template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.migrate.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.tenant_create.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
+      [google_cloud_run_v2_job.prepare.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
     ))
     error_message = "Every workload must send all its traffic through the VPC."
   }
@@ -91,9 +93,9 @@ run "secrets_stay_with_the_workloads_that_use_them" {
   assert {
     condition = alltrue([
       for key in keys(google_secret_manager_secret_iam_member.reader) :
-      !startswith(key, "db-migrator-password/") || key == "db-migrator-password/migrate"
+      !startswith(key, "db-migrator-password/") || contains(["db-migrator-password/migrate", "db-migrator-password/prepare"], key)
     ])
-    error_message = "Only the migrate job may read the migrator's password."
+    error_message = "Only the migrate job, and the prepare job that sets it, may read the migrator's password."
   }
 
   assert {
@@ -106,6 +108,29 @@ run "secrets_stay_with_the_workloads_that_use_them" {
       for key in keys(google_secret_manager_secret_iam_member.reader) : key if endswith(key, "/operator")
     ]) == toset(["db-app-worker-password/operator", "db-ca/operator", "smtp-password/operator"])
     error_message = "The tenant-create job must read app_worker's password, the database CA and the mail password, and nothing else."
+  }
+}
+
+run "the_prepare_job_runs_the_roles_script_as_the_admin_account" {
+  assert {
+    condition     = google_cloud_run_v2_job.prepare.template[0].template[0].service_account == "tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+    error_message = "The prepare job must run as the database root's admin account (the mocked data source's email)."
+  }
+
+  assert {
+    condition = toset([
+      for key in keys(google_secret_manager_secret_iam_member.reader) : key if startswith(key, "db-backup-reader-password/")
+    ]) == toset(["db-backup-reader-password/prepare"])
+    error_message = "Only the prepare job may read the backup role's password."
+  }
+
+  assert {
+    condition = (
+      local.env["prepare"]["TPS_DB_ADMIN_MODE"] == "managed" &&
+      local.env["prepare"]["TPS_DB_TLS"] == "verify-full" &&
+      !contains(keys(local.env["prepare"]), "TPS_DB_SUPERUSER_PASSWORD_FILE")
+    )
+    error_message = "The prepare job must run the roles script in managed mode over verified TLS, with no stored admin password."
   }
 }
 

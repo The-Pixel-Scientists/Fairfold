@@ -31,6 +31,34 @@ variable "labels" {
 }
 
 variable "operators_group" {
-  description = "Email of the Google group whose members run the roles script and migrations."
+  description = "Email of the Google group, or with operators_kind user the one person, who runs the roles script and migrations."
   type        = string
+}
+
+variable "operators_kind" {
+  description = "group for a Google group, or user for one Google account, in a project with no Cloud Identity groups."
+  type        = string
+  default     = "group"
+
+  validation {
+    condition     = contains(["group", "user"], var.operators_kind)
+    error_message = "operators_kind must be group or user."
+  }
+}
+
+variable "admin_service_account" {
+  description = "Email of the service account the roles-script job runs as, which logs in as the admin role. Null for none."
+  type        = string
+  default     = null
+}
+
+variable "availability_type" {
+  description = "REGIONAL, a standby in a second zone, for staging and production; ZONAL for a demo."
+  type        = string
+  default     = "REGIONAL"
+
+  validation {
+    condition     = contains(["REGIONAL", "ZONAL"], var.availability_type)
+    error_message = "availability_type must be REGIONAL or ZONAL."
+  }
 }

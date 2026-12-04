@@ -31,7 +31,7 @@ variable "operators_group" {
 
   validation {
     condition     = can(regex("^[^@ ]+@[^@ ]+$", var.operators_group))
-    error_message = "operators_group must be a group email address."
+    error_message = "operators_group must be an email address."
   }
 }
 
@@ -39,4 +39,16 @@ variable "tier" {
   description = "Cloud SQL machine tier."
   type        = string
   default     = "db-custom-1-3840"
+}
+
+variable "operators_kind" {
+  description = "group for a Google group, or user for one Google account, in a project with no Cloud Identity groups."
+  type        = string
+  default     = "group"
+}
+
+variable "availability_type" {
+  description = "REGIONAL for staging and production; ZONAL, with no standby, for a demo."
+  type        = string
+  default     = "REGIONAL"
 }

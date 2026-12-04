@@ -51,6 +51,12 @@ locals {
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
     })
     migrate = local.database_env
+    # The roles script, as the admin role in managed mode; the job reads the
+    # role's password, an access token, when it starts (jobs.tf).
+    prepare = merge(local.database_env, {
+      TPS_DB_ADMIN_MODE = "managed"
+      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
+    })
     operator = merge(local.database_env, local.smtp_env, {
       TPS_CONSOLE_ORIGIN = var.console_origin
     })
