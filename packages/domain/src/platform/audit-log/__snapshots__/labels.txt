@@ -44,6 +44,7 @@ platform.retention_policy.changed: Retention policy changed
 platform.retention.applied: Retention applied
 platform.subject_access.requested: Subject access requested
 platform.subject_access.completed: Subject access completed
+platform.subject_access.failed: Subject access failed
 platform.erasure.requested: Erasure requested
 platform.erasure.completed: Erasure completed
 platform.erasure.failed: Erasure failed
