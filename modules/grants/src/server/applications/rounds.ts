@@ -16,7 +16,7 @@ import { localAt } from '../programme/time.ts';
 import { closingTime } from './closing.ts';
 import { applicationsDb, type ApplicationsDb } from './tables.ts';
 
-/** Rounds whose programme is open, whose opening time has passed and which have a published form. */
+/** Rounds whose programme is open, whose opening time has passed and which have a published application form. */
 const takingRounds = (db: ApplicationsDb) =>
   db
     .selectFrom('grants.round as r')
@@ -30,7 +30,8 @@ const takingRounds = (db: ApplicationsDb) =>
             .selectFrom('grants.form_version as f')
             .select('f.id')
             .whereRef('f.round_id', '=', 'r.id')
-            .where('f.status', '=', 'published'),
+            .where('f.status', '=', 'published')
+            .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id'),
         ),
       ]),
     );
@@ -142,17 +143,22 @@ export async function readOpenRounds(tx: Tx): Promise<OpenRound[]> {
   return rows.map(toOpenRound);
 }
 
-/** The round's latest published form version, which a new application pins. */
+/**
+ * The round's latest published application form, which a new application
+ * pins: the newest published version that is not the round's monitoring form.
+ */
 export async function latestPublishedForm(
   tx: Tx,
   roundId: string,
 ): Promise<{ id: string; definition: FormDefinition } | undefined> {
   const row = await applicationsDb(tx)
-    .selectFrom('grants.form_version')
-    .select(['id', 'definition'])
-    .where('round_id', '=', roundId)
-    .where('status', '=', 'published')
-    .orderBy('version', 'desc')
+    .selectFrom('grants.form_version as f')
+    .innerJoin('grants.round as r', 'r.id', 'f.round_id')
+    .select(['f.id', 'f.definition'])
+    .where('f.round_id', '=', roundId)
+    .where('f.status', '=', 'published')
+    .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id')
+    .orderBy('f.version', 'desc')
     .limit(1)
     .executeTakeFirst();
   const definition = definitionOf(row?.definition ?? null);

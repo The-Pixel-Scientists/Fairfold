@@ -23,7 +23,7 @@ type Json = {
 };
 
 type FormTables = {
-  'grants.round': { id: string; tenant_id: string };
+  'grants.round': { id: string; tenant_id: string; monitoring_form_version_id: string | null };
   'grants.form_version': {
     id: Generated<string>;
     tenant_id: string;
