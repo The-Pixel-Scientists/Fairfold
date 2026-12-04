@@ -18,7 +18,7 @@
 import { request } from '@playwright/test';
 
 import type { Api } from '../support/api.ts';
-import { consoleOrigin, onStack } from '../support/env.ts';
+import { onStack, portalOrigin } from '../support/env.ts';
 import {
   ABSENT,
   jsonOf,
@@ -64,8 +64,9 @@ test.describe('unsubscribe and contact preferences', () => {
   });
 
   test('an unsigned token changes nothing: the read and the one-click POST answer one problem that repeats nothing', async () => {
+    // The link in a marketing email goes to the portal (apps/api/src/email/checked.ts).
     const visitor = await request.newContext({
-      baseURL: consoleOrigin,
+      baseURL: portalOrigin,
       ignoreHTTPSErrors: onStack,
     });
     try {
