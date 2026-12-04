@@ -6,19 +6,38 @@
 
 import type { Tx } from '../programme/tables.ts';
 
+/** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
+type Generated<T> = {
+  readonly __select__: T;
+  readonly __insert__: T | undefined;
+  readonly __update__: T;
+};
+
 type MonitoringTables = {
   'grants.monitoring_response': {
-    id: string;
+    id: Generated<string>;
+    tenant_id: string;
     round_id: string;
     application_id: string;
     form_version_id: string;
     answers: unknown;
     privacy_notice_version: string;
-    consent_given_at: Date;
+    consent_given_at: Generated<Date>;
   };
-  'grants.form_version': { id: string; definition: unknown };
-  'grants.application': { id: string; status: string };
-  'grants.round': { id: string; closes_at: Date };
+  'grants.form_version': {
+    id: string;
+    round_id: string;
+    status: 'draft' | 'published';
+    definition: unknown;
+  };
+  'grants.application': { id: string; round_id: string; organisation_id: string; status: string };
+  'grants.round': {
+    id: string;
+    closes_at: Date;
+    timezone: string;
+    monitoring_form_version_id: string | null;
+    updated_by: string;
+  };
   'grants.adjustment': {
     round_id: string;
     organisation_id: string;
