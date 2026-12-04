@@ -341,6 +341,7 @@ describe('the module compositions', () => {
       'grants.reminder_scan',
       'grants.reminder_send',
       'platform.erasure',
+      'platform.subject_access_export',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',
@@ -439,7 +440,7 @@ describe('the module compositions', () => {
     ).toThrow('The subject data contribution of party is defined twice.');
   });
 
-  it('composes the modules the export job can read for subject access, and every re-point the merge has, leaving out privacy until app_worker can read its columns', () => {
+  it('composes the modules the export job reads for subject access, and every re-point the merge has', () => {
     const composed = composedFor({});
 
     expect(composed.subjectData.map(({ module }) => module)).toEqual([
@@ -449,6 +450,7 @@ describe('the module compositions', () => {
       'crm',
       'assure',
       'forms',
+      'privacy',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
