@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the privacy schema (migrations 0089 to 0092),
-// and every right an app role holds in it (test/privacy/catalogue.test.ts).
+// The catalogue test's allowlists for the privacy schema (migrations 0089 to
+// 0092 and 0117), and every right an app role holds in it
+// (test/privacy/catalogue.test.ts).
 
 import type { AppRole } from '../connect.ts';
 import type { SchemaCatalogue } from './index.ts';
@@ -73,6 +74,8 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
     ]),
     ...columns('UPDATE', 'rights_request', [
       'kind',
+      // A merge's re-point (migration 0117).
+      'subject_person_id',
       'channel',
       'summary',
       'identity_check',
