@@ -182,7 +182,9 @@ test.describe('insight: the monitoring report hides small numbers, and nothing l
         ),
       );
     expect(names.filter((name) => /\b3\b/.test(name))).toEqual([]);
-    await axePages(page, [`/${slug}/insight?view=disclosure`]);
+    // The disclosure rule is the tenant admin's to set; an analyst is shown that they cannot open it.
+    const admin = await pages.staff(staffName(slug, 'tenant_admin'), asSlug(slug));
+    await axePages(admin, [`/${slug}/insight?view=disclosure`]);
   });
 
   test('each run is read back as an event with the analyst as actor, and holds no count', async () => {
