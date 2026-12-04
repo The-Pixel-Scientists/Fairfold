@@ -17,9 +17,13 @@ export interface Period {
   readonly end: string;
 }
 
-/** Grants' 360Giving file for the period, built by its own identifier rule and checked against its schema. */
+/**
+ * Grants' 360Giving file for the period, built by its own identifier rule and checked against its
+ * schema. `no_publisher`: the funder's 360Giving details are not saved. `invalid`: the file did
+ * not match its schema, so none is given.
+ */
 export type ThreeSixtyGivingBuild =
-  | { readonly status: 'grants_off' }
+  | { readonly status: 'grants_off' | 'no_publisher' | 'invalid' }
   | {
       readonly status: 'built';
       readonly file: { readonly grants: readonly unknown[] };
