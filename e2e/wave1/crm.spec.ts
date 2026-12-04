@@ -113,7 +113,7 @@ test.describe('crm: find, compare and merge two organisations', () => {
     const urls: string[] = [];
     page.on('request', (request) => urls.push(decodeURIComponent(request.url())));
     await page.goto(`/${slug}/crm`);
-    await page.getByRole('textbox', { name: 'Search', exact: true }).fill(TERM);
+    await page.getByRole('searchbox', { name: 'Search', exact: true }).fill(TERM);
     await page.getByRole('button', { name: 'Search records' }).click();
     await expect(page.getByRole('link', { name: 'The Brinkholt Arts Trust' })).toBeVisible();
     expect(page.url()).not.toContain('Brinkholt');
