@@ -76,6 +76,8 @@ Marking and unmarking write audit events with the reason code.
 
 ## What the operator does
 
-The operator sets up the keys the service uses for the check and for hashing,
-and chooses whether the fallback is allowed. These guides do not describe
-them. Keep the keys secret and out of the repository.
+The operator sets up the two keys the service uses for the check and for
+hashing (`TPS_FORMS_PROOF_KEY` and `TPS_FORMS_HASH_KEY`). They must be set
+together and must differ. Without them the service has no anonymous routes,
+so a form open to anyone cannot be answered. The operator also chooses
+whether the fallback is allowed. Keep the keys secret and out of the repository.

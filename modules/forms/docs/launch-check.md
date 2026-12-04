@@ -23,11 +23,11 @@ A tool that adds no new class of data or money needs three things:
 
 ## How forms meets each part
 
-| Part                | What the code provides                                                                                                          | What is left                                                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Definition of done  | Contracts with tests, per-column classification, audit actions, row-level security on every forms table, a reversible migration | The API does not register the forms routes yet; embedding, the warehouse contract and automatic deletion of expired responses are not built (see [Forms](index.md)) |
-| Accessibility check | End-to-end accessibility specs for the console screens and the public pages are written                                         | They run in the pull request pipeline; a person must also walk the key journeys with a screen reader                                                                |
-| Design partner      | Not something code provides                                                                                                     | The operator names a funder                                                                                                                                         |
+| Part                | What the code provides                                                                                                          | What is left                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Definition of done  | Contracts with tests, per-column classification, audit actions, row-level security on every forms table, a reversible migration | Embedding, the warehouse contract and automatic deletion of expired responses are not built (see [Forms](index.md)); the anonymous routes need the operator's two keys |
+| Accessibility check | End-to-end accessibility specs for the console screens and the public pages are written                                         | They run in the pull request pipeline; a person must also walk the key journeys with a screen reader                                                                   |
+| Design partner      | Not something code provides                                                                                                     | The operator names a funder                                                                                                                                            |
 
 ## The open question
 
