@@ -31,13 +31,6 @@
 // redirects. The proxy reaches the API over a network of their own, `web`,
 // which this script makes before Compose starts so that it can tell the API
 // to trust the forwarding headers of that network's addresses only.
-//
-// On a server (docs/demo/gcp.md), TPS_STACK_CONSOLE_HOST and
-// TPS_STACK_PORTAL_HOST name the two apps' public hosts. The proxy then
-// answers for those hosts on ports 80 and 443 of every address
-// (infra/compose/compose.public.yaml), with a certificate an operator put in
-// the secrets folder, such as one from Let's Encrypt; this script never
-// makes one for a public host. Mailpit stays on 127.0.0.1, on port 8025.
 
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
@@ -184,65 +177,6 @@ export function publishedPort(output: string): string {
 /** The host names the proxy serves, as compose.stack.yaml names them. */
 export const STACK_HOSTS = ['console.localhost', 'portal.localhost'] as const;
 
-/** A public DNS name of two or more labels, in lower case, as a certificate names it. */
-const PUBLIC_HOST =
-  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-
-/**
- * The public hosts of a stack on a server, from TPS_STACK_CONSOLE_HOST and
- * TPS_STACK_PORTAL_HOST, or undefined when neither is set. Both are set or
- * neither, each is a public DNS name, and they differ: the proxy tells the
- * apps apart by host name.
- */
-export function publicHosts(
-  env: Readonly<Record<string, string | undefined>>,
-): readonly [console: string, portal: string] | undefined {
-  const consoleHost = env['TPS_STACK_CONSOLE_HOST'] ?? '';
-  const portalHost = env['TPS_STACK_PORTAL_HOST'] ?? '';
-  if (consoleHost === '' && portalHost === '') return undefined;
-  if (consoleHost === '' || portalHost === '') {
-    throw new Error('Set both TPS_STACK_CONSOLE_HOST and TPS_STACK_PORTAL_HOST, or neither.');
-  }
-  for (const [name, host] of [
-    ['TPS_STACK_CONSOLE_HOST', consoleHost],
-    ['TPS_STACK_PORTAL_HOST', portalHost],
-  ] as const) {
-    if (!PUBLIC_HOST.test(host) || host.endsWith('.localhost')) {
-      throw new Error(
-        `${name} must be a public host name in lower case, such as console.example.org.`,
-      );
-    }
-  }
-  if (consoleHost === portalHost) {
-    throw new Error('TPS_STACK_CONSOLE_HOST and TPS_STACK_PORTAL_HOST must be different hosts.');
-  }
-  return [consoleHost, portalHost];
-}
-
-/**
- * Why a public stack's certificate cannot be used, or undefined when it can:
- * it names both hosts and is valid now. One with less than a week left is
- * still used, with a warning from the caller.
- */
-export function certificateProblem(
-  certificate: string,
-  hosts: readonly string[],
-  now = new Date(),
-): string | undefined {
-  let parsed: X509Certificate;
-  try {
-    parsed = new X509Certificate(certificate);
-  } catch {
-    return 'The certificate is not a PEM certificate.';
-  }
-  const missing = hosts.filter((host) => parsed.checkHost(host) === undefined);
-  if (missing.length > 0) return `The certificate does not name ${missing.join(' or ')}.`;
-  if (Date.parse(parsed.validFrom) > now.getTime() || Date.parse(parsed.validTo) <= now.getTime()) {
-    return `The certificate is not valid now: it runs from ${parsed.validFrom} to ${parsed.validTo}.`;
-  }
-  return undefined;
-}
-
 /** Days a stack certificate is valid for; one with less than a week left is made again. */
 const CERTIFICATE_DAYS = 365;
 const RENEW_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -321,32 +255,14 @@ const names = currentDevNames();
 const project = names.stackProject;
 const secretsFolder = join(homedir(), '.tps', 'stack', project);
 const webNetwork = `${project}_web`;
-const publicStack = ((): ReturnType<typeof publicHosts> => {
-  try {
-    return publicHosts(process.env);
-  } catch (error) {
-    if (!import.meta.main) throw error;
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
-})();
-const hosts = publicStack ?? STACK_HOSTS;
-const ports = publicStack
-  ? {
-      TPS_STACK_HTTP_PORT: '80',
-      TPS_STACK_CONSOLE_PORT: '443',
-      TPS_STACK_PORTAL_PORT: '443',
-      TPS_STACK_MAIL_PORT: '8025',
-    }
-  : {
-      // The proxy's plain HTTP port, which only redirects. The API publishes no
-      // port of its own, so the stack uses that one's number.
-      TPS_STACK_HTTP_PORT: String(names.ports.stackApi),
-      TPS_STACK_CONSOLE_PORT: String(names.ports.stackConsole),
-      TPS_STACK_PORTAL_PORT: String(names.ports.stackPortal),
-      TPS_STACK_MAIL_PORT: String(names.ports.stackMail),
-    };
-const composeFiles = ['compose.stack.yaml', ...(publicStack ? ['compose.public.yaml'] : [])];
+const ports = {
+  // The proxy's plain HTTP port, which only redirects. The API publishes no
+  // port of its own, so the stack uses that one's number.
+  TPS_STACK_HTTP_PORT: String(names.ports.stackApi),
+  TPS_STACK_CONSOLE_PORT: String(names.ports.stackConsole),
+  TPS_STACK_PORTAL_PORT: String(names.ports.stackPortal),
+  TPS_STACK_MAIL_PORT: String(names.ports.stackMail),
+};
 
 /** Where this worktree's stack keeps the proxy's certificate. */
 export const STACK_CERTIFICATE = join(secretsFolder, 'TPS_STACK_PROXY_CERTIFICATE');
@@ -354,21 +270,6 @@ const STACK_CERTIFICATE_KEY = join(secretsFolder, 'TPS_STACK_PROXY_KEY');
 
 /** Make the proxy's certificate and key unless a current pair is there. */
 function ensureCertificate(): void {
-  if (publicStack) {
-    if (!existsSync(STACK_CERTIFICATE) || !existsSync(STACK_CERTIFICATE_KEY)) {
-      throw new Error(
-        `Put the certificate for ${publicStack.join(' and ')} at ${STACK_CERTIFICATE} ` +
-          `and its key at ${STACK_CERTIFICATE_KEY} (docs/demo/gcp.md).`,
-      );
-    }
-    const problem = certificateProblem(readFileSync(STACK_CERTIFICATE, 'utf8'), publicStack);
-    if (problem !== undefined) throw new Error(`${problem} (${STACK_CERTIFICATE})`);
-    const validTo = Date.parse(new X509Certificate(readFileSync(STACK_CERTIFICATE)).validTo);
-    if (validTo - Date.now() <= RENEW_BEFORE_MS) {
-      console.error(`The certificate runs out within a week: renew it (docs/demo/gcp.md).`);
-    }
-    return;
-  }
   if (existsSync(STACK_CERTIFICATE) && existsSync(STACK_CERTIFICATE_KEY)) {
     const validTo = Date.parse(new X509Certificate(readFileSync(STACK_CERTIFICATE)).validTo);
     if (validTo - Date.now() > RENEW_BEFORE_MS) return;
@@ -439,7 +340,8 @@ function compose(
       'compose',
       '--project-name',
       project,
-      ...composeFiles.flatMap((file) => ['--file', join(repositoryRoot, 'infra', 'compose', file)]),
+      '--file',
+      join(repositoryRoot, 'infra', 'compose', 'compose.stack.yaml'),
       ...args,
     ],
     {
@@ -451,10 +353,6 @@ function compose(
         ...options.secrets,
         TPS_STACK_WEB_NETWORK: webNetwork,
         TPS_STACK_WEB_SUBNETS: webSubnets(),
-        ...(publicStack && {
-          TPS_STACK_CONSOLE_HOST: publicStack[0],
-          TPS_STACK_PORTAL_HOST: publicStack[1],
-        }),
       },
     },
   );
@@ -462,8 +360,7 @@ function compose(
 
 /**
  * Whether `/api/` on an app's host reaches the API through the proxy, over
- * TLS checked against the stack's own certificate, or the system's trusted
- * authorities for a public stack. The API names every answer.
+ * TLS checked against the stack's own certificate. The API names every answer.
  */
 function reachesApi(host: string, port: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -473,8 +370,8 @@ function reachesApi(host: string, port: string): Promise<boolean> {
         port,
         servername: host,
         path: '/api/',
-        headers: { host: publicStack ? host : `${host}:${port}` },
-        ...(!publicStack && { ca: readFileSync(STACK_CERTIFICATE) }),
+        headers: { host: `${host}:${port}` },
+        ca: readFileSync(STACK_CERTIFICATE),
         timeout: 5_000,
       },
       (response) => {
@@ -502,22 +399,16 @@ async function up(): Promise<number> {
   );
   if (status !== 0) return status ?? 1;
 
-  const [consoleHost, portalHost] = hosts;
+  const [consoleHost, portalHost] = STACK_HOSTS;
   const reached = await Promise.all([
     reachesApi(consoleHost, ports.TPS_STACK_CONSOLE_PORT),
     reachesApi(portalHost, ports.TPS_STACK_PORTAL_PORT),
   ]);
   if (reached.includes(false)) console.error('The proxy does not reach the API.');
-  const address = (host: string, port: string) =>
-    publicStack ? `https://${host}` : `https://${host}:${port}`;
-  console.log(`Console: ${address(consoleHost, ports.TPS_STACK_CONSOLE_PORT)}`);
-  console.log(`Portal:  ${address(portalHost, ports.TPS_STACK_PORTAL_PORT)}`);
+  console.log(`Console: https://${consoleHost}:${ports.TPS_STACK_CONSOLE_PORT}`);
+  console.log(`Portal:  https://${portalHost}:${ports.TPS_STACK_PORTAL_PORT}`);
   console.log(`Mailpit: http://127.0.0.1:${ports.TPS_STACK_MAIL_PORT}`);
-  console.log(
-    publicStack
-      ? `The certificate for both: ${STACK_CERTIFICATE}`
-      : `The certificate for both, made for this stack: ${STACK_CERTIFICATE}`,
-  );
+  console.log(`The certificate for both, made for this stack: ${STACK_CERTIFICATE}`);
   console.log('Fill it with synthetic data with: pnpm stack seed');
   console.log('Stop it with: pnpm stack down');
   return reached.includes(false) ? 1 : 0;
