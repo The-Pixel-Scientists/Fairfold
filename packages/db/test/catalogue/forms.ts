@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the forms schema (migration 0079).
+// The catalogue test's allowlists for the forms schema (migrations 0079 and
+// 0114).
 
 import type { SchemaCatalogue } from './index.ts';
 
@@ -9,6 +10,7 @@ const columns = (privilege: string, table: string, names: readonly string[]) =>
 
 const SUBMIT =
   'forms.submit_public_response(text, uuid, uuid, jsonb, bytea, bytea, bytea, bytea, uuid)';
+const PUBLIC_FORM = 'forms.public_form(text, uuid, uuid)';
 const CLEAN = 'EXECUTE on function forms.answers_are_clean(jsonb)';
 
 export const forms: SchemaCatalogue = {
@@ -17,6 +19,8 @@ export const forms: SchemaCatalogue = {
     ['forms.answers_are_clean(jsonb)', ['app_api']],
     // The one write path for anonymous responses (ADR 0036).
     [SUBMIT, ['app_api']],
+    // The one read of a form before it is answered anonymously (ADR 0036).
+    [PUBLIC_FORM, ['app_api']],
     // The erasure job clears a subject's answers (ADR 0027).
     ['forms.erase_subject(uuid)', ['app_worker']],
   ],
@@ -101,6 +105,47 @@ export const forms: SchemaCatalogue = {
           'forms.response policy submit_public_response_select',
           'forms.response policy submit_public_response_insert',
           'forms.respondent_token policy submit_public_response_insert',
+        ],
+      },
+    ],
+    [
+      // A published, open anonymous form or one of its anonymous versions by
+      // slug and id, with no tenant set.
+      PUBLIC_FORM,
+      {
+        owner: 'owner_forms_public_form',
+        // SELECT only, on the columns it reads.
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema forms',
+          ...columns('SELECT', 'app.tenant', ['id', 'slug', 'status']),
+          ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
+          ...columns('SELECT', 'forms.form', [
+            'tenant_id',
+            'id',
+            'title',
+            'description',
+            'respondents',
+            'opens_at',
+            'closes_at',
+            'confirmation_message',
+            'archived_at',
+          ]),
+          ...columns('SELECT', 'forms.form_version', [
+            'tenant_id',
+            'id',
+            'form_id',
+            'version',
+            'status',
+            'respondents',
+            'definition',
+          ]),
+        ],
+        policies: [
+          'app.tenant policy public_form_select',
+          'app.tenant_module policy public_form_select',
+          'forms.form policy public_form_select',
+          'forms.form_version policy public_form_select',
         ],
       },
     ],

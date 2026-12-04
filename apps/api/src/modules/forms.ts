@@ -11,10 +11,11 @@
 // The anonymous routes and the lookup by reference need the two server keys,
 // so a server without them has neither. Not yet wired, each for want of a
 // piece another owner holds: the warehouse contribution (the warehouse has no
-// forms table), forms' subject data (the platform does not read a
-// composition's `subjectData`, though `formsSubjectData` is built), and the
-// database function `forms.public_form()`, which the anonymous routes call
-// and no migration creates yet.
+// forms table), forms' subject data (not exported yet: the export job runs as
+// app_worker, which cannot read the columns `formsSubjectData` lists, and one
+// unreadable column fails the whole export), and the database function
+// `forms.public_form()`, which the anonymous routes call and no migration
+// creates yet.
 
 import {
   consoleResponseRoutes,

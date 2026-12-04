@@ -2,9 +2,11 @@
 //
 // crm's contributions to subject access and erasure against the test
 // database, with crm switched off for the tenant: the rows are read and
-// anonymised whether or not the module is on. Subject access runs as app_api
-// and erasure as app_worker, the role of the erasure job. Values are
-// invented. A second tenant holds the same rows and must stay untouched.
+// anonymised whether or not the module is on. Subject access is tested as
+// app_api, since the export job's role (app_worker) cannot read the columns it
+// lists yet: the composition leaves `crmSubjectData` out until it can. Erasure
+// runs as app_worker, the role of the erasure job. Values are invented. A
+// second tenant holds the same rows and must stay untouched.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

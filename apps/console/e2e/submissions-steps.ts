@@ -44,7 +44,7 @@ export async function openOneAndReturn(page: Page): Promise<string> {
   await first.click();
   await expect(h1(page, name)).toBeFocused();
   await expect(page.getByRole('tabpanel', { name: 'Application' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Organisation' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Organisation', exact: true })).toBeVisible();
 
   await page
     .getByRole('navigation', { name: 'Breadcrumb' })

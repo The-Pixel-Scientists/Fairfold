@@ -33,6 +33,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# A step with no shell runs as `bash -e`, without pipefail, so a failure
+# before a pipe (the stack's specs go through `tee`) would pass.
+defaults:
+  run:
+    shell: bash
+
 env:
   # Fail rather than fall back if the pinned pnpm or Node.js is not the one running.
   PNPM_CONFIG_PM_ON_FAIL: error
@@ -194,7 +200,8 @@ jobs:
   # The stack's specs took longer than one job may, so they are split. The
   # specs that need only the configured scenario run in three shards, each on
   # its own stack, a whole file at a time. The manager journeys run in three
-  # more parts, one for each scenario they need, so none has to reseed. The
+  # more parts, one for each scenario they need, so none has to reseed, and
+  # the wave 1 journeys in one more, on their own seed (e2e/wave1/). The
   # release images are scanned once, in the specs' first shard.
   stack:
     name: Stack in containers, with end-to-end and accessibility tests (${{ matrix.part }})
@@ -211,6 +218,7 @@ jobs:
           - { part: 'manager journeys', scenario: configured, journeys: MANAGER_JOURNEYS }
           - { part: 'review journeys', scenario: applications, journeys: REVIEW_JOURNEYS }
           - { part: 'programme journey', scenario: base, journeys: PROGRAMME_JOURNEY }
+          - { part: 'wave 1 journeys', scenario: wave1 }
     # Patterns that match spec file names. A run whose pattern matches no
     # test fails.
     env:
@@ -253,25 +261,43 @@ jobs:
       # submissions and change none, come last. The programme set-up journey
       # starts from a manager with no programmes, so it runs on the base
       # scenario.
+      #
+      # The wave 1 specs sign in as their own seed's people, so they need no
+      # manager set up. They run in order on one worker, with no retries: a
+      # run changes the stack (a merge happens once), so a retry would not
+      # start where the first try did.
+      #
+      # Chromium resolves console.localhost and portal.localhost itself, but
+      # the specs' own API calls go through Node.js, which asks the system,
+      # and the runner's resolver does not always answer for them. The host
+      # entries make both names point at this machine every time.
       - name: Fill the stack with synthetic data and run the part's specs against it
         env:
           SCENARIO: ${{ matrix.scenario }}
           SHARD: ${{ matrix.shard }}
           JOURNEYS: ${{ matrix.journeys }}
+          TPS_E2E_WAVE1: ${{ matrix.scenario == 'wave1' && '1' || '' }}
         run: |
           names=$(node scripts/dev-names.ts)
           project=$(jq --raw-output .stackProject <<< "$names")
           port=$(jq --raw-output .ports.stackConsole <<< "$names")
           specs() {
             docker run --rm --network host --ipc host \
+              --add-host console.localhost:127.0.0.1 --add-host portal.localhost:127.0.0.1 \
               --volume "$PWD:$PWD" --workdir "$PWD" \
               --volume "$HOME/.tps:/root/.tps:ro" \
-              --env CI --env TPS_E2E_STACK=1 --env-file "$RUNNER_TEMP/e2e-manager" \
+              --env CI --env TPS_E2E_STACK=1 --env TPS_E2E_WAVE1 \
+              --env-file "$RUNNER_TEMP/e2e-manager" \
               "$PLAYWRIGHT_IMAGE" \
               node node_modules/@playwright/test/cli.js test "$@" 2>&1 |
               tee -a "$RUNNER_TEMP/specs.log"
           }
           pnpm stack seed "$SCENARIO"
+          if [ "$SCENARIO" = wave1 ]; then
+            touch "$RUNNER_TEMP/e2e-manager"
+            specs --project journey --workers 1 --retries 0 e2e/wave1/
+            exit 0
+          fi
           TPS_SEED_PASSWORD_FILE="$HOME/.tps/stack/$project/TPS_STACK_SEED_PASSWORD" \
             TPS_STACK_CERTIFICATE_FILE="$HOME/.tps/stack/$project/TPS_STACK_PROXY_CERTIFICATE" \
             node packages/db/seed/manager.ts "$port" "$RUNNER_TEMP/e2e-manager"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { privacyRoutes } from '@pixel-scientists/privacy/contracts';
+import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { describe, expect, it } from 'vitest';
 
 import { moduleDependencies } from '../modules.ts';
@@ -50,9 +51,9 @@ describe('the privacy composition', () => {
     expect(composition.erasure?.map(({ module }) => module)).toEqual(['privacy']);
   });
 
-  it('supplies nothing the platform does not read yet', () => {
+  it('gives the audit writer its subject rules, and has no subject data or re-point yet', () => {
+    expect(composition.subjectRules).toBe(privacySubjectRules);
     expect(composition.subjectData).toBeUndefined();
     expect(composition.repoints).toBeUndefined();
-    expect(composition.subjectRules).toBeUndefined();
   });
 });

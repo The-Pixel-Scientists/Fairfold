@@ -80,6 +80,8 @@ export interface ModuleDependencies {
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;
   readonly log: PublicLog | undefined;
+  /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
+  readonly repoints: () => readonly RepointParty<TenantTransaction>[];
 }
 
 /** What one module adds to the platform. Each list may be left out. */
@@ -91,9 +93,9 @@ export interface ModuleComposition {
   readonly jobs?: readonly ModuleJob[];
   readonly erasure?: readonly ErasureContribution[];
   readonly warehouse?: readonly WarehouseContribution[];
-  /** Refused by `mergeCompositions` until the platform reads it: the subject access walk's contribution. */
+  /** The module's rows about a party, for the subject access walk (ADR 0027). */
   readonly subjectData?: readonly SubjectDataContribution[];
-  /** The module's entry in the party merge's re-points. */
+  /** The module's entry in the party merge (ADR 0025). */
   readonly repoints?: readonly RepointParty<TenantTransaction>[];
   /** The audit log's rules for the party an event is about, by action. */
   readonly subjectRules?: Readonly<Record<string, SubjectRule>>;

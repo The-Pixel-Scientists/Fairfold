@@ -64,6 +64,11 @@ secrets:
   storageScannerSecretKey: tps-storage-scanner-secret-key
   storageRemovalSecretKey: tps-storage-removal-secret-key
   edgeTls: tps-edge-tls
+  crmPreviewSecret: tps-crm-preview-secret
+  suppressionSecret: tps-suppression-secret
+  unsubscribeSecret: tps-unsubscribe-secret
+  formsProofKey: tps-forms-proof-key
+  formsHashKey: tps-forms-hash-key
 
 api:
   # kind's pod network, where the edge runs.
