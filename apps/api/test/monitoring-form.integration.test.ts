@@ -91,7 +91,7 @@ describe('choosing the round’s monitoring form', () => {
     ]);
     const events = await t.rows<{ changes: Record<string, { before: unknown; after: unknown }> }>(
       `SELECT changes FROM app.audit_event
-        WHERE action = 'grants.round.updated' AND entity_id = $1 ORDER BY created_at DESC`,
+        WHERE action = 'grants.round.updated' AND entity_id = $1 ORDER BY occurred_at DESC`,
       [roundId],
     );
     expect(events[0]?.changes['grants.round.monitoring_form_version_id']).toEqual({
@@ -284,13 +284,14 @@ describe('answering', () => {
 
   it('stays open while another organisation�s extension runs, without showing it', async () => {
     const { applicationId, roundId, versionId, round } = await chosen();
+    // Another organisation applies while the round is open; it closes for both.
+    const other = await t.submission(round, t.ben);
     await t.changeRound(roundId, "closes_at = now() - interval '1 hour'");
     const form = () =>
       answer<{ closesAt: string }>(t.send(t.ann, 'GET', `${path(applicationId)}-form`));
     const shown = (await form()).closesAt;
     expect((await t.send(t.ann, 'PUT', path(applicationId), body(versionId))).statusCode).toBe(409);
 
-    const other = await t.submission(round, t.ben);
     await asMigratorIn(t.tenantA.id, (client) =>
       client.query(
         `INSERT INTO grants.adjustment
