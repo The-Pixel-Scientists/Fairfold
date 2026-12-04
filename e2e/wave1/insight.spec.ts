@@ -188,9 +188,12 @@ test.describe('insight: the monitoring report hides small numbers, and nothing l
   });
 
   test('each run is read back as an event with the analyst as actor, and holds no count', async () => {
-    const report = await run(reports['ethnic'] ?? '');
-    const events = await eventsAbout(reader, slug, 'insight.monitoring_report.run', report.runId);
-    expect(events).toHaveLength(1);
+    // A run's event is about its report, which ran earlier in this file too.
+    const reportId = reports['ethnic'] ?? '';
+    const earlier = await eventsAbout(reader, slug, 'insight.monitoring_report.run', reportId);
+    const report = await run(reportId);
+    const events = await eventsAbout(reader, slug, 'insight.monitoring_report.run', reportId);
+    expect(events).toHaveLength(earlier.length + 1);
     expect(events[0]?.actor.membershipId).toBe(await membershipOf(analyst));
     expect(JSON.stringify(events[0])).not.toMatch(/"(count|total)"/);
     const log = await call(analyst, 'GET', `/console/monitoring-report-runs/${report.runId}`);
