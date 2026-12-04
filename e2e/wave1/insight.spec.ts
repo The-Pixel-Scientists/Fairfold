@@ -82,6 +82,8 @@ function rowsOf(report: Report): Map<string, Cell> {
 
 test.describe('insight: the monitoring report hides small numbers, and nothing leaks around it', () => {
   test.beforeAll(async () => {
+    // Each authenticator code works once, so signing staff in may wait for the clock.
+    test.setTimeout(240_000);
     analyst = await signInAs(slug, 'analyst');
     manager = await signInAs(slug, 'programme_manager');
     reviewer = await signInAs(slug, 'reviewer');

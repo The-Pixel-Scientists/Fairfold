@@ -63,6 +63,8 @@ const mergesOf = async (id: string) =>
 
 test.describe('crm: find, compare and merge two organisations', () => {
   test.beforeAll(async () => {
+    // Each authenticator code works once, so signing staff in may wait for the clock.
+    test.setTimeout(240_000);
     manager = await signInAs(slug, 'programme_manager');
     reviewer = await signInAs(slug, 'reviewer');
     reader = await auditReader(slug);

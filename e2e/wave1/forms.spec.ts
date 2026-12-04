@@ -132,6 +132,8 @@ function anonymous(): Api {
 
 test.describe('forms: publish, answer signed in, answer without signing in', () => {
   test.beforeAll(async () => {
+    // Each authenticator code works once, so signing staff in may wait for the clock.
+    test.setTimeout(240_000);
     manager = await signInAs(slug, 'programme_manager');
     reviewer = await signInAs(slug, 'reviewer');
     applicant = await signInApplicant(slug);
