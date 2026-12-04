@@ -34,6 +34,8 @@ onWave1();
 
 const slug = 'linnetford';
 const TERM = 'Brinkholt Arts';
+/** The seed's pair. Search matches loosely, so other Brinkholt organisations come back too. */
+const PAIR = ['Brinkholt Arts Trust', 'The Brinkholt Arts Trust'];
 
 interface Party {
   state: 'current' | 'merged';
@@ -92,11 +94,8 @@ test.describe('crm: find, compare and merge two organisations', () => {
       await jsonOf<{ results: { id: string; kind: string; label: string; status: string }[] }>(
         call(manager, 'POST', '/console/crm/search', { term: TERM, kinds: ['organisation'] }),
       )
-    ).results.filter(({ status }) => status === 'active');
-    expect(found.map(({ label }) => label).sort()).toEqual([
-      'Brinkholt Arts Trust',
-      'The Brinkholt Arts Trust',
-    ]);
+    ).results.filter(({ status, label }) => status === 'active' && PAIR.includes(label));
+    expect(found.map(({ label }) => label).sort()).toEqual(PAIR);
     const ids = found.map(({ id }) => id).sort();
     pair = [ids[0] ?? '', ids[1] ?? ''];
     for (const id of pair) expect((await organisation(id)).status).toBe(200);
