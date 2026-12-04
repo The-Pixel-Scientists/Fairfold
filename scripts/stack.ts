@@ -13,10 +13,6 @@
 //   node scripts/stack.ts <command...>       any other Compose command, such
 //                                            as `logs api`
 //
-// A hosted demo (infra/demo/) names its own hosts in TPS_STACK_CONSOLE_HOST
-// and TPS_STACK_PORTAL_HOST, and a Compose file of its own in
-// TPS_STACK_COMPOSE_OVERRIDE, which Compose reads after compose.stack.yaml.
-//
 // Each worktree has its own Compose project and ports (dev-names.ts). Its
 // secrets are random, made on the first start, and kept outside the checkout
 // in ~/.tps/stack/<project>, one file each, readable by this user
@@ -48,7 +44,7 @@ import {
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { ensureSecretFile, withoutOurVariables } from './dev-env.ts';
 import { currentDevNames, repositoryRoot } from './dev-names.ts';
@@ -175,14 +171,6 @@ export function publishedPort(output: string): string {
 /** The host names the proxy serves, as compose.stack.yaml names them. */
 export const STACK_HOSTS = ['console.localhost', 'portal.localhost'] as const;
 
-/** The console's and portal's host names: STACK_HOSTS, unless a hosted demo names its own. */
-export function stackHosts(env: NodeJS.ProcessEnv): readonly [string, string] {
-  return [
-    env['TPS_STACK_CONSOLE_HOST'] || STACK_HOSTS[0],
-    env['TPS_STACK_PORTAL_HOST'] || STACK_HOSTS[1],
-  ];
-}
-
 /** Days a stack certificate is valid for; one with less than a week left is made again. */
 const CERTIFICATE_DAYS = 365;
 const RENEW_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -261,8 +249,6 @@ const names = currentDevNames();
 const project = names.stackProject;
 const secretsFolder = join(homedir(), '.tps', 'stack', project);
 const webNetwork = `${project}_web`;
-const hosts = stackHosts(process.env);
-const override = process.env['TPS_STACK_COMPOSE_OVERRIDE'];
 const ports = {
   // The proxy's plain HTTP port, which only redirects. The API publishes no
   // port of its own, so the stack uses that one's number.
@@ -276,15 +262,13 @@ const ports = {
 export const STACK_CERTIFICATE = join(secretsFolder, 'TPS_STACK_PROXY_CERTIFICATE');
 const STACK_CERTIFICATE_KEY = join(secretsFolder, 'TPS_STACK_PROXY_KEY');
 
-/** Make the proxy's certificate and key unless a current pair for these hosts is there. */
+/** Make the proxy's certificate and key unless a current pair is there. */
 function ensureCertificate(): void {
   if (existsSync(STACK_CERTIFICATE) && existsSync(STACK_CERTIFICATE_KEY)) {
-    const current = new X509Certificate(readFileSync(STACK_CERTIFICATE));
-    const names = current.subjectAltName?.split(', ') ?? [];
-    const named = hosts.every((host) => names.includes(`DNS:${host}`));
-    if (named && Date.parse(current.validTo) - Date.now() > RENEW_BEFORE_MS) return;
+    const validTo = Date.parse(new X509Certificate(readFileSync(STACK_CERTIFICATE)).validTo);
+    if (validTo - Date.now() > RENEW_BEFORE_MS) return;
   }
-  const { certificate, key } = selfSignedCertificate(hosts);
+  const { certificate, key } = selfSignedCertificate(STACK_HOSTS);
   writeFileSync(STACK_CERTIFICATE_KEY, key, { mode: 0o600 });
   writeFileSync(STACK_CERTIFICATE, certificate, { mode: 0o600 });
 }
@@ -352,7 +336,6 @@ function compose(
       project,
       '--file',
       join(repositoryRoot, 'infra', 'compose', 'compose.stack.yaml'),
-      ...(override ? ['--file', resolve(override)] : []),
       ...args,
     ],
     {
@@ -410,7 +393,7 @@ async function up(): Promise<number> {
   );
   if (status !== 0) return status ?? 1;
 
-  const [consoleHost, portalHost] = hosts;
+  const [consoleHost, portalHost] = STACK_HOSTS;
   const reached = await Promise.all([
     reachesApi(consoleHost, ports.TPS_STACK_CONSOLE_PORT),
     reachesApi(portalHost, ports.TPS_STACK_PORTAL_PORT),
