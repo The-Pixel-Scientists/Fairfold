@@ -3,8 +3,8 @@
 // The forms module's contributions to subject access and erasure against the
 // test database, with forms switched off for the tenant: the rows are read and
 // cleared whether or not the module is on. Subject access is tested as
-// app_api, since the export job's role (app_worker) cannot read the columns it
-// lists yet: the composition leaves `formsSubjectData` out until it can.
+// app_api; the walk as app_worker, the export job's role, is in
+// platform/subject-access/modules.integration.test.ts.
 // Erasure runs as app_worker, the role of the erasure job. Values are
 // invented. A second tenant holds the same rows and must stay untouched.
 
