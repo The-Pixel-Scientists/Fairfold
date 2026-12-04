@@ -220,6 +220,15 @@ describe('the monitoring report response', () => {
     );
   });
 
+  it('takes the age bands of the standard question set, which start with a digit', () => {
+    const table: Table = {
+      columns: [],
+      rows: [shownRow('under_25', 0), shownRow('25_34', 10), shownRow('65_over', 12)],
+      totals: { cells: [], total: shown(22) },
+    };
+    expect(issues(withTable(table, { breakdown: null }))).toEqual([]);
+  });
+
   it('refuses a row or column that does not add up to its total', () => {
     // An answer left out of the table would be found by subtraction.
     const table: Table = {
