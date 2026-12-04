@@ -7,7 +7,8 @@
 // asked and writes `platform.erasure.requested`, then sends one job holding
 // the request's id; the job erases (job.ts). An unknown party, another
 // tenant's, an organisation and an erased person all get the same 404, which
-// never echoes the id. The status route names no one.
+// never echoes the id. The status route names no one, and leaves out the
+// count of monitoring answers unless the reader holds grants.monitoring.disclose.
 
 import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import { messages, permissionsFor } from '@pixel-scientists/domain/platform';
@@ -22,7 +23,7 @@ import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler, Replay } from '../../routes/register.ts';
 import { erasureQueue } from './job.ts';
-import { countsFromChanges } from './status.ts';
+import { countsFromChanges, withoutMonitoringCount } from './status.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
 
@@ -87,6 +88,7 @@ export const requestErasureHandler =
 
 export const readErasureRequestHandler: Handler<typeof readErasureRequest> = async ({
   tx,
+  context,
   input,
 }) => {
   const db = tx.$extendTables<Tables>();
@@ -110,7 +112,12 @@ export const readErasureRequestHandler: Handler<typeof readErasureRequest> = asy
     .where('entity_id', '=', requestId)
     .executeTakeFirst();
   if (completed) {
-    const counts = countsFromChanges(completed['changes']);
+    const counts = countsFromChanges(
+      withoutMonitoringCount(
+        completed['changes'],
+        context.membership.permissions.has('grants.monitoring.disclose'),
+      ),
+    );
     if (counts === null) throw new Error('An erasure event holds no counts.');
     return { id, requestedAt, status: 'done', counts };
   }

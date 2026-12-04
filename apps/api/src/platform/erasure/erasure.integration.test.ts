@@ -25,6 +25,7 @@ import { addOrganisation } from '../../../../../packages/db/test/party/fixtures.
 import {
   asMigratorIn,
   asRoleIn,
+  createTestUser,
   insertRow,
   outcome,
   type TestTenant,
@@ -66,6 +67,7 @@ const FORM = {
 };
 const ANSWERS = { f_name: 'Hall roof', f_story: 'Born in Leeds', f_health: 'Step-free access' };
 const path = '/console/erasure-requests';
+const MONITORING_COUNT = 'grants.monitoring_response.id';
 
 interface Applicant {
   readonly person: string;
@@ -407,6 +409,65 @@ describe('the erasure', () => {
     expect(refused).toEqual(['42501', '42501']);
   });
 
+  it('deletes the monitoring answers and shows their count only to a reader who may disclose monitoring', async () => {
+    const { person, application } = await addApplicant(t.tenantA);
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO grants.monitoring_response
+                (tenant_id, round_id, application_id, form_version_id, answers, privacy_notice_version)
+         SELECT tenant_id, round_id, id, form_version_id, '{"f_health":"Prefer not to say"}', '2026-10'
+           FROM grants.application WHERE id = $1`,
+        [application],
+      ),
+    );
+    const userId = await createTestUser();
+    const lead: Member = {
+      userId,
+      tenant: t.tenantA,
+      app: 'console',
+      membershipId: await asMigratorIn(t.tenantA.id, (client) =>
+        insertRow(client, 'app.membership', {
+          tenant_id: t.tenantA.id,
+          user_id: userId,
+          roles: ['tenant_admin', 'data_protection_lead'],
+        }),
+      ),
+    };
+    const requestId = await requested(person);
+    await runJob(t.tenantA, requestId);
+
+    expect(
+      await rowsOf(
+        t.tenantA,
+        'SELECT 1 FROM grants.monitoring_response WHERE application_id = $1',
+        [application],
+      ),
+    ).toHaveLength(0);
+    const logged = (member: Member) =>
+      t
+        .send(member, 'GET', `/console/audit-events?entityId=${requestId}`)
+        .then((response) =>
+          response.json<{ events: { action: string; changes: Record<string, unknown> }[] }>(),
+        );
+
+    const withoutRight = await statusOf(t.adminA, requestId);
+    expect(withoutRight.counts).not.toHaveProperty('grants.monitoring_response');
+    expect(withoutRight.counts).toMatchObject({ 'grants.application': 1 });
+    const forAdmin = (await logged(t.adminA)).events.find(
+      (event) => event.action === 'platform.erasure.completed',
+    );
+    expect(forAdmin?.changes).not.toHaveProperty(MONITORING_COUNT);
+    expect(forAdmin?.changes).toHaveProperty('grants.application.id');
+
+    expect((await statusOf(lead, requestId)).counts).toMatchObject({
+      'grants.monitoring_response': 1,
+    });
+    const forLead = (await logged(lead)).events.find(
+      (event) => event.action === 'platform.erasure.completed',
+    );
+    expect(forLead?.changes).toHaveProperty(MONITORING_COUNT, { after: 1 });
+  });
+
   it('does not change an outcome: the application keeps its status, round and form version', async () => {
     const { person, application } = await addApplicant(t.tenantA);
     const read = () =>
@@ -607,6 +668,7 @@ describe('across tenants', () => {
     expect(await inB((trx) => grantsErasure.erase(trx, subjects))).toEqual({
       'grants.application': 0,
       'app.file': 0,
+      'grants.monitoring_response': 0,
       'grants.reminder_email': 0,
     });
     expect(await personRow(t.tenantA, person)).toMatchObject({ given_name: 'Ada' });

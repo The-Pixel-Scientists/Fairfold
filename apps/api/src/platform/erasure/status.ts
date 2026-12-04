@@ -4,7 +4,9 @@
 // and read back for the status route. The audit writer keeps a value only
 // for a classified internal column, so each table's count is the event's
 // change to that table's `id` column: `{ "party.person.id": { "after": 1 } }`.
-// Counts and table names only, never a value.
+// Counts and table names only, never a value. The count of equality
+// monitoring answers is left out for anyone who may not see monitoring
+// (ADR 0032), by `withoutMonitoringCount`, in every read of the event.
 
 import {
   erasureCountsSchema,
@@ -13,6 +15,7 @@ import {
 import type { AuditChanges } from '@pixel-scientists/db';
 
 const SUFFIX = '.id';
+const MONITORING_COUNT = `grants.monitoring_response${SUFFIX}`;
 
 export function countsAsChanges(counts: ErasureCounts): AuditChanges {
   return Object.fromEntries(
@@ -32,4 +35,12 @@ export function countsFromChanges(changes: unknown): ErasureCounts | null {
   );
   const parsed = erasureCountsSchema.safeParse(counts);
   return parsed.success ? parsed.data : null;
+}
+
+/** The event's changes, without the monitoring count unless the reader may see it. */
+export function withoutMonitoringCount<T>(changes: T, mayDisclose: boolean): T {
+  if (mayDisclose || typeof changes !== 'object' || changes === null) return changes;
+  return Object.fromEntries(
+    Object.entries(changes).filter(([field]) => field !== MONITORING_COUNT),
+  ) as T;
 }
