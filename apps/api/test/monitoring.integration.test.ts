@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Equality monitoring answers against the test database, as app_api, for two
-// tenants: the applicant's own read and withdrawal (through the handlers, as
-// their routes are not registered until the audit log hides these events), that
+// tenants: the applicant's own read and withdrawal through their routes, who
+// may call them, that the audit log hides their events (ADR 0032), that
 // nothing else in grants shows an answer or that anyone answered, and the
-// counts insight reads. The responses are seeded as the migrator, since
-// answering needs the round's monitoring form (S12-15).
+// counts insight reads. The responses are seeded as the migrator; answering
+// is in monitoring-form.integration.test.ts.
 
 import { randomUUID } from 'node:crypto';
 
@@ -23,6 +23,7 @@ import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.
 import { question } from './forms-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer } from './programme-api.ts';
+import { addMember } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -92,7 +93,11 @@ const responses = (applicationId: string) =>
 
 describe('the applicant’s own answers', () => {
   /** The handlers the routes will call, as `app_api` in a tenant, with the audit calls kept. */
-  const handlers = monitoringHandlers({ notFound: () => new Error('not found') });
+  const handlers = monitoringHandlers({
+    notFound: () => new Error('not found'),
+    refuse: (_status, detail) => new Error(detail),
+    recordConfig: () => Promise.resolve(),
+  });
   const audited: { action: string; entityId: string; changes?: object }[] = [];
   const context = {
     audit: {
@@ -109,12 +114,51 @@ describe('the applicant’s own answers', () => {
       handlers[name]({ tx, context, input: { params: { applicationId } } }),
     );
 
-  it('has no route yet: both answer 404 until the audit log hides these events (ADR 0032)', async () => {
+  it('answers the owner their answers, or none, and records a read without any answer', async () => {
     const { applicationId } = await answered();
-    const missing = await t.send(t.ann, 'GET', monitoringPath(randomUUID()));
-    expectLooksMissing(await t.send(t.ann, 'GET', monitoringPath(applicationId)), missing);
-    expect((await t.send(t.ann, 'DELETE', monitoringPath(applicationId))).statusCode).toBe(404);
+    const read = await answer<{ response: { answers: object; privacyNoticeVersion: string } }>(
+      t.send(t.ann, 'GET', monitoringPath(applicationId)),
+    );
+    expect(read.response).toMatchObject({
+      answers: { f_group: MARKER },
+      privacyNoticeVersion: '2026-11',
+    });
+
+    const events = await t.rows<{ changes: unknown }>(
+      "SELECT changes FROM app.audit_event WHERE action = 'grants.monitoring.read' AND entity_id = $1",
+      [applicationId],
+    );
+    expect(events).toHaveLength(1);
+    expect(JSON.stringify(events)).not.toContain(MARKER);
+
+    const none = await t.submission(await t.reviewRound({ fields: [...reviewFields, group] }));
+    expect(await answer(t.send(t.ann, 'GET', monitoringPath(none)))).toEqual({ response: null });
+  });
+
+  it('refuses everyone but the owner: staff, no session, and looks missing to other applicants', async () => {
+    const { applicationId } = await answered();
+    const url = monitoringPath(applicationId);
+    for (const method of ['GET', 'DELETE'] as const) {
+      for (const staff of [t.managerA, t.adminA, t.reviewerA]) {
+        expect((await t.send(staff, method, url, undefined, 'portal')).statusCode).toBe(403);
+        expect((await t.send(staff, method, url)).statusCode).toBe(403);
+      }
+      expect((await t.send(undefined, method, url)).statusCode).toBe(401);
+
+      const missing = await t.send(t.ann, method, monitoringPath(randomUUID()));
+      expectLooksMissing(await t.send(t.ben, method, url), missing);
+      expectLooksMissing(await t.send(t.cat, method, url), missing);
+    }
     expect(await responses(applicationId)).toHaveLength(1);
+  });
+
+  it('withdraws for the owner alone, deleting the answers, and a repeat is a 404', async () => {
+    const { applicationId } = await answered();
+    const url = monitoringPath(applicationId);
+    expect((await t.send(t.ann, 'DELETE', url)).statusCode).toBe(204);
+    expect(await responses(applicationId)).toHaveLength(0);
+    expect((await t.send(t.ann, 'DELETE', url)).statusCode).toBe(404);
+    expect(await answer(t.send(t.ann, 'GET', url))).toEqual({ response: null });
   });
 
   it('reads them, and shows another tenant nothing', async () => {
@@ -165,6 +209,44 @@ describe('the applicant’s own answers', () => {
     );
     expect(event).toBeDefined();
     expect(JSON.stringify(event?.changes)).not.toContain(MARKER);
+  });
+});
+
+describe('the audit log', () => {
+  const events = async (member: Parameters<typeof t.send>[0], applicationId: string) =>
+    (
+      await answer<{ events: { action: string }[] }>(
+        t.send(
+          member,
+          'GET',
+          `/console/audit-events?entityType=grants.monitoring&entityId=${applicationId}`,
+        ),
+      )
+    ).events.map(({ action }) => action);
+
+  it('shows monitoring events to a member with both permissions only, and never another tenant’s', async () => {
+    const { applicationId } = await answered();
+    await answer(t.send(t.ann, 'GET', monitoringPath(applicationId)));
+    await t.send(t.ann, 'DELETE', monitoringPath(applicationId));
+    const withBoth = async (tenant: typeof t.tenantA) => {
+      const member = await addMember(tenant, 'console', 'tenant_admin');
+      await asMigratorIn(tenant.id, (client) =>
+        client.query(
+          "UPDATE app.membership SET roles = ARRAY['tenant_admin','data_protection_lead'] WHERE id = $1",
+          [member.membershipId],
+        ),
+      );
+      return member;
+    };
+    const lead = await withBoth(t.tenantA);
+    const outsider = await withBoth(t.tenantB);
+
+    expect(await events(t.adminA, applicationId)).toEqual([]);
+    expect(await events(lead, applicationId)).toEqual([
+      'grants.monitoring.withdrawn',
+      'grants.monitoring.read',
+    ]);
+    expect(await events(outsider, applicationId)).toEqual([]);
   });
 });
 

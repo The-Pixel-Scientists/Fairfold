@@ -1,6 +1,10 @@
 {{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
 {{- $c := dict "root" . "component" "api" -}}
 {{- /* The API (ADR 0009: it only sends jobs; supervise and schedule stay off in code). */ -}}
+{{- $secrets := .Values.secrets -}}
+{{- if and $secrets.formsProofKey (eq $secrets.formsProofKey $secrets.formsHashKey) }}
+{{- fail "secrets.formsProofKey and secrets.formsHashKey must name different Secrets: each key is used for one thing." }}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -45,6 +49,28 @@ spec:
               value: /run/secrets/auth_secret
             - name: TPS_REQUEST_LIMIT_KEY_FILE
               value: /run/secrets/request_limit_key
+            {{- with .Values.secrets }}
+            {{- if .crmPreviewSecret }}
+            - name: TPS_CRM_PREVIEW_SECRET_FILE
+              value: /run/secrets/crm_preview_secret
+            {{- end }}
+            {{- if .suppressionSecret }}
+            - name: TPS_SUPPRESSION_SECRET_FILE
+              value: /run/secrets/suppression_secret
+            - name: TPS_UNSUBSCRIBE_SECRET_FILE
+              value: /run/secrets/unsubscribe_secret
+            {{- end }}
+            {{- if .formsProofKey }}
+            - name: TPS_FORMS_PROOF_KEY_FILE
+              value: /run/secrets/forms_proof_key
+            - name: TPS_FORMS_HASH_KEY_FILE
+              value: /run/secrets/forms_hash_key
+            - name: TPS_FORMS_PROOF_DIFFICULTY
+              value: {{ $.Values.forms.proofDifficulty | quote }}
+            - name: TPS_FORMS_NO_PROOF_FALLBACK
+              value: {{ ternary "1" "0" $.Values.forms.noProofFallback | quote }}
+            {{- end }}
+            {{- end }}
           # The image's HEALTHCHECK: /health needs no database, /health/ready does.
           readinessProbe:
             httpGet: { path: /health/ready, port: http }
@@ -72,6 +98,15 @@ spec:
               "storage_read_secret_key" "storageReadSecretKey"
               "storage_scanner_secret_key" "storageScannerSecretKey" }}
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
+        {{- $features := dict
+              "crm_preview_secret" "crmPreviewSecret"
+              "suppression_secret" "suppressionSecret"
+              "unsubscribe_secret" "unsubscribeSecret"
+              "forms_proof_key" "formsProofKey"
+              "forms_hash_key" "formsHashKey" }}
+        {{- range $file, $key := $features }}
+        {{- if index $.Values.secrets $key }}{{ $_ := set $files $file $key }}{{ end }}
+        {{- end }}
         {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}
 ---
 apiVersion: v1

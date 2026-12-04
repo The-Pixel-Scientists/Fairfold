@@ -1,1 +1,26 @@
 # Changelog
+
+Newest first, one section per release tag, such as `privacy-v0.1.0`. Changes
+not yet released sit under "Unreleased".
+
+## Unreleased
+
+Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
+2027 with Gate 1. It is not released yet.
+
+### Added
+
+- Rights requests with deadline tracking, extensions and a clock you can stop.
+- Export and erasure of a person's data across every tool, each started by a
+  named person.
+- A breach log with the 72-hour clock.
+- A register of data protection impact assessments, with screening, sign-off
+  and a template.
+- Records of processing generated from how every tool classifies its data.
+- A person's consent history.
+
+### Security
+
+- Every table is isolated by tenant in the database.
+- Exporting and erasing a person's data ask you to confirm it is you.
+- Every request, breach and assessment change is audited.

@@ -180,6 +180,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0053's down refuses while an assure job waits, which the assure
       // tests leave behind with no worker to run them.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'assure.%'`.execute(trx);
+      // And 0063's down refuses while an import waits for its parse job.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'crm.import_parse%'`.execute(trx);
       // And 0021's down refuses while a membership or an invitation holds a
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.

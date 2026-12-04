@@ -6,6 +6,7 @@ export {
   replayAuditExportRequest,
   requestAuditExportHandler,
 } from './export.ts';
+export { auditLogExportJob } from './export-job.ts';
 export {
   listAuditEventsHandler,
   PAGE_SIZE,

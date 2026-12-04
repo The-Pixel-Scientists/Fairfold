@@ -12,6 +12,7 @@ import {
   excludedTables,
   membershipTables,
   withheldAuditActions,
+  withheldAuditEntityTypes,
   withheldAuditFields,
   withheldColumns,
 } from './platform-data.ts';
@@ -56,10 +57,16 @@ describe('platform subject tables', () => {
   });
 
   it('gives a plain reason for everything it withholds', () => {
-    for (const manifest of [withheldColumns, withheldAuditActions, withheldAuditFields]) {
+    for (const manifest of [
+      withheldColumns,
+      withheldAuditActions,
+      withheldAuditEntityTypes,
+      withheldAuditFields,
+    ]) {
       expect(Object.values(manifest).every((reason) => reason !== '')).toBe(true);
     }
     expect(withheldColumns).toHaveProperty(['app.job_request.filters']);
+    expect(withheldColumns).toHaveProperty(['app.file.job_output']);
     expect(excludedTables).toHaveProperty(['app.break_glass']);
   });
 
@@ -75,5 +82,10 @@ describe('platform subject tables', () => {
       'grants.reviewer.added',
       'grants.reviewer.removed',
     ]);
+  });
+
+  it('withholds the equality monitoring events and their count in the erasure event (ADR 0032)', () => {
+    expect(Object.keys(withheldAuditEntityTypes)).toEqual(['grants.monitoring']);
+    expect(withheldAuditFields).toHaveProperty(['grants.monitoring_response.id']);
   });
 });

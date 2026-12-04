@@ -63,6 +63,7 @@ import {
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { partyPreferenceRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
+import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
 import { describe, expect, it } from 'vitest';
@@ -94,6 +95,8 @@ const publicTenants = {
 const formsResponseRoutes = Object.values(consoleResponseRoutes).filter(
   (contract) => contract !== consoleResponseRoutes.findResponseByReference,
 );
+
+const repointed = () => Promise.resolve({ ok: true as const, rows: [] });
 
 describe('composeModules', () => {
   it('registers a handler for every platform, party, grants and impact route contract, once', () => {
@@ -158,6 +161,7 @@ describe('composeModules', () => {
       triageRoutes.archiveLabel,
       ...Object.values(savedViewRoutes),
       ...Object.values(templateRoutes),
+      ...Object.values(monitoringRoutes),
       ...Object.values(assessmentRoutes),
       assignReviewersAutomatically,
       ...Object.values(spreadRoutes),
@@ -173,13 +177,6 @@ describe('composeModules', () => {
       ...Object.values(portalFormRoutes),
       ...Object.values(partyPreferenceRoutes),
     ]);
-  });
-
-  it('leaves the monitoring routes off until the audit log hides their events (ADR 0032)', () => {
-    const { routes } = composeModules({ publicTenants });
-    for (const contract of Object.values(monitoringRoutes)) {
-      expect(routes.map(({ contract: registered }) => registered)).not.toContain(contract);
-    }
   });
 
   it('resolves every scope rule the module routes use, and none that is the platform’s', () => {
@@ -281,6 +278,8 @@ describe('the module compositions', () => {
 
     expect(Object.keys(staff.resolvers ?? {}).sort()).toEqual(['open_form', 'own_response']);
     expect(staff.erasure?.map(({ module }) => module)).toEqual(['forms']);
+    expect(staff.subjectData?.map(({ module }) => module)).toEqual(['forms']);
+    expect(staff.repoints?.map(({ module }) => module)).toEqual(['forms']);
     expect(contracts(staff)).toEqual(
       expect.arrayContaining([
         ...Object.values(formsFormRoutes),
@@ -332,9 +331,14 @@ describe('the module compositions', () => {
       'grants.reminder_scan',
       'grants.reminder_send',
       'platform.erasure',
+      'platform.subject_access_export',
+      'platform.audit_log_export',
+      'crm.import_parse',
+      'events.crm',
       'assure.registry_refresh',
       'assure.screening',
       'events.assure',
+      'insight.publication_prepare',
     ]);
   });
 
@@ -387,16 +391,66 @@ describe('the module compositions', () => {
     );
   });
 
-  it.each([
-    ['subjectRules', { subjectRules: { 'crm.x.viewed': { none: 'Not about a party.' } } }],
-    [
-      'subjectData',
-      { subjectData: [{ module: 'crm' as const, collect: () => Promise.resolve({}) }] },
-    ],
-    ['repoints', { repoints: [{ module: 'crm' as const, repoint: () => Promise.resolve() }] }],
-  ] as const)('refuses a composition that supplies %s, which nothing reads yet', (list, found) => {
-    expect(() => mergeCompositions([found as never])).toThrow(
-      `The platform does not wire the ${list} of a composition yet.`,
+  it('takes the subject data, re-points and audit rules of every composition, with the built-in ones first', () => {
+    const rule = { none: 'Not about a party.' };
+    const merged = mergeCompositions([
+      { subjectRules: { 'crm.x.viewed': rule } },
+      { subjectData: [{ module: 'crm', subjectData: () => Promise.resolve({}) }] },
+      { repoints: [{ module: 'crm', repoint: repointed, restore: repointed }] },
+    ]);
+
+    expect(merged.subjectRules).toEqual({ 'crm.x.viewed': rule });
+    expect(merged.subjectData.map(({ module }) => module)).toEqual([
+      'party',
+      'grants',
+      'platform',
+      'crm',
+    ]);
+    expect(merged.repoints.map(({ module }) => module)).toEqual(['party', 'grants', 'crm']);
+  });
+
+  it('stops start-up on an audit subject rule, subject data or re-point two compositions both define, naming it', () => {
+    const rule = { none: 'Not about a party.' };
+    const subjectData = { module: 'crm' as const, subjectData: () => Promise.resolve({}) };
+    const repoint = { module: 'crm' as const, repoint: repointed, restore: repointed };
+
+    expect(() =>
+      mergeCompositions([
+        { subjectRules: { 'crm.x.viewed': rule } },
+        { subjectRules: { 'crm.x.viewed': rule } },
+      ]),
+    ).toThrow('The audit subject rule for crm.x.viewed is defined twice.');
+    expect(() =>
+      mergeCompositions([{ subjectData: [subjectData] }, { subjectData: [subjectData] }]),
+    ).toThrow('The subject data contribution of crm is defined twice.');
+    expect(() => mergeCompositions([{ repoints: [repoint] }, { repoints: [repoint] }])).toThrow(
+      'The party re-point of crm is defined twice.',
     );
+    expect(() =>
+      mergeCompositions([{ subjectData: [{ ...subjectData, module: 'party' }] }]),
+    ).toThrow('The subject data contribution of party is defined twice.');
+  });
+
+  it('composes the modules the export job reads for subject access, and every re-point the merge has', () => {
+    const composed = composedFor({});
+
+    expect(composed.subjectData.map(({ module }) => module)).toEqual([
+      'party',
+      'grants',
+      'platform',
+      'crm',
+      'assure',
+      'forms',
+      'privacy',
+    ]);
+    expect(composed.repoints.map(({ module }) => module)).toEqual([
+      'party',
+      'grants',
+      'crm',
+      'forms',
+      'privacy',
+    ]);
+    expect(Object.keys(composed.subjectRules)).toEqual(Object.keys(privacySubjectRules));
+    expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });
 });

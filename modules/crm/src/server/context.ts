@@ -135,6 +135,8 @@ export interface CrmContext {
     readonly email: () => Promise<string>;
   };
   readonly membership: { readonly id: string };
+  /** The request's id, which a job it queues carries for tracing. */
+  readonly requestId: string;
 }
 
 /** What the platform passes in. */

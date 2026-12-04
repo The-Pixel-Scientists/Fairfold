@@ -97,6 +97,24 @@ secrets:
   storageRemovalSecretKey: ''
   smtpPassword: ''
   edgeTls: ''
+  # The modules' features, each off while its Secrets are left empty, and
+  # each mounted by the API alone. Every value is at least 32 random bytes.
+  # crm's merge preview and confirm routes.
+  crmPreviewSecret: ''
+  # Marketing email and its unsubscribe link (ADR 0033): both or neither.
+  suppressionSecret: ''
+  unsubscribeSecret: ''
+  # Public forms and the lookup by reference (ADR 0036): both or neither,
+  # each a different value.
+  formsProofKey: ''
+  formsHashKey: ''
+
+# Public forms' browser check (ADR 0036), used once the forms keys are set:
+# its difficulty in leading zero bits, 8 to 24, and whether a response may be
+# sent without it.
+forms:
+  proofDifficulty: 14
+  noProofFallback: true
 
 api:
   replicas: 1

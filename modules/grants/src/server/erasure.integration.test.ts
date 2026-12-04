@@ -84,6 +84,9 @@ interface Fixture {
   /** A reminder to the person about their application, and one to the bystander. */
   readonly reminder: string;
   readonly otherReminder: string;
+  /** The person's monitoring answers, and the bystander's. */
+  readonly monitoring: string;
+  readonly otherMonitoring: string;
 }
 
 let db: ReturnType<typeof createDatabase<unknown>>;
@@ -177,6 +180,17 @@ async function addFixture(): Promise<Fixture> {
       );
     const reminder = await remind(applications[0] ?? '', parts.person, 7);
     const otherReminder = await remind(other, bystander, 7);
+    const answer = (application: string) =>
+      insertRow(client, 'grants.monitoring_response', {
+        tenant_id: tenant.id,
+        round_id: parts.round,
+        application_id: application,
+        form_version_id: form,
+        answers: JSON.stringify({ f_health: 'Prefer not to say' }),
+        privacy_notice_version: '2026-10',
+      });
+    const monitoring = await answer(applications[0] ?? '');
+    const otherMonitoring = await answer(other);
     await addErasureRequest(client, tenant, parts.member, parts.person);
     return {
       tenant,
@@ -191,6 +205,8 @@ async function addFixture(): Promise<Fixture> {
       messages,
       reminder,
       otherReminder,
+      monitoring,
+      otherMonitoring,
     };
   });
 }
@@ -205,6 +221,15 @@ const answersOf = (fixture: Fixture, id: string) =>
       [id],
     );
     return rows[0]?.answers;
+  });
+
+/** The ids of the monitoring answers that remain, as the migrator reads them. */
+const monitoringIn = (fixture: Fixture) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      'SELECT id FROM grants.monitoring_response ORDER BY id',
+    );
+    return rows.map((row) => row.id);
   });
 
 const fileOf = (fixture: Fixture, id: string) =>
@@ -287,8 +312,11 @@ describe('grantsErasure', () => {
     expect(await inTenant(b, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
       'app.file': 0,
+      'grants.monitoring_response': 0,
       'grants.reminder_email': 0,
     });
+    expect(await monitoringIn(a)).toContain(a.monitoring);
+    expect(await monitoringIn(b)).toContain(b.monitoring);
     expect((await recipientOf(a, a.reminder)).recipient).toBe(a.person);
     expect((await fileOf(a, a.file))?.['erased']).toBe(false);
     expect(await answersOf(a, a.applications[0] ?? '')).toEqual(ANSWERS);
@@ -302,6 +330,7 @@ describe('grantsErasure', () => {
     expect(counts).toEqual({
       'grants.application': 2,
       'app.file': 1,
+      'grants.monitoring_response': 1,
       'app.note': 2,
       'app.message': 2,
       'grants.message_notification': 0,
@@ -314,6 +343,11 @@ describe('grantsErasure', () => {
     expect(await answersOf(a, a.applications[1] ?? '')).toEqual({ f_name: 'Second' });
     expect(await answersOf(a, a.other)).toEqual(ANSWERS);
     expect(await answersOf(b, b.applications[0] ?? '')).toEqual(ANSWERS);
+  });
+
+  it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {
+    expect(await monitoringIn(a)).toEqual([a.otherMonitoring]);
+    expect(await monitoringIn(b)).toEqual([b.monitoring, b.otherMonitoring].sort());
   });
 
   it('erases the files linked to the applications: name, hash and key go, the link stays, a bystander’s file is kept', async () => {
@@ -353,6 +387,7 @@ describe('grantsErasure', () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
       'app.file': 0,
+      'grants.monitoring_response': 0,
       'app.note': 0,
       'app.message': 0,
       'grants.message_notification': 0,

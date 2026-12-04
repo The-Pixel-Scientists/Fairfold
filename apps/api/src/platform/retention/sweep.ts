@@ -3,14 +3,15 @@
 // The retention sweep of one tenant (ADR 0003, ADR 0009), in that tenant's
 // job transaction as app_worker. Tenant data is reached only through the
 // database's approved functions: app.apply_retention() for each policy
-// other than audit, then app.purge_expired_audit(). Neither takes a tenant,
+// other than audit (the settable policies and the fixed-rule ones, such as
+// forms_responses), then app.purge_expired_audit(). Neither takes a tenant,
 // date or table; the database computes every cut-off, and each call that
 // changes anything writes its own audit event. Calls are bounded by a
 // budget, so no transaction runs until a backlog is empty.
 
 import type { Transaction } from '@pixel-scientists/db';
 
-import { AUDIT_POLICY, retentionPolicies } from './policies.ts';
+import { AUDIT_POLICY, sweepPolicies } from './policies.ts';
 
 /** app.purge_expired_audit() stops at this many rows a call (migration 0031); a call that returns it may have left more. */
 export const AUDIT_PURGE_CAP = 10_000;
@@ -74,7 +75,7 @@ async function applyRetention(trx: Queryable, policy: string): Promise<Applied[]
 export async function sweepTenant(trx: Queryable, budget: number): Promise<Swept> {
   const applied: Applied[] = [];
   let calls = 0;
-  for (const policy of retentionPolicies.keys()) {
+  for (const policy of sweepPolicies) {
     if (policy === AUDIT_POLICY) continue;
     for (;;) {
       if (calls >= budget) return { applied, audit: 0, remaining: true };

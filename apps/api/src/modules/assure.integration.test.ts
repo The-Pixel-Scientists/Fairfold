@@ -108,6 +108,7 @@ interface Funder {
   readonly tenant: Tenant;
   readonly officer: Member;
   readonly organisation: string;
+  readonly person: string;
   readonly snapshot: string;
   readonly match: string;
   readonly matchParty: string;
@@ -129,6 +130,7 @@ async function addFunder(): Promise<Funder> {
   });
   const added = await asMigratorIn(tenant.id, async (client) => {
     const organisation = await addOrganisation(client, tenant, { name: 'Quillfeather Trust' });
+    const person = await addPerson(client, tenant, { given_name: 'Ada', family_name: 'Lovelace' });
     await insertRow(client, 'party.organisation_identifier', {
       tenant_id: tenant.id,
       organisation_id: organisation,
@@ -142,13 +144,14 @@ async function addFunder(): Promise<Funder> {
     );
     await insertRow(client, 'assure.lookup_officer', officerRow(tenant, snapshot));
     const { match, party } = await addMatch(client, tenant, list);
-    return { organisation, snapshot, match, party };
+    return { organisation, person, snapshot, match, party };
   });
   await switchModule(tenant, 'assure');
   return {
     tenant,
     officer,
     organisation: added.organisation,
+    person: added.person,
     snapshot: added.snapshot,
     match: added.match,
     matchParty: added.party,
@@ -344,6 +347,31 @@ describe('screening runs', () => {
     expect((await send(b.officer, 'GET', url)).statusCode).toBe(404);
     expect((await send(b.officer, 'GET', `/console/screening-runs/${first.id}`)).statusCode).toBe(
       404,
+    );
+  });
+
+  it("queues a run for a person's own record, with ids only, in the tenant only", async () => {
+    const url = `/console/parties/${a.person}/screening-runs`;
+    const run = await answer<{ id: string; partyId: string; status: string }>(
+      send(a.officer, 'POST', url),
+      201,
+    );
+    expect(run).toMatchObject({ partyId: a.person, status: 'queued' });
+    const [job] = await jobRows('name = $1 AND data ->> $2 = $3', [
+      'assure.screening',
+      'runId',
+      run.id,
+    ]);
+    expect(job?.data).toMatchObject({ runId: run.id, tenantId: a.tenant.id });
+    expect(JSON.stringify(job?.data)).not.toContain('Lovelace');
+    expect(await auditRows(a.tenant, 'assure.screening_run.started')).toContainEqual(
+      expect.objectContaining({ entity_id: run.id, subject_party_id: a.person }),
+    );
+
+    expect((await send(reviewerA, 'POST', url)).statusCode).toBe(403);
+    expectLooksMissing(
+      await send(b.officer, 'POST', url),
+      await send(b.officer, 'POST', `/console/parties/${randomUUID()}/screening-runs`),
     );
   });
 

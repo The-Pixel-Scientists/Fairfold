@@ -5,6 +5,8 @@
 // imports the signer's code or reads the storage keys.
 
 import { cachedVersion, scan, signatureVersion } from './clamd.ts';
+import { jobOutputs, type JobOutputs } from './job-output.ts';
+import { jobFiles, type JobFiles } from './job-read.ts';
 import type { FileSettings } from './settings.ts';
 import { sendStoredFile } from './send.ts';
 import { createSlots } from './slots.ts';
@@ -49,8 +51,36 @@ export function createFileService(
   });
 }
 
+export {
+  jobOutputs,
+  type JobOutput,
+  type JobOutputDependencies,
+  type JobOutputs,
+} from './job-output.ts';
+export { jobFiles, type JobFileDependencies, type JobFiles } from './job-read.ts';
 export { recheckTenant, type RecheckCounts, type RecheckDependencies } from './recheck.ts';
 export { sweepTenant, type SweepCounts, type SweepStorage } from './sweep.ts';
+
+/** What a job reads a clean file with: the read key and clamd, for crm's import parse job. */
+export function createJobFiles(settings: FileSettings, fetchImpl: typeof fetch = fetch): JobFiles {
+  return jobFiles({
+    storage: createStorage(settings.storage, fetchImpl),
+    scan: (bytes) => scan(settings.clamd, bytes),
+    version: cachedVersion(() => signatureVersion(settings.clamd)),
+  });
+}
+
+/** What a job keeps its output file with: the write key and clamd, for insight's publication job. */
+export function createJobOutputs(
+  settings: FileSettings,
+  fetchImpl: typeof fetch = fetch,
+): JobOutputs {
+  return jobOutputs({
+    storage: createStorage(settings.storage, fetchImpl),
+    scan: (bytes) => scan(settings.clamd, bytes),
+    version: cachedVersion(() => signatureVersion(settings.clamd)),
+  });
+}
 
 /** What the worker's tenant files job uses: the removal, scanner and write keys, and clamd. */
 export type FilesJobDependencies = SweepStorage & RecheckDependencies;
@@ -67,3 +97,4 @@ export function createFilesJob(
     version: cachedVersion(() => signatureVersion(settings.clamd)),
   };
 }
+export type { Verdict } from './clamd.ts';

@@ -34,9 +34,9 @@ const strength: readonly DuplicateSignal[] = [
   'name',
 ];
 
-type Match = readonly [id: Id, signal: DuplicateSignal];
+export type Match = readonly [id: Id, signal: DuplicateSignal];
 
-const NOT_GONE = ['merged', 'erased'] as const;
+export const NOT_GONE = ['merged', 'erased'] as const;
 
 async function organisationMatches(db: PartyDb, id: string): Promise<Match[]> {
   const subject = await db
@@ -146,6 +146,21 @@ async function personMatches(db: PartyDb, id: string): Promise<Match[]> {
   return matches;
 }
 
+/** One candidate for each party the matches name, strongest first and capped. */
+export function rankMatches(matches: readonly Match[]): DuplicateCandidate[] {
+  const signals = new Map<Id, Set<DuplicateSignal>>();
+  for (const [id, signal] of matches) signals.set(id, (signals.get(id) ?? new Set()).add(signal));
+  const rank = (found: Iterable<DuplicateSignal>) =>
+    Math.min(...[...found].map((signal) => strength.indexOf(signal)));
+  return [...signals]
+    .sort(([a, x], [b, y]) => rank(x) - rank(y) || a.localeCompare(b))
+    .slice(0, CAP)
+    .map(([id, found]) => ({
+      partyId: id,
+      signals: [...found].sort((x, y) => strength.indexOf(x) - strength.indexOf(y)),
+    }));
+}
+
 /**
  * Candidates for one party, strongest first and capped. A party that is not
  * here, or is merged or erased, has none. A person's candidates are a
@@ -172,15 +187,5 @@ export async function duplicateCandidates(
       ? await personMatches(db, partyId)
       : await organisationMatches(db, partyId);
 
-  const signals = new Map<Id, Set<DuplicateSignal>>();
-  for (const [id, signal] of matches) signals.set(id, (signals.get(id) ?? new Set()).add(signal));
-  const rank = (found: Iterable<DuplicateSignal>) =>
-    Math.min(...[...found].map((signal) => strength.indexOf(signal)));
-  return [...signals]
-    .sort(([a, x], [b, y]) => rank(x) - rank(y) || a.localeCompare(b))
-    .slice(0, CAP)
-    .map(([id, found]) => ({
-      partyId: id,
-      signals: [...found].sort((x, y) => strength.indexOf(x) - strength.indexOf(y)),
-    }));
+  return rankMatches(matches);
 }

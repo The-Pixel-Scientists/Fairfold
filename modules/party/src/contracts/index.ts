@@ -123,6 +123,14 @@ export {
 } from './merge.ts';
 export { partyMessages, type PartyMessage } from './messages.ts';
 export {
+  newPartySchema,
+  newPartyTerms,
+  staffPersonInputSchema,
+  type NewParty,
+  type PartyNewRecords,
+  type StaffPersonInput,
+} from './new-records.ts';
+export {
   changePreference,
   confirmUnsubscribe,
   getPreferences,
@@ -136,6 +144,17 @@ export {
   unsubscribeTokenSchema,
   type Preferences,
 } from './preferences.ts';
+export {
+  consentHistoryEntrySchema,
+  consentHistoryTerms,
+  partyNameSchema,
+  partyNamesTerms,
+  type ConsentHistoryEntry,
+  type PartyConsentHistory,
+  type PartyName,
+  type PartyNames,
+  type ReadTerms,
+} from './reads.ts';
 export {
   addIdentifier,
   addRelationship,

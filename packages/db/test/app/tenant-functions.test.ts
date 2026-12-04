@@ -258,10 +258,15 @@ describe('the function owners and app roles', { timeout: 30_000 }, () => {
       );
       expect(rows, table).toEqual([{ count: '0' }]);
     }
+    // The worker reads a tenant's time zone for publication (0120), and sees no row either.
+    const { rows } = await withClient('app_worker', (client) =>
+      client.query('SELECT timezone FROM app.tenant'),
+    );
+    expect(rows).toEqual([]);
     expect(await callers('SELECT 1 FROM app.tenant', [])).toEqual({
       app_api: 'ok',
       app_auth: '42501',
-      app_worker: '42501',
+      app_worker: 'ok',
       app_queue: '42501',
     });
   });

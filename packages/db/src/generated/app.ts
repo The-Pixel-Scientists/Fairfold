@@ -162,6 +162,7 @@ export interface AppFile {
   created_by: string;
   erased_at: Timestamp | null;
   id: Generated<string>;
+  job_output: Generated<boolean>;
   linked_at: Timestamp | null;
   name: string;
   released_at: Timestamp | null;

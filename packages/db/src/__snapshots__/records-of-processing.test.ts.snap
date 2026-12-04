@@ -1170,6 +1170,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "job_output",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "linked_at",
         "perField": false,
         "retention": {
@@ -10840,6 +10848,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "late_policy",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "monitoring_form_version_id",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

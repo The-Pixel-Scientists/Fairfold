@@ -3,7 +3,13 @@
 import { subjectAccessExportSchema } from '@pixel-scientists/domain/platform/subject-access';
 import { describe, expect, it } from 'vitest';
 
-import { exportChunks, outputSensitivity, type SubjectAccessData } from './export-file.ts';
+import {
+  exportChunks,
+  MONITORING_NOTICE,
+  outputSensitivity,
+  withMonitoringNotice,
+  type SubjectAccessData,
+} from './export-file.ts';
 
 const tenantId = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 const partyId = '0b8f3a52-6c1d-4e7a-9f20-3d5c8e1b7a64';
@@ -106,5 +112,33 @@ describe('outputSensitivity', () => {
 
   it('throws for an empty file rather than classing it low', () => {
     expect(() => outputSensitivity({ modules: {}, auditEvents: [] })).toThrow();
+  });
+});
+
+describe('withMonitoringNotice', () => {
+  it("adds ADR 0032's fixed line to the platform's rows, the same whether or not any answers exist", () => {
+    const withLine = withMonitoringNotice(data);
+    const plain = withMonitoringNotice({ modules: {}, auditEvents: [] });
+
+    expect(MONITORING_NOTICE).toBe(
+      'Equality monitoring answers are provided separately by the data protection lead.',
+    );
+    expect(withLine.modules.platform).toEqual(plain.modules.platform);
+    expect(withLine.modules.party).toBe(data.modules.party);
+  });
+
+  it('makes a file the shared schema accepts, and keeps the line out of the class the map gives', () => {
+    const file = JSON.parse(text(exportChunks(header, withMonitoringNotice(data)))) as unknown;
+
+    expect(subjectAccessExportSchema.parse(file)).toMatchObject({
+      modules: {
+        platform: {
+          'platform.notice': [
+            { 'platform.notice.text': { value: MONITORING_NOTICE, sensitivity: 'public' } },
+          ],
+        },
+      },
+    });
+    expect(outputSensitivity(withMonitoringNotice(data))).toBe(outputSensitivity(data));
   });
 });

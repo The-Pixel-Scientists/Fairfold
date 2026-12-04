@@ -38,24 +38,27 @@ The **Due diligence officer** role holds every permission below. The
 
 Permissions are named as the role catalogue names them.
 
-| Task                                             | Permission                                       |
-| ------------------------------------------------ | ------------------------------------------------ |
-| Read an organisation's registry details          | View registry lookups and officers               |
-| Refresh registry details                         | Refresh registry lookups                         |
-| Link a registry officer to a person              | Link registry officers to people                 |
-| Open the list of possible matches and read one | View sanctions screening and match decisions     |
-| Start screening now                              | Run sanctions screening                          |
-| Record a decision on a possible match            | Decide possible sanctions matches                |
-| See possible duplicates                          | Review and dismiss duplicate application flags   |
-| Create a checklist or publish a new version      | Set up due diligence checklists                  |
-| Answer a checklist for an application            | Complete due diligence checklists                |
-| Record and change monitoring visits              | Record monitoring visits                         |
+| Task                                           | Permission                                     |
+| ---------------------------------------------- | ---------------------------------------------- |
+| Read an organisation's registry details        | View registry lookups and officers             |
+| Refresh registry details                       | Refresh registry lookups                       |
+| Link a registry officer to a person            | Link registry officers to people               |
+| Open the list of possible matches and read one | View sanctions screening and match decisions   |
+| Start screening now                            | Run sanctions screening                        |
+| Record a decision on a possible match          | Decide possible sanctions matches              |
+| See possible duplicates                        | Review and dismiss duplicate application flags |
+| Create a checklist or publish a new version    | Set up due diligence checklists                |
+| Answer a checklist for an application          | Complete due diligence checklists              |
+| Record and change monitoring visits            | Record monitoring visits                       |
 
 "Decide possible sanctions matches" asks you to confirm your sign-in again
 before it works. See [Sanctions screening](sanctions-screening.md).
 
 ## What is not in this release
 
+- The download of the UK sanctions list. Screening has no list until it is
+  built, so every run is recorded as having no list. See
+  [Sanctions screening](sanctions-screening.md).
 - Checking reused bank details between applications.
 - Politically exposed person and adverse-media checks.
 - An offline app for visits.
