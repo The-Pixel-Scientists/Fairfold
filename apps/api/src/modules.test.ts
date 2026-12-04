@@ -342,6 +342,7 @@ describe('the module compositions', () => {
       'assure.registry_refresh',
       'assure.screening',
       'events.assure',
+      'insight.publication_prepare',
     ]);
   });
 

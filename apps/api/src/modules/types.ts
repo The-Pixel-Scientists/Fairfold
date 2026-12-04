@@ -17,7 +17,7 @@ import type { ModuleSettings } from '../config.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
-import type { FileService, JobFiles } from '../platform/files/index.ts';
+import type { FileService, JobFiles, JobOutputs } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
@@ -77,6 +77,8 @@ export interface ModuleDependencies {
   readonly files: FileService;
   /** A clean file's bytes for a job, which the worker alone has the keys for. */
   readonly jobFiles: JobFiles;
+  /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
+  readonly jobOutputs: JobOutputs;
   readonly mail: Mail;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;

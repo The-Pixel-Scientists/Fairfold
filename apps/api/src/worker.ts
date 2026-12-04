@@ -17,7 +17,7 @@ import { createSmtpTransport } from './email/transport.ts';
 import { createLogger } from './logger.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import { proxyProblems } from './outbound/proxy.ts';
-import { createFilesJob, createJobFiles } from './platform/files/index.ts';
+import { createFilesJob, createJobFiles, createJobOutputs } from './platform/files/index.ts';
 import { startTelemetry } from './telemetry/index.ts';
 import { jobLogger } from './worker/job-logger.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
@@ -90,6 +90,10 @@ async function main(): Promise<void> {
           jobs: sender,
           jobFiles: createJobFiles(settings.files, pinnedFetch(settings.files.storage.endpoint)),
           settings: settings.modules,
+          jobOutputs: createJobOutputs(
+            settings.files,
+            pinnedFetch(settings.files.storage.endpoint),
+          ),
         }),
         createFilesJob(settings.files, pinnedFetch(settings.files.storage.endpoint)),
       ),
