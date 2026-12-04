@@ -412,11 +412,9 @@ test.describe('wave 1 isolation: a tool that is off, and a tenant that is not yo
     const pm = await session('sedgebrook', 'programme_manager');
     const admin = await session('sedgebrook', 'tenant_admin');
     const officer = await session('sedgebrook', 'due_diligence_officer');
+    // The seed gives every tenant with crm and assure the same names, so Linnetford's ids and its own words mark its data.
     const markers = [
       ...Object.values(made),
-      'Brinkholt',
-      'Dunholt',
-      'Ravensholt',
       'Isolation probe',
       'Neighbourhood Fund',
       'linnetford',
@@ -425,7 +423,10 @@ test.describe('wave 1 isolation: a tool that is off, and a tenant that is not yo
     const answers: [string, Answer][] = [
       ['crm lists', await call(pm, 'GET', '/console/crm/lists')],
       ['crm segments', await call(pm, 'GET', '/console/crm/segments')],
-      ['crm search by name', await call(pm, 'POST', '/console/crm/search', { term: 'Brinkholt' })],
+      [
+        'crm search by name',
+        await call(pm, 'POST', '/console/crm/search', { term: 'Ravensholt Trading' }),
+      ],
       ['crm search by person', await call(pm, 'POST', '/console/crm/search', { term: 'Dunholt' })],
       ['duplicates', await call(pm, 'POST', '/console/crm/duplicates/query', {})],
       ['matches', await call(officer, 'GET', '/console/screening-matches')],
