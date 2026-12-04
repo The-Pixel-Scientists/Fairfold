@@ -22,6 +22,7 @@ import {
   FORM_DEFINITION_MAX_BYTES,
   formRoutes,
   messageRoutes,
+  monitoringRoutes,
   noteRoutes,
   programmeRoutes,
   reminderRoutes,
@@ -543,10 +544,11 @@ export function composeModules(
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),
       }),
-      // The monitoring routes stay unregistered until the audit log hides
-      // `grants.monitoring.*` from everyone without `platform.audit.read` and
-      // `grants.monitoring.disclose` and the subject access walk withholds it
-      // (ADR 0032); registering them first would show who answered and who withdrew.
+      // The audit log and the subject access walk hide `grants.monitoring.*` (ADR 0032). The
+      // routes that answer the form and choose a round's form wait for grants' server to
+      // hold the round's monitoring form version.
+      route(monitoringRoutes.getMonitoringResponse, grants.getMonitoringResponse),
+      route(monitoringRoutes.withdrawMonitoringResponse, grants.withdrawMonitoringResponse),
       route(assessmentRoutes.getReviewerPool, grants.getReviewerPool),
       route(assessmentRoutes.listReviewerCandidates, grants.listReviewerCandidates),
       route(assessmentRoutes.addReviewers, grants.addReviewers),
