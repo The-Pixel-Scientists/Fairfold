@@ -54,7 +54,7 @@ init() {
 }
 apply() {
   init "$1"
-  "$TOFU" -chdir="$ROOTS/$1" apply -input=false "${@:2}"
+  "$TOFU" -chdir="$ROOTS/$1" apply "${@:2}"
 }
 output() {
   "$TOFU" -chdir="$ROOTS/$1" output -raw "$2"
@@ -93,7 +93,7 @@ case $step in
   state)
     mkdir -p "$HOME/tps-state"
     "$TOFU" -chdir="$ROOTS/state" init -input=false >/dev/null
-    "$TOFU" -chdir="$ROOTS/state" apply -input=false -state="$HOME/tps-state/$TF_VAR_environment-$TF_VAR_cell.tfstate"
+    "$TOFU" -chdir="$ROOTS/state" apply -state="$HOME/tps-state/$TF_VAR_environment-$TF_VAR_cell.tfstate"
     remember TPS_STATE_BUCKET "$("$TOFU" -chdir="$ROOTS/state" output -state="$HOME/tps-state/$TF_VAR_environment-$TF_VAR_cell.tfstate" -raw bucket)"
     ;;
   release)
