@@ -544,11 +544,14 @@ export function composeModules(
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),
       }),
-      // The audit log and the subject access walk hide `grants.monitoring.*` (ADR 0032). The
-      // routes that answer the form and choose a round's form wait for grants' server to
-      // hold the round's monitoring form version.
+      // The audit log and the subject access walk hide `grants.monitoring.*` (ADR 0032). Answering
+      // is a PUT, never an idempotent POST, so a retry never keeps a hash of the answers (ADR 0028).
+      route(monitoringRoutes.getMonitoringForm, grants.getMonitoringForm),
       route(monitoringRoutes.getMonitoringResponse, grants.getMonitoringResponse),
+      route(monitoringRoutes.saveMonitoringResponse, grants.saveMonitoringResponse),
       route(monitoringRoutes.withdrawMonitoringResponse, grants.withdrawMonitoringResponse),
+      route(monitoringRoutes.getRoundMonitoringForm, grants.getRoundMonitoringForm),
+      route(monitoringRoutes.setRoundMonitoringForm, grants.setRoundMonitoringForm),
       route(assessmentRoutes.getReviewerPool, grants.getReviewerPool),
       route(assessmentRoutes.listReviewerCandidates, grants.listReviewerCandidates),
       route(assessmentRoutes.addReviewers, grants.addReviewers),
