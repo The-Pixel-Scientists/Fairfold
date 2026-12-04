@@ -18,8 +18,8 @@
 // period, which read released decisions only, stores it as a job's output file
 // and marks the run `prepared`. A named member marks it submitted, separately
 // (architecture rule 9). The job reads grants in its own tenant transaction as
-// `app_worker`, so it needs the reads its sources list; until the database
-// grants them the job ends the run `failed` with a code and nothing is stored.
+// `app_worker`, with the reads migration 0120 grants it. A run that cannot be
+// built ends `failed` with a code, and then nothing is stored.
 
 import { classification } from '@pixel-scientists/db/classification';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
