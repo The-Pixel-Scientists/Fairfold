@@ -89,7 +89,10 @@ export function startHandlers(deps: CrmDependencies, imports: ImportDependencies
         'This file cannot be imported. Upload it again, wait for the virus check to finish, then start the import.',
       );
     }
-    await imports.queueParse(tx, id, { membershipId: context.membership.id });
+    await imports.queueParse(tx, id, {
+      membershipId: context.membership.id,
+      requestId: context.requestId,
+    });
     await context.audit.record({
       action: 'crm.import.started',
       entityId: id,
