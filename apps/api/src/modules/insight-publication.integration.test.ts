@@ -4,8 +4,10 @@
 // the route as a console member (session, permission, module switch,
 // row-level security, replay, audit) and the preparation job as app_worker.
 // Another tenant never sees the run, and the job holds a run's id and nothing
-// else. The worker's reads of grants are the database's to grant (see the
-// insight composition), so the job's end to end run waits for them.
+// else. The job runs end to end with the real output store over a fake scanner
+// and an in-memory object store: it stores one clean file in its own tenant,
+// holding public columns only and never an unreleased decision, and leaves the
+// run `prepared` for a named member to submit.
 
 import { randomUUID } from 'node:crypto';
 
@@ -15,14 +17,26 @@ import {
   stopJobSender,
   type JobSender,
 } from '@pixel-scientists/db/jobs';
+import { threeSixtyGivingFileSchema } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { runJob } from '../../../../packages/db/src/jobs/handler.ts';
 import { databaseSettings, withClient } from '../../../../packages/db/test/connect.ts';
+import {
+  addReleased,
+  addSubmission,
+  decisionRow,
+  publisherRow,
+} from '../../../../packages/db/test/grants/decision-fixtures.ts';
 import { jobRows } from '../../../../packages/db/test/jobs/helpers.ts';
-import { asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
+import {
+  asMigratorIn,
+  asRoleIn,
+  createTestTenant,
+  insertRow,
+} from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../test/settings-api.ts';
@@ -32,6 +46,8 @@ import { loadConfig } from '../config.ts';
 import { openDatabase } from '../database.ts';
 import { createLogger } from '../logger.ts';
 import { composeModules, moduleDependencies } from '../modules.ts';
+import type { Verdict } from '../platform/files/clamd.ts';
+import { jobOutputs } from '../platform/files/job-output.ts';
 import { insightComposition } from './insight.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -78,7 +94,20 @@ interface Funder {
 }
 
 const input = { kind: 'sorp_grant_note', periodStart: '2026-04-01', periodEnd: '2027-03-31' };
-const stored: string[] = [];
+const everything = { periodStart: '2000-01-01', periodEnd: '2100-12-31' };
+const objects = new Map<string, Uint8Array>();
+const outputs = jobOutputs({
+  storage: {
+    put: (key, bytes) => {
+      objects.set(key, bytes);
+      return Promise.resolve();
+    },
+  },
+  scan: () => Promise.resolve<Verdict>('clean'),
+  version: () => Promise.resolve(100),
+});
+const storedFor = (tenant: Tenant) =>
+  [...objects].filter(([key]) => key.startsWith(`clean/${tenant.id}/`));
 
 async function addFunder(modules = ['grants', 'insight']): Promise<Funder> {
   const tenant = await createTestTenant();
@@ -140,8 +169,8 @@ interface Run {
   outputFileId: string | null;
 }
 
-async function prepare(member: Member, key = randomUUID()): Promise<Run> {
-  const response = await send(member, 'POST', '/console/publication-runs', input, key);
+async function prepare(member: Member, key = randomUUID(), body: object = input): Promise<Run> {
+  const response = await send(member, 'POST', '/console/publication-runs', body, key);
   expect(response.statusCode, response.body).toBe(201);
   return response.json<Run>();
 }
@@ -238,31 +267,23 @@ describe('preparing a run', () => {
   });
 });
 
-describe('the preparation job', () => {
-  /** Runs the queued job as the worker would, in the tenant, through the wrapper that checks its payload. */
-  async function work(tenant: Tenant, data: Record<string, unknown>, causingUserId: string | null) {
-    const found = insightComposition(
-      moduleDependencies({
-        jobs: workerSender,
-        jobOutputs: {
-          store: () => {
-            stored.push('stored');
-            return Promise.reject(new Error('Nothing should be stored.'));
-          },
-        },
-      }),
-    ).jobs?.find((job) => job.queue.name === QUEUE);
-    if (found === undefined) throw new Error('No publication job.');
-    return runJob(
-      { db: worker, sender: workerSender, logger: { error: () => undefined } },
-      defineHandler<unknown, z.ZodObject, 'tenant'>(found.queue, found.handler),
-      {
-        id: randomUUID(),
-        data: { ...data, tenantId: tenant.id, requestId: randomUUID(), causingUserId },
-      },
-    );
-  }
+/** Runs the queued job as the worker would, in the tenant, through the wrapper that checks its payload. */
+async function work(tenant: Tenant, data: Record<string, unknown>, causingUserId: string | null) {
+  const found = insightComposition(
+    moduleDependencies({ jobs: workerSender, jobOutputs: outputs }),
+  ).jobs?.find((job) => job.queue.name === QUEUE);
+  if (found === undefined) throw new Error('No publication job.');
+  return runJob(
+    { db: worker, sender: workerSender, logger: { error: () => undefined } },
+    defineHandler<unknown, z.ZodObject, 'tenant'>(found.queue, found.handler),
+    {
+      id: randomUUID(),
+      data: { ...data, tenantId: tenant.id, requestId: randomUUID(), causingUserId },
+    },
+  );
+}
 
+describe('the preparation job', () => {
   it('ends the run failed with a code and stores nothing, when grants was switched off', async () => {
     const funder = await addFunder();
     const run = await prepare(funder.analyst);
@@ -275,7 +296,7 @@ describe('the preparation job', () => {
       { state: 'failed', error_code: 'grants_off', output_file_id: null },
     ]);
     expect(await rowsOf(funder.tenant, 'SELECT id FROM app.file')).toEqual([]);
-    expect(stored).toEqual([]);
+    expect(storedFor(funder.tenant)).toEqual([]);
     const audited = (await events(funder.tenant, 'insight.publication_run.prepared')).filter(
       (event) => event.entity_id === run.id,
     );
@@ -311,7 +332,162 @@ describe('the preparation job', () => {
     expect(extra.status).not.toBe('completed');
   });
 
-  it.todo(
-    'prepares a run end to end as app_worker, once the database lets the worker read grants for the file and the figures',
-  );
+  it('ends the run failed when the funder has saved no 360Giving details, and stores nothing', async () => {
+    const funder = await addFunder();
+    const run = await prepare(funder.analyst, randomUUID(), {
+      kind: 'three_sixty_giving',
+      ...everything,
+    });
+
+    await work(funder.tenant, { runId: run.id }, funder.analyst.membershipId);
+
+    expect(await runRow(funder.tenant, run.id)).toEqual([
+      { state: 'failed', error_code: 'no_publisher', output_file_id: null },
+    ]);
+    expect(await rowsOf(funder.tenant, 'SELECT id FROM app.file')).toEqual([]);
+    expect(storedFor(funder.tenant)).toEqual([]);
+  });
+});
+
+interface Awards {
+  readonly funder: Funder;
+  readonly released: readonly string[];
+  readonly unreleased: string;
+  /** Ids that belong to the funder's own records and are not published. */
+  readonly internal: readonly string[];
+}
+
+/** A funder with two released awards, one accepted decision that is not released, and publisher details. */
+async function addAwards(): Promise<Awards> {
+  const funder = await addFunder();
+  const { tenant } = funder;
+  return asMigratorIn(tenant.id, async (client) => {
+    await insertRow(client, 'grants.publisher_setting', publisherRow(tenant));
+    const first = await addReleased(client, tenant);
+    const second = await addReleased(client, tenant);
+    const waiting = await addSubmission(client, tenant);
+    await insertRow(client, 'grants.decision', decisionRow(tenant, waiting));
+    return {
+      funder,
+      released: [first.application, second.application],
+      unreleased: waiting.application,
+      internal: [
+        tenant.id,
+        first.parts.person,
+        first.decision,
+        first.manager,
+        waiting.parts.person,
+      ],
+    };
+  });
+}
+
+describe('the stored publication', () => {
+  /** The run's file as the job stored it: its row, and its bytes from the object store. */
+  async function storedFile(tenant: Tenant, runId: string) {
+    const [run] = await runRow(tenant, runId);
+    const files = await rowsOf<{
+      id: string;
+      job_output: boolean;
+      scan_state: string;
+      content_type: string;
+      size_bytes: string;
+      created_by: string;
+      tenant_id: string;
+    }>(
+      tenant,
+      `SELECT id, job_output, scan_state, content_type, size_bytes::text, created_by, tenant_id
+         FROM app.file`,
+    );
+    const [object] = storedFor(tenant);
+    return { run, files, object };
+  }
+
+  async function prepared(awards: Awards, body: object) {
+    const { funder } = awards;
+    const run = await prepare(funder.analyst, randomUUID(), body);
+    const result = await work(funder.tenant, { runId: run.id }, funder.analyst.membershipId);
+    expect(result.status).toBe('completed');
+    return run;
+  }
+
+  it('stores one clean file in the tenant for the 360Giving build, with the released awards only', async () => {
+    const awards = await addAwards();
+    const { funder } = awards;
+    const run = await prepared(awards, { kind: 'three_sixty_giving', ...everything });
+
+    const { run: row, files, object } = await storedFile(funder.tenant, run.id);
+    expect(files).toHaveLength(1);
+    const [file] = files;
+    expect(row).toEqual({ state: 'prepared', error_code: null, output_file_id: file?.id });
+    expect(file).toMatchObject({
+      job_output: true,
+      scan_state: 'clean',
+      content_type: 'application/json',
+      created_by: funder.analyst.membershipId,
+      tenant_id: funder.tenant.id,
+    });
+    expect(object?.[0]).toBe(`clean/${funder.tenant.id}/${file?.id}`);
+    expect(Number(file?.size_bytes)).toBe(object?.[1].length);
+
+    const text = Buffer.from(object?.[1] ?? []).toString('utf8');
+    const published = threeSixtyGivingFileSchema.parse(JSON.parse(text));
+    expect(published.grants).toHaveLength(2);
+    for (const application of awards.released) expect(text).toContain(application);
+    expect(text).not.toContain(awards.unreleased);
+    for (const held of awards.internal) expect(text).not.toContain(held);
+  });
+
+  it('stores a plain-text note for the committed figures, naming no one and counting released awards only', async () => {
+    const awards = await addAwards();
+    const { funder } = awards;
+    const run = await prepared(awards, { kind: 'sorp_grant_note', ...everything });
+
+    const { run: row, files, object } = await storedFile(funder.tenant, run.id);
+    expect(files).toHaveLength(1);
+    expect(row).toMatchObject({ state: 'prepared', output_file_id: files[0]?.id });
+    expect(files[0]?.content_type).toBe('text/plain');
+    const text = Buffer.from(object?.[1] ?? []).toString('utf8');
+    expect(text).toContain('Grants committed in GBP: 2 grants, £30,000');
+    for (const held of [...awards.internal, awards.unreleased]) expect(text).not.toContain(held);
+  });
+
+  it('leaves the run prepared and not submitted, for a named member to submit', async () => {
+    const awards = await addAwards();
+    const run = await prepared(awards, { kind: 'annual_return', ...everything });
+
+    expect(
+      await rowsOf(
+        awards.funder.tenant,
+        'SELECT state, submitted_by, submitted_at FROM insight.publication_run WHERE id = $1',
+        [run.id],
+      ),
+    ).toEqual([{ state: 'prepared', submitted_by: null, submitted_at: null }]);
+  });
+
+  it("does not let another tenant's job store or read the run's file", async () => {
+    const awards = await addAwards();
+    const run = await prepared(awards, { kind: 'three_sixty_giving', ...everything });
+    const files = await rowsOf<{ id: string }>(awards.funder.tenant, 'SELECT id FROM app.file');
+    expect(files).toHaveLength(1);
+
+    // The same job, in tenant b, finds no such run and stores nothing in either tenant.
+    const before = storedFor(awards.funder.tenant).length;
+    const result = await work(b.tenant, { runId: run.id }, b.analyst.membershipId);
+    expect(result.status).not.toBe('completed');
+    expect(storedFor(awards.funder.tenant)).toHaveLength(before);
+    expect(storedFor(b.tenant)).toEqual([]);
+    expect(await rowsOf(b.tenant, 'SELECT id FROM app.file')).toEqual([]);
+
+    // Tenant b's worker cannot read the file row.
+    expect(
+      await asRoleIn('app_worker', b.tenant.id, async (client) => {
+        const { rows } = await client.query<{ id: string }>(
+          'SELECT id FROM app.file WHERE id = $1',
+          [files[0]?.id],
+        );
+        return rows;
+      }),
+    ).toEqual([]);
+  });
 });
