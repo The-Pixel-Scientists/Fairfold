@@ -183,12 +183,11 @@ test.describe('forms: publish, answer signed in, answer without signing in', () 
       call(manager, 'GET', `/console/forms/${formId}/versions`),
     );
     expect(versions).toHaveLength(1);
-    for (const action of ['forms.form.created', 'forms.form_draft.saved']) {
-      expect(await eventsAbout(reader, slug, action, formId), action).toHaveLength(1);
+    expect(await eventsAbout(reader, slug, 'forms.form.created', formId)).toHaveLength(1);
+    // Publishing turns the draft into the version, so both events are about the version.
+    for (const action of ['forms.form_draft.saved', 'forms.form_version.published']) {
+      expect(await eventsAbout(reader, slug, action, version.id), action).toHaveLength(1);
     }
-    expect(
-      await eventsAbout(reader, slug, 'forms.form_version.published', version.id),
-    ).toHaveLength(1);
   });
 
   test('@a11y the forms list and the responses page open for the member', async ({ pages }) => {
