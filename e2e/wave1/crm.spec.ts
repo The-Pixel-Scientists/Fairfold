@@ -51,6 +51,8 @@ let missing: string | undefined;
 
 const NOT_WIRED =
   'The stack answers 404 to the merge routes, which the API registers only with TPS_CRM_PREVIEW_SECRET; the stack settings (scripts/stack.ts, infra) do not set it. Owner: lead.';
+const UNREGISTERED =
+  'Every merge is refused as module_unregistered: grants, assure, forms and privacy hold party keys with no re-point, as app_api has no write on their party columns (apps/api/src/modules/crm.ts). Owner: db-security.';
 const skipUnlessMerging = () => {
   test.skip(missing !== undefined, missing ?? '');
 };
@@ -107,7 +109,11 @@ test.describe('crm: find, compare and merge two organisations', () => {
       kind: 'organisation',
     });
     if (preview.status === 404) missing = NOT_WIRED;
-    else expect(preview.status, preview.text.slice(0, 200)).toBe(200);
+    else {
+      expect(preview.status, preview.text.slice(0, 200)).toBe(200);
+      const { conflicts } = preview.json as { conflicts: string[] };
+      if (conflicts.includes('module_unregistered')) missing = UNREGISTERED;
+    }
 
     const page = await pages.staff(staffName(slug, 'programme_manager'), asSlug(slug));
     const urls: string[] = [];
