@@ -4,7 +4,7 @@
 // app_worker sets a run's output, the file is linked in the same statement,
 // so no other run or record can take it. The worker links through
 // app.link_file() with the rights migration 0104 gave it, and holds no
-// other write on app.file than migration 0041's.
+// other write on app.file than migration 0041's and 0118's (its output).
 
 import { describe, expect, it } from 'vitest';
 
@@ -36,7 +36,7 @@ describe('a publication run', { timeout: 60_000 }, () => {
     });
   });
 
-  it("leaves app_worker no write on app.file but 0041's and 0104's", async () => {
+  it("leaves app_worker no write on app.file but 0041's, 0104's and 0118's", async () => {
     const rights = await withClient('migrator', (client) => heldRights(client, ['app_worker']));
     const held = rights.map(({ privilege, object }) => `${privilege} on ${object}`);
     const writes = rights
@@ -44,9 +44,14 @@ describe('a publication run', { timeout: 60_000 }, () => {
       .filter(({ privilege }) => ['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'].includes(privilege))
       .map(({ privilege, object }) => `${privilege} on ${object}`);
     expect(writes.sort()).toEqual(
-      ['linked_at', 'scan_state', 'scan_version', 'storage_key']
-        .map((column) => `UPDATE on column app.file.${column}`)
-        .sort(),
+      [
+        ...['tenant_id', 'name', 'content_type', 'size_bytes', 'created_by'].map(
+          (column) => `INSERT on column app.file.${column}`,
+        ),
+        ...['linked_at', 'scan_state', 'scan_version', 'sha256', 'storage_key'].map(
+          (column) => `UPDATE on column app.file.${column}`,
+        ),
+      ].sort(),
     );
     expect(held).toContain('EXECUTE on function app.link_file(uuid)');
     expect(held).not.toContain('EXECUTE on function app.release_file(uuid)');
