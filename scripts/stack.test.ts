@@ -11,6 +11,7 @@ import {
   seedEnvironment,
   selfSignedCertificate,
   STACK_HOSTS,
+  stackHosts,
   storageIdentities,
   storageSecurity,
 } from './stack.ts';
@@ -154,6 +155,18 @@ describe('selfSignedCertificate', () => {
     const other = new X509Certificate(selfSignedCertificate(STACK_HOSTS, now).certificate);
     expect(other.serialNumber).not.toBe(parsed.serialNumber);
     expect(other.publicKey.equals(parsed.publicKey)).toBe(false);
+  });
+});
+
+describe('stackHosts', () => {
+  it("serves the stack's own hosts unless a hosted demo names its own", () => {
+    expect(stackHosts({})).toEqual(STACK_HOSTS);
+    expect(
+      stackHosts({
+        TPS_STACK_CONSOLE_HOST: 'console.demo.example',
+        TPS_STACK_PORTAL_HOST: 'portal.demo.example',
+      }),
+    ).toEqual(['console.demo.example', 'portal.demo.example']);
   });
 });
 
