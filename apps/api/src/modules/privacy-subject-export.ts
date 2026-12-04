@@ -9,21 +9,13 @@
 // sends one job holding the request's id. The file is made by the job. The
 // status holds a file id or a failure code, never a name or a value.
 
-import { defineQueue, sendJob, type JobSender } from '@pixel-scientists/db/jobs';
-import { idSchema } from '@pixel-scientists/domain';
+import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import type { JobRequest } from '@pixel-scientists/domain/platform/subject-access';
-import { z } from 'zod';
 
 import { createJobRequest } from '../audit/job-request.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
-
-/** Migration 0029's tenant queue; its payload is the request's id and nothing else. */
-export const subjectAccessQueue = defineQueue(
-  'platform.subject_access_export',
-  'tenant',
-  z.strictObject({ jobRequest: idSchema }),
-);
+import { subjectAccessQueue } from '../platform/subject-access/job.ts';
 
 /**
  * The file holds every module's rows about the person, so it is classed by the
