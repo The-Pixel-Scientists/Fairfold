@@ -1,1 +1,27 @@
 # Changelog
+
+Newest first, one section per release tag, such as `assure-v0.1.0`. Changes
+not yet released sit under "Unreleased".
+
+## Unreleased
+
+Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
+2027 with Gate 1. It is not released yet.
+
+### Added
+
+- Registry lookups from the Charity Commission and Companies House, kept as
+  dated copies and refreshed on request.
+- Sanctions screening against the UK sanctions list when an application is
+  submitted, with every possible match decided by a named person.
+- Advisory flags for possible duplicate applications.
+- Due diligence checklists, versioned and answered for each application.
+- Monitoring visit records, with follow-up and evidence.
+
+### Security
+
+- Every table is isolated by tenant in the database.
+- Deciding a possible sanctions match asks you to confirm it is you.
+- Nothing rejects, holds or pays an applicant: a named person decides.
+- Lookup refreshes, match decisions, checklist answers and visits are
+  audited.
