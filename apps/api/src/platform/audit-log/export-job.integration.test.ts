@@ -24,8 +24,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
-import type { Verdict } from '../files/clamd.ts';
-import { jobOutputs } from '../files/job-output.ts';
+import { jobOutputs, type Verdict } from '../files/index.ts';
 import { AUDIT_EXPORT_FIELD_IDS } from './rows.ts';
 import { auditLogExportJob } from './export-job.ts';
 

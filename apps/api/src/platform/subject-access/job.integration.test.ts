@@ -31,7 +31,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
-import { jobOutputs, type JobOutputs } from '../files/job-output.ts';
+import { jobOutputs, type JobOutputs } from '../files/index.ts';
 import { MONITORING_NOTICE } from './export-file.ts';
 import { subjectAccessJob } from './job.ts';
 

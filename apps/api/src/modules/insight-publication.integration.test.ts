@@ -46,8 +46,7 @@ import { loadConfig } from '../config.ts';
 import { openDatabase } from '../database.ts';
 import { createLogger } from '../logger.ts';
 import { composeModules, moduleDependencies } from '../modules.ts';
-import type { Verdict } from '../platform/files/clamd.ts';
-import { jobOutputs } from '../platform/files/job-output.ts';
+import { jobOutputs, type Verdict } from '../platform/files/index.ts';
 import { insightComposition } from './insight.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
