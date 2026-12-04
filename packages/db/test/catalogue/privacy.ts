@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The catalogue test's allowlists for the privacy schema (migrations 0089 to
-// 0092 and 0117), and every right an app role holds in it
+// 0092, 0117 and 0120), and every right an app role holds in it
 // (test/privacy/catalogue.test.ts).
 
 import type { AppRole } from '../connect.ts';
@@ -233,8 +233,10 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'created_by',
     ]),
   ],
-  // The deadline reminder (S12-27) reads dates, states and members, never
-  // a summary, title or description; and the erasure job runs the erasure.
+  // The deadline reminder (S12-27) reads dates, states and members; the
+  // erasure job runs the erasure; and the subject access export reads
+  // exactly the request and task columns `privacySubjectData` lists
+  // (migration 0120). No breach text.
   app_worker: [
     'USAGE on schema privacy',
     'EXECUTE on function privacy.erase_subject(uuid)',
@@ -242,20 +244,36 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'tenant_id',
       'id',
       'kind',
+      'subject_person_id',
+      'received_at',
       'received_on',
+      'channel',
+      'summary',
+      'identity_check',
       'clock_state',
       'due_on',
+      'export_job_request_id',
+      'erasure_job_request_id',
+      'created_at',
       'created_by',
+      'updated_at',
+      'updated_by',
     ]),
     'SELECT on privacy.request_clock_event',
     ...columns('SELECT', 'request_task', [
       'tenant_id',
       'id',
       'request_id',
+      'title',
       'assigned_to',
       'module_id',
       'due_on',
+      'completed_by',
       'completed_at',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
     ]),
     ...columns('SELECT', 'breach', [
       'tenant_id',
