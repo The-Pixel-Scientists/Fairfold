@@ -35,6 +35,7 @@ import {
 import {
   grantsErasure,
   grantsHandlers,
+  grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
   grantsWarehouse,
@@ -252,13 +253,13 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
 ];
 
-/** What party, grants and the platform's documents contribute, in the order the erasure runs them. */
+/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure],
   warehouse: [partyWarehouse, grantsWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData],
-  repoints: [partyRepoint],
+  repoints: [partyRepoint, grantsRepoint],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {

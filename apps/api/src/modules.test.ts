@@ -284,6 +284,8 @@ describe('the module compositions', () => {
 
     expect(Object.keys(staff.resolvers ?? {}).sort()).toEqual(['open_form', 'own_response']);
     expect(staff.erasure?.map(({ module }) => module)).toEqual(['forms']);
+    expect(staff.subjectData?.map(({ module }) => module)).toEqual(['forms']);
+    expect(staff.repoints?.map(({ module }) => module)).toEqual(['forms']);
     expect(contracts(staff)).toEqual(
       expect.arrayContaining([
         ...Object.values(formsFormRoutes),
@@ -405,7 +407,7 @@ describe('the module compositions', () => {
       'platform',
       'crm',
     ]);
-    expect(merged.repoints.map(({ module }) => module)).toEqual(['party', 'crm']);
+    expect(merged.repoints.map(({ module }) => module)).toEqual(['party', 'grants', 'crm']);
   });
 
   it('stops start-up on an audit subject rule, subject data or re-point two compositions both define, naming it', () => {
@@ -430,16 +432,24 @@ describe('the module compositions', () => {
     ).toThrow('The subject data contribution of party is defined twice.');
   });
 
-  it('composes the modules the export job can read for subject access, and every re-point the merge has, leaving out crm and forms until app_worker can read their columns', () => {
+  it('composes the modules the export job can read for subject access, and every re-point the merge has, leaving out privacy until app_worker can read its columns', () => {
     const composed = composedFor({});
 
     expect(composed.subjectData.map(({ module }) => module)).toEqual([
       'party',
       'grants',
       'platform',
+      'crm',
       'assure',
+      'forms',
     ]);
-    expect(composed.repoints.map(({ module }) => module)).toEqual(['party', 'crm']);
+    expect(composed.repoints.map(({ module }) => module)).toEqual([
+      'party',
+      'grants',
+      'crm',
+      'forms',
+      'privacy',
+    ]);
     expect(Object.keys(composed.subjectRules)).toEqual(Object.keys(privacySubjectRules));
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

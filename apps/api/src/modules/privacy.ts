@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The privacy module's composition (ADR 0016): its routes and its erasure
-// contribution, built from the platform's dependencies. Every handler runs in
-// the request's transaction, so row-level security keeps each answer in the
-// caller's tenant, and the platform has checked the module switch, the
-// permission and the step-up window before it runs. The module's audit
-// subject rules are part of its composition, which the audit writer reads.
+// The privacy module's composition (ADR 0016): its routes, its erasure and
+// party re-point contributions, built from the platform's dependencies. Every
+// handler runs in the request's transaction, so row-level security keeps each
+// answer in the caller's tenant, and the platform has checked the module
+// switch, the permission and the step-up window before it runs. The module's
+// audit subject rules are part of its composition, which the audit writer
+// reads.
 //
 // Erasure from a request starts the platform's own erasure (the same handlers
 // as POST /console/erasure-requests), as the session's member in the request's
 // transaction. Not yet wired, each for want of a piece another owner holds: the
 // export start and status routes (the platform has no subject access request
-// handler or export job yet) and the consent history route (party has no
-// consent history read in its server contract).
+// handler or export job yet), the consent history route (party has no
+// consent history read in its server contract) and privacy's subject data
+// (not exported yet: the export job runs as app_worker, which cannot read the
+// columns `privacySubjectData` lists, and one unreadable column fails the
+// whole export).
 
 import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
 import {
   privacyErasure,
   privacyHandlers,
+  privacyRepoint,
   privacySubjectRules,
   type SubjectRights,
 } from '@pixel-scientists/privacy/server';
@@ -146,6 +151,7 @@ export const privacyCompositionAt =
         route(routes.updateProcessor, handlers.updateProcessor),
       ],
       erasure: [privacyErasure],
+      repoints: [privacyRepoint],
       subjectRules: privacySubjectRules,
     };
   };

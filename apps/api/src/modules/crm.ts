@@ -13,17 +13,13 @@
 // their parse job (the file service has no clean-only read for a job, and
 // party has no duplicate check or staff create for a record that does not
 // exist yet), the timeline's event handler (grants has no read contract for
-// an application or a released decision), crm's subject data (not exported
-// yet: the export job runs as app_worker, which cannot read the columns
-// `crmSubjectData` lists, and one unreadable column fails the whole export),
-// and the re-points of grants, assure, forms and privacy (the schema gives
-// app_api no write on their party columns), so a merge is refused with
-// `module_unregistered`.
+// an application or a released decision), and assure's re-point (assure has
+// not built one), so a merge is refused with `module_unregistered`.
 
 import { createHash, createHmac } from 'node:crypto';
 
 import { crmRoutes } from '@pixel-scientists/crm/contracts';
-import { crmErasure, crmHandlers, crmRepoint } from '@pixel-scientists/crm/server';
+import { crmErasure, crmHandlers, crmRepoint, crmSubjectData } from '@pixel-scientists/crm/server';
 import { attempt } from '@pixel-scientists/db';
 import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
 import {
@@ -125,5 +121,10 @@ export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) 
     );
   }
 
-  return { routes, erasure: [crmErasure], repoints: [crmRepoint] };
+  return {
+    routes,
+    erasure: [crmErasure],
+    subjectData: [crmSubjectData],
+    repoints: [crmRepoint],
+  };
 };
