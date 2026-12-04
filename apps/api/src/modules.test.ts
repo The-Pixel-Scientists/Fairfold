@@ -332,6 +332,7 @@ describe('the module compositions', () => {
       'grants.reminder_send',
       'platform.erasure',
       'platform.subject_access_export',
+      'platform.audit_log_export',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',
