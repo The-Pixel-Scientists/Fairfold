@@ -172,7 +172,10 @@ case $step in
     ;;
   tenant)
     shift
-    args=$(IFS=,; echo "$*")
+    # gcloud splits --args on commas.
+    args=${1:?Give the tenant-create arguments.}
+    shift
+    for arg in "$@"; do args="$args,$arg"; done
     gcloud run jobs execute "$NAME-tenant-create" --region="$REGION" --wait --args="$args"
     ;;
   *)
