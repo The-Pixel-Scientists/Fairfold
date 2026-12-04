@@ -137,6 +137,13 @@ Still to do:
   limited to 50 MB. Larger ones need a job.
 - **CSV export, board packs, scheduled and incremental feeds, and a live
   BigQuery feed** are not built. The snapshot is the only way to the warehouse.
+- **Importing contacts from a CSV file** has no route yet. The module's import
+  code, its parse job and its tests are built, but the file service stores no
+  CSV file (`text/csv` is not a file type), so a member cannot upload a file to
+  start from. It needs a text sniff and the `.csv` extension in the shared file
+  types, and a migration that widens the file table's content type check. The
+  four routes are in `crmWithImportRoutes`, which replaces `crmComposition` in
+  the module list when that lands.
 
 ### Grants features
 
