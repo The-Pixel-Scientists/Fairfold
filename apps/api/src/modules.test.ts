@@ -337,6 +337,8 @@ describe('the module compositions', () => {
       'grants.reminder_scan',
       'grants.reminder_send',
       'platform.erasure',
+      'crm.import_parse',
+      'events.crm',
       'assure.registry_refresh',
       'assure.screening',
       'events.assure',

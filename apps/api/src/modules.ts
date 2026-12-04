@@ -65,7 +65,7 @@ import { insertConfigVersion, readConfigHistory } from './platform/config-versio
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
 import { erasureRoutes } from './platform/erasure/index.ts';
-import type { FileService } from './platform/files/index.ts';
+import type { FileService, JobFiles } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
@@ -187,6 +187,9 @@ const noDatabase: ModuleDatabase = {
 const noFiles: FileService = () => {
   throw new Error('This process was built without the file service.');
 };
+const noJobFiles: JobFiles = {
+  open: () => Promise.reject(new Error('This process was built without the job file reader.')),
+};
 
 /** For callers with no module settings: every feature that needs one stays off. */
 const noSettings: ModuleSettings = {
@@ -223,6 +226,8 @@ export interface ModuleInputs {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   jobs?: JobSender;
   files?: FileService;
+  /** A clean file's bytes for a job: the worker's only. */
+  jobFiles?: JobFiles;
   mail?: Mail;
   settings?: ModuleSettings;
   log?: PublicLog;
@@ -234,6 +239,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicTenants: inputs.publicTenants ?? ({} as PublicTenants),
     jobs: inputs.jobs ?? noJobs,
     files: inputs.files ?? noFiles,
+    jobFiles: inputs.jobFiles ?? noJobFiles,
     mail: inputs.mail ?? noMail,
     outbound,
     settings: inputs.settings ?? noSettings,

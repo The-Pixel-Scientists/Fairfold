@@ -17,7 +17,7 @@ import type { ModuleSettings } from '../config.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
-import type { FileService } from '../platform/files/index.ts';
+import type { FileService, JobFiles } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
@@ -75,6 +75,8 @@ export interface ModuleDependencies {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   readonly jobs: JobSender;
   readonly files: FileService;
+  /** A clean file's bytes for a job, which the worker alone has the keys for. */
+  readonly jobFiles: JobFiles;
   readonly mail: Mail;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
