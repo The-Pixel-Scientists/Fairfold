@@ -35,6 +35,10 @@ pnpm stack seed base
 
 The funders' pages are at `<console>/northfield` and `<portal>/northfield`.
 
+To present from a server on the internet rather than a laptop, follow
+[Host the demo on Google Cloud](gcp.md) instead; `<console>` and `<portal>` are
+then its two public addresses, and `<mail>` is the tunnel it describes.
+
 ### 2. The people
 
 The seed made these accounts. They share one password, which is in the file

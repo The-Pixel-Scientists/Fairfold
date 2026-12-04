@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  certificateProblem,
+  publicHosts,
   publicKeyHash,
   publishedPort,
   seedEnvironment,
@@ -162,5 +164,89 @@ describe('publicKeyHash', () => {
     const { certificate } = selfSignedCertificate(STACK_HOSTS);
     const spki = new X509Certificate(certificate).publicKey.export({ type: 'spki', format: 'der' });
     expect(publicKeyHash(certificate)).toBe(createHash('sha256').update(spki).digest('base64'));
+  });
+});
+
+describe('publicHosts', () => {
+  it('is undefined when neither host is set, so the stack keeps its .localhost names', () => {
+    expect(publicHosts({})).toBeUndefined();
+    expect(publicHosts({ TPS_STACK_CONSOLE_HOST: '', TPS_STACK_PORTAL_HOST: '' })).toBeUndefined();
+  });
+
+  it('reads both public hosts', () => {
+    expect(
+      publicHosts({
+        TPS_STACK_CONSOLE_HOST: 'console.demo.example.org',
+        TPS_STACK_PORTAL_HOST: 'portal.34-89-1-2.sslip.io',
+      }),
+    ).toEqual(['console.demo.example.org', 'portal.34-89-1-2.sslip.io']);
+  });
+
+  it.each([
+    ['only one host', { TPS_STACK_CONSOLE_HOST: 'console.example.org' }, 'TPS_STACK_PORTAL_HOST'],
+    [
+      'a localhost name',
+      { TPS_STACK_CONSOLE_HOST: 'console.localhost', TPS_STACK_PORTAL_HOST: 'portal.example.org' },
+      'TPS_STACK_CONSOLE_HOST',
+    ],
+    [
+      'a name with a port',
+      { TPS_STACK_CONSOLE_HOST: 'console.example.org:443', TPS_STACK_PORTAL_HOST: 'p.example.org' },
+      'TPS_STACK_CONSOLE_HOST',
+    ],
+    [
+      'capitals',
+      { TPS_STACK_CONSOLE_HOST: 'c.example.org', TPS_STACK_PORTAL_HOST: 'Portal.example.org' },
+      'TPS_STACK_PORTAL_HOST',
+    ],
+    [
+      'a single label',
+      { TPS_STACK_CONSOLE_HOST: 'console', TPS_STACK_PORTAL_HOST: 'portal.example.org' },
+      'TPS_STACK_CONSOLE_HOST',
+    ],
+    [
+      'an address',
+      { TPS_STACK_CONSOLE_HOST: 'c.example.org', TPS_STACK_PORTAL_HOST: '34.89.1.2' },
+      'TPS_STACK_PORTAL_HOST',
+    ],
+    [
+      'the same host twice',
+      { TPS_STACK_CONSOLE_HOST: 'demo.example.org', TPS_STACK_PORTAL_HOST: 'demo.example.org' },
+      'must be different hosts',
+    ],
+  ])('refuses %s', (_, env, message) => {
+    expect(() => publicHosts(env)).toThrow(message);
+  });
+});
+
+describe('certificateProblem', () => {
+  const now = new Date('2026-12-04T12:00:00Z');
+  const hosts = ['console.demo.example.org', 'portal.demo.example.org'];
+  const { certificate } = selfSignedCertificate(hosts, now);
+
+  it('accepts a certificate that names both hosts and is valid now', () => {
+    expect(certificateProblem(certificate, hosts, now)).toBeUndefined();
+  });
+
+  it('names a host the certificate leaves out', () => {
+    const { certificate: one } = selfSignedCertificate(['console.demo.example.org'], now);
+    expect(certificateProblem(one, hosts, now)).toBe(
+      'The certificate does not name portal.demo.example.org.',
+    );
+  });
+
+  it('refuses one that has run out or has not started', () => {
+    expect(certificateProblem(certificate, hosts, new Date('2028-01-01T00:00:00Z'))).toMatch(
+      /^The certificate is not valid now/,
+    );
+    expect(certificateProblem(certificate, hosts, new Date('2026-12-01T00:00:00Z'))).toMatch(
+      /^The certificate is not valid now/,
+    );
+  });
+
+  it('refuses text that is not a certificate', () => {
+    expect(certificateProblem('not a certificate', hosts, now)).toBe(
+      'The certificate is not a PEM certificate.',
+    );
   });
 });
