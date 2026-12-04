@@ -10,7 +10,8 @@
 // the export's to filter. The board pack job reads a snapshot's tenant,
 // id and name alone (migration 0107). The registry refresh job reads an
 // organisation's legal form and its identifiers, without their actors
-// (migration 0108).
+// (migration 0108). The import parse job also reads an organisation's
+// postcode, for the duplicate check (migration 0119).
 // The cross-tenant tests of grants.decision, grants.decision_email,
 // grants.email_template_version, party.person, party.relationship and
 // app.audit_event run as every role with a grant, app_worker now included.
@@ -224,6 +225,8 @@ const RELEASE_EMAIL_RIGHTS = [
   // The registry refresh job (migration 0108): the legal form, and the
   // identifier an organisation claims with whether staff verified it.
   'SELECT on column party.organisation.legal_form',
+  // The import parse job (migration 0119): the postcode, for the duplicate check.
+  'SELECT on column party.organisation.address_postcode',
   ...['tenant_id', 'id', 'organisation_id', 'scheme', 'identifier', 'verified_at'].map(
     (column) => `SELECT on column party.organisation_identifier.${column}`,
   ),
