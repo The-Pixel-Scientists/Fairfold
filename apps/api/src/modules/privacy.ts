@@ -10,14 +10,16 @@
 //
 // Erasure from a request starts the platform's own erasure (the same handlers
 // as POST /console/erasure-requests), as the session's member in the request's
-// transaction. Not yet wired, each for want of a piece another owner holds: the
-// export start and status routes (the platform has no subject access request
-// handler or export job yet), the consent history route (party has no
-// consent history read in its server contract) and privacy's subject data
-// (not exported yet: the export job runs as app_worker, which cannot read the
-// columns `privacySubjectData` lists, and one unreadable column fails the
-// whole export).
+// transaction. An export from a request writes the platform's subject access
+// job request the same way (privacy-subject-export.ts), and the consent
+// history is party's read, which checks its own permission again. Not yet
+// wired, for want of a piece another owner holds: the job that consumes the
+// subject access queue (no worker job makes the file yet), and privacy's
+// subject data (not exported yet: the export job runs as app_worker, which
+// cannot read the columns `privacySubjectData` lists, and one unreadable
+// column fails the whole export).
 
+import { partyConsentHistory } from '@pixel-scientists/party/server';
 import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
 import {
   privacyErasure,
@@ -32,10 +34,8 @@ import type { TenantTransaction } from '../database.ts';
 import { readErasureRequestHandler, requestErasureHandler } from '../platform/erasure/request.ts';
 import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
+import { startSubjectExport, subjectExportStatus } from './privacy-subject-export.ts';
 import type { ModuleFactory } from './types.ts';
-
-const notBuilt = (what: string) => (): Promise<never> =>
-  Promise.reject(new Error(`${what} is not built yet.`));
 
 /**
  * The module composed with `now` as the server clock every deadline is judged
@@ -53,13 +53,16 @@ export const privacyCompositionAt =
       nonWorkingDates: () => Promise.resolve(new Set()),
     });
     const startErasure = requestErasureHandler(jobs);
+    const startExport = startSubjectExport(jobs);
+    const consent = partyConsentHistory({ forbidden: platform.forbidden });
 
     /** The platform's erasure, asked for the request's subject by the session's member. */
     const withRights = (tx: TenantTransaction, context: MemberContext) => {
       const subjectRights: SubjectRights = {
-        startExport: notBuilt('The subject access export'),
-        exportStatus: notBuilt('The subject access export status'),
-        consentHistory: notBuilt("A person's consent history"),
+        startExport: (personId) => startExport(tx, context, personId),
+        exportStatus: (jobRequestId) => subjectExportStatus(tx, jobRequestId, now()),
+        consentHistory: (personId) =>
+          consent.consentHistory({ tx, membership: context.membership }, personId),
         startErasure: async (personId) =>
           (
             await startErasure({
@@ -120,6 +123,18 @@ export const privacyCompositionAt =
         ),
         route(subjectActionRoutes.getRequestErasure, ({ tx, context, input }) =>
           handlers.getRequestErasure({ tx, context: withRights(tx, context), input }),
+        ),
+        route(
+          subjectActionRoutes.startRequestExport,
+          ({ tx, context, input }) =>
+            handlers.startRequestExport({ tx, context: withRights(tx, context), input }),
+          { replay: handlers.replayStartRequestExport },
+        ),
+        route(subjectActionRoutes.getRequestExport, ({ tx, context, input }) =>
+          handlers.getRequestExport({ tx, context: withRights(tx, context), input }),
+        ),
+        route(routes.getConsentHistory, ({ tx, context, input }) =>
+          handlers.getConsentHistory({ tx, context: withRights(tx, context), input }),
         ),
         route(routes.listBreaches, handlers.listBreaches),
         route(routes.createBreach, handlers.createBreach, { replay: handlers.replayCreatedBreach }),

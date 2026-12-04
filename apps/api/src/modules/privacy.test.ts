@@ -7,19 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { moduleDependencies } from '../modules.ts';
 import { privacyComposition } from './privacy.ts';
 
-/** Routes whose wiring waits on a piece another owner holds. */
-const unregistered = ['startRequestExport', 'getRequestExport', 'getConsentHistory'] as const;
-
 const composition = privacyComposition(moduleDependencies({}));
 const names = (composition.routes ?? []).map(
   ({ contract }) => `${contract.method} ${contract.path}`,
 );
 
 describe('the privacy composition', () => {
-  it('registers every privacy route that has what it needs, and no other', () => {
-    const wanted = Object.entries(privacyRoutes)
-      .filter(([name]) => !(unregistered as readonly string[]).includes(name))
-      .map(([, { method, path }]) => `${method} ${path}`);
+  it('registers every privacy route, and no other', () => {
+    const wanted = Object.values(privacyRoutes).map(({ method, path }) => `${method} ${path}`);
 
     expect(names.sort()).toEqual(wanted.sort());
   });
@@ -39,12 +34,22 @@ describe('the privacy composition', () => {
     }
   });
 
-  it('asks for a recent sign-in before an erasure starts', () => {
-    const start = composition.routes?.find(({ contract }) =>
-      contract.path.endsWith('/erasure'),
+  it('asks for a recent sign-in before an export or an erasure starts', () => {
+    for (const suffix of ['/export', '/erasure']) {
+      const start = composition.routes?.find(
+        ({ contract }) => contract.method === 'POST' && contract.path.endsWith(suffix),
+      )?.contract;
+
+      expect(start, suffix).toMatchObject({ stepUp: true });
+    }
+  });
+
+  it('holds the consent history under the permission party checks again', () => {
+    const read = composition.routes?.find(({ contract }) =>
+      contract.path.endsWith('/consent-history'),
     )?.contract;
 
-    expect(start).toMatchObject({ method: 'POST', stepUp: true });
+    expect(read).toMatchObject({ method: 'GET', permission: 'privacy.requests.manage' });
   });
 
   it('contributes privacy to erasure whether or not a tenant has it on', () => {
