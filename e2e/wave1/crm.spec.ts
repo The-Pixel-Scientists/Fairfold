@@ -123,15 +123,26 @@ test.describe('crm: find, compare and merge two organisations', () => {
   test('@a11y the pair is on the possible duplicates page, and a list holds one of them', async ({
     pages,
   }) => {
-    const { pairs } = await jsonOf<{ pairs: { partyId: string; otherPartyId: string }[] }>(
-      call(manager, 'POST', '/console/crm/duplicates/query', { kind: 'organisation' }),
-    );
-    expect(
-      pairs.some(
+    // The list scans the tenant's parties a page at a time, so the pair is on the page that holds its lower id.
+    let listed: boolean;
+    let cursor: string | null = null;
+    do {
+      const found: {
+        pairs: { partyId: string; otherPartyId: string }[];
+        nextCursor: string | null;
+      } = await jsonOf(
+        call(manager, 'POST', '/console/crm/duplicates/query', {
+          kind: 'organisation',
+          ...(cursor === null ? {} : { cursor }),
+        }),
+      );
+      listed = found.pairs.some(
         (candidate) =>
           [candidate.partyId, candidate.otherPartyId].sort().join() === [...pair].sort().join(),
-      ),
-    ).toBe(true);
+      );
+      cursor = found.nextCursor;
+    } while (!listed && cursor !== null);
+    expect(listed, 'the seeded pair is a possible duplicate').toBe(true);
 
     const list = await jsonOf<{ id: string }>(
       keyed(manager, 'POST', '/console/crm/lists', { name: 'Arts groups to merge' }),
