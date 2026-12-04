@@ -10,11 +10,15 @@ import type { App, Permission } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff, ConfigEntityType } from '@pixel-scientists/domain/platform/settings';
 import { grantsSubjectRules } from '@pixel-scientists/grants/server';
 import { impactSubjectRules } from '@pixel-scientists/impact/server';
-import { partySubjectRules } from '@pixel-scientists/party/server';
-import { privacySubjectRules } from '@pixel-scientists/privacy/server';
+import { partySubjectRules, type SubjectRule } from '@pixel-scientists/party/server';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 
-import type { AuditEvent } from './audit/writer.ts';
+import {
+  createAuditWriter,
+  type AuditActor,
+  type AuditEvent,
+  type SubjectRules,
+} from './audit/writer.ts';
 import type { TenantTransaction } from './database.ts';
 import type { RequestWorkflow } from './platform/approvals/index.ts';
 import type { RequestFiles } from './platform/files/index.ts';
@@ -51,27 +55,29 @@ export interface RequestAudit {
   read(entity: Pick<AuditEvent, 'action' | 'entityId' | 'subjectPartyId'>): Promise<void>;
 }
 
-/** The modules' rules for the party an event is about (ADR 0027), by action. */
-const subjectRules = new Map(
-  Object.entries({
-    ...partySubjectRules,
-    ...grantsSubjectRules,
-    ...impactSubjectRules,
-    ...privacySubjectRules,
-  }),
+/** The built-in modules' rules for the party an event is about (ADR 0027), by action. */
+const builtInRules: ReadonlyMap<string, SubjectRule> = new Map(
+  Object.entries({ ...partySubjectRules, ...grantsSubjectRules, ...impactSubjectRules }),
 );
 
 /**
- * `audit` with each party and grants event given the party it is about,
- * found in the request's transaction by the action's rule. An action whose
- * rule says it has a subject is refused without one; platform actions and
- * actions with no subject pass unchanged.
+ * `audit` with each event given the party it is about, found in the request's
+ * transaction by the action's rule: the built-in modules' rules, and
+ * `moduleRules` from the compositions. An action whose rule says it has a
+ * subject is refused without one; platform actions and actions with no
+ * subject pass unchanged.
  */
-export function withSubjects(tx: TenantTransaction, audit: RequestAudit): RequestAudit {
+export function withSubjects(
+  tx: TenantTransaction,
+  audit: RequestAudit,
+  moduleRules: SubjectRules = {},
+): RequestAudit {
   async function subjected<E extends Pick<AuditEvent, 'action' | 'entityId' | 'changes'>>(
     event: E,
   ): Promise<E & Pick<AuditEvent, 'subjectPartyId'>> {
-    const rule = subjectRules.get(event.action);
+    const rule = Object.hasOwn(moduleRules, event.action)
+      ? moduleRules[event.action]
+      : builtInRules.get(event.action);
     if (rule === undefined || 'none' in rule) return event;
     const subjectPartyId = await rule.subject(tx, event);
     if (subjectPartyId === null) throw new Error('The audit event has no subject.');
@@ -81,6 +87,26 @@ export function withSubjects(tx: TenantTransaction, audit: RequestAudit): Reques
     record: async (event) => audit.record(await subjected(event)),
     read: async (entity) => audit.read(await subjected(entity)),
   };
+}
+
+/**
+ * The audit of a request or of its own transactions: the writer with the
+ * modules' subject rules, bound to the transaction and the acting member.
+ * The writer refuses a module rule that repeats a built-in one.
+ */
+export type AuditFor = (tx: TenantTransaction, actor: AuditActor) => RequestAudit;
+
+export function auditFor(moduleRules: SubjectRules = {}): AuditFor {
+  const writer = createAuditWriter(moduleRules);
+  return (tx, actor) =>
+    withSubjects(
+      tx,
+      {
+        record: (event) => writer.record(tx, actor, event),
+        read: (entity) => writer.read(tx, actor, entity),
+      },
+      moduleRules,
+    );
 }
 
 /** The configuration version writer bound to the request's transaction and the acting membership. */

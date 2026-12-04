@@ -37,7 +37,7 @@ import type {
 } from 'fastify';
 import { z } from 'zod';
 
-import type { MemberContext, RequestContext, SessionRead } from '../context.ts';
+import type { AuditFor, MemberContext, RequestContext, SessionRead } from '../context.ts';
 import type { InTenant, TenantTransaction } from '../database.ts';
 import type { WorkflowService } from '../platform/approvals/index.ts';
 import type { Admission, FileService, UploadGate } from '../platform/files/index.ts';
@@ -152,6 +152,8 @@ export interface RouteDependencies {
   readSession: (request: FastifyRequest) => Promise<SessionRead>;
   inTenant: InTenant;
   resolvers: ScopeResolvers;
+  /** The audit writer with the modules' subject rules. Without it, only the built-in modules' rules apply. */
+  audit?: AuditFor;
   /** Binds the file service to a request as `context.files`. Without it, using it fails. */
   files?: FileService;
   /** Binds the workflow service to a request as `context.workflow`. Without it, using it fails. */
@@ -372,7 +374,7 @@ export function registerRoutes(
     const input: ScopeInput = { params: params?.data, query: undefined, body: undefined };
     const membershipId = await asMember(
       deps.inTenant,
-      { route: contract, context, input, resolvers: deps.resolvers },
+      { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
       (_tx, caller) => Promise.resolve(caller.membership.id),
     );
     fileNames.set(request, name);
@@ -472,7 +474,7 @@ export function registerRoutes(
         if (contract.audience === 'console' || contract.audience === 'portal') {
           body = await asMember(
             deps.inTenant,
-            { route: contract, context, input, resolvers: deps.resolvers },
+            { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
             (tx, caller) => {
               const files = (deps.files ?? noFiles)({
                 tx,

@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { randomUUID } from 'node:crypto';
+
 import { insightRoutes } from '@pixel-scientists/insight/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { moduleDependencies } from '../modules.ts';
 import { insightComposition } from './insight.ts';
 
-/** Preparing a publication waits on its queue, its sources and a file the worker may store. */
-const unregistered = ['preparePublicationRun'] as const;
-
 const names = (composition: ReturnType<typeof insightComposition>) =>
   (composition.routes ?? []).map(({ contract }) => `${contract.method} ${contract.path}`).sort();
 
 describe('the insight composition', () => {
-  it('registers every insight route that has a handler, and no other', () => {
-    const wanted = Object.entries(insightRoutes)
-      .filter(([name]) => !(unregistered as readonly string[]).includes(name))
-      .map(([, { method, path }]) => `${method} ${path}`)
+  it('registers every insight route, and no other', () => {
+    const wanted = Object.values(insightRoutes)
+      .map(({ method, path }) => `${method} ${path}`)
       .sort();
 
     expect(names(insightComposition(moduleDependencies({})))).toEqual(wanted);
@@ -30,7 +28,16 @@ describe('the insight composition', () => {
     }
   });
 
-  it('supplies no job, since the preparation job is not built', () => {
-    expect(insightComposition(moduleDependencies({})).jobs).toBeUndefined();
+  it('supplies the publication preparation job on its tenant queue, with a payload of a run id alone', () => {
+    const jobs = insightComposition(moduleDependencies({})).jobs ?? [];
+
+    expect(jobs.map(({ queue }) => [queue.name, queue.kind])).toEqual([
+      ['insight.publication_prepare', 'tenant'],
+    ]);
+    const { data } = jobs[0]?.queue ?? { data: undefined };
+    const runId = randomUUID();
+    expect(data?.safeParse({ runId }).success).toBe(true);
+    expect(data?.safeParse({ runId, kind: 'three_sixty_giving' }).success).toBe(false);
+    expect(data?.safeParse({ runId: 'not an id' }).success).toBe(false);
   });
 });

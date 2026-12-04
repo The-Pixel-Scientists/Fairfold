@@ -17,7 +17,7 @@ import type { ModuleSettings } from '../config.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
-import type { FileService } from '../platform/files/index.ts';
+import type { FileService, JobFiles, JobOutputs } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
@@ -75,11 +75,17 @@ export interface ModuleDependencies {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   readonly jobs: JobSender;
   readonly files: FileService;
+  /** A clean file's bytes for a job, which the worker alone has the keys for. */
+  readonly jobFiles: JobFiles;
+  /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
+  readonly jobOutputs: JobOutputs;
   readonly mail: Mail;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;
   readonly log: PublicLog | undefined;
+  /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
+  readonly repoints: () => readonly RepointParty<TenantTransaction>[];
 }
 
 /** What one module adds to the platform. Each list may be left out. */
@@ -91,9 +97,9 @@ export interface ModuleComposition {
   readonly jobs?: readonly ModuleJob[];
   readonly erasure?: readonly ErasureContribution[];
   readonly warehouse?: readonly WarehouseContribution[];
-  /** Refused by `mergeCompositions` until the platform reads it: the subject access walk's contribution. */
+  /** The module's rows about a party, for the subject access walk (ADR 0027). */
   readonly subjectData?: readonly SubjectDataContribution[];
-  /** The module's entry in the party merge's re-points. */
+  /** The module's entry in the party merge (ADR 0025). */
   readonly repoints?: readonly RepointParty<TenantTransaction>[];
   /** The audit log's rules for the party an event is about, by action. */
   readonly subjectRules?: Readonly<Record<string, SubjectRule>>;

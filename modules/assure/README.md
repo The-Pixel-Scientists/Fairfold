@@ -1,26 +1,49 @@
 # Fairfold Due Diligence
 
-**Planned for launch in 2027.** Nothing is built here yet.
+Fairfold Due Diligence helps a funder check an applicant before funding them.
+It looks up public registers, screens names against the UK sanctions list,
+points out records that look alike, and keeps checklists and monitoring visit
+records. It advises: a named person decides every outcome, and nothing here
+rejects, holds or pays an applicant.
 
-Checks on applicants and grantees: registry lookups, sanctions screening,
-fraud and safeguarding checks, and monitoring visits.
+## What the first release includes
 
-Like every Fairfold tool, Fairfold Due Diligence will work on its own or
-alongside the others. It will run on the shared platform: accounts and
-permissions, an audit log, the shared record of organisations and people, and
-the data warehouse. See the [project README](../../README.md) for the whole
-suite and what is built today.
+- Registry lookups from the Charity Commission and Companies House, kept as
+  dated copies and refreshed on request
+  ([ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)).
+- Sanctions screening against the UK sanctions list when an application is
+  submitted. A named person reviews and decides every possible match.
+- Possible duplicate applications, shown as advisory flags.
+- Due diligence checklists, versioned, answered for each application.
+- Monitoring visit records, with follow-up and evidence.
 
-Code name: `assure`.
+## What comes later
+
+- Lookups from OSCR and CCNI.
+- Checking reused bank details between applications.
+- Politically exposed person and adverse-media checks.
+- An offline app for visits.
 
 ## Switching it on
 
-The module is registered with the platform, but nothing in it can be used
-yet: it has no routes or screens, and tenants can't switch it on until the
-platform's module switch supports it. Once it can, no tenant has it unless a
-tenant admin switches it on
-([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)). Switching it off
-keeps its data, which returns when it is switched back on.
+No tenant has this tool until a tenant admin or the operator switches it on
+([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)), as
+[Modules](../../docs/admin/modules.md) describes. While it is off, its
+screens are hidden and its routes answer 404. Its data stays, and returns
+when it is switched back on.
+
+## Organisations and people
+
+Organisations and people belong to the `party` module
+([ADR 0017](../../docs/adr/0017-bespoke-crm-party-core.md)). This module
+reads them only through party's contracts and never changes party tables.
+Its own tables hold foreign keys only to the keys party publishes.
+
+## What reaches the warehouse
+
+Each tool's data contract sets what it sends to the shared warehouse. This
+module has none yet, so it sends nothing. [Data contracts](../insight/docs/data-contracts.md#contracts-in-this-release)
+lists every contract in this release.
 
 ## What belongs to this module
 
@@ -30,13 +53,22 @@ keeps its data, which returns when it is switched back on.
 | Migrations | `packages/db/migrations/NNNN_assure_<description>/` |
 | Field classification | `packages/db/classification/assure.ts` |
 | Generated database types | `packages/db/src/generated/assure.ts` |
-| Published contracts | `modules/assure/src/contracts/` |
-| Routes and services | `modules/assure/src/server/` |
-| Staff screens | `modules/assure/src/console/` |
-| Applicant and respondent screens | `modules/assure/src/portal/` |
+| Code | `modules/assure/src/` |
 | Guides | `modules/assure/docs/` |
 
-Its entry points, `@pixel-scientists/assure/contracts`, `/server`, `/console`
-and `/portal`, follow the same import rules as every module's (see the
-[party module](../party/README.md#entry-points)), and `pnpm check` enforces
-them.
+## Entry points
+
+| Import | Holds |
+| --- | --- |
+| `@pixel-scientists/assure/contracts` | Route and data contracts for lookups, screening, matches, duplicate flags, checklists and visits, and the module's events |
+| `@pixel-scientists/assure/server` | Routes, the registry refresh and screening jobs, and the module's part in subject access and erasure |
+| `@pixel-scientists/assure/console` | Staff screens: an application's due diligence page, registry details, possible matches, checklists and visits |
+| `@pixel-scientists/assure/portal` | Empty in the first release |
+
+Each entry point imports only what the
+[grants module's rules](../grants/README.md#entry-points) allow, and
+`pnpm check` enforces them.
+
+## Guides
+
+Start at the [Due Diligence guides](docs/README.md).

@@ -7,6 +7,7 @@
 export { runHandlers as regulatoryHandlers, type Requester, type RunDependencies } from './runs.ts';
 export {
   preparePublication,
+  PUBLICATION_PREPARE_QUEUE,
   type PrepareJob,
   type PrepareOutcome,
   type PreparationDependencies,

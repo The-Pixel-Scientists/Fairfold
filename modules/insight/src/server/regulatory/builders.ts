@@ -21,6 +21,7 @@ export type FailureCode =
   | 'module_off'
   | 'not_allowed'
   | 'grants_off'
+  | 'no_publisher'
   | 'invalid_figures'
   | 'invalid_export'
   | 'output_failed';
@@ -118,7 +119,9 @@ const grantsIn = (count: number): string =>
 
 /** Grants' file as 360Giving publishes it, checked once more for the count it claims. */
 export function threeSixtyGivingOutput(build: ThreeSixtyGivingBuild): Output {
-  if (build.status === 'grants_off') throw new Failure('grants_off');
+  if (build.status !== 'built') {
+    throw new Failure(build.status === 'invalid' ? 'invalid_export' : build.status);
+  }
   const { grants: published } = build.file;
   if (published.length !== build.summary.grants) throw new Failure('invalid_export');
   return {
