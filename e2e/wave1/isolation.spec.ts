@@ -328,7 +328,8 @@ test.describe('wave 1 isolation: a tool that is off, and a tenant that is not yo
     const ownerAnalyst = await session('linnetford', 'analyst');
     const m = made;
 
-    const reads: [Api, Api, string][] = [
+    // Each read: the other funder's caller, the owner, the path, and the owner's path where it differs.
+    const reads: [Api, Api, string, string?][] = [
       [pm, owner, `/console/crm/organisations/${m.organisationId}`],
       [pm, owner, `/console/crm/people/${m.personId}`],
       [pm, owner, `/console/crm/lists/${m.listId}/members`],
@@ -341,7 +342,13 @@ test.describe('wave 1 isolation: a tool that is off, and a tenant that is not yo
       [admin, ownerAdmin, `/console/rights-requests/${m.requestId}`],
       [admin, ownerAdmin, `/console/rights-requests/${m.requestId}/tasks`],
       [pm, ownerAnalyst, `/console/reports/${m.reportId}`],
-      [pm, ownerAnalyst, `/console/report-runs/${m.runId}`],
+      // Only an analyst reads a monitoring run and Sedgebrook has none, so its manager tries the warehouse run route.
+      [
+        pm,
+        ownerAnalyst,
+        `/console/report-runs/${m.runId}`,
+        `/console/monitoring-report-runs/${m.runId}`,
+      ],
     ];
     const writes: [Api, string, string, unknown][] = [
       [pm, 'POST', `/console/crm/lists/${m.listId}/members`, { partyIds: [m.organisationId] }],
@@ -381,7 +388,10 @@ test.describe('wave 1 isolation: a tool that is off, and a tenant that is not yo
 
     const readBack = async () =>
       Promise.all(
-        reads.map(async ([, ownerSession, path]) => (await call(ownerSession, 'GET', path)).text),
+        reads.map(
+          async ([, ownerSession, path, ownPath]) =>
+            (await call(ownerSession, 'GET', ownPath ?? path)).text,
+        ),
       );
     const before = await readBack();
 
