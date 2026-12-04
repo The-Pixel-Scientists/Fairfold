@@ -426,7 +426,12 @@ export function registerRoutes(
         };
         checkSession(contract, context);
         contexts.set(request, context);
-        // A missing or malformed key is refused before any transaction opens.
+        if (contract.audience === 'console' || contract.audience === 'portal') {
+          // A switched-off module answers 404 and a missing permission 403, whatever the request holds.
+          if (rawUpload === undefined) await checkMember(deps.inTenant, contract, context);
+          else await checkBeforeUpload(contract, request, context);
+        }
+        // A missing or malformed key is refused before the handler's transaction opens.
         if (idempotent(contract)) {
           const key = idempotencyKeySchema.safeParse(
             request.headers[idempotencyKeyHeader.toLowerCase()],
@@ -438,11 +443,6 @@ export function registerRoutes(
             });
           }
           keys.set(request, key.data);
-        }
-        if (contract.audience === 'console' || contract.audience === 'portal') {
-          // A switched-off module answers 404 and a missing permission 403, whatever the body.
-          if (rawUpload === undefined) await checkMember(deps.inTenant, contract, context);
-          else await checkBeforeUpload(contract, request, context);
         }
       },
       preValidation: (request, _reply, done) => {
