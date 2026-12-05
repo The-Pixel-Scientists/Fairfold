@@ -14,9 +14,13 @@ import { emailOf } from '../../packages/db/seed/scenario.ts';
 
 const { ports, stackProject } = currentDevNames();
 
-export const consoleOrigin = `http://console.localhost:${String(ports.stackConsole)}`;
+/** True when the specs run against the stack, which serves the apps over HTTPS through its proxy. */
+export const onStack = process.env['TPS_E2E_STACK'] === '1';
+const scheme = onStack ? 'https' : 'http';
+
+export const consoleOrigin = `${scheme}://console.localhost:${String(ports.stackConsole)}`;
 export const portalOrigin =
-  process.env['TPS_E2E_PORTAL_URL'] ?? `http://portal.localhost:${String(ports.stackPortal)}`;
+  process.env['TPS_E2E_PORTAL_URL'] ?? `${scheme}://portal.localhost:${String(ports.stackPortal)}`;
 export const mailpitOrigin =
   process.env['TPS_MAILPIT_URL'] ?? `http://127.0.0.1:${String(ports.stackMail)}`;
 

@@ -4,11 +4,13 @@
 // ADR 0010, ADR 0016). It checks permissions, never role names: roles reach
 // this code only through the domain's role map.
 //
-// It runs in two steps. checkSession() needs no database and runs before the
-// request body is read: the right app, a session in the state the route
-// needs, and re-authentication for step-up. asMember() runs inside the
-// session's tenant transaction: an active membership, the module switched
-// on, the permission, then the route's scope rule.
+// It runs in three steps. checkSession() needs no database and runs before
+// the request body is read: the right app, a session in the state the route
+// needs, and re-authentication for step-up. checkMember() also runs before
+// the body is read, so a caller who may not use a route is refused the same
+// way whatever body it sends: an active membership, the module switched on
+// and the permission. asMember() runs inside the session's tenant
+// transaction: those checks again, then the route's scope rule.
 //
 // A refusal is an ApiError with a code for the log. Denials are logged, not
 // audited. A caller learns no more from a refusal than it needs: 401 to sign
@@ -22,12 +24,12 @@ import {
   type Permission,
 } from '@pixel-scientists/domain/platform';
 
-import { recordAudit, recordRead, type AuditActor } from '../audit/writer.ts';
+import type { AuditActor } from '../audit/writer.ts';
 import {
-  withSubjects,
+  auditFor,
+  type AuditFor,
   type OwnTransaction,
   type PolicyContext,
-  type RequestAudit,
   type RequestContext,
   type RequestSession,
 } from '../context.ts';
@@ -105,17 +107,60 @@ export function checkSession(
   if (route.stepUp === true) checkStepUp(session, now);
 }
 
-const auditOf = (tx: TenantTransaction, actor: AuditActor): RequestAudit =>
-  withSubjects(tx, {
-    record: (event) => recordAudit(tx, actor, event),
-    read: (entity) => recordRead(tx, actor, entity),
-  });
-
 export interface MemberRequest {
   readonly route: Extract<RouteContract, { audience: 'console' | 'portal' }>;
   readonly context: RequestContext;
   readonly input: ScopeInput;
   readonly resolvers: ScopeResolvers;
+  /** The audit writer with the modules' subject rules, from `auditFor`. Without it, only the built-in modules' rules apply. */
+  readonly audit?: AuditFor;
+}
+
+/** The caller's active membership and permissions, once the module is on and the permission held; otherwise throws. */
+async function admit(
+  tx: TenantTransaction,
+  session: RequestSession,
+  route: MemberRequest['route'],
+): Promise<{ id: string; permissions: Set<Permission> }> {
+  const db = tx.$extendTables<PolicyTables>();
+
+  const membership = await db
+    .selectFrom('app.membership')
+    .select(['id', 'roles'])
+    .where('user_id', '=', session.userId)
+    .where('status', '=', 'active')
+    .executeTakeFirst();
+  if (membership === undefined) throw refuse(403, 'no_membership');
+
+  // The platform and party are always on; a switchable module is on only
+  // where its row says so, and a missing row is off (ADR 0024).
+  if ((switchableModuleIds as readonly ModuleId[]).includes(route.module)) {
+    const switched = await db
+      .selectFrom('app.tenant_module')
+      .select('enabled')
+      .where('module', '=', route.module)
+      .executeTakeFirst();
+    if (switched?.enabled !== true) throw refuse(404, 'module_off');
+  }
+
+  const permissions = new Set<Permission>(permissionsFor(membership.roles, session.app));
+  if (!permissions.has(route.permission)) throw refuse(403, 'no_permission');
+  return { id: membership.id, permissions };
+}
+
+/**
+ * Throws unless the caller is an active member, the route's module is on and
+ * the caller holds its permission. Runs before the request body is read; the
+ * scope rule waits for asMember(), as it may need the body.
+ */
+export async function checkMember(
+  inTenant: InTenant,
+  route: MemberRequest['route'],
+  context: RequestContext,
+): Promise<void> {
+  const { session } = context;
+  if (session === null || context.app === null) throw refuse(401, 'no_session');
+  await inTenant(session.tenant, (tx) => admit(tx, session, route));
 }
 
 /**
@@ -127,7 +172,7 @@ export interface MemberRequest {
  */
 export async function asMember<T>(
   inTenant: InTenant,
-  { route, context, input, resolvers }: MemberRequest,
+  { route, context, input, resolvers, audit: auditOf = auditFor() }: MemberRequest,
   run: (tx: TenantTransaction, caller: PolicyContext) => Promise<T>,
 ): Promise<T> {
   const { session } = context;
@@ -135,29 +180,7 @@ export async function asMember<T>(
 
   const afterCommit: (() => Promise<void>)[] = [];
   const result = await inTenant(session.tenant, async (tx) => {
-    const db = tx.$extendTables<PolicyTables>();
-
-    const membership = await db
-      .selectFrom('app.membership')
-      .select(['id', 'roles'])
-      .where('user_id', '=', session.userId)
-      .where('status', '=', 'active')
-      .executeTakeFirst();
-    if (membership === undefined) throw refuse(403, 'no_membership');
-
-    // The platform and party are always on; a switchable module is on only
-    // where its row says so, and a missing row is off (ADR 0024).
-    if ((switchableModuleIds as readonly ModuleId[]).includes(route.module)) {
-      const switched = await db
-        .selectFrom('app.tenant_module')
-        .select('enabled')
-        .where('module', '=', route.module)
-        .executeTakeFirst();
-      if (switched?.enabled !== true) throw refuse(404, 'module_off');
-    }
-
-    const permissions = new Set<Permission>(permissionsFor(membership.roles, session.app));
-    if (!permissions.has(route.permission)) throw refuse(403, 'no_permission');
+    const membership = await admit(tx, session, route);
 
     const resolver = resolvers[route.scope];
     if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
@@ -190,7 +213,7 @@ export async function asMember<T>(
         record: (entityType, entityId, diff) =>
           recordConfigVersion(tx, membership.id, entityType, entityId, diff),
       },
-      membership: { id: membership.id, permissions },
+      membership,
     });
   });
   for (const work of afterCommit) await work();

@@ -20,8 +20,24 @@ function minimums(): ReadonlyMap<string, number> {
   return new Map([...found].sort(([a], [b]) => a.localeCompare(b)));
 }
 
-/** Policy id to platform minimum in days, in id order. */
+/** Policy id to platform minimum in days, in id order: the policies a tenant can set. */
 export const retentionPolicies: ReadonlyMap<string, number> = minimums();
+
+/**
+ * Every policy the sweep applies, in id order: the settable ones and the
+ * fixed-rule ones, which no tenant can set and the database computes alone.
+ */
+export const sweepPolicies: readonly string[] = (() => {
+  const found = new Set(retentionPolicies.keys());
+  for (const columns of Object.values(classification)) {
+    for (const { retention } of Object.values(columns)) {
+      if (retention.kind === 'fixed' && retention.policy !== undefined) {
+        found.add(retention.policy);
+      }
+    }
+  }
+  return [...found].sort((a, b) => a.localeCompare(b));
+})();
 
 /** The audit policy is applied by app.purge_expired_audit(), every other by app.apply_retention(). */
 export const AUDIT_POLICY = 'audit';

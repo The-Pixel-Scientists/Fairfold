@@ -4,8 +4,8 @@
 // contribution, built from the platform's dependencies. Every handler runs in
 // the request's transaction, so row-level security keeps each answer in the
 // caller's tenant, and the platform has checked the module switch, the
-// permission and the step-up window before it runs. The module's audit rules
-// reach the audit log through `context.ts`, which the platform reads.
+// permission and the step-up window before it runs. The module's audit
+// subject rules are part of its composition, which the audit writer reads.
 //
 // Erasure from a request starts the platform's own erasure (the same handlers
 // as POST /console/erasure-requests), as the session's member in the request's
@@ -18,6 +18,7 @@ import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/
 import {
   privacyErasure,
   privacyHandlers,
+  privacySubjectRules,
   type SubjectRights,
 } from '@pixel-scientists/privacy/server';
 
@@ -145,6 +146,7 @@ export const privacyCompositionAt =
         route(routes.updateProcessor, handlers.updateProcessor),
       ],
       erasure: [privacyErasure],
+      subjectRules: privacySubjectRules,
     };
   };
 

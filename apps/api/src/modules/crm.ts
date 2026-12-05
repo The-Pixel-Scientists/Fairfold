@@ -6,37 +6,53 @@
 // caller's tenant, and the platform has checked the module switch, the
 // permission and the step-up window before it runs.
 //
-// Not yet wired, each for want of a piece another owner holds: the merge
-// reversal (party's merge contract has no unmerge, and the schema has no
-// record of the rows a merge moved), the import
-// routes and their parse job (the file service has no clean-only read for a
-// job, and party has no duplicate check or staff create for a record that
-// does not exist yet), the timeline's event handler (grants has no read
-// contract for an application or a released decision), crm's subject data
-// (the platform does not read a composition's `subjectData`), and the merge
-// routes' other re-points (only party's and crm's are built).
+// The merge runs over every module's re-point, read from the composed list
+// when a merge runs. Not yet wired, each for want of a piece another owner
+// holds: the merge reversal (party's merge contract has no unmerge, and the
+// schema has no record of the rows a merge moved), the import routes and
+// their parse job (the file service has no clean-only read for a job, and
+// party has no duplicate check or staff create for a record that does not
+// exist yet), the timeline's event handler (grants has no read contract for
+// an application or a released decision), crm's subject data (not exported
+// yet: the export job runs as app_worker, which cannot read the columns
+// `crmSubjectData` lists, and one unreadable column fails the whole export),
+// and the re-points of grants, assure, forms and privacy (the schema gives
+// app_api no write on their party columns), so a merge is refused with
+// `module_unregistered`.
 
 import { createHash, createHmac } from 'node:crypto';
 
 import { crmRoutes } from '@pixel-scientists/crm/contracts';
 import { crmErasure, crmHandlers, crmRepoint } from '@pixel-scientists/crm/server';
 import { attempt } from '@pixel-scientists/db';
-import { registerRepoints } from '@pixel-scientists/party/contracts';
-import { createPartyMerges, partyReadsForCrm, partyRepoint } from '@pixel-scientists/party/server';
+import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
+import {
+  createPartyMerges,
+  partyReadsForCrm,
+  type PartyRequest,
+} from '@pixel-scientists/party/server';
 
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleFactory } from './types.ts';
 
-export const crmComposition: ModuleFactory = ({ platform, settings }) => {
+export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) => {
   const { previewSecret } = settings.crm ?? {};
+  // Built on first use, once every composition has given its re-point.
+  let executor: PartyMerges<PartyRequest> | undefined;
+  const merges = (): PartyMerges<PartyRequest> =>
+    (executor ??= createPartyMerges({
+      repoints: registerRepoints(repoints()),
+      notFound: platform.notFound,
+    }));
   const handlers = crmHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
     parties: partyReadsForCrm,
-    merges: createPartyMerges({
-      repoints: registerRepoints([partyRepoint, crmRepoint]),
-      notFound: platform.notFound,
-    }),
+    merges: {
+      mergeParties: (request, input) => merges().mergeParties(request, input),
+      duplicateCandidates: (request, partyId) => merges().duplicateCandidates(request, partyId),
+      resolveParty: (request, partyId) => merges().resolveParty(request, partyId),
+    },
     attempt,
     signPreview: (text) => {
       if (previewSecret === undefined) throw new Error('The merge preview secret is not set.');
@@ -109,5 +125,5 @@ export const crmComposition: ModuleFactory = ({ platform, settings }) => {
     );
   }
 
-  return { routes, erasure: [crmErasure] };
+  return { routes, erasure: [crmErasure], repoints: [crmRepoint] };
 };
