@@ -227,8 +227,8 @@ test.describe('crm: find, compare and merge two organisations', () => {
     await expect(dialog).toContainText('1 list membership');
     await expect(dialog).toContainText('will move to');
     await dialog.getByRole('button', { name: 'Merge organisations' }).dblclick();
-    await confirmIfAsked(page, name, page.getByRole('heading', { name: 'The records are merged' }));
-    await expect(page.getByRole('heading', { name: 'The records are merged' })).toBeVisible();
+    await confirmIfAsked(page, name, page.getByRole('group', { name: 'The records are merged' }));
+    await expect(page.getByRole('group', { name: 'The records are merged' })).toBeVisible();
 
     const records = [...(await mergesOf(pair[0])), ...(await mergesOf(pair[1]))];
     expect(new Set(records.map(({ id }) => id)).size).toBe(1);
