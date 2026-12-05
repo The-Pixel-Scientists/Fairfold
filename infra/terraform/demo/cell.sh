@@ -184,9 +184,18 @@ case $step in
     ;;
   services)
     services_inputs
-    apply services
+    # The jobs first: the API starts only on a prepared, migrated database,
+    # and with personas only on one the seed has marked.
+    jobs=(-target=google_cloud_run_v2_job.prepare -target=google_cloud_run_v2_job.migrate)
+    [ -n "${TPS_DEMO_SEED_IMAGE:-}" ] && jobs+=(-target=google_cloud_run_v2_job.demo_reset)
+    apply services "${jobs[@]}"
     run_job prepare
     run_job migrate
+    if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ] && [ -z "${TPS_DEMO_SEEDED:-}" ]; then
+      run_job demo-reset --args=seed
+      remember TPS_DEMO_SEEDED 1
+    fi
+    apply services
     echo "Console: $(output services console_origin)  Portal: $(output services portal_origin)"
     if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
       echo "Add these records at the domain's DNS host; the certificates follow within an hour:"

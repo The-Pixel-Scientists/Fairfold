@@ -224,7 +224,7 @@ run "a_demo_runs_the_api_beside_each_web_server" {
     condition = (
       join(",", [for c in google_cloud_run_v2_service.service["console"].template[0].containers : c.name]) == "web,api,worker" &&
       join(",", [for c in google_cloud_run_v2_service.service["portal"].template[0].containers : c.name]) == "web,api" &&
-      join(",", google_cloud_run_v2_service.service["console"].template[0].containers[0].depends_on) == "api,worker"
+      join(",", google_cloud_run_v2_service.service["console"].template[0].containers[0].depends_on) == "api"
     )
     error_message = "The console runs web, api and worker, the portal web and api, and each web server waits for its API."
   }

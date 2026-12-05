@@ -43,7 +43,8 @@ resource "google_cloud_run_v2_service" "service" {
       name       = var.demo ? "web" : null
       image      = each.value.image
       args       = each.value.args
-      depends_on = keys(local.sidecars[each.key])
+      # Cloud Run waits only for containers with a startup probe: the API.
+      depends_on = [for name in keys(local.sidecars[each.key]) : name if name == "api"]
 
       ports {
         container_port = each.value.port
