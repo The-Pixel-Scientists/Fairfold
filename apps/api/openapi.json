@@ -142076,7 +142076,7 @@
                                     "properties": {
                                       "option": {
                                         "type": "string",
-                                        "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                                        "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
                                       },
                                       "cells": {
                                         "maxItems": 30,
