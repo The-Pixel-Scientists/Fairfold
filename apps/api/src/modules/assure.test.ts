@@ -38,10 +38,10 @@ describe('the assure composition', () => {
     expect(eventSubscribers('grants.application_submitted.v1')).toContain('assure');
   });
 
-  it('contributes assure to erasure and subject access, and has no re-point yet', () => {
+  it('contributes assure to erasure, subject access and the party merge', () => {
     expect(composed.erasure?.map(({ module }) => module)).toEqual(['assure']);
     expect(composed.subjectData?.map(({ module }) => module)).toEqual(['assure']);
-    expect(composed.repoints).toBeUndefined();
+    expect(composed.repoints?.map(({ module }) => module)).toEqual(['assure']);
     expect(composed.subjectRules).toBeUndefined();
   });
 

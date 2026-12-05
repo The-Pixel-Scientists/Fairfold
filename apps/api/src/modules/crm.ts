@@ -10,8 +10,9 @@
 // when a merge runs. The import's parse job and the timeline's event handler
 // run in the worker, which is the only process given the job file reader. Not
 // yet wired: the merge reversal (party's merge contract has no unmerge, and
-// the schema has no record of the rows a merge moved), and assure's re-point
-// (assure has not built one), so a merge is refused with `module_unregistered`.
+// the schema has no record of the rows a merge moved). Assure's re-point is
+// wired, so a merge is no longer refused for want of it; a merge also closes
+// assure's open duplicate flags naming the loser, as the member merging.
 // The four import routes are left out of `crmComposition`: the file service
 // stores a CSV for the import purpose, but no route takes the upload (the
 // grants attachment route takes the form's file types, which have no CSV), so
@@ -21,6 +22,7 @@
 
 import { createHash, createHmac } from 'node:crypto';
 
+import { closeMergedFlags } from '@pixel-scientists/assure/server';
 import { crmRoutes, declareCrmSubscriptions } from '@pixel-scientists/crm/contracts';
 import {
   crmErasure,
@@ -90,7 +92,15 @@ function compose(
     refuse: platform.refuse,
     parties: partyReadsForCrm,
     merges: {
-      mergeParties: (request, input) => merges().mergeParties(request, input),
+      mergeParties: async (request, input) => {
+        const outcome = await merges().mergeParties(request, input);
+        if (!outcome.merged) return outcome;
+        // The contract's re-point has no member to close assure's flags as, so it is done here.
+        const closed = await closeMergedFlags(request.tx, input.loserId, request.membership.id);
+        if (closed.length === 0) return outcome;
+        const assure = { ...outcome.counts.assure, 'assure.duplicate_flag': closed.length };
+        return { merged: true, counts: { ...outcome.counts, assure } };
+      },
       duplicateCandidates: (request, partyId) => merges().duplicateCandidates(request, partyId),
       resolveParty: (request, partyId) => merges().resolveParty(request, partyId),
     },

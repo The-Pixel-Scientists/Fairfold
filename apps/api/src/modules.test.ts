@@ -447,6 +447,7 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'crm',
+      'assure',
       'forms',
       'privacy',
     ]);
