@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Jobs that act for a member (ADR 0009): the payload their queues carry, the
-// sensitivity of their output, the requester-only output lookup and the
-// bounded delete of expired requests. The API writes a request through
-// createJobRequest() in apps/api/src/audit, which audits it.
+// sensitivity of their output, the requester-only output lookup, a ready
+// request's expiry and the bounded delete of expired requests. The API
+// writes a request through createJobRequest() in apps/api/src/audit, which
+// audits it.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { sql, type Transaction } from 'kysely';
@@ -92,9 +93,30 @@ export async function findJobRequestOutput<DB>(
 }
 
 /**
+ * Expire a ready request of the transaction's tenant whose expiry has
+ * passed, as app_worker, through app.expire_job_request() (migration 0122),
+ * and return the storage key of the output whose row went, or null if none
+ * did. The caller removes that object. The database refuses any other
+ * request: not this tenant's with SQLSTATE P0002, anything else with 55000.
+ */
+export async function expireJobRequest<DB>(
+  trx: Transaction<DB>,
+  jobRequestId: string,
+): Promise<string | null> {
+  if (!idSchema.safeParse(jobRequestId).success) {
+    throw new Error('The job request id is not an id.');
+  }
+  const { rows } = await sql<{ storage_key: string | null }>`
+    SELECT app.expire_job_request(${jobRequestId}) AS storage_key
+  `.execute(trx);
+  return rows[0]?.storage_key ?? null;
+}
+
+/**
  * Delete at most `limit` requests of the transaction's tenant that are past
  * their expiry, as app_worker, and return how many went. Row-level security
- * lets the worker delete no other.
+ * lets the worker delete no other, and no ready one: expireJobRequest()
+ * goes first.
  */
 export async function deleteExpiredJobRequests<DB>(
   trx: Transaction<DB>,
@@ -107,7 +129,7 @@ export async function deleteExpiredJobRequests<DB>(
     DELETE FROM app.job_request
      WHERE id IN (SELECT r.id FROM app.job_request r
                    WHERE r.tenant_id = app.current_tenant_id()
-                     AND r.expires_at < pg_catalog.now()
+                     AND r.expires_at < pg_catalog.now() AND r.status <> 'ready'
                    LIMIT ${limit})
   `.execute(trx);
   return Number(result.numAffectedRows ?? 0n);
