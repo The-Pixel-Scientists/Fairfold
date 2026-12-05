@@ -31,6 +31,7 @@ DECLARE
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   admin CONSTANT text := current_user;
   schema_name text;
+  routine record;
 BEGIN
   IF NOT (SELECT rolsuper OR (managed AND rolcreaterole) FROM pg_catalog.pg_roles WHERE rolname = admin) THEN
     RAISE EXCEPTION 'Run the database privileges script as a superuser, or in managed mode as a role with CREATEROLE.';
@@ -88,7 +89,16 @@ BEGIN
       AND pg_catalog.has_schema_privilege(oid, 'USAGE')
   LOOP
     EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM PUBLIC', schema_name);
-    EXECUTE format('REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA %I FROM PUBLIC', schema_name);
+    -- Routine by routine, and only where PUBLIC can execute: in managed mode
+    -- this runs as migrator, and revoking on a definer function migrator
+    -- holds no right on fails outright.
+    FOR routine IN
+      SELECT p.oid::regprocedure AS signature
+      FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = schema_name AND pg_catalog.has_function_privilege('public', p.oid, 'EXECUTE')
+    LOOP
+      EXECUTE format('REVOKE EXECUTE ON ROUTINE %s FROM PUBLIC', routine.signature);
+    END LOOP;
     EXECUTE format('GRANT USAGE ON SCHEMA %I TO backup_reader', schema_name);
     EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO backup_reader', schema_name);
     EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA %I TO backup_reader', schema_name);
