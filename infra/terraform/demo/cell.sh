@@ -1,0 +1,249 @@
+#!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The hosted demo cell (README.md): the managed cell's roots, applied in
+# order from Cloud Shell, one step at a time, as the staging environment of
+# the uk cell in the project TF_VAR_project names, in the roots' demo layout
+# and in europe-west1 (TPS_DEMO_REGION), where Cloud Run maps domains. Run
+# from the repository's root:
+#
+#   bash infra/terraform/demo/cell.sh <step>
+#
+#   tools       install OpenTofu and enable the project's APIs
+#   state       the state bucket (its own state stays in ~/tps-state)
+#   release     the release registry and the release workflow's sign-in
+#   network     the VPC, subnet and private services access, with no NAT
+#   database    Cloud SQL db-f1-micro, zonal, no backups, you its operator
+#   images      the digests of a release tag's images (TPS_DEMO_TAG, v0.2.0)
+#   secrets     the services' secrets, filled with new random values and the
+#               SMTP password, which it asks for
+#   services    console and portal on Cloud Run, then the prepare and migrate
+#               jobs; still private. With TPS_DEMO_DOMAINS, such as
+#               { console = "console.demo.example.org", portal = "grants.demo.example.org" },
+#               on those names, and it prints the DNS records they need
+#   open        let anyone with the addresses in; close shuts them again
+#   tenant      a funder: --slug, --name and --admin-email, as tenant:create
+#   seed-image  build the demo seed image with Cloud Build (persona sign-in)
+#   seed        fill the database from the demo seed image, once
+#   wipe        empty the database: the demo seed's reset with personas,
+#               otherwise drop it and run prepare and migrate again
+#   pause       stop the database between demos, keeping its data
+#   resume      start it again
+#
+# Values each step learns (the state bucket, the image digests) are kept in
+# ~/.tps-demo.env for the next; it holds no secret. Every value that is a
+# secret goes straight to Secret Manager.
+#
+# The demo layout (README.md): no load balancer, NAT or virus scanner; the
+# API runs beside each web server and the worker beside the console's, on
+# Cloud Run's own run.app addresses, scaling to zero; the smallest database,
+# with no backups, since the demo holds only synthetic data and is wiped.
+# Staging and production keep the roots' defaults.
+
+set -euo pipefail
+
+: "${TF_VAR_project:?Set TF_VAR_project to the project id.}"
+export TF_VAR_environment=staging TF_VAR_cell=uk
+export CLOUDSDK_CORE_PROJECT=$TF_VAR_project
+NAME=tps-$TF_VAR_environment-$TF_VAR_cell
+# The release registry stays in the cell's region (the release root); the
+# demo runs in Belgium, where Cloud Run can map its own domains.
+REGISTRY_REGION=europe-west2
+TOFU_VERSION=1.13.1
+TOFU=$HOME/.local/bin/tofu
+ROOTS=infra/terraform/gcp
+REPOSITORY=The-Pixel-Scientists/Fairfold
+MEMORY=$HOME/.tps-demo.env
+
+[ -f "$MEMORY" ] && . "$MEMORY"
+REGION=${TPS_DEMO_REGION:-europe-west1}
+export TF_VAR_region=$REGION
+remember() {
+  printf 'export %s=%q\n' "$1" "$2" >>"$MEMORY"
+  export "$1=$2"
+}
+
+init() {
+  "$TOFU" -chdir="$ROOTS/$1" init -input=false -reconfigure \
+    -backend-config="bucket=${TPS_STATE_BUCKET:?Run the state step first.}" \
+    -backend-config="prefix=$TF_VAR_environment/$TF_VAR_cell/$1" >/dev/null
+}
+apply() {
+  init "$1"
+  "$TOFU" -chdir="$ROOTS/$1" apply "${@:2}"
+}
+output() {
+  "$TOFU" -chdir="$ROOTS/$1" output -raw "$2"
+}
+
+services_inputs() {
+  export TF_VAR_demo=true
+  export TF_VAR_images="${TPS_DEMO_IMAGES:?Run the images step first.}"
+  # No scanner: clamd's address answers nothing, so uploads are refused as
+  # not checked (README.md).
+  export TF_VAR_clamd='{ host = "127.0.0.1", port = 3310 }'
+  export TF_VAR_worker_memory=512Mi
+  export TF_VAR_smtp="${TPS_DEMO_SMTP:?Set TPS_DEMO_SMTP, such as { host = \"smtp-relay.brevo.com\", port = 587, tls = \"starttls\", user = \"<login>\", from = \"<address>\" }}"
+  export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
+  if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
+    export TF_VAR_domains="$TPS_DEMO_DOMAINS"
+  fi
+  if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
+    export TF_VAR_personas=true TF_VAR_demo_seed_image="$TPS_DEMO_SEED_IMAGE"
+    export TF_VAR_reset_schedule="${TPS_DEMO_RESET_SCHEDULE:-0 3 * * *}"
+  fi
+}
+
+run_job() {
+  gcloud run jobs execute "$NAME-$1" --region="$REGION" --wait "${@:2}"
+}
+
+step=${1:-}
+case $step in
+  tools)
+    if [ "$("$TOFU" version 2>/dev/null | head -1)" != "OpenTofu v$TOFU_VERSION" ]; then
+      work=$(mktemp -d)
+      base="https://github.com/opentofu/opentofu/releases/download/v$TOFU_VERSION"
+      curl -fsSL -o "$work/tofu.zip" "$base/tofu_${TOFU_VERSION}_linux_amd64.zip"
+      curl -fsSL -o "$work/sums" "$base/tofu_${TOFU_VERSION}_SHA256SUMS"
+      sum=$(grep " tofu_${TOFU_VERSION}_linux_amd64.zip\$" "$work/sums" | cut -d' ' -f1)
+      echo "$sum  $work/tofu.zip" | sha256sum --check -
+      mkdir -p "$(dirname "$TOFU")"
+      unzip -oq "$work/tofu.zip" tofu -d "$(dirname "$TOFU")"
+      rm -rf "$work"
+    fi
+    "$TOFU" version | head -1
+    gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com \
+      compute.googleapis.com servicenetworking.googleapis.com sqladmin.googleapis.com \
+      dns.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+      artifactregistry.googleapis.com run.googleapis.com secretmanager.googleapis.com \
+      storage.googleapis.com logging.googleapis.com monitoring.googleapis.com \
+      cloudscheduler.googleapis.com cloudbuild.googleapis.com
+    ;;
+  state)
+    mkdir -p "$HOME/tps-state"
+    "$TOFU" -chdir="$ROOTS/state" init -input=false >/dev/null
+    "$TOFU" -chdir="$ROOTS/state" apply -state="$HOME/tps-state/$TF_VAR_environment-$TF_VAR_cell.tfstate"
+    remember TPS_STATE_BUCKET "$("$TOFU" -chdir="$ROOTS/state" output -state="$HOME/tps-state/$TF_VAR_environment-$TF_VAR_cell.tfstate" -raw bucket)"
+    ;;
+  release)
+    TF_VAR_repository_id=$(curl -fsSL "https://api.github.com/repos/$REPOSITORY" | sed -n 's/^  "id": \([0-9]*\),$/\1/p' | head -1)
+    export TF_VAR_repository_id
+    apply release
+    echo "GitHub variables for $REPOSITORY (Settings, Secrets and variables, Actions, Variables):"
+    echo "  TPS_RELEASE_REGISTRY = $(output release registry)"
+    echo "  TPS_WIF_PROVIDER     = $(output release workload_identity_provider)"
+    echo "  TPS_PUBLISHER        = $(output release publisher)"
+    echo "  TPS_DEPLOYER         = $(output release deployer)"
+    echo "  TPS_GCP_PROJECT      = $TF_VAR_project"
+    ;;
+  network)
+    # Every later step must use the same region: keep it.
+    [ -n "${TPS_DEMO_REGION:-}" ] || remember TPS_DEMO_REGION "$REGION"
+    TF_VAR_nat=false apply network
+    ;;
+  database)
+    # db-f1-micro allows 25 connections; the two APIs and the worker can
+    # open more between them.
+    TF_VAR_operators_group=$(gcloud config get-value account 2>/dev/null) \
+      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-f1-micro \
+      TF_VAR_backups=false TF_VAR_max_connections=60 apply database
+    ;;
+  images)
+    tag=${TPS_DEMO_TAG:-v0.2.0}
+    registry="$REGISTRY_REGION-docker.pkg.dev/$TF_VAR_project/$NAME-release"
+    digest() {
+      echo "$registry/$1@$(gcloud artifacts docker images describe "$registry/$1:$tag" --format='value(image_summary.digest)')"
+    }
+    remember TPS_DEMO_IMAGES "{ api = \"$(digest api)\", console = \"$(digest console)\", portal = \"$(digest portal)\" }"
+    echo "$TPS_DEMO_IMAGES"
+    ;;
+  secrets)
+    services_inputs
+    apply services -target=google_secret_manager_secret.secret
+    for secret in db-app-api-password db-app-auth-password db-app-worker-password db-app-queue-password \
+      db-migrator-password db-backup-reader-password auth-secret request-limit-key subject-kek; do
+      if gcloud secrets versions describe latest --secret="$NAME-$secret" >/dev/null 2>&1; then
+        echo "$NAME-$secret already has a value; kept."
+        continue
+      fi
+      head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' |
+        gcloud secrets versions add "$NAME-$secret" --data-file=- >/dev/null
+      echo "$NAME-$secret filled."
+    done
+    if ! gcloud secrets versions describe latest --secret="$NAME-smtp-password" >/dev/null 2>&1; then
+      read -r -s -p "The SMTP relay's password: " smtp_password
+      echo
+      printf '%s' "$smtp_password" | gcloud secrets versions add "$NAME-smtp-password" --data-file=- >/dev/null
+      unset smtp_password
+    fi
+    ;;
+  services)
+    services_inputs
+    apply services
+    run_job prepare
+    run_job migrate
+    echo "Console: $(output services console_origin)  Portal: $(output services portal_origin)"
+    if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
+      echo "Add these records at the domain's DNS host; the certificates follow within an hour:"
+      "$TOFU" -chdir="$ROOTS/services" output -json dns_records
+    fi
+    ;;
+  open | close)
+    services_inputs
+    TF_VAR_public=$([ "$step" = open ] && echo true || echo false)
+    export TF_VAR_public
+    apply services
+    remember TPS_DEMO_PUBLIC "$TF_VAR_public"
+    ;;
+  tenant)
+    shift
+    # gcloud splits --args on commas.
+    args=${1:?Give the tenant-create arguments.}
+    shift
+    for arg in "$@"; do args="$args,$arg"; done
+    gcloud run jobs execute "$NAME-tenant-create" --region="$REGION" --wait --args="$args"
+    ;;
+  seed-image)
+    # The demo seed image (ADR 0005: never a release image), built from this
+    # checkout by Cloud Build into its own repository.
+    registry="$REGISTRY_REGION-docker.pkg.dev/$TF_VAR_project/$NAME-demo"
+    gcloud artifacts repositories describe "$NAME-demo" --location="$REGISTRY_REGION" >/dev/null 2>&1 ||
+      gcloud artifacts repositories create "$NAME-demo" --location="$REGISTRY_REGION" --repository-format=docker \
+        --description="Demo seed images; never released."
+    image="$registry/seed:$(git rev-parse --short HEAD)"
+    config=$(mktemp)
+    printf '%s\n' 'steps:' '- name: gcr.io/cloud-builders/docker' \
+      "  args: [build, --file, infra/docker/demo.Dockerfile, --tag, '$image', .]" "images: ['$image']" >"$config"
+    gcloud builds submit --region="$REGISTRY_REGION" --config="$config" .
+    rm -f "$config"
+    remember TPS_DEMO_SEED_IMAGE "$registry/seed@$(gcloud artifacts docker images describe "$image" --format='value(image_summary.digest)')"
+    echo "Now run the services step, then seed."
+    ;;
+  seed)
+    : "${TPS_DEMO_SEED_IMAGE:?Run the seed-image step, then services, first.}"
+    run_job demo-reset --args=seed
+    ;;
+  wipe)
+    if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
+      run_job demo-reset
+    else
+      # Refused while a service holds a connection: wait until nobody has
+      # used the demo for 15 minutes, when its instances have stopped.
+      gcloud sql databases delete tps --instance="$NAME-postgres" --quiet
+      run_job prepare
+      run_job migrate
+      echo "Empty. Make the funders again with the tenant step."
+    fi
+    ;;
+  pause)
+    gcloud sql instances patch "$NAME-postgres" --activation-policy=NEVER
+    ;;
+  resume)
+    gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
+    ;;
+  *)
+    sed -n '4,41p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

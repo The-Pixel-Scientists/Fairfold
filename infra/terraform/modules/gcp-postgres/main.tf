@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Cloud SQL for PostgreSQL 16: private address only, encrypted connections
-# only, backups and point-in-time recovery as ADR 0011 sets them, and no
+# only, backups and point-in-time recovery as ADR 0011 sets them (a demo on
+# synthetic data may turn them off), and no
 # password anywhere in state. App roles and their passwords come from the
 # roles script, run by a member of the operators' group (access.tf).
 
@@ -14,18 +15,18 @@ resource "google_sql_database_instance" "main" {
   settings {
     tier                        = var.tier
     edition                     = "ENTERPRISE"
-    availability_type           = "REGIONAL"
+    availability_type           = var.availability_type
     deletion_protection_enabled = true
     user_labels                 = var.labels
 
     backup_configuration {
-      enabled                        = true
+      enabled                        = var.backups
       location                       = var.region
-      point_in_time_recovery_enabled = true
+      point_in_time_recovery_enabled = var.backups && var.point_in_time_recovery
       transaction_log_retention_days = 7
 
       backup_retention_settings {
-        retained_backups = 35
+        retained_backups = var.retained_backups
         retention_unit   = "COUNT"
       }
     }
@@ -45,6 +46,15 @@ resource "google_sql_database_instance" "main" {
     database_flags {
       name  = "cloudsql.iam_authentication"
       value = "on"
+    }
+    # Shared-core tiers allow few connections by default (25 on db-f1-micro),
+    # fewer than the API's and worker's pools can open together.
+    dynamic "database_flags" {
+      for_each = var.max_connections == null ? [] : [var.max_connections]
+      content {
+        name  = "max_connections"
+        value = tostring(database_flags.value)
+      }
     }
     database_flags {
       name  = "log_checkpoints"

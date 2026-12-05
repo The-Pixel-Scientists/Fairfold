@@ -16,7 +16,26 @@ mock_provider "google" {
 
   mock_data "google_service_account" {
     defaults = {
-      email = "tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+      email  = "tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+      member = "serviceAccount:tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+    }
+  }
+
+  mock_resource "google_cloud_run_domain_mapping" {
+    defaults = {
+      status = [{
+        conditions          = []
+        mapped_route_name   = "x"
+        observed_generation = 1
+        url                 = ""
+        resource_records    = [{ name = "console", type = "CNAME", rrdata = "ghs.googlehosted.com." }]
+      }]
+    }
+  }
+
+  mock_data "google_project" {
+    defaults = {
+      number = "123456789012"
     }
   }
 
@@ -61,15 +80,16 @@ run "workloads_are_private_and_route_through_the_vpc" {
   assert {
     condition = alltrue(concat(
       [for service in google_cloud_run_v2_service.service : service.template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
-      [google_cloud_run_v2_worker_pool.worker.template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
+      [google_cloud_run_v2_worker_pool.worker[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.migrate.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.tenant_create.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
+      [google_cloud_run_v2_job.prepare.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
     ))
     error_message = "Every workload must send all its traffic through the VPC."
   }
 
   assert {
-    condition     = google_cloud_run_v2_worker_pool.worker.scaling[0].manual_instance_count == 1
+    condition     = google_cloud_run_v2_worker_pool.worker[0].scaling[0].manual_instance_count == 1
     error_message = "The worker must always run one instance."
   }
 
@@ -91,9 +111,9 @@ run "secrets_stay_with_the_workloads_that_use_them" {
   assert {
     condition = alltrue([
       for key in keys(google_secret_manager_secret_iam_member.reader) :
-      !startswith(key, "db-migrator-password/") || key == "db-migrator-password/migrate"
+      !startswith(key, "db-migrator-password/") || contains(["db-migrator-password/migrate", "db-migrator-password/prepare"], key)
     ])
-    error_message = "Only the migrate job may read the migrator's password."
+    error_message = "Only the migrate job, and the prepare job that sets it, may read the migrator's password."
   }
 
   assert {
@@ -106,6 +126,29 @@ run "secrets_stay_with_the_workloads_that_use_them" {
       for key in keys(google_secret_manager_secret_iam_member.reader) : key if endswith(key, "/operator")
     ]) == toset(["db-app-worker-password/operator", "db-ca/operator", "smtp-password/operator"])
     error_message = "The tenant-create job must read app_worker's password, the database CA and the mail password, and nothing else."
+  }
+}
+
+run "the_prepare_job_runs_the_roles_script_as_the_admin_account" {
+  assert {
+    condition     = google_cloud_run_v2_job.prepare.template[0].template[0].service_account == "tps-staging-uk-deployer@tps-test.iam.gserviceaccount.com"
+    error_message = "The prepare job must run as the database root's admin account (the mocked data source's email)."
+  }
+
+  assert {
+    condition = toset([
+      for key in keys(google_secret_manager_secret_iam_member.reader) : key if startswith(key, "db-backup-reader-password/")
+    ]) == toset(["db-backup-reader-password/prepare"])
+    error_message = "Only the prepare job may read the backup role's password."
+  }
+
+  assert {
+    condition = (
+      local.env["prepare"]["TPS_DB_ADMIN_MODE"] == "managed" &&
+      local.env["prepare"]["TPS_DB_TLS"] == "verify-full" &&
+      !contains(keys(local.env["prepare"]), "TPS_DB_SUPERUSER_PASSWORD_FILE")
+    )
+    error_message = "The prepare job must run the roles script in managed mode over verified TLS, with no stored admin password."
   }
 }
 
@@ -162,4 +205,182 @@ run "an_image_by_tag_is_refused" {
   }
 
   expect_failures = [var.images]
+}
+
+run "a_demo_runs_the_api_beside_each_web_server" {
+  variables {
+    demo            = true
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+  }
+
+  assert {
+    condition     = toset(keys(google_cloud_run_v2_service.service)) == toset(["console", "portal"]) && length(google_cloud_run_v2_worker_pool.worker) == 0
+    error_message = "A demo has only the console and portal services, and no worker pool."
+  }
+
+  assert {
+    condition = (
+      join(",", [for c in google_cloud_run_v2_service.service["console"].template[0].containers : c.name]) == "web,api,worker" &&
+      join(",", [for c in google_cloud_run_v2_service.service["portal"].template[0].containers : c.name]) == "web,api" &&
+      join(",", google_cloud_run_v2_service.service["console"].template[0].containers[0].depends_on) == "api,worker"
+    )
+    error_message = "The console runs web, api and worker, the portal web and api, and each web server waits for its API."
+  }
+
+  assert {
+    condition = alltrue([
+      for service in google_cloud_run_v2_service.service :
+      service.ingress == "INGRESS_TRAFFIC_ALL" && !service.default_uri_disabled &&
+      service.template[0].scaling[0].max_instance_count == 1 &&
+      service.template[0].vpc_access[0].egress == "PRIVATE_RANGES_ONLY"
+    ])
+    error_message = "A demo's services answer on run.app, run at most one instance each, and send only private traffic through the VPC."
+  }
+
+  assert {
+    condition     = length(google_cloud_run_v2_service_iam_member.public) == 0
+    error_message = "A demo must not be public until public is set."
+  }
+
+  assert {
+    condition = (
+      local.env["api"]["TPS_API_HOST"] == "127.0.0.1" &&
+      local.env["api"]["TPS_API_TRUST_PROXY"] == "127.0.0.1/32" &&
+      local.env["api"]["TPS_CONSOLE_ORIGIN"] == "https://tps-staging-uk-console-123456789012.europe-west2.run.app" &&
+      local.env["api"]["TPS_PORTAL_ORIGIN"] == "https://tps-staging-uk-portal-123456789012.europe-west2.run.app" &&
+      !contains(keys(local.env["api"]), "TPS_DEMO") &&
+      contains(google_cloud_run_v2_service.service["portal"].template[0].containers[0].args, "--front-end")
+    )
+    error_message = "A demo's API listens beside the web server, trusts only it, and knows its run.app origins."
+  }
+
+  assert {
+    condition = (
+      contains(keys(google_secret_manager_secret_iam_member.reader), "storage-removal/api") &&
+      google_cloud_run_v2_service.service["console"].template[0].service_account == google_service_account.workload["api"].email
+    )
+    error_message = "In a demo the services run as the API's account, which reads the worker's secrets for the worker beside it."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_service.service["console"].template[0].containers[0].resources[0].cpu_idle == false && google_cloud_run_v2_service.service["portal"].template[0].containers[0].resources[0].cpu_idle == true
+    error_message = "Only the console, which runs the worker, keeps its CPU between requests."
+  }
+}
+
+run "a_public_demo_with_personas_and_a_nightly_reset" {
+  variables {
+    demo            = true
+    public          = true
+    personas        = true
+    demo_seed_image = "europe-west2-docker.pkg.dev/tps-test/demo/seed@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    reset_schedule  = "0 3 * * *"
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+  }
+
+  assert {
+    condition     = alltrue([for grant in google_cloud_run_v2_service_iam_member.public : grant.member == "allUsers" && grant.role == "roles/run.invoker"]) && length(google_cloud_run_v2_service_iam_member.public) == 2
+    error_message = "public opens the console and portal, and nothing else."
+  }
+
+  assert {
+    condition     = local.env["api"]["TPS_DEMO"] == "1" && !contains(keys(local.env["worker"]), "TPS_DEMO")
+    error_message = "personas sets TPS_DEMO on the API only."
+  }
+
+  assert {
+    condition = (
+      google_cloud_run_v2_job.demo_reset[0].template[0].template[0].service_account == google_service_account.workload["migrate"].email &&
+      join(",", google_cloud_run_v2_job.demo_reset[0].template[0].template[0].containers[0].args) == "reset" &&
+      google_cloud_scheduler_job.demo_reset[0].schedule == "0 3 * * *"
+    )
+    error_message = "The reset runs as migrate's account, from the seed image, on the schedule given."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.demo_reset_scheduler[0].name == google_cloud_run_v2_job.demo_reset[0].name
+    error_message = "The schedule's account may run the reset job only."
+  }
+}
+
+run "a_demo_is_refused_in_production" {
+  command = plan
+
+  variables {
+    environment = "production"
+    demo        = true
+  }
+
+  expect_failures = [var.demo]
+}
+
+run "personas_need_the_demo_layout" {
+  command = plan
+
+  variables {
+    personas = true
+    public   = true
+  }
+
+  expect_failures = [var.personas, var.public]
+}
+
+run "staging_needs_its_origins" {
+  command = plan
+
+  variables {
+    console_origin = null
+  }
+
+  expect_failures = [google_cloud_run_v2_service.service]
+}
+
+run "a_demo_on_its_own_domains_in_belgium" {
+  variables {
+    demo            = true
+    region          = "europe-west1"
+    domains         = { console = "console.demo.example.org", portal = "grants.demo.example.org" }
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+  }
+
+  assert {
+    condition = (
+      local.env["api"]["TPS_CONSOLE_ORIGIN"] == "https://console.demo.example.org" &&
+      local.env["api"]["TPS_PORTAL_ORIGIN"] == "https://grants.demo.example.org" &&
+      google_cloud_run_domain_mapping.demo["portal"].spec[0].route_name == google_cloud_run_v2_service.service["portal"].name &&
+      google_cloud_run_v2_service.service["portal"].location == "europe-west1"
+    )
+    error_message = "A demo's own domains are its origins, each mapped to its service in the region given."
+  }
+}
+
+run "domains_need_a_region_that_maps_them" {
+  command = plan
+
+  variables {
+    demo            = true
+    domains         = { console = "console.demo.example.org", portal = "grants.demo.example.org" }
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+  }
+
+  expect_failures = [google_cloud_run_domain_mapping.demo]
+}
+
+run "production_keeps_its_region" {
+  command = plan
+
+  variables {
+    environment = "production"
+    region      = "europe-west1"
+  }
+
+  expect_failures = [var.region]
 }
