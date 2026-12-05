@@ -18,7 +18,12 @@
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
-import { createDatabase, type TenantId, type Transaction } from '@pixel-scientists/db';
+import {
+  createDatabase,
+  isDemoDatabase,
+  type TenantId,
+  type Transaction,
+} from '@pixel-scientists/db';
 import {
   apiBasePath,
   isRawBody,
@@ -39,6 +44,7 @@ import { oldestPendingCopy } from './audit-copy/oldest.ts';
 import { authenticatorRoutes } from './authenticators/routes.ts';
 import { backupCodeRoutes } from './backup-codes/routes.ts';
 import { createBetterAuth } from './better-auth.ts';
+import { demoRoutes } from './demo.ts';
 import { clientTracker } from './clients.ts';
 import { emailChangeRoutes } from './email-change/routes.ts';
 import { copyAuthEvent, recordAuthEvent } from './events.ts';
@@ -102,6 +108,11 @@ export interface Auth extends AuthModule {
    * from the last one recorded (password/setting.ts). True if it did.
    */
   recordBreachCheckSetting(): Promise<boolean>;
+  /**
+   * At start-up, with TPS_DEMO=1: whether the database carries the demo mark
+   * (ADR 0050). The API does not start without it. True when TPS_DEMO is unset.
+   */
+  demoAllowed(): Promise<boolean>;
   /** Waits for work after responses, such as sign-up emails, then closes the module's database pools. */
   close(): Promise<void>;
 }
@@ -232,6 +243,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     passwordChangeRoute(routeDeps),
     ...emailChangeRoutes(routeDeps),
     ...passkeyRoutes(routeDeps),
+    ...(settings.demo === true ? demoRoutes(routeDeps) : []),
   ];
   const users = auth.$extendTables<AuthTables>();
   const invitations = {
@@ -324,6 +336,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       return count;
     },
     recordBreachCheckSetting: () => recordBreachCheckSetting(auth, settings.breachCheck),
+    demoAllowed: async () => settings.demo !== true || (await isDemoDatabase(api)),
     async close() {
       setOldestAuditCopyProvider(undefined);
       await Promise.all(running);
