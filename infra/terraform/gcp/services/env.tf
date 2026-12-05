@@ -48,10 +48,12 @@ locals {
   }
 
   plain_env = {
-    # A demo's API listens only beside its web server, which alone it trusts
-    # to name the client (scripts/web-server.ts, --front-end).
+    # A demo's API runs beside its web server, which alone it trusts to name
+    # the client (scripts/web-server.ts, --front-end). It listens on every
+    # address because Cloud Run probes a sidecar on the instance's address,
+    # not loopback; only the web server's port is reachable from outside.
     api = merge(local.database_env, local.files_env, local.smtp_env, {
-      TPS_API_HOST            = var.demo ? "127.0.0.1" : "0.0.0.0"
+      TPS_API_HOST            = "0.0.0.0"
       TPS_API_PORT            = "3000"
       TPS_API_TRUST_PROXY     = var.demo ? "127.0.0.1/32" : var.api_trust_proxy
       TPS_CONSOLE_ORIGIN      = local.origin.console

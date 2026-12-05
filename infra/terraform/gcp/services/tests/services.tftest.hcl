@@ -255,7 +255,6 @@ run "a_demo_runs_the_api_beside_each_web_server" {
 
   assert {
     condition = (
-      local.env["api"]["TPS_API_HOST"] == "127.0.0.1" &&
       local.env["api"]["TPS_API_TRUST_PROXY"] == "127.0.0.1/32" &&
       local.env["api"]["TPS_CONSOLE_ORIGIN"] == "https://tps-staging-uk-console-123456789012.europe-west2.run.app" &&
       local.env["api"]["TPS_PORTAL_ORIGIN"] == "https://tps-staging-uk-portal-123456789012.europe-west2.run.app" &&
