@@ -12,6 +12,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
 
 import type { AuthModule, MfaState, RequestSession, SessionRead } from '../src/context.ts';
+import type { TenantTransaction } from '../src/database.ts';
 
 /** Mail settings for tests that load the configuration (the db project sets TPS_DEV=1). Nothing connects. */
 export const smtpTestSettings = {
@@ -54,6 +55,18 @@ export function captureLogs(): { stream: Writable; lines: () => LogLine[]; text:
 }
 
 /** A tenant id for a test, which no trusted source made. */
+/** A transaction whose every single-row read answers `row`: the policy's membership and module reads. */
+export const memberTransaction = (row: unknown): TenantTransaction => {
+  const chain: object = new Proxy(
+    {},
+    {
+      get: (_target, name) =>
+        name === 'executeTakeFirst' ? () => Promise.resolve(row) : () => chain,
+    },
+  );
+  return { $extendTables: () => chain } as unknown as TenantTransaction;
+};
+
 export function tenantId(id: string): TenantId {
   return id as TenantId;
 }

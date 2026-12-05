@@ -13,7 +13,12 @@ import { expectNoViolations } from '../../apps/portal/e2e/axe.ts';
 export async function axePages(page: Page, paths: readonly string[]): Promise<void> {
   for (const path of paths) {
     await page.goto(path);
-    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    // While it reads the session a page shows "Checking your session", and only then loads its own code.
+    await page
+      .getByRole('heading', { level: 1 })
+      .filter({ hasNotText: 'Checking your session' })
+      .first()
+      .waitFor();
     await expectNoViolations(page);
   }
 }

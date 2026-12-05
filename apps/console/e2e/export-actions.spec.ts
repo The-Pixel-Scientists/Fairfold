@@ -52,7 +52,7 @@ async function openSubmissions(page: Page): Promise<void> {
 /** Confirms it is the person if the route asks for a recent sign-in. */
 async function confirmIfAsked(page: Page, who: Who): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Confirm it is you' });
-  if (!(await dialog.isVisible({ timeout: 3000 }).catch(() => false))) return;
+  if (!(await dialog.isVisible().catch(() => false))) return;
   await dialog.getByLabel('Password').fill(env(who, 'PASSWORD') ?? '');
   await dialog
     .getByLabel(/Code from your authenticator app/)

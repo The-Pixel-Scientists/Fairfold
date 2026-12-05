@@ -66,8 +66,21 @@ export function pinnedFetch(endpoint: URL): typeof fetch {
     { host: endpoint.hostname, port: Number(endpoint.port || (protocol === 'https:' ? 443 : 80)) },
     protocol,
   );
-  // The package's own fetch, so the dispatcher works whichever undici Node.js bundles.
-  return (input, init) => undiciFetch(input, { ...init, dispatcher });
+  return fetchThrough(dispatcher);
+}
+
+/**
+ * The undici package's own `fetch` through `dispatcher`, so the dispatcher
+ * works whichever undici Node.js bundles. It takes and returns that package's
+ * Request and Response classes, which match the global ones in shape but not
+ * in identity: `instanceof Response` is false for what it returns.
+ */
+export function fetchThrough(dispatcher: Dispatcher): typeof fetch {
+  const call = (
+    input: Parameters<typeof undiciFetch>[0],
+    init?: Parameters<typeof undiciFetch>[1],
+  ): ReturnType<typeof undiciFetch> => undiciFetch(input, { ...init, dispatcher });
+  return call;
 }
 
 /**

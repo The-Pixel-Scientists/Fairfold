@@ -7,10 +7,10 @@ import { randomUUID } from 'node:crypto';
 
 import { idSchema } from '@pixel-scientists/domain';
 import { EventParseError } from '@pixel-scientists/domain/events';
-import type { Kysely } from 'kysely';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { offlineDatabase } from '../offline.ts';
 import { defineHandler, JobError, runJob, type JobLogger, type RunningJob } from './handler.ts';
 import { defineQueue } from './queue.ts';
 import type { JobSender } from './send.ts';
@@ -22,7 +22,7 @@ const causingUserId = randomUUID();
 const payload = { entityId: randomUUID(), requestId, causingUserId };
 
 function setup(logger: JobLogger = { error: vi.fn() }) {
-  return { db: {} as Kysely<unknown>, sender: {} as JobSender, logger };
+  return { db: offlineDatabase(), sender: {} as JobSender, logger };
 }
 
 function run(fail: (job: RunningJob<{ entityId: string }>) => void, data: unknown = payload) {

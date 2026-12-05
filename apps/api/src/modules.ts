@@ -5,6 +5,7 @@
 // declares. A module never imports from this app; the platform reaches it
 // only through its server entry point.
 
+import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { listAuditEvents, searchAuditEvents } from '@pixel-scientists/domain/platform/audit-log';
@@ -182,7 +183,7 @@ const noAuth: TeamAuth = {
 /** For callers with no database or file service: using one fails, and nothing is read or stored. */
 const noDatabase: ModuleDatabase = {
   inTenant: () => Promise.reject(new Error('This process was built without the database.')),
-  pool: {} as ModuleDatabase['pool'],
+  pool: offlineDatabase('This process was built without the database.'),
   requestLimits: {} as ModuleDatabase['requestLimits'],
 };
 const noFiles: FileService = () => {

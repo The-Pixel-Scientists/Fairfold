@@ -9,13 +9,14 @@
 
 import { existsSync } from 'node:fs';
 
-import type { BrowserContext, Page } from '@playwright/test';
+import { request, type BrowserContext, type Page } from '@playwright/test';
 
 import { expect, test as base, watchSecurityPolicy } from '../../scripts/e2e/fixtures.ts';
 import {
   consoleOrigin,
   journeyEnabled,
   journeySkipReason,
+  onStack,
   portalOrigin,
   stateFile,
   type Slug,
@@ -98,11 +99,16 @@ export const test = base.extend<{ pages: Pages }>({
         return context;
       };
       if (!fresh && file !== null && existsSync(file)) {
-        const context = await make(true);
-        const session = await context.request.get('/api/auth/session');
-        if (session.ok()) return context.newPage();
-        opened.pop();
-        await context.close();
+        // The browser trusts the stack's certificate by its key; this check runs
+        // in Node.js, so it accepts the certificate of the stack's own address.
+        const check = await request.newContext({
+          baseURL: origin,
+          storageState: file,
+          ignoreHTTPSErrors: onStack,
+        });
+        const kept = (await check.get('/api/auth/session')).ok();
+        await check.dispose();
+        if (kept) return (await make(true)).newPage();
       }
       const context = await make(false);
       const page = await context.newPage();
