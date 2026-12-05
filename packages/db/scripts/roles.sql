@@ -34,7 +34,10 @@
 --
 -- backup_reader is the one role that bypasses row-level security, so that
 -- pg_dump reads every row of every table (ADR 0011). It only reads: part 2
--- grants it SELECT and nothing else, and no role belongs to it.
+-- grants it SELECT and nothing else, and no role belongs to it. In managed
+-- mode with the session setting tps.backups set to off, for a database that
+-- is never backed up (the hosted demo), it is NOLOGIN and does not bypass
+-- row-level security, so an admin role without BYPASSRLS can run this.
 --
 -- Each approved definer function (ADR 0003, "Approved definer functions",
 -- and ADR 0019) has its own NOLOGIN owner role, listed below, which owns
@@ -68,6 +71,7 @@ DO $roles$
 DECLARE
   roles_version CONSTANT text := '6';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
+  no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
   login_roles CONSTANT text[] := ARRAY['migrator', 'app_api', 'app_worker', 'app_auth', 'app_queue', backup_role];
   operator_role CONSTANT text := 'app_operator';
@@ -127,7 +131,7 @@ BEGIN
     IF NOT admin.rolcreaterole THEN
       RAISE EXCEPTION 'Run the roles script in managed mode as a role with CREATEROLE.';
     END IF;
-    IF NOT (admin.rolsuper OR admin.rolbypassrls) THEN
+    IF NOT no_backups AND NOT (admin.rolsuper OR admin.rolbypassrls) THEN
       RAISE EXCEPTION 'Role % needs BYPASSRLS so that pg_dump reads every row, and role % cannot grant it without BYPASSRLS itself.',
         backup_role, current_user;
     END IF;
@@ -150,7 +154,7 @@ BEGIN
 
   FOREACH role_name IN ARRAY all_roles
   LOOP
-    is_login := role_name = ANY (login_roles);
+    is_login := role_name = ANY (login_roles) AND NOT (no_backups AND role_name = backup_role);
 
     IF is_login THEN
       -- A verifier in PostgreSQL's stored format: at least 4096 iterations, a
@@ -175,7 +179,13 @@ BEGIN
       CASE WHEN admin.rolsuper OR admin.rolcreatedb THEN 'NOCREATEDB' END,
       'NOCREATEROLE INHERIT',
       CASE WHEN admin.rolsuper OR admin.rolreplication THEN 'NOREPLICATION' END,
-      CASE WHEN role_name = backup_role THEN 'BYPASSRLS' ELSE 'NOBYPASSRLS' END,
+      -- Only a role with BYPASSRLS may set either value; without it (no
+      -- backups) a role keeps CREATE ROLE's NOBYPASSRLS, which part 2's
+      -- check confirms.
+      CASE
+        WHEN role_name = backup_role AND NOT no_backups THEN 'BYPASSRLS'
+        WHEN admin.rolsuper OR admin.rolbypassrls THEN 'NOBYPASSRLS'
+      END,
       format('CONNECTION LIMIT -1 VALID UNTIL %L', 'infinity')));
 
     -- The role belongs to no other role, and no other role belongs to it.

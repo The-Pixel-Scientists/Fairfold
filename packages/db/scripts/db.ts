@@ -38,6 +38,7 @@ import {
   LOGIN_ROLES,
   readAdminMode,
   readAdminRole,
+  readBackups,
   readRolePassword,
   ROLES_SCRIPT_VERSION,
 } from './roles.ts';
@@ -135,7 +136,9 @@ export async function prepareDatabase(env: Env, database: string): Promise<void>
     }
   });
   const mode = readAdminMode(env);
-  await withSuperuser(env, database, (client) => applyDatabasePrivileges(client, mode));
+  await withSuperuser(env, database, (client) =>
+    applyDatabasePrivileges(client, mode, readBackups(env)),
+  );
   console.log(
     `Applied roles script version ${ROLES_SCRIPT_VERSION} to ${database}` +
       (mode === 'managed' ? ', and every role matches it.' : '.'),
@@ -197,7 +200,7 @@ export async function migrateDatabase(
   try {
     const client = await pool.connect();
     try {
-      await assertRoles(client, readAdminRole(env));
+      await assertRoles(client, readAdminRole(env), readBackups(env));
     } finally {
       client.release();
     }
@@ -243,7 +246,7 @@ export async function databaseStatus(
         'SELECT ssl FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()',
       );
       tls = ssl.rows[0]?.ssl === true;
-      problems = await findRoleProblems(client, readAdminRole(env));
+      problems = await findRoleProblems(client, readAdminRole(env), readBackups(env));
       const activity = await client.query<{ count: number }>(
         `SELECT count(*)::integer AS count FROM pg_catalog.pg_stat_activity
           WHERE datname = pg_catalog.current_database() AND application_name = $1`,

@@ -6,6 +6,17 @@
 # TPS_* or a proxy variable, which the API and worker refuse (ADR 0010).
 
 locals {
+  # Cloud SQL's admin role is not a superuser and has no BYPASSRLS, so it
+  # cannot give backup_reader the exemption ADR 0011 needs. A demo is never
+  # backed up, so its backup role is switched off instead.
+  admin_env = merge(
+    {
+      TPS_DB_ADMIN_MODE = "managed"
+      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
+    },
+    var.demo ? { TPS_DB_BACKUPS = "off" } : {},
+  )
+
   database_env = {
     TPS_DB_HOST = local.db_host
     TPS_DB_PORT = "5432"
@@ -52,15 +63,14 @@ locals {
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
     })
-    migrate = local.database_env
+    # The migrate job checks the roles as the roles script left them, so it
+    # names the admin role too.
+    migrate = merge(local.database_env, local.admin_env)
     # The demo seed's reset, as migrator, into a database it marked (ADR 0005).
-    demo_reset = merge(local.database_env, { TPS_DEMO = "1" })
+    demo_reset = merge(local.database_env, local.admin_env, { TPS_DEMO = "1" })
     # The roles script, as the admin role in managed mode; the job reads the
     # role's password, an access token, when it starts (jobs.tf).
-    prepare = merge(local.database_env, {
-      TPS_DB_ADMIN_MODE = "managed"
-      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
-    })
+    prepare = merge(local.database_env, local.admin_env)
     operator = merge(local.database_env, local.smtp_env, {
       TPS_CONSOLE_ORIGIN = local.origin.console
     })

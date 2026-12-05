@@ -11,6 +11,7 @@ import {
   passwordVariable,
   readAdminMode,
   readAdminRole,
+  readBackups,
   readRolePassword,
 } from './roles.ts';
 
@@ -33,6 +34,20 @@ describe('readAdminMode', () => {
     expect(readAdminMode({ TPS_DB_ADMIN_MODE: 'managed' })).toBe('managed');
     expect(() => readAdminMode({ TPS_DB_ADMIN_MODE: 'Managed' })).toThrow(
       'TPS_DB_ADMIN_MODE must be superuser or managed.',
+    );
+  });
+});
+
+describe('readBackups', () => {
+  it('is on by default, and off only in managed mode', () => {
+    expect(readBackups({})).toBe(true);
+    expect(readBackups({ TPS_DB_BACKUPS: 'on' })).toBe(true);
+    expect(readBackups({ TPS_DB_ADMIN_MODE: 'managed', TPS_DB_BACKUPS: 'off' })).toBe(false);
+    expect(() => readBackups({ TPS_DB_BACKUPS: 'off' })).toThrow(
+      'TPS_DB_BACKUPS can be off only with TPS_DB_ADMIN_MODE=managed.',
+    );
+    expect(() => readBackups({ TPS_DB_BACKUPS: 'no' })).toThrow(
+      'TPS_DB_BACKUPS must be on or off.',
     );
   });
 });

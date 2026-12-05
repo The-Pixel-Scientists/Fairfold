@@ -150,6 +150,15 @@ run "the_prepare_job_runs_the_roles_script_as_the_admin_account" {
     )
     error_message = "The prepare job must run the roles script in managed mode over verified TLS, with no stored admin password."
   }
+
+  assert {
+    condition = alltrue([
+      for job in ["prepare", "migrate"] :
+      local.env[job]["TPS_DB_SUPERUSER"] == local.env["prepare"]["TPS_DB_SUPERUSER"] &&
+      !contains(keys(local.env[job]), "TPS_DB_BACKUPS")
+    ])
+    error_message = "The migrate job checks the roles against the same admin role, and only a demo turns backups off."
+  }
 }
 
 run "the_deployer_rolls_out_and_migrates_and_nothing_more" {
@@ -267,6 +276,14 @@ run "a_demo_runs_the_api_beside_each_web_server" {
   assert {
     condition     = google_cloud_run_v2_service.service["console"].template[0].containers[0].resources[0].cpu_idle == false && google_cloud_run_v2_service.service["portal"].template[0].containers[0].resources[0].cpu_idle == true
     error_message = "Only the console, which runs the worker, keeps its CPU between requests."
+  }
+
+  assert {
+    condition = alltrue([
+      for job in ["prepare", "migrate", "demo_reset"] :
+      local.plain_env[job]["TPS_DB_BACKUPS"] == "off"
+    ])
+    error_message = "A demo is never backed up, so its roles jobs turn the backup role off."
   }
 }
 
