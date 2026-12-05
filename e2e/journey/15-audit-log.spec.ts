@@ -70,10 +70,7 @@ test.describe('step 15: the administrator reads the audit log', () => {
     for (const value of personal) expect(everything, value).not.toContain(value);
   });
 
-  // A funder's stylesheet change is kept in the log with an object as its value, which the log's
-  // schema refuses, so the page that holds it answers 500 and the log cannot be read in full.
   test('reads the whole log, page by page', async ({ pages }) => {
-    test.fail(true, 'GET /console/audit-events answers 500 for a page with a theme token change.');
     const admin = await pages.staff('admin');
     let cursor: string | null = null;
     let pagesRead = 0;
