@@ -32,6 +32,7 @@ import pg from 'pg';
 import { createMigrator } from './migrations.ts';
 import {
   applyDatabasePrivileges,
+  type AdminMode,
   applyRoles,
   assertRoles,
   findRoleProblems,
@@ -116,6 +117,27 @@ async function withSuperuser<T>(
   }
 }
 
+/**
+ * Create the database, owned by migrator. Giving a database to a role needs
+ * the right to SET ROLE to it. A superuser has it; a managed admin role holds
+ * only the ADMIN OPTION PostgreSQL gives a role's creator, so it grants
+ * itself SET for this one statement and then revokes that grant, leaving
+ * only the ADMIN OPTION the role checks allow.
+ */
+async function createDatabase(client: pg.Client, database: string, mode: AdminMode): Promise<void> {
+  const create = `CREATE DATABASE ${client.escapeIdentifier(database)} OWNER migrator`;
+  if (mode !== 'managed') {
+    await client.query(create);
+    return;
+  }
+  await client.query('GRANT migrator TO CURRENT_USER WITH ADMIN FALSE, INHERIT FALSE, SET TRUE');
+  try {
+    await client.query(create);
+  } finally {
+    await client.query('REVOKE migrator FROM CURRENT_USER GRANTED BY CURRENT_USER');
+  }
+}
+
 export async function prepareDatabase(env: Env, database: string): Promise<void> {
   // Check every password before connecting, so a refused one changes nothing.
   for (const role of LOGIN_ROLES) readRolePassword(env, role);
@@ -127,7 +149,7 @@ export async function prepareDatabase(env: Env, database: string): Promise<void>
     );
     const existing = rows[0];
     if (!existing) {
-      await client.query(`CREATE DATABASE ${client.escapeIdentifier(database)} OWNER migrator`);
+      await createDatabase(client, database, readAdminMode(env));
       console.log(`Created database ${database}.`);
     } else if (existing.owner !== 'migrator') {
       throw new Error(
