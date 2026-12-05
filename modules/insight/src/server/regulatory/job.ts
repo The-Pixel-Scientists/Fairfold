@@ -26,13 +26,17 @@ import {
 import { moduleIsOn, runChanges, selectRuns } from './runs.ts';
 import type { PublicationSources } from './sources.ts';
 
+/** Migration 0118's queue: the payload holds a run's id and nothing else. */
+export const PUBLICATION_PREPARE_QUEUE = 'insight.publication_prepare';
+
 export interface PreparationDependencies {
   readonly sources: PublicationSources;
   /**
-   * Stores the output in `app.file` as an internal file, in the job's transaction, and gives its
-   * id. The file must be clean and never linked, as the run's trigger requires.
+   * Stores the output in `app.file` as a job's output, in the job's transaction, for the member
+   * who asked for it, and gives its id. The file must be clean and never linked, as the run's
+   * trigger requires.
    */
-  readonly storeOutput: (tx: Tx, output: Output) => Promise<string>;
+  readonly storeOutput: (tx: Tx, output: Output, createdBy: string) => Promise<string>;
   /** Whether the membership still holds the publication permission in this tenant. */
   readonly mayPrepare: (tx: Tx, membershipId: string) => Promise<boolean>;
 }
@@ -85,7 +89,7 @@ export function preparePublication(deps: PreparationDependencies) {
       const finished = await attempt(tx, async () => {
         try {
           const output = await build(tx, run.kind, run.periodStart, run.periodEnd);
-          const fileId = await deps.storeOutput(tx, output);
+          const fileId = await deps.storeOutput(tx, output, found.prepared_by);
           await db
             .updateTable('insight.publication_run')
             .set({ state: 'prepared', output_file_id: fileId })

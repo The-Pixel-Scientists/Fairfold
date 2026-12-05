@@ -15,7 +15,9 @@
 // `sanctionsListRefresh` of the daily list download, all for apps/api alone.
 // `templateHandlers` and `responseHandlers` serve the checklist routes,
 // `duplicateHandlers` the duplicate flag routes and `visitHandlers` the
-// monitoring visit routes.
+// monitoring visit routes. `assureRepoint` is assure's entry in the party
+// re-point registry, registered whether or not a tenant has assure on, and
+// `closeMergedFlags` closes a merged party's open duplicate flags.
 
 export {
   createRegistryAdapters,
@@ -72,4 +74,5 @@ export {
 } from './duplicates/index.ts';
 export { visitHandlers } from './visits/index.ts';
 export { assureErasure } from './erasure.ts';
+export { assureRepoint, closeMergedFlags } from './party-repoint.ts';
 export { assureSubjectData } from './subject-data.ts';

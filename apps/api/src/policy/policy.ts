@@ -22,12 +22,12 @@ import {
   type Permission,
 } from '@pixel-scientists/domain/platform';
 
-import { recordAudit, recordRead, type AuditActor } from '../audit/writer.ts';
+import type { AuditActor } from '../audit/writer.ts';
 import {
-  withSubjects,
+  auditFor,
+  type AuditFor,
   type OwnTransaction,
   type PolicyContext,
-  type RequestAudit,
   type RequestContext,
   type RequestSession,
 } from '../context.ts';
@@ -105,17 +105,13 @@ export function checkSession(
   if (route.stepUp === true) checkStepUp(session, now);
 }
 
-const auditOf = (tx: TenantTransaction, actor: AuditActor): RequestAudit =>
-  withSubjects(tx, {
-    record: (event) => recordAudit(tx, actor, event),
-    read: (entity) => recordRead(tx, actor, entity),
-  });
-
 export interface MemberRequest {
   readonly route: Extract<RouteContract, { audience: 'console' | 'portal' }>;
   readonly context: RequestContext;
   readonly input: ScopeInput;
   readonly resolvers: ScopeResolvers;
+  /** The audit writer with the modules' subject rules, from `auditFor`. Without it, only the built-in modules' rules apply. */
+  readonly audit?: AuditFor;
 }
 
 /**
@@ -127,7 +123,7 @@ export interface MemberRequest {
  */
 export async function asMember<T>(
   inTenant: InTenant,
-  { route, context, input, resolvers }: MemberRequest,
+  { route, context, input, resolvers, audit: auditOf = auditFor() }: MemberRequest,
   run: (tx: TenantTransaction, caller: PolicyContext) => Promise<T>,
 ): Promise<T> {
   const { session } = context;

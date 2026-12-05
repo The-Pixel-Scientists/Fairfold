@@ -13,7 +13,6 @@ import {
   moduleByLabel,
   paramsOf,
   pathFor,
-  readDocument,
   routesByModule,
   fixture,
 } from './routes.ts';
@@ -65,10 +64,6 @@ test.describe('the module route walk', () => {
   });
 
   test('the document lists every console and portal contract route', () => {
-    test.fail(
-      readDocument().paths['/console/programmes'] === undefined,
-      'apps/api/openapi.json lists only the health routes while the document fails to build with the modules’ routes.',
-    );
     const listed = new Set(documentRoutes().map(({ key }) => key));
     const missing = memberRoutes()
       .map(keyOf)

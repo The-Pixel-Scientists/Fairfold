@@ -14,11 +14,15 @@ import {
   type listAuditEvents,
   type searchAuditEvents,
 } from '@pixel-scientists/domain/platform/audit-log';
-import { roles } from '@pixel-scientists/domain/platform';
+import { roles, type Permission } from '@pixel-scientists/domain/platform';
+import type { AuditChanges } from '@pixel-scientists/db';
 import { peopleByUserIds } from '@pixel-scientists/party/server';
 
+import { withheldEntityTypes } from '../../audit/withheld.ts';
 import type { TenantTransaction } from '../../database.ts';
 import type { Handler } from '../../routes/register.ts';
+import { withoutMonitoringCount } from '../erasure/status.ts';
+import { readableChanges } from './changes.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
 
 /** Events on a page. The contract has no page size, so this is the most a caller gets. */
@@ -34,7 +38,7 @@ type AuditTables = {
     action: string;
     entity_type: string;
     entity_id: string;
-    changes: AuditEvent['changes'];
+    changes: AuditChanges;
     subject_party_id: string | null;
   };
   'app.membership': { id: string; user_id: string; roles: string[] };
@@ -57,8 +61,12 @@ const nextDay = (date: string): string =>
 export async function readAuditPage(
   tx: TenantTransaction,
   query: AuditSearch,
+  permissions: ReadonlySet<Permission>,
 ): Promise<AuditSearchPage> {
   const db = tx.$extendTables<AuditTables>();
+  const withheld = withheldEntityTypes(permissions);
+  // The erasure event's monitoring count is shown to the same readers as monitoring events (ADR 0032).
+  const monitoringShown = !withheld.includes('grants.monitoring');
 
   const events = db
     .selectFrom('app.audit_event')
@@ -89,6 +97,8 @@ export async function readAuditPage(
       const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
       return eb.and([
         eb('tenant_id', '=', eb.fn<string>('app.current_tenant_id', [])),
+        // Left out in the query, so a withheld event is never counted, paged or missed (ADR 0032).
+        ...(withheld.length === 0 ? [] : [eb('entity_type', 'not in', withheld)]),
         ...(query.module === undefined
           ? []
           : [
@@ -170,20 +180,35 @@ export async function readAuditPage(
       entityType: row.entity_type,
       entityId: row.entity_id,
       actor: actor(row),
-      changes: row.changes,
+      changes: readableChanges(
+        row.action === 'platform.erasure.completed'
+          ? withoutMonitoringCount(row.changes, monitoringShown)
+          : row.changes,
+      ),
       subjectPartyId: row.subject_party_id,
     })),
     nextCursor: more ? encodeCursor({ occurredAt: last.cursor_at, id: last.id }) : null,
   };
 }
 
-export const listAuditEventsHandler: Handler<typeof listAuditEvents> = async ({ tx, input }) => {
-  const { events, nextCursor } = await readAuditPage(tx, input.query);
+export const listAuditEventsHandler: Handler<typeof listAuditEvents> = async ({
+  tx,
+  context,
+  input,
+}) => {
+  const { events, nextCursor } = await readAuditPage(
+    tx,
+    input.query,
+    context.membership.permissions,
+  );
   return {
     events: events.map((event) => auditEventSchema.parse(event)),
     nextCursor,
   };
 };
 
-export const searchAuditEventsHandler: Handler<typeof searchAuditEvents> = ({ tx, input }) =>
-  readAuditPage(tx, input.body);
+export const searchAuditEventsHandler: Handler<typeof searchAuditEvents> = ({
+  tx,
+  context,
+  input,
+}) => readAuditPage(tx, input.body, context.membership.permissions);

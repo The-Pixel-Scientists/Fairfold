@@ -235,6 +235,7 @@ describe('collectSubjectAccess', { timeout: 60_000 }, () => {
     }
     expect(platform?.['app.file']?.[0]?.['app.file.created_by']?.value).toBe(a.membership);
     expect(platform?.['app.file']?.[0]?.['app.file.name']?.sensitivity).toBe('personal');
+    expect(platform?.['app.file']?.[0]).not.toHaveProperty(['app.file.job_output']);
     expect(Object.keys(platform?.['app.invitation']?.[0] ?? {})).not.toContain(
       'app.invitation.token_hash',
     );
@@ -312,6 +313,58 @@ describe('collectSubjectAccess', { timeout: 60_000 }, () => {
     expect(JSON.stringify(auditEvents)).not.toContain(stage);
     expect(JSON.stringify(auditEvents)).not.toContain('declined');
     expect(JSON.stringify(auditEvents)).not.toContain('conflicted');
+  });
+
+  it('holds no monitoring answer, no monitoring event and no monitoring count, whoever runs it', async () => {
+    const tenant = await createTestTenant();
+    const answer = 'zz_monitoring_marker';
+    const { person, response } = await asMigratorIn(tenant.id, async (client) => {
+      const parts = await addParts(client, tenant);
+      const application = await insertRow(
+        client,
+        'grants.application',
+        applicationRow(tenant, parts),
+      );
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO grants.monitoring_response
+           (tenant_id, round_id, application_id, form_version_id, answers, privacy_notice_version)
+         SELECT tenant_id, round_id, id, form_version_id, $2::jsonb, '2026-11'
+           FROM grants.application WHERE id = $1
+         RETURNING id`,
+        [application, JSON.stringify({ f_group: answer })],
+      );
+      const audit = (action: string, entityType: string, changes: Record<string, unknown>) =>
+        insertRow(client, 'app.audit_event', {
+          tenant_id: tenant.id,
+          request_id: randomUUID(),
+          actor_kind: 'system',
+          actor_id: null,
+          action,
+          entity_type: entityType,
+          entity_id: application,
+          changes,
+          subject_party_id: parts.person,
+        });
+      await audit('grants.monitoring.saved', 'grants.monitoring', {});
+      await audit('grants.monitoring.read', 'grants.monitoring', {});
+      await audit('grants.monitoring.withdrawn', 'grants.monitoring', {});
+      await audit('grants.monitoring.disclosed', 'grants.monitoring', {});
+      await audit('platform.erasure.completed', 'platform.erasure', {
+        'party.person.id': { after: 1 },
+        'grants.monitoring_response.id': { after: 1 },
+      });
+      return { person: parts.person, response: rows[0]?.id ?? '' };
+    });
+
+    const { modules, auditEvents } = await collect(tenant, person);
+
+    expect(modules.grants).not.toHaveProperty(['grants.monitoring_response']);
+    expect(auditEvents.map((event) => event.action)).toEqual(['platform.erasure.completed']);
+    expect(Object.keys(auditEvents[0]?.changes ?? {})).toEqual(['party.person.id']);
+    const text = JSON.stringify({ modules, auditEvents });
+    expect(text).not.toContain(answer);
+    expect(text).not.toContain(response);
+    expect(text).not.toMatch(/monitoring/);
   });
 
   it("keeps a signer's requests and signer rows beside the memberships of their portal account", async () => {

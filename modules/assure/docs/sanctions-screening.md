@@ -10,10 +10,13 @@ obligations. For those, read the Office of Financial Sanctions Implementation
 
 ## What screening does
 
-- **The list.** The UK sanctions list, published under the Open Government
-  Licence. The software downloads it once a day. If your deployment has no
-  list address set, it holds no list. Whoever runs your servers sets the
-  address. See the [self-hosting quickstart](../../../docs/self-hosting/quickstart.md).
+- **The list.** Screening compares against the UK sanctions list, published
+  under the Open Government Licence. **The download of that list is not wired
+  into the running service yet.** The list is not fetched and nothing loads it
+  into the database, so screening has no list to compare against. Every run
+  is recorded as having no list until the download is built. Setting a list
+  address (`TPS_SANCTIONS_LIST_URL`) does not change this today. Do not rely
+  on screening to clear an applicant.
 - **When it runs.** When an application is submitted, for the applicant
   organisation. The submission is never held up by it. A run can also be
   started on demand through the API, for someone who holds "Run sanctions
@@ -26,8 +29,8 @@ obligations. For those, read the Office of Financial Sanctions Implementation
   They are shown to you so you can judge the match.
 - **A list that is out of date.** If the list was last checked more than 48
   hours before the run, the run is recorded as out of date. If there is no
-  list, it is recorded as having no list. Neither is ever recorded as "no
-  matches".
+  list, as now, it is recorded as having no list. Neither is ever recorded as
+  "no matches".
 - **What it never does.** Nothing is rejected, held, blocked, scored or paid
   because of screening. No decision is made without a named person.
 - **What is not held.** No adverse-media data and no criminal offence data.
@@ -82,11 +85,11 @@ blocked or paid, and that the applicant has not been told.
 
 ### Outcomes and reasons
 
-| Outcome               | Reasons you can give                                                                                                                                                                                           |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Not a match           | The names are different; The dates of birth are different; The nationalities are different; The countries are different; One is a person and the other is an organisation |
-| Needs more information | It is not clear who this is; Details are missing                                                                                                                                                              |
-| Confirmed match       | The identity is confirmed                                                                                                                                                                                      |
+| Outcome                | Reasons you can give                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Not a match            | The names are different; The dates of birth are different; The nationalities are different; The countries are different; One is a person and the other is an organisation |
+| Needs more information | It is not clear who this is; Details are missing                                                                                                                          |
+| Confirmed match        | The identity is confirmed                                                                                                                                                 |
 
 You pick a reason from the list. There is no free text, so keep your working
 notes in your own case file.

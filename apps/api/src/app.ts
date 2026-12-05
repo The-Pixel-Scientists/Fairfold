@@ -10,11 +10,11 @@
 import { apiBasePath } from '@pixel-scientists/domain/api';
 import swagger from '@fastify/swagger';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
-import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { suiteName } from '@pixel-scientists/domain/platform';
 
 import manifest from '../package.json' with { type: 'json' };
-import type { AuthModule } from './context.ts';
+import type { SubjectRules } from './audit/writer.ts';
+import { auditFor, type AuthModule } from './context.ts';
 import type { InTenant } from './database.ts';
 import type { WorkflowService } from './platform/approvals/index.ts';
 import type { FileService, UploadGate } from './platform/files/index.ts';
@@ -24,6 +24,7 @@ import { createReadinessCheck, healthRoutes } from './routes/health.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 import {
   documentRawUploads,
+  documentRoute,
   isRegisteredFromContract,
   registerRoutes,
   type Route,
@@ -50,6 +51,8 @@ export interface AppOptions {
   routes?: readonly Route[];
   /** Each module's scope rule resolvers, by rule id. The platform adds `tenant`. */
   resolvers?: ScopeResolvers;
+  /** Each module's rules for the party an audit event is about, by action. */
+  subjectRules?: SubjectRules;
   /** Addresses or ranges of the reverse proxies to trust. None by default. */
   trustProxy?: readonly string[];
   /** The counters and key behind the request limits (S11-36). Without them, nothing is limited. */
@@ -102,9 +105,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         version: manifest.version,
         license: { name: 'AGPL-3.0-or-later', identifier: 'AGPL-3.0-or-later' },
       },
+      servers: [{ url: apiBasePath }],
       tags: [{ name: 'Health', description: 'Probes for the platform that runs the API.' }],
     },
-    transform: jsonSchemaTransform,
+    transform: documentRoute,
     transformObject: documentRawUploads,
   });
 
@@ -124,6 +128,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     workflow: options.workflow,
     uploads: options.uploads,
     resolvers: withTenantScope(options.resolvers ?? {}),
+    audit: auditFor(options.subjectRules),
   };
   // Registering inside a plugin applies the prefix.
   await app.register(

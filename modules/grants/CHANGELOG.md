@@ -1,1 +1,43 @@
 # Changelog
+
+Newest first, one section per release tag, such as `grants-v0.1.0`. Changes
+not yet released sit under "Unreleased".
+
+## Unreleased
+
+Planned as `grants-v0.1.0`, the first release, for the wave 1 launch in March
+2027 with Gate 1. It is not released yet.
+
+### Added
+
+- One funding round end to end: programmes and rounds, application forms,
+  the applicant portal, eligibility checks, blind assessment, private
+  decisions, release to applicants, and 360Giving and warehouse exports.
+- File attachments on applications, scanned for viruses before they are kept.
+- Reasonable adjustments: more time for an applicant, and staff submitting an
+  application for one.
+- Optional equality monitoring, answered with consent and kept apart from the
+  application.
+- Reminders for applicants before a round closes, and for reviewers whose
+  reviews are overdue.
+- Notes for staff, and messages between an applicant and the funder about an
+  application.
+- Owners, labels and saved views for the submissions list.
+- CSV exports and board packs.
+- Browsing programmes before signing in.
+
+### Changed
+
+- Grants is off for a new funder until someone switches it on, like every
+  tool. A one-off step keeps it on for funders that existed before.
+- The 360Giving file publishes only identifiers staff have verified, and
+  lists recipients without one.
+
+### Security
+
+- Every table is isolated by tenant in the database.
+- Decisions stay private until released, and releasing them asks you to
+  confirm it is you.
+- Reviewers never see identity answers or files.
+- State changes, decisions, file downloads, exports and staff reads of an
+  application are audited.

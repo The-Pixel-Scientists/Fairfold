@@ -4,8 +4,8 @@
 // for apps/api/src/modules.ts alone, which registers the routes. Its
 // `replay*` functions answer a replayed idempotent request without a second
 // view event. `privacySubjectRules` is for the platform's audit writer alone.
-// `privacyErasure` serves erasure. Subject access (`privacySubjectData`) is not
-// exported yet: it runs as app_worker, which cannot read the columns it lists.
+// `privacyErasure` serves erasure. `privacyRepoint` is privacy's entry in the party re-point registry.
+// `privacySubjectData` serves subject access, which runs as app_worker (migration 0120).
 
 import { breachHandlers } from './breaches/handlers.ts';
 import type { PrivacyDependencies } from './context.ts';
@@ -20,6 +20,8 @@ export type { PrivacyContext, PrivacyDependencies } from './context.ts';
 export type { RightsContext, SubjectRights } from './rights/subject-rights.ts';
 export { privacySubjectRules } from './audit.ts';
 export { privacyErasure } from './erasure.ts';
+export { privacyRepoint } from './repoint.ts';
+export { privacySubjectData } from './subject-data.ts';
 
 export function privacyHandlers(deps: PrivacyDependencies) {
   return {

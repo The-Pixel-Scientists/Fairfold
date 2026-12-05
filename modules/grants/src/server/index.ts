@@ -4,7 +4,7 @@
 // apps/api/src/modules.ts alone, which registers the routes.
 // `grantsSubjectRules` is for the platform's audit writer alone. `grantsWarehouse`
 // feeds the warehouse snapshot. `grantsSubjectData` serves subject access.
-// `grantsErasure` serves erasure. `readApplicantContact` is for assure's duplicate flags. `monitoringCounts` serves insight's reports. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78).
+// `grantsErasure` serves erasure. `grantsRepoint` is grants' entry in the party re-point registry, registered whether or not a tenant has grants on. `readApplicantContact` is for assure's duplicate flags. `grantsTimelineReads` is for crm's timeline. `monitoringCounts` serves insight's reports. `publicationThreeSixtyGiving` and `publicationFigures` serve insight's publication preparation job. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78).
 
 export {
   grantsHandlers,
@@ -50,12 +50,22 @@ export {
 export { sendTemplateEmail, type SendChecked, type TemplateEmail } from './email/index.ts';
 export { readApplicantContact, type ApplicantContact } from './applicant-contact.ts';
 export { grantsSubjectRules } from './audit.ts';
+export { grantsTimelineReads } from './timeline-reads.ts';
 export { grantsSearch } from './search/index.ts';
 // For a module that keeps a programme's id, such as impact: whether the tenant has the programme.
 export { programmeExists } from './programme/read.ts';
 export { monitoringCounts, type MonitoringCounts } from './monitoring/aggregate.ts';
+export {
+  publicationFigures,
+  publicationThreeSixtyGiving,
+  type PublicationFigure,
+  type PublicationFigures,
+  type PublicationPeriod,
+  type PublicationThreeSixtyGiving,
+} from './export/publication.ts';
 export { grantsWarehouse } from './warehouse.ts';
 export { grantsErasure } from './erasure.ts';
+export { grantsRepoint } from './party-repoint.ts';
 export { grantsSubjectData } from './subject-data.ts';
 export { boardPackRequestHandlers, replayBoardPack } from './board-pack/request.ts';
 export { makeBoardPack, type BoardPackJob, type BoardPackOutcome } from './board-pack/job.ts';

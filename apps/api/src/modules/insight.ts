@@ -12,37 +12,62 @@
 // through the classification filter, so a report reads public and internal
 // columns only.
 //
-// Not yet wired, each for want of a piece another owner holds: the route that
-// prepares a publication and the worker's preparation job. The queue has no
-// migration (db-security), grants has no 360Giving build or committed figures
-// for a period (api-builder, grants), and `app_worker` cannot store the output
-// file (it has no INSERT on `app.file`; db-security). `regulatoryHandlers`
-// serves the other three publication routes meanwhile.
+// Publications are prepared in two steps. The route inserts a `preparing` run
+// and queues one job holding its id (migration 0118's queue). The worker's job
+// builds the output from grants' 360Giving build or committed figures for the
+// period, which read released decisions only, stores it as a job's output file
+// and marks the run `prepared`. A named member marks it submitted, separately
+// (architecture rule 9). The job reads grants in its own tenant transaction as
+// `app_worker`, with the reads migration 0120 grants it. A run that cannot be
+// built ends `failed` with a code, and then nothing is stored.
 
 import { classification } from '@pixel-scientists/db/classification';
+import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
+import { idSchema } from '@pixel-scientists/domain';
 import { insightRoutes as routes } from '@pixel-scientists/insight/contracts';
 import {
   insightHandlers,
+  preparePublication,
+  PUBLICATION_PREPARE_QUEUE,
   regulatoryHandlers,
   type WarehouseRead,
   type WarehouseRow,
 } from '@pixel-scientists/insight/server';
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import { permissionsFor, switchableModuleIds } from '@pixel-scientists/domain/platform';
 import {
   warehouseColumns,
   warehouseTables,
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
-import { grantsWarehouse, monitoringCounts } from '@pixel-scientists/grants/server';
+import {
+  grantsWarehouse,
+  monitoringCounts,
+  publicationFigures,
+  publicationThreeSixtyGiving,
+} from '@pixel-scientists/grants/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
+import { z } from 'zod';
+
+import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { settingsTables } from '../platform/settings/tables.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
+import { jobActor } from '../worker/job-actor.ts';
+import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
 
 const contributions: readonly Contribution[] = [partyWarehouse, grantsWarehouse];
+
+/** The publication preparation queue (migration 0118): a run's id and nothing else. */
+export const publicationQueue = defineQueue(
+  PUBLICATION_PREPARE_QUEUE,
+  'tenant',
+  z.strictObject({ runId: idSchema }),
+);
+
+const PREPARE_PERMISSION = 'insight.publications.manage';
 
 const scalar = (value: unknown): WarehouseRow[string] =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
@@ -92,7 +117,7 @@ async function warehouseRows(
   };
 }
 
-export const insightComposition: ModuleFactory = ({ platform }) => {
+export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, platform }) => {
   const insight = insightHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -102,9 +127,48 @@ export const insightComposition: ModuleFactory = ({ platform }) => {
   const publications = regulatoryHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
-    sendPrepareJob: () =>
-      Promise.reject(new Error('The publication preparation job is not built yet.')),
+    sendPrepareJob: async (tx, runId, requester) => {
+      await sendJob(
+        tx,
+        publicationQueue,
+        { runId },
+        { sender: jobs, requestId: requester.requestId, causingUserId: requester.membershipId },
+        { singletonOn: ['runId'] },
+      );
+    },
   });
+
+  const prepare = preparePublication({
+    sources: {
+      threeSixtyGiving: publicationThreeSixtyGiving,
+      committedFigures: publicationFigures,
+    },
+    storeOutput: (tx, output, createdBy) => jobOutputs.store(tx, { ...output, createdBy }),
+    mayPrepare: async (tx, membershipId) => {
+      const member = await tx
+        .$extendTables<{ 'app.membership': { id: string; roles: string[]; status: string } }>()
+        .selectFrom('app.membership')
+        .select(['status', 'roles'])
+        .where('id', '=', membershipId)
+        .executeTakeFirst();
+      return (
+        member?.status === 'active' &&
+        permissionsFor(member.roles, 'console').some((held) => held === PREPARE_PERMISSION)
+      );
+    },
+  });
+  const publicationJob: ModuleJob = {
+    queue: publicationQueue,
+    handler: async (trx, job) => {
+      const payload = publicationQueue.data.safeParse(job.data);
+      if (!payload.success) throw new JobError('invalid_payload');
+      const outcome = await prepare(trx, {
+        runId: payload.data.runId,
+        audit: (event) => recordAudit(trx, jobActor(job), event),
+      });
+      if (outcome === 'missing') throw new JobError('not_found');
+    },
+  };
 
   return {
     routes: [
@@ -125,11 +189,20 @@ export const insightComposition: ModuleFactory = ({ platform }) => {
       route(routes.runMonitoringReport, insight.runMonitoringReport),
       route(routes.getMonitoringReportRun, insight.getMonitoringReportRun),
       route(routes.listPublicationRuns, publications.listPublicationRuns),
+      route(routes.preparePublicationRun, publications.preparePublicationRun, {
+        replay: ({ tx, context, id }) =>
+          publications.getPublicationRun({
+            tx,
+            context,
+            input: { params: { runId: platform.created(id) } },
+          }),
+      }),
       route(routes.getPublicationRun, publications.getPublicationRun),
       route(routes.markPublicationRunSubmitted, publications.markPublicationRunSubmitted),
       route(routes.getDisclosureRule, insight.getDisclosureRule),
       route(routes.updateDisclosureRule, insight.updateDisclosureRule),
       route(routes.listDataContracts, insight.listDataContracts),
     ],
+    jobs: [publicationJob],
   };
 };

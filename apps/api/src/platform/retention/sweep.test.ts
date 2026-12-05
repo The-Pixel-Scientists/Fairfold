@@ -5,12 +5,20 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { retentionPolicies } from './policies.ts';
+import { retentionPolicies, sweepPolicies } from './policies.ts';
 import { AUDIT_PURGE_CAP, purgeAudit, sweepTenant } from './sweep.ts';
 
 /** A transaction whose purge returns the next of `counts`, counting each call. */
 function fakeTransaction(counts: number[]) {
   let calls = 0;
+  const policies: string[] = [];
+  const eb = {
+    val: (value: string) => value,
+    fn: (name: string, [policy]: string[]) => {
+      if (name === 'app.apply_retention' && policy !== undefined) policies.push(policy);
+      return { as: () => name };
+    },
+  };
   const trx = {
     selectNoFrom: () => ({
       executeTakeFirstOrThrow: () => {
@@ -18,12 +26,13 @@ function fakeTransaction(counts: number[]) {
         return Promise.resolve({ count: counts.shift() ?? 0 });
       },
     }),
-    selectFrom: () => {
+    selectFrom: (from: (builder: typeof eb) => unknown) => {
       calls++;
+      from(eb);
       return { selectAll: () => ({ execute: () => Promise.resolve([]) }) };
     },
   };
-  return { trx, calls: () => calls };
+  return { trx, calls: () => calls, policies };
 }
 
 describe('the policies', () => {
@@ -33,6 +42,18 @@ describe('the policies', () => {
       ['crm_import_jobs', 90],
       ['crm_import_rows', 30],
     ]);
+  });
+});
+
+describe('the sweep policies', () => {
+  it('add the fixed-rule policies to the settable ones, which the settings list keeps alone', () => {
+    expect(sweepPolicies).toEqual([
+      'audit',
+      'crm_import_jobs',
+      'crm_import_rows',
+      'forms_responses',
+    ]);
+    expect(retentionPolicies.has('forms_responses')).toBe(false);
   });
 });
 
@@ -66,7 +87,13 @@ describe('the audit purge', () => {
       audit: 0,
       remaining: false,
     });
-    expect(calls()).toBe(retentionPolicies.size);
+    expect(calls()).toBe(sweepPolicies.length);
+  });
+
+  it('applies forms_responses, and never audit, through app.apply_retention()', async () => {
+    const { trx, policies } = fakeTransaction([0]);
+    await sweepTenant(trx as never, 20);
+    expect(policies).toEqual(['crm_import_jobs', 'crm_import_rows', 'forms_responses']);
   });
 });
 

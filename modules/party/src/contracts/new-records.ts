@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Records staff add that do not exist yet, for crm's import (ADR 0025):
+// party's duplicate check for such a record and its staff create, in the
+// caller's tenant transaction. Both stand under `crm.imports.run`, which
+// crm's routes check, as did the request that queued its parse job. The
+// party server re-validates every record with the schema below.
+
+import type { Id } from '@pixel-scientists/domain';
+import { emailSchema } from '@pixel-scientists/domain/auth';
+import { z } from 'zod';
+
+import { organisationInputSchema, profileInputSchema } from './inputs.ts';
+import type { DuplicateCandidate } from './merge.ts';
+import type { ReadTerms } from './reads.ts';
+
+/** A person staff add: their names, email and an optional phone. */
+export const staffPersonInputSchema = profileInputSchema.extend({ email: emailSchema });
+
+export type StaffPersonInput = z.infer<typeof staffPersonInputSchema>;
+
+export const newPartySchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('organisation'), input: organisationInputSchema }),
+  z.strictObject({ kind: z.literal('person'), input: staffPersonInputSchema }),
+]);
+
+export type NewParty = z.infer<typeof newPartySchema>;
+
+export const newPartyTerms = {
+  duplicates: {
+    permission: 'crm.imports.run',
+    classification: { partyId: 'internal', signals: 'internal' },
+  },
+  create: { permission: 'crm.imports.run', classification: { id: 'internal' } },
+} as const satisfies {
+  duplicates: ReadTerms<DuplicateCandidate>;
+  create: ReadTerms<{ id: Id }>;
+};
+
+export interface PartyNewRecords<Tx> {
+  /**
+   * Candidates like a record that does not exist yet, strongest first, by
+   * the signals of ADR 0025. A suggestion only: nothing is stored, linked
+   * or flagged. Merged and erased parties are never candidates.
+   */
+  duplicates(tx: Tx, party: NewParty): Promise<readonly DuplicateCandidate[]>;
+  /**
+   * Creates the record as staff's own and answers its id: identifiers
+   * unverified, and no contact link, consent, preference or account. `by`
+   * is the session's membership, never a request value. It writes no audit
+   * event; the caller writes party's created action for the new record.
+   */
+  create(tx: Tx, party: NewParty, by: { readonly membershipId: Id }): Promise<Id>;
+}

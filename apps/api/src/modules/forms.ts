@@ -11,10 +11,8 @@
 // The anonymous routes and the lookup by reference need the two server keys,
 // so a server without them has neither. Not yet wired, each for want of a
 // piece another owner holds: the warehouse contribution (the warehouse has no
-// forms table), forms' subject data (the platform does not read a
-// composition's `subjectData`, though `formsSubjectData` is built), and the
-// database function `forms.public_form()`, which the anonymous routes call
-// and no migration creates yet.
+// forms table). The party re-point (forms-repoint.ts) is here, not in the
+// module, whose manifest has no dependency on the db or party packages.
 
 import {
   consoleResponseRoutes,
@@ -50,7 +48,8 @@ import { route, type Route } from '../routes/register.ts';
 import { formsPublicDependencies, publicProblems } from './forms-public.ts';
 import { formsResponseStore } from './forms-responses-store.ts';
 import { formsStore } from './forms-store.ts';
-import { formsErasure } from './forms-subject.ts';
+import { formsRepoint } from './forms-repoint.ts';
+import { formsErasure, formsSubjectData } from './forms-subject.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
@@ -111,6 +110,8 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
   return {
     resolvers: formsResolvers({ store: formsResponseStore }),
     erasure: [formsErasure],
+    subjectData: [formsSubjectData],
+    repoints: [formsRepoint],
     routes: [
       route(listForms, staff.listForms),
       route(createForm, staff.createForm, { replay: readForm }),

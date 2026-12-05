@@ -41,7 +41,7 @@ export interface ImportDependencies {
   readonly queueParse: (
     tx: Tx,
     importId: string,
-    by: { readonly membershipId: string },
+    by: { readonly membershipId: string; readonly requestId: string },
   ) => Promise<void>;
 }
 
@@ -78,6 +78,12 @@ type Tables = {
     errors: unknown;
     duplicate_party_id: string | null;
     created_party_id: string | null;
+  };
+  'app.file': {
+    id: string;
+    content_type: string;
+    job_output: boolean;
+    created_by: string;
   };
   'app.tenant_module': { module: string; enabled: boolean };
 };

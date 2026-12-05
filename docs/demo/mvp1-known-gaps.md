@@ -17,20 +17,6 @@ were cut or left to make that date.
 These work wrongly today. Each has a way round for the demo, and each needs a
 fix.
 
-- **Five tools have screens and no API.** CRM, Due Diligence, Forms, Data
-  Protection and Reporting can be switched on under Settings, Modules, and
-  their screens open, but the API does not serve their routes yet, so every
-  screen shows an error or "Page not found". Leave them switched off for the
-  demo. The journey needs only Grants.
-- **The audit log cannot read back a stylesheet change.** Saving a funder
-  stylesheet records an event the log's page cannot show. A page of the log
-  that holds it fails with an error, so the unfiltered log may not open. The
-  demo opens the log filtered to Grants, which avoids it. A test in the
-  journey is marked as an expected failure and starts failing the day this is
-  fixed.
-- **The API's description of itself does not load.** `/openapi.json` answers
-  with an error once the modules' routes are registered. Nothing in the demo
-  uses it. A test is marked as an expected failure for it too.
 - **An administrator cannot choose a round for the 360Giving file.** Choosing
   what to download needs the Programme manager role as well as the
   Administrator role, and the seeded administrator has only the first. The
@@ -39,10 +25,41 @@ fix.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.
+- **A new application in a round with a monitoring form can pin the wrong
+  form.** A round's equality monitoring questions are a second published form
+  version. The programme pages that start a new application, and the public
+  list of open rounds, still pick a round's latest published version, so they
+  can pick the monitoring form. The `wave1` scenario sets one on
+  Linnetford's closed rounds, which take no new applications, so the demo is
+  not affected. Do not set one on a round that is open.
 - **Setting up an authenticator app has no QR code.** The set-up key is shown
   as text to type in, and a link opens the app on the same device.
 - **Only one machine type has been tried.** Every command in the quickstart and
   the demo ran from Git Bash on Windows 11. Linux and macOS have not been tried.
+
+## What the wave 1 tools leave out
+
+CRM, Due Diligence, Forms, Data Protection and Reporting are served by the API
+and open on a funder that has switched them on (see
+[the demo guide](mvp1-demo.md#the-wave-1-tools)). They are not finished:
+
+- **CRM.** A member cannot import contacts from a CSV file: no route takes the
+  upload. The file service can store a CSV for the import purpose, and the
+  import's parse job and tests are built, but the four import routes are in
+  `crmWithImportRoutes`, which is not in the module list yet. A merge cannot be
+  reversed: the schema keeps no record of the rows a merge moved.
+- **Due Diligence.** Screening has no sanctions list to compare against. The
+  list is not downloaded and nothing loads it, so every run records "no list".
+  Do not rely on screening to clear anyone. Registry lookups work only for a
+  register whose key the operator has set.
+- **Forms.** Nothing from a form reaches the warehouse yet. Expired responses
+  are not deleted automatically.
+- **Data Protection.** The tool answers requests and runs erasure only when a
+  named person chooses to. Exports now expire after 7 days (see below).
+- **Reporting.** The snapshot and the prepared files for regulators work. A
+  named person must still check and submit each file.
+- **Across the tools.** Consent-checked sending has no running path that calls
+  it, and no module ships an approval workflow.
 
 ## Clear before anyone real uses staging
 
@@ -82,9 +99,10 @@ fix.
   (there are no release versions yet).
 - **Egress.** Compose cannot filter what leaves a container. A host firewall
   rule or egress proxy is needed.
-- **A background worker.** There is none. Release emails go from the API through
-  an outbox table. Reminders, the incremental warehouse feed and moving release
-  emails off the request all wait for the worker (the job queue, pg-boss).
+- **The worker.** It runs in the stack and does the nightly retention sweep,
+  the file scans, the idempotency purge and the export jobs. Moving release
+  emails off the API's request and the incremental warehouse feed still wait
+  for it.
 - **Health checks inside the images** for hosts other than Compose.
 
 ### Files
@@ -103,11 +121,14 @@ Still to do:
 
 ### Data protection
 
-- **Retention.** Nothing is purged when its retention time passes.
-- **Subject access and erasure.** There is no way yet to find and export
-  everything about a person, or to erase it. This needs a decision on erasing
-  audit data. The audit events will carry a data subject so that a person's
-  events can be found in every module.
+- **Retention.** A nightly job (about 03:30 UK time) deletes or anonymises
+  data past its period and records what it did. Forms responses are not
+  covered yet: an operator must delete expired ones.
+- **Subject access and erasure.** A named person can export and erase one
+  person's data (see [retention and subject access](../admin/retention-and-subject-access.md)).
+  An export file is deleted when its request expires, 7 days after it is made.
+  What is left open is the decision on erasing audit data, and the audit
+  events carrying a data subject in every module.
 - **Classification by subject.** Each classified table should record which
   person or organisation a row is about, so subject access, erasure and export
   are generated from the map across modules.
@@ -120,8 +141,6 @@ Still to do:
 - **Personal data in the warehouse.** The snapshot holds none. A funder
   switching it on needs guidance on erasure in downstream copies first, and
   that option is off by default.
-- **Idempotency keys** on routes that create things, so a retried request does
-  not create two.
 - **Publishing the plugin exception** to the licence (AGPL section 7), before
   the first outside contribution. Code contributed before then is not covered.
 

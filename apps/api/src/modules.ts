@@ -23,6 +23,7 @@ import {
   FORM_DEFINITION_MAX_BYTES,
   formRoutes,
   messageRoutes,
+  monitoringRoutes,
   noteRoutes,
   programmeRoutes,
   reminderRoutes,
@@ -36,7 +37,9 @@ import {
 import {
   grantsErasure,
   grantsHandlers,
+  grantsRepoint,
   grantsResolvers,
+  grantsSubjectData,
   grantsWarehouse,
   programmeExists,
 } from '@pixel-scientists/grants/server';
@@ -46,10 +49,13 @@ import { partyRoutes } from '@pixel-scientists/party/contracts';
 import {
   partyErasure,
   partyHandlers,
+  partyRepoint,
   partyResolvers,
+  partySubjectData,
   partyWarehouse,
 } from '@pixel-scientists/party/server';
 
+import type { SubjectRules } from './audit/writer.ts';
 import type { ModuleSettings } from './config.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
@@ -59,8 +65,9 @@ import { inboxRoutes } from './platform/approvals/index.ts';
 import { listAuditEventsHandler, searchAuditEventsHandler } from './platform/audit-log/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
+import { documentsSubjectData } from './platform/documents/subject-data.ts';
 import { erasureRoutes } from './platform/erasure/index.ts';
-import type { FileService } from './platform/files/index.ts';
+import type { FileService, JobFiles, JobOutputs } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
@@ -117,6 +124,8 @@ export function collectModuleJobs(servers: readonly ModuleServer[]): readonly Mo
 export interface ComposedModules {
   readonly routes: readonly Route[];
   readonly resolvers: ScopeResolvers;
+  /** The modules' rules for the party an audit event is about, for the audit writer. */
+  readonly subjectRules: SubjectRules;
 }
 
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
@@ -180,6 +189,12 @@ const noDatabase: ModuleDatabase = {
 const noFiles: FileService = () => {
   throw new Error('This process was built without the file service.');
 };
+const noJobFiles: JobFiles = {
+  open: () => Promise.reject(new Error('This process was built without the job file reader.')),
+};
+const noJobOutputs: JobOutputs = {
+  store: () => Promise.reject(new Error('This process was built without the job output store.')),
+};
 
 /** For callers with no module settings: every feature that needs one stays off. */
 const noSettings: ModuleSettings = {
@@ -216,6 +231,9 @@ export interface ModuleInputs {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   jobs?: JobSender;
   files?: FileService;
+  /** A clean file's bytes for a job: the worker's only. */
+  jobFiles?: JobFiles;
+  jobOutputs?: JobOutputs;
   mail?: Mail;
   settings?: ModuleSettings;
   log?: PublicLog;
@@ -227,11 +245,14 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicTenants: inputs.publicTenants ?? ({} as PublicTenants),
     jobs: inputs.jobs ?? noJobs,
     files: inputs.files ?? noFiles,
+    jobFiles: inputs.jobFiles ?? noJobFiles,
+    jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     mail: inputs.mail ?? noMail,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
     log: inputs.log,
+    repoints: () => [],
   };
 }
 
@@ -245,11 +266,13 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
 ];
 
-/** What party, grants and the platform's documents contribute, in the order the erasure runs them. */
+/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure],
   warehouse: [partyWarehouse, grantsWarehouse],
+  subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData],
+  repoints: [partyRepoint, grantsRepoint],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -264,32 +287,20 @@ function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: strin
 
 const routeName = ({ contract }: Route): string => `${contract.method} ${contract.path}`;
 
-/** The lists the platform wires today. */
-type Composed = Required<
-  Pick<ModuleComposition, 'routes' | 'resolvers' | 'jobs' | 'erasure' | 'warehouse'>
->;
-
-/** The lists no platform code reads yet: a composition that supplies one is refused, not dropped. */
-const UNWIRED = ['subjectRules', 'subjectData', 'repoints'] as const;
+/** The lists the platform reads from the compositions. */
+type Composed = Required<ModuleComposition>;
 
 /**
- * Every list of the compositions, with a route, queue, resolver or module
- * entry defined twice refused by name. The audit hiding rules, the subject
- * access walk and the party merge re-points are not read by the platform yet
- * (the audit writer and the request context fix their rules), so a
- * composition that supplies one stops start-up rather than lose it.
+ * Every list of the compositions, with a route, queue, resolver, audit rule
+ * or module entry defined twice refused by name.
  */
 export function mergeCompositions(
   compositions: readonly ModuleComposition[],
   first: ModuleComposition = builtIn,
 ): Composed {
   const all = [first, ...compositions];
-  for (const list of UNWIRED) {
-    if (all.some((composition) => composition[list] !== undefined)) {
-      throw new Error(`The platform does not wire the ${list} of a composition yet.`);
-    }
-  }
   const resolvers = all.flatMap(({ resolvers: found = {} }) => Object.entries(found));
+  const rules = all.flatMap(({ subjectRules: found = {} }) => Object.entries(found));
   const byModule = <T extends { readonly module: string }>(items: readonly T[], what: string) =>
     uniqueBy(items, ({ module }) => module, what);
   return {
@@ -308,6 +319,17 @@ export function mergeCompositions(
       all.flatMap(({ warehouse = [] }) => warehouse),
       'warehouse contribution of',
     ),
+    subjectData: byModule(
+      all.flatMap(({ subjectData = [] }) => subjectData),
+      'subject data contribution of',
+    ),
+    repoints: byModule(
+      all.flatMap(({ repoints = [] }) => repoints),
+      'party re-point of',
+    ),
+    subjectRules: Object.fromEntries(
+      uniqueBy(rules, ([action]) => action, 'audit subject rule for'),
+    ),
   };
 }
 
@@ -316,12 +338,17 @@ export const composedFor = (
   inputs: ModuleInputs,
   factories: readonly ModuleFactory[] = moduleCompositions,
 ): Composed => {
-  const deps = moduleDependencies(inputs);
-  return mergeCompositions(factories.map((factory) => factory(deps)));
+  const deps = { ...moduleDependencies(inputs), repoints: () => composed.repoints };
+  const composed: Composed = mergeCompositions(factories.map((factory) => factory(deps)));
+  return composed;
 };
 
 /** Every module's erasure contribution; the erasure job calls them all, whether or not a tenant has the module on. */
 export const erasureContributions = (inputs: ModuleInputs = {}) => composedFor(inputs).erasure;
+
+/** Every module's subject data contribution; the subject access walk reads them all, whether or not a tenant has the module on. */
+export const subjectDataContributions = (inputs: ModuleInputs = {}) =>
+  composedFor(inputs).subjectData;
 
 export function composeModules(
   inputs: ModuleInputs & {
@@ -518,10 +545,14 @@ export function composeModules(
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),
       }),
-      // The monitoring routes stay unregistered until the audit log hides
-      // `grants.monitoring.*` from everyone without `platform.audit.read` and
-      // `grants.monitoring.disclose` and the subject access walk withholds it
-      // (ADR 0032); registering them first would show who answered and who withdrew.
+      // The audit log and the subject access walk hide `grants.monitoring.*` (ADR 0032). Answering
+      // is a PUT, never an idempotent POST, so a retry never keeps a hash of the answers (ADR 0028).
+      route(monitoringRoutes.getMonitoringForm, grants.getMonitoringForm),
+      route(monitoringRoutes.getMonitoringResponse, grants.getMonitoringResponse),
+      route(monitoringRoutes.saveMonitoringResponse, grants.saveMonitoringResponse),
+      route(monitoringRoutes.withdrawMonitoringResponse, grants.withdrawMonitoringResponse),
+      route(monitoringRoutes.getRoundMonitoringForm, grants.getRoundMonitoringForm),
+      route(monitoringRoutes.setRoundMonitoringForm, grants.setRoundMonitoringForm),
       route(assessmentRoutes.getReviewerPool, grants.getReviewerPool),
       route(assessmentRoutes.listReviewerCandidates, grants.listReviewerCandidates),
       route(assessmentRoutes.addReviewers, grants.addReviewers),
@@ -584,6 +615,7 @@ export function composeModules(
       ...composed.routes,
     ],
     resolvers: composed.resolvers,
+    subjectRules: composed.subjectRules,
   };
   uniqueBy(modules.routes, routeName, 'route');
   return modules;

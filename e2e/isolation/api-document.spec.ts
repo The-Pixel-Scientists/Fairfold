@@ -17,7 +17,6 @@ test.describe('the API’s description of itself', () => {
   test.skip(process.env['TPS_E2E_STACK'] !== '1', 'Runs against the stack: pnpm stack.');
 
   test('lists the console routes', async () => {
-    test.fail(true, 'GET /openapi.json answers 500 once the modules’ routes are registered.');
     const api = await request.newContext({ baseURL: `http://127.0.0.1:${String(ports.stackApi)}` });
     const response = await api.get('/openapi.json');
     expect(response.status()).toBe(200);

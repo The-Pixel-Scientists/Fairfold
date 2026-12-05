@@ -10,7 +10,11 @@
 // the export's to filter. The board pack job reads a snapshot's tenant,
 // id and name alone (migration 0107). The registry refresh job reads an
 // organisation's legal form and its identifiers, without their actors
-// (migration 0108).
+// (migration 0108). The import parse job also reads an organisation's
+// postcode, for the duplicate check (migration 0119). The publication job
+// reads the tenant's time zone, the publisher details and a released
+// award's round and programme, and erasure deletes monitoring answers by
+// application (migration 0120, test/job-request/worker-publication-erasure.test.ts).
 // The cross-tenant tests of grants.decision, grants.decision_email,
 // grants.email_template_version, party.person, party.relationship and
 // app.audit_event run as every role with a grant, app_worker now included.
@@ -224,8 +228,24 @@ const RELEASE_EMAIL_RIGHTS = [
   // The registry refresh job (migration 0108): the legal form, and the
   // identifier an organisation claims with whether staff verified it.
   'SELECT on column party.organisation.legal_form',
+  // The import parse job (migration 0119): the postcode, for the duplicate check.
+  'SELECT on column party.organisation.address_postcode',
   ...['tenant_id', 'id', 'organisation_id', 'scheme', 'identifier', 'verified_at'].map(
     (column) => `SELECT on column party.organisation_identifier.${column}`,
+  ),
+  // The publication job (migration 0120): what the 360Giving build and the
+  // committed figures read beyond the rights above.
+  'SELECT on column app.tenant.timezone',
+  ...['funder_identifier', 'funder_name', 'identifier_prefix', 'updated_at'].map(
+    (column) => `SELECT on column grants.publisher_setting.${column}`,
+  ),
+  'SELECT on column grants.round.updated_at',
+  ...['summary', 'updated_at'].map((column) => `SELECT on column grants.programme.${column}`),
+  // Erasure (migration 0120): a monitoring response's delete by application,
+  // never its answers.
+  'DELETE on grants.monitoring_response',
+  ...['tenant_id', 'id', 'application_id'].map(
+    (column) => `SELECT on column grants.monitoring_response.${column}`,
   ),
 ];
 
@@ -257,6 +277,8 @@ describe("app_worker's release email and subject access rights", { timeout: 60_0
             schema === 'grants' ||
             schema === 'party' ||
             object === 'app.audit_event' ||
+            object === 'app.tenant' ||
+            object.startsWith('column app.tenant.') ||
             object.startsWith('column app.tenant_module.'),
         )
         .map(({ privilege, object }) => `${privilege} on ${object}`);

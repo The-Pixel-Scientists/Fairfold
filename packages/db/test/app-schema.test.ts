@@ -79,6 +79,8 @@ describe('the app schema', () => {
         // The file sweep and file erasure functions, migration 0042.
         'owner_app_delete_swept_file USAGE',
         'owner_app_erase_file USAGE',
+        // The job request expiry function, migration 0122.
+        'owner_app_expire_job_request USAGE',
         // Re-applying the erasure ledger after a restore, migration 0049.
         'owner_app_reapply_erasure_ledger USAGE',
         // Erasing a subject's notes and messages, migration 0052.
@@ -96,6 +98,8 @@ describe('the app schema', () => {
         // Anonymous form responses and erasing a subject's answers, migration 0079.
         'owner_forms_submit_public_response USAGE',
         'owner_forms_erase_subject USAGE',
+        // forms.public_form(), migration 0114.
+        'owner_forms_public_form USAGE',
         // Erasing a subject's privacy data, migration 0092.
         'owner_privacy_erase_subject USAGE',
         // The signature callback lookup and document erasure, migrations 0105 and 0106.
@@ -141,6 +145,8 @@ describe('app.current_tenant_id()', () => {
         // The file sweep and file erasure functions, migration 0042.
         'owner_app_delete_swept_file',
         'owner_app_erase_file',
+        // The job request expiry function, migration 0122.
+        'owner_app_expire_job_request',
         // Re-applying the erasure ledger after a restore, migration 0049.
         'owner_app_reapply_erasure_ledger',
         // Erasing a subject's notes and messages, migration 0052.

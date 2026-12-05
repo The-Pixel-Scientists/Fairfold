@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
-import { asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
+import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../test/settings-api.ts';
@@ -144,6 +144,9 @@ describe('who may reach the privacy routes', () => {
       ['GET', '/console/records-of-processing'],
       ['GET', '/console/processors'],
       ['POST', `/console/rights-requests/${randomUUID()}/erasure`, { confirm: true }],
+      ['POST', `/console/rights-requests/${randomUUID()}/export`],
+      ['GET', `/console/rights-requests/${randomUUID()}/export`],
+      ['GET', `/console/people/${randomUUID()}/consent-history`],
     ] as const) {
       const refused = await send(managerA, method, url, body, { recent: true });
       expect(refused.statusCode, `${method} ${url}`).toBe(403);
@@ -157,14 +160,14 @@ describe('who may reach the privacy routes', () => {
     expect(signedOut.statusCode).toBe(401);
   });
 
-  it('does not serve the routes whose pieces are not built yet', async () => {
+  it('answers 404 to the export and consent history routes for a tenant with the tool off', async () => {
     const id = randomUUID();
     for (const [method, url] of [
       ['POST', `/console/rights-requests/${id}/export`],
       ['GET', `/console/rights-requests/${id}/export`],
       ['GET', `/console/people/${id}/consent-history`],
     ] as const) {
-      expect((await send(adminA, method, url, undefined, { recent: true })).statusCode).toBe(404);
+      expect((await send(adminOff, method, url, undefined, { recent: true })).statusCode).toBe(404);
     }
   });
 });
@@ -359,6 +362,173 @@ describe('erasure from a request', () => {
         subject,
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('export from a request', () => {
+  const start = (member: Member, id: string, options?: Parameters<typeof send>[4]) =>
+    send(member, 'POST', `/console/rights-requests/${id}/export`, undefined, options);
+  const exportsOf = (tenant: Tenant, subject: string) =>
+    rowsOf<{ id: string; requested_by: string; permission: string; output_sensitivity: string }>(
+      tenant,
+      `SELECT id, requested_by, permission, output_sensitivity FROM app.job_request
+        WHERE kind = 'subject_access' AND filters ->> 'partyId' = $1`,
+      [subject],
+    );
+  const logged = async (change: Record<string, unknown> = {}) => {
+    const subject = await person(tenantA);
+    const { id } = await answer<Created>(
+      send(adminA, 'POST', '/console/rights-requests', requestBody(subject, change)),
+      201,
+    );
+    return { subject, id };
+  };
+
+  it('asks for a recent sign-in, and starts one export for a repeated key, as the member who asked', async () => {
+    const { subject, id } = await logged();
+    const key = randomUUID();
+
+    expect((await start(adminA, id)).statusCode).toBe(403);
+    const first = await answer<{ requestId: string }>(
+      start(adminA, id, { key, recent: true }),
+      202,
+    );
+    const again = await answer<{ requestId: string }>(
+      start(adminA, id, { key, recent: true }),
+      202,
+    );
+
+    expect(again.requestId).toBe(first.requestId);
+    expect(await exportsOf(tenantA, subject)).toEqual([
+      {
+        id: first.requestId,
+        requested_by: adminA.membershipId,
+        permission: 'privacy.requests.export',
+        output_sensitivity: 'special_category',
+      },
+    ]);
+    expect(await audited(tenantA, 'privacy.rights_request.export_started', id)).toEqual([
+      { subject_party_id: subject },
+    ]);
+    expect(
+      (await events(tenantA, 'platform.subject_access.requested')).filter(
+        (e) => e.entity_id === first.requestId,
+      ),
+    ).toHaveLength(1);
+    const shown = await answer<{ exportRequestId: string }>(
+      send(adminA, 'GET', `/console/rights-requests/${id}`),
+    );
+    expect(shown.exportRequestId).toBe(first.requestId);
+  });
+
+  it('reads the status, audits each read for the person, and shows a failure as its code', async () => {
+    const { subject, id } = await logged({ kind: 'portability' });
+    const { requestId } = await answer<{ requestId: string }>(
+      start(adminA, id, { recent: true }),
+      202,
+    );
+    const url = `/console/rights-requests/${id}/export`;
+
+    expect(await answer(send(adminA, 'GET', url))).toMatchObject({
+      id: requestId,
+      status: 'queued',
+    });
+    await rowsOf(
+      tenantA,
+      "UPDATE app.job_request SET status = 'running' WHERE id = $1 RETURNING id",
+      [requestId],
+    );
+    await rowsOf(
+      tenantA,
+      "UPDATE app.job_request SET status = 'failed', failure_code = 'internal' WHERE id = $1 RETURNING id",
+      [requestId],
+    );
+
+    expect(await answer(send(adminA, 'GET', url))).toEqual({
+      id: requestId,
+      requestedAt: expect.any(String) as string,
+      status: 'failed',
+      failureCode: 'internal',
+    });
+    expect(await audited(tenantA, 'privacy.rights_request.export_viewed', id)).toEqual([
+      { subject_party_id: subject },
+      { subject_party_id: subject },
+    ]);
+  });
+
+  it('refuses a request that is not for access or portability, one with no identity check, and a second start while one runs', async () => {
+    const erasure = await logged({ kind: 'erasure' });
+    const unchecked = await logged({ identityCheck: 'requested' });
+    const running = await logged();
+    await answer(start(adminA, running.id, { recent: true }), 202);
+
+    expect((await start(adminA, erasure.id, { recent: true })).statusCode).toBe(409);
+    expect((await start(adminA, unchecked.id, { recent: true })).statusCode).toBe(409);
+    expect((await start(adminA, running.id, { recent: true })).statusCode).toBe(409);
+    expect(await exportsOf(tenantA, erasure.subject)).toEqual([]);
+    expect(await exportsOf(tenantA, unchecked.subject)).toEqual([]);
+    expect(await exportsOf(tenantA, running.subject)).toHaveLength(1);
+  });
+
+  it('answers another tenant’s request and export as it answers a missing one, and starts nothing', async () => {
+    const started = await logged();
+    await answer(start(adminA, started.id, { recent: true }), 202);
+    const other = await logged();
+
+    expectLooksMissing(
+      await start(adminB, other.id, { recent: true }),
+      await start(adminB, randomUUID(), { recent: true }),
+    );
+    expectLooksMissing(
+      await send(adminB, 'GET', `/console/rights-requests/${started.id}/export`),
+      await send(adminB, 'GET', `/console/rights-requests/${randomUUID()}/export`),
+    );
+    expect(await exportsOf(tenantA, other.subject)).toEqual([]);
+    expect(await exportsOf(tenantB, started.subject)).toEqual([]);
+  });
+});
+
+describe('a person’s consent history', () => {
+  const read = (member: Member, personId: string) =>
+    send(member, 'GET', `/console/people/${personId}/consent-history`);
+
+  it('lists every choice oldest first and audits the read for the person', async () => {
+    const subject = await person(tenantA);
+    for (const [state, recordedAt] of [
+      ['withdrawn', '2026-11-01T09:00:00Z'],
+      ['given', '2026-10-01T09:00:00Z'],
+    ] as const) {
+      await asMigratorIn(tenantA.id, (client) =>
+        insertRow(client, 'party.consent', {
+          tenant_id: tenantA.id,
+          person_id: subject,
+          purpose: 'future_funding',
+          channel: 'email',
+          state,
+          privacy_notice_version: '2026-10.1',
+          source: 'portal',
+          recorded_by: adminA.membershipId,
+          recorded_at: recordedAt,
+        }),
+      );
+    }
+
+    const history = await answer<{ entries: { state: string; recordedAt: string }[] }>(
+      read(adminA, subject),
+    );
+
+    expect(history.entries.map((e) => e.state)).toEqual(['given', 'withdrawn']);
+    expect(history.entries[0]?.recordedAt).toBe('2026-10-01T09:00:00.000Z');
+    expect(await audited(tenantA, 'privacy.consent_history.viewed', subject)).toEqual([
+      { subject_party_id: subject },
+    ]);
+  });
+
+  it('answers a person who is not in the tenant as it answers a missing one, and audits nothing', async () => {
+    const theirs = await person(tenantA);
+
+    expectLooksMissing(await read(adminB, theirs), await read(adminB, randomUUID()));
+    expect(await audited(tenantB, 'privacy.consent_history.viewed', theirs)).toEqual([]);
   });
 });
 

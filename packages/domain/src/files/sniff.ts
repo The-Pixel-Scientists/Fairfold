@@ -7,18 +7,24 @@
 // is stored, so it stays small:
 //   - PDF, JPEG and PNG by their first bytes;
 //   - Word and Excel by the entry names in a ZIP's central directory;
-//   - OpenDocument by a ZIP's first entry, an uncompressed `mimetype`.
+//   - OpenDocument by a ZIP's first entry, an uncompressed `mimetype`;
+//   - for the file service alone (sniffStoredFileType), CSV as anything
+//     else that is UTF-8 text with no control characters but tab, CR and
+//     LF, up to MAX_FILE_BYTES, and starts like nothing a browser or
+//     spreadsheet would run. A cell a spreadsheet would run as a formula
+//     is the import's to refuse.
 // It never decompresses anything, reads a bounded part of any input, and
 // refuses (never throws on) whatever it cannot read. Because it reads only
 // those bytes and names, it says nothing about the rest of a file: clamd
 // scans the content, including for VBA macros under any part name, and
 // fileNameMatchesType() ties the file's name to the type found here.
 
-import type { FileType } from './types.ts';
+import { MAX_FILE_BYTES, type FileType, type StoredFileType } from './types.ts';
 
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
 const JPEG = [0xff, 0xd8, 0xff];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const BOM = [0xef, 0xbb, 0xbf];
 
 // ZIP record signatures, read little-endian.
 const LOCAL_HEADER = 0x04034b50; // PK 03 04
@@ -164,7 +170,74 @@ function sniffZip(bytes: Uint8Array): FileType | null {
   return word ? DOCX : XLSX;
 }
 
-/** The accepted type these bytes are, or null for anything else. Pure, and never throws. */
+/** A UTF-8 sequence's length from its first byte, or 0 for a byte no sequence starts with. */
+function sequenceLength(lead: number): number {
+  if (lead < 0x80) return 1;
+  if (lead < 0xc0) return 0;
+  if (lead < 0xe0) return 2;
+  if (lead < 0xf0) return 3;
+  return lead < 0xf8 ? 4 : 0;
+}
+
+/** The smallest code point a sequence of each length may hold: anything less is overlong. */
+const SMALLEST = [0, 0, 0x80, 0x800, 0x10000];
+
+/** A code point a CSV may hold: a character, not a surrogate, and no control but tab, LF and CR. */
+function isTextPoint(point: number): boolean {
+  if ((point >= 0xd800 && point <= 0xdfff) || point > 0x10ffff) return false;
+  const control = point < 0x20 || (point >= 0x7f && point <= 0x9f);
+  return !control || point === 0x09 || point === 0x0a || point === 0x0d;
+}
+
+/** Whether the bytes from `start` are well-formed UTF-8 of text points only. */
+function isText(bytes: Uint8Array, start: number): boolean {
+  let at = start;
+  while (at < bytes.length) {
+    const lead = bytes[at] ?? 0;
+    const length = sequenceLength(lead);
+    if (length === 0 || at + length > bytes.length) return false;
+    let point = length === 1 ? lead : lead & (0x7f >> length);
+    for (let i = 1; i < length; i++) {
+      const next = bytes[at + i] ?? 0;
+      if ((next & 0xc0) !== 0x80) return false;
+      point = (point << 6) | (next & 0x3f);
+    }
+    if (point < (SMALLEST[length] ?? 0) || !isTextPoint(point)) return false;
+    at += length;
+  }
+  return true;
+}
+
+/**
+ * How text starts when another program would read it as something else,
+ * whatever its name: markup (HTML, SVG or XML), a script, or SYLK, which
+ * Excel opens with its macros from a `.csv` name.
+ */
+const NOT_CSV = /^(?:<|#!|ID;)/;
+
+/** Tab, LF, CR and space: what a browser skips before it looks for markup. */
+const SPACE = [0x09, 0x0a, 0x0d, 0x20];
+
+/**
+ * Text a CSV parser reads, after an optional BOM: not empty, not too large,
+ * and not NOT_CSV. A ZIP never passes, as its signature holds 03 and 04.
+ */
+function isCsv(bytes: Uint8Array): boolean {
+  const start = startsWith(bytes, BOM) ? BOM.length : 0;
+  let first = start;
+  while (SPACE.includes(bytes[first] ?? 0)) first++;
+  return (
+    bytes.length > start &&
+    bytes.length <= MAX_FILE_BYTES &&
+    !NOT_CSV.test(latin1(bytes, first, first + 3)) &&
+    isText(bytes, start)
+  );
+}
+
+/**
+ * The attachment type these bytes are, or null for anything else. Pure, and
+ * never throws. The browser uses it, for a form's file question.
+ */
 export function sniffFileType(bytes: Uint8Array): FileType | null {
   if (startsWith(bytes, PDF)) return 'application/pdf';
   if (startsWith(bytes, JPEG)) return 'image/jpeg';
@@ -176,4 +249,13 @@ export function sniffFileType(bytes: Uint8Array): FileType | null {
     // Every read above is bounded, but a read past the end must refuse, never throw.
     return null;
   }
+}
+
+/**
+ * The stored type these bytes are: an attachment type, else CSV, else null.
+ * The file service's check, whatever the upload's purpose; the purpose's
+ * own list of types then decides.
+ */
+export function sniffStoredFileType(bytes: Uint8Array): StoredFileType | null {
+  return sniffFileType(bytes) ?? (isCsv(bytes) ? 'text/csv' : null);
 }

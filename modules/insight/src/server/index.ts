@@ -22,6 +22,7 @@ export type {
 } from './context.ts';
 export {
   preparePublication,
+  PUBLICATION_PREPARE_QUEUE,
   regulatoryHandlers,
   type PreparationDependencies,
   type PrepareJob,

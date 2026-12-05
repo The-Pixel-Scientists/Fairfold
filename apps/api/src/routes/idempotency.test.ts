@@ -169,7 +169,7 @@ describe('an idempotent route', () => {
         }
       >;
     }>();
-    const post = document.paths['/api/console/widgets']?.post;
+    const post = document.paths['/console/widgets']?.post;
     expect(post?.parameters).toContainEqual(
       expect.objectContaining({ name: 'idempotency-key', in: 'header', required: true }),
     );

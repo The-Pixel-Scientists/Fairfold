@@ -162,7 +162,9 @@ export const app = {
   // file follows its record's retention rule, as grants.application's, and
   // the file sweep removes it once released; a refused (infected or error)
   // row, linked to nothing, goes 12 months after its scan, the audit floor
-  // (ADR 0030). An erased row keeps no name, hash or key.
+  // (ADR 0030). A job's unlinked output goes when its request expires, 7 days
+  // after it is made (ADR 0009, migration 0122). An erased row keeps no name,
+  // hash or key.
   'app.file': {
     tenant_id: internal,
     id: internal,
@@ -178,6 +180,9 @@ export const app = {
     linked_at: internal,
     released_at: internal,
     erased_at: internal,
+    // Whether a worker job made the file (migration 0118) rather than a
+    // person uploaded it.
+    job_output: internal,
     created_by: internal,
     created_at: internal,
     updated_by: internal,

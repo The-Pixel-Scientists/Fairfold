@@ -57,7 +57,8 @@ secret_names=(
   database-admin-password migrator-password app-api-password app-auth-password
   app-worker-password app-queue-password backup-reader-password auth-secret
   request-limit-key subject-kek storage-write-secret-key storage-read-secret-key
-  storage-scanner-secret-key storage-removal-secret-key
+  storage-scanner-secret-key storage-removal-secret-key crm-preview-secret
+  suppression-secret unsubscribe-secret forms-proof-key forms-hash-key
 )
 for name in "${secret_names[@]}" storage-admin-secret-key; do
   openssl rand -base64 32 | tr -d '=\n' | tr '+/' '-_' > "$work/secrets/$name"
@@ -117,6 +118,10 @@ refuses() {
 refuses --set images.api.repository=localhost:5001/tps/api:latest
 refuses --set images.api.digest=
 refuses --set secrets.authSecret=
+refuses --set secrets.unsubscribeSecret=
+refuses --set secrets.formsHashKey=
+refuses --set secrets.formsHashKey=tps-forms-proof-key
+refuses --set forms.proofDifficulty=25
 refuses --set database.ca.configMap=
 refuses --set smtp.tls=none
 refuses --set 'api.trustProxy[0]=0.0.0.0/0'
@@ -126,6 +131,15 @@ refuses --set-json 'database.networkPolicy={"cidr":"169.254.169.254/32","port":5
 helm template tps "$chart" --values "$values" --kube-version "$oldest" > /dev/null \
   --set-json 'database.networkPolicy={"cidr":"10.1.2.3/32","port":5432}' \
   || fail 'The schema refused one private address for the database.'
+# Each module feature is off while its Secrets are left empty, and then the
+# chart neither mounts them nor names their settings.
+without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest" \
+  --set secrets.crmPreviewSecret= --set secrets.suppressionSecret= \
+  --set secrets.unsubscribeSecret= --set secrets.formsProofKey= --set secrets.formsHashKey=) \
+  || fail 'The schema refused the module features left off.'
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS)_|tps-(crm|suppression|unsubscribe|forms)-' <<< "$without"; then
+  fail 'The chart names a module feature that was left off.'
+fi
 
 echo '--- Start kind with a local registry'
 kind create cluster --name "$cluster" --config infra/helm/ci/kind.yaml --wait 120s
@@ -218,8 +232,10 @@ helm install tps "$chart" --namespace "$namespace" --values "$values" "${digests
 
 echo '--- Check each pod mounts its own secrets alone'
 expected='{
-  "api": ["app_api_password", "app_auth_password", "auth_secret", "request_limit_key",
-    "storage_read_secret_key", "storage_scanner_secret_key", "storage_write_secret_key", "subject_kek"],
+  "api": ["app_api_password", "app_auth_password", "auth_secret", "crm_preview_secret",
+    "forms_hash_key", "forms_proof_key", "request_limit_key", "storage_read_secret_key",
+    "storage_scanner_secret_key", "storage_write_secret_key", "subject_kek",
+    "suppression_secret", "unsubscribe_secret"],
   "worker": ["app_queue_password", "app_worker_password", "storage_read_secret_key",
     "storage_removal_secret_key", "storage_scanner_secret_key", "storage_write_secret_key", "subject_kek"],
   "migrate": ["app_api_password", "app_auth_password", "app_queue_password", "app_worker_password",

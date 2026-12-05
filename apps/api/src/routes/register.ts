@@ -9,6 +9,7 @@
 // request's tenant transaction. It never checks access itself.
 
 import {
+  apiBasePath,
   checkRoute,
   idempotencyHeadersSchema,
   idempotencyKeyHeader,
@@ -35,9 +36,10 @@ import type {
   RouteGenericInterface,
   RouteOptions,
 } from 'fastify';
+import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import type { MemberContext, RequestContext, SessionRead } from '../context.ts';
+import type { AuditFor, MemberContext, RequestContext, SessionRead } from '../context.ts';
 import type { InTenant, TenantTransaction } from '../database.ts';
 import type { WorkflowService } from '../platform/approvals/index.ts';
 import type { Admission, FileService, UploadGate } from '../platform/files/index.ts';
@@ -152,6 +154,8 @@ export interface RouteDependencies {
   readSession: (request: FastifyRequest) => Promise<SessionRead>;
   inTenant: InTenant;
   resolvers: ScopeResolvers;
+  /** The audit writer with the modules' subject rules. Without it, only the built-in modules' rules apply. */
+  audit?: AuditFor;
   /** Binds the file service to a request as `context.files`. Without it, using it fails. */
   files?: FileService;
   /** Binds the workflow service to a request as `context.workflow`. Without it, using it fails. */
@@ -233,6 +237,30 @@ export function documentRawUploads(document: object): object {
   }
   return openapi;
 }
+
+/**
+ * The document's `transform`: Zod's, then two changes.
+ * A response with no content becomes a null response: Fastify's serializer needs the empty
+ * `content` map, but swagger reads the first media type of it and throws on a map with none.
+ * A path loses the API's base path, which the document's server carries; a route outside the
+ * base path, such as a probe, names the root as its own server.
+ */
+export const documentRoute: typeof jsonSchemaTransform = (input) => {
+  const { schema, url } = jsonSchemaTransform(input);
+  const responses = (
+    schema as { response?: Record<string, { content?: object; type?: string }> } | undefined
+  )?.response;
+  if (responses !== undefined) {
+    for (const [status, { content, ...response }] of Object.entries(responses)) {
+      responses[status] =
+        content !== undefined && Object.keys(content).length === 0
+          ? { ...response, type: 'null' }
+          : { ...response, content };
+    }
+  }
+  if (url.startsWith(`${apiBasePath}/`)) return { schema, url: url.slice(apiBasePath.length) };
+  return { schema: { ...schema, servers: [{ url: '/' }] }, url };
+};
 
 const idempotent = (contract: RouteContract): boolean =>
   (contract as { idempotent?: true }).idempotent === true;
@@ -372,7 +400,7 @@ export function registerRoutes(
     const input: ScopeInput = { params: params?.data, query: undefined, body: undefined };
     const membershipId = await asMember(
       deps.inTenant,
-      { route: contract, context, input, resolvers: deps.resolvers },
+      { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
       (_tx, caller) => Promise.resolve(caller.membership.id),
     );
     fileNames.set(request, name);
@@ -472,7 +500,7 @@ export function registerRoutes(
         if (contract.audience === 'console' || contract.audience === 'portal') {
           body = await asMember(
             deps.inTenant,
-            { route: contract, context, input, resolvers: deps.resolvers },
+            { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
             (tx, caller) => {
               const files = (deps.files ?? noFiles)({
                 tx,

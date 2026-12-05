@@ -11,12 +11,10 @@
 // hold ids only (ADR 0009). Nothing here rejects, holds or decides anything
 // about an application or a party: a match waits for a named member (rule 9).
 //
-// Not yet wired, each for want of a piece another owner holds: the sanctions
-// list download (the platform has no scheduled module job, and the database
-// has no `assure.load_reference_list()` loader yet), the screening of a
-// person's own record and of an organisation's contacts (party's server has
-// no name read the worker may use), and assure's subject data (the platform
-// does not read a composition's `subjectData`).
+// Not yet wired, for want of a piece another owner holds: the sanctions list
+// download (the platform has no scheduled module job, and the database has no
+// `assure.load_reference_list()` loader yet). A person's own record and an
+// organisation's contacts are screened through party's name read.
 
 import { createHash } from 'node:crypto';
 
@@ -27,6 +25,8 @@ import {
 } from '@pixel-scientists/assure/contracts';
 import {
   assureErasure,
+  assureRepoint,
+  assureSubjectData,
   createRegistryAdapters,
   duplicateHandlers,
   REFRESH_QUEUE,
@@ -57,7 +57,7 @@ import { defineSubscriptions } from '@pixel-scientists/domain/events';
 import { applicationSubmitted } from '@pixel-scientists/grants/contracts';
 import { readApplicantContact } from '@pixel-scientists/grants/server';
 import { registerRepoints } from '@pixel-scientists/party/contracts';
-import { createPartyMerges, organisationName, partyRepoint } from '@pixel-scientists/party/server';
+import { createPartyMerges, partyNames, partyRepoint } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
 import { recordAudit, type JobActor } from '../audit/writer.ts';
@@ -96,17 +96,8 @@ const actorOf = (job: {
   originMembershipId: job.context.causingUserId,
 });
 
-/**
- * An organisation's own name, the same for a request and for the worker, which reads no more of
- * party's records. A person, and an organisation's contacts, are not screened until party's server
- * has a name read the worker may use.
- */
-const party: PartyReader = {
-  names: async (tx, partyId) => {
-    const name = await organisationName(tx, partyId);
-    return name === null ? null : [{ partyId, kind: 'organisation', name }];
-  },
-};
+/** Names through party's worker read: a person's own name, or an organisation's and its contacts'. */
+const party: PartyReader = partyNames;
 
 const fail = (code: JobErrorCode): Error => new JobError(code);
 
@@ -239,5 +230,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     },
   ];
 
-  return { routes, jobs: moduleJobs, erasure: [assureErasure] };
+  return {
+    routes,
+    jobs: moduleJobs,
+    erasure: [assureErasure],
+    subjectData: [assureSubjectData],
+    repoints: [assureRepoint],
+  };
 };

@@ -93,9 +93,10 @@ describe('a rights request', { timeout: 30_000 }, () => {
     });
   });
 
-  it('keeps its subject and received time, and is never deleted', async () => {
+  // Its subject moves only in a merge (test/party-repoint).
+  it('keeps its received time, and is never deleted', async () => {
     await asApi(async (client) => {
-      for (const column of ['subject_person_id', 'received_at', 'received_on']) {
+      for (const column of ['received_at', 'received_on']) {
         expect(
           await step(
             client,
