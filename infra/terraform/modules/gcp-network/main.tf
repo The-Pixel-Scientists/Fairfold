@@ -71,12 +71,16 @@ resource "google_compute_firewall" "deny_ingress" {
 }
 
 resource "google_compute_router" "egress" {
+  count = var.nat ? 1 : 0
+
   name    = "${var.name}-egress"
   region  = var.region
   network = google_compute_network.vpc.id
 }
 
 resource "google_compute_address" "egress" {
+  count = var.nat ? 1 : 0
+
   name         = "${var.name}-egress"
   region       = var.region
   address_type = "EXTERNAL"
@@ -86,11 +90,13 @@ resource "google_compute_address" "egress" {
 }
 
 resource "google_compute_router_nat" "egress" {
+  count = var.nat ? 1 : 0
+
   name                               = "${var.name}-egress"
   region                             = var.region
-  router                             = google_compute_router.egress.name
+  router                             = google_compute_router.egress[0].name
   nat_ip_allocate_option             = "MANUAL_ONLY"
-  nat_ips                            = [google_compute_address.egress.self_link]
+  nat_ips                            = [google_compute_address.egress[0].self_link]
   source_subnetwork_ip_ranges_to_nat = "LIST_OF_SUBNETWORKS"
 
   subnetwork {
@@ -107,7 +113,11 @@ resource "google_compute_router_nat" "egress" {
 # Google APIs resolve to private.googleapis.com inside the VPC, which Private
 # Google Access serves without leaving Google's network. The backup root's
 # egress rules admit no other Google address, and find this zone by name.
+# Without NAT (a demo) the workloads reach Google's APIs, like any public
+# address, through Cloud Run's own egress, so the zone is left out too.
 resource "google_dns_managed_zone" "googleapis" {
+  count = var.nat ? 1 : 0
+
   name       = "${var.name}-googleapis"
   dns_name   = "googleapis.com."
   visibility = "private"
@@ -122,7 +132,9 @@ resource "google_dns_managed_zone" "googleapis" {
 }
 
 resource "google_dns_record_set" "googleapis_private" {
-  managed_zone = google_dns_managed_zone.googleapis.name
+  count = var.nat ? 1 : 0
+
+  managed_zone = google_dns_managed_zone.googleapis[0].name
   name         = "private.googleapis.com."
   type         = "A"
   ttl          = 300
@@ -130,9 +142,42 @@ resource "google_dns_record_set" "googleapis_private" {
 }
 
 resource "google_dns_record_set" "googleapis_all" {
-  managed_zone = google_dns_managed_zone.googleapis.name
+  count = var.nat ? 1 : 0
+
+  managed_zone = google_dns_managed_zone.googleapis[0].name
   name         = "*.googleapis.com."
   type         = "CNAME"
   ttl          = 300
-  rrdatas      = [google_dns_record_set.googleapis_private.name]
+  rrdatas      = [google_dns_record_set.googleapis_private[0].name]
+}
+
+# Each of these became optional with var.nat; a cell made before keeps them.
+moved {
+  from = google_compute_router.egress
+  to   = google_compute_router.egress[0]
+}
+
+moved {
+  from = google_compute_address.egress
+  to   = google_compute_address.egress[0]
+}
+
+moved {
+  from = google_compute_router_nat.egress
+  to   = google_compute_router_nat.egress[0]
+}
+
+moved {
+  from = google_dns_managed_zone.googleapis
+  to   = google_dns_managed_zone.googleapis[0]
+}
+
+moved {
+  from = google_dns_record_set.googleapis_private
+  to   = google_dns_record_set.googleapis_private[0]
+}
+
+moved {
+  from = google_dns_record_set.googleapis_all
+  to   = google_dns_record_set.googleapis_all[0]
 }

@@ -1,0 +1,172 @@
+# The hosted demo cell
+
+The managed cell's roots (`infra/terraform/gcp/`), applied as `staging` in
+the `uk` cell of one Google Cloud project, in their demo layout, for showing
+the product on synthetic data that is wiped routinely. It runs the same
+signed release images on Cloud Run and Cloud SQL that staging will, but none
+of the parts that exist for resilience or for traffic at scale:
+
+- No load balancer or Cloud Armor. The console and portal are each one
+  Cloud Run service, on its own `run.app` address or on a host name of
+  yours through Cloud Run's domain mapping, which issues the certificate.
+- It runs in Belgium (`europe-west1`), not London: Cloud Run maps domains
+  only in some regions, and `europe-west2` is not one. Only synthetic data
+  goes there. The release registry stays in London.
+- No separate API or worker. Each service runs the API beside its web
+  server, which forwards `/api/` to it (`scripts/web-server.ts`,
+  `--front-end`); the console's runs the worker too. Each runs at most one
+  instance, and none when nobody is using it.
+- No Cloud NAT. Only database traffic goes through the VPC; mail and
+  Google's APIs leave through Cloud Run's own egress.
+- No virus scanner. File uploads are refused as "not checked". The scanner
+  root can be added later, with NAT, for about £10 a month more.
+- The smallest database, `db-f1-micro`, in one zone, with no backups.
+- One person is its operator: a project outside an organisation has no
+  Cloud Identity groups. The backup and monitoring roots are not applied.
+
+Everything in [the known gaps](../../../docs/demo/mvp1-known-gaps.md)
+applies. Put no real personal data in it.
+
+## What it costs
+
+Estimates in pounds a month for `europe-west1`, before tax, from Google's
+list prices in December 2026. Check them against the billing report after
+the first week.
+
+| What                                                         | Running | Paused  |
+| ------------------------------------------------------------ | ------- | ------- |
+| Cloud SQL, `db-f1-micro`, zonal, 10 GB SSD, no backups       | £9      | £2      |
+| Secret Manager, 15 secrets                                   | £1      | £1      |
+| Cloud Run, while people use it (mostly within the free tier) | pennies | £0      |
+| Registry, state bucket, logs, Cloud Build, Cloud Scheduler   | pennies | pennies |
+| **Total**                                                    | **£10** | **£3**  |
+
+The console's instance keeps its CPU while it runs, for the worker beside
+the API, so an hour of use costs about 15p beyond the free tier; it stops
+15 minutes after the last request. `cell.sh pause` stops the database
+between demos and keeps its data; `cell.sh resume` starts it again in a few
+minutes. A paused demo answers with an error page.
+
+The first request after a quiet spell starts an instance, which takes a few
+seconds.
+
+## Who does what
+
+`cell.sh` runs each step from Cloud Shell, signed in as the project's owner.
+Run them in this order, from a clone of the repository at the branch you
+are deploying:
+
+```sh
+export TF_VAR_project=<project id>
+bash infra/terraform/demo/cell.sh tools
+bash infra/terraform/demo/cell.sh state
+bash infra/terraform/demo/cell.sh release
+```
+
+These three cost nothing to speak of. Then, in the repository's settings on
+GitHub, the repository owner:
+
+1. Adds the five variables `release` printed.
+2. Makes the environment `release`, limited to tags `v*.*.*`, and the
+   environment `staging`, with themselves as its required reviewer.
+3. Pushes the release tag, `v0.2.0`. The release workflow builds, scans,
+   signs and pushes the images. Reject its promote job: the release
+   pipeline cannot promote into the demo layout, which has no api service
+   or worker pool. `cell.sh` rolls out each release instead.
+
+Then, back in Cloud Shell, the steps that cost money:
+
+```sh
+bash infra/terraform/demo/cell.sh network
+bash infra/terraform/demo/cell.sh database
+bash infra/terraform/demo/cell.sh images
+export TPS_DEMO_SMTP='{ host = "<relay>", port = 587, tls = "starttls", user = "<login>", from = "<address>" }'
+bash infra/terraform/demo/cell.sh secrets
+bash infra/terraform/demo/cell.sh services
+```
+
+The database step takes about 15 minutes. `services` prints the two
+addresses, which answer only to the project's owner until:
+
+```sh
+bash infra/terraform/demo/cell.sh open
+```
+
+after which anyone with the addresses can reach the sign-in pages
+(`close` shuts them again). Then make the funders, each with an
+administrator whose email you can read:
+
+```sh
+bash infra/terraform/demo/cell.sh tenant --slug northfield --name 'Northfield Community Trust' --admin-email <address>
+```
+
+### On your own domain
+
+Cloud Run's domain mapping is free, and Google issues and renews the
+certificates. Google calls it a preview, and says some requests are slower
+through it; that is fine for a demo, not for staging or production, which
+keep the load balancer. Before the services step:
+
+1. Verify the domain in [Search Console](https://search.google.com/search-console)
+   with the Google account that runs `cell.sh`, by the TXT record it gives
+   you at the domain's DNS host. Verifying the parent domain, such as
+   `example.org`, covers every name under it.
+2. Give the two names:
+
+   ```sh
+   export TPS_DEMO_DOMAINS='{ console = "console.demo.example.org", portal = "grants.demo.example.org" }'
+   ```
+
+`services` then maps them and prints the records to add, one CNAME for each
+name, pointing at `ghs.googlehosted.com.`. The certificates follow within
+an hour of the records resolving (Google says up to a day). If the DNS host
+is Cloudflare, leave the records unproxied (grey cloud), or Google cannot
+issue the certificates. With a CAA record, allow `pki.goog` and
+`letsencrypt.org`.
+
+### Wiping it
+
+`cell.sh wipe` empties the database. Without personas it drops the database
+and runs `prepare` and `migrate` again, after which the funders are made
+again with `tenant`; Cloud SQL refuses the drop while a service holds a
+connection, so run it once nobody has used the demo for 15 minutes.
+
+### Persona sign-in
+
+Once the persona work is in the release being shown, the demo can offer
+one-click sign-in as the demo seed's synthetic people instead of funders
+made by hand. It needs the demo seed image, which is never a release image
+(ADR 0005):
+
+```sh
+bash infra/terraform/demo/cell.sh seed-image
+bash infra/terraform/demo/cell.sh services
+bash infra/terraform/demo/cell.sh seed
+```
+
+`services` then sets `TPS_DEMO=1` on the API, which refuses to start until
+`seed` has filled the database and marked it, so run `seed` straight after.
+The seed fills only a database that never held a funder: `wipe` first if
+`tenant` was used. From then on `wipe` runs the seed's reset, and Cloud
+Scheduler runs it every night at 3am UK time (`TPS_DEMO_RESET_SCHEDULE`, as
+cron, changes when).
+
+### Later releases
+
+Push the tag, reject the promote job, then:
+
+```sh
+TPS_DEMO_TAG=<tag> bash infra/terraform/demo/cell.sh images
+bash infra/terraform/demo/cell.sh services
+```
+
+`services` applies the new digests, then runs `prepare` and `migrate`.
+`up` refuses a database whose roles are behind the image's roles script
+(`ROLES_SCRIPT_VERSION` in `packages/db/scripts/roles.ts`; batch 19 takes it
+to 7), which is why `prepare` always runs first.
+
+## Taking it down
+
+`cell.sh close` takes the demo off the internet at once and leaves the
+data. The database and the state bucket have deletion protection, which a
+reviewed change must turn off before they can go.

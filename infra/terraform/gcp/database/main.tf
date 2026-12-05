@@ -16,7 +16,7 @@ terraform {
 
 locals {
   name   = "tps-${var.environment}-${var.cell}"
-  region = { uk = "europe-west2" }[var.cell]
+  region = coalesce(var.region, { uk = "europe-west2" }[var.cell])
 }
 
 provider "google" {
@@ -43,8 +43,25 @@ module "postgres" {
   network         = data.google_compute_network.vpc.id
   tier            = var.tier
   operators_group = var.operators_group
+  operators_kind  = var.operators_kind
+
+  admin_service_account = google_service_account.db_admin.email
+  availability_type     = var.availability_type
+
+  backups                = var.backups
+  retained_backups       = var.retained_backups
+  point_in_time_recovery = var.point_in_time_recovery
+  max_connections        = var.max_connections
   labels = {
     environment = var.environment
     cell        = var.cell
   }
+}
+
+# The account the services root's prepare job runs the roles script as,
+# inside the cell's network, so no operator's machine needs a route to the
+# private address. It holds no project role but its login to this instance.
+resource "google_service_account" "db_admin" {
+  account_id   = "${local.name}-db-admin"
+  display_name = "Fairfold ${var.environment} ${var.cell} roles script"
 }
