@@ -102,7 +102,9 @@ BEGIN
 
   IF managed THEN
     RESET ROLE;
-    EXECUTE format('REVOKE migrator FROM %I GRANTED BY %I', admin, admin);
+    -- Without GRANTED BY: Cloud SQL records the grant as made by its
+    -- bootstrap superuser, and plain PostgreSQL defaults to this role.
+    EXECUTE format('REVOKE migrator FROM %I', admin);
   END IF;
 END
 $privileges$;

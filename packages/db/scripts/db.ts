@@ -134,7 +134,8 @@ async function createDatabase(client: pg.Client, database: string, mode: AdminMo
   try {
     await client.query(create);
   } finally {
-    await client.query('REVOKE migrator FROM CURRENT_USER GRANTED BY CURRENT_USER');
+    // Without GRANTED BY, as database-privileges.sql explains.
+    await client.query('REVOKE migrator FROM CURRENT_USER');
   }
 }
 

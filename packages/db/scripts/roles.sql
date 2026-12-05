@@ -135,17 +135,15 @@ BEGIN
       RAISE EXCEPTION 'Role % needs BYPASSRLS so that pg_dump reads every row, and role % cannot grant it without BYPASSRLS itself.',
         backup_role, current_user;
     END IF;
-    -- Only a superuser can change a superuser, and only a role holding ADMIN
-    -- OPTION on a role, as its creator does, can change it at all.
+    -- Only a superuser can change a superuser. Plain PostgreSQL lets a role
+    -- change another only with the ADMIN OPTION its creator holds; Cloud SQL
+    -- records none and lets its admin role change the roles it made. Either
+    -- way a role this one may not change fails at its ALTER ROLE below.
     SELECT string_agg(r.rolname, ', ' ORDER BY r.rolname) INTO refused
     FROM pg_catalog.pg_roles r
-    WHERE r.rolname = ANY (all_roles)
-      AND (r.rolsuper OR NOT EXISTS (
-        SELECT FROM pg_catalog.pg_auth_members m
-        WHERE m.roleid = r.oid AND m.member = admin.oid AND m.admin_option));
+    WHERE r.rolname = ANY (all_roles) AND r.rolsuper;
     IF refused IS NOT NULL THEN
-      RAISE EXCEPTION 'Role % cannot change roles %: each is a superuser, or % has no ADMIN OPTION on it.',
-        current_user, refused, current_user;
+      RAISE EXCEPTION 'Role % cannot change roles %: each is a superuser.', current_user, refused;
     END IF;
     -- pg_authid is not readable here. Runs in the same database wait for
     -- each other; the callers run this in the maintenance database.
@@ -210,6 +208,14 @@ BEGIN
         IF NOT managed THEN
           RAISE;
         END IF;
+        -- Cloud SQL records its admin role's grants as made by its bootstrap
+        -- superuser, which no other role may name in GRANTED BY, but lets
+        -- the admin revoke them without it.
+        BEGIN
+          EXECUTE format('REVOKE %I FROM %I CASCADE', membership.granted_role, membership.member_role);
+        EXCEPTION WHEN insufficient_privilege THEN
+          NULL;
+        END;
       END;
     END LOOP;
 
