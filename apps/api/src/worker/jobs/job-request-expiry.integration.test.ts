@@ -217,7 +217,10 @@ describe('the job request expiry job', () => {
     const request = await addRequest(b, memberB, ready(file, 8));
     await expire(b);
     expect(await stateOf(b, request, file)).toEqual({ status: 'expired', files: 0 });
-    expect(removed).toEqual([`clean/${b.id}/${file}`]);
+    // B's job also expires the due request the first test left in B, and nothing of A's.
+    expect(removed).toHaveLength(2);
+    expect(removed).toContain(`clean/${b.id}/${file}`);
+    expect(removed.every((key) => key.startsWith(`clean/${b.id}/`))).toBe(true);
   });
 
   it('still expires a request when its object cannot be removed', async () => {
