@@ -20,8 +20,8 @@ export async function loadPersonas(): Promise<readonly DemoPersonaItem[] | null>
   }
 }
 
-/** Sign in as a portal persona, then open their applications with a fresh page. */
+/** Sign in as a portal persona, then open their first page with a fresh page. */
 export async function signInAs(persona: DemoPersonaItem): Promise<void> {
   await callApi(signInAsDemoPersona, { body: { persona: persona.id as DemoPersonaId } });
-  window.location.assign(`/${persona.tenant}/applications`);
+  window.location.assign(`${new URL(persona.start).pathname}${persona.tenant}${persona.path}`);
 }

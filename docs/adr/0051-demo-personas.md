@@ -52,9 +52,17 @@ Option 3, in four parts.
 **The mark.** The demo seed (`packages/db/seed/demo.ts`) connects as
 migrator, which owns the database (`db.ts prepare`), and refuses a database
 whose `app.tenant` has ever stored a row, as the development seed does. It
-writes the demo scenario, then sets the database's comment to the fixed text
+writes the demo funder, then sets the database's comment to the fixed text
 in `packages/db/src/demo.ts`. Any role can read a database's comment, so the
 API checks it with its own connection.
+
+**The demo funder.** One invented charity, Hollinsea Community Foundation
+(`packages/db/seed/scenarios/demo/`), on an invented stretch of the North
+East coast, funding social cohesion and inclusive growth through technology
+and education. Every time in it is counted from the day the seed runs, so
+after every reset one fund is at panel, one closes in five days and one is
+being planned, with drafts, part-done reviews, released and unreleased
+decisions, contact history and monitoring visits with follow-ups overdue.
 
 **The demo image.** Release images still hold no seed code.
 `infra/docker/demo.Dockerfile` builds a separate image, the API image plus

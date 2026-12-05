@@ -15,6 +15,8 @@ export interface DemoPersonaItem {
   readonly id: string;
   readonly app: 'console' | 'portal';
   readonly tenant: string;
+  /** Where in the funder's pages the persona starts. */
+  readonly path: string;
   readonly name: string;
   readonly title: string;
   readonly summary: string;

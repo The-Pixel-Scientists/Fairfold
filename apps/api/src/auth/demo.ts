@@ -46,10 +46,11 @@ export function demoRoutes(deps: RouteDependencies): Route[] {
   return [
     route(listDemoPersonas, () =>
       Promise.resolve({
-        personas: demoPersonas.map(({ id, app, tenant, name, title, summary }) => ({
+        personas: demoPersonas.map(({ id, app, tenant, path, name, title, summary }) => ({
           id,
           app,
           tenant,
+          path,
           name,
           title,
           summary,

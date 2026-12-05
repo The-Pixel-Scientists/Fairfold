@@ -4,13 +4,12 @@ import { demoPersonas } from '@pixel-scientists/domain/auth';
 import { roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
-import { applications } from './applications.ts';
-import { wave1Tenants } from './scenarios/wave1/tenants.ts';
+import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
 const accounts = new Map<string, { tenant: string; app: string }>(
-  [...applications, ...wave1Tenants].flatMap((tenant) => [
+  [hollinsea].flatMap((tenant) => [
     ...tenant.staff.map(
       (member) =>
         [emailOf(tenant, member), { tenant: tenant.slug, app: roles[member[2]].app }] as const,

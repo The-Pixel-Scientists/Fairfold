@@ -26,17 +26,40 @@ import { migrateDatabase } from '../scripts/db.ts';
 import { readRolePassword } from '../scripts/roles.ts';
 import { readDatabaseName, readServerConnection, type Env } from '../scripts/settings.ts';
 import { DEMO_MARK } from '../src/demo.ts';
-import { applications } from './applications.ts';
 import { checkConnection } from './guard.ts';
-import { writeWave1 } from './scenarios/wave1/index.ts';
-import { wave1Tenants } from './scenarios/wave1/tenants.ts';
+import { writeTenant } from './scenario.ts';
+import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { writeHistory } from './scenarios/demo/history.ts';
+import { loadParts } from './scenarios/wave1/index.ts';
+import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
 /** How long the reset waits for the API's and worker's locks on a table, each time. */
 const LOCK_TIMEOUT = '60s';
 
-/** The demo's tenants: `applications`, then the wave1 scenario's three, with all their tools' rows. */
+/**
+ * The demo's one funder, Hollinsea Community Foundation (scenarios/demo/),
+ * with its grants, its tools' rows from the wave1 parts, and its history,
+ * in one transaction.
+ */
 export async function writeDemo(client: pg.ClientBase, password: string): Promise<void> {
-  await writeWave1(client, password, applications, wave1Tenants);
+  const parts = await loadParts();
+  await client.query('BEGIN');
+  try {
+    const shell = await writeTenant(client, hollinsea, password);
+    const rows = Object.fromEntries(
+      Object.entries(shell.rows).map(([table, ids]) => [table, [...ids]]),
+    );
+    await requireTenant(client, shell.id);
+    const writer = partWriter(client, hollinsea, shell, rows);
+    for (const part of parts) {
+      if (hollinsea.tools.includes(part.tool)) await part.write(writer);
+    }
+    await writeHistory(writer);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  }
 }
 
 /** Mark the connected database as a demo. Migrator owns it, so may comment on it. */

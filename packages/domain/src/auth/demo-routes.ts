@@ -18,6 +18,8 @@ export interface DemoPersona {
   readonly app: App;
   /** The funder whose console or portal the persona signs in to. */
   readonly tenant: string;
+  /** Where in the funder's pages the persona starts, such as /reviews. */
+  readonly path: string;
   /** The account's address, which the demo seed gives it. */
   readonly email: string;
   readonly name: string;
@@ -31,51 +33,57 @@ export interface DemoPersona {
 export const demoPersonas = [
   {
     id: 'applicant',
+    path: '/applications',
     app: 'portal',
-    tenant: 'northfield',
-    email: 'samir.haddad@applicants.northfield.example',
-    name: 'Samir Haddad',
+    tenant: 'hollinsea',
+    email: 'jordan.heslop@applicants.hollinsea.example',
+    name: 'Jordan Heslop',
     title: 'Applicant',
     summary:
-      'A volunteer at a youth football club. See an application under review, and how a funder looks from the outside.',
+      'Runs a laptop refurbishing charity in Brantmoor. Their Digital Inclusion award has come through, and a new application is half written.',
   },
   {
     id: 'programme-manager',
+    path: '/submissions',
     app: 'console',
-    tenant: 'northfield',
-    email: 'ada.morgan@northfield.example',
-    name: 'Ada Morgan',
+    tenant: 'hollinsea',
+    email: 'callum.armstrong@hollinsea.example',
+    name: 'Callum Armstrong',
     title: 'Grant manager',
     summary:
-      'Runs the Community Spaces Fund. Triage applications, move them through stages and record decisions.',
+      'Runs three funds: one at panel, one closing in five days, one still being planned. Decisions to release and reports to chase.',
   },
   {
     id: 'reviewer',
+    path: '/reviews',
     app: 'console',
-    tenant: 'northfield',
-    email: 'owen.hughes@northfield.example',
-    name: 'Owen Hughes',
+    tenant: 'hollinsea',
+    email: 'grace.milburn@hollinsea.example',
+    name: 'Grace Milburn',
     title: 'Assessor',
-    summary: 'Scores applications against the rubric. One review is in, one is half done.',
+    summary:
+      'Scores Digital Inclusion Fund applications against the rubric. One review is half done, one not started.',
   },
   {
     id: 'funder-admin',
+    path: '/team',
     app: 'console',
-    tenant: 'northfield',
-    email: 'sunita.rao@northfield.example',
-    name: 'Sunita Rao',
+    tenant: 'hollinsea',
+    email: 'maeve.robson@hollinsea.example',
+    name: 'Maeve Robson',
     title: 'Funder administrator',
-    summary: 'Looks after the team, tools, look and settings for Northfield Community Trust.',
+    summary: 'Looks after the team, tools, look and settings for Hollinsea Community Foundation.',
   },
   {
     id: 'due-diligence',
+    path: '/assure/visits',
     app: 'console',
-    tenant: 'linnetford',
-    email: 'lowri.owusu@linnetford.example',
-    name: 'Lowri Owusu',
+    tenant: 'hollinsea',
+    email: 'hannah.bell@hollinsea.example',
+    name: 'Hannah Bell',
     title: 'Due diligence officer',
     summary:
-      'Checks the organisations behind applications at Linnetford Community Foundation, which uses every tool.',
+      'Checks the groups behind applications, visits grantees and follows up what they still owe.',
   },
 ] as const satisfies readonly DemoPersona[];
 
@@ -99,6 +107,10 @@ export const listDemoPersonas = defineRoute({
             id: z.enum(personaIds),
             app: z.enum(['console', 'portal']),
             tenant: z.string().max(63),
+            path: z
+              .string()
+              .regex(/^\/[a-z0-9/-]*$/)
+              .max(100),
             name: z.string().max(100),
             title: z.string().max(100),
             summary: z.string().max(300),
