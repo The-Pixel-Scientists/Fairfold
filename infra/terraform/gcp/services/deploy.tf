@@ -26,8 +26,10 @@ resource "google_cloud_run_v2_service_iam_member" "deployer" {
 }
 
 resource "google_cloud_run_v2_worker_pool_iam_member" "deployer" {
-  name     = google_cloud_run_v2_worker_pool.worker.name
-  location = google_cloud_run_v2_worker_pool.worker.location
+  count = length(google_cloud_run_v2_worker_pool.worker)
+
+  name     = google_cloud_run_v2_worker_pool.worker[0].name
+  location = google_cloud_run_v2_worker_pool.worker[0].location
   role     = local.deploy_role
   member   = local.deployer
 }
@@ -47,4 +49,10 @@ resource "google_service_account_iam_member" "deployer" {
   service_account_id = google_service_account.workload[each.key].name
   role               = "roles/iam.serviceAccountUser"
   member             = local.deployer
+}
+
+# The worker pool became optional with var.demo; a cell made before keeps it.
+moved {
+  from = google_cloud_run_v2_worker_pool_iam_member.deployer
+  to   = google_cloud_run_v2_worker_pool_iam_member.deployer[0]
 }

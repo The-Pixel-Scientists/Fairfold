@@ -64,3 +64,15 @@ variable "point_in_time_recovery" {
   type        = bool
   default     = true
 }
+
+variable "backups" {
+  description = "Daily backups (ADR 0011): on for staging and production; off for a demo that is wiped routinely."
+  type        = bool
+  default     = true
+}
+
+variable "max_connections" {
+  description = "The max_connections flag, or null for the tier's default; a demo on db-f1-micro sets it."
+  type        = number
+  default     = null
+}

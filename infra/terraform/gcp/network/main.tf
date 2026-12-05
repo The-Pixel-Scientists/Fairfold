@@ -34,4 +34,5 @@ module "network" {
   name         = local.name
   region       = local.region
   subnet_range = "10.10.0.0/22"
+  nat          = var.nat
 }

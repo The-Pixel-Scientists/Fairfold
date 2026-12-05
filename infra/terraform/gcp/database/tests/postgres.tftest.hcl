@@ -115,3 +115,49 @@ run "a_project_with_no_groups_names_one_operator_and_the_prepare_account" {
     error_message = "availability_type must reach the instance."
   }
 }
+
+run "a_demo_has_no_backups_and_more_connections" {
+  command = plan
+
+  module {
+    source = "../../modules/gcp-postgres"
+  }
+
+  variables {
+    tier              = "db-f1-micro"
+    availability_type = "ZONAL"
+    backups           = false
+    max_connections   = 60
+  }
+
+  assert {
+    condition = (
+      google_sql_database_instance.main.settings[0].backup_configuration[0].enabled == false &&
+      google_sql_database_instance.main.settings[0].backup_configuration[0].point_in_time_recovery_enabled == false
+    )
+    error_message = "A demo without backups must have neither backups nor point-in-time recovery."
+  }
+
+  assert {
+    condition = contains(
+      [for f in google_sql_database_instance.main.settings[0].database_flags : "${f.name}=${f.value}"],
+      "max_connections=60",
+    )
+    error_message = "max_connections must be set when given."
+  }
+}
+
+run "staging_keeps_the_tier_default_connections" {
+  command = plan
+
+  module {
+    source = "../../modules/gcp-postgres"
+  }
+
+  assert {
+    condition = alltrue([
+      for f in google_sql_database_instance.main.settings[0].database_flags : f.name != "max_connections"
+    ])
+    error_message = "max_connections must be left to the tier unless given."
+  }
+}

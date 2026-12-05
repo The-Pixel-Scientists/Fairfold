@@ -27,6 +27,19 @@ locals {
     for d in data.google_sql_database_instance.db.dns_names : d.name
     if d.connection_type == "PRIVATE_SERVICES_ACCESS"
   ]), ".")
+
+  # A demo is served from Cloud Run's own addresses, which follow from the
+  # service's name and the project's number, so they are known before the
+  # services exist.
+  origin = {
+    for app in ["console", "portal"] : app => var.demo
+    ? "https://${local.name}-${app}-${data.google_project.this.number}.${local.region}.run.app"
+    : { console = var.console_origin, portal = var.portal_origin }[app]
+  }
+
+  # Staging and production send everything through the VPC and its NAT; a
+  # demo, which has no NAT, only what goes to the database.
+  egress = var.demo ? "PRIVATE_RANGES_ONLY" : "ALL_TRAFFIC"
 }
 
 provider "google" {
@@ -40,6 +53,7 @@ provider "google" {
 
 resource "google_project_service" "api" {
   for_each = toset([
+    "cloudscheduler.googleapis.com",
     "iam.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
@@ -65,4 +79,8 @@ data "google_sql_database_instance" "db" {
 
 data "google_sql_ca_certs" "db" {
   instance = data.google_sql_database_instance.db.name
+}
+
+data "google_project" "this" {
+  project_id = var.project
 }

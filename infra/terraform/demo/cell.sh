@@ -3,35 +3,39 @@
 #
 # The hosted demo cell (README.md): the managed cell's roots, applied in
 # order from Cloud Shell, one step at a time, as the staging environment of
-# the uk cell in the project TF_VAR_project names. Run from the repository's
-# root:
+# the uk cell in the project TF_VAR_project names, in the roots' demo
+# layout. Run from the repository's root:
 #
 #   bash infra/terraform/demo/cell.sh <step>
 #
-#   tools      install OpenTofu and enable the project's APIs
-#   state      the state bucket (its own state stays in ~/tps-state)
-#   release    the release registry and the release workflow's sign-in
-#   network    the VPC, subnet, private services access and Cloud NAT
-#   database   Cloud SQL, zonal, with you as its one operator
-#   scanner    the ClamAV machine
-#   address    the load balancer's address, and the sslip.io hosts from it
-#   images     the digests of a release tag's images (TPS_DEMO_TAG, v0.2.0)
-#   secrets    the services' secrets, filled with new random values and the
-#              SMTP password, which it asks for
-#   services   Cloud Run, then the prepare and migrate jobs
-#   edge       the load balancer, its certificate and Cloud Armor
-#   tenant     a funder: --slug, --name and --admin-email, as tenant:create
-#   pause      between demos: stop the worker, the ClamAV machine and the
-#              database, leaving the data, the address and the certificate
-#   resume     start them again
+#   tools       install OpenTofu and enable the project's APIs
+#   state       the state bucket (its own state stays in ~/tps-state)
+#   release     the release registry and the release workflow's sign-in
+#   network     the VPC, subnet and private services access, with no NAT
+#   database    Cloud SQL db-f1-micro, zonal, no backups, you its operator
+#   images      the digests of a release tag's images (TPS_DEMO_TAG, v0.2.0)
+#   secrets     the services' secrets, filled with new random values and the
+#               SMTP password, which it asks for
+#   services    console and portal on Cloud Run, then the prepare and migrate
+#               jobs; still private
+#   open        let anyone with the addresses in; close shuts them again
+#   tenant      a funder: --slug, --name and --admin-email, as tenant:create
+#   seed-image  build the demo seed image with Cloud Build (persona sign-in)
+#   seed        fill the database from the demo seed image, once
+#   wipe        empty the database: the demo seed's reset with personas,
+#               otherwise drop it and run prepare and migrate again
+#   pause       stop the database between demos, keeping its data
+#   resume      start it again
 #
-# Values each step learns (the state bucket, the hosts, the image digests)
-# are kept in ~/.tps-demo.env for the next; it holds no secret. Every value
-# that is a secret goes straight to Secret Manager.
+# Values each step learns (the state bucket, the image digests) are kept in
+# ~/.tps-demo.env for the next; it holds no secret. Every value that is a
+# secret goes straight to Secret Manager.
 #
-# The demo is lean (README.md): a shared-core zonal database with a week of
-# backups and no point-in-time recovery, a Spot e2-small for ClamAV, and a
-# worker of 512 MiB. Staging and production keep the roots' defaults.
+# The demo layout (README.md): no load balancer, NAT or virus scanner; the
+# API runs beside each web server and the worker beside the console's, on
+# Cloud Run's own run.app addresses, scaling to zero; the smallest database,
+# with no backups, since the demo holds only synthetic data and is wiped.
+# Staging and production keep the roots' defaults.
 
 set -euo pipefail
 
@@ -45,8 +49,6 @@ TOFU=$HOME/.local/bin/tofu
 ROOTS=infra/terraform/gcp
 REPOSITORY=The-Pixel-Scientists/Fairfold
 MEMORY=$HOME/.tps-demo.env
-# Google's front ends, which the load balancer's requests come from (edge root).
-FRONT_ENDS=35.191.0.0/16,130.211.0.0/22
 
 [ -f "$MEMORY" ] && . "$MEMORY"
 remember() {
@@ -68,13 +70,22 @@ output() {
 }
 
 services_inputs() {
+  export TF_VAR_demo=true
   export TF_VAR_images="${TPS_DEMO_IMAGES:?Run the images step first.}"
-  export TF_VAR_console_origin="https://${TPS_DEMO_CONSOLE_HOST:?Run the address step first.}"
-  export TF_VAR_portal_origin="https://$TPS_DEMO_PORTAL_HOST"
-  export TF_VAR_api_trust_proxy="$TPS_DEMO_ADDRESS,$FRONT_ENDS"
-  export TF_VAR_clamd="${TPS_DEMO_CLAMD:?Run the scanner step first.}"
+  # No scanner: clamd's address answers nothing, so uploads are refused as
+  # not checked (README.md).
+  export TF_VAR_clamd='{ host = "127.0.0.1", port = 3310 }'
   export TF_VAR_worker_memory=512Mi
   export TF_VAR_smtp="${TPS_DEMO_SMTP:?Set TPS_DEMO_SMTP, such as { host = \"smtp-relay.brevo.com\", port = 587, tls = \"starttls\", user = \"<login>\", from = \"<address>\" }}"
+  export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
+  if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
+    export TF_VAR_personas=true TF_VAR_demo_seed_image="$TPS_DEMO_SEED_IMAGE"
+    export TF_VAR_reset_schedule="${TPS_DEMO_RESET_SCHEDULE:-0 3 * * *}"
+  fi
+}
+
+run_job() {
+  gcloud run jobs execute "$NAME-$1" --region="$REGION" --wait "${@:2}"
 }
 
 step=${1:-}
@@ -96,7 +107,8 @@ case $step in
       compute.googleapis.com servicenetworking.googleapis.com sqladmin.googleapis.com \
       dns.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
       artifactregistry.googleapis.com run.googleapis.com secretmanager.googleapis.com \
-      storage.googleapis.com logging.googleapis.com monitoring.googleapis.com
+      storage.googleapis.com logging.googleapis.com monitoring.googleapis.com \
+      cloudscheduler.googleapis.com cloudbuild.googleapis.com
     ;;
   state)
     mkdir -p "$HOME/tps-state"
@@ -116,27 +128,14 @@ case $step in
     echo "  TPS_GCP_PROJECT      = $TF_VAR_project"
     ;;
   network)
-    apply network
+    TF_VAR_nat=false apply network
     ;;
   database)
+    # db-f1-micro allows 25 connections; the two APIs and the worker can
+    # open more between them.
     TF_VAR_operators_group=$(gcloud config get-value account 2>/dev/null) \
-      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-g1-small \
-      TF_VAR_retained_backups=7 TF_VAR_point_in_time_recovery=false apply database
-    ;;
-  scanner)
-    TF_VAR_machine_type=e2-small TF_VAR_spot=true TF_VAR_low_memory=true apply scanner
-    remember TPS_DEMO_CLAMD "$("$TOFU" -chdir="$ROOTS/scanner" output -json clamd | sed 's/"host":/host=/; s/"port":/port=/; s/,/, /')"
-    ;;
-  address)
-    # Only the address, so the hosts can be named after it before the
-    # certificate is made for them.
-    TF_VAR_console_origin=https://console.invalid TF_VAR_portal_origin=https://portal.invalid \
-      apply edge -target=google_compute_global_address.edge
-    address=$(output edge address)
-    remember TPS_DEMO_ADDRESS "$address"
-    remember TPS_DEMO_CONSOLE_HOST "console.${address//./-}.sslip.io"
-    remember TPS_DEMO_PORTAL_HOST "portal.${address//./-}.sslip.io"
-    echo "Console: https://$TPS_DEMO_CONSOLE_HOST  Portal: https://$TPS_DEMO_PORTAL_HOST"
+      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-f1-micro \
+      TF_VAR_backups=false TF_VAR_max_connections=60 apply database
     ;;
   images)
     tag=${TPS_DEMO_TAG:-v0.2.0}
@@ -170,14 +169,16 @@ case $step in
   services)
     services_inputs
     apply services
-    gcloud run jobs execute "$NAME-prepare" --region="$REGION" --wait
-    gcloud run jobs execute "$NAME-migrate" --region="$REGION" --wait
+    run_job prepare
+    run_job migrate
+    echo "Console: $(output services console_origin)  Portal: $(output services portal_origin)"
     ;;
-  edge)
-    TF_VAR_console_origin="https://${TPS_DEMO_CONSOLE_HOST:?Run the address step first.}" \
-      TF_VAR_portal_origin="https://$TPS_DEMO_PORTAL_HOST" apply edge
-    echo "The certificate takes up to an hour once the hosts resolve:"
-    gcloud compute ssl-certificates list --global --format='table(name,managed.status,managed.domainStatus)'
+  open | close)
+    services_inputs
+    TF_VAR_public=$([ "$step" = open ] && echo true || echo false)
+    export TF_VAR_public
+    apply services
+    remember TPS_DEMO_PUBLIC "$TF_VAR_public"
     ;;
   tenant)
     shift
@@ -187,20 +188,46 @@ case $step in
     for arg in "$@"; do args="$args,$arg"; done
     gcloud run jobs execute "$NAME-tenant-create" --region="$REGION" --wait --args="$args"
     ;;
+  seed-image)
+    # The demo seed image (ADR 0005: never a release image), built from this
+    # checkout by Cloud Build into its own repository.
+    registry="$REGION-docker.pkg.dev/$TF_VAR_project/$NAME-demo"
+    gcloud artifacts repositories describe "$NAME-demo" --location="$REGION" >/dev/null 2>&1 ||
+      gcloud artifacts repositories create "$NAME-demo" --location="$REGION" --repository-format=docker \
+        --description="Demo seed images; never released."
+    image="$registry/seed:$(git rev-parse --short HEAD)"
+    config=$(mktemp)
+    printf '%s\n' 'steps:' '- name: gcr.io/cloud-builders/docker' \
+      "  args: [build, --file, infra/docker/demo.Dockerfile, --tag, '$image', .]" "images: ['$image']" >"$config"
+    gcloud builds submit --region="$REGION" --config="$config" .
+    rm -f "$config"
+    remember TPS_DEMO_SEED_IMAGE "$registry/seed@$(gcloud artifacts docker images describe "$image" --format='value(image_summary.digest)')"
+    echo "Now run the services step, then seed."
+    ;;
+  seed)
+    : "${TPS_DEMO_SEED_IMAGE:?Run the seed-image step, then services, first.}"
+    run_job demo-reset --args=seed
+    ;;
+  wipe)
+    if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
+      run_job demo-reset
+    else
+      # Refused while a service holds a connection: wait until nobody has
+      # used the demo for 15 minutes, when its instances have stopped.
+      gcloud sql databases delete tps --instance="$NAME-postgres" --quiet
+      run_job prepare
+      run_job migrate
+      echo "Empty. Make the funders again with the tenant step."
+    fi
+    ;;
   pause)
-    services_inputs
-    TF_VAR_worker_instances=0 apply services
-    gcloud compute instances stop "$NAME-scanner" --zone="$REGION-a"
     gcloud sql instances patch "$NAME-postgres" --activation-policy=NEVER
     ;;
   resume)
-    services_inputs
     gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
-    gcloud compute instances start "$NAME-scanner" --zone="$REGION-a"
-    apply services
     ;;
   *)
-    sed -n '4,40p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,38p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

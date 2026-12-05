@@ -42,28 +42,88 @@ variable "images" {
 }
 
 variable "console_origin" {
-  description = "Origin the console is served from, for TPS_CONSOLE_ORIGIN."
+  description = "Origin the console is served from, for TPS_CONSOLE_ORIGIN. A demo leaves it out: its run.app address is used."
   type        = string
+  default     = null
 
   validation {
-    condition     = can(regex("^https://[a-z0-9.-]+$", var.console_origin))
+    condition     = var.console_origin == null || can(regex("^https://[a-z0-9.-]+$", var.console_origin))
     error_message = "console_origin must be https://<host>, with no port or path."
   }
 }
 
 variable "portal_origin" {
-  description = "Origin the portal is served from, for TPS_PORTAL_ORIGIN."
+  description = "Origin the portal is served from, for TPS_PORTAL_ORIGIN. A demo leaves it out: its run.app address is used."
   type        = string
+  default     = null
 
   validation {
-    condition     = can(regex("^https://[a-z0-9.-]+$", var.portal_origin))
+    condition     = var.portal_origin == null || can(regex("^https://[a-z0-9.-]+$", var.portal_origin))
     error_message = "portal_origin must be https://<host>, with no port or path."
   }
 }
 
 variable "api_trust_proxy" {
-  description = "TPS_API_TRUST_PROXY: the load balancer's addresses and Google's front-end ranges (ADR 0030)."
+  description = "TPS_API_TRUST_PROXY: the load balancer's addresses and Google's front-end ranges (ADR 0030). A demo leaves it out: its API trusts only the web server beside it."
   type        = string
+  default     = null
+}
+
+variable "demo" {
+  description = <<-EOT
+    The demo layout, for synthetic data only: no load balancer, and console
+    and portal each a public-facing run.app service that runs the API beside
+    the web server (the console the worker too), scaling to zero. Only
+    private traffic goes through the VPC, so the network root needs no NAT.
+    The release pipeline cannot promote into it; the demo script applies
+    each release (infra/terraform/demo).
+  EOT
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.demo || var.environment == "staging"
+    error_message = "demo is for a staging project only, never production."
+  }
+}
+
+variable "public" {
+  description = "With demo, lets anyone on the internet reach the console and portal. Off until the demo is ready to show."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.public || var.demo
+    error_message = "public is for the demo layout only; otherwise the edge root opens the cell."
+  }
+}
+
+variable "personas" {
+  description = "With demo, TPS_DEMO=1 on the API: one-click sign-in as the demo seed's personas. The API refuses it unless the demo seed made its database."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.personas || var.demo
+    error_message = "personas needs the demo layout."
+  }
+}
+
+variable "demo_seed_image" {
+  description = "With personas, the demo seed image by digest (infra/docker/demo.Dockerfile), for the demo-reset job; null for no job. Never a release image (ADR 0005)."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.demo_seed_image == null || can(regex("^[a-z0-9.-]+(/[a-z0-9._-]+)+@sha256:[0-9a-f]{64}$", var.demo_seed_image))
+    error_message = "demo_seed_image must be a reference by digest, registry/path@sha256:<64 hex digits>, never a tag."
+  }
+}
+
+variable "reset_schedule" {
+  description = "With a demo-reset job, when Cloud Scheduler runs it, as cron in Europe/London, such as \"0 3 * * *\"; null to run it only by hand."
+  type        = string
+  default     = null
 }
 
 variable "db_name" {
@@ -103,7 +163,7 @@ variable "worker_memory" {
 }
 
 variable "worker_instances" {
-  description = "The worker's instances: 1, or 0 to pause a demo, which stops background jobs and email."
+  description = "The worker pool's instances: 1, or 0 to stop background jobs and email. A demo has no worker pool."
   type        = number
   default     = 1
 

@@ -153,6 +153,25 @@ command's output is in the execution's log. It takes the API image when this
 root is applied, not at each promotion, so re-apply after copying a release's
 digests into `TF_VAR_images`.
 
+## The demo layout
+
+`demo = true` is for a staging project that holds only synthetic data
+([the demo cell](../../demo/README.md)). There is no api service or worker
+pool: the console and portal each run the API beside the web server, which
+forwards `/api/` to it with `--front-end`, and the console runs the worker
+too, all as the API's account. Each answers on its `run.app` address,
+scales from zero to one instance, and sends only private traffic through
+the VPC, so the network root runs without NAT (`nat = false`). The origins
+and `api_trust_proxy` are worked out, not given. Nothing is public until
+`public = true`.
+
+`personas = true` sets `TPS_DEMO=1` on the API, for one-click sign-in as the
+demo seed's people. With `demo_seed_image`, the `demo-reset` job runs that
+image's reset as migrator, and with `reset_schedule` Cloud Scheduler runs it.
+
+The release pipeline cannot promote into the demo layout; the demo script
+applies each release with this root.
+
 ## Rolling back
 
 - A service: send its traffic back to the previous revision,

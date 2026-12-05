@@ -35,9 +35,14 @@ locals {
     { db-ca = google_secret_manager_secret_version.db_ca.version },
   )
 
+  # In a demo the worker runs beside the API, as the API's account, which
+  # therefore reads the worker's secrets too.
   secret_readers = merge([
     for name, secret in local.secrets : {
-      for workload in secret.readers : "${name}/${workload}" => { secret = name, workload = workload }
+      for workload in distinct(concat(
+        secret.readers,
+        var.demo && contains(secret.readers, "worker") ? ["api"] : [],
+      )) : "${name}/${workload}" => { secret = name, workload = workload }
     }
   ]...)
 }

@@ -24,3 +24,9 @@ variable "cell" {
     error_message = "cell must be uk."
   }
 }
+
+variable "nat" {
+  description = "Cloud NAT and private DNS for Google's APIs: on for staging and production; off for a demo whose services send only private traffic through the VPC."
+  type        = bool
+  default     = true
+}
