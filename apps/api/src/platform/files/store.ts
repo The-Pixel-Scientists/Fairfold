@@ -13,7 +13,7 @@ import {
   fileNameMatchesType,
   fileNameSchema,
   MAX_FILE_BYTES,
-  sniffFileType,
+  sniffStoredFileType,
   type FileRefusal,
 } from '@pixel-scientists/domain/files';
 
@@ -46,7 +46,7 @@ export function createStore(deps: StoreDependencies) {
       throw new ApiError(400, name.error.issues[0]?.message, { reason: 'bad_file_name' });
     }
     if (bytes.length > Math.min(input.maxBytes, MAX_FILE_BYTES)) return { refusal: 'too_large' };
-    const type = sniffFileType(bytes);
+    const type = sniffStoredFileType(bytes);
     if (type === null || !input.allowedTypes.includes(type)) {
       return { refusal: 'type_not_allowed' };
     }
