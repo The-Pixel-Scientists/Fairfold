@@ -13,10 +13,11 @@
 // the schema has no record of the rows a merge moved), and assure's re-point
 // (assure has not built one), so a merge is refused with `module_unregistered`.
 // The four import routes are left out of `crmComposition`: the file service
-// stores no CSV file yet (its list of file types has none), so a member has no
-// file to start an import from. `crmWithImportRoutes` has them, and the parse
-// job is registered either way. Switch `moduleCompositions` to it when
-// `text/csv` is a file type.
+// stores a CSV for the import purpose, but no route takes the upload (the
+// grants attachment route takes the form's file types, which have no CSV), so
+// a member has no file to start an import from. `crmWithImportRoutes` has them,
+// and the parse job is registered either way. Switch `moduleCompositions` to it
+// when crm publishes an upload route that stores with `importFileTypes`.
 
 import { createHash, createHmac } from 'node:crypto';
 
