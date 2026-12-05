@@ -38,7 +38,7 @@ x-bi-hardening: &bi-hardening
   security_opt: [no-new-privileges:true]
 
 # The stack's PostgreSQL image, by the same digest.
-x-bi-postgres-image: &bi-postgres-image postgres:16.15-bookworm@sha256:efedf3595f1d6f415c08568ba171029bf54052e754cc9f030e3f2412b21f3d67
+x-bi-postgres-image: &bi-postgres-image postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
 
 x-bi-tenant: &bi-tenant
   TPS_BI_TENANT: ${TPS_BI_TENANT:?Set TPS_BI_TENANT to the tenant's BI key}

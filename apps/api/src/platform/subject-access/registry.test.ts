@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Transaction } from '@pixel-scientists/db';
+import { offlineTransaction } from '@pixel-scientists/db';
 import { describe, expect, it } from 'vitest';
 
 import { collectModuleData, type Contribution } from './registry.ts';
 
-const tx = {} as Transaction<unknown>;
+const tx = await offlineTransaction();
 const partyId = '0b8f3a52-6c1d-4e7a-9f20-3d5c8e1b7a64';
 const row = { 'party.party.id': { value: partyId, sensitivity: 'internal' as const } };
 

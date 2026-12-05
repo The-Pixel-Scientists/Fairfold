@@ -13,9 +13,8 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { testAuth, testSession } from '../../test/support.ts';
+import { memberTransaction, testAuth, testSession } from '../../test/support.ts';
 import { buildApp } from '../app.ts';
-import type { TenantTransaction } from '../database.ts';
 import { createLogger } from '../logger.ts';
 import type { FileRequest, FileService } from '../platform/files/index.ts';
 import { ApiError } from '../problems.ts';
@@ -120,17 +119,6 @@ const download = defineRoute({
 const MEMBER = '22222222-2222-4222-8222-222222222222';
 
 /** A transaction whose every query answers `row`: enough for the policy's membership lookup. */
-const answering = (row: unknown): TenantTransaction => {
-  const chain: object = new Proxy(
-    {},
-    {
-      get: (_target, name) =>
-        name === 'executeTakeFirst' ? () => Promise.resolve(row) : () => chain,
-    },
-  );
-  return { $extendTables: () => chain } as unknown as TenantTransaction;
-};
-
 describe('a raw upload route with the policy satisfied', () => {
   async function buildAllowed() {
     const auth = testAuth();
@@ -148,7 +136,7 @@ describe('a raw upload route with the policy satisfied', () => {
     const app = await buildApp({
       logger: createLogger({ level: 'silent' }),
       checkDatabase: () => Promise.resolve(),
-      inTenant: (_tenant, work) => work(answering({ id: MEMBER, roles: ['tenant_admin'] })),
+      inTenant: (_tenant, work) => work(memberTransaction({ id: MEMBER, roles: ['tenant_admin'] })),
       auth: auth.module,
       files,
       routes: [

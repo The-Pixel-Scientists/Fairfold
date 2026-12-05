@@ -95,7 +95,9 @@ async function failureWith(
   const client = await connect(MAINTENANCE_DATABASE);
   try {
     if (before) await client.query(before);
-    return (await rejection(applyRoleVerifiers(client, verifiers))) as pg.DatabaseError;
+    const error = await rejection(applyRoleVerifiers(client, verifiers));
+    if (!(error instanceof pg.DatabaseError)) throw error;
+    return error;
   } finally {
     await client.end();
   }

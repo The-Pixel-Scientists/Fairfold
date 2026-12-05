@@ -36,13 +36,13 @@ const MAX_HEADER_LENGTH = MAX_FILE_NAME_LENGTH * 12;
 export const fileNameSchema = z
   .string()
   .refine((name) => !REFUSED.test(name), {
-    message: fileNameMessages.characters,
+    error: fileNameMessages.characters,
     params: catalogueParams,
     abort: true,
   })
   .trim()
   .refine((name) => LENGTH.test(name), {
-    message: fileNameMessages.length,
+    error: fileNameMessages.length,
     params: catalogueParams,
   });
 

@@ -142,7 +142,7 @@ describe('an idempotent route', () => {
     });
   }
 
-  it('refuses a missing key before opening a transaction', async () => {
+  it('refuses a missing key after the member check, before the handler’s transaction', async () => {
     const inTenant = vi.fn();
     const app = await start(inTenant);
     const response = await app.inject({
@@ -152,7 +152,7 @@ describe('an idempotent route', () => {
       payload: { name: 'a' },
     });
     expect(response.statusCode).toBe(400);
-    expect(inTenant).not.toHaveBeenCalled();
+    expect(inTenant).toHaveBeenCalledTimes(1);
     await app.close();
   });
 

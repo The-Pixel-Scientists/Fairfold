@@ -8,11 +8,18 @@
 # Cloud SQL role is needed.
 
 locals {
-  workloads = ["api", "worker", "migrate", "operator", "console", "portal"]
+  workloads = ["api", "worker", "migrate", "operator", "console", "portal", "prepare"]
+
+  # Every workload's account: this root's own, and prepare's, which the
+  # database root makes so that it can log in as the admin role.
+  workload_accounts = merge(
+    { for workload, account in google_service_account.workload : workload => account.member },
+    { prepare = data.google_service_account.db_admin.member },
+  )
 }
 
 resource "google_service_account" "workload" {
-  for_each = toset(local.workloads)
+  for_each = toset([for workload in local.workloads : workload if workload != "prepare"])
 
   account_id   = "${local.name}-${each.key}"
   display_name = "${each.key} workload"
@@ -46,4 +53,8 @@ resource "google_project_iam_custom_role" "files_bucket_reader" {
   title       = "Files bucket reader"
   description = "Read the files bucket's settings, not its objects."
   permissions = ["storage.buckets.get"]
+}
+
+data "google_service_account" "db_admin" {
+  account_id = "${local.name}-db-admin"
 }

@@ -8,11 +8,11 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { offlineTransaction } from '@pixel-scientists/db';
 import { classification } from '@pixel-scientists/db/classification';
 import type { WarehouseTenant } from '@pixel-scientists/domain/warehouse';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import type { TenantTransaction } from '../../database.ts';
 import { startFreshPostgres, type FreshPostgres } from '../../../test/psql.ts';
 import { buildSnapshot, type Contribution } from './snapshot.ts';
 
@@ -114,7 +114,7 @@ const contributions: Contribution[] = [
 ];
 
 async function snapshot() {
-  const { script } = await buildSnapshot({} as TenantTransaction, {
+  const { script } = await buildSnapshot(await offlineTransaction(), {
     tenantId: randomUUID(),
     tenant,
     contributions,

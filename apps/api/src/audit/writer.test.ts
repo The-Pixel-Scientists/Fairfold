@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { insertAuditEvent, type AuditEventRow, type Transaction } from '@pixel-scientists/db';
+import { insertAuditEvent, offlineTransaction, type AuditEventRow } from '@pixel-scientists/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { recordAudit, recordRead, type AuditActor } from './writer.ts';
 
-vi.mock('@pixel-scientists/db', () => ({ insertAuditEvent: vi.fn(() => Promise.resolve()) }));
+vi.mock(import('@pixel-scientists/db'), async (actual) => ({
+  ...(await actual()),
+  insertAuditEvent: vi.fn(() => Promise.resolve()),
+}));
 
-const trx = {} as Transaction<unknown>;
+const trx = await offlineTransaction();
 const requestId = '0b6f1c1e-3a2d-4c5b-8e7f-9a0b1c2d3e4f';
 const membershipId = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 const entityId = '9e8d7c6b-5a49-4382-9716-05f4e3d2c1b0';
