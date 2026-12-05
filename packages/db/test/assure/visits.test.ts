@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // assure.monitoring_visit, assure.visit_attendee and assure.visit_evidence
-// (migration 0057): denied across tenants; a visit stays with its
-// organisation and application, its findings and follow-ups checked; an
-// attendee is a person of the tenant, once per visit; evidence links a clean
-// file of the tenant once, and its caption changes in place.
+// (migrations 0057 and 0124): denied across tenants; a visit stays with its
+// application and author, its findings and follow-ups checked; an attendee
+// is a person of the tenant, once per visit; app_api may move a visit's
+// organisation and an attendee's person, for a merge's re-point
+// (test/party-repoint); evidence links a clean file of the tenant once, and
+// its caption changes in place.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -103,9 +105,9 @@ describe('assure.monitoring_visit', { timeout: 30_000 }, () => {
     ).toBe('ok');
   });
 
-  it('stays with its organisation and application', async () => {
+  it('stays with its application and author', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
-      for (const column of ['organisation_id', 'application_id', 'recorded_by']) {
+      for (const column of ['application_id', 'recorded_by']) {
         expect(
           await outcome(
             client,
@@ -159,12 +161,19 @@ describe('assure.visit_attendee', { timeout: 30_000 }, () => {
     expect(await insert({})).toBe('23505');
   });
 
-  it('is never changed in place', async () => {
-    await expectEveryRoleRefused(
-      tenant,
-      'UPDATE assure.visit_attendee SET person_id = person_id WHERE visit_id = $1',
-      [visit],
-    );
+  it('changes in place only as app_api moves its person', async () => {
+    const update = (column: string) =>
+      `UPDATE assure.visit_attendee SET ${column} = ${column} WHERE visit_id = $1`;
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, update('person_id'), [visit])).toBe('ok');
+      expect(await outcome(client, update('visit_id'), [visit])).toBe('42501');
+    });
+    for (const role of ['app_worker', 'app_auth', 'app_queue'] as const) {
+      expect(
+        await asRoleIn(role, tenant.id, (client) => outcome(client, update('person_id'), [visit])),
+        role,
+      ).toBe('42501');
+    }
   });
 });
 
