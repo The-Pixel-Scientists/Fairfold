@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The demo's personas (ADR 0050), on the root page of the console and the
+// The demo's personas (ADR 0051), on the root page of the console and the
 // portal. It shows nothing at all unless the API lists them, which it does
 // only in a hosted demo. A persona of this app signs in with one press; a
 // persona of the other app is a link to that app's root page, where its own

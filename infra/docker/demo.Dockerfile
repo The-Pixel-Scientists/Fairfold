@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# The hosted demo's seed and reset job (ADR 0050): packages/db with its
+# The hosted demo's seed and reset job (ADR 0051): packages/db with its
 # migrations, migration tooling and seed code, packages/domain and the
 # modules' sources the seed reads, and their production dependencies. It is
 # never a release image: the release workflow does not build, sign or

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The demo's personas and their routes (ADR 0050). The API registers these
+// The demo's personas and their routes (ADR 0051). The API registers these
 // routes only with TPS_DEMO=1, on a database that carries the demo mark;
 // anywhere else they answer 404. Each persona is a fixed account that the
 // demo seed writes, at a .example address that no one can receive mail at,

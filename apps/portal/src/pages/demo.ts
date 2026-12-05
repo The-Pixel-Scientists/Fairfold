@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The demo's personas for the root page (ADR 0050): listed by the API only in
+// The demo's personas for the root page (ADR 0051): listed by the API only in
 // a hosted demo, and a 404 anywhere else.
 
 import { ProblemError } from '@pixel-scientists/domain/api';

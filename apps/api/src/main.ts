@@ -126,7 +126,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  // ADR 0050: persona sign-in only on a database the demo seed marked.
+  // ADR 0051: persona sign-in only on a database the demo seed marked.
   if (authSettings.demo === true) {
     let allowed = false;
     try {
@@ -143,7 +143,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    logger.warn('TPS_DEMO=1: anyone can sign in as a demo persona, with no password (ADR 0050)');
+    logger.warn('TPS_DEMO=1: anyone can sign in as a demo persona, with no password (ADR 0051)');
   }
   let app;
   try {

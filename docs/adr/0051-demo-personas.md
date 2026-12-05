@@ -1,4 +1,4 @@
-# ADR 0050: A hosted demo with one-click personas, on a marked database
+# ADR 0051: A hosted demo with one-click personas, on a marked database
 
 - **Status:** proposed; amends [ADR 0005](0005-dev-topology.md)
 - **Date:** 2026-12-05

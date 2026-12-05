@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The hosted demo's data (ADR 0050), from the demo image only
+// The hosted demo's data (ADR 0051), from the demo image only
 // (infra/docker/demo.Dockerfile), never a release image:
 //
 //   node packages/db/seed/demo.ts seed    an empty, migrated database
@@ -108,7 +108,7 @@ async function main(argv: readonly string[], env: Env): Promise<void> {
     throw new Error('Name one command: seed or reset.');
   }
   if (env['TPS_DEMO'] !== '1') {
-    throw new Error('Refusing to write demo data: set TPS_DEMO=1 (ADR 0050).');
+    throw new Error('Refusing to write demo data: set TPS_DEMO=1 (ADR 0051).');
   }
   const database = readDatabaseName(env, 'TPS_DB_NAME');
   if (database.endsWith('_test')) {

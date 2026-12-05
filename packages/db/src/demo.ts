@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The mark of a demo database (ADR 0050): a fixed comment on the database,
+// The mark of a demo database (ADR 0051): a fixed comment on the database,
 // which only the demo seed (seed/demo.ts) writes, and only into a database
 // that has never held a tenant. The API's persona sign-in and the demo reset
 // both refuse a database without it. Any role may read a database's comment.

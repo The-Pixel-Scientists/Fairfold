@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Persona sign-in for the hosted demo (ADR 0050). createAuth() registers
+// Persona sign-in for the hosted demo (ADR 0051). createAuth() registers
 // these routes only with TPS_DEMO=1, and the API does not start with it
 // unless its database carries the demo mark (main.ts). A persona signs in
 // to one fixed account, which the demo seed wrote, in its own app only, with

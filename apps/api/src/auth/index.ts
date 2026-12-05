@@ -110,7 +110,7 @@ export interface Auth extends AuthModule {
   recordBreachCheckSetting(): Promise<boolean>;
   /**
    * At start-up, with TPS_DEMO=1: whether the database carries the demo mark
-   * (ADR 0050). The API does not start without it. True when TPS_DEMO is unset.
+   * (ADR 0051). The API does not start without it. True when TPS_DEMO is unset.
    */
   demoAllowed(): Promise<boolean>;
   /** Waits for work after responses, such as sign-up emails, then closes the module's database pools. */

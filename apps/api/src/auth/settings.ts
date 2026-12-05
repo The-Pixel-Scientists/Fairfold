@@ -23,7 +23,7 @@
 //                                             only for offline installs
 //   TPS_DEMO                                  1 for a hosted demo, or unset:
 //                                             persona sign-in with no
-//                                             password (ADR 0050), only on a
+//                                             password (ADR 0051), only on a
 //                                             database with the demo mark
 //
 // The trusted proxies are TPS_API_TRUST_PROXY, which config.ts reads; Fastify
@@ -56,7 +56,7 @@ export interface AuthSettings {
   readonly consolePathPrefix?: string;
   /** Whether new and pending passwords are checked against known breaches (ADR 0010). */
   readonly breachCheck: boolean;
-  /** TPS_DEMO=1: persona sign-in, for a hosted demo on a marked database (ADR 0050). */
+  /** TPS_DEMO=1: persona sign-in, for a hosted demo on a marked database (ADR 0051). */
   readonly demo?: boolean;
 }
 

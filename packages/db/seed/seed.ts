@@ -7,7 +7,7 @@
 //   pnpm stack seed [scenario]  the stack's database
 //
 // Scenarios: base, configured (the default), applications, volume, wave1
-// and demo (the hosted demo's data, ADR 0050). Both commands supply the settings (scripts/dev-env.ts and
+// and demo (the hosted demo's data, ADR 0051). Both commands supply the settings (scripts/dev-env.ts and
 // scripts/stack.ts). guard.ts holds every check on where the seed may write;
 // it connects as migrator. Every account's password is TPS_SEED_PASSWORD, or
 // the contents of the file TPS_SEED_PASSWORD_FILE names; it is never printed.
@@ -55,7 +55,7 @@ const volume: Seed = async (client, password) => {
   return ['', ...Object.entries(rows).map(([table, ids]) => `  ${table}: ${String(ids.length)}`)];
 };
 
-/** The hosted demo's data, marked as a demo so TPS_DEMO=1 works locally too (ADR 0050). */
+/** The hosted demo's data, marked as a demo so TPS_DEMO=1 works locally too (ADR 0051). */
 const demo: Seed = async (client, password) => {
   await writeDemo(client, password);
   await markDemo(client);

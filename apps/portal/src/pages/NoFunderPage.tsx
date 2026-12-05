@@ -8,7 +8,7 @@ import { loadPersonas, signInAs } from './demo.ts';
 
 /**
  * The address with no funder in it. Nobody can apply here, so it says what to
- * open instead; in a hosted demo it also offers the personas (ADR 0050).
+ * open instead; in a hosted demo it also offers the personas (ADR 0051).
  */
 export default function NoFunderPage() {
   return (
