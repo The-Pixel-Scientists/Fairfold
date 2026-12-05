@@ -73,13 +73,15 @@ export function formHandlers(deps: FormDependencies) {
       .limit(1)
       .executeTakeFirst();
     if (latest?.status === 'draft') throw deps.refuse(409, formRefusals.draftExists);
-    // The new draft starts from the application form, never from the round's
-    // monitoring form (migration 0121), even when that is the newest version.
+    // The new draft starts from the newest published application form, never
+    // from the round's monitoring form (migration 0121), even when that is the
+    // newest version, nor from a draft another request has just started.
     const source = await formsDb(tx)
       .selectFrom('grants.form_version as f')
       .innerJoin('grants.round as r', 'r.id', 'f.round_id')
       .select('f.definition')
       .where('f.round_id', '=', roundId)
+      .where('f.status', '=', 'published')
       .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id')
       .orderBy('f.version', 'desc')
       .limit(1)
