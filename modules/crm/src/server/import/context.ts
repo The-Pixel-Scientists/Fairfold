@@ -79,6 +79,12 @@ type Tables = {
     duplicate_party_id: string | null;
     created_party_id: string | null;
   };
+  'app.file': {
+    id: string;
+    content_type: string;
+    job_output: boolean;
+    created_by: string;
+  };
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
