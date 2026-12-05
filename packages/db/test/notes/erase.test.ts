@@ -131,6 +131,9 @@ async function switchGuards(client: pg.ClientBase, state: 'DISABLE' | 'ENABLE') 
   await client.query(
     `ALTER TABLE grants.message_notification ${state} TRIGGER refuse_erased_party`,
   );
+  await client.query(
+    `ALTER TABLE grants.message_notification ${state} TRIGGER keep_cleared_recipient`,
+  );
 }
 
 async function restorePreErasure() {

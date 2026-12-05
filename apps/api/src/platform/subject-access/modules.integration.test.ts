@@ -2,13 +2,12 @@
 //
 // The subject access walk over the contributions the modules compose, against
 // the test database as app_worker (the role the export job runs as, ADR 0009):
-// the whole composed list in one transaction, a person's assure rows with the
-// classes the classification map gives them, whether or not the module is on
-// for the tenant, and nothing of another tenant. crm and forms are not in the
-// list until app_worker can read the columns their contributions list: one
-// unreadable column fails every export, so a test fails if the list gains
-// either before then. The platform, party and grants contributions are tested
-// in subject-access.integration.test.ts.
+// the whole composed list in one transaction, a person's crm, forms and
+// assure rows with the classes the classification map gives them, whether or
+// not the module is on for the tenant, and nothing of another tenant. One
+// column app_worker cannot read fails every export, so the walk reads each
+// column the crm and forms contributions list as app_worker. The platform,
+// party and grants contributions are tested in subject-access.integration.test.ts.
 
 import { subjectAccessExportSchema } from '@pixel-scientists/domain/platform/subject-access';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -93,17 +92,26 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'party',
       'grants',
       'platform',
+      'crm',
       'assure',
+      'forms',
     ]);
   });
 
-  it("holds the person's assure rows when the whole composed list runs as app_worker", async () => {
+  it("holds the person's crm, forms and assure rows when the whole composed list runs as app_worker", async () => {
     const data = await collect(a, a.parts.person);
 
-    expect(Object.keys(data).sort()).toEqual(['assure', 'grants', 'party', 'platform']);
+    expect(Object.keys(data).sort()).toEqual([
+      'assure',
+      'crm',
+      'forms',
+      'grants',
+      'party',
+      'platform',
+    ]);
     expect(ids(data.assure?.['assure.screening_run'], 'assure.screening_run.id')).toEqual([a.run]);
-    expect(data.crm).toBeUndefined();
-    expect(data.forms).toBeUndefined();
+    expect(ids(data.crm?.['crm.interaction'], 'crm.interaction.id')).toEqual([a.note]);
+    expect(ids(data.forms?.['forms.response'], 'forms.response.id')).toEqual([a.response]);
   });
 
   it('makes a valid export file from them, with the class the map gives each cell', async () => {
@@ -121,7 +129,14 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
     }
 
     const file = subjectAccessExportSchema.parse(JSON.parse(text));
-    expect(Object.keys(file.modules).sort()).toEqual(['assure', 'grants', 'party', 'platform']);
+    expect(Object.keys(file.modules).sort()).toEqual([
+      'assure',
+      'crm',
+      'forms',
+      'grants',
+      'party',
+      'platform',
+    ]);
   });
 
   it("holds no other tenant's rows, for the person or for a person of another tenant", async () => {
@@ -132,5 +147,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       expect(own).not.toContain(id);
     }
     expect(theirs.assure?.['assure.screening_run']).toEqual([]);
+    expect(theirs.crm?.['crm.interaction']).toEqual([]);
+    expect(theirs.forms?.['forms.response']).toEqual([]);
   });
 });

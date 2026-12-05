@@ -12,7 +12,8 @@
 // routes that change records. `createPartyMerges` is crm's merge, duplicate and
 // resolve contract, over the re-points apps/api registers with `partyRepoint`.
 // `partySearch` feeds the console search across tools. `partyReadsForCrm` is what crm reads of
-// party's records.
+// party's records. `partyConsentHistory` serves privacy, `partyNames` serves assure's screening
+// and `partyNewRecords` serves crm's import.
 
 export {
   contactDetails,
@@ -38,6 +39,13 @@ export { emailRecipient, mayContact } from './contact/index.ts';
 export { preferenceHandlers } from './preferences/index.ts';
 export { partyReadsForCrm } from './crm-reads.ts';
 export { createPartyMerges } from './merge.ts';
+export { partyNewRecords, type NewRecordDependencies } from './new-records.ts';
+export {
+  partyConsentHistory,
+  partyNames,
+  type ReadContext,
+  type ReadDependencies,
+} from './reads.ts';
 export type { PartyRequest } from './request.ts';
 export { partyRepoint } from './repoint.ts';
 export { partySubjectRules, type SubjectRule } from './audit.ts';

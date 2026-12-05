@@ -7,35 +7,75 @@
 // permission and the step-up window before it runs.
 //
 // The merge runs over every module's re-point, read from the composed list
-// when a merge runs. Not yet wired, each for want of a piece another owner
-// holds: the merge reversal (party's merge contract has no unmerge, and the
-// schema has no record of the rows a merge moved), the import routes and
-// their parse job (the file service has no clean-only read for a job, and
-// party has no duplicate check or staff create for a record that does not
-// exist yet), the timeline's event handler (grants has no read contract for
-// an application or a released decision), crm's subject data (not exported
-// yet: the export job runs as app_worker, which cannot read the columns
-// `crmSubjectData` lists, and one unreadable column fails the whole export),
-// and the re-points of grants, assure, forms and privacy (the schema gives
-// app_api no write on their party columns), so a merge is refused with
-// `module_unregistered`.
+// when a merge runs. The import's parse job and the timeline's event handler
+// run in the worker, which is the only process given the job file reader. Not
+// yet wired: the merge reversal (party's merge contract has no unmerge, and
+// the schema has no record of the rows a merge moved), and assure's re-point
+// (assure has not built one), so a merge is refused with `module_unregistered`.
+// The four import routes are left out of `crmComposition`: the file service
+// stores no CSV file yet (its list of file types has none), so a member has no
+// file to start an import from. `crmWithImportRoutes` has them, and the parse
+// job is registered either way. Switch `moduleCompositions` to it when
+// `text/csv` is a file type.
 
 import { createHash, createHmac } from 'node:crypto';
 
-import { crmRoutes } from '@pixel-scientists/crm/contracts';
-import { crmErasure, crmHandlers, crmRepoint } from '@pixel-scientists/crm/server';
+import { crmRoutes, declareCrmSubscriptions } from '@pixel-scientists/crm/contracts';
+import {
+  crmErasure,
+  crmHandlers,
+  crmImportHandlers,
+  crmImportParser,
+  crmRepoint,
+  crmSubjectData,
+  crmTimelineEvents,
+  type CrmDependencies,
+  type ImportDependencies,
+} from '@pixel-scientists/crm/server';
 import { attempt } from '@pixel-scientists/db';
+import {
+  defineEventHandler,
+  defineQueue,
+  JobError,
+  sendJob,
+  type Queue,
+} from '@pixel-scientists/db/jobs';
+import { idSchema } from '@pixel-scientists/domain';
 import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
+import { grantsTimelineReads } from '@pixel-scientists/grants/server';
 import {
   createPartyMerges,
+  partyNewRecords,
   partyReadsForCrm,
   type PartyRequest,
 } from '@pixel-scientists/party/server';
+import { z } from 'zod';
 
 import { route, type Route } from '../routes/register.ts';
-import type { ModuleFactory } from './types.ts';
+import type { ModuleJob } from '../worker/registry.ts';
+import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
 
-export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) => {
+/** The parse queue (migration 0063): one waiting job per import, by its id. */
+export const importParseQueue = defineQueue(
+  'crm.import_parse',
+  'tenant',
+  z.strictObject({ importId: idSchema }),
+);
+
+/** What party's resolve reads: the transaction alone, so a job gives it nothing to audit or act as. */
+const jobRequest = (tx: PartyRequest['tx']): PartyRequest => ({
+  tx,
+  audit: {
+    record: () => Promise.reject(new Error('A job has no request to audit.')),
+    read: () => Promise.reject(new Error('A job has no request to audit.')),
+  },
+  membership: { id: '' },
+});
+
+function compose(
+  { platform, settings, repoints, jobs, jobFiles }: ModuleDependencies,
+  withImportRoutes: boolean,
+): ModuleComposition {
   const { previewSecret } = settings.crm ?? {};
   // Built on first use, once every composition has given its re-point.
   let executor: PartyMerges<PartyRequest> | undefined;
@@ -44,7 +84,7 @@ export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) 
       repoints: registerRepoints(repoints()),
       notFound: platform.notFound,
     }));
-  const handlers = crmHandlers({
+  const handlerDeps: CrmDependencies = {
     notFound: platform.notFound,
     refuse: platform.refuse,
     parties: partyReadsForCrm,
@@ -59,7 +99,26 @@ export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) 
       return createHmac('sha256', previewSecret.reveal()).update(text).digest('base64url');
     },
     digest: (text) => createHash('sha256').update(text).digest('hex'),
-  });
+  };
+  const handlers = crmHandlers(handlerDeps);
+
+  const imports: ImportDependencies = {
+    files: jobFiles,
+    parties: partyNewRecords({
+      forbidden: platform.forbidden,
+      invalid: () => platform.refuse(400, 'This record is not valid. Check the row and try again.'),
+    }),
+    queueParse: async (tx, importId, by) => {
+      await sendJob(
+        tx,
+        importParseQueue,
+        { importId },
+        { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+        { singletonOn: ['importId'] },
+      );
+    },
+  };
+  const importing = crmImportHandlers(handlerDeps, imports);
 
   const routes: Route[] = [
     route(crmRoutes.searchParties, handlers.searchParties),
@@ -110,6 +169,33 @@ export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) 
     route(crmRoutes.segmentMembers, handlers.segmentMembers),
   ];
 
+  if (withImportRoutes) {
+    routes.push(
+      route(crmRoutes.startImport, importing.startImport, {
+        replay: ({ tx, context, id }) =>
+          importing.getImport({
+            tx,
+            context,
+            input: { params: { importId: platform.created(id) } },
+          }),
+      }),
+      route(crmRoutes.getImport, importing.getImport),
+      route(crmRoutes.listImportRows, importing.listImportRows),
+      route(crmRoutes.confirmImport, importing.confirmImport, {
+        // A confirmed import answers from its counts: what was not created had an error or was a copy.
+        replay: async ({ tx, context, input }) => {
+          const { result, rows } = await importing.getImport({ tx, context, input });
+          if (result === null) throw platform.notFound();
+          return {
+            created: result.created,
+            skippedErrors: rows.withErrors,
+            skippedDuplicates: result.skipped - rows.withErrors,
+          };
+        },
+      }),
+    );
+  }
+
   // Merging signs its preview, so a server without the secret has no merge route.
   if (previewSecret !== undefined) {
     routes.push(
@@ -125,5 +211,44 @@ export const crmComposition: ModuleFactory = ({ platform, settings, repoints }) 
     );
   }
 
-  return { routes, erasure: [crmErasure], repoints: [crmRepoint] };
-};
+  declareCrmSubscriptions();
+  const parseImport = crmImportParser(imports);
+  const onEvent = crmTimelineEvents({
+    grants: grantsTimelineReads,
+    parties: partyReadsForCrm,
+    attempt,
+    resolveParty: async (tx, partyId) =>
+      (await merges().resolveParty(jobRequest(tx), partyId))?.id ?? null,
+  });
+  const timeline = defineEventHandler('crm', async (trx, job) => {
+    if ((await onEvent(trx, job.data)) === 'missing') throw new JobError('not_found');
+  });
+  const moduleJobs: ModuleJob[] = [
+    {
+      queue: importParseQueue,
+      handler: async (trx, job) => {
+        const payload = importParseQueue.data.safeParse(job.data);
+        if (!payload.success) throw new JobError('invalid_payload');
+        if ((await parseImport(trx, payload.data.importId)) === 'missing') {
+          throw new JobError('not_found');
+        }
+      },
+    },
+    {
+      // The event queue is always a tenant queue; defineEventHandler parses the event and checks its tenant.
+      queue: timeline.queue as Queue<z.ZodObject, 'tenant'>,
+      handler: (trx, job) => timeline.handle(trx, job),
+    },
+  ];
+
+  return {
+    routes,
+    jobs: moduleJobs,
+    erasure: [crmErasure],
+    subjectData: [crmSubjectData],
+    repoints: [crmRepoint],
+  };
+}
+
+export const crmComposition: ModuleFactory = (deps) => compose(deps, false);
+export const crmWithImportRoutes: ModuleFactory = (deps) => compose(deps, true);

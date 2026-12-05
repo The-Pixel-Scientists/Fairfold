@@ -145,6 +145,15 @@ describe('the 360Giving file', () => {
       expect.objectContaining({ code: 'grants_off' }),
     );
   });
+
+  it('fails with a code of its own when the funder has no details or the file is invalid', () => {
+    expect(() => threeSixtyGivingOutput({ status: 'no_publisher' })).toThrow(
+      expect.objectContaining({ code: 'no_publisher' }),
+    );
+    expect(() => threeSixtyGivingOutput({ status: 'invalid' })).toThrow(
+      expect.objectContaining({ code: 'invalid_export' }),
+    );
+  });
 });
 
 describe('this folder', () => {

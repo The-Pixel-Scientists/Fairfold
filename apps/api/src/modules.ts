@@ -23,6 +23,7 @@ import {
   FORM_DEFINITION_MAX_BYTES,
   formRoutes,
   messageRoutes,
+  monitoringRoutes,
   noteRoutes,
   programmeRoutes,
   reminderRoutes,
@@ -36,6 +37,7 @@ import {
 import {
   grantsErasure,
   grantsHandlers,
+  grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
   grantsWarehouse,
@@ -65,7 +67,7 @@ import { insertConfigVersion, readConfigHistory } from './platform/config-versio
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
 import { erasureRoutes } from './platform/erasure/index.ts';
-import type { FileService } from './platform/files/index.ts';
+import type { FileService, JobFiles, JobOutputs } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
@@ -187,6 +189,12 @@ const noDatabase: ModuleDatabase = {
 const noFiles: FileService = () => {
   throw new Error('This process was built without the file service.');
 };
+const noJobFiles: JobFiles = {
+  open: () => Promise.reject(new Error('This process was built without the job file reader.')),
+};
+const noJobOutputs: JobOutputs = {
+  store: () => Promise.reject(new Error('This process was built without the job output store.')),
+};
 
 /** For callers with no module settings: every feature that needs one stays off. */
 const noSettings: ModuleSettings = {
@@ -223,6 +231,9 @@ export interface ModuleInputs {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   jobs?: JobSender;
   files?: FileService;
+  /** A clean file's bytes for a job: the worker's only. */
+  jobFiles?: JobFiles;
+  jobOutputs?: JobOutputs;
   mail?: Mail;
   settings?: ModuleSettings;
   log?: PublicLog;
@@ -234,6 +245,8 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicTenants: inputs.publicTenants ?? ({} as PublicTenants),
     jobs: inputs.jobs ?? noJobs,
     files: inputs.files ?? noFiles,
+    jobFiles: inputs.jobFiles ?? noJobFiles,
+    jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     mail: inputs.mail ?? noMail,
     outbound,
     settings: inputs.settings ?? noSettings,
@@ -253,13 +266,13 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
 ];
 
-/** What party, grants and the platform's documents contribute, in the order the erasure runs them. */
+/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure],
   warehouse: [partyWarehouse, grantsWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData],
-  repoints: [partyRepoint],
+  repoints: [partyRepoint, grantsRepoint],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -532,10 +545,11 @@ export function composeModules(
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),
       }),
-      // The monitoring routes stay unregistered until the audit log hides
-      // `grants.monitoring.*` from everyone without `platform.audit.read` and
-      // `grants.monitoring.disclose` and the subject access walk withholds it
-      // (ADR 0032); registering them first would show who answered and who withdrew.
+      // The audit log and the subject access walk hide `grants.monitoring.*` (ADR 0032). The
+      // routes that answer the form and choose a round's form wait for grants' server to
+      // hold the round's monitoring form version.
+      route(monitoringRoutes.getMonitoringResponse, grants.getMonitoringResponse),
+      route(monitoringRoutes.withdrawMonitoringResponse, grants.withdrawMonitoringResponse),
       route(assessmentRoutes.getReviewerPool, grants.getReviewerPool),
       route(assessmentRoutes.listReviewerCandidates, grants.listReviewerCandidates),
       route(assessmentRoutes.addReviewers, grants.addReviewers),
