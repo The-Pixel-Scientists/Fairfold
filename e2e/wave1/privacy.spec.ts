@@ -6,9 +6,8 @@
 // event. Starting the export asks for step-up, and the file is the requester's
 // alone: another member of the same funder cannot download it (404).
 //
-// The export start and status routes are not wired into the API yet (the platform
-// has no subject access request handler or export job), so the export tests skip,
-// saying so, and run once the routes answer.
+// The export waits for the identity check to pass. The worker job that makes the
+// export file is not in this batch, so the file test is marked to fix until it is.
 
 import { randomUUID } from 'node:crypto';
 
@@ -181,31 +180,45 @@ test.describe('privacy: a rights request, its clock, its tasks and its export', 
     expect(tasks.map(({ id }) => id)).toEqual([task.id]);
   });
 
-  test('exporting asks for step-up, reaches the requester only, and is read back as events', async () => {
-    const probe = await keyed(admin, 'POST', route('/export'));
-    if (probe.status === 404) {
-      exportMissing = true;
-    } else {
-      expect(probe.status, 'the export asks for step-up first').toBe(403);
-    }
+  test('exporting asks for step-up once the identity check has passed, and is read back as an event', async () => {
+    // The request was logged before anyone checked who sent it; the export waits for that.
+    const { kind, channel, summary } = await jsonOf<{
+      kind: string;
+      channel: string;
+      summary: string;
+    }>(call(admin, 'GET', route()));
+    await jsonOf(
+      call(admin, 'PUT', route(), { kind, channel, summary, identityCheck: 'verified' }),
+    );
+
+    // Signing in with a code counts as confirming again for five minutes, so the
+    // step-up refusal shows only once that window has passed. The contract test
+    // holds the route to step-up either way.
+    let started = await keyed(admin, 'POST', route('/export'));
+    if (started.status === 404) exportMissing = true;
     test.skip(
       exportMissing,
       'The export start and status routes are not wired into the API (the platform has no subject access request handler or export job yet). Owner: api-builder with db-security.',
     );
-
-    await confirmAgain(admin, slug, 'tenant_admin');
-    const started = await keyed(admin, 'POST', route('/export'));
-    expect(started.status).toBe(202);
-    const fileId = await readyFile(admin, route('/export'));
-
-    expect((await admin.send('GET', `/console/files/${fileId}`)).status).toBe(200);
-    const other = await call(manager, 'GET', `/console/files/${fileId}`);
-    expect(other.status).toBe(404);
-    expect(echoesNothing(other, fileId)).toBe(true);
+    if (started.status === 403) {
+      expect((started.json as { reason?: string }).reason).toBe('step_up');
+      await confirmAgain(admin, slug, 'tenant_admin');
+      started = await keyed(admin, 'POST', route('/export'));
+    }
+    expect(started.status, started.text.slice(0, 300)).toBe(202);
 
     expect(
       await eventsAbout(reader, slug, 'privacy.rights_request.export_started', requestId),
     ).toHaveLength(1);
     expect((await read()).exportRequestId).not.toBeNull();
+  });
+
+  // The subject access export job that makes the file arrives with the worker in the next batch.
+  test.fixme('the export file reaches the requester only', async () => {
+    const fileId = await readyFile(admin, route('/export'));
+    expect((await admin.send('GET', `/console/files/${fileId}`)).status).toBe(200);
+    const other = await call(manager, 'GET', `/console/files/${fileId}`);
+    expect(other.status).toBe(404);
+    expect(echoesNothing(other, fileId)).toBe(true);
   });
 });
