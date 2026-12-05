@@ -83,7 +83,11 @@ services_inputs() {
   # not checked (README.md).
   export TF_VAR_clamd='{ host = "127.0.0.1", port = 3310 }'
   export TF_VAR_worker_memory=512Mi
-  export TF_VAR_smtp="${TPS_DEMO_SMTP:?Set TPS_DEMO_SMTP, such as { host = \"smtp-relay.brevo.com\", port = 587, tls = \"starttls\", user = \"<login>\", from = \"<address>\" }}"
+  if [ -z "${TPS_DEMO_SMTP:-}" ]; then
+    echo 'Set TPS_DEMO_SMTP, such as { host = "smtp-relay.brevo.com", port = 587, tls = "starttls", user = "<login>", from = "<address>" }' >&2
+    exit 1
+  fi
+  export TF_VAR_smtp="$TPS_DEMO_SMTP"
   export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
   if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
     export TF_VAR_domains="$TPS_DEMO_DOMAINS"
