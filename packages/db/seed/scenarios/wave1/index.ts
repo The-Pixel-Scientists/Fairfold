@@ -24,7 +24,7 @@ import { partWriter, requireTenant, type Part, type Wave1Tenant } from './write.
 
 const PARTS = new URL('./parts/', import.meta.url);
 
-async function loadParts(): Promise<Part[]> {
+export async function loadParts(): Promise<Part[]> {
   const files = readdirSync(PARTS)
     .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
     .sort();

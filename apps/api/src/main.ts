@@ -126,6 +126,25 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  // ADR 0051: persona sign-in only on a database the demo seed marked.
+  if (authSettings.demo === true) {
+    let allowed = false;
+    try {
+      allowed = await auth.demoAllowed();
+    } catch (error) {
+      logger.fatal({ err: error }, 'Could not check for the demo mark');
+    }
+    if (!allowed) {
+      process.stderr.write(
+        'The API cannot start with TPS_DEMO=1: its database is not a demo database. ' +
+          'Unset TPS_DEMO, or seed an empty database with packages/db/seed/demo.ts.\n',
+      );
+      await closeAll();
+      process.exitCode = 1;
+      return;
+    }
+    logger.warn('TPS_DEMO=1: anyone can sign in as a demo persona, with no password (ADR 0051)');
+  }
   let app;
   try {
     const jobs = await database.startJobs((error) => {

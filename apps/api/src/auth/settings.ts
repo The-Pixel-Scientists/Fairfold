@@ -21,6 +21,10 @@
 //   TPS_AUTH_BREACH_CHECK                     on (the default) or off: the
 //                                             breached-password check; off
 //                                             only for offline installs
+//   TPS_DEMO                                  1 for a hosted demo, or unset:
+//                                             persona sign-in with no
+//                                             password (ADR 0051), only on a
+//                                             database with the demo mark
 //
 // The trusted proxies are TPS_API_TRUST_PROXY, which config.ts reads; Fastify
 // derives each request's host through them.
@@ -52,6 +56,8 @@ export interface AuthSettings {
   readonly consolePathPrefix?: string;
   /** Whether new and pending passwords are checked against known breaches (ADR 0010). */
   readonly breachCheck: boolean;
+  /** TPS_DEMO=1: persona sign-in, for a hosted demo on a marked database (ADR 0051). */
+  readonly demo?: boolean;
 }
 
 const MINIMUM_SECRET_BYTES = 32;
@@ -213,6 +219,9 @@ export function loadAuthSettings(env: Env, readFile?: (path: string) => string):
     problems.push('TPS_AUTH_BREACH_CHECK must be on or off.');
   }
 
+  const demo = env['TPS_DEMO'] || undefined;
+  if (demo !== undefined && demo !== '1') problems.push('TPS_DEMO must be 1, or unset.');
+
   if (problems.length > 0 || secrets === undefined) throw new ConfigError(problems);
   return {
     development,
@@ -222,5 +231,6 @@ export function loadAuthSettings(env: Env, readFile?: (path: string) => string):
     origins: { console: consoleOrigin as string, portal: portalOrigin as string },
     ...(prefix === undefined ? {} : { consolePathPrefix: prefix }),
     breachCheck: breachCheck === 'on',
+    ...(demo === '1' ? { demo: true } : {}),
   };
 }

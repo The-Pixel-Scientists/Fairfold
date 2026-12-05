@@ -25,6 +25,7 @@ export {
   type DatabaseSettings,
   type DatabaseTls,
 } from './database.ts';
+export { DEMO_MARK, isDemoDatabase } from './demo.ts';
 export { setLocalLockTimeout } from './lock-timeout.ts';
 export { offlineDatabase, offlineTransaction } from './offline.ts';
 export {

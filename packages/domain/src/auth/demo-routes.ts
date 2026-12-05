@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The demo's personas and their routes (ADR 0051). The API registers these
+// routes only with TPS_DEMO=1, on a database that carries the demo mark;
+// anywhere else they answer 404. Each persona is a fixed account that the
+// demo seed writes, at a .example address that no one can receive mail at,
+// so sign-up or an invitation can never make one.
+
+import { z } from 'zod';
+
+import { defineRoute } from '../api/route.ts';
+import type { App } from '../platform/access.ts';
+import { sessionSchema } from './schemas.ts';
+
+export interface DemoPersona {
+  /** What the sign-in route takes to name the persona. */
+  readonly id: string;
+  readonly app: App;
+  /** The funder whose console or portal the persona signs in to. */
+  readonly tenant: string;
+  /** Where in the funder's pages the persona starts, such as /reviews. */
+  readonly path: string;
+  /** The account's address, which the demo seed gives it. */
+  readonly email: string;
+  readonly name: string;
+  /** What they do, as a visitor would put it. */
+  readonly title: string;
+  /** What a visitor can try as them. */
+  readonly summary: string;
+}
+
+/** Every persona, in the order the demo shows them. */
+export const demoPersonas = [
+  {
+    id: 'applicant',
+    path: '/applications',
+    app: 'portal',
+    tenant: 'hollinsea',
+    email: 'jordan.heslop@applicants.hollinsea.example',
+    name: 'Jordan Heslop',
+    title: 'Applicant',
+    summary:
+      'Runs a laptop refurbishing charity in Brantmoor. Their Digital Inclusion award has come through, and a new application is half written.',
+  },
+  {
+    id: 'programme-manager',
+    path: '/submissions',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'callum.armstrong@hollinsea.example',
+    name: 'Callum Armstrong',
+    title: 'Grant manager',
+    summary:
+      'Runs three funds: one at panel, one closing in five days, one still being planned. Decisions to release and reports to chase.',
+  },
+  {
+    id: 'reviewer',
+    path: '/reviews',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'grace.milburn@hollinsea.example',
+    name: 'Grace Milburn',
+    title: 'Assessor',
+    summary:
+      'Scores Digital Inclusion Fund applications against the rubric. One review is half done, one not started.',
+  },
+  {
+    id: 'funder-admin',
+    path: '/team',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'maeve.robson@hollinsea.example',
+    name: 'Maeve Robson',
+    title: 'Funder administrator',
+    summary: 'Looks after the team, tools, look and settings for Hollinsea Community Foundation.',
+  },
+  {
+    id: 'due-diligence',
+    path: '/assure/visits',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'hannah.bell@hollinsea.example',
+    name: 'Hannah Bell',
+    title: 'Due diligence officer',
+    summary:
+      'Checks the groups behind applications, visits grantees and follows up what they still owe.',
+  },
+] as const satisfies readonly DemoPersona[];
+
+export type DemoPersonaId = (typeof demoPersonas)[number]['id'];
+
+const personaIds = demoPersonas.map(({ id }) => id) as [DemoPersonaId, ...DemoPersonaId[]];
+
+const common = { audience: 'auth', module: 'platform', permission: null, scope: null } as const;
+
+export const listDemoPersonas = defineRoute({
+  ...common,
+  method: 'GET',
+  path: '/auth/demo/personas',
+  summary: 'List the demo personas (demo deployments only)',
+  session: 'none',
+  responses: {
+    200: z.strictObject({
+      personas: z
+        .array(
+          z.strictObject({
+            id: z.enum(personaIds),
+            app: z.enum(['console', 'portal']),
+            tenant: z.string().max(63),
+            path: z
+              .string()
+              .regex(/^\/[a-z0-9/-]*$/)
+              .max(100),
+            name: z.string().max(100),
+            title: z.string().max(100),
+            summary: z.string().max(300),
+            /** The persona's app's root, where its button is. */
+            start: z.url().max(300),
+          }),
+        )
+        .max(20),
+    }),
+  },
+});
+
+export const signInAsDemoPersona = defineRoute({
+  ...common,
+  method: 'POST',
+  path: '/auth/demo/sign-in',
+  summary: 'Sign in as a demo persona (demo deployments only)',
+  session: 'none',
+  body: z.strictObject({ persona: z.enum(personaIds) }),
+  responses: { 200: sessionSchema },
+});
