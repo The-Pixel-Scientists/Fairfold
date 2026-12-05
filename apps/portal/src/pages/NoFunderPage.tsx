@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link, buttonClassName } from '@pixel-scientists/ui';
+import { DemoPersonas, Link, buttonClassName } from '@pixel-scientists/ui';
 
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { HOW_APPLYING_WORKS_PATH } from '../paths.ts';
+import { loadPersonas, signInAs } from './demo.ts';
 
-/** The address with no funder in it. Nobody can apply here, so it says what to open instead. */
+/**
+ * The address with no funder in it. Nobody can apply here, so it says what to
+ * open instead; in a hosted demo it also offers the personas (ADR 0050).
+ */
 export default function NoFunderPage() {
   return (
     <PageColumn>
+      <DemoPersonas app="portal" load={loadPersonas} signIn={signInAs} />
       <PageIntro title="Use your funder's link">
         <p className="[overflow-wrap:anywhere]">
           To apply for a grant, open the link your funder gave you. It ends with the funder's name,
