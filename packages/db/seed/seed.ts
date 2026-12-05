@@ -6,8 +6,8 @@
 //   pnpm db:seed [scenario]     this worktree's development database
 //   pnpm stack seed [scenario]  the stack's database
 //
-// Scenarios: base, configured (the default), applications, volume and
-// wave1. Both commands supply the settings (scripts/dev-env.ts and
+// Scenarios: base, configured (the default), applications, volume, wave1
+// and demo (the hosted demo's data, ADR 0050). Both commands supply the settings (scripts/dev-env.ts and
 // scripts/stack.ts). guard.ts holds every check on where the seed may write;
 // it connects as migrator. Every account's password is TPS_SEED_PASSWORD, or
 // the contents of the file TPS_SEED_PASSWORD_FILE names; it is never printed.
@@ -20,6 +20,7 @@ import { applications } from './applications.ts';
 import { base } from './base.ts';
 import { writeVolume } from './bulk.ts';
 import { configured } from './configured.ts';
+import { markDemo, writeDemo } from './demo.ts';
 import { checkConnection, checkTarget, readSeedPassword } from './guard.ts';
 import { wave1 } from './scenarios/wave1/index.ts';
 import {
@@ -54,12 +55,20 @@ const volume: Seed = async (client, password) => {
   return ['', ...Object.entries(rows).map(([table, ids]) => `  ${table}: ${String(ids.length)}`)];
 };
 
+/** The hosted demo's data, marked as a demo so TPS_DEMO=1 works locally too (ADR 0050). */
+const demo: Seed = async (client, password) => {
+  await writeDemo(client, password);
+  await markDemo(client);
+  return ['', 'Marked as a demo database: start the API with TPS_DEMO=1 to sign in as a persona.'];
+};
+
 export const SCENARIOS = new Map<string, Seed>([
   ['base', tables(base)],
   ['configured', tables(configured)],
   ['applications', tables(applications)],
   ['volume', volume],
   ['wave1', wave1],
+  ['demo', demo],
 ]);
 
 async function main(argv: readonly string[], env: Env): Promise<void> {

@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The hosted demo's data (ADR 0050), from the demo image only
+// (infra/docker/demo.Dockerfile), never a release image:
+//
+//   node packages/db/seed/demo.ts seed    an empty, migrated database
+//   node packages/db/seed/demo.ts reset   a demo database, wiped first
+//
+// Both need TPS_DEMO=1 and the migrate job's settings: TPS_DB_HOST,
+// TPS_DB_PORT, TPS_DB_NAME, TPS_DB_TLS and the migrator's password. Unlike
+// the development seed, the server need not be on this machine.
+//
+// `seed` refuses a database that has ever held a tenant, as the development
+// seed does, writes the demo scenario, then marks the database as a demo
+// (src/demo.ts). `reset` refuses a database without that mark, drops every
+// schema migrator owns, applies every migration and seeds as above. Every
+// account gets one random password, which is never printed or kept, so a
+// demo account is reached only as a persona.
+
+import { randomBytes } from 'node:crypto';
+
+import { demoPersonas } from '@pixel-scientists/domain/auth';
+import pg from 'pg';
+
+import { migrateDatabase } from '../scripts/db.ts';
+import { readRolePassword } from '../scripts/roles.ts';
+import { readDatabaseName, readServerConnection, type Env } from '../scripts/settings.ts';
+import { DEMO_MARK } from '../src/demo.ts';
+import { applications } from './applications.ts';
+import { checkConnection } from './guard.ts';
+import { writeWave1 } from './scenarios/wave1/index.ts';
+import { wave1Tenants } from './scenarios/wave1/tenants.ts';
+
+/** How long the reset waits for the API's and worker's locks on a table, each time. */
+const LOCK_TIMEOUT = '60s';
+
+/** The demo's tenants: `applications`, then the wave1 scenario's three, with all their tools' rows. */
+export async function writeDemo(client: pg.ClientBase, password: string): Promise<void> {
+  await writeWave1(client, password, applications, wave1Tenants);
+}
+
+/** Mark the connected database as a demo. Migrator owns it, so may comment on it. */
+export async function markDemo(client: pg.ClientBase): Promise<void> {
+  const { rows } = await client.query<{ name: string }>('SELECT current_database() AS name');
+  const database = rows[0]?.name;
+  if (database === undefined) throw new Error('The database did not say its name.');
+  await client.query(
+    `COMMENT ON DATABASE ${client.escapeIdentifier(database)} IS ${client.escapeLiteral(DEMO_MARK)}`,
+  );
+}
+
+/** Whether the connected database carries the demo mark. */
+async function marked(client: pg.ClientBase): Promise<boolean> {
+  const { rows } = await client.query<{ demo: boolean }>(
+    `SELECT pg_catalog.shobj_description(d.oid, 'pg_database') IS NOT DISTINCT FROM $1 AS demo
+       FROM pg_catalog.pg_database d
+      WHERE d.datname = pg_catalog.current_database()`,
+    [DEMO_MARK],
+  );
+  return rows[0]?.demo === true;
+}
+
+/**
+ * Drop every schema migrator owns, with everything in it, in one
+ * transaction, once the mark is checked inside it. The extension schema
+ * belongs to the admin role and stays, as does public.
+ */
+async function wipe(client: pg.ClientBase, database: string): Promise<void> {
+  await client.query('BEGIN');
+  try {
+    await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
+    if (!(await marked(client))) {
+      throw new Error(`Refusing to reset ${database}: it is not a demo database.`);
+    }
+    const { rows } = await client.query<{ name: string }>(
+      `SELECT n.nspname AS name
+         FROM pg_catalog.pg_namespace n
+        WHERE n.nspowner = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user)
+          AND n.nspname <> 'public'
+          AND n.nspname NOT LIKE 'pg\\_%'`,
+    );
+    if (rows.length > 0) {
+      const names = rows.map(({ name }) => client.escapeIdentifier(name)).join(', ');
+      await client.query(`DROP SCHEMA ${names} CASCADE`);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  }
+}
+
+async function connect(env: Env, database: string): Promise<pg.Client> {
+  const client = new pg.Client({
+    ...readServerConnection(env),
+    database,
+    user: 'migrator',
+    password: readRolePassword(env, 'migrator'),
+    application_name: 'tps-demo-seed',
+  });
+  await client.connect();
+  return client;
+}
+
+async function main(argv: readonly string[], env: Env): Promise<void> {
+  const [command, ...rest] = argv.filter((argument) => argument !== '--');
+  if ((command !== 'seed' && command !== 'reset') || rest.length > 0) {
+    throw new Error('Name one command: seed or reset.');
+  }
+  if (env['TPS_DEMO'] !== '1') {
+    throw new Error('Refusing to write demo data: set TPS_DEMO=1 (ADR 0050).');
+  }
+  const database = readDatabaseName(env, 'TPS_DB_NAME');
+  if (database.endsWith('_test')) {
+    throw new Error(`Refusing to seed ${database}: it is a test database.`);
+  }
+
+  if (command === 'reset') {
+    const client = await connect(env, database);
+    try {
+      await wipe(client, database);
+    } finally {
+      await client.end();
+    }
+    console.log(`Wiped ${database}.`);
+    await migrateDatabase(env, database, 'up');
+  }
+
+  const client = await connect(env, database);
+  try {
+    await checkConnection(client, database);
+    await writeDemo(client, randomBytes(32).toString('base64url'));
+    await markDemo(client);
+  } finally {
+    await client.end();
+  }
+  console.log(`Seeded ${database} with the demo's data and marked it as a demo database.`);
+  console.log('Its personas, which TPS_DEMO=1 on the API lets anyone sign in as:');
+  for (const { title, name, tenant, app } of demoPersonas) {
+    console.log(`  ${title}: ${name}, ${tenant}, ${app}`);
+  }
+}
+
+if (import.meta.main) {
+  main(process.argv.slice(2), process.env).catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

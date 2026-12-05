@@ -65,6 +65,7 @@ describe('the scenarios', () => {
       'applications',
       'volume',
       'wave1',
+      'demo',
     ]);
   });
 
