@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { sniffFileType } from './sniff.ts';
-import { fileTypes } from './types.ts';
+import { sniffFileType, sniffStoredFileType } from './sniff.ts';
+import { fileTypes, MAX_FILE_BYTES, storedFileTypes } from './types.ts';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -271,6 +271,78 @@ describe('sniffFileType reads a ZIP within bounds', () => {
         const type = sniffFileType(bytes);
         expect(type === null || fileTypes.includes(type)).toBe(true);
       }
+    }
+  });
+});
+
+describe('sniffStoredFileType', () => {
+  /** UTF-8 by way of percent-encoding, since the package has no TextEncoder type. */
+  const utf8 = (text: string): number[] =>
+    Array.from(encodeURIComponent(text).matchAll(/%([0-9A-F]{2})|[^%]/g), ([match, hex]) =>
+      hex === undefined ? match.charCodeAt(0) : Number.parseInt(hex, 16),
+    );
+  const bytes = (...parts: (string | number[])[]): Uint8Array =>
+    new Uint8Array(parts.flatMap((part) => (typeof part === 'string' ? utf8(part) : part)));
+  const BOM = [0xef, 0xbb, 0xbf];
+
+  it('finds every attachment type as sniffFileType() does, and only it finds CSV', () => {
+    expect(sniffStoredFileType(docx)).toBe(DOCX);
+    expect(sniffStoredFileType(bytes('%PDF-1.7\n'))).toBe('application/pdf');
+    expect(sniffFileType(bytes('name\nAda\n'))).toBeNull();
+  });
+
+  it.each([
+    ['a CSV', 'name,email\r\nAda Quillfeather,ada@example.test\r\n'],
+    ['tabs, quotes and no line ending', 'name\tpostcode\n"Quill, Ada"\tAB1 2CD'],
+    ['letters past ASCII', 'Zoë Ŵyn,Ffordd Glyndŵr,£250,😀\n'],
+    ['a column named ID', 'ID,name\n1,Ada\n'],
+    ['a cell a spreadsheet would run, which the import refuses', 'name\n=1+1\n'],
+  ])('takes %s as CSV', (_name, text) => {
+    expect(sniffStoredFileType(bytes(text))).toBe('text/csv');
+  });
+
+  it('takes a CSV with a byte order mark, as Excel saves CSV UTF-8', () => {
+    expect(sniffStoredFileType(bytes(BOM, 'name\nAda\n'))).toBe('text/csv');
+  });
+
+  it('takes text up to MAX_FILE_BYTES and no further', () => {
+    expect(sniffStoredFileType(new Uint8Array(MAX_FILE_BYTES).fill(0x61))).toBe('text/csv');
+    expect(sniffStoredFileType(new Uint8Array(MAX_FILE_BYTES + 1).fill(0x61))).toBeNull();
+  });
+
+  it.each([
+    ['an empty file', bytes()],
+    ['a byte order mark alone', bytes(BOM)],
+    ['a NUL', bytes('name\nAda', [0], '\n')],
+    ['an escape character', bytes('name\nAda', [0x1b], '[31m\n')],
+    ['a form feed', bytes('name', [0x0c], 'Ada')],
+    ['DEL', bytes('name', [0x7f])],
+    ['a C1 control character', bytes('name', [0xc2, 0x85], 'Ada')],
+    ['Windows-1252, not UTF-8', bytes('cost\n', [0xa3], '250\n')],
+    ['UTF-16', bytes([0xff, 0xfe, 0x6e, 0, 0x61, 0])],
+    ['a sequence cut short at the end', bytes('Zo', [0xc3])],
+    ['a continuation byte alone', bytes('a', [0x80], 'b')],
+    ['an overlong form', bytes([0xc0, 0xbc], 'script')],
+    ['a surrogate', bytes('a', [0xed, 0xa0, 0x80])],
+    ['a code point past U+10FFFF', bytes('a', [0xf4, 0x90, 0x80, 0x80])],
+    ['a five-byte form', bytes('a', [0xf8, 0x88, 0x80, 0x80, 0x80])],
+    ['a Windows program renamed', bytes('MZ', [0x90, 0, 3, 0, 0, 0, 4, 0])],
+    ['a Linux program renamed', bytes([0x7f], 'ELF', [2, 1, 1, 0])],
+    ['a damaged ZIP renamed', bytes('PK', [3, 4], 'name,email\n'.repeat(8))],
+    ['a GIF renamed', bytes('GIF89a', [1, 0, 1, 0, 0x80, 0, 0])],
+    ['HTML after a byte order mark and spaces', bytes(BOM, ' \r\n\t<html>')],
+    ['an SVG', bytes('<svg xmlns="http://www.w3.org/2000/svg"/>')],
+    ['a script', bytes('#!/bin/sh\necho hello\n')],
+    ['SYLK, which Excel opens with its macros', bytes('ID;PWXL;N;E\nC;X1;Y1;EEXEC("calc")\nE\n')],
+  ])('refuses %s', (_name, file) => {
+    expect(sniffStoredFileType(file)).toBeNull();
+  });
+
+  it('never throws on random bytes', () => {
+    const next = random(53);
+    for (let round = 0; round < 500; round++) {
+      const type = sniffStoredFileType(new Uint8Array(Array.from({ length: next() }, next)));
+      expect(type === null || storedFileTypes.includes(type)).toBe(true);
     }
   });
 });
