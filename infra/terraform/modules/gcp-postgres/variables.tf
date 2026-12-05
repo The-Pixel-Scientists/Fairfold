@@ -62,3 +62,15 @@ variable "availability_type" {
     error_message = "availability_type must be REGIONAL or ZONAL."
   }
 }
+
+variable "retained_backups" {
+  description = "Daily backups kept: 35 as ADR 0011 sets them; fewer only for a demo on synthetic data."
+  type        = number
+  default     = 35
+}
+
+variable "point_in_time_recovery" {
+  description = "Point-in-time recovery, as ADR 0011 sets it; off only for a demo on synthetic data."
+  type        = bool
+  default     = true
+}

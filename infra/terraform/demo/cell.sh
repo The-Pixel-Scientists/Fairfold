@@ -21,10 +21,17 @@
 #   services   Cloud Run, then the prepare and migrate jobs
 #   edge       the load balancer, its certificate and Cloud Armor
 #   tenant     a funder: --slug, --name and --admin-email, as tenant:create
+#   pause      between demos: stop the worker, the ClamAV machine and the
+#              database, leaving the data, the address and the certificate
+#   resume     start them again
 #
 # Values each step learns (the state bucket, the hosts, the image digests)
 # are kept in ~/.tps-demo.env for the next; it holds no secret. Every value
 # that is a secret goes straight to Secret Manager.
+#
+# The demo is lean (README.md): a shared-core zonal database with a week of
+# backups and no point-in-time recovery, a Spot e2-small for ClamAV, and a
+# worker of 512 MiB. Staging and production keep the roots' defaults.
 
 set -euo pipefail
 
@@ -66,6 +73,7 @@ services_inputs() {
   export TF_VAR_portal_origin="https://$TPS_DEMO_PORTAL_HOST"
   export TF_VAR_api_trust_proxy="$TPS_DEMO_ADDRESS,$FRONT_ENDS"
   export TF_VAR_clamd="${TPS_DEMO_CLAMD:?Run the scanner step first.}"
+  export TF_VAR_worker_memory=512Mi
   export TF_VAR_smtp="${TPS_DEMO_SMTP:?Set TPS_DEMO_SMTP, such as { host = \"smtp-relay.brevo.com\", port = 587, tls = \"starttls\", user = \"<login>\", from = \"<address>\" }}"
 }
 
@@ -112,10 +120,11 @@ case $step in
     ;;
   database)
     TF_VAR_operators_group=$(gcloud config get-value account 2>/dev/null) \
-      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL apply database
+      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-g1-small \
+      TF_VAR_retained_backups=7 TF_VAR_point_in_time_recovery=false apply database
     ;;
   scanner)
-    apply scanner
+    TF_VAR_machine_type=e2-small TF_VAR_spot=true TF_VAR_low_memory=true apply scanner
     remember TPS_DEMO_CLAMD "$("$TOFU" -chdir="$ROOTS/scanner" output -json clamd | sed 's/"host":/host=/; s/"port":/port=/; s/,/, /')"
     ;;
   address)
@@ -178,8 +187,20 @@ case $step in
     for arg in "$@"; do args="$args,$arg"; done
     gcloud run jobs execute "$NAME-tenant-create" --region="$REGION" --wait --args="$args"
     ;;
+  pause)
+    services_inputs
+    TF_VAR_worker_instances=0 apply services
+    gcloud compute instances stop "$NAME-scanner" --zone="$REGION-a"
+    gcloud sql instances patch "$NAME-postgres" --activation-policy=NEVER
+    ;;
+  resume)
+    services_inputs
+    gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
+    gcloud compute instances start "$NAME-scanner" --zone="$REGION-a"
+    apply services
+    ;;
   *)
-    sed -n '4,30p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,40p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

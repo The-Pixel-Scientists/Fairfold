@@ -52,3 +52,15 @@ variable "availability_type" {
   type        = string
   default     = "REGIONAL"
 }
+
+variable "retained_backups" {
+  description = "Daily backups kept: 35 (ADR 0011) for staging and production; fewer for a demo."
+  type        = number
+  default     = 35
+}
+
+variable "point_in_time_recovery" {
+  description = "Point-in-time recovery (ADR 0011); off only for a demo on synthetic data."
+  type        = bool
+  default     = true
+}

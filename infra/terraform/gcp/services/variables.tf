@@ -95,3 +95,20 @@ variable "smtp" {
     error_message = "smtp.tls must be starttls or tls: mail leaves the cell encrypted."
   }
 }
+
+variable "worker_memory" {
+  description = "Memory of the worker's one instance: 1Gi for staging and production; 512Mi for a demo."
+  type        = string
+  default     = "1Gi"
+}
+
+variable "worker_instances" {
+  description = "The worker's instances: 1, or 0 to pause a demo, which stops background jobs and email."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = contains([0, 1], var.worker_instances)
+    error_message = "worker_instances must be 1, or 0 to pause."
+  }
+}

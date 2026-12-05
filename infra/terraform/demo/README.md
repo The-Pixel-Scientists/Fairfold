@@ -3,8 +3,8 @@
 The managed cell's roots (`infra/terraform/gcp/`), applied as `staging` in
 the `uk` cell of one Google Cloud project, for showing the product on
 synthetic data. It runs the same signed release images, Cloud SQL, Cloud Run
-and load balancer that staging will, with three demo settings: the database
-is zonal, one person is its operator (a project outside an organisation has
+and load balancer that staging will, with demo settings: a small zonal
+database (see below), one person is its operator (a project outside an organisation has
 no Cloud Identity groups), and the hosts are `sslip.io` names made from the
 load balancer's address, so no DNS is needed. There is no off-site backup:
 the backup and monitoring roots are not applied.
@@ -14,22 +14,31 @@ applies. Put no real personal data in it.
 
 ## What it costs
 
+The demo is lean: nothing here is sized or duplicated for production. The
+database is shared-core (`db-g1-small`), in one zone, with a week of daily
+backups and no point-in-time recovery; ClamAV runs on a Spot e2-small, which
+Google may stop at any time (the next `resume` or apply starts it again);
+the worker has 512 MiB. The api, console and portal services scale to zero.
+
 Estimates in pounds a month for `europe-west2`, before tax, from Google's
 list prices in December 2026. Check them against the billing report after
 the first week.
 
-| What                                                          | About    |
-| ------------------------------------------------------------- | -------- |
-| Cloud SQL, 1 vCPU and 3.75 GB, zonal, 10 GB SSD and backups   | £55      |
-| The worker pool, one instance of 1 vCPU and 1 GiB, always on  | £40      |
-| The ClamAV machine, e2-medium                                 | £25      |
-| The load balancer's forwarding rule and Cloud Armor           | £20      |
-| Cloud NAT, its address, Cloud Run services, secrets, registry | £10      |
-| **Total**                                                     | **£150** |
+| What                                                        | Running | Paused  |
+| ----------------------------------------------------------- | ------- | ------- |
+| Cloud SQL, `db-g1-small`, zonal, 10 GB SSD, 7 daily backups | £29     | £3      |
+| The worker pool, one instance of 1 vCPU and 512 MiB         | £23     | £0      |
+| The ClamAV machine, Spot e2-small and its disk              | £6      | £2      |
+| The load balancer's forwarding rule and Cloud Armor         | £20     | £20     |
+| Cloud NAT and its address                                   | £4      | £3      |
+| Cloud Run services, secrets, registry and logs              | £3      | £1      |
+| **Total**                                                   | **£85** | **£29** |
 
-The api, console and portal services scale to zero, so they cost little
-until people use them. Scaling the worker pool to none and stopping the
-ClamAV machine between demos saves about £65 a month.
+`cell.sh pause` stops the worker, the ClamAV machine and the database
+between demos, keeping the data, the address and the certificate;
+`cell.sh resume` starts them again in a few minutes. `db-f1-micro` would save
+about £18 more, but allows only 25 connections, which the API and worker can
+reach together.
 
 ## Who does what
 

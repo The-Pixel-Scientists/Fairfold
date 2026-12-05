@@ -47,6 +47,9 @@ module "postgres" {
 
   admin_service_account = google_service_account.db_admin.email
   availability_type     = var.availability_type
+
+  retained_backups       = var.retained_backups
+  point_in_time_recovery = var.point_in_time_recovery
   labels = {
     environment = var.environment
     cell        = var.cell

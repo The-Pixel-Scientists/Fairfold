@@ -21,11 +21,11 @@ resource "google_sql_database_instance" "main" {
     backup_configuration {
       enabled                        = true
       location                       = var.region
-      point_in_time_recovery_enabled = true
+      point_in_time_recovery_enabled = var.point_in_time_recovery
       transaction_log_retention_days = 7
 
       backup_retention_settings {
-        retained_backups = 35
+        retained_backups = var.retained_backups
         retention_unit   = "COUNT"
       }
     }

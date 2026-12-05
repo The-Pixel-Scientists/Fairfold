@@ -30,3 +30,15 @@ variable "machine_type" {
   type        = string
   default     = "e2-medium"
 }
+
+variable "spot" {
+  description = "Run as a Spot machine, which Google may stop at any time, for a demo: about a third of the price."
+  type        = bool
+  default     = false
+}
+
+variable "low_memory" {
+  description = "Reload signatures in place rather than beside the old set, so ClamAV fits in 2 GB, scanning nothing while it reloads. For e2-small."
+  type        = bool
+  default     = false
+}

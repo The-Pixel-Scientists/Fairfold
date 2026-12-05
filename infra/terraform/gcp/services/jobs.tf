@@ -13,7 +13,7 @@ resource "google_cloud_run_v2_worker_pool" "worker" {
   location = local.region
 
   scaling {
-    manual_instance_count = 1
+    manual_instance_count = var.worker_instances
   }
 
   template {
@@ -32,7 +32,7 @@ resource "google_cloud_run_v2_worker_pool" "worker" {
       args  = ["node", "apps/api/src/worker.ts"]
 
       resources {
-        limits = { cpu = "1", memory = "1Gi" }
+        limits = { cpu = "1", memory = var.worker_memory }
       }
 
       dynamic "env" {

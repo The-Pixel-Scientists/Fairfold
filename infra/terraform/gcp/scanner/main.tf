@@ -29,7 +29,7 @@ locals {
   # The stack's image and settings (infra/compose/compose.stack.yaml), with
   # freshclam left on: here the machine can reach the signature mirrors.
   clamav_image = "clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e"
-  clamd_settings = {
+  clamd_settings = merge(var.low_memory ? { CLAMD_CONF_ConcurrentDatabaseReload = "no" } : {}, {
     CLAMD_CONF_AlertExceedsMax = "yes"
     CLAMD_CONF_AlertEncrypted  = "yes"
     CLAMD_CONF_AlertOLE2Macros = "yes"
@@ -37,7 +37,7 @@ locals {
     CLAMD_CONF_MaxFileSize     = "100M"
     CLAMD_CONF_MaxScanSize     = "400M"
     CLAMD_CONF_MaxScanTime     = "20000"
-  }
+  })
 }
 
 provider "google" {
@@ -102,6 +102,15 @@ resource "google_compute_instance" "scanner" {
   service_account {
     email  = google_service_account.scanner.email
     scopes = ["cloud-platform"]
+  }
+
+  # A Spot machine that Google stops is started again by the next apply, or
+  # by `gcloud compute instances start`.
+  scheduling {
+    provisioning_model          = var.spot ? "SPOT" : "STANDARD"
+    preemptible                 = var.spot
+    automatic_restart           = !var.spot
+    instance_termination_action = var.spot ? "STOP" : null
   }
 
   shielded_instance_config {
