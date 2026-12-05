@@ -70,6 +70,12 @@ const SECRETS = [
   'TPS_STACK_STORAGE_JWT_READ_KEY',
   'TPS_STACK_STORAGE_JWT_FILER_WRITE_KEY',
   'TPS_STACK_STORAGE_JWT_FILER_READ_KEY',
+  // The modules' features (apps/api/src/config.ts), each on in the stack.
+  'TPS_STACK_CRM_PREVIEW_SECRET',
+  'TPS_STACK_SUPPRESSION_SECRET',
+  'TPS_STACK_UNSUBSCRIBE_SECRET',
+  'TPS_STACK_FORMS_PROOF_KEY',
+  'TPS_STACK_FORMS_HASH_KEY',
 ] as const;
 
 /** The bucket compose.stack.yaml creates and the API uses. */

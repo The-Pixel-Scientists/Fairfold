@@ -37,13 +37,19 @@ import type {
 } from 'fastify';
 import { z } from 'zod';
 
-import type { MemberContext, RequestContext, SessionRead } from '../context.ts';
+import type { AuditFor, MemberContext, RequestContext, SessionRead } from '../context.ts';
 import type { InTenant, TenantTransaction } from '../database.ts';
 import type { WorkflowService } from '../platform/approvals/index.ts';
 import type { Admission, FileService, UploadGate } from '../platform/files/index.ts';
 import { clientNetwork } from '../limits/client-key.ts';
 import { ApiError, handleError, handleNotFound, PROBLEM_CONTENT_TYPE } from '../problems.ts';
-import { asMember, checkSession, type ScopeInput, type ScopeResolvers } from '../policy/index.ts';
+import {
+  asMember,
+  checkMember,
+  checkSession,
+  type ScopeInput,
+  type ScopeResolvers,
+} from '../policy/index.ts';
 import { requestHash, withIdempotencyKey } from './idempotency.ts';
 
 type MemberAudience = 'console' | 'portal';
@@ -152,6 +158,8 @@ export interface RouteDependencies {
   readSession: (request: FastifyRequest) => Promise<SessionRead>;
   inTenant: InTenant;
   resolvers: ScopeResolvers;
+  /** The audit writer with the modules' subject rules. Without it, only the built-in modules' rules apply. */
+  audit?: AuditFor;
   /** Binds the file service to a request as `context.files`. Without it, using it fails. */
   files?: FileService;
   /** Binds the workflow service to a request as `context.workflow`. Without it, using it fails. */
@@ -372,7 +380,7 @@ export function registerRoutes(
     const input: ScopeInput = { params: params?.data, query: undefined, body: undefined };
     const membershipId = await asMember(
       deps.inTenant,
-      { route: contract, context, input, resolvers: deps.resolvers },
+      { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
       (_tx, caller) => Promise.resolve(caller.membership.id),
     );
     fileNames.set(request, name);
@@ -418,29 +426,26 @@ export function registerRoutes(
         };
         checkSession(contract, context);
         contexts.set(request, context);
-        if (
-          rawUpload !== undefined &&
-          (contract.audience === 'console' || contract.audience === 'portal')
-        ) {
-          await checkBeforeUpload(contract, request, context);
+        if (contract.audience === 'console' || contract.audience === 'portal') {
+          // A switched-off module answers 404 and a missing permission 403, whatever the request holds.
+          if (rawUpload === undefined) await checkMember(deps.inTenant, contract, context);
+          else await checkBeforeUpload(contract, request, context);
         }
-      },
-      preValidation: (request, _reply, done) => {
+        // A missing or malformed key is refused before the handler's transaction opens.
         if (idempotent(contract)) {
           const key = idempotencyKeySchema.safeParse(
             request.headers[idempotencyKeyHeader.toLowerCase()],
           );
           if (!key.success) {
-            done(
-              new ApiError(400, messages.fixFields, {
-                reason: 'bad_idempotency_key',
-                errors: [{ field: 'header.idempotency-key', message: messages.notValid }],
-              }),
-            );
-            return;
+            throw new ApiError(400, messages.fixFields, {
+              reason: 'bad_idempotency_key',
+              errors: [{ field: 'header.idempotency-key', message: messages.notValid }],
+            });
           }
           keys.set(request, key.data);
         }
+      },
+      preValidation: (request, _reply, done) => {
         if (rawUpload !== undefined) {
           admissions.get(request)?.bodyRead();
           const name = fileNames.get(request);
@@ -472,7 +477,7 @@ export function registerRoutes(
         if (contract.audience === 'console' || contract.audience === 'portal') {
           body = await asMember(
             deps.inTenant,
-            { route: contract, context, input, resolvers: deps.resolvers },
+            { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
             (tx, caller) => {
               const files = (deps.files ?? noFiles)({
                 tx,

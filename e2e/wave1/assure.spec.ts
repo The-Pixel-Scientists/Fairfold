@@ -69,6 +69,8 @@ const record = async () =>
 
 test.describe('assure: screening is advice, and a decision is a named person acting', () => {
   test.beforeAll(async () => {
+    // Each authenticator code works once, so signing staff in may wait for the clock.
+    test.setTimeout(240_000);
     officer = await signInAs(slug, 'due_diligence_officer');
     manager = await signInAs(slug, 'programme_manager');
     reviewer = await signInAs(slug, 'reviewer');

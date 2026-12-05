@@ -15,8 +15,8 @@
 // environment wins, then one in the repository's .env file (see
 // .env.example), then the development value.
 //
-// The auth secret and the seed password are random for each worktree, made
-// on first use and kept outside the checkout in
+// The auth secret, the seed password and the modules' secrets are random
+// for each worktree, made on first use and kept outside the checkout in
 // ~/.tps/dev/<database>, one file each, readable by this user only.
 // Commands get the path of the file, never the value.
 //
@@ -60,8 +60,24 @@ const BACKUP_PASSWORD = 'TPS_DB_BACKUP_READER_PASSWORD';
 /** Set from the worktree's folder name. Nothing overrides it. */
 const OWN_DATABASES = 'TPS_DEV_DATABASES';
 
+/**
+ * The modules' features, each on in development (apps/api/src/config.ts): crm
+ * merge previews, marketing email with its unsubscribe link, and public forms.
+ * The registry keys and the sanctions list stay unset until ADR 0031 is amended.
+ */
+const MODULE_SECRET_FILES = [
+  'TPS_CRM_PREVIEW_SECRET_FILE',
+  'TPS_SUPPRESSION_SECRET_FILE',
+  'TPS_UNSUBSCRIBE_SECRET_FILE',
+  'TPS_FORMS_PROOF_KEY_FILE',
+  'TPS_FORMS_HASH_KEY_FILE',
+] as const;
 /** Random for each worktree; see secretsFolder(). */
-const SECRET_FILES = ['TPS_AUTH_SECRET_FILE', 'TPS_SEED_PASSWORD_FILE'] as const;
+const SECRET_FILES = [
+  'TPS_AUTH_SECRET_FILE',
+  'TPS_SEED_PASSWORD_FILE',
+  ...MODULE_SECRET_FILES,
+] as const;
 const CONSOLE_ORIGIN = 'TPS_CONSOLE_ORIGIN';
 const SMTP = [
   'TPS_SMTP_HOST',
@@ -117,7 +133,8 @@ export const PROFILES = {
   ],
   // The API in `pnpm dev`: this worktree's database as app_api, and as
   // app_auth for the auth module, on its port, behind the Vite dev servers'
-  // proxies on this machine. Mail goes to Mailpit, files to SeaweedFS and clamd.
+  // proxies on this machine. Mail goes to Mailpit, files to SeaweedFS and
+  // clamd. It alone has the modules' secrets: the worker uses none yet.
   api: [
     ...CONNECTION,
     'TPS_DB_NAME',
@@ -126,6 +143,7 @@ export const PROFILES = {
     'TPS_API_PORT',
     'TPS_API_TRUST_PROXY',
     'TPS_AUTH_SECRET_FILE',
+    ...MODULE_SECRET_FILES,
     CONSOLE_ORIGIN,
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
@@ -263,6 +281,11 @@ export function developmentValues(
     TPS_PORTAL_ORIGIN: `http://portal.localhost:${String(names.ports.portal)}`,
     TPS_AUTH_SECRET_FILE: join(secrets, 'auth_secret'),
     TPS_SEED_PASSWORD_FILE: join(secrets, 'seed_password'),
+    TPS_CRM_PREVIEW_SECRET_FILE: join(secrets, 'crm_preview_secret'),
+    TPS_SUPPRESSION_SECRET_FILE: join(secrets, 'suppression_secret'),
+    TPS_UNSUBSCRIBE_SECRET_FILE: join(secrets, 'unsubscribe_secret'),
+    TPS_FORMS_PROOF_KEY_FILE: join(secrets, 'forms_proof_key'),
+    TPS_FORMS_HASH_KEY_FILE: join(secrets, 'forms_hash_key'),
     TPS_SMTP_HOST: smtpPort.host_ip ?? '127.0.0.1',
     TPS_SMTP_PORT: smtpPort.published ?? '',
     // Mailpit on this machine. The API accepts none only for a loopback host.

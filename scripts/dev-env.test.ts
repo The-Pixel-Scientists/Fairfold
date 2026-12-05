@@ -112,7 +112,7 @@ describe('profileEnvironment', () => {
     expect(env).toMatchObject(files);
   });
 
-  it('gives the API its port, database, app passwords, origins, proxies, auth secret file, Mailpit and files only', () => {
+  it('gives the API its port, database, app passwords, origins, proxies, secret files, Mailpit and files only', () => {
     const env = profileEnvironment('api', values, [], {}, own);
     expect(ours(env)).toEqual({
       TPS_DEV: '1',
@@ -124,6 +124,11 @@ describe('profileEnvironment', () => {
       TPS_API_PORT: '41230',
       TPS_API_TRUST_PROXY: '127.0.0.1,::1',
       TPS_AUTH_SECRET_FILE: join(secrets, 'auth_secret'),
+      TPS_CRM_PREVIEW_SECRET_FILE: join(secrets, 'crm_preview_secret'),
+      TPS_SUPPRESSION_SECRET_FILE: join(secrets, 'suppression_secret'),
+      TPS_UNSUBSCRIBE_SECRET_FILE: join(secrets, 'unsubscribe_secret'),
+      TPS_FORMS_PROOF_KEY_FILE: join(secrets, 'forms_proof_key'),
+      TPS_FORMS_HASH_KEY_FILE: join(secrets, 'forms_hash_key'),
       TPS_CONSOLE_ORIGIN: 'http://console.localhost:41231',
       TPS_PORTAL_ORIGIN: 'http://portal.localhost:41232',
       TPS_SMTP_HOST: '127.0.0.1',
@@ -184,6 +189,9 @@ describe('profileEnvironment', () => {
     expect(env['TPS_STORAGE_REMOVAL_ACCESS_KEY_ID']).toBe('dev-removal');
     expect(env['TPS_DB_APP_API_PASSWORD']).toBeUndefined();
     expect(env['TPS_AUTH_SECRET_FILE']).toBeUndefined();
+    expect(
+      Object.keys(env).filter((key) => /PREVIEW|SUPPRESSION|UNSUBSCRIBE|FORMS/.test(key)),
+    ).toEqual([]);
   });
 
   it('refuses a Mailpit login that is not user:password', () => {
