@@ -163,7 +163,10 @@ too, all as the API's account. Each answers on its `run.app` address,
 scales from zero to one instance, and sends only private traffic through
 the VPC, so the network root runs without NAT (`nat = false`). The origins
 and `api_trust_proxy` are worked out, not given. Nothing is public until
-`public = true`.
+`public = true`. With `domains` the services are mapped to those names, and
+the `dns_records` output lists what each needs; Cloud Run maps domains only
+in some regions, so a demo that uses them sets `region`, such as
+`europe-west1`, in every root of the cell.
 
 `personas = true` sets `TPS_DEMO=1` on the API, for one-click sign-in as the
 demo seed's people. With `demo_seed_image`, the `demo-reset` job runs that

@@ -21,6 +21,18 @@ mock_provider "google" {
     }
   }
 
+  mock_resource "google_cloud_run_domain_mapping" {
+    defaults = {
+      status = [{
+        conditions          = []
+        mapped_route_name   = "x"
+        observed_generation = 1
+        url                 = ""
+        resource_records    = [{ name = "console", type = "CNAME", rrdata = "ghs.googlehosted.com." }]
+      }]
+    }
+  }
+
   mock_data "google_project" {
     defaults = {
       number = "123456789012"
@@ -325,4 +337,50 @@ run "staging_needs_its_origins" {
   }
 
   expect_failures = [google_cloud_run_v2_service.service]
+}
+
+run "a_demo_on_its_own_domains_in_belgium" {
+  variables {
+    demo            = true
+    region          = "europe-west1"
+    domains         = { console = "console.demo.example.org", portal = "grants.demo.example.org" }
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+  }
+
+  assert {
+    condition = (
+      local.env["api"]["TPS_CONSOLE_ORIGIN"] == "https://console.demo.example.org" &&
+      local.env["api"]["TPS_PORTAL_ORIGIN"] == "https://grants.demo.example.org" &&
+      google_cloud_run_domain_mapping.demo["portal"].spec[0].route_name == google_cloud_run_v2_service.service["portal"].name &&
+      google_cloud_run_v2_service.service["portal"].location == "europe-west1"
+    )
+    error_message = "A demo's own domains are its origins, each mapped to its service in the region given."
+  }
+}
+
+run "domains_need_a_region_that_maps_them" {
+  command = plan
+
+  variables {
+    demo            = true
+    domains         = { console = "console.demo.example.org", portal = "grants.demo.example.org" }
+    console_origin  = null
+    portal_origin   = null
+    api_trust_proxy = null
+  }
+
+  expect_failures = [google_cloud_run_domain_mapping.demo]
+}
+
+run "production_keeps_its_region" {
+  command = plan
+
+  variables {
+    environment = "production"
+    region      = "europe-west1"
+  }
+
+  expect_failures = [var.region]
 }

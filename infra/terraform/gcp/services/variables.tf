@@ -172,3 +172,30 @@ variable "worker_instances" {
     error_message = "worker_instances must be 1, or 0 to pause."
   }
 }
+
+variable "region" {
+  description = "A region other than the cell's own (europe-west2 for uk), for a demo on synthetic data only: Cloud Run maps a custom domain in europe-west1, never europe-west2. Every root of the cell must be given the same."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.region == null || var.environment == "staging"
+    error_message = "Only a staging demo may leave the cell's region; production stays in its jurisdiction (ADR 0012)."
+  }
+}
+
+variable "domains" {
+  description = "With demo, the console's and portal's own host names, such as console.demo.example.org, mapped to their services by Cloud Run; null for the run.app addresses. Cloud Run maps domains only in some regions, europe-west1 among them, so set region too."
+  type = object({
+    console = string
+    portal  = string
+  })
+  default = null
+
+  validation {
+    condition = var.domains == null || (var.demo && alltrue([
+      for host in values(var.domains) : can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", host))
+    ]))
+    error_message = "domains is for the demo layout only, and each must be a host name such as console.demo.example.org."
+  }
+}

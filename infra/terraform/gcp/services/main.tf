@@ -20,7 +20,7 @@ terraform {
 
 locals {
   name   = "tps-${var.environment}-${var.cell}"
-  region = { uk = "europe-west2" }[var.cell]
+  region = coalesce(var.region, { uk = "europe-west2" }[var.cell])
 
   # The name on the server certificate, as the database root's host output.
   db_host = trimsuffix(one([
@@ -31,10 +31,13 @@ locals {
   # A demo is served from Cloud Run's own addresses, which follow from the
   # service's name and the project's number, so they are known before the
   # services exist.
+  # With var.domains, Cloud Run's domain mapping serves its own names.
   origin = {
-    for app in ["console", "portal"] : app => var.demo
-    ? "https://${local.name}-${app}-${data.google_project.this.number}.${local.region}.run.app"
-    : { console = var.console_origin, portal = var.portal_origin }[app]
+    for app in ["console", "portal"] : app => (
+      !var.demo ? { console = var.console_origin, portal = var.portal_origin }[app]
+      : var.domains != null ? "https://${var.domains[app]}"
+      : "https://${local.name}-${app}-${data.google_project.this.number}.${local.region}.run.app"
+    )
   }
 
   # Staging and production send everything through the VPC and its NAT; a

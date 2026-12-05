@@ -76,3 +76,14 @@ variable "max_connections" {
   type        = number
   default     = null
 }
+
+variable "region" {
+  description = "A region other than the cell's own (europe-west2 for uk), for a demo on synthetic data only: Cloud Run maps a custom domain in europe-west1, never europe-west2. Every root of the cell must be given the same."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.region == null || var.environment == "staging"
+    error_message = "Only a staging demo may leave the cell's region; production stays in its jurisdiction (ADR 0012)."
+  }
+}

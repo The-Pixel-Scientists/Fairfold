@@ -3,8 +3,9 @@
 #
 # The hosted demo cell (README.md): the managed cell's roots, applied in
 # order from Cloud Shell, one step at a time, as the staging environment of
-# the uk cell in the project TF_VAR_project names, in the roots' demo
-# layout. Run from the repository's root:
+# the uk cell in the project TF_VAR_project names, in the roots' demo layout
+# and in europe-west1 (TPS_DEMO_REGION), where Cloud Run maps domains. Run
+# from the repository's root:
 #
 #   bash infra/terraform/demo/cell.sh <step>
 #
@@ -17,7 +18,9 @@
 #   secrets     the services' secrets, filled with new random values and the
 #               SMTP password, which it asks for
 #   services    console and portal on Cloud Run, then the prepare and migrate
-#               jobs; still private
+#               jobs; still private. With TPS_DEMO_DOMAINS, such as
+#               { console = "console.demo.example.org", portal = "grants.demo.example.org" },
+#               on those names, and it prints the DNS records they need
 #   open        let anyone with the addresses in; close shuts them again
 #   tenant      a funder: --slug, --name and --admin-email, as tenant:create
 #   seed-image  build the demo seed image with Cloud Build (persona sign-in)
@@ -43,7 +46,9 @@ set -euo pipefail
 export TF_VAR_environment=staging TF_VAR_cell=uk
 export CLOUDSDK_CORE_PROJECT=$TF_VAR_project
 NAME=tps-$TF_VAR_environment-$TF_VAR_cell
-REGION=europe-west2
+# The release registry stays in the cell's region (the release root); the
+# demo runs in Belgium, where Cloud Run can map its own domains.
+REGISTRY_REGION=europe-west2
 TOFU_VERSION=1.13.1
 TOFU=$HOME/.local/bin/tofu
 ROOTS=infra/terraform/gcp
@@ -51,6 +56,8 @@ REPOSITORY=The-Pixel-Scientists/Fairfold
 MEMORY=$HOME/.tps-demo.env
 
 [ -f "$MEMORY" ] && . "$MEMORY"
+REGION=${TPS_DEMO_REGION:-europe-west1}
+export TF_VAR_region=$REGION
 remember() {
   printf 'export %s=%q\n' "$1" "$2" >>"$MEMORY"
   export "$1=$2"
@@ -78,6 +85,9 @@ services_inputs() {
   export TF_VAR_worker_memory=512Mi
   export TF_VAR_smtp="${TPS_DEMO_SMTP:?Set TPS_DEMO_SMTP, such as { host = \"smtp-relay.brevo.com\", port = 587, tls = \"starttls\", user = \"<login>\", from = \"<address>\" }}"
   export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
+  if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
+    export TF_VAR_domains="$TPS_DEMO_DOMAINS"
+  fi
   if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
     export TF_VAR_personas=true TF_VAR_demo_seed_image="$TPS_DEMO_SEED_IMAGE"
     export TF_VAR_reset_schedule="${TPS_DEMO_RESET_SCHEDULE:-0 3 * * *}"
@@ -128,6 +138,8 @@ case $step in
     echo "  TPS_GCP_PROJECT      = $TF_VAR_project"
     ;;
   network)
+    # Every later step must use the same region: keep it.
+    [ -n "${TPS_DEMO_REGION:-}" ] || remember TPS_DEMO_REGION "$REGION"
     TF_VAR_nat=false apply network
     ;;
   database)
@@ -139,7 +151,7 @@ case $step in
     ;;
   images)
     tag=${TPS_DEMO_TAG:-v0.2.0}
-    registry="$REGION-docker.pkg.dev/$TF_VAR_project/$NAME-release"
+    registry="$REGISTRY_REGION-docker.pkg.dev/$TF_VAR_project/$NAME-release"
     digest() {
       echo "$registry/$1@$(gcloud artifacts docker images describe "$registry/$1:$tag" --format='value(image_summary.digest)')"
     }
@@ -172,6 +184,10 @@ case $step in
     run_job prepare
     run_job migrate
     echo "Console: $(output services console_origin)  Portal: $(output services portal_origin)"
+    if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
+      echo "Add these records at the domain's DNS host; the certificates follow within an hour:"
+      "$TOFU" -chdir="$ROOTS/services" output -json dns_records
+    fi
     ;;
   open | close)
     services_inputs
@@ -191,15 +207,15 @@ case $step in
   seed-image)
     # The demo seed image (ADR 0005: never a release image), built from this
     # checkout by Cloud Build into its own repository.
-    registry="$REGION-docker.pkg.dev/$TF_VAR_project/$NAME-demo"
-    gcloud artifacts repositories describe "$NAME-demo" --location="$REGION" >/dev/null 2>&1 ||
-      gcloud artifacts repositories create "$NAME-demo" --location="$REGION" --repository-format=docker \
+    registry="$REGISTRY_REGION-docker.pkg.dev/$TF_VAR_project/$NAME-demo"
+    gcloud artifacts repositories describe "$NAME-demo" --location="$REGISTRY_REGION" >/dev/null 2>&1 ||
+      gcloud artifacts repositories create "$NAME-demo" --location="$REGISTRY_REGION" --repository-format=docker \
         --description="Demo seed images; never released."
     image="$registry/seed:$(git rev-parse --short HEAD)"
     config=$(mktemp)
     printf '%s\n' 'steps:' '- name: gcr.io/cloud-builders/docker' \
       "  args: [build, --file, infra/docker/demo.Dockerfile, --tag, '$image', .]" "images: ['$image']" >"$config"
-    gcloud builds submit --region="$REGION" --config="$config" .
+    gcloud builds submit --region="$REGISTRY_REGION" --config="$config" .
     rm -f "$config"
     remember TPS_DEMO_SEED_IMAGE "$registry/seed@$(gcloud artifacts docker images describe "$image" --format='value(image_summary.digest)')"
     echo "Now run the services step, then seed."
@@ -227,7 +243,7 @@ case $step in
     gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
     ;;
   *)
-    sed -n '4,38p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,41p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

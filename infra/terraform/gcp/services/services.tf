@@ -149,3 +149,33 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   role     = "roles/run.invoker"
   member   = "allUsers"
 }
+
+# The demo's own host names (var.domains), each mapped to its service with a
+# certificate Google issues once the host's CNAME points at
+# ghs.googlehosted.com. The project's owner must first have verified the
+# domain in Search Console. Cloud Run offers this only in some regions, and
+# calls it a preview: fine for a demo, not for staging or production.
+resource "google_cloud_run_domain_mapping" "demo" {
+  for_each = var.domains == null ? {} : { for app, host in var.domains : app => host if var.demo }
+
+  name     = each.value
+  location = local.region
+
+  metadata {
+    namespace = var.project
+  }
+
+  spec {
+    route_name = google_cloud_run_v2_service.service[each.key].name
+  }
+
+  lifecycle {
+    precondition {
+      condition = contains([
+        "asia-east1", "asia-northeast1", "asia-southeast1", "europe-north1", "europe-west1",
+        "europe-west4", "us-central1", "us-east1", "us-east4", "us-west1",
+      ], local.region)
+      error_message = "Cloud Run maps domains only in some regions, not ${local.region}: set region, such as europe-west1."
+    }
+  }
+}

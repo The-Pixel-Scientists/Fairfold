@@ -6,9 +6,12 @@ the product on synthetic data that is wiped routinely. It runs the same
 signed release images on Cloud Run and Cloud SQL that staging will, but none
 of the parts that exist for resilience or for traffic at scale:
 
-- No load balancer, Cloud Armor or certificate. The console and portal are
-  each one Cloud Run service on its own `run.app` address, which Cloud Run
-  serves over TLS.
+- No load balancer or Cloud Armor. The console and portal are each one
+  Cloud Run service, on its own `run.app` address or on a host name of
+  yours through Cloud Run's domain mapping, which issues the certificate.
+- It runs in Belgium (`europe-west1`), not London: Cloud Run maps domains
+  only in some regions, and `europe-west2` is not one. Only synthetic data
+  goes there. The release registry stays in London.
 - No separate API or worker. Each service runs the API beside its web
   server, which forwards `/api/` to it (`scripts/web-server.ts`,
   `--front-end`); the console's runs the worker too. Each runs at most one
@@ -26,7 +29,7 @@ applies. Put no real personal data in it.
 
 ## What it costs
 
-Estimates in pounds a month for `europe-west2`, before tax, from Google's
+Estimates in pounds a month for `europe-west1`, before tax, from Google's
 list prices in December 2026. Check them against the billing report after
 the first week.
 
@@ -96,6 +99,30 @@ administrator whose email you can read:
 ```sh
 bash infra/terraform/demo/cell.sh tenant --slug northfield --name 'Northfield Community Trust' --admin-email <address>
 ```
+
+### On your own domain
+
+Cloud Run's domain mapping is free, and Google issues and renews the
+certificates. Google calls it a preview, and says some requests are slower
+through it; that is fine for a demo, not for staging or production, which
+keep the load balancer. Before the services step:
+
+1. Verify the domain in [Search Console](https://search.google.com/search-console)
+   with the Google account that runs `cell.sh`, by the TXT record it gives
+   you at the domain's DNS host. Verifying the parent domain, such as
+   `example.org`, covers every name under it.
+2. Give the two names:
+
+   ```sh
+   export TPS_DEMO_DOMAINS='{ console = "console.demo.example.org", portal = "grants.demo.example.org" }'
+   ```
+
+`services` then maps them and prints the records to add, one CNAME for each
+name, pointing at `ghs.googlehosted.com.`. The certificates follow within
+an hour of the records resolving (Google says up to a day). If the DNS host
+is Cloudflare, leave the records unproxied (grey cloud), or Google cannot
+issue the certificates. With a CAA record, allow `pki.goog` and
+`letsencrypt.org`.
 
 ### Wiping it
 

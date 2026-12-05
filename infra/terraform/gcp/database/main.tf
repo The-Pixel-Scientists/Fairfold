@@ -16,7 +16,7 @@ terraform {
 
 locals {
   name   = "tps-${var.environment}-${var.cell}"
-  region = { uk = "europe-west2" }[var.cell]
+  region = coalesce(var.region, { uk = "europe-west2" }[var.cell])
 }
 
 provider "google" {
