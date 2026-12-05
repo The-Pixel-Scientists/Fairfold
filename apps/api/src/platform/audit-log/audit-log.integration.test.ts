@@ -270,6 +270,77 @@ describe('what the log shows', () => {
   });
 });
 
+describe('a theme token change', () => {
+  it('is read on a page, as the changed tokens, and stays out of another tenant’s log', async () => {
+    const owner = await createTestTenant();
+    const admin = await addMember(owner, 'console', 'tenant_admin');
+    const other = await createTestTenant();
+    const otherAdmin = await addMember(other, 'console', 'tenant_admin');
+    const themeId = randomUUID();
+    await record(owner, {
+      ...by(admin),
+      action: 'platform.theme.changed',
+      entityType: 'platform.theme',
+      entityId: themeId,
+      changes: {
+        'app.tenant_theme.tokens': {
+          before: { font: null },
+          after: { font: 'serif', 'dark.colorAccent': '#112233' },
+        },
+        'app.tenant_theme.logo': { before: undefined, after: 'f'.repeat(64) },
+      },
+    });
+    await record(owner, {
+      ...by(admin),
+      action: 'platform.theme.changed',
+      entityType: 'platform.theme',
+      entityId: themeId,
+      changes: { 'app.tenant_theme.tokens': { before: 'unusable', after: null } },
+    });
+
+    const { events, nextCursor } = await page(admin);
+    expect(nextCursor).toBeNull();
+    expect(events.map((event) => event.changes)).toEqual([
+      { 'app.tenant_theme.tokens': { before: 'unusable', after: null } },
+      {
+        'app.tenant_theme.tokens': {
+          before: ['font: not set'],
+          after: ['font: serif', 'dark.colorAccent: #112233'],
+        },
+        'app.tenant_theme.logo': { after: 'f'.repeat(64) },
+      },
+    ]);
+
+    const search = await api.inject({
+      method: 'POST',
+      url: '/api/console/audit-events/search',
+      headers: as(admin),
+      payload: { action: 'platform.theme.changed' },
+    });
+    expect(search.statusCode, search.body).toBe(200);
+    expect(search.json<AuditEventPage>().events).toHaveLength(2);
+
+    expect((await page(otherAdmin)).events).toEqual([]);
+  });
+
+  it('keeps no value the writer withholds', async () => {
+    const owner = await createTestTenant();
+    const admin = await addMember(owner, 'console', 'tenant_admin');
+    await record(owner, {
+      ...by(admin),
+      action: 'platform.theme.changed',
+      entityType: 'platform.theme',
+      entityId: randomUUID(),
+      changes: {
+        'app.tenant_theme.tokens': { before: { font: null }, after: { 'not.a.token': 'x' } },
+      },
+    });
+
+    const { events } = await page(admin);
+    expect(events[0]?.changes).toEqual({ 'app.tenant_theme.tokens': {} });
+  });
+});
+
 describe('filters', () => {
   it('filters by module, action, entity and person', async () => {
     const actions = async (query: string) =>
