@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The catalogue test's allowlists for the forms schema (migrations 0079 and
-// 0114).
+// 0114), and app_worker's rights in it (test/subject-export/worker-reads.test.ts).
 
 import type { SchemaCatalogue } from './index.ts';
 
@@ -176,3 +176,34 @@ export const forms: SchemaCatalogue = {
     ],
   ],
 };
+
+/**
+ * Every right app_worker holds in the forms schema: the erasure (0079), and
+ * the subject access export's reads (0115), which are the columns
+ * `formsSubjectData` lists and each pinned definition. Never a response's
+ * anonymous hashes.
+ */
+export const FORMS_WORKER_RIGHTS: readonly string[] = [
+  'USAGE on schema forms',
+  'EXECUTE on function forms.erase_subject(uuid)',
+  ...columns('SELECT', 'forms.response', [
+    'tenant_id',
+    'id',
+    'form_id',
+    'form_version_id',
+    'route',
+    'respondent_person_id',
+    'status',
+    'submitted_at',
+    'retain_until',
+    'spam_reason',
+    'spam_marked_by',
+    'spam_marked_at',
+    'created_at',
+    'created_by',
+    'updated_at',
+    'updated_by',
+    'answers',
+  ]),
+  ...columns('SELECT', 'forms.form_version', ['tenant_id', 'id', 'definition']),
+];

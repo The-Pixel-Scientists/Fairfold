@@ -178,6 +178,9 @@ export const app = {
     linked_at: internal,
     released_at: internal,
     erased_at: internal,
+    // Whether a worker job made the file (migration 0118) rather than a
+    // person uploaded it.
+    job_output: internal,
     created_by: internal,
     created_at: internal,
     updated_by: internal,

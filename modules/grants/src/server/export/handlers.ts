@@ -16,9 +16,9 @@ import {
 } from '../../contracts/index.ts';
 import type { Args } from '../programme/context.ts';
 import { programmeExists, readRound } from '../programme/read.ts';
+import { releasedAwards } from './awards.ts';
 import { buildExport } from './build.ts';
 import { publisherHandlers, readPublisher, type ExportDependencies } from './publisher.ts';
-import { exportDb } from './tables.ts';
 
 const refusals = {
   noPublisher:
@@ -43,29 +43,8 @@ export function exportHandlers(deps: ExportDependencies) {
     const publisher = await readPublisher(tx);
     if (publisher === null) throw deps.refuse(409, refusals.noPublisher);
 
-    const rows = await exportDb(tx)
-      .selectFrom('grants.decision as d')
-      .innerJoin('grants.application as a', 'a.id', 'd.application_id')
-      .innerJoin('grants.round as r', 'r.id', 'a.round_id')
-      .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
-      .select([
-        'a.id as application_id',
-        'a.organisation_id',
-        'd.amount_minor',
-        'd.currency',
-        'd.released_at',
-        'd.updated_at as decision_updated_at',
-        'r.title as round_title',
-        'r.updated_at as round_updated_at',
-        'p.title as programme_title',
-        'p.summary as programme_summary',
-        'p.updated_at as programme_updated_at',
-      ])
-      .where('d.outcome', '=', 'accepted')
-      .where('d.released_at', 'is not', null)
+    const rows = await releasedAwards(tx)
       .where(programmeId === undefined ? 'r.id' : 'p.id', '=', scopeId)
-      .orderBy('d.released_at')
-      .orderBy('d.id')
       .limit(MAX_EXPORT_GRANTS + 1)
       .execute();
     if (rows.length > MAX_EXPORT_GRANTS) throw deps.refuse(400, refusals.tooMany);

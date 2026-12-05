@@ -41,7 +41,7 @@ export interface ImportDependencies {
   readonly queueParse: (
     tx: Tx,
     importId: string,
-    by: { readonly membershipId: string },
+    by: { readonly membershipId: string; readonly requestId: string },
   ) => Promise<void>;
 }
 

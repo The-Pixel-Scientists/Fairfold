@@ -239,4 +239,12 @@ describe('loadAuthSettings', () => {
       ]);
     }
   });
+
+  it('turns persona sign-in on only with TPS_DEMO=1, and refuses any other value', () => {
+    expect(loadAuthSettings(valid).demo).toBeUndefined();
+    expect(loadAuthSettings({ ...valid, TPS_DEMO: '1' }).demo).toBe(true);
+    for (const value of ['0', 'true', 'yes', 'on']) {
+      expect(problems({ ...valid, TPS_DEMO: value })).toEqual(['TPS_DEMO must be 1, or unset.']);
+    }
+  });
 });

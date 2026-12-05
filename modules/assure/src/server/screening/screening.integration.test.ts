@@ -23,7 +23,7 @@ import {
 import { idSchema } from '@pixel-scientists/domain';
 import { defineEvent } from '@pixel-scientists/domain/events';
 import { auditEntityType } from '@pixel-scientists/domain/platform';
-import { organisationName } from '@pixel-scientists/party/server';
+import { partyNames } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -74,27 +74,14 @@ interface Fixture {
   readonly tenant: TestTenant;
   readonly member: string;
   readonly organisation: string;
-  /** A contact and an officer, whose names are screened with the organisation's. */
+  /** A contact, whose name is screened with the organisation's, and a person screened on their own. */
   readonly contact: string;
+  readonly person: string;
   readonly snapshot: string;
 }
 
-/** The contacts' names, which party's contract would give; the organisation's own name is read through it. */
-const contacts = new Map<string, { id: string; name: string }>();
-
-const party: PartyReader = {
-  names: async (tx, id) => {
-    const name = await organisationName(tx, id);
-    if (name === null) return null;
-    const contact = contacts.get(id);
-    return [
-      { partyId: id, kind: 'organisation', name },
-      ...(contact === undefined
-        ? []
-        : [{ partyId: contact.id, kind: 'person' as const, name: contact.name }]),
-    ];
-  },
-};
+/** Party's own name read, which the worker and the routes both use. */
+const party: PartyReader = partyNames;
 
 async function addFixture(
   organisationName: string,
@@ -104,7 +91,16 @@ async function addFixture(
   return asMigratorIn(tenant.id, async (client) => {
     const member = await addMember(client, tenant, ['due_diligence_officer']);
     const organisation = await addOrganisation(client, tenant, { name: organisationName });
-    const contact = await addPerson(client, tenant);
+    const [given, family] = options.contactName?.split(' ') ?? [];
+    const contact = await addPerson(
+      client,
+      tenant,
+      given === undefined ? {} : { given_name: given, family_name: family },
+    );
+    const person = await addPerson(client, tenant, {
+      given_name: 'Zorvan',
+      family_name: 'Quillbright',
+    });
     const snapshot = await insertRow(
       client,
       'assure.lookup_snapshot',
@@ -114,7 +110,15 @@ async function addFixture(
       await insertRow(client, 'assure.lookup_officer', officerRow(tenant, snapshot, { name }));
     }
     if (options.contactName !== undefined) {
-      contacts.set(organisation, { id: contact, name: options.contactName });
+      await insertRow(client, 'party.relationship', {
+        tenant_id: tenant.id,
+        type: 'contact_for',
+        subject_id: contact,
+        subject_kind: 'person',
+        object_id: organisation,
+        object_kind: 'organisation',
+        starts_on: '2026-01-01',
+      });
     }
     if (options.on !== false) {
       await insertRow(client, 'app.tenant_module', {
@@ -124,7 +128,7 @@ async function addFixture(
         updated_by_kind: 'operator',
       });
     }
-    return { tenant, member, organisation, contact, snapshot };
+    return { tenant, member, organisation, contact, person, snapshot };
   });
 }
 
@@ -567,6 +571,36 @@ describe('a screening run', () => {
       await jobRows('data ->> $1 = $2', ['tenantId', a.tenant.id]),
     ]);
     for (const name of NAMES) expect(everything).not.toContain(name);
+  });
+
+  it("screens a person's own record, and no one else's, through party's name read", async () => {
+    const run = await startRun(a, a.person);
+    expect(run).toMatchObject({ partyId: a.person, status: 'queued' });
+    await runJob(a, run.id);
+    const raised = (await matchesOf(a)).filter((match) => match.run_id === run.id);
+    expect(raised.map((match) => [match.designation_id, match.name_source])).toEqual([
+      ['TST0001', 'party'],
+    ]);
+    expect(raised[0]?.subject_party_id).toBe(a.person);
+    const [done] = await query<Record<string, unknown>>(
+      a,
+      'SELECT status, names_screened, matches_raised FROM assure.screening_run WHERE id = $1',
+      [run.id],
+    );
+    expect(done).toMatchObject({ status: 'completed', names_screened: 1, matches_raised: 1 });
+    expect(await failure(startRun(b, a.person))).toMatchObject({ message: 'not found' });
+  });
+
+  it('decides nothing for the matches it raises: no decision exists until a member records one', async () => {
+    const run = await startRun(a, a.person);
+    await runJob(a, run.id);
+    const [decisions] = await query<{ count: string }>(
+      a,
+      `SELECT count(*) FROM assure.match_decision d
+        JOIN assure.screening_match m ON m.id = d.match_id WHERE m.run_id = $1`,
+      [run.id],
+    );
+    expect(decisions?.count).toBe('0');
   });
 
   it('leaves one set of matches when the job is delivered twice', async () => {

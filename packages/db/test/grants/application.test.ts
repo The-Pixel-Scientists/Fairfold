@@ -109,6 +109,7 @@ describe('grants.application', { timeout: 30_000 }, () => {
     });
   });
 
+  // Its applicant and organisation move only in a merge (test/party-repoint).
   it('starts a draft with empty answers at version 1, and fixes what it refers to', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const id = await insertRow(client, 'grants.application', applicationRow(tenant, parts));
@@ -131,8 +132,6 @@ describe('grants.application', { timeout: 30_000 }, () => {
       for (const change of [
         'round_id = round_id',
         'form_version_id = form_version_id',
-        'applicant_person_id = applicant_person_id',
-        'organisation_id = organisation_id',
         'tenant_id = tenant_id',
         'created_at = created_at',
       ]) {

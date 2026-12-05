@@ -1,28 +1,49 @@
 # Fairfold CRM
 
-**The full CRM is planned for launch in 2027.** Nothing is built here yet.
+Fairfold CRM is where staff find, tidy and organise the organisations and
+people a funder works with. It builds on the shared record of organisations
+and people that every tool uses, and never keeps its own copy of a name,
+email address or identifier.
 
-Relationships, interactions and consent for the organisations and people you
-work with. It builds on the shared record of organisations and people that
-every Fairfold tool uses, which is part of the platform and is being built
-now.
+## What the first release includes
 
-Like every Fairfold tool, Fairfold CRM will work on its own or alongside the
-others. It will run on the shared platform: accounts and permissions, an audit
-log, the shared record of organisations and people, and the data warehouse.
-See the [project README](../../README.md) for the whole suite and what is
-built today.
+- Search for organisations and people, and a page for each record with its
+  timeline of applications, released decisions and interactions, and the
+  history of its values.
+- Possible duplicates, a side-by-side comparison, and merges that a named
+  member of staff confirms.
+- Lists and saved segments. Neither is consent to contact anyone.
+- Through the API only for now: verifying an identifier, adding a person to
+  an organisation, and recording a note, call, meeting or email.
 
-Code name: `crm`.
+The [guides](docs/index.md) say which jobs have a screen today.
+
+## What comes later
+
+- Undoing a merge.
+- Links to other systems, such as Twenty or Salesforce.
+- Sending its own tables to the warehouse.
 
 ## Switching it on
 
-The module is registered with the platform, but nothing in it can be used
-yet: it has no routes or screens, and tenants can't switch it on until the
-platform's module switch supports it. Once it can, no tenant has it unless a
-tenant admin switches it on
-([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)). Switching it off
-keeps its data, which returns when it is switched back on.
+No tenant has the CRM until a tenant admin or the operator switches it on
+([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)), as
+[Modules](../../docs/admin/modules.md) describes. While it is off, its
+screens are hidden and its routes answer 404. Its data stays, and returns
+when it is switched back on.
+
+## Organisations and people
+
+Organisations and people belong to the `party` module
+([ADR 0017](../../docs/adr/0017-bespoke-crm-party-core.md)). This module
+reads them, and asks for a change such as a merge or an import, only through
+party's contracts. It never changes party tables itself, and its own tables
+hold foreign keys only to the keys party publishes.
+
+## What reaches the warehouse
+
+[What reaches the warehouse](docs/warehouse-data-contract.md) says what this
+module sends to the shared warehouse, and what never goes there.
 
 ## What belongs to this module
 
@@ -32,13 +53,22 @@ keeps its data, which returns when it is switched back on.
 | Migrations | `packages/db/migrations/NNNN_crm_<description>/` |
 | Field classification | `packages/db/classification/crm.ts` |
 | Generated database types | `packages/db/src/generated/crm.ts` |
-| Published contracts | `modules/crm/src/contracts/` |
-| Routes and services | `modules/crm/src/server/` |
-| Staff screens | `modules/crm/src/console/` |
-| Applicant and respondent screens | `modules/crm/src/portal/` |
+| Code | `modules/crm/src/` |
 | Guides | `modules/crm/docs/` |
 
-Its entry points, `@pixel-scientists/crm/contracts`, `/server`, `/console`
-and `/portal`, follow the same import rules as every module's (see the
-[party module](../party/README.md#entry-points)), and `pnpm check` enforces
-them.
+## Entry points
+
+| Import | Holds |
+| --- | --- |
+| `@pixel-scientists/crm/contracts` | Route and data contracts for records, search, duplicates, merges, lists, segments and imports, and the module's events |
+| `@pixel-scientists/crm/server` | Routes and services, and the module's part in a merge and in erasure |
+| `@pixel-scientists/crm/console` | Staff screens: search, record pages, duplicates, lists, segments and imports |
+| `@pixel-scientists/crm/portal` | Empty in the first release |
+
+Each entry point imports only what the
+[grants module's rules](../grants/README.md#entry-points) allow, and
+`pnpm check` enforces them.
+
+## Guides
+
+Start at the [CRM guides](docs/index.md).

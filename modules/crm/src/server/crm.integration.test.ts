@@ -117,6 +117,7 @@ function request(tenant: TestTenant, member: string) {
       email: () => Promise.resolve('staff@example.test'),
     },
     membership: { id: member },
+    requestId: randomUUID(),
   };
   return { events, configs, context };
 }

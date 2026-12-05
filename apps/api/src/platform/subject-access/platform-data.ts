@@ -56,6 +56,8 @@ export const membershipTables: Readonly<Record<string, string>> = Object.fromEnt
 /** Columns no export carries, each with why. */
 export const withheldColumns: Readonly<Record<string, string>> = {
   'app.invitation.token_hash': 'A credential digest, not data about the person.',
+  'app.file.job_output':
+    'A flag for how the file was made, which says nothing about the person. The worker role holds no right to read it (migration 0118).',
   'app.job_request.filters':
     'It can name another person: the party a subject access request was made for.',
 };
@@ -77,11 +79,22 @@ export const withheldAuditActions: Readonly<Record<string, string>> = {
   'grants.application.stage_changed': 'It shows how far the application has moved.',
 };
 
+/**
+ * Audit entity types left out whoever runs the walk (ADR 0032), each with
+ * why. The monitoring output carries them under its own permission.
+ */
+export const withheldAuditEntityTypes: Readonly<Record<string, string>> = {
+  'grants.monitoring':
+    'Equality monitoring events show who answered or withdrew. They are provided separately by the data protection lead.',
+};
+
 /** Fields dropped from the changes of the audit events that are kept, each with why. */
 export const withheldAuditFields: Readonly<Record<string, string>> = {
   'grants.application.stage_id': 'It shows how far the application has moved.',
   'grants.assignment.reviewer_membership_id': 'It names the reviewer.',
   'grants.reviewer.membership_id': 'It names the reviewer.',
+  'grants.monitoring_response.id':
+    'The erasure event counts monitoring answers, which are provided separately (ADR 0032).',
 };
 
 function withoutWithheldFields(changes: unknown): unknown {
@@ -188,6 +201,7 @@ export async function subjectAuditEvents(
       ]),
     )
     .where('action', 'not in', Object.keys(withheldAuditActions))
+    .where('entity_type', 'not in', Object.keys(withheldAuditEntityTypes))
     .orderBy('occurred_at')
     .orderBy('id')
     .execute();

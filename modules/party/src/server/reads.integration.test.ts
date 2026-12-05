@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Party's consent history read (as app_api, a member's request) and name read
+// (as app_worker, a job) against the test database. Every call is in its own
+// tenant transaction. Names and addresses are invented.
+
+import { randomUUID } from 'node:crypto';
+
+import type { Permission } from '@pixel-scientists/domain/platform';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  addMember,
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import { partyConsentHistory, partyNames, type ReadContext } from './reads.ts';
+import type { Tx } from './tables.ts';
+
+type Database = ReturnType<typeof createDatabase<unknown>>;
+
+let api: Database;
+let worker: Database;
+let a: TestTenant;
+let b: TestTenant;
+let member: string;
+let memberB: string;
+let personA: string;
+let personB: string;
+
+const refused = new Error('Refused.');
+const history = partyConsentHistory({ forbidden: () => refused });
+const held = new Set<Permission>(['privacy.requests.manage']);
+
+const asApi = <T>(tenant: TestTenant, work: (tx: Tx) => Promise<T>) =>
+  withTenant(api, trustedTenantId(tenant.id), work);
+const asWorker = <T>(tenant: TestTenant, work: (tx: Tx) => Promise<T>) =>
+  withTenant(worker, trustedTenantId(tenant.id), work);
+
+function readHistory(tenant: TestTenant, id: string, permissions: ReadonlySet<Permission> = held) {
+  return asApi(tenant, (tx) => {
+    const ctx: ReadContext = { tx, membership: { permissions } };
+    return history.consentHistory(ctx, id);
+  });
+}
+
+const consent = (tenant: TestTenant, person: string, change: Record<string, unknown>) =>
+  asMigratorIn(tenant.id, (client) =>
+    insertRow(client, 'party.consent', {
+      tenant_id: tenant.id,
+      person_id: person,
+      purpose: 'future_funding',
+      channel: 'email',
+      privacy_notice_version: '2026-10.1',
+      source: 'portal',
+      recorded_by: tenant.id === b.id ? memberB : member,
+      ...change,
+    }),
+  );
+
+beforeAll(async () => {
+  const apiSettings = databaseSettings('app_api', 4);
+  api = createDatabase({
+    host: apiSettings.host,
+    port: apiSettings.port,
+    database: apiSettings.database,
+    password: apiSettings.password,
+    role: 'app_api',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
+  const workerSettings = databaseSettings('app_worker', 4);
+  worker = createDatabase({
+    host: workerSettings.host,
+    port: workerSettings.port,
+    database: workerSettings.database,
+    password: workerSettings.password,
+    role: 'app_worker',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
+  [a, b] = await Promise.all([createTestTenant(), createTestTenant()]);
+  member = await asMigratorIn(a.id, (client) => addMember(client, a));
+  memberB = await asMigratorIn(b.id, (client) => addMember(client, b));
+  personA = await asMigratorIn(a.id, (client) => addPerson(client, a));
+  personB = await asMigratorIn(b.id, (client) => addPerson(client, b));
+}, 60_000);
+
+afterAll(async () => {
+  await Promise.all([api.destroy(), worker.destroy()]);
+});
+
+describe('partyConsentHistory', { timeout: 30_000 }, () => {
+  it('returns every choice, oldest first, with the five fields and nothing about who recorded it', async () => {
+    await consent(a, personA, { state: 'given', recorded_at: '2026-10-01T09:00:00Z' });
+    await consent(a, personA, { state: 'withdrawn', recorded_at: '2026-11-01T09:00:00Z' });
+    expect(await readHistory(a, personA)).toEqual([
+      {
+        purpose: 'future_funding',
+        channel: 'email',
+        state: 'given',
+        privacyNoticeVersion: '2026-10.1',
+        recordedAt: '2026-10-01T09:00:00.000Z',
+      },
+      {
+        purpose: 'future_funding',
+        channel: 'email',
+        state: 'withdrawn',
+        privacyNoticeVersion: '2026-10.1',
+        recordedAt: '2026-11-01T09:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('returns an empty list for a person with no choices, and null for an id that is no person', async () => {
+    const fresh = await asMigratorIn(a.id, (client) => addPerson(client, a));
+    expect(await readHistory(a, fresh)).toEqual([]);
+    expect(await readHistory(a, randomUUID())).toBeNull();
+    const organisation = await asMigratorIn(a.id, (client) => addOrganisation(client, a));
+    expect(await readHistory(a, organisation)).toBeNull();
+  });
+
+  it('refuses a member without the permission, before it reads anything', async () => {
+    await expect(readHistory(a, personA, new Set())).rejects.toBe(refused);
+    await expect(
+      readHistory(a, personA, new Set<Permission>(['assure.screening.run'])),
+    ).rejects.toBe(refused);
+  });
+
+  it("returns nothing of another tenant's person, even when asked for by id", async () => {
+    await consent(b, personB, { state: 'given' });
+    expect(await readHistory(a, personB)).toBeNull();
+    expect(await readHistory(b, personA)).toBeNull();
+    expect(await readHistory(b, personB)).toHaveLength(1);
+  });
+});
+
+describe('partyNames', { timeout: 30_000 }, () => {
+  const names = (tenant: TestTenant, id: string) =>
+    asWorker(tenant, (tx) => partyNames.names(tx, id));
+
+  it("returns an organisation's name and its current contacts' names", async () => {
+    const organisation = await asMigratorIn(a.id, (client) =>
+      addOrganisation(client, a, { name: 'Brightside Allotment Society' }),
+    );
+    const [current, ended, unnamed] = await asMigratorIn(a.id, async (client) => [
+      await addPerson(client, a, { given_name: 'Ada', family_name: 'Lovelace' }),
+      await addPerson(client, a, { given_name: 'Grace', family_name: 'Hopper' }),
+      await addPerson(client, a),
+    ]);
+    await asMigratorIn(a.id, async (client) => {
+      for (const [person, endsOn] of [
+        [current, null],
+        [ended, '2026-01-31'],
+        [unnamed, null],
+      ] as const) {
+        await insertRow(client, 'party.relationship', {
+          tenant_id: a.id,
+          type: 'contact_for',
+          subject_id: person,
+          subject_kind: 'person',
+          object_id: organisation,
+          object_kind: 'organisation',
+          starts_on: '2026-01-01',
+          ends_on: endsOn,
+        });
+      }
+    });
+    expect(await names(a, organisation)).toEqual([
+      { partyId: organisation, kind: 'organisation', name: 'Brightside Allotment Society' },
+      { partyId: current, kind: 'person', name: 'Ada Lovelace' },
+    ]);
+  });
+
+  it("returns a person's name, one name when they give only one, and none before they have one", async () => {
+    const [both, family, none] = await asMigratorIn(a.id, async (client) => [
+      await addPerson(client, a, { given_name: 'Ada', family_name: 'Lovelace' }),
+      await addPerson(client, a, { family_name: 'Hopper' }),
+      await addPerson(client, a),
+    ]);
+    expect(await names(a, both)).toEqual([{ partyId: both, kind: 'person', name: 'Ada Lovelace' }]);
+    expect(await names(a, family)).toEqual([{ partyId: family, kind: 'person', name: 'Hopper' }]);
+    expect(await names(a, none)).toEqual([]);
+  });
+
+  it('returns null for a party that is not in the tenant, or is merged away', async () => {
+    expect(await names(a, randomUUID())).toBeNull();
+    const [gone, survivor] = await asMigratorIn(a.id, async (client) => [
+      await addPerson(client, a, { given_name: 'Old', family_name: 'Record' }),
+      await addPerson(client, a, { given_name: 'New', family_name: 'Record' }),
+    ]);
+    await asMigratorIn(a.id, (client) =>
+      client.query("UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1", [
+        gone,
+        survivor,
+      ]),
+    );
+    expect(await names(a, gone)).toBeNull();
+  });
+
+  it("returns nothing of another tenant's party, and none of its contacts", async () => {
+    const organisation = await asMigratorIn(b.id, (client) => addOrganisation(client, b));
+    expect(await names(a, organisation)).toBeNull();
+    expect(await names(a, personB)).toBeNull();
+    expect(await names(b, organisation)).toHaveLength(1);
+  });
+});
