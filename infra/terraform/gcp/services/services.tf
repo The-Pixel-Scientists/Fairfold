@@ -11,7 +11,8 @@
 # portal each answer on their run.app address, with the API beside the web
 # server in the same instance and the worker beside the console's. Each runs
 # at most one instance and none when idle. Nothing is reachable until
-# var.public grants the public invoker binding at the end of this file.
+# var.public turns off Cloud Run's invoker check, rather than granting
+# allUsers, which an organisation's domain restricted sharing refuses.
 
 resource "google_cloud_run_v2_service" "service" {
   for_each = local.services
@@ -20,6 +21,7 @@ resource "google_cloud_run_v2_service" "service" {
   location             = local.region
   ingress              = var.demo ? "INGRESS_TRAFFIC_ALL" : "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
   default_uri_disabled = !var.demo
+  invoker_iam_disabled = var.demo && var.public
 
   template {
     service_account = google_service_account.workload[var.demo ? "api" : each.key].email
@@ -137,17 +139,6 @@ resource "google_cloud_run_v2_service" "service" {
   }
 
   depends_on = [google_secret_manager_secret_iam_member.reader]
-}
-
-# The demo's only way in, and only once var.public is set: Cloud Run's own
-# front end, which terminates TLS for the run.app addresses.
-resource "google_cloud_run_v2_service_iam_member" "public" {
-  for_each = var.demo && var.public ? google_cloud_run_v2_service.service : {}
-
-  name     = each.value.name
-  location = each.value.location
-  role     = "roles/run.invoker"
-  member   = "allUsers"
 }
 
 # The demo's own host names (var.domains), each mapped to its service with a

@@ -240,7 +240,7 @@ run "a_demo_runs_the_api_beside_each_web_server" {
   }
 
   assert {
-    condition     = length(google_cloud_run_v2_service_iam_member.public) == 0
+    condition     = alltrue([for service in google_cloud_run_v2_service.service : !service.invoker_iam_disabled])
     error_message = "A demo must not be public until public is set."
   }
 
@@ -283,7 +283,7 @@ run "a_public_demo_with_personas_and_a_nightly_reset" {
   }
 
   assert {
-    condition     = alltrue([for grant in google_cloud_run_v2_service_iam_member.public : grant.member == "allUsers" && grant.role == "roles/run.invoker"]) && length(google_cloud_run_v2_service_iam_member.public) == 2
+    condition     = alltrue([for service in google_cloud_run_v2_service.service : service.invoker_iam_disabled]) && length(google_cloud_run_v2_service.service) == 2
     error_message = "public opens the console and portal, and nothing else."
   }
 
