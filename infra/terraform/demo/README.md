@@ -75,8 +75,21 @@ administrator whose email you can read:
 bash infra/terraform/demo/cell.sh tenant --slug northfield --name 'Northfield Community Trust' --admin-email <address>
 ```
 
-Later releases need no step here: push the tag and approve the promote job,
-which migrates and rolls out the new digests.
+Later releases need no step here, unless the release changes the roles
+script: push the tag and approve the promote job, which migrates and rolls
+out the new digests. The promote job runs `up` alone, and `up` refuses a
+database whose roles are behind the image's roles script, so when a release
+raises the roles script's version (`ROLES_SCRIPT_VERSION` in
+`packages/db/scripts/roles.ts`; batch 19 takes it to 7), run `prepare` with
+the new image first. After the tag's build, before approving its promotion:
+
+```sh
+TPS_DEMO_TAG=<tag> bash infra/terraform/demo/cell.sh images
+bash infra/terraform/demo/cell.sh services
+```
+
+`services` applies the new digests, then runs `prepare` and `migrate`; the
+promotion that follows changes nothing more.
 
 ## Taking it down
 
