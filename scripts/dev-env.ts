@@ -118,6 +118,7 @@ export const PROFILES = {
   // The API in `pnpm dev`: this worktree's database as app_api, and as
   // app_auth for the auth module, on its port, behind the Vite dev servers'
   // proxies on this machine. Mail goes to Mailpit, files to SeaweedFS and clamd.
+  // TPS_DEMO=1 turns on persona sign-in, after `pnpm db:seed demo` (ADR 0051).
   api: [
     ...CONNECTION,
     'TPS_DB_NAME',
@@ -130,6 +131,7 @@ export const PROFILES = {
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
     ...FILES,
+    'TPS_DEMO',
   ],
   // The worker in `pnpm dev`: app_worker and pg-boss's role, Mailpit, and the
   // file service with the removal key.

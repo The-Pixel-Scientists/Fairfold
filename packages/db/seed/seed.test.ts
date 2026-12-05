@@ -65,6 +65,7 @@ describe('the scenarios', () => {
       'applications',
       'volume',
       'wave1',
+      'demo',
     ]);
   });
 
@@ -182,9 +183,9 @@ describe('the applications scenario', () => {
       'Review',
       'Review',
     ]);
-    expect(submitted.filter(({ submittedAt }) => submittedAt > closesAt)).toHaveLength(1);
+    expect(submitted.filter(({ submittedAt = '' }) => submittedAt > closesAt)).toHaveLength(1);
     expect(submitted.filter(({ withdrawnAt }) => withdrawnAt !== undefined)).toHaveLength(1);
-    for (const { startedAt, submittedAt, withdrawnAt } of submitted) {
+    for (const { startedAt, submittedAt = '', withdrawnAt } of submitted) {
       expect(startedAt >= (round?.opensAt ?? '')).toBe(true);
       expect(submittedAt > startedAt).toBe(true);
       if (withdrawnAt !== undefined) expect(withdrawnAt > submittedAt).toBe(true);

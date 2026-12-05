@@ -23,6 +23,7 @@ import {
   startTotpChange,
 } from './account-routes.ts';
 import { countBackupCodes, generateBackupCodes, verifyBackupCode } from './backup-code-routes.ts';
+import { listDemoPersonas, signInAsDemoPersona } from './demo-routes.ts';
 import { acceptInvitation } from './invitation-routes.ts';
 import { confirmTotp, enrolTotp, stepUp, stepUpWithPassword, verifyTotp } from './mfa-routes.ts';
 import {
@@ -175,4 +176,6 @@ export const authRoutes = {
   completeOidc,
   samlAcs,
   completeSaml,
+  listDemoPersonas,
+  signInAsDemoPersona,
 } as const;

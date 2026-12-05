@@ -4,6 +4,8 @@ export { AuthenticatorKey } from './AuthenticatorKey.tsx';
 export type { AuthenticatorKeyProps } from './AuthenticatorKey.tsx';
 export { BackupCodeList } from './BackupCodeList.tsx';
 export type { BackupCodeListProps } from './BackupCodeList.tsx';
+export { DemoPersonas } from './DemoPersonas.tsx';
+export type { DemoPersonaItem, DemoPersonasProps } from './DemoPersonas.tsx';
 export { PasskeyList } from './PasskeyList.tsx';
 export type { PasskeyItem, PasskeyListProps } from './PasskeyList.tsx';
 export {

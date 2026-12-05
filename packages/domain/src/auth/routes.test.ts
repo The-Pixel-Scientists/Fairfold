@@ -8,6 +8,7 @@ import { checkRoute, type RouteContract } from '../api/route.ts';
 import { isRawBody } from '../api/schema-rules.ts';
 import * as account from './account-routes.ts';
 import * as backupCodes from './backup-code-routes.ts';
+import * as demo from './demo-routes.ts';
 import { authEventCodes } from './events.ts';
 import * as invitation from './invitation-routes.ts';
 import * as mfa from './mfa-routes.ts';
@@ -43,7 +44,7 @@ describe('auth routes', () => {
   });
 
   it('are all listed in authRoutes, and the SSO administration routes in ssoAdminRoutes', () => {
-    const exported = [account, backupCodes, auth, invitation, mfa, passkey, sso, ssoAdmin]
+    const exported = [account, backupCodes, demo, auth, invitation, mfa, passkey, sso, ssoAdmin]
       .flatMap((file): unknown[] => Object.values(file))
       .filter(isRoute);
     expect(new Set(exported.filter((r) => r.audience === 'auth'))).toEqual(new Set(routes));
