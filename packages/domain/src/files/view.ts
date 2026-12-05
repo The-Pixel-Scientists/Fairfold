@@ -5,7 +5,7 @@
 import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
-import { fileTypes, MAX_FILE_BYTES } from './types.ts';
+import { MAX_FILE_BYTES, storedFileTypes } from './types.ts';
 
 /**
  * A file as the console and portal see it. Strict, and never more: no
@@ -15,8 +15,8 @@ import { fileTypes, MAX_FILE_BYTES } from './types.ts';
 export const fileViewSchema = z.strictObject({
   id: idSchema,
   name: z.string(),
-  /** The type sniffFileType() found, never the one the browser declared. */
-  type: z.enum(fileTypes),
+  /** The type sniffStoredFileType() found, never the one the browser declared. */
+  type: z.enum(storedFileTypes),
   bytes: z.int().min(1).max(MAX_FILE_BYTES),
   uploadedAt: z.iso.datetime(),
 });

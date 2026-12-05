@@ -65,6 +65,7 @@ describe('fileNameMatchesType', () => {
       ['Notes.odt', 'application/vnd.oasis.opendocument.text'],
       ['Sums.ods', 'application/vnd.oasis.opendocument.spreadsheet'],
       ['logo.png', 'image/png'],
+      ['People.CSV', 'text/csv'],
     ] as const) {
       expect(fileNameMatchesType(name, type), name).toBe(true);
     }
@@ -84,6 +85,8 @@ describe('fileNameMatchesType', () => {
       ['report.pdf', DOCX],
       ['photo.png', 'image/jpeg'],
       ['photo.jpg', 'image/png'],
+      ['People.txt', 'text/csv'],
+      ['People.csv.hta', 'text/csv'],
     ] as const) {
       expect(fileNameMatchesType(name, type), name).toBe(false);
     }

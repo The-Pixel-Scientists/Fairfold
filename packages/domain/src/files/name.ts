@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { catalogueParams } from '../platform/messages.ts';
 import { fileNameMessages } from './messages.ts';
-import { fileTypeExtensions, type FileType } from './types.ts';
+import { fileTypeExtensions, type StoredFileType } from './types.ts';
 
 /** The request header an upload's name travels in. */
 export const fileNameHeader = 'File-Name';
@@ -48,12 +48,12 @@ export const fileNameSchema = z
 
 /**
  * True when the name ends with one of the type's extensions, in any case.
- * The server refuses a mismatch (`wrong_extension`) after sniffFileType(),
+ * The server refuses a mismatch (`wrong_extension`) after sniffStoredFileType(),
  * because the stored name is the download name and a computer opens a file
  * by its extension: `Budget.hta` with bytes that start `%PDF-` would run as
  * a program.
  */
-export function fileNameMatchesType(name: string, type: FileType): boolean {
+export function fileNameMatchesType(name: string, type: StoredFileType): boolean {
   const lower = name.toLowerCase();
   return fileTypeExtensions[type].some((extension) => lower.endsWith(extension));
 }
