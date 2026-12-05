@@ -47,6 +47,8 @@ export const app: SchemaCatalogue = {
     // The file sweep and file erasure (ADR 0030).
     ['app.delete_swept_file(uuid)', ['app_worker']],
     ['app.erase_file(uuid, uuid)', ['app_worker']],
+    // The job request expiry, which deletes the output's row (ADR 0009).
+    ['app.expire_job_request(uuid)', ['app_worker']],
     // The erasure job clears a subject's notes and messages (ADR 0027).
     ['app.erase_subject_notes(uuid)', ['app_worker']],
     // The approval triggers' acting member, from the verified session (ADR 0038).
@@ -346,6 +348,25 @@ export const app: SchemaCatalogue = {
           'DELETE on app.file',
         ],
         policies: ['app.file policy sweep_delete'],
+      },
+    ],
+    [
+      'app.expire_job_request(uuid)',
+      {
+        owner: 'owner_app_expire_job_request',
+        rights: [
+          'USAGE on schema app',
+          'EXECUTE on function app.current_tenant_id()',
+          ...['tenant_id', 'id', 'status', 'expires_at', 'output_file_id'].map(
+            (column) => `SELECT on column app.job_request.${column}`,
+          ),
+          'UPDATE on column app.job_request.status',
+          ...['tenant_id', 'id', 'job_output', 'linked_at', 'storage_key'].map(
+            (column) => `SELECT on column app.file.${column}`,
+          ),
+          'DELETE on app.file',
+        ],
+        policies: ['app.file policy expire_job_request_delete'],
       },
     ],
     [
