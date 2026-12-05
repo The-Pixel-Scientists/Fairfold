@@ -212,7 +212,9 @@ test.describe('crm: find, compare and merge two organisations', () => {
     skipUnlessMerging();
     const name = staffName(slug, 'programme_manager');
     const page = await pages.staff(name, asSlug(slug));
-    await page.goto(`/${slug}/crm/duplicates/organisation/${pair[0]}/${pair[1]}`);
+    // The page keeps the first record by default, so the list member (pair[0]) goes second:
+    // it is merged away, and its list membership moves.
+    await page.goto(`/${slug}/crm/duplicates/organisation/${pair[1]}/${pair[0]}`);
     await confirmIfAsked(
       page,
       name,
@@ -222,7 +224,8 @@ test.describe('crm: find, compare and merge two organisations', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Merge organisations' });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('moves');
+    await expect(dialog).toContainText('1 list membership');
+    await expect(dialog).toContainText('will move to');
     await dialog.getByRole('button', { name: 'Merge organisations' }).dblclick();
     await confirmIfAsked(page, name, page.getByRole('heading', { name: 'The records are merged' }));
     await expect(page.getByRole('heading', { name: 'The records are merged' })).toBeVisible();
