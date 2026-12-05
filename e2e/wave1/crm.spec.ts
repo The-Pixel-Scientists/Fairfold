@@ -175,9 +175,18 @@ test.describe('crm: find, compare and merge two organisations', () => {
     );
     expect(added.changed).toBe(1);
 
+    // The page opens on the first page of the scan with no filters, which may hold no
+    // pair: which parties share a page depends on their ids, which differ per stack.
+    const first = await jsonOf<{ pairs: unknown[]; nextCursor: string | null }>(
+      call(manager, 'POST', '/console/crm/duplicates/query', {}),
+    );
     const page = await pages.staff(staffName(slug, 'programme_manager'), asSlug(slug));
     await axePages(page, [`/${slug}/crm/duplicates`]);
-    await expect(page.getByRole('link', { name: 'Compare records' }).first()).toBeVisible();
+    if (first.pairs.length > 0) {
+      await expect(page.getByRole('link', { name: 'Compare records' }).first()).toBeVisible();
+    } else if (first.nextCursor !== null) {
+      await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible();
+    }
   });
 
   test('comparing the records changes nothing', async ({ pages }) => {
