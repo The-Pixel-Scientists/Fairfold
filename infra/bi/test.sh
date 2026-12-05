@@ -32,7 +32,7 @@ cd "$(git rev-parse --show-toplevel)"
 # Docker is given container paths only; Git Bash on Windows must not rewrite them.
 export MSYS_NO_PATHCONV=1
 
-postgres_image=${TPS_BI_POSTGRES_IMAGE:-postgres:16.15-bookworm@sha256:efedf3595f1d6f415c08568ba171029bf54052e754cc9f030e3f2412b21f3d67}
+postgres_image=${TPS_BI_POSTGRES_IMAGE:-postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37}
 if [ -z "${TPS_BI_IMAGE:-}" ] && [ "${TPS_BI_DATABASE_ONLY:-}" != 1 ]; then
   echo 'Set TPS_BI_IMAGE to the BI image, or TPS_BI_DATABASE_ONLY=1 to skip the Superset steps.' >&2
   exit 1

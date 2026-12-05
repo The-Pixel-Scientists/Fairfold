@@ -7,7 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { Transaction } from '@pixel-scientists/db';
+import { offlineTransaction } from '@pixel-scientists/db';
 import { describe, expect, it } from 'vitest';
 
 import { createJobRequest, type JobRequestActor, type JobRequestInput } from './job-request.ts';
@@ -25,14 +25,7 @@ const request: JobRequestInput = {
 };
 
 /** A transaction that fails the test if anything uses it. */
-const untouched = new Proxy(
-  {},
-  {
-    get() {
-      throw new Error('The transaction was used.');
-    },
-  },
-) as Transaction<unknown>;
+const untouched = await offlineTransaction('The transaction was used.');
 
 describe('createJobRequest', () => {
   it('takes no requester, tenant or sensitivity from the request', () => {

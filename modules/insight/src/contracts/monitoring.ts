@@ -17,6 +17,7 @@
 // across tables: linked tables (rule 6) and the run log (rule 7).
 
 import { idSchema } from '@pixel-scientists/domain';
+import { optionValueSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
 import { appliedDisclosureRuleSchema, disclosureFloor } from './disclosure.ts';
@@ -26,7 +27,7 @@ export const monitoringBreakdowns = ['outcome', 'stage_reached'] as const;
 
 export type MonitoringBreakdown = (typeof monitoringBreakdowns)[number];
 
-/** A question, answer option or outcome code: S11-54's question set holds the questions. */
+/** A question or outcome code: S11-54's question set holds the questions. */
 export const monitoringCodeSchema = z.string().regex(/^[a-z][a-z0-9_]{0,62}$/);
 
 /** One equality from a fixed list. Regions follow once their code list exists. */
@@ -66,11 +67,14 @@ const lineSchema = z.strictObject({
   total: monitoringCellSchema,
 });
 
-/** Columns are outcome codes or stage ids; rows are answer options, "Prefer not to say" among them. */
+/**
+ * Columns are outcome codes or stage ids; rows are answer options, "Prefer
+ * not to say" among them, valued as the form engine values them ("25_34").
+ */
 const tableSchema = z.strictObject({
   columns: z.array(z.union([monitoringCodeSchema, idSchema])).max(MAX_COLUMNS),
   rows: z
-    .array(z.strictObject({ option: monitoringCodeSchema, ...lineSchema.shape }))
+    .array(z.strictObject({ option: optionValueSchema, ...lineSchema.shape }))
     .min(1)
     .max(MAX_ROWS),
   totals: lineSchema,

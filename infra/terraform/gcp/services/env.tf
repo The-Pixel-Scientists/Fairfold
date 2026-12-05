@@ -37,22 +37,32 @@ locals {
   }
 
   plain_env = {
+    # A demo's API listens only beside its web server, which alone it trusts
+    # to name the client (scripts/web-server.ts, --front-end).
     api = merge(local.database_env, local.files_env, local.smtp_env, {
-      TPS_API_HOST            = "0.0.0.0"
+      TPS_API_HOST            = var.demo ? "127.0.0.1" : "0.0.0.0"
       TPS_API_PORT            = "3000"
-      TPS_API_TRUST_PROXY     = var.api_trust_proxy
-      TPS_CONSOLE_ORIGIN      = var.console_origin
-      TPS_PORTAL_ORIGIN       = var.portal_origin
+      TPS_API_TRUST_PROXY     = var.demo ? "127.0.0.1/32" : var.api_trust_proxy
+      TPS_CONSOLE_ORIGIN      = local.origin.console
+      TPS_PORTAL_ORIGIN       = local.origin.portal
       TPS_SUBJECT_KEK_VERSION = "1"
-    })
+    }, var.personas ? { TPS_DEMO = "1" } : {})
     worker = merge(local.database_env, local.files_env, local.smtp_env, {
-      TPS_PORTAL_ORIGIN                 = var.portal_origin
+      TPS_PORTAL_ORIGIN                 = local.origin.portal
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
     })
     migrate = local.database_env
+    # The demo seed's reset, as migrator, into a database it marked (ADR 0005).
+    demo_reset = merge(local.database_env, { TPS_DEMO = "1" })
+    # The roles script, as the admin role in managed mode; the job reads the
+    # role's password, an access token, when it starts (jobs.tf).
+    prepare = merge(local.database_env, {
+      TPS_DB_ADMIN_MODE = "managed"
+      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
+    })
     operator = merge(local.database_env, local.smtp_env, {
-      TPS_CONSOLE_ORIGIN = var.console_origin
+      TPS_CONSOLE_ORIGIN = local.origin.console
     })
     console = {}
     portal  = {}
@@ -76,14 +86,44 @@ locals {
   }
 
   # The web servers' own /api/ forwarding is left off: the load balancer
-  # sends /api/ to the API (ADR 0030).
-  web_args = ["node", "web-server.ts", "--root", "dist", "--host", "0.0.0.0", "--port", "8080"]
+  # sends /api/ to the API (ADR 0030). In a demo there is no load balancer,
+  # and each web server forwards /api/ to the API beside it.
+  web_args = concat(
+    ["node", "web-server.ts", "--root", "dist", "--host", "0.0.0.0", "--port", "8080"],
+    var.demo ? ["--api", "http://127.0.0.1:3000", "--front-end"] : [],
+  )
 
   # The API's request timeout is the proxy's, 150 seconds (ADR 0030); the
-  # web apps keep Cloud Run's default.
-  services = {
-    api     = { image = var.images.api, port = 3000, memory = "1Gi", args = null, timeout = "150s" }
-    console = { image = var.images.console, port = 8080, memory = "512Mi", args = local.web_args, timeout = null }
-    portal  = { image = var.images.portal, port = 8080, memory = "512Mi", args = local.web_args, timeout = null }
+  # web apps keep Cloud Run's default, except in a demo, where they carry
+  # the API's requests.
+  services = merge(
+    var.demo ? {} : {
+      api = { image = var.images.api, port = 3000, memory = "1Gi", args = null, timeout = "150s" }
+    },
+    {
+      console = { image = var.images.console, port = 8080, memory = var.demo ? "256Mi" : "512Mi", args = local.web_args, timeout = var.demo ? "150s" : null }
+      portal  = { image = var.images.portal, port = 8080, memory = var.demo ? "256Mi" : "512Mi", args = local.web_args, timeout = var.demo ? "150s" : null }
+    },
+  )
+  # The containers beside each demo service's web server: the API in both,
+  # and the worker in the console's, all running as the API's account
+  # (secrets.tf). The worker has no port; it runs while the console has an
+  # instance, whose CPU stays on for it between requests.
+  sidecar = {
+    api    = { args = null, memory = "768Mi" }
+    worker = { args = ["node", "apps/api/src/worker.ts"], memory = var.worker_memory }
+  }
+  sidecars = {
+    console = { for name, sidecar in local.sidecar : name => sidecar if var.demo }
+    portal  = { for name, sidecar in local.sidecar : name => sidecar if var.demo && name == "api" }
+    api     = {}
+  }
+
+  # What each service mounts: its own secrets, or in a demo its sidecars'.
+  service_mounts = {
+    for service in keys(local.services) : service => merge(concat(
+      [local.mounts[service]],
+      [for sidecar in keys(local.sidecars[service]) : local.mounts[sidecar]],
+    )...)
   }
 }

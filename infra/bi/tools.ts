@@ -19,12 +19,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { classification } from '../../packages/db/classification.ts';
+import { offlineTransaction } from '../../packages/db/src/offline.ts';
 import {
   dataContracts,
   warehouseModelVersion,
   type WarehouseRow,
 } from '../../packages/domain/src/warehouse/index.ts';
-import type { TenantTransaction } from '../../apps/api/src/database.ts';
 import {
   buildSnapshot,
   type Contribution,
@@ -145,7 +145,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
   ];
-  const { script } = await buildSnapshot({} as TenantTransaction, {
+  const { script } = await buildSnapshot(await offlineTransaction(), {
     tenantId,
     tenant: { timezone: 'Europe/London', fiscalYearStartMonth: 4 },
     contributions,

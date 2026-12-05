@@ -60,7 +60,7 @@ async function signInAsManager(page: Page): Promise<string> {
   let code: string;
   if (
     await h1(page, 'Set up your authenticator app')
-      .isVisible({ timeout: 10_000 })
+      .isVisible()
       .catch(() => false)
   ) {
     const key = (

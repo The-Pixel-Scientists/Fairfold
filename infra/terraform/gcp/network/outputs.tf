@@ -11,6 +11,6 @@ output "subnet" {
 }
 
 output "egress_address" {
-  description = "The one address outbound calls leave from, for providers that allow-list callers."
+  description = "The one address outbound calls leave from, for providers that allow-list callers; null without NAT."
   value       = module.network.egress_address
 }

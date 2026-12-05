@@ -7,6 +7,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { offlineDatabase } from '../offline.ts';
 import { defineHandler, type WorkerSetup } from './handler.ts';
 import { defineQueue, type Queue } from './queue.ts';
 import type { JobSender } from './send.ts';
@@ -19,7 +20,7 @@ const tenant = defineQueue('test_worker_unit_tenant', 'tenant', empty);
 const keyed = defineQueue('test_worker_unit_keyed', 'platform', entity);
 
 const setup: WorkerSetup<unknown> = {
-  db: {} as WorkerSetup<unknown>['db'],
+  db: offlineDatabase(),
   sender: {} as JobSender,
   logger: { error: vi.fn() },
 };

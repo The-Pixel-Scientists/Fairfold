@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Transaction } from '@pixel-scientists/db';
+import { offlineTransaction } from '@pixel-scientists/db';
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
 import { runErasure, type Contribution } from './registry.ts';
 import { countsAsChanges, countsFromChanges } from './status.ts';
 
-const tx = {} as Transaction<unknown>;
+const tx = await offlineTransaction();
 const subjects = [
   { partyId: crypto.randomUUID(), givenName: null, familyName: null, email: null, accountId: null },
 ];

@@ -43,7 +43,7 @@ async function signInAsAdministrator(page: Page): Promise<void> {
 
   if (
     await h1(page, 'Set up your authenticator app')
-      .isVisible({ timeout: 10_000 })
+      .isVisible()
       .catch(() => false)
   ) {
     const key = (

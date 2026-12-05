@@ -5,14 +5,15 @@ mount, each with its own service account
 ([ADR 0015](../../../../docs/adr/0015-opentofu.md),
 [ADR 0012](../../../../docs/adr/0012-hosting-targets-and-cells.md)).
 
-| Workload        | Runs as                                        | Database role                | Ingress                                           |
-| --------------- | ---------------------------------------------- | ---------------------------- | ------------------------------------------------- |
-| `api`           | Cloud Run service, API image                   | `app_api` and `app_auth`     | The load balancer only                            |
-| `console`       | Cloud Run service, web image                   | None                         | The load balancer only                            |
-| `portal`        | Cloud Run service, web image                   | None                         | The load balancer only                            |
-| `worker`        | Cloud Run worker pool, API image, one instance | `app_worker` and `app_queue` | None                                              |
-| `migrate`       | Cloud Run job, API image                       | `migrator`                   | None; an operator or the release pipeline runs it |
-| `tenant-create` | Cloud Run job, API image, as `operator`        | `app_worker`                 | None; an operator runs it                         |
+| Workload        | Runs as                                                             | Database role                | Ingress                                           |
+| --------------- | ------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------- |
+| `api`           | Cloud Run service, API image                                        | `app_api` and `app_auth`     | The load balancer only                            |
+| `console`       | Cloud Run service, web image                                        | None                         | The load balancer only                            |
+| `portal`        | Cloud Run service, web image                                        | None                         | The load balancer only                            |
+| `worker`        | Cloud Run worker pool, API image, one instance                      | `app_worker` and `app_queue` | None                                              |
+| `migrate`       | Cloud Run job, API image                                            | `migrator`                   | None; an operator or the release pipeline runs it |
+| `tenant-create` | Cloud Run job, API image, as `operator`                             | `app_worker`                 | None; an operator runs it                         |
+| `prepare`       | Cloud Run job, API image, as the database root's `db-admin` account | The admin role, by IAM       | None; an operator runs it                         |
 
 The worker is a worker pool because it opens no port, and a Cloud Run
 service must answer on one to start. Every workload sends all its traffic
@@ -62,11 +63,11 @@ snapshot is the only second copy of a file.
 
 ## Before you apply
 
-- The network and database roots are applied, and the roles script has run
-  in managed mode (`TPS_DB_ADMIN_MODE=managed`), creating the database and
-  setting each role's password.
+- The network and database roots are applied. The database root makes the
+  `db-admin` account the `prepare` job runs as.
 - The release root is applied, and the release images are in its repository.
-- A ClamAV service and an in-jurisdiction SMTP relay the cell can reach.
+- The scanner root is applied (its `clamd` output is `TF_VAR_clamd`), and an
+  in-jurisdiction SMTP relay the cell can reach.
 
 Inputs come from the environment, as for the other roots. The objects are
 HCL, and no value here is a secret:
@@ -99,28 +100,37 @@ tofu -chdir=infra/terraform/gcp/services apply -target=google_secret_manager_sec
 Add a version to each of these secrets, named
 `tps-<environment>-<cell>-<name>`, from a file outside the repository:
 
-| Secret                   | Setting it fills                  | Value                                                  |
-| ------------------------ | --------------------------------- | ------------------------------------------------------ |
-| `db-app-api-password`    | `TPS_DB_APP_API_PASSWORD_FILE`    | The password the roles script set for `app_api`        |
-| `db-app-auth-password`   | `TPS_DB_APP_AUTH_PASSWORD_FILE`   | The same, for `app_auth`                               |
-| `db-app-worker-password` | `TPS_DB_APP_WORKER_PASSWORD_FILE` | The same, for `app_worker`                             |
-| `db-app-queue-password`  | `TPS_DB_APP_QUEUE_PASSWORD_FILE`  | The same, for `app_queue`                              |
-| `db-migrator-password`   | `TPS_DB_MIGRATOR_PASSWORD_FILE`   | The same, for `migrator`                               |
-| `auth-secret`            | `TPS_AUTH_SECRET_FILE`            | A new random secret, escrowed as ADR 0011 says         |
-| `request-limit-key`      | `TPS_REQUEST_LIMIT_KEY_FILE`      | A new random key                                       |
-| `subject-kek`            | `TPS_SUBJECT_KEK_FILE`            | A new random key, version 1, escrowed as ADR 0011 says |
-| `smtp-password`          | `TPS_SMTP_PASSWORD_FILE`          | The relay's password                                   |
+| Secret                      | Setting it fills                     | Value                                                  |
+| --------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| `db-app-api-password`       | `TPS_DB_APP_API_PASSWORD_FILE`       | The password the roles script set for `app_api`        |
+| `db-app-auth-password`      | `TPS_DB_APP_AUTH_PASSWORD_FILE`      | The same, for `app_auth`                               |
+| `db-app-worker-password`    | `TPS_DB_APP_WORKER_PASSWORD_FILE`    | The same, for `app_worker`                             |
+| `db-app-queue-password`     | `TPS_DB_APP_QUEUE_PASSWORD_FILE`     | The same, for `app_queue`                              |
+| `db-migrator-password`      | `TPS_DB_MIGRATOR_PASSWORD_FILE`      | The same, for `migrator`                               |
+| `db-backup-reader-password` | `TPS_DB_BACKUP_READER_PASSWORD_FILE` | The same, for `backup_reader`                          |
+| `auth-secret`               | `TPS_AUTH_SECRET_FILE`               | A new random secret, escrowed as ADR 0011 says         |
+| `request-limit-key`         | `TPS_REQUEST_LIMIT_KEY_FILE`         | A new random key                                       |
+| `subject-kek`               | `TPS_SUBJECT_KEK_FILE`               | A new random key, version 1, escrowed as ADR 0011 says |
+| `smtp-password`             | `TPS_SMTP_PASSWORD_FILE`             | The relay's password                                   |
 
 ```sh
 gcloud secrets versions add tps-staging-uk-auth-secret --data-file=<file>
 ```
 
-`db-ca` and the four `storage-*` secrets are filled from code. Then:
+The six `db-*-password` secrets are new random values: the `prepare` job
+sets each role's password from its secret. `db-ca` and the four `storage-*`
+secrets are filled from code. Then apply the rest, run the roles script
+inside the cell, and migrate:
 
 ```sh
 tofu -chdir=infra/terraform/gcp/services apply
+gcloud run jobs execute tps-staging-uk-prepare --region=europe-west2 --wait
 gcloud run jobs execute tps-staging-uk-migrate --region=europe-west2 --wait
 ```
+
+The `prepare` job logs in as the admin role with an access token it reads
+from the metadata server as it starts, so the admin role has no password.
+Run it again after changing any role's password secret.
 
 Cloud Run sets `PORT` and variables starting `K_` or `CLOUD_RUN_` of its own.
 None starts `TPS_`, and none is a proxy variable, which the API and worker
@@ -142,6 +152,28 @@ gcloud run jobs execute tps-staging-uk-tenant-create --region=europe-west2 --wai
 command's output is in the execution's log. It takes the API image when this
 root is applied, not at each promotion, so re-apply after copying a release's
 digests into `TF_VAR_images`.
+
+## The demo layout
+
+`demo = true` is for a staging project that holds only synthetic data
+([the demo cell](../../demo/README.md)). There is no api service or worker
+pool: the console and portal each run the API beside the web server, which
+forwards `/api/` to it with `--front-end`, and the console runs the worker
+too, all as the API's account. Each answers on its `run.app` address,
+scales from zero to one instance, and sends only private traffic through
+the VPC, so the network root runs without NAT (`nat = false`). The origins
+and `api_trust_proxy` are worked out, not given. Nothing is public until
+`public = true`. With `domains` the services are mapped to those names, and
+the `dns_records` output lists what each needs; Cloud Run maps domains only
+in some regions, so a demo that uses them sets `region`, such as
+`europe-west1`, in every root of the cell.
+
+`personas = true` sets `TPS_DEMO=1` on the API, for one-click sign-in as the
+demo seed's people. With `demo_seed_image`, the `demo-reset` job runs that
+image's reset as migrator, and with `reset_schedule` Cloud Scheduler runs it.
+
+The release pipeline cannot promote into the demo layout; the demo script
+applies each release with this root.
 
 ## Rolling back
 

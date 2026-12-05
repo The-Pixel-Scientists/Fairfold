@@ -16,7 +16,7 @@ terraform {
 
 locals {
   name   = "tps-${var.environment}-${var.cell}"
-  region = { uk = "europe-west2" }[var.cell]
+  region = coalesce(var.region, { uk = "europe-west2" }[var.cell])
 }
 
 provider "google" {
@@ -34,4 +34,5 @@ module "network" {
   name         = local.name
   region       = local.region
   subnet_range = "10.10.0.0/22"
+  nat          = var.nat
 }

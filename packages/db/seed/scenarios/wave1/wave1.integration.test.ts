@@ -171,6 +171,22 @@ describe('the wave1 scenario', { timeout: 60_000 }, () => {
     expect(audited).toBe(0);
   });
 
+  it('leaves the application form as the version a new application pins', async () => {
+    await asRoleIn('app_api', linnetford.id, async (client) => {
+      const { rows } = await client.query<{ round: string; definition: string }>(
+        `SELECT DISTINCT ON (f.round_id) r.title AS round, f.definition::text AS definition
+           FROM grants.form_version f
+           JOIN grants.round r ON r.id = f.round_id
+          WHERE f.status = 'published'
+          ORDER BY f.round_id, f.version DESC`,
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.definition, row.round).not.toContain('s_monitoring');
+      }
+    });
+  });
+
   it('merges one pair as the merge would, and leaves the look-alikes apart', async () => {
     await asRoleIn('app_api', linnetford.id, async (client) => {
       const { rows } = await client.query<{
