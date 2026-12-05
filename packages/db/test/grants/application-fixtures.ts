@@ -104,17 +104,18 @@ export function submit(client: pg.ClientBase, id: string, stage: string) {
   );
 }
 
-/** A file in `state`, as migrator: added pending, then given its verdict. */
+/** A file in `state`, as migrator: added pending, then given its verdict. A PDF unless `csv`. */
 export async function addFile(
   client: pg.ClientBase,
   tenant: TestTenant,
   member: string,
   state: 'pending' | 'clean' | 'infected' | 'error' = 'clean',
+  csv = false,
 ): Promise<string> {
   const id = await insertRow(client, 'app.file', {
     tenant_id: tenant.id,
-    name: 'Accounts 2025.pdf',
-    content_type: 'application/pdf',
+    name: csv ? 'People.csv' : 'Accounts 2025.pdf',
+    content_type: csv ? 'text/csv' : 'application/pdf',
     size_bytes: 1024,
     created_by: member,
   });
