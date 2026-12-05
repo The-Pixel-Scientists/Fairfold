@@ -6,7 +6,7 @@
 // the tests see what ships.
 //
 //   node scripts/web-server.ts --root <built app> --port <port> [--host <address>]
-//                              [--api <API origin>] [--embed <embed origin>]
+//                              [--api <API origin> [--front-end]] [--embed <embed origin>]
 //
 // Every response carries ADR 0006's Content Security Policy and security
 // headers. index.html gets a fresh nonce on each response: the nonce goes in
@@ -24,6 +24,14 @@
 // Forwarded header the client sent is dropped, and the server sets its own.
 // The API's probes and OpenAPI document are not under /api/ and are never
 // forwarded.
+//
+// --front-end is for a server that is itself behind a front end that
+// appends the client's address to X-Forwarded-For and sets
+// X-Forwarded-Proto, such as Cloud Run's, with the API beside it on the
+// same machine (the hosted demo, infra/terraform/demo). The client is then
+// the last address the front end appended, which a client cannot forge, and
+// the scheme is the front end's; everything the client sent before that is
+// still dropped.
 //
 // With --embed, it is the embed host's server instead (ADR 0035): the
 // portal build's embed.html at any path under a tenant's slug, such as
@@ -199,26 +207,57 @@ function endToEnd(
   return kept;
 }
 
+/** Options for the server's /api/ forwarding. */
+export interface ForwardOptions {
+  /** Take the client and scheme from the front end's headers (--front-end). */
+  readonly frontEnd?: boolean;
+}
+
+/**
+ * The client and scheme a front end gave: the last address in
+ * X-Forwarded-For, which the front end appended, and its X-Forwarded-Proto.
+ * The connection's address, and http, when either is missing or not valid.
+ */
+function frontEndClient(request: IncomingMessage): { client: string; proto: 'http' | 'https' } {
+  const forwardedFor = request.headers['x-forwarded-for'];
+  const last = (Array.isArray(forwardedFor) ? forwardedFor.join(',') : (forwardedFor ?? ''))
+    .split(',')
+    .at(-1)
+    ?.trim();
+  return {
+    client: last !== undefined && isIP(last) !== 0 ? last : (request.socket.remoteAddress ?? ''),
+    proto: request.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http',
+  };
+}
+
 /** The request's headers for the API, with this server's own forwarding headers. */
-function forwardedHeaders(request: IncomingMessage): OutgoingHttpHeaders {
+function forwardedHeaders(request: IncomingMessage, options: ForwardOptions): OutgoingHttpHeaders {
   const { host } = request.headers;
+  const { client, proto } = options.frontEnd
+    ? frontEndClient(request)
+    : { client: request.socket.remoteAddress ?? '', proto: 'http' };
   return {
     ...endToEnd(request.headers, (name) => name.startsWith('x-forwarded-') || name === 'forwarded'),
-    'x-forwarded-for': request.socket.remoteAddress ?? '',
+    'x-forwarded-for': client,
     ...(host === undefined ? {} : { 'x-forwarded-host': host }),
-    'x-forwarded-proto': 'http',
+    'x-forwarded-proto': proto,
   };
 }
 
 /** Pass a request to the API as it came, and its answer back. */
-function forward(request: IncomingMessage, response: ServerResponse, api: URL): void {
+function forward(
+  request: IncomingMessage,
+  response: ServerResponse,
+  api: URL,
+  options: ForwardOptions,
+): void {
   const upstream = httpRequest(
     {
       host: api.hostname,
       port: api.port,
       method: request.method,
       path: request.url,
-      headers: forwardedHeaders(request),
+      headers: forwardedHeaders(request, options),
       timeout: API_TIMEOUT_MS,
     },
     // The API's own headers replace the server's security headers of the same name.
@@ -249,7 +288,7 @@ export function apiOrigin(value: string): URL {
  * A server for the built app in `root`, which forwards /api/ to `api` if
  * given. Throws if the build has no index.html.
  */
-export function createWebServer(root: string, api?: URL): Server {
+export function createWebServer(root: string, api?: URL, options: ForwardOptions = {}): Server {
   const files = readBuild(root);
   const index = files.get('/index.html');
   if (!index) throw new Error(`${root} has no index.html. Build the app first.`);
@@ -258,7 +297,7 @@ export function createWebServer(root: string, api?: URL): Server {
   return createServer((request, response) => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
     if (api !== undefined && isApiRequest(request.url)) {
-      forward(request, response, api);
+      forward(request, response, api, options);
       return;
     }
 
@@ -585,16 +624,18 @@ if (import.meta.main) {
       port: { type: 'string' },
       host: { type: 'string', default: '127.0.0.1' },
       api: { type: 'string' },
+      'front-end': { type: 'boolean', default: false },
       embed: { type: 'string' },
     },
   });
   if (
     values.root === undefined ||
     values.port === undefined ||
-    (values.embed !== undefined && values.api === undefined)
+    (values.embed !== undefined && values.api === undefined) ||
+    (values['front-end'] && (values.api === undefined || values.embed !== undefined))
   ) {
     console.error(
-      'Usage: node scripts/web-server.ts --root <built app> --port <port> [--host <address>] [--api <API origin>] [--embed <embed origin>, with --api]',
+      'Usage: node scripts/web-server.ts --root <built app> --port <port> [--host <address>] [--api <API origin> [--front-end]] [--embed <embed origin>, with --api]',
     );
     process.exit(2);
   }
@@ -603,7 +644,7 @@ if (import.meta.main) {
   const api = values.api === undefined ? undefined : apiOrigin(values.api);
   const server =
     values.embed === undefined || api === undefined
-      ? createWebServer(root, api)
+      ? createWebServer(root, api, { frontEnd: values['front-end'] })
       : createEmbedServer(root, embedOrigin(values.embed), api);
   server.listen(port, host, () => {
     console.log(`Serving ${root} at http://${host}:${String(port)}`);

@@ -5,7 +5,10 @@
 // consent, against the round's monitoring form, and are never printed,
 // logged or copied. No table yet says which form version a round uses for
 // monitoring, so each round's form is published as its version 2, after
-// the application form its applications pinned.
+// the application form its applications pinned. A new application pins the
+// round's latest published version, so the application form is published
+// again, unchanged, as version 3: otherwise starting an application in a
+// seeded round opens the monitoring questions.
 //
 // The counts are designed against the platform floor (a threshold of 10
 // and a minimum group of 20, modules/insight/src/contracts/disclosure.ts),
@@ -176,17 +179,28 @@ async function write(writer: PartWriter): Promise<void> {
       throw new Error(`${round.title} needs one application for each response and each skip.`);
     }
     const roundId = written['grants.round']?.[index];
-    const { rows } = await client.query<{ published_at: Date }>(
-      'SELECT published_at FROM grants.form_version WHERE round_id = $1 AND version = 1',
+    const { rows } = await client.query<{ published_at: Date; definition: unknown }>(
+      'SELECT published_at, definition FROM grants.form_version WHERE round_id = $1 AND version = 1',
       [roundId],
     );
+    const applicationForm = rows[0];
+    if (applicationForm === undefined) throw new Error(`${round.title} has no application form.`);
     const formVersionId = await insert('grants.form_version', {
       tenant_id: tenantId,
       round_id: roundId,
       version: 2,
       status: 'published',
       definition: parsed.data,
-      published_at: rows[0]?.published_at,
+      published_at: applicationForm.published_at,
+      published_by: writer.member('programme_manager'),
+    });
+    await insert('grants.form_version', {
+      tenant_id: tenantId,
+      round_id: roundId,
+      version: 3,
+      status: 'published',
+      definition: applicationForm.definition,
+      published_at: applicationForm.published_at,
       published_by: writer.member('programme_manager'),
     });
     for (const [n, answers] of responses.entries()) {

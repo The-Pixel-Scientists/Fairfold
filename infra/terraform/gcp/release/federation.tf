@@ -98,8 +98,8 @@ resource "google_project_iam_custom_role" "deploy" {
     "run.jobs.update",
     "run.services.get",
     "run.services.update",
-    "run.workerPools.get",
-    "run.workerPools.update",
+    "run.workerpools.get",
+    "run.workerpools.update",
   ]
 }
 
