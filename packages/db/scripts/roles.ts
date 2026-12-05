@@ -358,7 +358,7 @@ export async function findRoleProblems(
       if (!row.operator_member_can_set) {
         problems.push(`${OPERATOR_MEMBER} is not a SET-only member of role ${role}`);
       }
-    } else if (!login && !row.migrator_can_set) {
+    } else if (!login && role !== BACKUP_ROLE && !row.migrator_can_set) {
       problems.push(`migrator is not a SET-only member of role ${role}`);
     }
     if (row.has_settings) problems.push(`role ${role} has its own settings`);
