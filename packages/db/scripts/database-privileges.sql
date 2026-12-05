@@ -49,7 +49,9 @@ BEGIN
   END IF;
 
   CREATE SCHEMA IF NOT EXISTS ext;
-  IF (SELECT nspowner::regrole::text FROM pg_catalog.pg_namespace WHERE nspname = 'ext') <> admin THEN
+  -- By oid: regrole's text quotes a name such as a Cloud SQL IAM role's.
+  IF (SELECT nspowner FROM pg_catalog.pg_namespace WHERE nspname = 'ext')
+     IS DISTINCT FROM (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = admin) THEN
     RAISE EXCEPTION 'Schema ext must belong to %, the role running this script.', admin;
   END IF;
   BEGIN
