@@ -56,8 +56,10 @@ BEGIN;
 
 -- Keep the statements below, which handle password verifiers, out of
 -- pg_stat_statements if the server loads it. A run that may not turn it
--- off fails here.
-SET LOCAL pg_stat_statements.track = 'none';
+-- off fails here, unless the server already has it off: a managed server
+-- such as Cloud SQL sets it by flag and lets no role change it.
+SELECT pg_catalog.set_config('pg_stat_statements.track', 'none', true)
+WHERE pg_catalog.current_setting('pg_stat_statements.track', true) IS DISTINCT FROM 'none';
 
 -- A run that cannot get its lock within 30 seconds fails rather than waiting.
 SET LOCAL lock_timeout = '30s';
