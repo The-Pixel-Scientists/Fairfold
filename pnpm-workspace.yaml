@@ -10,7 +10,9 @@ packages:
 # removed once that version is 7 days old.
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
-  - cross-spawn@7.1.0
+  # GHSA-w3gc-668g-rf8f (high), approved by Aaron Gardner on 5 December
+  # 2026. Remove after 5 December 2026 23:10 UTC, when 7.1.1 is 7 days old.
+  - cross-spawn@7.1.1
 
 # Refuse a version published with weaker evidence of origin than an earlier
 # one (for example, no provenance where there was provenance before), and
@@ -61,10 +63,12 @@ auditConfig:
 #   8.3.3 (MIT, released 6 October 2026). Reached through vitest and
 #   @vitest/mocker, which ask for vite 8.3.1. Approved by Aaron Gardner on
 #   21 October 2026.
-# - GHSA-ghv9-86vm-4v8m, cross-spawn, critical, fixed in 7.1.0 (MIT,
-#   released 28 November 2026). Reached through eslint and its plugins,
-#   which ask for ^7.0.6. Approved by Aaron Gardner on 2 December 2026.
+# - GHSA-ghv9-86vm-4v8m, cross-spawn, critical, fixed in 7.1.0, and
+#   GHSA-w3gc-668g-rf8f, cross-spawn, high (command injection on Windows),
+#   fixed in 7.1.1 (MIT, released 28 November 2026). Reached through eslint
+#   and its plugins, which ask for ^7.0.6. Approved by Aaron Gardner on
+#   2 December 2026 and 5 December 2026.
 overrides:
-  cross-spawn@>=7.0.0 <7.1.0: 7.1.0
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
   source-map-js@<1.2.2: 1.2.2
   vite@<8.3.3: 8.3.3
