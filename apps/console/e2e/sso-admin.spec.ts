@@ -277,7 +277,7 @@ test.describe('the journey against the real API', () => {
     // A recent sign-in may still count; if not, the person confirms it is them first.
     await page.getByRole('button', { name: 'Add OIDC provider' }).click();
     const dialog = page.getByRole('dialog', { name: 'Confirm it is you' });
-    if (await dialog.isVisible({ timeout: 2000 }).catch(() => false)) {
+    if (await dialog.isVisible().catch(() => false)) {
       await dialog.getByLabel('Password').fill(password ?? '');
       await dialog.getByLabel(/Code from your authenticator/).fill(await nextCode(key ?? '', null));
       await dialog.getByRole('button', { name: 'Confirm it is you' }).click();

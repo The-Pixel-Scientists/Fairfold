@@ -10,7 +10,7 @@ import { request, type APIRequestContext } from '@playwright/test';
 import { encodeFileNameHeader } from '../../packages/domain/src/files/index.ts';
 
 import { expect } from '../../scripts/e2e/fixtures.ts';
-import { consoleOrigin, portalOrigin, type Slug } from './env.ts';
+import { consoleOrigin, onStack, portalOrigin, type Slug } from './env.ts';
 import { person } from './state.ts';
 import { nextCode, rememberKey } from './totp.ts';
 
@@ -43,7 +43,14 @@ export class Api {
   /** A session with no one signed in yet. */
   static async open(origin: string): Promise<Api> {
     return new Api(
-      await request.newContext({ baseURL: origin, extraHTTPHeaders: { origin } }),
+      // The stack's certificate is its own. The browser trusts it by its key
+      // (playwright.config.ts); these calls go only to the stack's own
+      // localhost addresses, so they accept it as it is.
+      await request.newContext({
+        baseURL: origin,
+        extraHTTPHeaders: { origin },
+        ignoreHTTPSErrors: onStack,
+      }),
       origin,
     );
   }

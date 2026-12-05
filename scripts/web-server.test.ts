@@ -355,6 +355,45 @@ describe('createWebServer with an API', () => {
     }
   });
 
+  it('takes the client and scheme from a front end only with --front-end', async () => {
+    const behind = createWebServer(
+      join(folder, 'dist'),
+      apiOrigin(`http://127.0.0.1:${String((api.address() as AddressInfo).port)}`),
+      { frontEnd: true },
+    );
+    await listen(behind);
+    try {
+      const cases: [Record<string, string>, string, string][] = [
+        // The client's own claim comes first; the front end appends the address it saw.
+        [
+          { 'X-Forwarded-For': '198.51.100.7, 203.0.113.9', 'X-Forwarded-Proto': 'https' },
+          '203.0.113.9',
+          'https',
+        ],
+        [{ 'X-Forwarded-For': '2001:db8::5', 'X-Forwarded-Proto': 'http' }, '2001:db8::5', 'http'],
+        [
+          { 'X-Forwarded-For': '203.0.113.9, not-an-address', 'X-Forwarded-Proto': 'gopher' },
+          '127.0.0.1',
+          'http',
+        ],
+        [{}, '127.0.0.1', 'http'],
+      ];
+      for (const [headers, client, proto] of cases) {
+        received.length = 0;
+        await send(behind, '/api/session', {
+          headers: { Host: 'console.example.net', ...headers },
+        });
+        expect(received[0]?.headers, JSON.stringify(headers)).toMatchObject({
+          'x-forwarded-for': client,
+          'x-forwarded-host': 'console.example.net',
+          'x-forwarded-proto': proto,
+        });
+      }
+    } finally {
+      await new Promise((resolve) => behind.close(resolve));
+    }
+  });
+
   it('keeps the probes, the OpenAPI document and the pages away from the API', async () => {
     received.length = 0;
     for (const path of ['/health', '/health/ready', '/api/../health', '/apis', '/programmes']) {

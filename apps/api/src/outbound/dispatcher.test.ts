@@ -13,7 +13,6 @@ import {
   fetch as undiciFetch,
   getGlobalDispatcher,
   setGlobalDispatcher,
-  type Agent,
   type Dispatcher,
 } from 'undici';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -295,12 +294,12 @@ describe('time limits', () => {
     for (const socket of sockets) socket.destroy();
   });
 
-  const limited = (port: () => number): Agent =>
+  const limited = (port: () => number): Dispatcher =>
     createOutboundDispatcher({
       resolve: testResolve,
       connector: connectorTo(port, limits.connectMs),
       limits,
-    }) as Agent;
+    });
 
   const timeoutOf = async (url: string, dispatcher: Dispatcher): Promise<unknown> => {
     try {

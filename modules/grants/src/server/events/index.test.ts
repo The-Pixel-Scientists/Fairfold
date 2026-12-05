@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { offlineTransaction } from '@pixel-scientists/db';
 import { describe, expect, it, vi } from 'vitest';
 
 import { applicationSubmitted, decisionReleased } from '../../contracts/index.ts';
-import type { Tx } from '../programme/tables.ts';
 import { publishApplicationSubmitted, publishDecisionReleased, timingOf } from './index.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-const tx = {} as Tx;
+const tx = await offlineTransaction();
 const cause = { requestId: id(8), membershipId: id(9) };
 
 const application = {

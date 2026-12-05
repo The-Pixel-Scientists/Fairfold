@@ -24,7 +24,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { captureLogs, testAuth, testSession } from '../../test/support.ts';
+import { captureLogs, memberTransaction, testAuth, testSession } from '../../test/support.ts';
 import { buildApp, type AppOptions } from '../app.ts';
 import type { SessionRead } from '../context.ts';
 import type { InTenant } from '../database.ts';
@@ -421,6 +421,8 @@ describe('a route’s own body limit', () => {
 
   it('applies instead of the server’s, for that route alone', async () => {
     const built = await build({
+      inTenant: (_tenant, work) =>
+        work(memberTransaction({ id: crypto.randomUUID(), roles: ['tenant_admin'] })),
       routes: [
         route(
           updateSettings,
@@ -447,6 +449,56 @@ describe('a route’s own body limit', () => {
     expect(over.statusCode).toBe(413);
     const other = await post('/api/auth/sign-up/complete', { token: 'x'.repeat(70_000) });
     expect(other.statusCode).toBe(413);
+  });
+});
+
+describe('a member route', () => {
+  let app: FastifyInstance | undefined;
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
+  const makeList = defineRoute({
+    method: 'POST',
+    path: '/console/test-lists',
+    audience: 'console',
+    module: 'crm',
+    permission: 'crm.lists.manage',
+    scope: 'tenant',
+    summary: 'Make a list',
+    body: z.strictObject({ name: z.string().min(1) }),
+    responses: { 200: pong },
+  });
+
+  async function send(roles: string[], payload: object, enabled: boolean) {
+    const built = await build({
+      // The policy's membership read and the module switch read both get this row.
+      inTenant: (_tenant, work) =>
+        work(memberTransaction({ id: crypto.randomUUID(), roles, enabled })),
+      routes: [route(makeList, ok)],
+    });
+    app = built.app;
+    return await app.inject({
+      method: 'POST',
+      url: '/api/console/test-lists',
+      headers: built.auth.as({ app: 'console', session: testSession() }),
+      payload,
+    });
+  }
+
+  it('answers a switched-off module with 404 before the body is checked', async () => {
+    expect((await send(['programme_manager'], {}, false)).statusCode).toBe(404);
+    expect((await send(['programme_manager'], { name: 'x' }, false)).statusCode).toBe(404);
+  });
+
+  it('answers a missing permission with 403 before the body is checked', async () => {
+    expect((await send(['reviewer'], {}, true)).statusCode).toBe(403);
+  });
+
+  it('checks the body once the caller may use the route', async () => {
+    expect((await send(['programme_manager'], {}, true)).statusCode).toBe(400);
+    expect((await send(['programme_manager'], { name: 'x' }, true)).statusCode).toBe(200);
   });
 });
 

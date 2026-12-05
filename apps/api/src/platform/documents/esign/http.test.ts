@@ -4,10 +4,10 @@
 // the URL, the one configured host for a pinned provider, no redirect, a byte
 // cap, and the global dispatcher's refusal of private and metadata addresses.
 
-import { fetch as undiciFetch } from 'undici';
 import { describe, expect, it } from 'vitest';
 
 import { createOutboundDispatcher } from '../../../outbound/dispatcher.ts';
+import { fetchThrough } from '../../../outbound/pinned.ts';
 import { AdapterHttpError, createAdapterHttp } from './http.ts';
 
 const get = { method: 'GET' } as const;
@@ -49,9 +49,7 @@ describe('the adapter HTTP helper', () => {
     'refuses a host that resolves to %s, through the global dispatcher',
     async (address) => {
       const dispatcher = createOutboundDispatcher({ resolve: () => Promise.resolve([address]) });
-      const call = createAdapterHttp({
-        fetch: (input, init) => undiciFetch(input, { ...init, dispatcher }),
-      });
+      const call = createAdapterHttp({ fetch: fetchThrough(dispatcher) });
       const error = await refusal(call('https://signing.example.org/api', get, 1024));
       expect(error.code).toBe('unreachable');
       expect(rootCode(error)).toBe('address_refused');

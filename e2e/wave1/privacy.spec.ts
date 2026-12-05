@@ -65,6 +65,8 @@ const read = async () => await jsonOf<Request>(call(admin, 'GET', route()));
 
 test.describe('privacy: a rights request, its clock, its tasks and its export', () => {
   test.beforeAll(async () => {
+    // Each authenticator code works once, so signing staff in may wait for the clock.
+    test.setTimeout(240_000);
     admin = await signInAs(slug, 'tenant_admin');
     manager = await signInAs(slug, 'programme_manager');
     reader = await auditReader(slug);

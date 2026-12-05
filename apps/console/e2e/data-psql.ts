@@ -8,7 +8,7 @@
 
 import { execFile } from 'node:child_process';
 
-const IMAGE = process.env['TPS_E2E_POSTGRES_IMAGE'] ?? 'postgres:16.15-bookworm';
+const IMAGE = process.env['TPS_E2E_POSTGRES_IMAGE'] ?? 'postgres:16.16-bookworm';
 
 function run(args: string[], input?: string): Promise<string> {
   return new Promise((resolve, reject) => {

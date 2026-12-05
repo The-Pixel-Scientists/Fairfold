@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { Transaction } from '@pixel-scientists/db';
+import { offlineTransaction } from '@pixel-scientists/db';
 import type { MayContact } from '@pixel-scientists/party/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -15,7 +15,7 @@ import { unsubscribeKeys, verifyUnsubscribeToken } from './unsubscribe-token.ts'
 
 const keys = unsubscribeKeys(new Map([[1, 'a-secret-of-at-least-thirty-two-characters']]), 1);
 const hashKeys = suppressionKeys(new Map([[2, 'a-suppression-secret-of-at-least-32-chars']]), 2);
-const tx = {} as Transaction<unknown>;
+const tx = await offlineTransaction();
 const tenantId = randomUUID();
 const personId = randomUUID();
 const marketing = { kind: 'marketing', purpose: 'future_funding' } as const;

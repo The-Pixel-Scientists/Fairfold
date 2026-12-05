@@ -43,7 +43,13 @@ import type { WorkflowService } from '../platform/approvals/index.ts';
 import type { Admission, FileService, UploadGate } from '../platform/files/index.ts';
 import { clientNetwork } from '../limits/client-key.ts';
 import { ApiError, handleError, handleNotFound, PROBLEM_CONTENT_TYPE } from '../problems.ts';
-import { asMember, checkSession, type ScopeInput, type ScopeResolvers } from '../policy/index.ts';
+import {
+  asMember,
+  checkMember,
+  checkSession,
+  type ScopeInput,
+  type ScopeResolvers,
+} from '../policy/index.ts';
 import { requestHash, withIdempotencyKey } from './idempotency.ts';
 
 type MemberAudience = 'console' | 'portal';
@@ -420,29 +426,26 @@ export function registerRoutes(
         };
         checkSession(contract, context);
         contexts.set(request, context);
-        if (
-          rawUpload !== undefined &&
-          (contract.audience === 'console' || contract.audience === 'portal')
-        ) {
-          await checkBeforeUpload(contract, request, context);
+        if (contract.audience === 'console' || contract.audience === 'portal') {
+          // A switched-off module answers 404 and a missing permission 403, whatever the request holds.
+          if (rawUpload === undefined) await checkMember(deps.inTenant, contract, context);
+          else await checkBeforeUpload(contract, request, context);
         }
-      },
-      preValidation: (request, _reply, done) => {
+        // A missing or malformed key is refused before the handler's transaction opens.
         if (idempotent(contract)) {
           const key = idempotencyKeySchema.safeParse(
             request.headers[idempotencyKeyHeader.toLowerCase()],
           );
           if (!key.success) {
-            done(
-              new ApiError(400, messages.fixFields, {
-                reason: 'bad_idempotency_key',
-                errors: [{ field: 'header.idempotency-key', message: messages.notValid }],
-              }),
-            );
-            return;
+            throw new ApiError(400, messages.fixFields, {
+              reason: 'bad_idempotency_key',
+              errors: [{ field: 'header.idempotency-key', message: messages.notValid }],
+            });
           }
           keys.set(request, key.data);
         }
+      },
+      preValidation: (request, _reply, done) => {
         if (rawUpload !== undefined) {
           admissions.get(request)?.bodyRead();
           const name = fileNames.get(request);

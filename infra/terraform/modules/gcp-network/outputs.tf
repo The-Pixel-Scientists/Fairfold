@@ -11,6 +11,6 @@ output "subnet" {
 }
 
 output "egress_address" {
-  description = "The one address outbound calls leave from."
-  value       = google_compute_address.egress.address
+  description = "The one address outbound calls leave from; null without NAT."
+  value       = one(google_compute_address.egress[*].address)
 }

@@ -82,6 +82,8 @@ function rowsOf(report: Report): Map<string, Cell> {
 
 test.describe('insight: the monitoring report hides small numbers, and nothing leaks around it', () => {
   test.beforeAll(async () => {
+    // Each authenticator code works once, so signing staff in may wait for the clock.
+    test.setTimeout(240_000);
     analyst = await signInAs(slug, 'analyst');
     manager = await signInAs(slug, 'programme_manager');
     reviewer = await signInAs(slug, 'reviewer');
@@ -180,13 +182,18 @@ test.describe('insight: the monitoring report hides small numbers, and nothing l
         ),
       );
     expect(names.filter((name) => /\b3\b/.test(name))).toEqual([]);
-    await axePages(page, [`/${slug}/insight?view=disclosure`]);
+    // The disclosure rule is the tenant admin's to set; an analyst is shown that they cannot open it.
+    const admin = await pages.staff(staffName(slug, 'tenant_admin'), asSlug(slug));
+    await axePages(admin, [`/${slug}/insight?view=disclosure`]);
   });
 
   test('each run is read back as an event with the analyst as actor, and holds no count', async () => {
-    const report = await run(reports['ethnic'] ?? '');
-    const events = await eventsAbout(reader, slug, 'insight.monitoring_report.run', report.runId);
-    expect(events).toHaveLength(1);
+    // A run's event is about its report, which ran earlier in this file too.
+    const reportId = reports['ethnic'] ?? '';
+    const earlier = await eventsAbout(reader, slug, 'insight.monitoring_report.run', reportId);
+    const report = await run(reportId);
+    const events = await eventsAbout(reader, slug, 'insight.monitoring_report.run', reportId);
+    expect(events).toHaveLength(earlier.length + 1);
     expect(events[0]?.actor.membershipId).toBe(await membershipOf(analyst));
     expect(JSON.stringify(events[0])).not.toMatch(/"(count|total)"/);
     const log = await call(analyst, 'GET', `/console/monitoring-report-runs/${report.runId}`);
