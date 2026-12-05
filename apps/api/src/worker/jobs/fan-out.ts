@@ -27,14 +27,18 @@ import { z } from 'zod';
 
 /**
  * Declare the fan-out queue `name`, which can send to `targets` only. A queue keeps one schedule,
- * so a schedule may name a second target (`also`) to send each tenant in the same run.
+ * so a schedule may name two more targets (`also`, `andAlso`) to send each tenant in the same run.
  */
 export function defineFanOut<const T extends readonly [string, ...string[]]>(
   name: string,
   targets: T,
 ) {
   const target = z.enum(targets);
-  return defineQueue(name, 'platform', z.strictObject({ target, also: target.optional() }));
+  return defineQueue(
+    name,
+    'platform',
+    z.strictObject({ target, also: target.optional(), andAlso: target.optional() }),
+  );
 }
 export type FanOutQueue = ReturnType<typeof defineFanOut>;
 
@@ -43,13 +47,18 @@ type Platform = Parameters<typeof forEachTenant<unknown>>[0];
 /** Sends the job's target queue one job per active tenant; one tenant's failure fails the job after the rest are sent. */
 export async function sendToEachTenant(
   db: Platform,
-  job: RunningJob<{ readonly target: string; readonly also?: string | undefined }>,
+  job: RunningJob<{
+    readonly target: string;
+    readonly also?: string | undefined;
+    readonly andAlso?: string | undefined;
+  }>,
   logger: JobLogger,
 ): Promise<void> {
   const send = { slot: job.id };
-  const targets = [job.data.target, ...(job.data.also === undefined ? [] : [job.data.also])].map(
-    (name) => definedQueues().find((queue) => queue.name === name),
+  const names = [job.data.target, job.data.also, job.data.andAlso].filter(
+    (name) => name !== undefined,
   );
+  const targets = names.map((name) => definedQueues().find((queue) => queue.name === name));
   const tenantTargets = targets.flatMap((target) =>
     target?.kind === 'tenant' && target.data.safeParse(send).success ? [target] : [],
   );
