@@ -22,6 +22,10 @@ export interface SessionData {
   readonly permissions: readonly string[];
   readonly activeMembership: SessionMembership | null;
   readonly memberships: readonly SessionMembership[];
+  /** The active funder's time zone, when the API reports it. */
+  readonly timeZone?: string | undefined;
+  /** The words the active funder uses in place of the shipped ones, by key. */
+  readonly wording?: readonly { readonly key: string; readonly text: string }[] | undefined;
 }
 
 export type SessionState =

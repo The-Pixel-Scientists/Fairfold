@@ -79,6 +79,7 @@ async function draftValues(
       'a.organisation_id',
       'r.title as round_title',
       'r.closes_at',
+      'r.timezone',
       'p.title as programme_title',
     ])
     .where('a.id', '=', row.application_id ?? '')
@@ -130,7 +131,7 @@ async function draftValues(
       programme_title: app.programme_title,
       round_title: app.round_title,
       portal_link: portalOrigin,
-      closing_time: closingTimeWords(closes, 'Europe/London'),
+      closing_time: closingTimeWords(closes, app.timezone),
     },
   };
 }

@@ -27,7 +27,8 @@ export function AssistedPanel({ application }: { application: Application }) {
         The funder sent this application for you
       </h2>
       <p className="text-body text-ink">
-        It was sent on {ukTimeOf(application.submittedAt)}. You can read exactly what was sent.
+        It was sent on {ukTimeOf(application.submittedAt, application.round.timeZone)}. You can read
+        exactly what was sent.
       </p>
       <div>
         <Link

@@ -17,6 +17,7 @@ import {
   useNavigate,
   useParams,
   useSubmit,
+  useWording,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
@@ -47,6 +48,7 @@ function StartForm({
   organisations: PortalOrganisationList['organisations'];
 }) {
   const navigate = useNavigate();
+  const word = useWording();
   const [chosen, setChosen] = useState(
     organisations.length === 1 ? (organisations[0]?.id ?? '') : '',
   );
@@ -72,8 +74,8 @@ function StartForm({
         }
       >
         <p>
-          Tell us about the charity or group you are applying for. You will need its address, and
-          its charity number if it has one.
+          Tell us about the {word('applicant.organisation')} you are applying for. You will need its
+          address, and its {word('applicant.registration_number')} if it has one.
         </p>
       </EmptyState>
     );

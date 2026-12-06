@@ -2,7 +2,8 @@
 //
 // The round routes' handlers. A round is entered on the wall clock of the
 // tenant's time zone, stored as instants, and answered on the wall clock of
-// the zone it was saved in. A new round starts with the default stages.
+// the zone it was saved in. A new round starts with the tenant's default
+// stages, or the shipped ones if it has set none.
 
 import { messages } from '@pixel-scientists/domain/platform';
 
@@ -85,10 +86,12 @@ export function roundHandlers(deps: GrantsDependencies) {
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
+    const own = (await deps.tenantDefaultStages?.(tx, context.session.tenant)) ?? [];
+    const stageNames = own.length > 0 ? own : defaultStageNames;
     const created = await db
       .insertInto('grants.stage')
       .values((eb) =>
-        defaultStageNames.map((name, index) => ({
+        stageNames.map((name, index) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           round_id: id,
           name,

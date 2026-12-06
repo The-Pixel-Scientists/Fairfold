@@ -6,15 +6,19 @@ import type { Invitation, Member } from '@pixel-scientists/domain/platform/team'
 import type { ReactNode } from 'react';
 
 import { formatWhen } from '../audit-log/words.ts';
-import { displayName, roleLabel } from './change.ts';
+import { displayName } from './change.ts';
+import { useRoleLabel } from './roleChoices.tsx';
 
-const Roles = ({ roles }: { roles: Member['roles'] }) => (
-  <span className="flex flex-wrap gap-1">
-    {roles.map((role) => (
-      <Tag key={role}>{roleLabel(role)}</Tag>
-    ))}
-  </span>
-);
+function Roles({ roles }: { roles: Member['roles'] }) {
+  const roleLabel = useRoleLabel();
+  return (
+    <span className="flex flex-wrap gap-1">
+      {roles.map((role) => (
+        <Tag key={role}>{roleLabel(role)}</Tag>
+      ))}
+    </span>
+  );
+}
 
 /** A quiet button whose name says who it acts on, for a screen reader reaching it out of its row. */
 function RowAction({

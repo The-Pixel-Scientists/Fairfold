@@ -20,7 +20,7 @@ import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
 import { loadMembers } from '../audit-log/loaders.ts';
-import { roleLabels } from './change.ts';
+import { useRoleLabel } from './roleChoices.tsx';
 import { TEAMS_PATH } from './paths.ts';
 import { AddMemberDialog, ConfirmDialog, removeDescription } from './TeamDialogs.tsx';
 import type { Candidate } from './TeamDialogs.tsx';
@@ -38,6 +38,7 @@ type Open = { kind: 'add' } | { kind: 'remove'; member: Member };
 
 function DetailView({ teamId }: { teamId: string }) {
   const { state, retry } = useLoad(load, teamId);
+  const roleLabel = useRoleLabel();
   const [changed, setChanged] = useState<TeamDetail | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
 
@@ -66,7 +67,11 @@ function DetailView({ teamId }: { teamId: string }) {
   const inTeam = new Set(team?.members.map(({ membershipId }) => membershipId));
   const candidates: Candidate[] = (loaded?.members ?? [])
     .filter(({ id, status }) => status === 'active' && !inTeam.has(id))
-    .map(({ id, name, roles }) => ({ membershipId: id, name, roles: roleLabels(roles) }));
+    .map(({ id, name, roles }) => ({
+      membershipId: id,
+      name,
+      roles: roles.map(roleLabel).join(', '),
+    }));
 
   const columns: readonly Column<Member>[] = [
     {

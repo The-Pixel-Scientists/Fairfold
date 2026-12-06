@@ -9,4 +9,4 @@ export type {
   RecordAccessPanelProps,
   RecordAccessReason,
 } from './RecordAccessPanel.tsx';
-export { formatUkTime } from './time.ts';
+export { formatUkTime, zoneWords } from './time.ts';

@@ -37,6 +37,7 @@ export {
   getSettings,
   getTheme,
   getThemeCss,
+  getWording,
   listModules,
   publicTenantRoutes,
   removeLogo,
@@ -46,6 +47,7 @@ export {
   updateSettings,
   updateTheme,
   updateThemeTokens,
+  updateWording,
   uploadLogo,
 } from './routes.ts';
 export {

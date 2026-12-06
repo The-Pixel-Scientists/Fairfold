@@ -50,10 +50,9 @@ const failures: Record<string, string> = {
 export const failureText = (code: string): string =>
   failures[code] ?? 'It could not be made. Start a new one.';
 
-const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', dateStyle: 'long' });
-
-/** `2026-12-24T10:00:00.000Z` as "24 December 2026", in UK time. */
-export const formatDay = (iso: string): string => day.format(new Date(iso));
+/** `2026-12-24T10:00:00.000Z` as "24 December 2026", on the funder's calendar; UK time where no zone is given. */
+export const formatDay = (iso: string, timeZone = 'Europe/London'): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'long' }).format(new Date(iso));
 
 export const startJob = {
   csv: (viewId: string, idempotencyKey: string) =>

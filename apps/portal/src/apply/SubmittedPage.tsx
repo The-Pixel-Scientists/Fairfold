@@ -4,7 +4,6 @@
 // and that nothing more is needed. It shows the status the applicant is allowed
 // to see and nothing from inside the funder (architecture rule 8).
 
-import { applicantStatuses } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import { AnswerView, Link, buttonClassName, useParams } from '@pixel-scientists/ui';
 
@@ -16,6 +15,7 @@ import { dateAndTimeOf } from './format.ts';
 import { helpers } from './helpers.ts';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
+import { StatusWord } from './status.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
@@ -88,7 +88,9 @@ function Sent({ application }: { application: Application }) {
         )}
         <div className="flex flex-col gap-1">
           <dt className="text-sm font-medium text-muted">Status</dt>
-          <dd className="text-body text-ink">{applicantStatuses[application.status]}</dd>
+          <dd className="text-body text-ink">
+            <StatusWord status={application.status} />
+          </dd>
         </div>
       </dl>
       <p className="text-lg font-semibold text-ink">You do not need to do anything now.</p>

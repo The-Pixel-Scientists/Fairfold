@@ -402,6 +402,7 @@ export interface AppTeamMember {
 
 export interface AppTenant {
   created_at: Generated<Timestamp>;
+  default_stages: Generated<Json>;
   fiscal_year_start_month: Generated<number>;
   id: Generated<string>;
   name: string;
@@ -409,6 +410,7 @@ export interface AppTenant {
   status: Generated<string>;
   timezone: Generated<string>;
   updated_at: Generated<Timestamp>;
+  wording: Generated<Json>;
 }
 
 export interface AppTenantModule {

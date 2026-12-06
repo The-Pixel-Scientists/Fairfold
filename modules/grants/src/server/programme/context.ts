@@ -51,6 +51,11 @@ export interface GrantsDependencies {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   readonly tenantTimeZone: (tx: Tx, tenant: string) => Promise<string>;
   /**
+   * The stage names the tenant's new rounds start with, in order, from its
+   * settings. None, or left out, means the shipped defaultStageNames.
+   */
+  readonly tenantDefaultStages?: (tx: Tx, tenant: string) => Promise<readonly string[]>;
+  /**
    * Publishes an event in the request's transaction (ADR 0034), so its jobs commit or roll back
    * with the change. The platform checks the data against the event and fills in the envelope.
    */

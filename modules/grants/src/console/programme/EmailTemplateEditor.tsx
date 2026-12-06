@@ -20,10 +20,10 @@ import {
   mergeFields,
   mergeFieldsFor,
   outcomeIds,
-  outcomes,
   setEmailTemplates,
 } from '../../contracts/index.ts';
 import type { EmailTemplates, MergeField, Outcome } from '../../contracts/index.ts';
+import { useOutcomeWord } from '../wording.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { programmePath } from './paths.ts';
 import { naming } from './problems.ts';
@@ -66,8 +66,12 @@ function MergeFieldButtons({
   outcome: Outcome;
   onInsert: (field: MergeField) => void;
 }) {
+  const outcomeWord = useOutcomeWord();
   return (
-    <div role="group" aria-label={`Merge fields for the ${outcomes[outcome].toLowerCase()} email`}>
+    <div
+      role="group"
+      aria-label={`Merge fields for the ${outcomeWord(outcome).toLowerCase()} email`}
+    >
       <p className="text-sm text-muted">
         Add a merge field where your cursor is. It becomes the applicant&apos;s own details when the
         email is sent.
@@ -123,6 +127,7 @@ export function EmailTemplateEditor({
     insertion.current = null;
   }, [values]);
 
+  const outcomeWord = useOutcomeWord();
   const form = useSubmit(
     FIELDS,
     naming(boxFor, async () => {
@@ -160,7 +165,7 @@ export function EmailTemplateEditor({
         {announcement}
       </p>
       {outcomeIds.map((outcome) => (
-        <Panel key={outcome} title={`${outcomes[outcome]} email`}>
+        <Panel key={outcome} title={`${outcomeWord(outcome)} email`}>
           <p className="-mt-2 text-sm text-muted">
             Version {saved[outcome].version}. Saving a change makes a new version.
           </p>

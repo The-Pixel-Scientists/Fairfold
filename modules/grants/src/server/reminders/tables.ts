@@ -48,7 +48,13 @@ type ReminderTables = {
     sent_at: Date | null;
   };
   'grants.email_template_version': { id: string; outcome: string; subject: string; body: string };
-  'grants.round': { id: string; programme_id: string; title: string; closes_at: Date };
+  'grants.round': {
+    id: string;
+    programme_id: string;
+    title: string;
+    closes_at: Date;
+    timezone: string;
+  };
   'grants.programme': { id: string; title: string };
   'grants.application': {
     id: string;

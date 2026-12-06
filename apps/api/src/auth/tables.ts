@@ -96,6 +96,14 @@ export type TenantTables = {
     created_by: string | null;
     updated_by: string | null;
   };
-  'app.tenant': { id: string; slug: string; name: string; status: string };
+  'app.tenant': {
+    id: string;
+    slug: string;
+    name: string;
+    status: string;
+    timezone: string;
+    /** Unchecked jsonb: read it with readWording() before use. */
+    wording: unknown;
+  };
   'app.tenant_module': { module: string; enabled: boolean };
 };

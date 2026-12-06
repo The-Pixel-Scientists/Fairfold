@@ -194,6 +194,8 @@ const RELEASE_EMAIL_RIGHTS = [
   ].map((column) => `INSERT on column grants.reminder_email.${column}`),
   ...['status', 'outcome_code'].map((column) => `UPDATE on column grants.reminder_email.${column}`),
   'SELECT on column grants.round.closes_at',
+  // The round's own time zone, for a reminder's closing time in words (0191).
+  'SELECT on column grants.round.timezone',
   ...[
     'tenant_id',
     'id',

@@ -169,6 +169,24 @@ const states: SettingsState[] = [
     },
   },
   {
+    name: 'wording with a word and stages of the funder’s own',
+    open: async (page) => {
+      await page.goto('/northfield/settings/wording');
+      await expect(page.getByRole('textbox', { name: 'Programme manager' })).toHaveValue(
+        'Grants officer',
+      );
+    },
+  },
+  {
+    name: 'wording after saving',
+    open: async (page) => {
+      await page.goto('/northfield/settings/wording');
+      await page.getByRole('textbox', { name: 'Awarded' }).fill('Funded');
+      await page.getByRole('button', { name: 'Save wording' }).click();
+      await expect(page.getByText('Wording saved.')).toBeVisible();
+    },
+  },
+  {
     name: 'modules with Grants on',
     open: async (page) => {
       await page.goto('/northfield/settings/modules');

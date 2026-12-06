@@ -14,6 +14,7 @@ import {
   Select,
   Tag,
   useLoad,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -69,12 +70,17 @@ function StateTag({ response }: { response: ResponseSummary }) {
 }
 
 function ResponseTable({ formId, filters }: { formId: string; filters: Filters }) {
+  const zone = useTenantTimeZone();
   const { state, retry, more } = usePages(
-    `responses:${formId}:${JSON.stringify(filters)}`,
+    `responses:${formId}:${zone}:${JSON.stringify(filters)}`,
     async (cursor) => {
       const { responses, nextCursor } = await call(listResponses, {
         params: { formId },
-        query: { view: filters.view, ...queryOf(filters), ...(cursor === null ? {} : { cursor }) },
+        query: {
+          view: filters.view,
+          ...queryOf(filters, zone),
+          ...(cursor === null ? {} : { cursor }),
+        },
       });
       return { items: responses, next: nextCursor };
     },
@@ -85,7 +91,9 @@ function ResponseTable({ formId, filters }: { formId: string; filters: Filters }
       key: 'received',
       header: 'Received',
       rowHeader: true,
-      cell: (row) => <Link to={responsePath(formId, row.id)}>{formatMoment(row.submittedAt)}</Link>,
+      cell: (row) => (
+        <Link to={responsePath(formId, row.id)}>{formatMoment(row.submittedAt, zone)}</Link>
+      ),
     },
     { key: 'version', header: 'Version', align: 'end', cell: (row) => String(row.version) },
     { key: 'route', header: 'How sent', cell: (row) => routeWords[row.route] },
