@@ -9,9 +9,8 @@
 // approved functions.
 //
 // The anonymous routes and the lookup by reference need the two server keys,
-// so a server without them has neither. Not yet wired, each for want of a
-// piece another owner holds: the warehouse contribution (the warehouse has no
-// forms table). The party re-point (forms-repoint.ts) is here, not in the
+// so a server without them has neither. The party re-point (forms-repoint.ts)
+// and the warehouse contribution (forms-warehouse.ts) are here, not in the
 // module, whose manifest has no dependency on the db or party packages.
 
 import {
@@ -49,6 +48,7 @@ import { formsPublicDependencies, publicProblems } from './forms-public.ts';
 import { formsResponseStore } from './forms-responses-store.ts';
 import { formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
+import { formsWarehouse } from './forms-warehouse.ts';
 import { formsErasure, formsSubjectData } from './forms-subject.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -112,6 +112,7 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
     erasure: [formsErasure],
     subjectData: [formsSubjectData],
     repoints: [formsRepoint],
+    warehouse: [formsWarehouse],
     routes: [
       route(listForms, staff.listForms),
       route(createForm, staff.createForm, { replay: readForm }),

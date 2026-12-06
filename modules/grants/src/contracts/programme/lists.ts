@@ -47,5 +47,41 @@ export const outcomeIds = Object.keys(outcomes) as [Outcome, ...Outcome[]];
 
 export const outcomeSchema = z.enum(outcomeIds);
 
+/**
+ * The kind of review a stage holds: a stable key, with the words the console
+ * shows. These five are the defaults every funder starts with; a stage may
+ * hold any key of the same shape, so a funder's own kinds need no change to
+ * the database. A stage is an assessment unless its rubric says otherwise;
+ * an application moved through several stages gets a review of each kind.
+ */
+export const reviewKinds: Readonly<Record<string, string>> = {
+  assessment: 'Assessment',
+  due_diligence: 'Due diligence',
+  peer_review: 'Peer review',
+  committee_readiness: 'Ready for committee',
+  closeout: 'Closeout',
+};
+
+/** The keys of the default kinds, in the order the console offers them. */
+export const defaultReviewKinds = Object.keys(reviewKinds);
+
+export type ReviewKind = string;
+
+/** The shape of a review kind's key, as migration 0133 checks it. */
+export const REVIEW_KIND_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
+
+export const reviewKindSchema = z.string().regex(REVIEW_KIND_PATTERN, {
+  error:
+    'Choose a kind of review: lower-case letters, digits and underscores, starting with a letter.',
+});
+
+/** The words for a kind of review: its default label, or its key in words. */
+export function reviewKindLabel(kind: string): string {
+  const label = reviewKinds[kind];
+  if (label !== undefined) return label;
+  const words = kind.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** The stages every new round starts with, in order. */
 export const defaultStageNames = ['Intake', 'Review', 'Decision'] as const;

@@ -275,7 +275,7 @@ describe('the grants re-point across tenants and on restore', { timeout: 120_000
     expect(await partyOf(theirs.tenant, organisation)).toBe(organisation.loser);
   });
 
-  it('refuses a restore, since an unmerge is not built', async () => {
+  it('refuses to restore a row of a table it never moves', async () => {
     const tenant = await createTestTenant();
 
     const result = await withTenant(db, trustedTenantId(tenant.id), (tx) =>
@@ -283,7 +283,13 @@ describe('the grants re-point across tenants and on restore', { timeout: 120_000
         loserId: tenant.id,
         survivorId: tenant.id,
         kind: 'person',
-        rows: [],
+        rows: [
+          {
+            table: 'crm.interaction',
+            rowId: '00000000-0000-4000-8000-000000000001',
+            change: 'repointed',
+          },
+        ],
       }),
     );
 

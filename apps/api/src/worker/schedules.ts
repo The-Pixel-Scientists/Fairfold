@@ -4,12 +4,14 @@
 // The worker registers exactly these at start and removes any other. Only
 // platform queues can be scheduled, one schedule each, and no payload names
 // a tenant. The nightly retention job runs at 03:30, clear of the hour a clock
-// change repeats or skips.
+// change repeats or skips. The sanctions list download runs each morning at
+// 06:15, so screening that day works from a list no more than a day old.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
 import { fanOutQueue, fileFanOutQueue } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
+import { sanctionsListQueue } from './jobs/sanctions-list.ts';
 
 export const schedules: readonly JobSchedule[] = [
   defineSchedule(fanOutQueue, '0 * * * *', {
@@ -19,4 +21,5 @@ export const schedules: readonly JobSchedule[] = [
   }),
   defineSchedule(fileFanOutQueue, '0 2 * * *', { target: 'platform.file_scan' }),
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
+  defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
 ];

@@ -5,5 +5,8 @@
 export const IMPACT_PATH = '/impact';
 export const NEW_FRAMEWORK_PATH = '/impact/new';
 
+/** A submission's page in Fairfold Grants, which a result from a grantee's report links to. */
+export const submissionPath = (applicationId: string) => `/submissions/${applicationId}`;
+
 export const frameworkPath = (frameworkId: string) => `/impact/${frameworkId}`;
 export const editFrameworkPath = (frameworkId: string) => `/impact/${frameworkId}/edit`;

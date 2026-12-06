@@ -90,6 +90,10 @@ describe('adding a round', () => {
     await user.click(
       screen.getByRole('radio', { name: 'Accept late applications and mark them as late' }),
     );
+    const escalate = screen.getByRole('textbox', { name: /^Escalate/ });
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Due soon/ }).value).toBe('14');
+    await user.clear(escalate);
+    await user.type(escalate, '60');
     await user.click(screen.getByRole('button', { name: 'Add round' }));
 
     await heading('Autumn 2026');
@@ -101,6 +105,8 @@ describe('adding a round', () => {
       awardMinimum: pounds(5_000),
       awardMaximum: pounds(25_000),
       latePolicy: 'accept_and_flag',
+      reportDueSoonDays: 14,
+      reportEscalateAfterDays: 60,
     });
     expect(window.location.pathname).toBe(`/northfield/rounds/${round.id}`);
   });
@@ -366,6 +372,8 @@ describe('changing a round', () => {
       awardMinimum: pounds(5_000),
       awardMaximum: pounds(25_000),
       latePolicy: 'refuse',
+      reportDueSoonDays: 14,
+      reportEscalateAfterDays: 28,
     });
     await user.click(screen.getByRole('link', { name: 'Back to round' }));
     await waitFor(() => {

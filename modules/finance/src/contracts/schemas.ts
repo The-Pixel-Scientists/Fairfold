@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What Payments' routes take and answer (ADR 0041, ADR 0043, ADR 0052).
+//
+// - Bank details are UK account details, entered whole and never sent back
+//   whole except through the reveal route. Every other answer shows the last
+//   four digits of the account number alone.
+// - A version of a payee's details is proposed, then approved or rejected.
+//   Approved details wait out a cooling-off period before they are active,
+//   and a later active version replaces an earlier one. The status here is
+//   worked out from the stored one and the time.
+// - A payment request is another tool's ask to pay a payee an amount by a
+//   date. It waits, goes into a run, and is paid by that run or cancelled.
+// - Amounts are whole pence, in pounds.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { rejectionReasons } from '@pixel-scientists/domain/workflow';
+import { z } from 'zod';
+
+import { financeMessages, says } from './messages.ts';
+
+/** The most payments one run holds. */
+export const MAX_RUN_ITEMS = 500;
+
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+const time = z.iso.datetime();
+const date = z.iso.date();
+
+/** A sort code as typed: 6 digits, with or without spaces or hyphens between the pairs. */
+const sortCode = z
+  .string()
+  .trim()
+  .refine(
+    (value) => /^[0-9]{2}[ -]?[0-9]{2}[ -]?[0-9]{2}$/.test(value),
+    says(financeMessages.sortCode),
+  );
+
+/** An account number as typed: 8 digits, with or without spaces. */
+const accountNumber = z
+  .string()
+  .trim()
+  .refine(
+    (value) => /^[0-9 ]{8,12}$/.test(value) && value.replaceAll(' ', '').length === 8,
+    says(financeMessages.accountNumber),
+  );
+
+/** The digits of a sort code or account number as typed, which is how they are kept. */
+export const digitsOf = (value: string): string => value.replace(/[^0-9]/g, '');
+
+export const bankDetailsInputSchema = z.strictObject({
+  accountName: z
+    .string()
+    .trim()
+    .max(140)
+    .refine((value) => value !== '', says(financeMessages.accountName))
+    .refine((value) => !HIDDEN.test(value), says(financeMessages.hiddenCharacters)),
+  sortCode,
+  accountNumber,
+  /** A building society roll number, where the account has one. */
+  rollNumber: z
+    .string()
+    .trim()
+    .refine((value) => /^[A-Za-z0-9 ./-]{0,18}$/.test(value), says(financeMessages.rollNumber))
+    .default(''),
+});
+
+export type BankDetailsInput = z.input<typeof bankDetailsInputSchema>;
+
+/** Where a version of a payee's bank details stands, with the words the console shows. */
+export const bankDetailsStatuses = {
+  proposed: 'Waiting for approval',
+  cooling_off: 'Approved, not yet in use',
+  active: 'In use',
+  replaced: 'Replaced',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn',
+} as const;
+
+export type BankDetailsStatus = keyof typeof bankDetailsStatuses;
+
+const keysOf = <T extends object>(record: T) =>
+  Object.keys(record) as [keyof T & string, ...(keyof T & string)[]];
+
+/** How an approver checked the details with the payee, away from the request that brought them. */
+export const verificationMethods = {
+  phone_on_record: 'Phoned the payee on a number already on record',
+  in_person: 'Checked with the payee in person',
+  existing_portal_account: 'The payee confirmed through their existing account',
+} as const;
+
+export type VerificationMethod = keyof typeof verificationMethods;
+
+/** Why details that were proposed or approved are not to be used. */
+export const closeReasons = {
+  entered_in_error: 'Entered in error',
+  not_verified: 'Could not be checked with the payee',
+  payee_did_not_ask: 'The payee did not ask for this change',
+  suspected_fraud: 'Suspected fraud',
+} as const;
+
+export type CloseReason = keyof typeof closeReasons;
+
+/** What a Confirmation of Payee check found. `not_checked` until a provider is connected. */
+export const copResults = {
+  match: 'Name matches',
+  close_match: 'Name is a close match',
+  no_match: 'Name does not match',
+  not_checked: 'Not checked',
+  unavailable: 'Check not available',
+} as const;
+
+export type CopResult = keyof typeof copResults;
+
+export const approveBankDetailsSchema = z.strictObject({
+  method: z.enum(keysOf(verificationMethods), says(financeMessages.method)),
+});
+
+export const rejectBankDetailsSchema = z.strictObject({
+  reason: z.enum(keysOf(closeReasons), says(financeMessages.closeReason)),
+});
+
+export const closeBankDetailsSchema = rejectBankDetailsSchema;
+
+const approvalSchema = z.object({
+  requestId: idSchema,
+  status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']),
+  approvals: z.int(),
+  requiredApprovals: z.int(),
+  /** Whether the member reading may decide it now. */
+  canDecide: z.boolean(),
+});
+
+export type ApprovalSummary = z.infer<typeof approvalSchema>;
+
+export const bankDetailsVersionSchema = z.object({
+  id: idSchema,
+  payeePartyId: idSchema,
+  /** The last four digits of the account number, or null once the details are deleted. */
+  accountLast4: z.string().nullable(),
+  status: z.enum(keysOf(bankDetailsStatuses)),
+  copResult: z.enum(keysOf(copResults)),
+  proposedBy: idSchema,
+  proposedAt: time,
+  approvedAt: time.nullable(),
+  /** When approved details become the ones payments use. */
+  activeFrom: time.nullable(),
+  closeReason: z.enum(keysOf(closeReasons)).nullable(),
+  /** The members who have recorded a check of these details with the payee. */
+  verifiedBy: z.array(idSchema),
+  /** Whether another payee has, or had, the same sort code and account number. */
+  sameDetailsElsewhere: z.boolean(),
+  approval: approvalSchema.nullable(),
+});
+
+export type BankDetailsVersion = z.infer<typeof bankDetailsVersionSchema>;
+
+export const bankDetailsListSchema = z.object({
+  payeePartyId: idSchema,
+  payeeName: z.string(),
+  /** Newest first. */
+  versions: z.array(bankDetailsVersionSchema),
+});
+
+export type BankDetailsList = z.infer<typeof bankDetailsListSchema>;
+
+/** The whole details, from the reveal route alone. */
+export const bankDetailsRevealSchema = z.object({
+  id: idSchema,
+  accountName: z.string(),
+  sortCode: z.string(),
+  accountNumber: z.string(),
+  rollNumber: z.string(),
+});
+
+export type BankDetailsReveal = z.infer<typeof bankDetailsRevealSchema>;
+
+/** Whether a payee can be paid, with the words the console shows. */
+export const payeeStates = {
+  none: 'No bank details',
+  proposed: 'Bank details waiting for approval',
+  cooling_off: 'Bank details approved, not yet in use',
+  active: 'Ready to pay',
+} as const;
+
+export type PayeeState = keyof typeof payeeStates;
+
+export const payeeSchema = z.object({
+  partyId: idSchema,
+  name: z.string(),
+  /** The best state of the payee's details: in use, else approved, else waiting, else none. */
+  bankDetails: z.enum(keysOf(payeeStates)),
+  /** Whether a change waits for approval or for its cooling-off period, beside any details in use. */
+  changePending: z.boolean(),
+  accountLast4: z.string().nullable(),
+  waitingCount: z.int(),
+  waitingMinor: z.int(),
+});
+
+export type Payee = z.infer<typeof payeeSchema>;
+
+export const payeeListSchema = z.object({
+  currency: z.literal('GBP'),
+  payees: z.array(payeeSchema),
+});
+
+export type PayeeList = z.infer<typeof payeeListSchema>;
+
+/** Where a payment request stands, with the words the console shows. */
+export const paymentRequestStatuses = {
+  waiting: 'Waiting',
+  in_run: 'In a payment run',
+  paid: 'Paid',
+  cancelled: 'Cancelled',
+} as const;
+
+export type PaymentRequestStatus = keyof typeof paymentRequestStatuses;
+
+const sourceSchema = z.object({
+  /** The tool that asked, such as `grants`. */
+  module: z.string(),
+  /** What the payment is for there, such as `award_payment`. */
+  kind: z.string(),
+  id: idSchema,
+});
+
+export const paymentRequestSchema = z.object({
+  id: idSchema,
+  payeePartyId: idSchema,
+  payeeName: z.string(),
+  amountMinor: z.int(),
+  currency: z.literal('GBP'),
+  dueOn: date,
+  source: sourceSchema,
+  status: z.enum(keysOf(paymentRequestStatuses)),
+  /** The run the request is in, while it is in one. */
+  runId: idSchema.nullable(),
+  paidOn: date.nullable(),
+  /** Whether the payee has bank details in use, so a run can take the request now. */
+  payable: z.boolean(),
+  requestedAt: time,
+});
+
+export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
+
+export const paymentRequestQuerySchema = z.strictObject({
+  status: z.enum(keysOf(paymentRequestStatuses)).optional(),
+});
+
+export const paymentRequestListSchema = z.object({
+  currency: z.literal('GBP'),
+  /** Soonest due first; at most 500. */
+  requests: z.array(paymentRequestSchema),
+});
+
+export type PaymentRequestList = z.infer<typeof paymentRequestListSchema>;
+
+/** Where a payment run stands, with the words the console shows. */
+export const paymentRunStatuses = {
+  draft: 'Draft',
+  submitted: 'Waiting for approval',
+  approved: 'Approved, ready to release',
+  released: 'File released',
+  paid: 'Paid',
+  cancelled: 'Cancelled',
+} as const;
+
+export type PaymentRunStatus = keyof typeof paymentRunStatuses;
+
+/** Why an approved run cannot be released, as the database finds it. */
+export const releaseProblems = [
+  'approval_needed',
+  'empty',
+  'bank_details_changed',
+  'approver_entered_details',
+  'approvers_not_independent',
+] as const;
+
+export type ReleaseProblem = (typeof releaseProblems)[number];
+
+export const paymentRunInputSchema = z.strictObject({
+  /** Take every waiting payment due on or before this date. */
+  dueBy: date.optional(),
+  /** Or take exactly these waiting payments. */
+  requestIds: z
+    .array(idSchema)
+    .min(1, says(financeMessages.requests))
+    .max(MAX_RUN_ITEMS, says(financeMessages.requests))
+    .optional(),
+});
+
+export type PaymentRunInput = z.infer<typeof paymentRunInputSchema>;
+
+export const paymentRunItemSchema = z.object({
+  requestId: idSchema,
+  payeePartyId: idSchema,
+  payeeName: z.string(),
+  accountLast4: z.string().nullable(),
+  amountMinor: z.int(),
+  dueOn: date,
+  /** The first payment to these bank details: worth a second look. */
+  newAccount: z.boolean(),
+  source: sourceSchema,
+});
+
+export type PaymentRunItem = z.infer<typeof paymentRunItemSchema>;
+
+export const paymentRunSummarySchema = z.object({
+  id: idSchema,
+  status: z.enum(keysOf(paymentRunStatuses)),
+  createdBy: idSchema,
+  createdAt: time,
+  itemCount: z.int(),
+  totalMinor: z.int(),
+  currency: z.literal('GBP'),
+  releasedAt: time.nullable(),
+  /** How many times the payment file has been made. */
+  releaseCount: z.int(),
+  paidOn: date.nullable(),
+});
+
+export type PaymentRunSummary = z.infer<typeof paymentRunSummarySchema>;
+
+export const paymentRunListSchema = z.object({
+  /** Newest first; at most 200. */
+  runs: z.array(paymentRunSummarySchema),
+});
+
+export type PaymentRunList = z.infer<typeof paymentRunListSchema>;
+
+export const skipReasons = {
+  no_bank_details: 'No approved bank details',
+  cooling_off: 'Bank details approved, not yet in use',
+} as const;
+
+export const paymentRunSchema = paymentRunSummarySchema.extend({
+  items: z.array(paymentRunItemSchema),
+  approval: approvalSchema.nullable(),
+  /** Why the run cannot be released now, or null where it can or is past release. */
+  releaseProblem: z.enum(releaseProblems).nullable(),
+  /** The payment file's SHA-256, in hex, as last released. */
+  fileSha256: z.string().nullable(),
+});
+
+export type PaymentRun = z.infer<typeof paymentRunSchema>;
+
+/** A new run, with the waiting payments it could not take and why. */
+export const paymentRunCreatedSchema = paymentRunSchema.extend({
+  skipped: z.array(z.object({ requestId: idSchema, reason: z.enum(keysOf(skipReasons)) })),
+});
+
+export type PaymentRunCreated = z.infer<typeof paymentRunCreatedSchema>;
+
+export const rejectRunSchema = z.strictObject({
+  reasonCode: z.enum(rejectionReasons, says(financeMessages.rejectionReason)),
+});
+
+/** The payment file: made for this download, and kept nowhere (ADR 0052). */
+export const paymentFileSchema = z.object({
+  fileName: z.string(),
+  /** The file's text, as CSV in UTF-8. */
+  csv: z.string(),
+  /** The SHA-256 of the file's bytes, in hex, which the audit log keeps. */
+  sha256: z.string(),
+  releaseCount: z.int(),
+});
+
+export type PaymentFile = z.infer<typeof paymentFileSchema>;
+
+export const markPaidSchema = z.strictObject({
+  paidOn: date.refine(
+    (value) => value <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+    says(financeMessages.paidOn),
+  ),
+});

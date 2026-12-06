@@ -14,6 +14,7 @@ export const warehouseTypes = [
   'text',
   'integer',
   'bigint',
+  'numeric',
   'boolean',
   'date',
   'timestamptz',

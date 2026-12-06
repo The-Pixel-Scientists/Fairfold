@@ -16,7 +16,12 @@
 // merging member, which the contract's re-point is not given, so the caller
 // that has the request runs it after the merge, in the same transaction.
 
-import type { RepointParty, RepointRow } from '@pixel-scientists/party/contracts';
+import {
+  restoreIds,
+  restoreResult,
+  type RepointParty,
+  type RepointRow,
+} from '@pixel-scientists/party/contracts';
 
 import { assureDb, type Tx } from './checklists/context.ts';
 
@@ -55,7 +60,34 @@ export const assureRepoint: RepointParty<Tx> = {
       .execute();
     return { ok: true, rows: repointed('assure.visit_attendee', attendees) };
   },
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  /** An unmerge moves visits and attendees back. Flags the merge closed stay closed. */
+  async restore(tx, { loserId, survivorId, rows }) {
+    const ids = restoreIds(rows, ['assure.monitoring_visit', 'assure.visit_attendee']);
+    if (ids === null) return { ok: false, conflict: 'module_refused' };
+    const db = assureDb(tx);
+    let moved = 0;
+    if (ids['assure.monitoring_visit'].length > 0) {
+      const back = await db
+        .updateTable('assure.monitoring_visit')
+        .set({ organisation_id: loserId })
+        .where('id', 'in', ids['assure.monitoring_visit'])
+        .where('organisation_id', '=', survivorId)
+        .returning('id')
+        .execute();
+      moved += back.length;
+    }
+    if (ids['assure.visit_attendee'].length > 0) {
+      const back = await db
+        .updateTable('assure.visit_attendee')
+        .set({ person_id: loserId })
+        .where('id', 'in', ids['assure.visit_attendee'])
+        .where('person_id', '=', survivorId)
+        .returning('id')
+        .execute();
+      moved += back.length;
+    }
+    return restoreResult(rows, moved);
+  },
 };
 
 /** Closes every open flag naming the loser as merged, by the merging member, and returns the ids it closed. */

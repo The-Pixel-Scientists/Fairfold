@@ -9,8 +9,10 @@
 // shows exactly the conflicts and counts a merge would have and changes
 // nothing. A confirm builds that preview again, refuses a token that is not
 // the one for it, then merges and writes the one `crm.merge_record`, all in
-// the request's transaction: any failure undoes the whole merge. Nothing in
-// an audit event, problem or log holds a name, email or field value.
+// the request's transaction: any failure undoes the whole merge. The record
+// keeps the loser's earlier status and every row the merge changed, so a
+// reversal moves exactly those back and writes an `unmerge` record. Nothing
+// in an audit event, problem or log holds a name, email or field value.
 
 import {
   valueHistoryFields,
@@ -58,18 +60,20 @@ const REHEARSED = new Error('A rehearsed merge is always undone.');
 const toRecord = (row: {
   id: string;
   kind: PartyKind;
+  action: string;
   loser_id: string;
   survivor_id: string;
+  reverses_id: string | null;
   repointed_counts: unknown;
   merged_by: string;
   merged_at: Date;
 }): MergeRecord => ({
   id: row.id,
-  kind: 'merge',
+  kind: row.action === 'unmerge' ? 'unmerge' : 'merge',
   partyKind: row.kind,
   loserId: row.loser_id,
   survivorId: row.survivor_id,
-  reverses: null,
+  reverses: row.reverses_id,
   decidedAt: iso(row.merged_at),
   decidedBy: row.merged_by,
   counts: row.repointed_counts as MergeCounts,
@@ -78,8 +82,10 @@ const toRecord = (row: {
 const COLUMNS = [
   'id',
   'kind',
+  'action',
   'loser_id',
   'survivor_id',
+  'reverses_id',
   'repointed_counts',
   'merged_by',
   'merged_at',
@@ -212,10 +218,26 @@ export function mergeHandlers(deps: CrmDependencies) {
         survivor_id: survivorId,
         repointed_counts: outcome.counts,
         preview_hash: deps.digest(previewBasisText(basis)),
+        loser_prior_status: outcome.loserStatus,
         merged_by: context.membership.id,
       }))
       .returning(COLUMNS)
       .executeTakeFirstOrThrow();
+    if (outcome.rows.length > 0) {
+      await crmDb(tx)
+        .insertInto('crm.merge_record_row')
+        .values((eb) =>
+          outcome.rows.map(({ module, table, rowId, change }) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            merge_record_id: row.id,
+            module,
+            table_name: table,
+            row_id: rowId,
+            change,
+          })),
+        )
+        .execute();
+    }
     await context.audit.record({
       action: 'crm.merge.confirmed',
       entityId: row.id,
@@ -228,6 +250,103 @@ export function mergeHandlers(deps: CrmDependencies) {
       },
     });
     return toRecord(row);
+  }
+
+  /**
+   * Undoes a merge: only the latest record of either party, a merge made
+   * since its rows were kept, and only once. Party's executor moves back
+   * exactly the rows the merge recorded, or refuses and nothing changes.
+   */
+  async function reverseMerge({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { mergeRecordId: string } }>): Promise<MergeRecord> {
+    const db = crmDb(tx);
+    const merge = await db
+      .selectFrom('crm.merge_record')
+      .select([...COLUMNS, 'loser_prior_status'])
+      .where('id', '=', input.params.mergeRecordId)
+      .executeTakeFirst();
+    if (merge === undefined) throw deps.notFound();
+    if (merge.action !== 'merge') throw deps.refuse(409, crmMessages.unmergeNotMerge);
+    const undone = await db
+      .selectFrom('crm.merge_record')
+      .select('id')
+      .where('reverses_id', '=', merge.id)
+      .executeTakeFirst();
+    if (undone !== undefined) throw deps.refuse(409, crmMessages.unmergeDone);
+    // The latest merge of either party that is not undone yet.
+    const pair = [merge.loser_id, merge.survivor_id];
+    const latest = await db
+      .selectFrom('crm.merge_record as m')
+      .select('m.id')
+      .where('m.action', '=', 'merge')
+      .where((eb) => eb.or([eb('m.loser_id', 'in', pair), eb('m.survivor_id', 'in', pair)]))
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('crm.merge_record as u')
+              .select('u.id')
+              .whereRef('u.reverses_id', '=', 'm.id'),
+          ),
+        ),
+      )
+      .orderBy('m.merged_at', 'desc')
+      .orderBy('m.id', 'desc')
+      .limit(1)
+      .executeTakeFirstOrThrow();
+    if (latest.id !== merge.id) throw deps.refuse(409, crmMessages.unmergeNotLatest);
+    const loserStatus = merge.loser_prior_status;
+    if (loserStatus === null) throw deps.refuse(409, crmMessages.unmergeTooOld);
+
+    const rows = await db
+      .selectFrom('crm.merge_record_row')
+      .select(['module', 'table_name', 'row_id', 'change'])
+      .where('merge_record_id', '=', merge.id)
+      .orderBy('id')
+      .execute();
+    const outcome = await deps.merges.unmergeParties(partyRequest(tx, context), {
+      loserId: merge.loser_id,
+      survivorId: merge.survivor_id,
+      kind: merge.kind,
+      loserStatus,
+      rows: rows.map((row) => ({
+        module: row.module,
+        table: row.table_name,
+        rowId: row.row_id,
+        change: row.change,
+      })),
+    });
+    if (!outcome.unmerged) throw deps.refuse(409, mergeConflictMessages[outcome.conflict]);
+
+    const record = await db
+      .insertInto('crm.merge_record')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        kind: merge.kind,
+        action: 'unmerge',
+        loser_id: merge.loser_id,
+        survivor_id: merge.survivor_id,
+        repointed_counts: outcome.counts,
+        reverses_id: merge.id,
+        merged_by: context.membership.id,
+      }))
+      .returning(COLUMNS)
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'crm.merge.reversed',
+      entityId: record.id,
+      subjectPartyId: merge.loser_id,
+      changes: {
+        'crm.merge_record.reverses_id': { after: merge.id },
+        'crm.merge_record.loser_id': { after: merge.loser_id },
+        'crm.merge_record.survivor_id': { after: merge.survivor_id },
+        'crm.merge_record.repointed_counts': { after: countLines(outcome.counts) },
+      },
+    });
+    return toRecord(record);
   }
 
   async function getMergeRecord({
@@ -260,5 +379,5 @@ export function mergeHandlers(deps: CrmDependencies) {
     return { records: rows.map(toRecord) };
   }
 
-  return { previewMerge, confirmMerge, getMergeRecord, listPartyMerges };
+  return { previewMerge, confirmMerge, reverseMerge, getMergeRecord, listPartyMerges };
 }

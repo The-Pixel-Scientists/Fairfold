@@ -18,7 +18,14 @@ funder's time zone, a budget, the smallest and largest award, and a policy for
 applications that arrive late: refuse them, or accept and flag them. A round
 starts with three stages (Intake, Review and Decision), which can be renamed,
 added to and reordered. The Review stage has a rubric of weighted criteria,
-each scored 1 to 5. Each programme has the outcome emails for accepted,
+each scored 1 to 5. Each stage with a rubric holds one kind of review. The
+defaults are an assessment, due diligence, a peer review, a check that the
+application is ready for committee, and a closeout review; a funder can use
+its own kinds as well, each a short key such as `site_visit`, and every kind
+has its own criteria, reviewers
+and, if the manager sets one, a date the reviews are due. An application moved
+through several stages gets a review of each kind, and a reviewer sees which
+kind each review is and which are overdue. Each programme has the outcome emails for accepted,
 waitlisted and declined applications, with merge fields such as the
 organisation's name. Every change to a programme, round, stage, rubric or email
 is kept in a configuration history, with who made it and what changed.
@@ -63,6 +70,29 @@ decision is private: the applicant sees nothing, and no email goes. Releasing
 them is a separate step that needs the manager to confirm it is them again, and
 it emails the applicants. Emails that fail can be sent again.
 
+**Budget and payments.** Each submission has a project budget: lines of a
+category, such as Staff or Equipment, in a year or a quarter of it, with the
+amount planned and, later, the amounts contracted and spent. The page adds
+them up and shows the underspend. Once a submission has an award, staff who
+record decisions schedule its payments: each due on a date, and either a
+liability the funder is bound to pay or contingent on a condition it states,
+such as an accepted progress report. Payments never add up to more than the
+award. The Commitments page adds up, month by month, every payment not yet
+made, liabilities and contingent payments apart, for the finance team.
+
+**Progress reports.** Once a submission has an award, staff who record
+decisions schedule the progress reports it owes, each with a title and a due
+date. The applicant writes and sends each one from the portal, where it also
+appears among their messages. Staff accept a report, or send it back with a
+reason, which reaches the applicant as a message and by email; the applicant
+then sends it again. The Progress reports page is the overdue ladder: every
+report not yet accepted, by how late it is. A report is due soon in the days
+before its due date, overdue once it is late, and to escalate once it is late
+by a set number of days; a sent report waits for review. Each round sets both
+numbers, from 1 to 365 days, and starts with 14 and 28. From the ladder or the
+application, staff send the applicant a reminder about a report not yet
+sent, as a message and an email, and the ladder counts the reminders.
+
 **Take the data out.** An administrator saves the funder's 360Giving publisher
 details and downloads a 360Giving file of a programme's or round's released
 awards. The module also feeds the warehouse snapshot with rounds, applications
@@ -71,12 +101,12 @@ and scores. Both leave out anything personal and anything not yet released. See
 
 ## Who can do what
 
-| Role | Can |
-| --- | --- |
+| Role              | Can                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
 | Programme manager | Set up programmes, rounds and forms; read, triage and assign submissions; record decisions; release them |
-| Reviewer | Score the applications assigned to them, blind |
-| Administrator | Export 360Giving and the warehouse snapshot, and manage the team and settings |
-| Applicant | Apply for open rounds, and read their own applications and outcomes |
+| Reviewer          | Score the applications assigned to them, blind                                                           |
+| Administrator     | Export 360Giving and the warehouse snapshot, and manage the team and settings                            |
+| Applicant         | Apply for open rounds, and read their own applications and outcomes                                      |
 
 Every route checks the permission and the scope on the server. A second funder,
 or a second applicant or reviewer in the same funder, gets "not found" for

@@ -195,7 +195,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
         return rows;
       });
       expect(switches, tenant.slug).toEqual(
-        ['assure', 'crm', 'forms', 'governance', 'grants', 'impact', 'insight', 'privacy'].map(
+        ['assure', 'crm', 'finance', 'forms', 'governance', 'grants', 'impact', 'insight', 'privacy'].map(
           (module) => ({
             module,
             enabled: module === 'grants',

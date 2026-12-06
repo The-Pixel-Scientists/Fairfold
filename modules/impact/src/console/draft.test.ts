@@ -24,6 +24,7 @@ const saved: Framework = {
       outcomeId: second,
       name: 'Walks led',
       unit: 'count',
+      unitLabel: '',
       direction: 'increase',
       aggregation: 'sum',
     },
@@ -51,6 +52,7 @@ describe('a framework as the editor holds it', () => {
       outcomeId: second,
       name: 'Walks led',
       unit: 'count',
+      unitLabel: '',
       direction: 'increase',
       aggregation: 'sum',
     });
@@ -73,6 +75,7 @@ describe('where a problem is shown', () => {
       outcomeId: second,
       name: '',
       unit: 'count',
+      unitLabel: '',
       direction: 'increase',
       aggregation: 'sum',
     };

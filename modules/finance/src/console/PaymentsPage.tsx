@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+  Button,
+  buttonClassName,
+  DataTable,
+  DateInput,
+  EmptyState,
+  ErrorSummary,
+  Link,
+  PageHeader,
+  Panel,
+  Tag,
+  useCan,
+  useLoad,
+  useNavigate,
+  useSubmit,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column, TagTone } from '@pixel-scientists/ui';
+import { formatTime } from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { paymentRunStatuses } from '../contracts/index.ts';
+import type { PaymentRequest, PaymentRunStatus, PaymentRunSummary } from '../contracts/index.ts';
+import { cancelRequest, loadPayments, makeRun } from './loaders.ts';
+import { PAYEES_PATH, payeePath, runPath } from './paths.ts';
+import { Said } from './Said.tsx';
+import { useAction } from './useAction.ts';
+import { useStepUp } from './useStepUp.tsx';
+import { formatDate, pounds, sourceWords } from './words.ts';
+
+export const runTones = {
+  draft: 'neutral',
+  submitted: 'warning',
+  approved: 'info',
+  released: 'info',
+  paid: 'success',
+  cancelled: 'neutral',
+} as const satisfies Record<PaymentRunStatus, TagTone>;
+
+const runColumns: readonly Column<PaymentRunSummary>[] = [
+  {
+    key: 'made',
+    header: 'Made',
+    rowHeader: true,
+    cell: (run) => <Link to={runPath(run.id)}>{formatTime(run.createdAt)}</Link>,
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (run) => <Tag tone={runTones[run.status]}>{paymentRunStatuses[run.status]}</Tag>,
+  },
+  { key: 'count', header: 'Payments', align: 'end', cell: (run) => run.itemCount },
+  { key: 'total', header: 'Total', align: 'end', cell: (run) => pounds(run.totalMinor) },
+  {
+    key: 'paid',
+    header: 'Paid on',
+    cell: (run) => (run.paidOn === null ? 'Not yet' : formatDate(run.paidOn)),
+  },
+];
+
+/** Makes a run of the waiting payments, all of them or those due by a date, and opens it. */
+function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
+  const [dueBy, setDueBy] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const form = useSubmit(['due-by'], async () => {
+    const run = await makeRun(dueBy === null ? {} : { dueBy });
+    navigate(runPath(run.id));
+  });
+  const ready = waiting.filter((request) => request.payable).length;
+  return (
+    <Panel title="Make a payment run">
+      <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        <p className="text-body text-muted">
+          A run takes the waiting payments whose payees have bank details in use: {ready} of{' '}
+          {waiting.length} now. Someone else then approves the run before its payment file can be
+          released.
+        </p>
+        <DateInput
+          legend="Take payments due on or before (optional)"
+          hint="Leave this empty to take every waiting payment."
+          id="due-by"
+          value={dueBy ?? ''}
+          error={form.errorFor('due-by')}
+          onChange={setDueBy}
+        />
+        <div>
+          <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+            Make a payment run
+          </Button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function Payments({
+  loaded,
+}: {
+  loaded: { runs: PaymentRunSummary[]; requests: PaymentRequest[] };
+}) {
+  const [requests, setRequests] = useState(loaded.requests);
+  const canPrepare = useCan('finance.payment_runs.prepare');
+  const stepUp = useStepUp();
+  const action = useAction(stepUp);
+
+  const waitingColumns: readonly Column<PaymentRequest>[] = [
+    {
+      key: 'payee',
+      header: 'Payee',
+      rowHeader: true,
+      cell: (request) => <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>,
+    },
+    { key: 'for', header: 'For', cell: (request) => sourceWords(request.source) },
+    { key: 'due', header: 'Due', cell: (request) => formatDate(request.dueOn) },
+    {
+      key: 'amount',
+      header: 'Amount',
+      align: 'end',
+      cell: (request) => pounds(request.amountMinor),
+    },
+    {
+      key: 'ready',
+      header: 'Bank details',
+      cell: (request) =>
+        request.payable ? (
+          <Tag tone="success">Ready to pay</Tag>
+        ) : (
+          <Tag tone="warning">None in use</Tag>
+        ),
+    },
+    ...(canPrepare
+      ? [
+          {
+            key: 'cancel',
+            header: 'Cancel',
+            cell: (request: PaymentRequest) => (
+              <Button
+                variant="quiet"
+                onClick={() =>
+                  void action.run(
+                    () => cancelRequest(request.id),
+                    (cancelled) => {
+                      setRequests((all) => all.filter(({ id }) => id !== cancelled.id));
+                      return `Payment of ${pounds(request.amountMinor)} to ${request.payeeName} cancelled.`;
+                    },
+                  )
+                }
+              >
+                Cancel{' '}
+                <span className="sr-only">
+                  the payment of {pounds(request.amountMinor)} to {request.payeeName}
+                </span>
+              </Button>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <Said action={action} />
+      <Panel title="Waiting to be paid">
+        {requests.length === 0 ? (
+          <EmptyState title="Nothing is waiting" headingLevel="h3">
+            <p>
+              Payments appear here when another tool asks for them, such as an instalment of a grant
+              sent from its award.
+            </p>
+          </EmptyState>
+        ) : (
+          <DataTable
+            caption="Payments waiting to be paid"
+            captionHidden
+            columns={waitingColumns}
+            rows={requests}
+            rowKey={(request) => request.id}
+          />
+        )}
+      </Panel>
+      {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
+      <Panel title="Payment runs">
+        {loaded.runs.length === 0 ? (
+          <p className="text-body text-muted">No payment runs yet.</p>
+        ) : (
+          <DataTable
+            caption="Payment runs"
+            captionHidden
+            columns={runColumns}
+            rows={loaded.runs}
+            rowKey={(run) => run.id}
+          />
+        )}
+      </Panel>
+      {stepUp.dialog}
+    </>
+  );
+}
+
+/** Payments' first page: what is waiting to be paid, and the runs that pay it. */
+export default function PaymentsPage() {
+  const { state, retry } = useLoad(loadPayments);
+  const canSeePayees = useCan('finance.payees.read');
+  return (
+    <div className="flex flex-col gap-stack">
+      <PageHeader
+        title="Payments"
+        description="Pay what your other tools have asked for. One person makes a payment run, others approve it, and only then can its payment file be released for your bank."
+        actions={
+          canSeePayees && (
+            <Link to={PAYEES_PATH} className={buttonClassName('secondary')}>
+              Payees and bank details
+            </Link>
+          )
+        }
+      />
+      {useCan('finance.payments.read') ? (
+        <WhenLoaded state={state} label="Loading payments" retry={retry}>
+          {(loaded) => <Payments loaded={loaded} />}
+        </WhenLoaded>
+      ) : (
+        <EmptyState title="You cannot see payments">
+          <p>Ask an administrator if you need to see payments and payment runs.</p>
+        </EmptyState>
+      )}
+    </div>
+  );
+}

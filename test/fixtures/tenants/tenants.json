@@ -35,6 +35,7 @@
     "adjustmentId": "@absent",
     "relationshipId": "@absent",
     "identifierId": "@absent",
+    "importId": "@absent",
     "originId": "@absent",
     "activityId": "@absent",
     "breachId": "@absent",
@@ -80,6 +81,7 @@
       "privacy": "/privacy",
       "insight": "/insight",
       "impact": "/impact",
+      "finance": "/payments",
       "governance": "/governance"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

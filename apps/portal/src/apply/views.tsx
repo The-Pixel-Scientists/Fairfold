@@ -13,6 +13,7 @@ import { APPLICATIONS_PATH, applicationPath, outcomePath, submittedPath } from '
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
+import { ReportsLink } from './reportsLink.tsx';
 import { StatusTag } from './status.tsx';
 
 export const loadingApplication: Heading = {
@@ -89,6 +90,7 @@ export function notDraft(application: Application): View {
             See your application
           </Link>
           <MessagesLink applicationId={application.id} />
+          <ReportsLink applicationId={application.id} />
         </div>
         <MonitoringOffer application={application} />
       </>

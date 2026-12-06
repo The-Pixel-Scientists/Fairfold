@@ -349,6 +349,8 @@ test.describe('the console shell', () => {
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
       'Programmes',
       'Submissions',
+      'Commitments',
+      'Progress reports',
     ]);
     await expect(page.getByRole('button', { name: 'Switch funder' })).toHaveCount(0);
   });

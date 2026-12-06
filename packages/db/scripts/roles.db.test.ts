@@ -219,7 +219,7 @@ describe('roles.sql', () => {
       await resetRoles();
     }
     expect(problems).toEqual([
-      'role app_queue was not set up by roles script version 7',
+      'role app_queue was not set up by roles script version 8',
       `role ${BACKUP_ROLE} does not bypass row-level security, so a backup would miss rows`,
       `role ${role} can log in`,
       `role ${role} bypasses row-level security`,
@@ -341,8 +341,8 @@ describe('roles.sql', () => {
     await expectRolesUnchanged();
   });
 
-  it.each(['owner_forms_public_form', 'owner_app_expire_job_request'])(
-    "sets %s up as a NOLOGIN owner of version 7, with migrator's SET-only membership alone",
+  it.each(['owner_app_expire_job_request', 'owner_assure_load_reference_list'])(
+    "sets %s up as a NOLOGIN owner of version 8, with migrator's SET-only membership alone",
     async (role) => {
       const { rows } = await withClient(MAINTENANCE_DATABASE, (client) =>
         client.query(
@@ -366,7 +366,7 @@ describe('roles.sql', () => {
           rolcreaterole: false,
           rolcreatedb: false,
           rolreplication: false,
-          comment: 'tps-roles-version=7',
+          comment: 'tps-roles-version=8',
           memberships: [`migrator in ${role} admin=f inherit=f set=t`],
         },
       ]);

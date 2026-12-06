@@ -7,6 +7,7 @@
 // row-level security. Each download is audited with the rows in each table.
 
 import { classification } from '@pixel-scientists/db/classification';
+import { switchableModuleIds } from '@pixel-scientists/domain/platform';
 import {
   MAX_SNAPSHOT_BYTES,
   warehouseTables,
@@ -14,6 +15,7 @@ import {
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 
+import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import { settingsTables } from '../settings/tables.ts';
@@ -33,6 +35,36 @@ export const countField = (table: WarehouseTableName): string => {
   const { from } = columns[key as keyof typeof columns] as { from: readonly string[] };
   return from[0] ?? '';
 };
+
+/**
+ * The contributions with every table of a tool the tenant has switched off
+ * read as empty, so its rows stay out while its tables stay in the script.
+ */
+async function switchedOn(
+  tx: TenantTransaction,
+  contributions: readonly Contribution[],
+): Promise<readonly Contribution[]> {
+  const on = new Set(
+    (
+      await settingsTables(tx)
+        .selectFrom('app.tenant_module')
+        .select('module')
+        .where('enabled', '=', true)
+        .execute()
+    ).map(({ module }) => module),
+  );
+  const switchable: readonly string[] = switchableModuleIds;
+  return contributions.map((contribution) =>
+    !switchable.includes(contribution.module) || on.has(contribution.module)
+      ? contribution
+      : {
+          module: contribution.module,
+          tables: Object.fromEntries(
+            Object.keys(contribution.tables).map((name) => [name, () => Promise.resolve([])]),
+          ),
+        },
+  );
+}
 
 export function warehouseSnapshotHandler(deps: {
   readonly contributions: readonly Contribution[];
@@ -54,7 +86,7 @@ export function warehouseSnapshotHandler(deps: {
       built = await buildSnapshot(tx, {
         tenantId,
         tenant: { timezone: row.timezone, fiscalYearStartMonth: row.fiscal_year_start_month },
-        contributions: deps.contributions,
+        contributions: await switchedOn(tx, deps.contributions),
         classification,
         at,
         maxBytes: deps.maxBytes ?? MAX_SNAPSHOT_BYTES,

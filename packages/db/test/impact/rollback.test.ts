@@ -2,7 +2,9 @@
 //
 // Migration 0067's down.sql refuses, changing nothing, while any impact
 // table holds a row, even one that row-level security hides from migrator.
-// It runs in a transaction that is always rolled back.
+// Migration 0150's refuses while any result names an application, and
+// otherwise leaves every result as it was. Each runs in a transaction that
+// is always rolled back.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,8 +12,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MIGRATIONS_FOLDER } from '../../scripts/migrations.ts';
-import { asMigratorIn, asRoleIn, createTestTenant } from '../tenants.ts';
-import { addImpactParts } from './fixtures.ts';
+import { asMigratorIn, asRoleIn, createTestTenant, insertRow } from '../tenants.ts';
+import { addImpactParts, resultRow } from './fixtures.ts';
 
 describe('migration 0067 down', { timeout: 30_000 }, () => {
   it("refuses while impact holds a row, even another tenant's", async () => {
@@ -21,6 +23,32 @@ describe('migration 0067 down', { timeout: 30_000 }, () => {
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
         'Migration 0067 cannot be rolled back while impact holds rows',
+      );
+    });
+  });
+});
+
+describe('migration 0150 down', { timeout: 30_000 }, () => {
+  it("refuses while a result names an application, even another tenant's", async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0150_impact_result_application', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      const parts = await addImpactParts(client, tenant);
+      await insertRow(
+        client,
+        'impact.result',
+        resultRow(tenant, parts, {
+          source: 'monitoring_report',
+          application_id: '00000000-0000-4000-8000-000000000150',
+        }),
+      );
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow(
+        'Migration 0150 cannot be rolled back while a result names the application',
       );
     });
   });

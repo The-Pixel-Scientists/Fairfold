@@ -19,7 +19,7 @@ import { subjectTables } from './subject-data.ts';
 const handlers = server.crmHandlers({} as server.CrmDependencies);
 
 /** Routes another task owns, or that wait for a schema or a decision. */
-const notBuilt = ['reverseMerge', ...Object.keys(importRoutes)];
+const notBuilt = Object.keys(importRoutes);
 
 describe('crm routes', () => {
   const built = Object.entries(crmRoutes).filter(([name]) => !notBuilt.includes(name));
@@ -38,7 +38,7 @@ describe('crm routes', () => {
 
   it('asks for step-up on the merge routes and on no other', () => {
     const stepUp = built.filter(([, route]) => 'stepUp' in route).map(([name]) => name);
-    expect(stepUp.sort()).toEqual(['confirmMerge', 'previewMerge']);
+    expect(stepUp.sort()).toEqual(['confirmMerge', 'previewMerge', 'reverseMerge']);
   });
 
   it('has no timer for a merge to hide in, and only the import and the two events as jobs', () => {
@@ -60,8 +60,12 @@ describe('crm import routes', () => {
     {} as server.ImportDependencies,
   );
 
-  it('answers every import route, and no other', () => {
-    expect(Object.keys(handlers).sort()).toEqual(Object.keys(importRoutes).sort());
+  it("answers every import route but the upload, which the platform's file store answers", () => {
+    expect(Object.keys(handlers).sort()).toEqual(
+      Object.keys(importRoutes)
+        .filter((name) => name !== 'uploadImportFile')
+        .sort(),
+    );
   });
 
   it.each(Object.entries(importRoutes))(
@@ -73,11 +77,11 @@ describe('crm import routes', () => {
     },
   );
 
-  it('asks for step-up to start and to confirm, and for nothing to read', () => {
+  it('asks for step-up to upload, start and confirm, and for nothing to read', () => {
     const stepUp = Object.entries(importRoutes)
       .filter(([, route]) => 'stepUp' in route)
       .map(([name]) => name);
-    expect(stepUp.sort()).toEqual(['confirmImport', 'startImport']);
+    expect(stepUp.sort()).toEqual(['confirmImport', 'startImport', 'uploadImportFile']);
   });
 
   it('is idempotent where it creates', () => {

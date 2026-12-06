@@ -21,5 +21,6 @@ export const toolNames = {
   privacy: 'Data Protection',
   insight: 'Reporting',
   impact: 'Impact',
+  finance: 'Payments',
   governance: 'Governance',
 } as const;

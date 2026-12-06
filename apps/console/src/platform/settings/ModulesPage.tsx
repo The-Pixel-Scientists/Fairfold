@@ -23,6 +23,7 @@ const about: Record<SwitchableModuleId, string> = {
   privacy: 'Requests for personal data, erasure and retention.',
   insight: 'Reports on your programmes and what they achieve.',
   impact: 'Outcomes, indicators and evidence of what your funding changes.',
+  finance: 'Payee bank details, payment runs with approval, and the file for your bank.',
   governance: 'Boards, meetings, decisions and who may approve what.',
 };
 

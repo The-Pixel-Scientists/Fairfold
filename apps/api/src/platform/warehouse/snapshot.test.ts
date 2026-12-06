@@ -32,6 +32,17 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'grants_score',
       ]),
     },
+    { module: 'forms', tables: feed(['forms_form', 'forms_response']) },
+    {
+      module: 'impact',
+      tables: feed([
+        'impact_framework',
+        'impact_outcome',
+        'impact_indicator',
+        'impact_target',
+        'impact_result',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
@@ -77,11 +88,13 @@ describe('buildSnapshot', () => {
 
   it('reads a table only from the module that owns it', async () => {
     const stray = vi.fn(() => Promise.resolve([]));
-    const [party, grants] = contributions();
+    const [party, grants, forms, impact] = contributions();
 
     await build([
       { module: 'party', tables: { ...party?.tables, programme: stray } },
       grants as Contribution,
+      forms as Contribution,
+      impact as Contribution,
     ]);
 
     expect(stray).not.toHaveBeenCalled();

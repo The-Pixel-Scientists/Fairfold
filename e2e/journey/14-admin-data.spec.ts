@@ -39,7 +39,7 @@ const JOIN = `SELECT coalesce(json_agg(j ORDER BY j.amount_minor), '[]') FROM (
     JOIN date d ON d.date = c.committed_on) j`;
 
 test.describe('step 14: the administrator takes the data out', () => {
-  test('cannot choose a round for the 360Giving file with the administrator role alone, and the page says what to add', async ({
+  test('chooses a round for the 360Giving file with the administrator role alone', async ({
     pages,
   }) => {
     const page = await pages.staff('admin');
@@ -52,9 +52,8 @@ test.describe('step 14: the administrator takes the data out', () => {
       identifierPrefix: '360G-northfield',
     });
     expect((await count(page.request, 'grants.publisher_setting.changed')) - publisher).toBe(1);
-    await expect(page.getByText('You cannot choose a programme or round')).toBeVisible();
-    await expect(page.getByText(/needs the programme manager role as well/)).toBeVisible();
-    await expect(page.getByLabel('Awards to include')).toHaveCount(0);
+    // The export lists its own programmes and rounds, so no programme manager role is needed.
+    await expect(page.getByLabel('Awards to include')).toBeVisible();
     // The route itself needs only the export permission, so a round named by its id answers.
     const direct = await page.request.get(
       `/api/console/exports/360giving?roundId=${need('roundId')}`,

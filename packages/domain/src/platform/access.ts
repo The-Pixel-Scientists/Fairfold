@@ -208,6 +208,11 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'grants.payments.request': {
+    app: 'console',
+    label: 'Send award payments to be paid',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',
@@ -396,6 +401,49 @@ export const permissions = {
     app: 'console',
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
+  },
+  'finance.payees.read': {
+    app: 'console',
+    label: 'View payees and the last four digits of their bank accounts',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.propose': {
+    app: 'console',
+    label: "Enter or change a payee's bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.bank_details.approve': {
+    app: 'console',
+    label: 'Approve changes to bank details',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.reveal': {
+    app: 'console',
+    label: "See a payee's full bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.payments.read': {
+    app: 'console',
+    label: 'View payment requests and payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.prepare': {
+    app: 'console',
+    label: 'Make payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.approve': {
+    app: 'console',
+    label: 'Approve payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.release': {
+    app: 'console',
+    label: "Release an approved run's payment file and record it paid",
+    scopes: ['tenant'],
+    stepUp: true,
   },
   'governance.records.read': {
     app: 'console',

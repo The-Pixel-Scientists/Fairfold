@@ -91,7 +91,8 @@ Where definitions live:
 8. **Written by each tenant in a designer.** A large editing and validation
    surface, and a tenant could remove an approval step a control relies on.
 9. **Shipped by the module in code and stored per tenant as versions,** where
-   a tenant may only raise approver counts and set reminder timing.
+   a tenant may only change approver counts, never below the floor the
+   module states, and set reminder timing.
 
 Where separation of duties is enforced:
 
@@ -123,7 +124,7 @@ Options 3, 6, 9 and 11.
   - `approvalSteps`: a stable id, a label, approve and reject button labels
     ("Approve payment", "Reject payment"), the permission an approver must
     hold, `approvers` (1 to 5), `movesMoney`, and optional
-    `remindAfterDays` and `dueAfterDays`.
+    `minApprovers`, `remindAfterDays` and `dueAfterDays`.
 - A definition needs no terminal state. A transition from a state marked
   terminal is refused, as is an unknown or duplicate id, a state no
   transition reaches, and any timer that names a transition.
@@ -133,13 +134,18 @@ Options 3, 6, 9 and 11.
   each a whole document, INSERT and SELECT only, unique per definition and
   number. The server checks every document with the schema and against the
   module's shipped definition: the same states, transitions, steps and
-  permissions, with approver counts no lower than shipped and only the
-  reminder days free. So a tenant can tighten a control but never remove or
-  weaken one.
+  permissions, with approver counts no lower than the step's floor and
+  only the reminder days free. A step's floor is its shipped count, unless
+  the module ships it with a lower `minApprovers`
+  ([ADR 0052](0052-post-award-and-payment-requests.md), migration 0145). So
+  a tenant can tighten a control, or loosen it as far as the module allows,
+  but never remove one. A request can never be approved by whoever made it,
+  so a floor of one still takes two people.
 - Switching a module on writes version 1 of each of its definitions, as
   shipped, in the same transaction and with the switching admin as author.
-  Raising a count or changing reminder days writes the next version under
-  `platform.settings.manage`, on a step-up route.
+  Changing a count or reminder days writes the next version under
+  `platform.settings.manage`, on a step-up route
+  (`PUT /console/settings/approvals`).
 - Every version writes a `config_version` row with entity type
   `platform.workflow_definition`, the definition's id, the same number, the
   author and the diff (rule 10).
@@ -586,10 +592,11 @@ answers each:
   named action.
 - **Role changes mid-request.** Permissions are checked at each decision.
 - **A removed member's requests.** Withdrawn with the removal.
-- **Lowering a control.** A tenant can only raise counts, on a step-up
-  route, versioned and audited. A request must pin its definition's latest
-  version, and its count is copied by the database, so an older, lower
-  count cannot be chosen.
+- **Lowering a control.** A tenant changes counts on a step-up route,
+  versioned, and never below the step's floor, which only the module sets
+  and the database keeps from one version to the next. A request must pin
+  its definition's latest version, and its count is copied by the database,
+  so an older, lower count cannot be chosen.
 - **A decision by direct query.** On an app role a query can insert only a
   request's version, step and requester, or a decision's request, decider,
   outcome and reason, and can update a pending request only to close it.

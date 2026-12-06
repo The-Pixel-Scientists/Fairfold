@@ -43,8 +43,45 @@ export interface EventCause {
   readonly membershipId: string;
 }
 
+/** Where a payment that grants asked Payments to make stands (ADR 0052). */
+export interface SentPaymentState {
+  readonly status: 'waiting' | 'in_run' | 'paid';
+  readonly paidOn: string | null;
+}
+
+/**
+ * Payments, as grants reaches it: through Payments' own contract, in the
+ * request's transaction, never through its tables (ADR 0052). Each source is
+ * an instalment's id.
+ */
+export interface GrantsPayments {
+  /** Whether Payments is switched on for the tenant. */
+  on(tx: Tx): Promise<boolean>;
+  /** Asks Payments to pay the instalment, once however often it is asked. */
+  request(
+    tx: Tx,
+    context: GrantsContext,
+    ask: {
+      readonly paymentId: string;
+      readonly payeePartyId: string;
+      readonly amountMinor: number;
+      readonly dueOn: string;
+    },
+  ): Promise<void>;
+  /** Cancels the instalment's request while it waits; says why not where it is too late. */
+  cancel(
+    tx: Tx,
+    context: GrantsContext,
+    paymentId: string,
+  ): Promise<'cancelled' | 'in_run' | 'paid' | 'none'>;
+  /** Where each instalment's request stands, by instalment id. One with no request is left out. */
+  states(tx: Tx, paymentIds: readonly string[]): Promise<ReadonlyMap<string, SentPaymentState>>;
+}
+
 /** What the platform passes in. */
 export interface GrantsDependencies {
+  /** Payments' contract, where the server has Payments. */
+  readonly payments?: GrantsPayments | undefined;
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
   /** A failure the caller can fix, in plain words, with the fields at fault. */

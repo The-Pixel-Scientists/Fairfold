@@ -28,6 +28,7 @@ import type { Moved } from './MoveDialog.tsx';
 import { submissionPath, submissionsPath } from './paths.ts';
 import { LabelDialog } from './views/LabelDialog.tsx';
 import { OwnerDialog } from './views/OwnerDialog.tsx';
+import { SavedViews } from './views/SavedViews.tsx';
 import type { OwnerMode } from './views/OwnerDialog.tsx';
 import type { LabelMode } from './views/LabelDialog.tsx';
 import { LABELS_PATH } from './views/paths.ts';
@@ -309,6 +310,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
           </>
         }
       />
+      <SavedViews query={query} onOpen={go} />
       <Filters
         query={query}
         programmes={

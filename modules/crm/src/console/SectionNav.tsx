@@ -2,11 +2,18 @@
 
 import { Link, useCan } from '@pixel-scientists/ui';
 
-import { CRM_PATH, DUPLICATES_PATH, LISTS_PATH, SEGMENTS_PATH } from './paths.ts';
+import {
+  CRM_PATH,
+  DUPLICATES_PATH,
+  LISTS_PATH,
+  SEGMENTS_PATH,
+  START_IMPORT_PATH,
+} from './paths.ts';
 
 /** The crm section's pages, each only for members who may use it. */
 export function SectionNav() {
   const duplicates = useCan('crm.duplicates.review');
+  const imports = useCan('crm.imports.run');
   return (
     <nav aria-label="Records sections">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body">
@@ -24,6 +31,11 @@ export function SectionNav() {
         <li>
           <Link to={SEGMENTS_PATH}>Segments</Link>
         </li>
+        {imports && (
+          <li>
+            <Link to={START_IMPORT_PATH}>Import records</Link>
+          </li>
+        )}
       </ul>
     </nav>
   );

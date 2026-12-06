@@ -50,14 +50,14 @@ const columns: readonly Column<Row>[] = [
     header: 'Result so far',
     align: 'end',
     cell: ({ indicator, summary }) =>
-      summary.value === null ? <None /> : formatFigure(indicator.unit, summary.value),
+      summary.value === null ? <None /> : formatFigure(indicator, summary.value),
   },
   {
     key: 'target',
     header: 'Target',
     align: 'end',
     cell: ({ indicator, summary }) =>
-      summary.target === null ? 'No target set' : formatFigure(indicator.unit, summary.target),
+      summary.target === null ? 'No target set' : formatFigure(indicator, summary.target),
   },
   {
     key: 'progress',
@@ -76,17 +76,20 @@ const columns: readonly Column<Row>[] = [
   },
 ];
 
-/** Each indicator's combined results beside its target. */
+/** Each indicator's combined results beside its target, for the programme named or for all. */
 export function ProgressSection({
   framework,
   summary,
+  scope,
 }: {
   framework: Framework;
   summary: FrameworkSummary;
+  /** The programme the figures are for, by title; none for every programme together. */
+  scope?: string;
 }) {
   const rows = progressRows(framework, summary);
   return (
-    <Section title="Progress">
+    <Section title={scope === undefined ? 'Progress' : `Progress for ${scope}`}>
       {rows.length === 0 ? (
         <EmptyState title="No indicators yet">
           <p>Add an indicator to an outcome by editing the framework. Progress shows here.</p>

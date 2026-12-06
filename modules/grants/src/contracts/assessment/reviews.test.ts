@@ -89,7 +89,7 @@ describe('reviewer responses', () => {
       applicationId: OTHER,
       programme: { id: ID, title: 'Community Spaces Fund' },
       round: { id: ID, title: 'Spring 2027' },
-      stage: { id: ID, name: 'Review' },
+      stage: { id: ID, name: 'Review', reviewKind: 'peer_review', reviewsDueOn: '2027-03-15' },
       status: 'assigned',
       progress: { scored: 1, total: 3 },
       assignedAt: '2027-03-01T09:00:00Z',

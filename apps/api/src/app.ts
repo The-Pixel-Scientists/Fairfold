@@ -127,6 +127,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     files: options.files,
     workflow: options.workflow,
     uploads: options.uploads,
+    sessionProof: options.auth?.sessionProof?.bind(options.auth),
     resolvers: withTenantScope(options.resolvers ?? {}),
     audit: auditFor(options.subjectRules),
   };

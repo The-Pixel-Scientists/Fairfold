@@ -27,6 +27,7 @@ export {
 export {
   organisationDetails,
   organisationName,
+  organisationNames,
   organisationSummaries,
   type OrganisationDetails,
 } from './organisations.ts';

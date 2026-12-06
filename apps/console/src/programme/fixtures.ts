@@ -45,14 +45,19 @@ export const round: Round = {
   awardMinimum: pounds(5_000),
   awardMaximum: pounds(25_000),
   latePolicy: 'refuse',
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
+const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;
+
 export const stages: Stage[] = [
-  { id: ids.intake, name: 'Intake', position: 1, criteria: [] },
+  { id: ids.intake, name: 'Intake', position: 1, ...assessment, criteria: [] },
   {
     id: ids.review,
     name: 'Review',
     position: 2,
+    ...assessment,
     criteria: [
       {
         id: ids.need,
@@ -80,7 +85,7 @@ export const stages: Stage[] = [
       },
     ],
   },
-  { id: ids.decision, name: 'Decision', position: 3, criteria: [] },
+  { id: ids.decision, name: 'Decision', position: 3, ...assessment, criteria: [] },
 ];
 
 export const templates = {
