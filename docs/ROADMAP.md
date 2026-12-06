@@ -91,6 +91,17 @@ instead of waiting for their wave:
   diligence, peer review, committee readiness and closeout reviews, each
   with its own questions and deadline, alongside scored criteria.
 
+Where it stands on 6 December: organisations and addresses anywhere, with
+any org-id.guide identifier; project budgets by category and by year or
+quarter; liable and contingent payments with a monthly commitment schedule;
+progress reports with an overdue ladder whose days each round sets, sending
+a report back, and reminders staff send from the ladder; and a kind of review
+on each stage, from five defaults or the funder's own. Still to come: the
+countries a grant's work happens in and benefits, amounts in currencies other
+than pounds, reminders sent on a schedule without a person pressing a button,
+and different kinds of review side by side on the same stage. The
+[known gaps](demo/mvp1-known-gaps.md) say more.
+
 Like everything else here, these run on synthetic data until the
 independent testing below is done.
 
