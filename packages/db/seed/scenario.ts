@@ -73,9 +73,13 @@ export interface Organisation {
 }
 
 /** A recorded decision, never released by the seed: an award has its amount in pence. */
-export type Decision =
+export type Decision = (
   | { readonly outcome: 'accepted'; readonly amountMinor: number }
-  | { readonly outcome: 'waitlisted' | 'declined' };
+  | { readonly outcome: 'waitlisted' | 'declined' }
+) & {
+  /** Released a day after it was recorded, with its email sent to the applicant. */
+  readonly released?: boolean;
+};
 
 /**
  * A submitted application, from an applicant with an account who is a
@@ -90,7 +94,8 @@ export interface Application {
   readonly answers: Readonly<Record<string, unknown>>;
   /** Wall-clock times in the round's time zone. Late when submitted after the round closes. */
   readonly startedAt: string;
-  readonly submittedAt: string;
+  /** Left out for a draft: started, not sent, in no stage, with no review or decision. */
+  readonly submittedAt?: string;
   readonly withdrawnAt?: string;
   readonly stage: string;
   readonly reviews?: readonly Review[];
@@ -228,11 +233,15 @@ interface Writer {
   readonly manager: string | undefined;
   /** Staff memberships by given and family name. */
   readonly staff: ReadonlyMap<string, string>;
+  /** Applicants' accounts by address, so one person can apply more than once. */
+  readonly applicants: Map<string, { membership: string; person: string }>;
+  /** Applicants' organisations by applicant address and name, so one group can apply again. */
+  readonly organisations: Map<string, string>;
 }
 
 /** An account with a password, a membership with `role` and a person: their ids. */
 async function addAccount(
-  writer: Omit<Writer, 'manager' | 'staff'>,
+  writer: Omit<Writer, 'manager' | 'staff' | 'applicants' | 'organisations'>,
   [givenName, familyName]: readonly [string, string, ...unknown[]],
   email: string,
   role: Role,
@@ -315,8 +324,10 @@ export async function writeTenant(
       updated_by: settingsManager,
     });
   }
+  const applicants = new Map<string, { membership: string; person: string }>();
+  const organisations = new Map<string, string>();
   for (const programme of tenant.programmes ?? []) {
-    await writeProgramme({ ...writer, manager, staff }, programme);
+    await writeProgramme({ ...writer, manager, staff, applicants, organisations }, programme);
   }
   return { id: tenantId, slug: tenant.slug, rows };
 }
@@ -342,8 +353,9 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
     description,
     status,
   });
+  const templates = new Map<string, string>();
   for (const [outcome, { subject, body }] of Object.entries(programme.templates)) {
-    await insert('grants.email_template_version', {
+    const templateId = await insert('grants.email_template_version', {
       tenant_id: tenantId,
       programme_id: programmeId,
       outcome,
@@ -352,6 +364,7 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
       body,
       purpose: 'transactional',
     });
+    templates.set(outcome, templateId);
   }
   for (const round of programme.rounds) {
     const roundId = await insert('grants.round', {
@@ -391,7 +404,7 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
       }
     }
     if (round.form !== undefined) {
-      await writeApplications(writer, round, { id: roundId, stages, criteria });
+      await writeApplications(writer, round, { id: roundId, stages, criteria, templates });
     }
   }
 }
@@ -404,6 +417,8 @@ interface WrittenRound {
   readonly stages: readonly string[];
   /** Each stage's criteria, in order. */
   readonly criteria: readonly (readonly string[])[];
+  /** The programme's email template versions, by outcome. */
+  readonly templates: ReadonlyMap<string, string>;
 }
 
 /** Publish `round`'s form, fill its reviewer pool, then write its applications. */
@@ -449,35 +464,63 @@ async function writeApplications(
         `An application to ${round.title} leaves an eligibility question unanswered.`,
       );
     }
-    const own = await addAccount(
-      writer,
-      applicant,
-      applicantEmailOf(tenant, applicant),
-      'applicant',
-    );
-    const organisationId = await insert('party.party', {
-      tenant_id: tenantId,
-      kind: 'organisation',
-    });
-    await insert('party.organisation', {
-      tenant_id: tenantId,
-      id: organisationId,
-      name: organisation.name,
-      legal_form: organisation.legalForm,
-      address_line1: organisation.addressLine1,
-      address_town: organisation.town,
-      address_postcode: organisation.postcode,
-    });
-    await insert('party.relationship', {
-      tenant_id: tenantId,
-      type: 'contact_for',
-      subject_id: own.person,
-      subject_kind: 'person',
-      object_id: organisationId,
-      object_kind: 'organisation',
-    });
+    const email = applicantEmailOf(tenant, applicant);
+    const own =
+      writer.applicants.get(email) ?? (await addAccount(writer, applicant, email, 'applicant'));
+    writer.applicants.set(email, own);
+    // The same applicant applying again for the same group reuses it.
+    const group = `${email} ${organisation.name}`;
+    let organisationId = writer.organisations.get(group);
+    if (organisationId === undefined) {
+      organisationId = await insert('party.party', {
+        tenant_id: tenantId,
+        kind: 'organisation',
+      });
+      await insert('party.organisation', {
+        tenant_id: tenantId,
+        id: organisationId,
+        name: organisation.name,
+        legal_form: organisation.legalForm,
+        address_line1: organisation.addressLine1,
+        address_town: organisation.town,
+        address_postcode: organisation.postcode,
+      });
+      await insert('party.relationship', {
+        tenant_id: tenantId,
+        type: 'contact_for',
+        subject_id: own.person,
+        subject_kind: 'person',
+        object_id: organisationId,
+        object_kind: 'organisation',
+      });
+      writer.organisations.set(group, organisationId);
+    }
 
     const startedAt = await at(application.startedAt);
+    if (application.submittedAt === undefined) {
+      const draftId = await insert('grants.application', {
+        tenant_id: tenantId,
+        round_id: written.id,
+        form_version_id: formVersion,
+        applicant_person_id: own.person,
+        organisation_id: organisationId,
+        status: 'draft',
+        answers,
+        created_at: startedAt,
+        created_by: own.membership,
+        updated_by: own.membership,
+      });
+      await insert('grants.eligibility_result', {
+        tenant_id: tenantId,
+        application_id: draftId,
+        form_version_id: formVersion,
+        outcome: eligibility.status,
+        stopping_field_id: eligibility.status === 'stopped' ? eligibility.fieldId : null,
+        checked_at: startedAt,
+        checked_by: own.membership,
+      });
+      continue;
+    }
     const submittedAt = await at(application.submittedAt);
     const { withdrawnAt } = application;
     const applicationId = await insert('grants.application', {
@@ -529,7 +572,8 @@ async function writeApplications(
     const { decision } = application;
     if (decision) {
       const amount = decision.outcome === 'accepted' ? decision.amountMinor : null;
-      await insert('grants.decision', {
+      const releasedAt = decision.released ? new Date(dayAfter.getTime() + DAY) : null;
+      const decisionId = await insert('grants.decision', {
         tenant_id: tenantId,
         application_id: applicationId,
         outcome: decision.outcome,
@@ -537,7 +581,23 @@ async function writeApplications(
         currency: amount === null ? null : 'GBP',
         recorded_at: dayAfter,
         recorded_by: manager,
+        released_at: releasedAt,
+        released_by: releasedAt === null ? null : manager,
       });
+      if (releasedAt !== null) {
+        await insert('grants.decision_email', {
+          tenant_id: tenantId,
+          decision_id: decisionId,
+          recipient_person_id: own.person,
+          template_version_id: written.templates.get(decision.outcome),
+          status: 'sent',
+          attempts: 1,
+          last_attempt_at: releasedAt,
+          sent_at: releasedAt,
+          created_by: manager,
+          updated_by: manager,
+        });
+      }
     }
   }
 }

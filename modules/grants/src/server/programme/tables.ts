@@ -50,6 +50,8 @@ type GrantsTables = {
     award_max_minor: Int8;
     currency: Generated<'GBP'>;
     late_policy: LatePolicy;
+    /** Migration 0121: one of the round's published versions, set by the monitoring routes only. */
+    monitoring_form_version_id: Generated<string | null>;
   };
   'grants.stage': Actors & {
     id: Generated<string>;

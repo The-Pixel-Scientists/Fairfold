@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# What demo.Dockerfile may see: the workspace manifests, packages/db with its
+# seed, and packages/domain. Everything else, including .env files and
+# node_modules, stays out.
+
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/*/package.json
+!packages/*/package.json
+!modules/*/package.json
+!packages/db/classification.ts
+!packages/db/classification/
+!packages/db/migrations/
+!packages/db/scripts/
+!packages/db/seed/
+!packages/db/src/
+!packages/domain/src/
+**/*.test.ts
+# Never secrets, wherever they sit.
+**/.env*
+**/*.pem
+**/*.key

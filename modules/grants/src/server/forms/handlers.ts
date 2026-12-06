@@ -67,12 +67,25 @@ export function formHandlers(deps: FormDependencies) {
     if (!(await roundExists(tx, roundId))) throw deps.notFound();
     const latest = await formsDb(tx)
       .selectFrom('grants.form_version')
-      .select(['version', 'status', 'definition'])
+      .select(['version', 'status'])
       .where('round_id', '=', roundId)
       .orderBy('version', 'desc')
       .limit(1)
       .executeTakeFirst();
     if (latest?.status === 'draft') throw deps.refuse(409, formRefusals.draftExists);
+    // The new draft starts from the newest published application form, never
+    // from the round's monitoring form (migration 0121), even when that is the
+    // newest version, nor from a draft another request has just started.
+    const source = await formsDb(tx)
+      .selectFrom('grants.form_version as f')
+      .innerJoin('grants.round as r', 'r.id', 'f.round_id')
+      .select('f.definition')
+      .where('f.round_id', '=', roundId)
+      .where('f.status', '=', 'published')
+      .whereRef('f.id', 'is distinct from', 'r.monitoring_form_version_id')
+      .orderBy('f.version', 'desc')
+      .limit(1)
+      .executeTakeFirst();
 
     const version = (latest?.version ?? 0) + 1;
     const actor = context.membership.id;
@@ -84,7 +97,7 @@ export function formHandlers(deps: FormDependencies) {
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           round_id: roundId,
           version,
-          definition: latest === undefined ? null : JSON.stringify(latest.definition),
+          definition: source === undefined ? null : JSON.stringify(source.definition),
           created_by: actor,
           updated_by: actor,
         }))

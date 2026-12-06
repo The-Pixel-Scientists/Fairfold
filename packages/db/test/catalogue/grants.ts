@@ -59,7 +59,9 @@ export const grants: SchemaCatalogue = {
       {
         owner: 'owner_grants_public_open_rounds',
         // Read only, and never a round's budget or late policy, a programme's
-        // description, or a form version's id or publisher.
+        // description, or a form version's publisher. A form version's id and
+        // the round's monitoring form are read only to pass over that form
+        // (migration 0122), and never returned.
         rights: [
           'USAGE on schema app',
           'USAGE on schema grants',
@@ -81,8 +83,9 @@ export const grants: SchemaCatalogue = {
             'award_min_minor',
             'award_max_minor',
             'currency',
+            'monitoring_form_version_id',
           ].map((column) => `SELECT on column grants.round.${column}`),
-          ...['tenant_id', 'round_id', 'version', 'status', 'definition'].map(
+          ...['tenant_id', 'id', 'round_id', 'version', 'status', 'definition'].map(
             (column) => `SELECT on column grants.form_version.${column}`,
           ),
         ],

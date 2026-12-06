@@ -1,6 +1,6 @@
 # ADR 0005: Development topology
 
-- **Status:** accepted; amended by [ADR 0047](0047-file-uploads.md)
+- **Status:** accepted; amended by [ADR 0047](0047-file-uploads.md) and [ADR 0051](0051-demo-personas.md)
 - **Date:** 2026-09-27
 - **Deciders:** Aaron Gardner
 
@@ -53,12 +53,12 @@ Option 2, with SeaweedFS in place of MinIO, as Aaron has confirmed. Images
 are pinned by digest under the release-age rule in
 [ADR 0001](0001-monorepo-toolchain.md).
 
-| Service | Image | Licence | Purpose |
-| --- | --- | --- | --- |
-| PostgreSQL 16.15 | `postgres` | PostgreSQL License | Our floor version. CI also runs the database tests on 18.6. |
-| Mailpit 1.31.2 | `axllent/mailpit` | MIT | Catches all mail; web inbox on localhost |
-| SeaweedFS 4.47 | `chrislusf/seaweedfs` | Apache-2.0 | S3 API for uploads |
-| ClamAV 1.5.4 | `clamav/clamav` | GPL-2.0, separate program | Scans uploads over the clamd TCP protocol |
+| Service          | Image                 | Licence                   | Purpose                                                     |
+| ---------------- | --------------------- | ------------------------- | ----------------------------------------------------------- |
+| PostgreSQL 16.15 | `postgres`            | PostgreSQL License        | Our floor version. CI also runs the database tests on 18.6. |
+| Mailpit 1.31.2   | `axllent/mailpit`     | MIT                       | Catches all mail; web inbox on localhost                    |
+| SeaweedFS 4.47   | `chrislusf/seaweedfs` | Apache-2.0                | S3 API for uploads                                          |
+| ClamAV 1.5.4     | `clamav/clamav`       | GPL-2.0, separate program | Scans uploads over the clamd TCP protocol                   |
 
 Commands:
 
@@ -174,16 +174,16 @@ Files:
 
 ## Dependency check
 
-| Package or image | Version | Licence | Released | Notes |
-| --- | --- | --- | --- | --- |
-| PostgreSQL | 16.15 | PostgreSQL License | 2026-08-10 (tag) | 18.6 is newest stable; 19 in beta. Image tags are rebuilt, so the digest is chosen under the 7-day rule |
-| Mailpit | 1.31.2 | MIT | 2026-09-19 | Active; 1.31.3 is too new |
-| SeaweedFS | 4.47 | Apache-2.0 | 2026-09-14 | Weekly releases; 35k stars |
-| ClamAV | 1.5.4 | GPL-2.0 | 2026-08-07 | Active; Cisco Talos |
-| MinIO (rejected) | RELEASE.2025-10-15 | AGPL-3.0 | 2025-10-16 | Repository archived; unmaintained |
-| RustFS (not chosen) | 1.0.0 | Apache-2.0 | 2026-09-16 | Created 2023; very new 1.0 |
-| Garage (not chosen) | 2.4.1 | AGPL-3.0 | 2026-09-07 (tag) | Main repository on its own forge; GitHub mirror active |
-| Versity S3 Gateway (not chosen) | 1.8.0 | Apache-2.0 | 2026-09-04 | Active; 2.9k stars |
-| tsx | 4.23.15 | MIT | 2026-09-20 | API watch mode |
-| vite | 8.3.0 | MIT | 2026-09-10 | Console and portal dev servers; 8.3.1 is too new |
-| @vitejs/plugin-react | 6.1.1 | MIT | 2026-08-28 | Active |
+| Package or image                | Version            | Licence            | Released         | Notes                                                                                                   |
+| ------------------------------- | ------------------ | ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------- |
+| PostgreSQL                      | 16.15              | PostgreSQL License | 2026-08-10 (tag) | 18.6 is newest stable; 19 in beta. Image tags are rebuilt, so the digest is chosen under the 7-day rule |
+| Mailpit                         | 1.31.2             | MIT                | 2026-09-19       | Active; 1.31.3 is too new                                                                               |
+| SeaweedFS                       | 4.47               | Apache-2.0         | 2026-09-14       | Weekly releases; 35k stars                                                                              |
+| ClamAV                          | 1.5.4              | GPL-2.0            | 2026-08-07       | Active; Cisco Talos                                                                                     |
+| MinIO (rejected)                | RELEASE.2025-10-15 | AGPL-3.0           | 2025-10-16       | Repository archived; unmaintained                                                                       |
+| RustFS (not chosen)             | 1.0.0              | Apache-2.0         | 2026-09-16       | Created 2023; very new 1.0                                                                              |
+| Garage (not chosen)             | 2.4.1              | AGPL-3.0           | 2026-09-07 (tag) | Main repository on its own forge; GitHub mirror active                                                  |
+| Versity S3 Gateway (not chosen) | 1.8.0              | Apache-2.0         | 2026-09-04       | Active; 2.9k stars                                                                                      |
+| tsx                             | 4.23.15            | MIT                | 2026-09-20       | API watch mode                                                                                          |
+| vite                            | 8.3.0              | MIT                | 2026-09-10       | Console and portal dev servers; 8.3.1 is too new                                                        |
+| @vitejs/plugin-react            | 6.1.1              | MIT                | 2026-08-28       | Active                                                                                                  |

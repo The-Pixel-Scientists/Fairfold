@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// grants.public_open_rounds() (migration 0071, ADR 0035): what it returns
-// for an open round, the one empty answer for every not-found case, each a
-// single field away from an open round, the eligibility summary, the order
-// and the cap of 100.
+// grants.public_open_rounds() (migrations 0071 and 0122, ADR 0035): what it
+// returns for an open round, the one empty answer for every not-found case,
+// each a single field away from an open round, the eligibility summary, which
+// never comes from the round's monitoring form, the order and the cap of 100.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -132,6 +132,40 @@ describe('grants.public_open_rounds()', { timeout: 60_000 }, () => {
     expect(summary).toHaveLength(50);
     expect(summary[0]).toEqual({ label: 'L'.repeat(500), explanation: 'E'.repeat(1000) });
     expect(summary[49]?.label).toBe('Question 49');
+  });
+
+  it("passes over the round's monitoring form, even when it is the newest version", async () => {
+    const own = await createGrantsTenant();
+    const id = await addOpenRound(own);
+    const monitoring = await asMigratorIn(own.id, (client) =>
+      publishForm(client, own, id, 2, {
+        sections: [
+          {
+            id: 's_monitoring',
+            title: 'Equality monitoring',
+            fields: [
+              {
+                id: 'f_sex',
+                type: 'single_choice',
+                label: 'What is your sex?',
+                eligibility: { stopWhen: 'x', explanation: 'Monitoring text' },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    await changeIn(own, 'UPDATE grants.round SET monitoring_form_version_id = $1', [monitoring]);
+    expect(await openRounds(own.slug)).toMatchObject([{ round_id: id, eligibility: ELIGIBILITY }]);
+  });
+
+  it('returns nothing for a round whose only published version is its monitoring form', async () => {
+    const own = await createGrantsTenant();
+    const id = await addOpenRound(own, {}, null);
+    const monitoring = await asMigratorIn(own.id, (client) => publishForm(client, own, id, 1));
+    expect(await roundIds(own.slug)).toEqual([id]);
+    await changeIn(own, 'UPDATE grants.round SET monitoring_form_version_id = $1', [monitoring]);
+    expect(await roundIds(own.slug)).toEqual([]);
   });
 
   it.each([
