@@ -29,7 +29,19 @@ import { partySubjectRules, type SubjectRule } from '@pixel-scientists/party/ser
 export type AuditActor =
   | { readonly kind: 'user'; readonly membershipId: string; readonly requestId: string }
   | { readonly kind: 'system' | 'operator'; readonly requestId: string }
+  | ClientActor
   | JobActor;
+
+/**
+ * An API client (ADR 0044): recorded as the system, with the client's id
+ * from its verified token. The administrator who made the client is on the
+ * client's own record, never the actor.
+ */
+export interface ClientActor {
+  readonly kind: 'client';
+  readonly clientId: string;
+  readonly requestId: string;
+}
 
 /**
  * A job (ADR 0009): recorded as the system, with the pg-boss job id and the
@@ -125,11 +137,18 @@ export function createAuditWriter(moduleRules: SubjectRules): AuditWriter {
             actorId: null,
             job: { jobId: actor.jobId, originMembershipId: actor.originMembershipId },
           }
-        : {
-            requestId: actor.requestId,
-            actorKind: actor.kind,
-            actorId: actor.kind === 'user' ? actor.membershipId : null,
-          };
+        : actor.kind === 'client'
+          ? {
+              requestId: actor.requestId,
+              actorKind: 'system' as const,
+              actorId: null,
+              clientId: actor.clientId,
+            }
+          : {
+              requestId: actor.requestId,
+              actorKind: actor.kind,
+              actorId: actor.kind === 'user' ? actor.membershipId : null,
+            };
     await insertAuditEvent(trx, {
       ...by,
       action: event.action,

@@ -30,6 +30,7 @@ const permissions = {
   finance: 'finance.payments.read',
   governance: 'governance.records.read',
   engage: 'engage.mailings.read',
+  connect: 'connect.clients.read',
 } as const;
 
 const contracts = switchableModuleIds.map((module) =>

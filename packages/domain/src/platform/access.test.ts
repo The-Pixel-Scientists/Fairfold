@@ -3,6 +3,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  clientGrantable,
+  clientPermissions,
+  decides,
+  decidingPermissions,
   permissions,
   reachScopeRules,
   restrictableRecords,
@@ -39,7 +43,7 @@ describe('permissions', () => {
     expect(permissions['grants.reviews.score'].scopes).toEqual(['assigned_review']);
   });
 
-  it('need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, bank details and payment files', () => {
+  it('need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, bank details, payment files and API clients', () => {
     const stepUp = permissionIds.filter((id) => 'stepUp' in permissions[id]);
     expect(stepUp).toEqual([
       'platform.members.manage',
@@ -64,6 +68,7 @@ describe('permissions', () => {
       'finance.bank_details.propose',
       'finance.bank_details.reveal',
       'finance.payment_runs.release',
+      'connect.clients.manage',
     ]);
   });
 
@@ -72,6 +77,54 @@ describe('permissions', () => {
       (id) => /\.(read|use|report)$/.test(id) && id !== 'platform.break_glass.use',
     );
     for (const id of reads) expect('stepUp' in permissions[id], id).toBe(false);
+  });
+});
+
+describe('what an API client may hold (ADR 0044)', () => {
+  it('is only what the catalogue marks: console reads of records and published data', () => {
+    expect(clientPermissions).toEqual([
+      'party.records.read',
+      'grants.applications.read',
+      'grants.data.export',
+      'crm.records.read',
+      'impact.frameworks.read',
+    ]);
+    for (const id of clientPermissions) expect(clientGrantable(id), id).toBe(true);
+  });
+
+  it('never includes a permission that awards, rejects, releases, pays, decides or changes access', () => {
+    for (const id of decidingPermissions) {
+      expect('client' in permissions[id], id).toBe(false);
+      expect(clientGrantable(id), id).toBe(false);
+      expect(decides(id), id).toBe(true);
+    }
+    expect(decidingPermissions).toEqual(
+      expect.arrayContaining([
+        'grants.decisions.record',
+        'grants.decisions.release',
+        'platform.approvals.decide',
+        'platform.members.manage',
+        'platform.teams.manage',
+        'platform.erasure.request',
+        'privacy.requests.erase',
+        'platform.break_glass.use',
+        'assure.screening.decide',
+      ]),
+    );
+  });
+
+  it('never includes a permission that needs step-up, or one of the portal: a client cannot step up and is never an applicant', () => {
+    for (const id of permissionIds) {
+      const entry = permissions[id];
+      if ('stepUp' in entry || entry.app !== 'console') {
+        expect('client' in entry, id).toBe(false);
+        expect(clientGrantable(id), id).toBe(false);
+      }
+    }
+  });
+
+  it('never includes a reviewer permission', () => {
+    expect(clientPermissions).not.toContain('grants.reviews.score');
   });
 });
 
@@ -88,6 +141,7 @@ describe('modules and scope rules', () => {
       'finance',
       'governance',
       'engage',
+      'connect',
     ]);
     const schemas = moduleIds.flatMap((id) => modules[id].schemas);
     expect(new Set(schemas).size).toBe(schemas.length);

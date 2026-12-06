@@ -124,6 +124,7 @@ import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
+import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { engageComposition } from './modules/engage.ts';
@@ -316,6 +317,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
   financeComposition,
   engageComposition,
+  connectComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's warehouse tables. */

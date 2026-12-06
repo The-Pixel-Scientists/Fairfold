@@ -51,6 +51,9 @@
       "path": "modules/engage"
     },
     {
+      "path": "modules/connect"
+    },
+    {
       "path": "apps/api"
     },
     {

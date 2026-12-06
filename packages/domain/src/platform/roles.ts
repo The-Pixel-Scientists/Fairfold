@@ -44,6 +44,8 @@ export const roles = {
       'governance.delegations.manage',
       'governance.interests.read',
       'governance.interests.manage',
+      'connect.clients.read',
+      'connect.clients.manage',
     ],
   },
   programme_manager: {

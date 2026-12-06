@@ -62,11 +62,13 @@ const fieldChangeSchema = z.object({
  * role, named from its person record (null when it has none; the console
  * then shows "Team member"). Every other membership is an `applicant` and is
  * never named, so a reader without access to applicants cannot learn from
- * the log who they are or what they did.
+ * the log who they are or what they did. `client` is an API client, by its
+ * id; the Integrations screen shows which.
  */
 const auditActorSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('staff'), membershipId: idSchema, name: z.string().nullable() }),
   z.strictObject({ kind: z.literal('applicant'), membershipId: idSchema }),
+  z.strictObject({ kind: z.literal('client'), clientId: idSchema }),
   z.strictObject({ kind: z.enum(['system', 'operator']) }),
 ]);
 

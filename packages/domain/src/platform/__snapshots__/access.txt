@@ -15,23 +15,23 @@ platform.approvals.decide (console; tenant, step-up for changes)
 platform.teams.manage (console; tenant, step-up for changes)
 platform.break_glass.use (console; tenant, step-up for changes)
 platform.break_glass.review (console; tenant)
-party.records.read (console; tenant)
+party.records.read (console; tenant, an API client may hold it)
 party.records.manage (console; tenant)
 party.profile.manage (portal; own_person, own_organisation)
 grants.programmes.manage (console; tenant)
 grants.applications.apply (portal; own_application, open_round)
-grants.applications.read (console; tenant)
+grants.applications.read (console; tenant, an API client may hold it)
 grants.applications.triage (console; tenant)
 grants.reviews.assign (console; tenant)
 grants.reviews.score (console; assigned_review)
 grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
 grants.payments.request (console; tenant)
-grants.data.export (console; tenant)
+grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
 grants.monitoring.disclose (console; tenant, step-up for changes)
-crm.records.read (console; tenant)
+crm.records.read (console; tenant, an API client may hold it)
 crm.records.manage (console; tenant)
 crm.records.export (console; tenant, step-up for changes)
 crm.duplicates.review (console; tenant)
@@ -67,7 +67,7 @@ insight.reports.manage (console; tenant)
 insight.publications.manage (console; tenant)
 insight.monitoring.report (console; tenant)
 insight.disclosure_rules.manage (console; tenant)
-impact.frameworks.read (console; tenant)
+impact.frameworks.read (console; tenant, an API client may hold it)
 impact.frameworks.manage (console; tenant)
 impact.results.manage (console; tenant)
 finance.payees.read (console; tenant)
@@ -88,6 +88,8 @@ engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
+connect.clients.read (console; tenant)
+connect.clients.manage (console; tenant, step-up for changes)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -120,6 +122,8 @@ tenant_admin (console, "Administrator"):
   governance.delegations.manage
   governance.interests.read
   governance.interests.manage
+  connect.clients.read
+  connect.clients.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download

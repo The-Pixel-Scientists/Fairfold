@@ -13,6 +13,7 @@
 import * as appFile from './classification/app.ts';
 import * as assureFile from './classification/assure.ts';
 import * as authFile from './classification/auth.ts';
+import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
 import * as engageFile from './classification/engage.ts';
 import * as formsFile from './classification/forms.ts';
@@ -271,6 +272,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   finance: financeFile.finance,
   governance: governanceFile.governance,
   engage: engageFile.engage,
+  connect: connectFile.connect,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -285,6 +287,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   finance: financeFile.financeSubjects,
   governance: governanceFile.governanceSubjects,
   engage: engageFile.engageSubjects,
+  connect: connectFile.connectSubjects,
   forms: formsFile.formsSubjects,
 });
 
@@ -311,6 +314,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   finance: financeFile,
   governance: governanceFile,
   engage: engageFile,
+  connect: connectFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

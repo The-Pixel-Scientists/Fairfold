@@ -12,13 +12,21 @@
 // and the permission. asMember() runs inside the session's tenant
 // transaction: those checks again, then the route's scope rule.
 //
+// An API client (ADR 0044, ADR 0055) comes through the same three steps
+// with its verified token in place of a session. It reaches a console read
+// marked `outside` and nothing else, under the permissions its
+// administrator chose, and only where the route carries no more than the
+// client's ceiling. It has no membership, so no access row and no
+// break-glass grant is ever its own: a restricted record reads as missing.
+//
 // A refusal is an ApiError with a code for the log. Denials are logged, not
 // audited. A caller learns no more from a refusal than it needs: 401 to sign
 // in, 403 for a missing permission, 404 for anything it may not know exists.
 
 import { nameSessionToken } from '@pixel-scientists/db';
-import type { RouteContract } from '@pixel-scientists/domain/api';
+import { clientReach, type RouteContract } from '@pixel-scientists/domain/api';
 import {
+  clientGrantable,
   permissionsFor,
   switchableModuleIds,
   type ModuleId,
@@ -56,7 +64,9 @@ type Reason =
   | 'no_membership'
   | 'module_off'
   | 'no_permission'
-  | 'out_of_scope';
+  | 'out_of_scope'
+  | 'client_route'
+  | 'client_ceiling';
 
 function refuse(status: 401 | 403 | 404, reason: Reason, detail?: string): ApiError {
   return new ApiError(status, detail, { reason });
@@ -88,6 +98,12 @@ export function checkSession(
   if (route.audience === 'public') return;
   const { session } = context;
 
+  // An API client first, so that no rule below can let one through by accident.
+  if (session?.client !== undefined) {
+    checkClient(route, session.client);
+    return;
+  }
+
   if (route.audience === 'auth') {
     if (route.session === 'none') return;
     if (session === null) throw refuse(401, 'no_session');
@@ -106,6 +122,22 @@ export function checkSession(
     throw refuse(403, 'wrong_session');
   }
   if (route.stepUp === true) checkStepUp(session, now);
+}
+
+/**
+ * Throws unless an API client may call the route: a console read marked
+ * `outside`, under a permission a client may hold and this one does, that
+ * carries no more than the client's ceiling.
+ */
+function checkClient(route: RouteContract, client: NonNullable<RequestSession['client']>): void {
+  const carries = clientReach(route);
+  if (carries === null || route.audience !== 'console' || route.stepUp === true) {
+    throw refuse(403, 'client_route');
+  }
+  if (!clientGrantable(route.permission) || !client.permissions.includes(route.permission)) {
+    throw refuse(403, 'no_permission');
+  }
+  if (carries === 'personal' && client.ceiling !== 'personal') throw refuse(403, 'client_ceiling');
 }
 
 export interface MemberRequest {
@@ -149,6 +181,26 @@ async function admit(
 ): Promise<{ id: string; permissions: Set<Permission> }> {
   const db = tx.$extendTables<PolicyTables>();
 
+  // The platform and party are always on; a switchable module is on only
+  // where its row says so, and a missing row is off (ADR 0024).
+  const moduleOn = async (): Promise<void> => {
+    if (!(switchableModuleIds as readonly ModuleId[]).includes(route.module)) return;
+    const switched = await db
+      .selectFrom('app.tenant_module')
+      .select('enabled')
+      .where('module', '=', route.module)
+      .executeTakeFirst();
+    if (switched?.enabled !== true) throw refuse(404, 'module_off');
+  };
+
+  const { client } = session;
+  if (client !== undefined) {
+    // The token was verified, with the client's permissions, as the request arrived.
+    checkClient(route, client);
+    await moduleOn();
+    return { id: client.id, permissions: new Set(client.permissions.filter(clientGrantable)) };
+  }
+
   const membership = await db
     .selectFrom('app.membership')
     .select(['id', 'roles'])
@@ -156,17 +208,7 @@ async function admit(
     .where('status', '=', 'active')
     .executeTakeFirst();
   if (membership === undefined) throw refuse(403, 'no_membership');
-
-  // The platform and party are always on; a switchable module is on only
-  // where its row says so, and a missing row is off (ADR 0024).
-  if ((switchableModuleIds as readonly ModuleId[]).includes(route.module)) {
-    const switched = await db
-      .selectFrom('app.tenant_module')
-      .select('enabled')
-      .where('module', '=', route.module)
-      .executeTakeFirst();
-    if (switched?.enabled !== true) throw refuse(404, 'module_off');
-  }
+  await moduleOn();
 
   const permissions = new Set<Permission>(permissionsFor(membership.roles, session.app));
   if (!permissions.has(route.permission)) throw refuse(403, 'no_permission');
@@ -220,11 +262,10 @@ export async function asMember<T>(
     });
     if (!inScope) throw refuse(404, 'out_of_scope');
 
-    const actor: AuditActor = {
-      kind: 'user',
-      membershipId: membership.id,
-      requestId: context.requestId,
-    };
+    const actor: AuditActor =
+      session.client === undefined
+        ? { kind: 'user', membershipId: membership.id, requestId: context.requestId }
+        : { kind: 'client', clientId: session.client.id, requestId: context.requestId };
     const own: OwnTransaction = (work) =>
       inTenant(session.tenant, async (own) => {
         await nameSession(own, session, sessionProof);
@@ -240,7 +281,9 @@ export async function asMember<T>(
       },
       config: {
         record: (entityType, entityId, diff) =>
-          recordConfigVersion(tx, membership.id, entityType, entityId, diff),
+          session.client === undefined
+            ? recordConfigVersion(tx, membership.id, entityType, entityId, diff)
+            : Promise.reject(new Error('An API client changes no configuration.')),
       },
       membership,
     });

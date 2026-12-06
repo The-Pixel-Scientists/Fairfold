@@ -35,6 +35,7 @@ type AuditTables = {
     occurred_at: Date;
     actor_kind: 'user' | 'system' | 'operator';
     actor_id: string | null;
+    client_id: string | null;
     action: string;
     entity_type: string;
     entity_id: string;
@@ -75,6 +76,7 @@ export async function readAuditPage(
       'occurred_at',
       'actor_kind',
       'actor_id',
+      'client_id',
       'action',
       'entity_type',
       'entity_id',
@@ -159,6 +161,8 @@ export async function readAuditPage(
   );
 
   const actor = (row: (typeof rows)[number]): AuditEvent['actor'] => {
+    // An API client's event is stored as the system's, with the client beside it (migration 0186).
+    if (row.client_id !== null) return { kind: 'client', clientId: row.client_id };
     if (row.actor_kind === 'system' || row.actor_kind === 'operator') {
       return { kind: row.actor_kind };
     }

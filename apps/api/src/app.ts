@@ -20,6 +20,7 @@ import type { WorkflowService } from './platform/approvals/index.ts';
 import type { FileService, UploadGate } from './platform/files/index.ts';
 import { withTenantScope, type ScopeResolvers } from './policy/index.ts';
 import { registerLimits, type LimitOptions } from './limits/index.ts';
+import { withClients } from './modules/connect-access.ts';
 import { createReadinessCheck, healthRoutes } from './routes/health.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 import {
@@ -47,6 +48,8 @@ export interface AppOptions {
   workflow?: WorkflowService;
   /** Reads sessions and serves the auth routes (S02-07). Without it, nobody is signed in. */
   auth?: AuthModule;
+  /** Reads an API client's bearer token in place of a session (ADR 0044). Without it, no client is let in. */
+  clients?: Parameters<typeof withClients>[0];
   /** The routes of every module, from their contracts. */
   routes?: readonly Route[];
   /** Each module's scope rule resolvers, by rule id. The platform adds `tenant`. */
@@ -122,7 +125,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   if (options.auth !== undefined) await app.register(options.auth.plugin);
   const deps = {
-    readSession: limitSessions(options.auth?.readSession.bind(options.auth) ?? signedOut),
+    readSession: limitSessions(
+      withClients(options.clients, options.auth?.readSession.bind(options.auth) ?? signedOut),
+    ),
     inTenant: options.inTenant ?? noDatabase,
     files: options.files,
     workflow: options.workflow,
@@ -136,8 +141,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     (scope) =>
       // A route that cannot be served rejects here, which stops start-up.
       new Promise<void>((resolve) => {
-        // The one-click POST arrives as a form, which only this scope's parser reads.
-        if (options.routes?.some(({ contract }) => 'oneClickUnsubscribe' in contract)) {
+        // The one-click POST and an API client's token request arrive as forms, which only this scope's parser reads.
+        if (
+          options.routes?.some(
+            ({ contract }) => 'oneClickUnsubscribe' in contract || 'clientToken' in contract,
+          )
+        ) {
           registerUnsubscribeTransport(scope);
         }
         registerRoutes(scope, options.routes ?? [], deps);

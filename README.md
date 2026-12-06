@@ -61,31 +61,31 @@ Every screen of a funding round, built and still in design, is in the
 
 ## The Fairfold suite
 
-| Tool | What it does | Status |
-| --- | --- | --- |
-| Fairfold Grants | Grant-making from programme set-up to releasing decisions and exporting data | A full round on synthetic data; live round planned for March 2027 |
-| [Fairfold CRM](modules/crm) | Relationships, interactions and consent, built on the shared record of organisations and people | First version on synthetic data; launch planned for March 2027 |
-| [Fairfold Due Diligence](modules/assure) | Checks on applicants and grantees, from registry lookups to monitoring visits | First version on synthetic data; launch planned for March 2027 |
-| [Fairfold Forms](modules/forms) | Forms and surveys | First version on synthetic data; launch planned for March 2027 |
-| [Fairfold Data Protection](modules/privacy) | Subject access, breaches, impact assessments and records of processing | First version on synthetic data; launch planned for March 2027 |
-| [Fairfold Reporting](modules/insight) | Reports for trustees and regulators from the shared warehouse | First version on synthetic data; launch planned for March 2027 |
-| [Fairfold Payments](modules/finance) | Grant payments, donations and money owed, through regulated payment providers | Scoped; planned for June 2027 |
-| [Fairfold Impact](modules/impact) | Outcomes, indicators, targets and results | First version on synthetic data; launch planned for June 2027 |
-| [Fairfold Governance](modules/governance) | Boards, board packs, decisions, risks, policies and incidents | In development; planned for June 2027 |
-| [Fairfold Communications](modules/engage) | Newsletters, feedback and stories, with consent | In development; planned for June 2027 |
-| [Fairfold Integrations](modules/connect) | A plugin API, connections to other systems and controlled access for AI agents through MCP | Scoped; planned for June 2027 |
-| [Fairfold Activities](modules/dca) | A charity's own direct charitable activities, beside its grants | Planned for September 2027 |
-| [Fairfold Fund Accounting](modules/funds) | Restricted funds, budgets and commitments | Planned for September 2027 |
-| [Fairfold Recruitment](modules/people) | Fair recruitment, from advert to shortlist | Planned for September 2027 |
-| [Fairfold Volunteers](modules/volunteers) | Recruiting, checking, scheduling and thanking volunteers | Planned for September 2027 |
-| [Fairfold Field App](modules/field) | A mobile app for visits and work away from the office | Planned for September 2027 |
-| [Fairfold Bid Manager](modules/finder) | Finding funders and managing bids | Planned for September 2027 |
-| [Fairfold Fundraising](modules/fundraising) | Supporters, donations and campaigns | Planned for December 2027 |
-| [Fairfold Case Management](modules/cases) | Casework for the people a charity supports | Planned for December 2027 |
-| [Fairfold Membership](modules/membership) | Members, subscriptions, events and CPD | Planned for December 2027 |
-| [Fairfold Assistant](modules/assist) | A governed assistant that leaves every decision to people | Planned for December 2027 |
-| [Fairfold Funding Map](modules/atlas) | Who funds what, and where | Planned for December 2027 |
-| [Fairfold Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder | Planned for December 2027 |
+| Tool                                              | What it does                                                                                    | Status                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Fairfold Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | A full round on synthetic data; live round planned for March 2027 |
+| [Fairfold CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | First version on synthetic data; launch planned for March 2027    |
+| [Fairfold Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | First version on synthetic data; launch planned for March 2027    |
+| [Fairfold Forms](modules/forms)                   | Forms and surveys                                                                               | First version on synthetic data; launch planned for March 2027    |
+| [Fairfold Data Protection](modules/privacy)       | Subject access, breaches, impact assessments and records of processing                          | First version on synthetic data; launch planned for March 2027    |
+| [Fairfold Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | First version on synthetic data; launch planned for March 2027    |
+| [Fairfold Payments](modules/finance)              | Grant payments, donations and money owed, through regulated payment providers                   | Scoped; planned for June 2027                                     |
+| [Fairfold Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | First version on synthetic data; launch planned for June 2027     |
+| [Fairfold Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | In development; planned for June 2027                             |
+| [Fairfold Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | In development; planned for June 2027                             |
+| [Fairfold Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | In development; planned for June 2027                             |
+| [Fairfold Activities](modules/dca)                | A charity's own direct charitable activities, beside its grants                                 | Planned for September 2027                                        |
+| [Fairfold Fund Accounting](modules/funds)         | Restricted funds, budgets and commitments                                                       | Planned for September 2027                                        |
+| [Fairfold Recruitment](modules/people)            | Fair recruitment, from advert to shortlist                                                      | Planned for September 2027                                        |
+| [Fairfold Volunteers](modules/volunteers)         | Recruiting, checking, scheduling and thanking volunteers                                        | Planned for September 2027                                        |
+| [Fairfold Field App](modules/field)               | A mobile app for visits and work away from the office                                           | Planned for September 2027                                        |
+| [Fairfold Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | Planned for September 2027                                        |
+| [Fairfold Fundraising](modules/fundraising)       | Supporters, donations and campaigns                                                             | Planned for December 2027                                         |
+| [Fairfold Case Management](modules/cases)         | Casework for the people a charity supports                                                      | Planned for December 2027                                         |
+| [Fairfold Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                         |
+| [Fairfold Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                         |
+| [Fairfold Funding Map](modules/atlas)             | Who funds what, and where                                                                       | Planned for December 2027                                         |
+| [Fairfold Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | Planned for December 2027                                         |
 
 The tools are listed in launch order. Dates are plans, and can move: the
 [roadmap](docs/ROADMAP.md) has the latest.
@@ -103,19 +103,19 @@ One repository holds the platform and every tool, as a pnpm workspace
   on or off, independently of the others. It owns its own database schema
   and reaches the platform and other tools only through published contracts.
 
-| Path | Package | What it is |
-| --- | --- | --- |
-| [`apps/api`](apps/api) | `@pixel-scientists/api` | The API server and background jobs (Fastify) |
-| [`apps/console`](apps/console) | `@pixel-scientists/console` | The staff and reviewer console (React) |
-| [`apps/portal`](apps/portal) | `@pixel-scientists/portal` | The applicant portal (React) |
-| [`packages/domain`](packages/domain) | `@pixel-scientists/domain` | Shared contracts: domain types, validation schemas and the route contracts every app is built on |
-| [`packages/db`](packages/db) | `@pixel-scientists/db` | Database schema, SQL migrations, row-level security, tenant context and the field classification map |
-| [`packages/ui`](packages/ui) | `@pixel-scientists/ui` | Accessible components, design tokens and the router shared by the console and portal |
-| [`packages/config`](packages/config) | `@pixel-scientists/config` | The programme configuration schema and its validators |
-| [`modules`](modules) | | One folder per tool, plus the shared record (`party`); the planned tools are placeholders |
-| [`infra`](infra) | | Docker Compose services, container images and Semgrep rules |
-| [`scripts`](scripts) | | Development, test and licence-check tooling |
-| [`docs`](docs) | | Plans, architecture rules, decisions and style guides |
+| Path                                 | Package                     | What it is                                                                                           |
+| ------------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`apps/api`](apps/api)               | `@pixel-scientists/api`     | The API server and background jobs (Fastify)                                                         |
+| [`apps/console`](apps/console)       | `@pixel-scientists/console` | The staff and reviewer console (React)                                                               |
+| [`apps/portal`](apps/portal)         | `@pixel-scientists/portal`  | The applicant portal (React)                                                                         |
+| [`packages/domain`](packages/domain) | `@pixel-scientists/domain`  | Shared contracts: domain types, validation schemas and the route contracts every app is built on     |
+| [`packages/db`](packages/db)         | `@pixel-scientists/db`      | Database schema, SQL migrations, row-level security, tenant context and the field classification map |
+| [`packages/ui`](packages/ui)         | `@pixel-scientists/ui`      | Accessible components, design tokens and the router shared by the console and portal                 |
+| [`packages/config`](packages/config) | `@pixel-scientists/config`  | The programme configuration schema and its validators                                                |
+| [`modules`](modules)                 |                             | One folder per tool, plus the shared record (`party`); the planned tools are placeholders            |
+| [`infra`](infra)                     |                             | Docker Compose services, container images and Semgrep rules                                          |
+| [`scripts`](scripts)                 |                             | Development, test and licence-check tooling                                                          |
+| [`docs`](docs)                       |                             | Plans, architecture rules, decisions and style guides                                                |
 
 Built with TypeScript on Node.js 24, React, Fastify, Kysely and Zod, on
 PostgreSQL 16 with row-level security, tested with Vitest and Playwright.
@@ -135,14 +135,14 @@ docker compose -f infra/compose/compose.dev.yaml up -d --wait
 pnpm db:migrate
 ```
 
-| Command | What it does |
-| --- | --- |
-| `pnpm check` | Types, lint, formatting, and unit and component tests |
-| `pnpm test:db` | Database tests, including row-level security between tenants |
-| `pnpm test:e2e` | Playwright end-to-end tests |
-| `pnpm test:a11y` | Accessibility checks with axe |
-| `pnpm db:migrate` / `pnpm db:rollback` | Apply or roll back migrations on your local database |
-| `pnpm check:licences` | Check every dependency's licence against the policy |
+| Command                                | What it does                                                 |
+| -------------------------------------- | ------------------------------------------------------------ |
+| `pnpm check`                           | Types, lint, formatting, and unit and component tests        |
+| `pnpm test:db`                         | Database tests, including row-level security between tenants |
+| `pnpm test:e2e`                        | Playwright end-to-end tests                                  |
+| `pnpm test:a11y`                       | Accessibility checks with axe                                |
+| `pnpm db:migrate` / `pnpm db:rollback` | Apply or roll back migrations on your local database         |
+| `pnpm check:licences`                  | Check every dependency's licence against the policy          |
 
 ## Documentation
 

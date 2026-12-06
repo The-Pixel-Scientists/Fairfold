@@ -24,4 +24,5 @@ export const toolNames = {
   finance: 'Payments',
   governance: 'Governance',
   engage: 'Communications',
+  connect: 'Integrations',
 } as const;

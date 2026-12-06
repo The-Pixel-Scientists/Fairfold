@@ -109,7 +109,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
       'auth.user': 4,
       'auth.account': 4,
       'app.membership': 4,
-      'app.tenant_module': 10,
+      'app.tenant_module': 11,
     };
     const persons = { 'party.party': 4, 'party.person': 4 };
     expect(counts(northfield)).toEqual({
@@ -197,6 +197,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
       expect(switches, tenant.slug).toEqual(
         [
           'assure',
+          'connect',
           'crm',
           'engage',
           'finance',

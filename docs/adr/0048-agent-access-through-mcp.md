@@ -1,7 +1,7 @@
 # ADR 0048: Agent access through MCP
 
-- **Status:** proposed
-- **Date:** 2026-11-18
+- **Status:** accepted
+- **Date:** 2026-11-18; accepted 2026-12-06
 - **Deciders:** Aaron Gardner
 
 ## Context

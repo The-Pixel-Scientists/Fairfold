@@ -98,7 +98,8 @@ secrets:
   smtpPassword: ''
   edgeTls: ''
   # The modules' features, each off while its Secrets are left empty, and
-  # each mounted by the API alone. Every value is at least 32 random bytes.
+  # each mounted by the API alone unless it says otherwise. Every value is
+  # at least 32 random bytes.
   # crm's merge preview and confirm routes.
   crmPreviewSecret: ''
   # Marketing email and its unsubscribe link (ADR 0033): both or neither.
@@ -112,6 +113,10 @@ secrets:
   # bank details: keep a copy in escrow, because details sealed under a lost
   # key cannot be read again.
   bankDetailsSecret: ''
+  # Integrations' webhook signing secrets (ADR 0055), which the worker
+  # mounts as well. While it is set, the worker may also reach public
+  # addresses on 443, to send webhooks.
+  connectSecret: ''
 
 # Public forms' browser check (ADR 0036), used once the forms keys are set:
 # its difficulty in leading zero bits, 8 to 24, and whether a response may be

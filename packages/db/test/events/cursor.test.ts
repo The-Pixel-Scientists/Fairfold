@@ -87,7 +87,7 @@ describe('app.event_cursor', { timeout: 30_000 }, () => {
       const step = (text: string) => outcome(client, text);
       return [
         await step(insert(4)),
-        await step(insert(0, 'webhooks')),
+        await step(insert(0, 'feeds')),
         await client.query(insert(1)).then(() => 'ok'),
         await step(move(3)),
         await step(move(1)),

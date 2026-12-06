@@ -45,6 +45,8 @@ export function actorName(actor: AuditEvent['actor']): string {
       return actor.name ?? 'Team member';
     case 'applicant':
       return 'Applicant';
+    case 'client':
+      return 'API client';
     case 'system':
       return 'System';
     case 'operator':

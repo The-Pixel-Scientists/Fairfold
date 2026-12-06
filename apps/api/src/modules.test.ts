@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { connectAuditActions, connectRoutes } from '@pixel-scientists/connect/contracts';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -109,6 +110,7 @@ import {
   moduleCompositions,
   moduleDependencies,
 } from './modules.ts';
+import { connectComposition } from './modules/connect.ts';
 import { formsComposition } from './modules/forms.ts';
 import type { ModuleComposition, ModuleFactory } from './modules/types.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
@@ -140,7 +142,8 @@ describe('composeModules', () => {
           (contract) =>
             contract.module !== 'crm' &&
             contract.module !== 'privacy' &&
-            contract.module !== 'insight',
+            contract.module !== 'insight' &&
+            contract.module !== 'connect',
         ),
     ).toEqual([
       listAuditEvents,
@@ -319,10 +322,19 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one for Payments', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications and Integrations', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(8);
+    expect(compositions).toHaveLength(9);
+  });
+
+  it('gives the connect composition every route in its contracts, once', () => {
+    const composition = connectComposition(moduleDependencies({}));
+
+    expect(composition.routes?.map(({ contract }) => contract)).toEqual(
+      Object.values(connectRoutes),
+    );
+    expect(Object.keys(composition.subjectRules ?? {})).toEqual([...connectAuditActions]);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -396,6 +408,9 @@ describe('the module compositions', () => {
       'events.assure',
       'insight.publication_prepare',
       'engage.mailing_send',
+      'outbox.webhooks',
+      'connect.webhook_send',
+      'connect.sweep',
     ]);
   });
 
@@ -524,6 +539,7 @@ describe('the module compositions', () => {
       ...Object.keys(privacySubjectRules),
       ...Object.keys(financeSubjectRules),
       ...Object.keys(engageSubjectRules),
+      ...connectAuditActions,
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

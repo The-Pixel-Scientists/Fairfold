@@ -43,4 +43,9 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/communications',
     load: () => import('@pixel-scientists/engage/console'),
   },
+  {
+    id: 'connect',
+    path: '/integrations',
+    load: () => import('@pixel-scientists/connect/console'),
+  },
 ];

@@ -20,6 +20,7 @@
     "@opentelemetry/sdk-trace": "2.12.1",
     "@opentelemetry/semantic-conventions": "1.45.0",
     "@pixel-scientists/assure": "workspace:*",
+    "@pixel-scientists/connect": "workspace:*",
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/db": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",

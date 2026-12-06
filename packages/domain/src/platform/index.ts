@@ -7,6 +7,10 @@ import '../jitless/index.ts';
 export {
   appSchema,
   apps,
+  clientGrantable,
+  clientPermissions,
+  decides,
+  decidingPermissions,
   permissionSchema,
   permissions,
   reachScopeRules,

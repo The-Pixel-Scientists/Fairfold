@@ -26,6 +26,7 @@ const about: Record<SwitchableModuleId, string> = {
   finance: 'Payee bank details, payment runs with approval, and the file for your bank.',
   governance: 'Boards, meetings, decisions and who may approve what.',
   engage: 'Mailings and stories, sent and published only with consent.',
+  connect: 'API clients and signed webhooks for your own systems.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

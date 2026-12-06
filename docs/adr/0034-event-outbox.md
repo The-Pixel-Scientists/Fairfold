@@ -1,7 +1,7 @@
 # ADR 0034: Event outbox
 
-- **Status:** proposed
-- **Date:** 2026-10-27
+- **Status:** accepted
+- **Date:** 2026-10-27; accepted 2026-12-06
 - **Deciders:** Aaron Gardner
 
 ## Context

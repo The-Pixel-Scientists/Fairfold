@@ -40,7 +40,7 @@ describe('the relay queues', () => {
     const slot = crypto.randomUUID();
     expect(relayQueue.data.safeParse({ slot, consumer: 'probe' }).success).toBe(true);
     for (const bad of [
-      { slot, consumer: 'webhooks' },
+      { slot, consumer: 'feeds' },
       { slot, consumer: 'probe', tenantId: crypto.randomUUID() },
       { consumer: 'probe' },
     ]) {
@@ -49,15 +49,18 @@ describe('the relay queues', () => {
     expect(relayFanOutQueue.data.safeParse({ tenantId: crypto.randomUUID() }).success).toBe(false);
   });
 
-  it('have a handler each, and so does every consumer queue', () => {
+  it('have a handler each, and so does every consumer queue the platform owns', () => {
     const names = outboxHandlers(logger).map(({ queue }) => queue.name);
+    // connect's composition handles the webhooks queue (apps/api/src/modules.test.ts lists it).
+    const platformConsumers = consumerCode.options.filter((code) => code !== 'webhooks');
     expect(names).toEqual(
       expect.arrayContaining([
         relayFanOutQueue.name,
         relayQueue.name,
-        ...consumerCode.options.map((code) => consumerQueues[code].name),
+        ...platformConsumers.map((code) => consumerQueues[code].name),
       ]),
     );
+    expect(names).not.toContain(consumerQueues.webhooks.name);
     expect(new Set(names).size).toBe(names.length);
   });
 });
@@ -89,7 +92,7 @@ describe('the fan-out handler', () => {
     const result = relayFanOutHandler(logger).handle({} as never, job());
     await expect(result).rejects.toBeInstanceOf(JobError);
     await expect(result).rejects.toMatchObject({ code: 'internal' });
-    expect(sendJob).toHaveBeenCalledTimes(3);
+    expect(sendJob).toHaveBeenCalledTimes(3 * consumerCode.options.length);
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('secret');
     expect(logger.error.mock.calls[0]?.[0]).toMatchObject({
       queue: relayQueue.name,
