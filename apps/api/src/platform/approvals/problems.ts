@@ -41,6 +41,8 @@ const byConstraint = new Map<string, Refusal>([
   ['approval_request_closing', 'not_acting_member'],
   ['approval_request_actor', 'not_acting_member'],
   ['approval_decision_actor', 'not_acting_member'],
+  ['workflow_definition_actor', 'not_acting_member'],
+  ['workflow_definition_version_actor', 'not_acting_member'],
 ]);
 
 const FOREIGN_KEY_VIOLATION = '23503';

@@ -18,6 +18,7 @@ import {
   checkApprovalDecision,
   stepOutcome,
   tenantVersionProblems,
+  workflowConfigEntityType,
   workflowDefinitionSchema,
   type ApprovalDecision,
   type ApprovalPage,
@@ -33,6 +34,7 @@ import { z } from 'zod';
 import type { RequestAudit, RequestSession } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
+import { insertConfigVersion } from '../config-versions.ts';
 import { ApiError } from '../../problems.ts';
 import type { ApprovalKind, Reader } from './kinds.ts';
 import { databaseRefusal, refusal, type Refusal } from './problems.ts';
@@ -302,6 +304,66 @@ export function createWorkflowService(
       }
     }
 
+    const latestVersion = (key: string) =>
+      db
+        .selectFrom('app.workflow_definition_version as v')
+        .innerJoin('app.workflow_definition as d', (join) =>
+          join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
+        )
+        .select(['v.id', 'v.document'])
+        .where('d.key', '=', key)
+        .orderBy('v.version', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+
+    /**
+     * Stores the workflow as shipped as the tenant's version 1, the first
+     * time one of its steps is asked for, so the request has a version to
+     * pin (rule 7), with its configuration version (rule 10), which is its
+     * record: the request's own audit event names the version it pinned.
+     * The database takes it only from the session's own member. Two first
+     * requests at once meet the unique key: the later one fails and is
+     * asked again.
+     */
+    async function storeShipped(kind: ApprovalKind): Promise<{ id: string; document: unknown }> {
+      const document = workflowDefinitionSchema.parse(kind.definition);
+      try {
+        const definition =
+          (await db
+            .selectFrom('app.workflow_definition')
+            .select('id')
+            .where('key', '=', document.key)
+            .executeTakeFirst()) ??
+          (await db
+            .insertInto('app.workflow_definition')
+            .values((eb) => ({
+              tenant_id: eb.fn<string>('app.current_tenant_id', []),
+              key: document.key,
+              created_by: membership.id,
+            }))
+            .returning('id')
+            .executeTakeFirstOrThrow());
+        const version = await db
+          .insertInto('app.workflow_definition_version')
+          .values((eb) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            definition_id: definition.id,
+            version: 1,
+            document: JSON.stringify(document),
+            created_by: membership.id,
+          }))
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await insertConfigVersion(tx, membership.id, workflowConfigEntityType, definition.id, {
+          version: { after: 1 },
+          shipped: { after: true },
+        });
+        return { id: version.id, document };
+      } catch (error) {
+        throw databaseRefusal(error) ?? error;
+      }
+    }
+
     /** The subjects of `rows` the member reaches, from each workflow's own link table. */
     async function reachedBy(rows: readonly RequestRow[]): Promise<Map<string, string>> {
       const reached = new Map<string, string>();
@@ -320,19 +382,7 @@ export function createWorkflowService(
         if (!kind || !step) throw new Error('A module asked for a workflow step it does not ship.');
         if (!(await keysOn()).includes(definitionKey)) throw refusal('not_found');
 
-        const version = await db
-          .selectFrom('app.workflow_definition_version as v')
-          .innerJoin('app.workflow_definition as d', (join) =>
-            join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
-          )
-          .select(['v.id', 'v.document'])
-          .where('d.key', '=', definitionKey)
-          .orderBy('v.version', 'desc')
-          .limit(1)
-          .executeTakeFirst();
-        if (version === undefined) {
-          throw new Error('The tenant has no stored version of a workflow its module ships.');
-        }
+        const version = (await latestVersion(definitionKey)) ?? (await storeShipped(kind));
         const stored = workflowDefinitionSchema.parse(version.document);
         if (tenantVersionProblems(kind.definition, stored).length > 0) {
           throw new Error('The stored version of a workflow breaks the rules for tenant versions.');

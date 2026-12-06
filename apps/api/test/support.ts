@@ -94,12 +94,17 @@ export function testSession(options: TestSessionOptions = {}): RequestSession {
 
 const SESSION_HEADER = 'x-test-session';
 
-/** An auth module whose sessions are the ones handed to as(), which returns the headers that carry one. */
+/**
+ * An auth module whose sessions are the ones handed to as(), which returns the
+ * headers that carry one. A session handed over with the token hash of a real
+ * auth.session row is proved to the database with it (ADR 0038).
+ */
 export function testAuth(): {
   module: AuthModule;
-  as: (read: SessionRead) => Record<string, string>;
+  as: (read: SessionRead, proof?: Buffer) => Record<string, string>;
 } {
   const reads = new Map<string, SessionRead>();
+  const proofs = new WeakMap<RequestSession, Buffer>();
   return {
     module: {
       plugin: () => Promise.resolve(),
@@ -109,10 +114,12 @@ export function testAuth(): {
           (typeof key === 'string' ? reads.get(key) : undefined) ?? { app: null, session: null },
         );
       },
+      sessionProof: (session) => proofs.get(session),
     },
-    as(read) {
+    as(read, proof) {
       const key = randomUUID();
       reads.set(key, read);
+      if (proof !== undefined && read.session !== null) proofs.set(read.session, proof);
       return { [SESSION_HEADER]: key };
     },
   };
