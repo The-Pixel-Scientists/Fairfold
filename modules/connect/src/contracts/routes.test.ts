@@ -116,14 +116,11 @@ describe('connect routes', () => {
     for (const route of connectRoutes) {
       if (route.method !== 'GET') expect(route, route.path).toMatchObject({ stepUp: true });
     }
-    const held = Object.fromEntries(
-      Object.entries(roles)
-        .map(([name, role]) => [
-          name,
-          (role.permissions as readonly string[]).filter((p) => p.startsWith('connect.')),
-        ])
-        .filter(([, list]) => list.length > 0),
-    );
+    const held: Record<string, string[]> = {};
+    for (const [name, role] of Object.entries(roles)) {
+      const own = (role.permissions as readonly string[]).filter((p) => p.startsWith('connect.'));
+      if (own.length > 0) held[name] = own;
+    }
     expect(held).toEqual({ tenant_admin: ['connect.clients.read', 'connect.clients.manage'] });
   });
 
