@@ -32,6 +32,7 @@ import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
+import { writeImpact } from './scenarios/demo/impact.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
@@ -64,6 +65,7 @@ export async function writeDemo(client: pg.ClientBase, password: string): Promis
     await writePrivacy(writer);
     await writeChecks(writer);
     await writeSurvey(writer);
+    await writeImpact(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

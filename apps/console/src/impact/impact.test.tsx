@@ -598,6 +598,20 @@ describe('a framework at a funder with programmes', () => {
     expect(link.getAttribute('href')).toBe(`/northfield/submissions/${APPLICATION}`);
   });
 
+  it('names the programme under the indicator, and shows evidence only once a result has a file', async () => {
+    const plain = { ...result, programmeId: PROGRAMME, evidenceCount: 0 };
+    stubApi({ ...reads(), [api.results]: ok({ results: [plain], nextCursor: null }) });
+    openConsole(page);
+
+    const results = await screen.findByRole('table', { name: 'Results' });
+    const [, row] = await within(results).findAllByRole('row');
+    expect(within(row as HTMLElement).getByRole('rowheader').textContent).toMatch(
+      /Digital Inclusion$/,
+    );
+    expect(within(results).queryByRole('columnheader', { name: 'Evidence' })).toBeNull();
+    expect(within(results).queryByRole('columnheader', { name: 'Programme' })).toBeNull();
+  });
+
   it('offers a reader of outcomes alone no link and no way to record', async () => {
     const reported = { ...result, applicationId: APPLICATION, source: 'monitoring_report' };
     stubApi({

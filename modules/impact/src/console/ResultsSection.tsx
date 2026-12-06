@@ -502,7 +502,23 @@ export function ResultsSection({
 
   const nameOf = (row: Row) => framework.indicators[row.indicatorId]?.name ?? '';
   const columns: readonly Column<Row>[] = [
-    { key: 'indicator', header: 'Indicator', rowHeader: true, cell: nameOf },
+    {
+      key: 'indicator',
+      header: 'Indicator',
+      rowHeader: true,
+      // The programme sits under the indicator, as its outcome does under Progress, so the table fits the page.
+      cell: (row) =>
+        programmes.length > 0 ? (
+          <span className="flex min-w-48 max-w-72 flex-col whitespace-normal">
+            {nameOf(row)}
+            <span className="text-sm font-normal text-muted">
+              {scopeWords(row.programmeId, programmes)}
+            </span>
+          </span>
+        ) : (
+          nameOf(row)
+        ),
+    },
     {
       key: 'period',
       header: 'Period',
@@ -517,15 +533,6 @@ export function ResultsSection({
         return indicator === undefined ? row.value : formatFigure(indicator, row.value);
       },
     },
-    ...(programmes.length > 0
-      ? [
-          {
-            key: 'programme',
-            header: 'Programme',
-            cell: (row: Row) => scopeWords(row.programmeId, programmes),
-          },
-        ]
-      : []),
     {
       key: 'source',
       header: 'Source',
@@ -541,12 +548,18 @@ export function ResultsSection({
           sourceWords[row.source]
         ),
     },
-    {
-      key: 'evidence',
-      header: 'Evidence',
-      align: 'end',
-      cell: (row) => (row.evidenceCount === 1 ? '1 file' : `${String(row.evidenceCount)} files`),
-    },
+    // Shown once a listed result has a file, so a funder that attaches none has no column of noughts.
+    ...((rows ?? []).some((row) => row.evidenceCount > 0)
+      ? [
+          {
+            key: 'evidence',
+            header: 'Evidence',
+            align: 'end' as const,
+            cell: (row: Row) =>
+              row.evidenceCount === 1 ? '1 file' : `${String(row.evidenceCount)} files`,
+          },
+        ]
+      : []),
     ...(canChange
       ? [
           {
