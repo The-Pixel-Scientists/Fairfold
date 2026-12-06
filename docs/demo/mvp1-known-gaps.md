@@ -25,8 +25,6 @@ fix.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.
-- **Setting up an authenticator app has no QR code.** The set-up key is shown
-  as text to type in, and a link opens the app on the same device.
 - **Only one machine type has been tried.** Every command in the quickstart and
   the demo ran from Git Bash on Windows 11. Linux and macOS have not been tried.
 

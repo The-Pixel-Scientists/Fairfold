@@ -336,10 +336,24 @@ describe('AuthenticatorKey', () => {
     ).toBe(uri);
   });
 
+  it('draws the address as a QR code, dark on white with a quiet zone', () => {
+    render(<AuthenticatorKey secret="JBSWY3DPEHPK3PXP" uri={uri} />);
+
+    const code = screen.getByRole('img', {
+      name: 'QR code of the set-up key, to scan with your authenticator app',
+    });
+    const [side] = (code.getAttribute('viewBox') ?? '').split(' ').slice(2);
+    // Version 4 or more for an address this long, plus four modules each side.
+    expect(Number(side)).toBeGreaterThanOrEqual(33 + 8);
+    expect(code.querySelector('rect')?.getAttribute('fill')).toBe('#ffffff');
+    expect(code.querySelector('path')?.getAttribute('d')).toMatch(/^M4 4h1v1h-1z/);
+  });
+
   it('shows the key and no link when the address is not an authenticator address', () => {
     render(<AuthenticatorKey secret="JBSWY3DPEHPK3PXP" uri="javascript:alert(1)" />);
 
     expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });
