@@ -230,8 +230,8 @@ describe('a framework', () => {
     expect(within(progress).getByRole('row', { name: /Cost per walk/ }).textContent).toContain(
       'No target set',
     );
-    expect(await screen.findByRole('table', { name: 'Targets' })).toBeTruthy();
-    expect(await screen.findByRole('table', { name: 'Results' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Targets by indicator' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Results by indicator' })).toBeTruthy();
     expect(screen.getByText('Walks in the rain drew fewer people.')).toBeTruthy();
   });
 
@@ -355,7 +355,7 @@ describe('a framework', () => {
     openConsole(page);
 
     expect(await heading('Wellbeing')).toBeTruthy();
-    await screen.findByRole('table', { name: 'Results' });
+    await screen.findByRole('table', { name: 'Results by indicator' });
     for (const name of [/Edit framework/, /Archive framework/, /Set a target/, /Record a result/]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
       expect(screen.queryByRole('link', { name })).toBeNull();
@@ -492,11 +492,11 @@ describe('a framework at a funder with programmes', () => {
     });
     openConsole(page);
 
-    const targets = await screen.findByRole('table', { name: 'Targets' });
+    const targets = await screen.findByRole('table', { name: 'Targets by indicator' });
     const row = within(targets).getByRole('row', { name: /Walks led/ }).textContent;
     expect(row).toContain('Digital Inclusion');
     expect(row).toContain('120 walks');
-    const results = await screen.findByRole('table', { name: 'Results' });
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
     await waitFor(() => {
       expect(within(results).getByRole('row', { name: /Walks led/ }).textContent).toContain(
         'Digital Inclusion',
@@ -593,7 +593,7 @@ describe('a framework at a funder with programmes', () => {
     stubApi({ ...reads(), [api.results]: ok({ results: [reported], nextCursor: null }) });
     openConsole(page);
 
-    const results = await screen.findByRole('table', { name: 'Results' });
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
     const link = await within(results).findByRole('link', { name: /A grantee's report/ });
     expect(link.getAttribute('href')).toBe(`/northfield/submissions/${APPLICATION}`);
   });
@@ -603,7 +603,7 @@ describe('a framework at a funder with programmes', () => {
     stubApi({ ...reads(), [api.results]: ok({ results: [plain], nextCursor: null }) });
     openConsole(page);
 
-    const results = await screen.findByRole('table', { name: 'Results' });
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
     const [, row] = await within(results).findAllByRole('row');
     expect(within(row as HTMLElement).getByRole('rowheader').textContent).toMatch(
       /Digital Inclusion$/,
@@ -621,7 +621,7 @@ describe('a framework at a funder with programmes', () => {
     });
     openConsole(page);
 
-    const results = await screen.findByRole('table', { name: 'Results' });
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
     expect(await within(results).findByText("A grantee's report")).toBeTruthy();
     expect(within(results).queryByRole('link')).toBeNull();
   });

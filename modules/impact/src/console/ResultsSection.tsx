@@ -660,7 +660,7 @@ export function ResultsSection({
       ) : (
         <>
           <DataTable
-            caption="Results"
+            caption="Results by indicator"
             captionHidden
             columns={columns}
             rows={rows}

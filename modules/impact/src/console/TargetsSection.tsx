@@ -318,7 +318,7 @@ export function TargetsSection({
         </EmptyState>
       ) : (
         <DataTable
-          caption="Targets"
+          caption="Targets by indicator"
           captionHidden
           columns={columns}
           rows={targets}
