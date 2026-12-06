@@ -88,18 +88,16 @@ built. Still to do:
   the file scans, the idempotency purge and the export jobs. Moving release
   emails off the API's request and the incremental warehouse feed still wait
   for it.
-- **Health checks inside the images** for hosts other than Compose.
 
 ### Files
 
-Uploads are scanned by ClamAV inside the request and stored only when clean.
-Still to do:
+Uploads are scanned by ClamAV inside the request and stored only when clean,
+behind the nginx reverse proxy, with upload limits per member and per network address.
+A nightly job removes withdrawn and refused files and objects no row points
+at, and scans withheld files again under newer signatures. Erasure clears a
+file's content. Still to do:
 
-- a reverse proxy in front of the API;
-- upload rate limits;
-- rescanning stored files as the virus signatures update;
-- a sweep that removes withdrawn and refused files and orphaned objects;
-- erasing the content of a file;
+- rescanning files already stored as clean when the virus signatures update;
 - uploads straight to storage for files larger than 10 MB.
 
 ## Clear before the first compliance gate
