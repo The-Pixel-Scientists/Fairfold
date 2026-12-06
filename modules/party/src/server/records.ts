@@ -174,6 +174,42 @@ export async function verifyIdentifier(
   return 'verified';
 }
 
+/**
+ * Remove an unverified identifier, recording the removal in the value
+ * history: done, verified (which stays), or no such identifier on the
+ * organisation.
+ */
+export async function removeIdentifier(
+  tx: Tx,
+  memberId: string,
+  organisationId: string,
+  identifierId: string,
+): Promise<'removed' | 'verified' | 'missing'> {
+  const db = partyDb(tx);
+  const row = await db
+    .selectFrom('party.organisation_identifier')
+    .select(['scheme', 'identifier', 'verified_by'])
+    .where('id', '=', identifierId)
+    .where('organisation_id', '=', organisationId)
+    .forUpdate()
+    .executeTakeFirst();
+  if (row === undefined) return 'missing';
+  if (row.verified_by !== null) return 'verified';
+  await db
+    .deleteFrom('party.organisation_identifier')
+    .where('id', '=', identifierId)
+    .where('verified_at', 'is', null)
+    .executeTakeFirstOrThrow();
+  await writeHistory(db, { id: organisationId, kind: 'organisation' }, memberId, [
+    {
+      field: 'organisation.identifier',
+      before: orgIdForm(row.scheme, row.identifier),
+      after: null,
+    },
+  ]);
+  return 'removed';
+}
+
 const fullName = (given: string | null, family: string | null): string | null =>
   [given, family].filter(Boolean).join(' ') || null;
 

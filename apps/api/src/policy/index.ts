@@ -6,6 +6,7 @@ export {
   checkSession,
   STEP_UP_WINDOW_MS,
   type MemberRequest,
+  type SessionProof,
 } from './policy.ts';
 export {
   withTenantScope,

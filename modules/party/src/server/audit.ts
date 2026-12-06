@@ -68,8 +68,9 @@ export const partySubjectRules: Readonly<Record<PartyAuditAction, SubjectRule>> 
   'party.identifier.added': entityIsParty,
   'party.identifier.removed': entityIsParty,
   'party.identifier.verified': entityIsParty,
-  // The loser of a merge, and the erased party: both rows are kept.
+  // The loser of a merge or an unmerge, and the erased party: their rows are kept.
   'party.party.merged': entityIsParty,
+  'party.party.unmerged': entityIsParty,
   'party.party.erased': entityIsParty,
   // The party whose history was read.
   'party.value_history.viewed': entityIsParty,

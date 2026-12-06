@@ -128,9 +128,60 @@ export const mergeCountsSchema = z.partialRecord(
 
 export type MergeCounts = z.infer<typeof mergeCountsSchema>;
 
+/** A row a merge changed, with the module that changed it: what crm keeps to undo the merge. */
+export interface MergedRow extends RepointRow {
+  readonly module: ModuleId;
+}
+
+/** The statuses a loser can have before a merge, which an unmerge gives back. */
+export type LoserStatus = 'active' | 'archived';
+
 export type MergeOutcome =
-  | { readonly merged: true; readonly counts: MergeCounts }
+  | {
+      readonly merged: true;
+      readonly counts: MergeCounts;
+      readonly rows: readonly MergedRow[];
+      readonly loserStatus: LoserStatus;
+    }
   | { readonly merged: false; readonly conflict: MergeConflict };
+
+/** An unmerge: the merge's parties, the loser's earlier status and the rows the merge recorded. */
+export interface UnmergeInput extends MergeInput {
+  readonly loserStatus: LoserStatus;
+  readonly rows: readonly MergedRow[];
+}
+
+export type UnmergeOutcome =
+  | { readonly unmerged: true; readonly counts: MergeCounts }
+  | { readonly unmerged: false; readonly conflict: MergeConflict };
+
+/**
+ * The ids a module's restore moves back, by table, or null when a row names a
+ * table or change the module never records, which it refuses.
+ */
+export function restoreIds<T extends string>(
+  rows: readonly RepointRow[],
+  tables: readonly T[],
+): Record<T, string[]> | null {
+  const ids = Object.fromEntries(tables.map((table) => [table, [] as string[]])) as Record<
+    T,
+    string[]
+  >;
+  for (const { table, rowId, change } of rows) {
+    if (change !== 'repointed' || !tables.includes(table as T)) return null;
+    ids[table as T].push(rowId);
+  }
+  return ids;
+}
+
+/**
+ * A restore's result: every row it was given moved back, or `rows_changed`
+ * when fewer did, since one no longer pointed at the survivor. The executor
+ * undoes a restore that refuses.
+ */
+export function restoreResult(rows: readonly RepointRow[], moved: number): RepointResult {
+  return moved === rows.length ? { ok: true, rows } : { ok: false, conflict: 'rows_changed' };
+}
 
 /** What raised a duplicate candidate. The first four are for organisations, the last two for people. */
 export const duplicateSignals = [
@@ -173,6 +224,13 @@ export interface ResolvedParty {
  */
 export interface PartyMerges<Ctx> {
   mergeParties(ctx: Ctx, input: MergeInput): Promise<MergeOutcome>;
+  /**
+   * Undoes a merge from the rows it recorded: the caller has checked it is
+   * the latest merge of either party. Refuses, changing nothing, when either
+   * party is erased, the loser is no longer merged into the survivor, or any
+   * module cannot move back every row it was given.
+   */
+  unmergeParties(ctx: Ctx, input: UnmergeInput): Promise<UnmergeOutcome>;
   /** Staff only; a person's candidates are a sensitive read. Merged and erased parties are never candidates. */
   duplicateCandidates(ctx: Ctx, partyId: Id): Promise<readonly DuplicateCandidate[]>;
   /** Null for an id not in the tenant. */

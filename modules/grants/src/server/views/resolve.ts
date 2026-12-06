@@ -12,6 +12,7 @@
 import {
   canSee,
   classificationOf,
+  formDefinitionSchema,
   questionsOf,
   type ProjectionAudience,
 } from '@pixel-scientists/domain/forms';
@@ -25,7 +26,6 @@ import {
   type ViewFilter,
   type ViewSort,
 } from '../../contracts/index.ts';
-import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { viewDb, type ViewRow } from './tables.ts';
 
@@ -119,8 +119,9 @@ async function visibleAnswers(
     query = query.where('r.programme_id', '=', filter.programmeId);
   const verdict = new Map<string, boolean>();
   for (const { definition } of await query.execute()) {
-    const form = definitionOf(definition);
-    for (const field of form === null ? [] : questionsOf(form)) {
+    // Parsed again, whatever was stored, so the engine's defaults always hold.
+    const form = formDefinitionSchema.safeParse(definition);
+    for (const field of form.success ? questionsOf(form.data) : []) {
       const allowed = canSee(field, audience) && classificationOf(field) !== 'special_category';
       verdict.set(field.id, (verdict.get(field.id) ?? true) && allowed);
     }

@@ -69,6 +69,11 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./lists/SegmentPage.tsx'),
   },
   {
+    path: '/crm/import',
+    title: 'Import records',
+    load: () => import('./import/StartImportPage.tsx'),
+  },
+  {
     path: '/crm/imports/:importId',
     title: 'Import',
     params: ids,

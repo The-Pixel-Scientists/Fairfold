@@ -263,7 +263,8 @@
         "suppressionSecret",
         "unsubscribeSecret",
         "formsProofKey",
-        "formsHashKey"
+        "formsHashKey",
+        "bankDetailsSecret"
       ],
       "properties": {
         "databaseAdminPassword": { "$ref": "#/definitions/name" },
@@ -286,7 +287,8 @@
         "suppressionSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "unsubscribeSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "formsProofKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
-        "formsHashKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
+        "formsHashKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "bankDetailsSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
       }
     },
     "forms": {

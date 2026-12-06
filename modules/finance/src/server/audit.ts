@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The party Payments' audit events are about (ADR 0027). Bank details and a
+// payment request are about their payee, read from the row the event names.
+// A run pays many payees, so its events are about none: each payment in it
+// has its own request, whose events name the payee.
+
+import type { FinanceAuditAction } from '../contracts/index.ts';
+import { financeDb, type Tx } from './context.ts';
+
+type SubjectRule =
+  | { readonly subject: (tx: Tx, event: { readonly entityId: string }) => Promise<string | null> }
+  | { readonly none: string };
+
+const versionPayee: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await financeDb(tx)
+        .selectFrom('finance.bank_account_version')
+        .select('payee_party_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.payee_party_id ?? null,
+};
+
+const requestPayee: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await financeDb(tx)
+        .selectFrom('finance.payment_request')
+        .select('payee_party_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.payee_party_id ?? null,
+};
+
+const run: SubjectRule = { none: 'A payment run pays many payees; each request names its own.' };
+
+export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRule>> = {
+  'finance.bank_details.proposed': versionPayee,
+  'finance.bank_details.verified': versionPayee,
+  'finance.bank_details.approved': versionPayee,
+  'finance.bank_details.rejected': versionPayee,
+  'finance.bank_details.withdrawn': versionPayee,
+  'finance.bank_details.stopped': versionPayee,
+  'finance.bank_details.viewed': versionPayee,
+  'finance.payment_request.created': requestPayee,
+  'finance.payment_request.cancelled': requestPayee,
+  'finance.payment_run.created': run,
+  'finance.payment_run.submitted': run,
+  'finance.payment_run.released': run,
+  'finance.payment_run.paid': run,
+  'finance.payment_run.cancelled': run,
+};

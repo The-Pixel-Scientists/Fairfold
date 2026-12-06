@@ -132,6 +132,22 @@ export function stageHandlers(deps: GrantsDependencies) {
     const { criteria } = input.body;
     if (criteria.some(({ id }) => id !== undefined && !known.has(id))) throw deps.notFound();
 
+    const { reviewKind, reviewsDueOn } = input.body;
+    if (
+      (reviewKind !== undefined && reviewKind !== before.reviewKind) ||
+      (reviewsDueOn !== undefined && reviewsDueOn !== before.reviewsDueOn)
+    ) {
+      await db
+        .updateTable('grants.stage')
+        .set({
+          ...(reviewKind === undefined ? {} : { review_kind: reviewKind }),
+          ...(reviewsDueOn === undefined ? {} : { reviews_due_on: reviewsDueOn }),
+          updated_by: actor,
+        })
+        .where('id', '=', stageId)
+        .execute();
+    }
+
     const kept = new Set(criteria.flatMap(({ id }) => id ?? []));
     const removed = [...known].filter((id) => !kept.has(id));
     if (removed.length > 0) {
@@ -162,7 +178,12 @@ export function stageHandlers(deps: GrantsDependencies) {
       }
     }
 
-    const after = { ...before, criteria: (await readCriteria(tx, [stageId])).get(stageId) ?? [] };
+    const after = {
+      ...before,
+      reviewKind: reviewKind ?? before.reviewKind,
+      reviewsDueOn: reviewsDueOn === undefined ? before.reviewsDueOn : reviewsDueOn,
+      criteria: (await readCriteria(tx, [stageId])).get(stageId) ?? [],
+    };
     const diff = configDiff(stageValues([before]), stageValues([after]));
     if (diff.length > 0) {
       await recordConfig(deps, tx, context, 'grants.round', roundId, diff);

@@ -123,6 +123,8 @@ describe('the stages of a round', () => {
             id: stage.id ?? 'a0a0a0a0-b1b1-4c2c-8d3d-e4e4e4e4e4e4',
             name: stage.name,
             position: index + 1,
+            reviewKind: 'assessment',
+            reviewsDueOn: null,
             criteria: [],
           })),
         });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { messageForIssue, messages } from '@pixel-scientists/domain/platform';
+import { messageForIssue } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -63,12 +63,12 @@ const message: Record<IdentifierScheme, string> = {
 };
 
 describe('identifiers', () => {
-  it('cover the org-id.guide schemes in MVP1', () => {
+  it('name the UK registers, in order of preference', () => {
     expect(identifierSchemeIds).toEqual(['GB-CHC', 'GB-SC', 'GB-NIC', 'GB-COH', 'GB-MPR']);
   });
 
   it.each(identifierSchemeIds)('store %s numbers as the register writes them', (scheme) => {
-    for (const [typed, stored] of valid[scheme]) {
+    for (const [typed, stored] of valid[scheme] ?? []) {
       expect(parse(scheme, typed).data, typed).toEqual({ scheme, identifier: stored });
     }
   });
@@ -76,7 +76,7 @@ describe('identifiers', () => {
   it.each(identifierSchemeIds)(
     'refuse %s numbers in the wrong form, saying how to fix them',
     (scheme) => {
-      for (const typed of invalid[scheme]) {
+      for (const typed of invalid[scheme] ?? []) {
         const result = parse(scheme, typed);
         expect(result.success, typed).toBe(false);
         const issue = result.error?.issues[0];
@@ -86,9 +86,26 @@ describe('identifiers', () => {
     },
   );
 
-  it('refuse an unknown scheme, a missing number and extra keys', () => {
-    const scheme = parse('GB-XYZ', '1234567');
-    expect(messageForIssue(scheme.error?.issues[0] ?? {})).toBe(messages.chooseAllowedValue);
+  it('take a register outside the UK by its org-id.guide code, checking its number for shape', () => {
+    expect(parse('us-ein', '12-345 6789').data).toEqual({
+      scheme: 'US-EIN',
+      identifier: '12-3456789',
+    });
+    expect(parse('XI-GRID', 'grid.1234.5').data).toEqual({
+      scheme: 'XI-GRID',
+      identifier: 'GRID.1234.5',
+    });
+    const number = parse('NL-KVK', '12;34');
+    expect(number.error?.issues[0]?.path).toEqual(['identifier']);
+    expect(messageForIssue(number.error?.issues[0] ?? {})).toBe(partyMessages.otherIdentifier);
+    expect(parse('NL-KVK', 'X'.repeat(41)).success).toBe(false);
+  });
+
+  it('refuse a code that is no org-id.guide list, a missing number and extra keys', () => {
+    for (const code of ['GBCHC', 'G-CHC', 'GB-', 'GB-C', 'ZZZ-ABC']) {
+      const scheme = parse(code, '1234567');
+      expect(messageForIssue(scheme.error?.issues[0] ?? {}), code).toBe(partyMessages.scheme);
+    }
     expect(parse('GB-CHC', undefined).success).toBe(false);
     expect(parse('GB-CHC', 'x'.repeat(31)).success).toBe(false);
     const extra = { scheme: 'GB-CHC', identifier: '1234567', verified: true };

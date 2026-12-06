@@ -15,4 +15,5 @@ export const comparePath = (kind: 'organisation' | 'person', partyId: string, ot
   `/crm/duplicates/${kind}/${partyId}/${otherId}`;
 export const listPath = (listId: string) => `/crm/lists/${listId}`;
 export const segmentPath = (segmentId: string) => `/crm/segments/${segmentId}`;
+export const START_IMPORT_PATH = '/crm/import';
 export const importPath = (importId: string) => `/crm/imports/${importId}`;

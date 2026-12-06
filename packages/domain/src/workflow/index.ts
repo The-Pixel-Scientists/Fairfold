@@ -14,6 +14,7 @@ import '../jitless/index.ts';
 
 export { workflowAuditActions, type WorkflowAuditAction } from './audit.ts';
 export {
+  approverFloor,
   defineWorkflow,
   MAX_APPROVERS,
   stateIdSchema,
@@ -37,6 +38,19 @@ export {
   rejectRequest,
   withdrawRequest,
 } from './routes.ts';
+export {
+  approvalSettingsRoutes,
+  approvalSettingsSchema,
+  approvalStepSettingSchema,
+  approverCountSchema,
+  readApprovalSettings,
+  setApprovers,
+  workflowSettingSchema,
+  type ApprovalSettings,
+  type ApprovalStepSetting,
+  type ApproverCount,
+  type WorkflowSetting,
+} from './settings.ts';
 export {
   allowedTransitions,
   approvalsReceived,

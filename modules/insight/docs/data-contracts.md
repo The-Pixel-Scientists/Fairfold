@@ -36,9 +36,9 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Two tools fill their contract today: the people and organisations tool
-(`party`) and the grants tool (`grants`). Other tools join as their
-contributions are built.
+Three tools fill their contract today: the people and organisations tool
+(`party`), the grants tool (`grants`) and Fairfold Forms (`forms`). Other
+tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -76,6 +76,23 @@ What the less obvious columns mean:
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
+
+### `forms`, version 1
+
+| Table | One row for | Columns |
+| --- | --- | --- |
+| `forms_form` | Every form, archived ones included | `id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`, `created_at` |
+| `forms_response` | Every submitted response not marked as spam, without its answers | `id`, `form_id`, `form_version_id`, `route`, `respondent_person_id`, `submitted_at` |
+
+- `respondents` says who may answer a form: `signed_in`, `anonymous` or
+  `both`. `route` says how one response came in: `signed_in` or `anonymous`.
+- `respondent_person_id` is the person who answered while signed in, and is
+  empty for an anonymous response.
+- Drafts and responses marked as spam are left out. So are the answers
+  themselves for now: each answer is classified question by question, and
+  sending only the public and internal ones is still to build.
+- Every column is internal. A funder with Forms switched off gets both tables
+  empty.
 
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and

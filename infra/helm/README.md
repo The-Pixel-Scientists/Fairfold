@@ -87,13 +87,14 @@ The modules' features are optional. Each stays off while its Secrets are
 left empty, and the API alone mounts them. Each value is at least 32 random
 bytes; the API refuses to start with a shorter one.
 
-| Value               | What it turns on                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                        |
-| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`              |
-| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`                                                      |
-| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value |
-| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                         |
+| Value               | What it turns on                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                                  |
+| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`                        |
+| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`                                                                |
+| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value           |
+| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                                   |
+| `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md)) |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. The registry keys and the sanctions list are not in

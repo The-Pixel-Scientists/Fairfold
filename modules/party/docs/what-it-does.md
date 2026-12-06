@@ -18,8 +18,12 @@ This page describes what is built in the first release. The design is in
   the number are checked together: a charity number in England and Wales
   (`GB-CHC`), Scotland (`GB-SC`) or Northern Ireland (`GB-NIC`), a Companies
   House number (`GB-COH`), or a number on the Mutuals Public Register
-  (`GB-MPR`). A number that nobody has checked against the register is marked
-  as not verified.
+  (`GB-MPR`). An organisation registered outside the UK can hold a number
+  from any register on the [org-id.guide](https://org-id.guide/) lists, such
+  as `US-EIN`, which is checked only for its shape. A number that nobody has
+  checked against the register is marked as not verified.
+- **Addresses outside the UK.** A registered address can be in any country.
+  Only a UK address must have a postcode.
 - **People.** A name and a phone number, started from the person's account the
   first time they use the portal.
 - **Relationships.** A person can be a contact for an organisation. A person is

@@ -13,6 +13,7 @@ import type { RunLogger } from '../job-logger.ts';
 import { idempotencyPurgeHandler } from './idempotency-purge.ts';
 import { jobRequestExpiryHandler } from './job-request-expiry.ts';
 import { auditPurgeHandler, retentionSweepHandler } from './retention.ts';
+import { sanctionsListHandler, type SanctionsListDependencies } from './sanctions-list.ts';
 
 /** Tenant queues the hourly fan-out may send to; each is registered in app.job_queue. */
 export const fanOutQueue = defineFanOut('platform.fan_out', [
@@ -24,17 +25,22 @@ export const fanOutQueue = defineFanOut('platform.fan_out', [
 /** Migration 0043's daily fan-out, which sends each tenant its files job. */
 export const fileFanOutQueue = defineFanOut('platform.file_fan_out', ['platform.file_scan']);
 
+/** With no list address the daily sanctions list job runs and does nothing. */
+const NO_SANCTIONS_LIST: SanctionsListDependencies = { url: undefined, fetcher: fetch };
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
   files?: FilesJobDependencies,
   esign?: EsignJobDependencies,
+  sanctions: SanctionsListDependencies = NO_SANCTIONS_LIST,
 ): readonly JobHandler<unknown>[] {
   return [
     fanOutHandler(fanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),
+    sanctionsListHandler(sanctions),
     ...(files === undefined
       ? []
       : [

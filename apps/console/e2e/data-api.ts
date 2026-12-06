@@ -57,6 +57,8 @@ const round = (id: string, title: string, opensAt: string, closesAt: string) => 
   awardMinimum: { ...money, amountMinor: 500_000 },
   awardMaximum: { ...money, amountMinor: 2_500_000 },
   latePolicy: 'refuse',
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 });
 
 const grant = (
@@ -141,6 +143,7 @@ export async function stubData(page: Page, options: DataOptions = {}): Promise<D
     { permissions },
     {
       'GET /console/programmes': ok({ programmes }),
+      'GET /console/exports/360giving/programmes': ok({ programmes }),
       'GET /console/exports/360giving/publisher': () => ok({ publisher: stub.publisher }),
       'PUT /console/exports/360giving/publisher': (body) => {
         const parsed = publisherSettingInputSchema.safeParse(body);

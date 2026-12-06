@@ -67,11 +67,11 @@ CRM on does not backfill earlier ones.
 | Possible duplicates, compare, mark as not duplicates, merge | Yes | Yes |
 | Lists and segments: create, rename, archive, members | Yes (a segment is saved, not edited, on screen) | Yes |
 | Check an import's rows and confirm it | Yes | Yes |
-| Start an import (upload a file and map its columns) | No | Yes |
-| Edit a record, add or remove an identifier, verify an identifier | No | Yes |
+| Start an import (upload a file and map its columns) | Yes | Yes |
+| Edit a record, add or remove an identifier, verify an identifier | Yes | Yes |
 | Add a person to an organisation, end a relationship | No | Yes |
 | Record a note, call, meeting or email | No | Yes |
-| Undo a merge | No | Defined, not built |
+| Undo the latest merge of a record | Yes | Yes |
 | Links to other systems (Twenty, Salesforce) | No | Defined, not built |
 
 ## Rules that always apply

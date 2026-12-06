@@ -1,23 +1,78 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { listPasskeys } from '@pixel-scientists/domain/auth';
-import { SummaryList, useSession } from '@pixel-scientists/ui';
+import { PageHeading, SummaryList, buttonClassName, useSession } from '@pixel-scientists/ui';
+import { useState } from 'react';
+import type { RefObject } from 'react';
 
 import { callApi } from '../api.ts';
 import { Screen } from '../auth/Screen.tsx';
+import { useFocusOnChange } from '../auth/useFocusOnChange.ts';
+import { PageColumn } from '../PageColumn.tsx';
 import { homeCrumb, ReadPage } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
+import { SIGN_IN_PATH } from '../paths.ts';
+import { useTenantSlug } from '../tenant.ts';
+import { AuthenticatorSection, BackupCodesSection } from './ExtraSecurity.tsx';
+import { useStepUp } from './useStepUp.tsx';
 
 const TITLE = 'Your account';
 const breadcrumbs = [homeCrumb, { label: TITLE }];
 const readPasskeys = () => callApi(listPasskeys, {});
 
-function Passkeys() {
+function Passkeys({ onSignedOut }: { onSignedOut: () => void }) {
   const { read, retry } = useRead(readPasskeys);
   return (
     <ReadPage title={TITLE} breadcrumbs={breadcrumbs} read={read} retry={retry}>
-      {({ passkeys }) => <Details passkeyCount={passkeys.length} />}
+      {({ passkeys }) => (
+        <>
+          <Details passkeyCount={passkeys.length} />
+          <Security onSignedOut={onSignedOut} />
+        </>
+      )}
     </ReadPage>
+  );
+}
+
+/** The authenticator app and, once there is one, the backup codes. */
+function Security({ onSignedOut }: { onSignedOut: () => void }) {
+  const { state } = useSession();
+  const stepUp = useStepUp();
+  if (state.status !== 'ready') return null;
+  const hasApp = state.session.mfa === 'complete';
+  return (
+    <>
+      <AuthenticatorSection hasApp={hasApp} stepUp={stepUp} onSignedOut={onSignedOut} />
+      {hasApp && <BackupCodesSection stepUp={stepUp} />}
+      {stepUp.dialog}
+    </>
+  );
+}
+
+/**
+ * A plain link, not the router's: the server has ended every session, so the
+ * next page must load fresh and find nobody signed in.
+ */
+function SignedOutEverywhere({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
+  const slug = useTenantSlug();
+  return (
+    <PageColumn>
+      <PageHeading ref={heading} className="text-3xl sm:text-4xl">
+        You have been signed out
+      </PageHeading>
+      <p role="status" className="max-w-prose text-lg text-ink">
+        Your extra security has changed, so you are signed out everywhere, including here. Sign in
+        again to carry on.
+      </p>
+      <div>
+        <a
+          href={`/${slug}${SIGN_IN_PATH}?notice=security-changed`}
+          className={buttonClassName('primary', 'w-full sm:w-auto')}
+        >
+          Sign in again
+        </a>
+      </div>
+    </PageColumn>
   );
 }
 
@@ -47,9 +102,20 @@ function Details({ passkeyCount }: { passkeyCount: number }) {
 
 /** What is set up on the applicant's account. Only a signed-in applicant reaches it. */
 export default function AccountPage() {
+  const [ended, setEnded] = useState(false);
+  // The page is replaced in place, so focus follows to the new heading.
+  const heading = useFocusOnChange<HTMLHeadingElement>(ended);
   return (
     <Screen kind="applicant">
-      <Passkeys />
+      {ended ? (
+        <SignedOutEverywhere heading={heading} />
+      ) : (
+        <Passkeys
+          onSignedOut={() => {
+            setEnded(true);
+          }}
+        />
+      )}
     </Screen>
   );
 }

@@ -65,12 +65,16 @@ describe('organisation input', () => {
       postcode: 'D02 X285',
       countryCode: 'IE',
     });
-    expect(problems(addressInputSchema, { ...abroad, postcode: ' ' })).toEqual({
+    // Many countries have no postcode.
+    expect(addressInputSchema.parse({ ...abroad, postcode: ' ' })).toMatchObject({ postcode: '' });
+    expect(problems(addressInputSchema, { ...abroad, postcode: '#1' })).toEqual({
       postcode: partyMessages.postcodeAbroad,
     });
-    expect(problems(addressInputSchema, { ...address, countryCode: 'GBR' })).toEqual({
-      countryCode: partyMessages.countryCode,
-    });
+    for (const countryCode of ['GBR', 'UK', 'ZZ']) {
+      expect(problems(addressInputSchema, { ...address, countryCode }), countryCode).toEqual({
+        countryCode: partyMessages.countryCode,
+      });
+    }
   });
 
   it('takes an https website only, stored as parsed, and a blank one as none', () => {

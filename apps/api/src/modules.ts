@@ -29,12 +29,17 @@ import {
   assignReviewersAutomatically,
   attachmentRoutes,
   decisionRoutes,
+  exportJobRoutes,
   exportRoutes,
   FORM_DEFINITION_MAX_BYTES,
   formRoutes,
   messageRoutes,
   monitoringRoutes,
+  financeRoutes,
+  reportRoutes,
   noteRoutes,
+  PROGRAMME_FILE_MAX_BYTES,
+  programmeFileRoutes,
   programmeRoutes,
   reminderRoutes,
   reviewRoutes,
@@ -45,6 +50,7 @@ import {
   triageRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  csvExportHandlers,
   grantsErasure,
   grantsHandlers,
   grantsRepoint,
@@ -55,10 +61,11 @@ import {
 } from '@pixel-scientists/grants/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers } from '@pixel-scientists/impact/server';
-import { partyRoutes } from '@pixel-scientists/party/contracts';
+import { partyRecordRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import {
   partyErasure,
   partyHandlers,
+  partyRecordHandlers,
   partyRepoint,
   partyResolvers,
   partySubjectData,
@@ -84,6 +91,7 @@ import {
   replaySubjectAccessRequest,
   requestSubjectAccessHandler,
 } from './platform/subject-access/index.ts';
+import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
@@ -103,6 +111,8 @@ import { settingsTables } from './platform/settings/tables.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
+import { financeComposition } from './modules/finance.ts';
+import { grantsPayments } from './modules/grants-payments.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { formsComposition } from './modules/forms.ts';
@@ -117,6 +127,7 @@ import type {
   Outbound,
   PlatformHelpers,
 } from './modules/types.ts';
+import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
 import { ApiError } from './problems.ts';
@@ -180,7 +191,8 @@ const slowDown = (retryAfterSeconds: number): Error =>
     headers: { 'Retry-After': String(retryAfterSeconds) },
   });
 
-const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
+/** A tenant's time zone, for the jobs and handlers that write times in it. */
+export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
   (
     await settingsTables(tx)
       .selectFrom('app.tenant')
@@ -290,6 +302,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   privacyComposition,
   insightComposition,
   consentComposition,
+  financeComposition,
 ];
 
 /** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
@@ -387,6 +400,7 @@ export function composeModules(
   const deps = moduleDependencies(inputs);
   const composed = composedFor(inputs, factories);
   const party = partyHandlers({ notFound });
+  const records = partyRecordHandlers({ notFound, refuse });
   const grants = grantsHandlers({
     notFound,
     refuse,
@@ -400,9 +414,16 @@ export function composeModules(
     queueNotification: queueMessageNotification(deps.jobs),
     notes: notesPlatform,
     publish: publishGrantsEvent(deps.jobs),
+    payments: grantsPayments,
     ...deps.mail,
   });
   const impact = impactHandlers({ notFound, refuse, programmeExists });
+  const csvExports = csvExportHandlers({
+    notFound,
+    refuse,
+    forbidden,
+    queueCsvExport: queueCsvExport(deps.jobs),
+  });
   const modules: ComposedModules = {
     routes: [
       route(listAuditEvents, listAuditEventsHandler),
@@ -419,6 +440,7 @@ export function composeModules(
       route(searchTerm, searchHandler()),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),
+      ...teamsRoutes(),
       ...settingsRoutes,
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
@@ -453,6 +475,20 @@ export function composeModules(
       route(partyRoutes.listOrganisations, party.listOrganisations),
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
+      route(partyRecordRoutes.updateOrganisation, records.updateOrganisation),
+      route(partyRecordRoutes.updatePerson, records.updatePerson),
+      route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
+        replay: ({ tx, context, input, id }) =>
+          records.replayIdentifier({ tx, context, input, id: created(id) }),
+      }),
+      route(partyRecordRoutes.removeIdentifier, records.removeIdentifier),
+      route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier),
+      route(partyRecordRoutes.addRelationship, records.addRelationship, {
+        replay: ({ tx, id }) => records.replayRelationship({ tx, id: created(id) }),
+      }),
+      route(partyRecordRoutes.endRelationship, records.endRelationship),
+      route(partyRecordRoutes.getOrganisationHistory, records.getOrganisationHistory),
+      route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
       route(programmeRoutes.listProgrammes, grants.listProgrammes),
       route(programmeRoutes.createProgramme, grants.createProgramme, {
         replay: ({ tx, context, id }) =>
@@ -474,6 +510,11 @@ export function composeModules(
       route(programmeRoutes.setEmailTemplates, grants.setEmailTemplates),
       route(programmeRoutes.getProgrammeHistory, grants.getProgrammeHistory),
       route(programmeRoutes.getRoundHistory, grants.getRoundHistory),
+      route(programmeFileRoutes.exportProgrammeFile, grants.exportProgrammeFile),
+      route(programmeFileRoutes.importProgrammeFile, grants.importProgrammeFile, {
+        bodyLimit: PROGRAMME_FILE_MAX_BYTES,
+        replay: ({ tx, id }) => grants.readProgrammeImport(tx, created(id)),
+      }),
       route(formRoutes.listFormVersions, grants.listFormVersions),
       route(formRoutes.createFormDraft, grants.createFormDraft, {
         replay: ({ tx, context, id }) =>
@@ -536,6 +577,13 @@ export function composeModules(
       route(assistedRoutes.saveAssistedAnswers, grants.saveAssistedAnswers),
       route(assistedRoutes.checkAssistedEligibility, grants.checkAssistedEligibility),
       route(assistedRoutes.submitAssistedApplication, grants.submitAssistedApplication),
+      route(financeRoutes.getBudget, grants.getBudget),
+      route(financeRoutes.setBudget, grants.setBudget),
+      route(financeRoutes.getPayments, grants.getPayments),
+      route(financeRoutes.setPayments, grants.setPayments),
+      route(financeRoutes.sendPayment, grants.sendPayment),
+      route(financeRoutes.takeBackPayment, grants.takeBackPayment),
+      route(financeRoutes.getCommitments, grants.getCommitments),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>
@@ -558,6 +606,32 @@ export function composeModules(
           missing(),
       }),
       route(messageRoutes.markStaffThreadRead, grants.markStaffThreadRead),
+      route(reportRoutes.listReports, grants.listReports),
+      route(reportRoutes.scheduleReport, grants.scheduleReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
+          missing(),
+      }),
+      route(reportRoutes.removeReport, grants.removeReport),
+      route(reportRoutes.acceptReport, grants.acceptReport),
+      route(reportRoutes.returnReport, grants.returnReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
+          missing(),
+      }),
+      route(reportRoutes.remindReport, grants.remindReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
+          missing(),
+      }),
+      route(reportRoutes.getLadder, grants.getLadder),
+      route(reportRoutes.listApplicantReports, grants.listApplicantReports),
+      route(reportRoutes.submitReport, grants.submitReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listApplicantReports({ tx, context, input })).reports.find(
+            (r) => r.id === id,
+          ) ?? missing(),
+      }),
       route(triageRoutes.setOwner, grants.setOwner),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels),
@@ -576,6 +650,10 @@ export function composeModules(
       }),
       route(savedViewRoutes.updateSavedView, grants.updateSavedView),
       route(savedViewRoutes.deleteSavedView, grants.deleteSavedView),
+      route(exportJobRoutes.requestCsvExport, csvExports.requestCsvExport, {
+        replay: csvExports.replayCsvExport,
+      }),
+      route(exportJobRoutes.readCsvExport, csvExports.readCsvExport),
       // A replay sends nothing: the first request already sent the test, and its answer has no body.
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),
@@ -611,6 +689,8 @@ export function composeModules(
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
       route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
+      // The same list as the programme pages, for a member who exports but does not manage programmes.
+      route(exportRoutes.list360GivingScopes, grants.listProgrammes),
       route(exportRoutes.get360GivingExport, grants.get360GivingExport),
       route(reminderRoutes.getReminderSetting, grants.getReminderSetting),
       route(reminderRoutes.saveReminderSetting, grants.saveReminderSetting),

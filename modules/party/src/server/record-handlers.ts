@@ -26,6 +26,7 @@ import type { PartyContext } from './handlers.ts';
 import { readHistory } from './history.ts';
 import {
   addIdentifier,
+  removeIdentifier,
   addRelationship,
   changedFieldIds,
   changeOrganisation,
@@ -158,6 +159,27 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     return found(await consoleIdentifier(tx, organisationId, identifierId));
   }
 
+  async function removeOrganisationIdentifier({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { organisationId: string; identifierId: string } }>): Promise<undefined> {
+    const { organisationId, identifierId } = input.params;
+    await writable(tx, organisationId, 'organisation');
+    const outcome = await removeIdentifier(tx, context.membership.id, organisationId, identifierId);
+    if (outcome === 'missing') throw notFound();
+    if (outcome === 'verified') throw refuse(409, partyMessages.identifierVerifiedStays);
+    await context.audit.record({
+      action: 'party.identifier.removed',
+      entityId: organisationId,
+      changes: {
+        'party.organisation_identifier.scheme': {},
+        'party.organisation_identifier.identifier': {},
+      },
+    });
+    return undefined;
+  }
+
   async function addOrganisationContact({
     tx,
     context,
@@ -230,11 +252,22 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     updatePerson,
     addIdentifier: addOrganisationIdentifier,
     verifyIdentifier: verifyOrganisationIdentifier,
+    removeIdentifier: removeOrganisationIdentifier,
     addRelationship: addOrganisationContact,
     endRelationship: endContact,
     getOrganisationHistory: (args: Args<{ params: { organisationId: Id }; query: HistoryQuery }>) =>
       history(args, args.input.params.organisationId, 'organisation'),
     getPersonHistory: (args: Args<{ params: { personId: Id }; query: HistoryQuery }>) =>
       history(args, args.input.params.personId, 'person'),
+    /** A retried add answers the identifier it made, as it reads now. */
+    replayIdentifier: async ({
+      tx,
+      input,
+      id,
+    }: Args<{ params: { organisationId: string } }> & { id: string }) =>
+      found(await consoleIdentifier(tx, input.params.organisationId, id)),
+    /** A retried add answers the relationship it made, as it reads now. */
+    replayRelationship: async ({ tx, id }: { tx: Tx; id: string }) =>
+      found((await consoleRelationships(partyDb(tx), { id }))[0]),
   };
 }

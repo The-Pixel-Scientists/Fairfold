@@ -12,7 +12,7 @@
 
 import type { Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/forms';
-import type { RepointParty } from '@pixel-scientists/party/contracts';
+import { restoreIds, restoreResult, type RepointParty } from '@pixel-scientists/party/contracts';
 
 type Tx = Transaction<unknown>;
 
@@ -51,5 +51,18 @@ export const formsRepoint: RepointParty<Tx> = {
       })),
     };
   },
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  /** An unmerge moves the responses back. */
+  async restore(tx, { loserId, survivorId, rows }) {
+    const ids = restoreIds(rows, ['forms.response']);
+    if (ids === null) return { ok: false, conflict: 'module_refused' };
+    const back = await tx
+      .$extendTables<Pick<DB, 'forms.response'>>()
+      .updateTable('forms.response')
+      .set({ respondent_person_id: loserId })
+      .where('id', 'in', ids['forms.response'])
+      .where('respondent_person_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    return restoreResult(rows, back.length);
+  },
 };

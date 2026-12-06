@@ -51,8 +51,8 @@ const organisation = {
     name: 'Riverside Trust',
     legalForm: 'registered_charity',
     identifiers: [
-      { scheme: 'GB-CHC', identifier: '1234567', verified: true },
-      { scheme: 'GB-COH', identifier: '01234567', verified: false },
+      { id: uuid(70), scheme: 'GB-CHC', identifier: '1234567', verified: true },
+      { id: uuid(71), scheme: 'GB-COH', identifier: '01234567', verified: false },
     ],
     registeredAddress: {
       line1: '1 Mill Lane',
@@ -258,6 +258,33 @@ const states = [
       await stub(page, { permissions: [...reader, 'party.records.manage'] });
       await page.goto(`/northfield/crm/organisations/${trust}`);
       await expect(page.getByRole('table', { name: 'Timeline' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the organisation page changing its details',
+    open: async (page: Page) => {
+      await stub(page, { permissions: [...reader, 'party.records.manage'] });
+      await page.goto(`/northfield/crm/organisations/${trust}`);
+      await page.getByRole('button', { name: 'Change details' }).click();
+      await expect(page.getByRole('heading', { name: 'Change details' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the organisation page adding an identifier',
+    open: async (page: Page) => {
+      await stub(page, { permissions: [...reader, 'party.records.manage'] });
+      await page.goto(`/northfield/crm/organisations/${trust}`);
+      await page.getByRole('button', { name: 'Add identifier' }).click();
+      await expect(page.getByLabel('Number')).toBeVisible();
+    },
+  },
+  {
+    name: 'the organisation page asking to remove an identifier',
+    open: async (page: Page) => {
+      await stub(page, { permissions: [...reader, 'party.records.manage'] });
+      await page.goto(`/northfield/crm/organisations/${trust}`);
+      await page.getByRole('button', { name: 'Remove 01234567' }).click();
+      await expect(page.getByRole('dialog', { name: 'Remove this number' })).toBeVisible();
     },
   },
   {

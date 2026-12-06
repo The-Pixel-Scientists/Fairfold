@@ -28,6 +28,13 @@ function visitor(page: Page, more = {}) {
   });
 }
 
+/** A session that has the password and waits for the authenticator app's code. */
+const waitingForCode = () => ({
+  ...applicantSession({ active: null }),
+  mfa: 'verify',
+  modules: undefined,
+});
+
 interface Screen {
   name: string;
   /** Sets the screen up and waits until it is showing. */
@@ -85,9 +92,22 @@ const screens: Screen[] = [
   {
     name: 'create an account with an error',
     open: async (page) => {
-      await visitor(page);
+      // The API's answer is stubbed too, so the screen is the same whichever side refuses the
+      // address. Unstubbed, a request that slipped past the browser's check got a 404 with no
+      // field, and the summary had no link (Firefox at 200% zoom, now and then).
+      await visitor(page, {
+        'POST /auth/tenants/northfield/sign-up': problem(400, 'Some fields are not valid.', [
+          {
+            field: 'body.email',
+            message: 'Enter an email address in the correct format, like name@example.com.',
+          },
+        ]),
+      });
       await page.goto('/northfield/sign-up');
-      await page.getByRole('textbox', { name: 'Email address' }).fill('not an address');
+      await expect(h1(page, 'Create your account')).toBeVisible();
+      const email = page.getByRole('textbox', { name: 'Email address' });
+      await email.fill('not an address');
+      await expect(email).toHaveValue('not an address');
       await page.getByRole('button', { name: 'Email me a link' }).click();
       await expect(summary(page).getByRole('link')).toHaveCount(1);
     },
@@ -187,6 +207,37 @@ const screens: Screen[] = [
       await visitor(page);
       await page.goto('/northfield/sign-in?notice=account-created');
       await expect(page.getByText('Your account is ready.')).toBeVisible();
+    },
+  },
+  {
+    name: 'sign in after extra security changed',
+    open: async (page) => {
+      await visitor(page);
+      await page.goto('/northfield/sign-in?notice=security-changed');
+      await expect(page.getByText('Your extra security has changed')).toBeVisible();
+    },
+  },
+  {
+    name: 'enter the code from an authenticator app',
+    open: async (page) => {
+      await stubApi(page, {
+        'GET /auth/session': { status: 200, body: waitingForCode() },
+      });
+      await page.goto('/northfield/enter-code');
+      await expect(h1(page, 'Enter your code')).toBeVisible();
+    },
+  },
+  {
+    name: 'enter a backup code instead, with an error',
+    open: async (page) => {
+      await stubApi(page, {
+        'GET /auth/session': { status: 200, body: waitingForCode() },
+      });
+      await page.goto('/northfield/enter-code');
+      await page.getByRole('button', { name: 'Use a backup code' }).click();
+      await expect(h1(page, 'Use a backup code')).toBeVisible();
+      await page.getByRole('button', { name: 'Confirm backup code' }).click();
+      await expect(summary(page)).toBeVisible();
     },
   },
   {

@@ -71,7 +71,12 @@ describe('reading a review', () => {
       applicationId: expect.any(String) as string,
       programme: { id: round.open.programmeId, title: 'Community Spaces Fund' },
       round: { id: round.open.round.id, title: 'Autumn 2026' },
-      stage: { id: round.review.id, name: round.review.name },
+      stage: {
+        id: round.review.id,
+        name: round.review.name,
+        reviewKind: 'assessment',
+        reviewsDueOn: null,
+      },
       status: 'assigned',
       progress: { scored: 0, total: 2 },
       assignedAt: expect.stringMatching(/Z$/) as string,

@@ -17,28 +17,14 @@ were cut or left to make that date.
 These work wrongly today. Each has a way round for the demo, and each needs a
 fix.
 
-- **An administrator cannot choose a round for the 360Giving file.** Choosing
-  what to download needs the Programme manager role as well as the
-  Administrator role, and the seeded administrator has only the first. The
-  route itself needs only the export permission. The demo gets round it by
-  inviting a colleague who has both roles.
-- **The CSV export and board packs cannot be asked for.** Their routes are
-  described but the API does not register them, and the board pack job does
-  not run in the worker yet. Subject access and audit log exports work, and
-  their files download from `/console/files/:fileId` for the member who asked,
-  while the request is unexpired and they still hold the permission.
+- **Board packs cannot be asked for.** Their routes are described but the API
+  does not register them, and there is no PDF renderer for the job to use.
+  The CSV export of a saved view, subject access and audit log exports work,
+  and their files download from `/console/files/:fileId` for the member who
+  asked, while the request is unexpired and they still hold the permission.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.
-- **A new application in a round with a monitoring form can pin the wrong
-  form.** A round's equality monitoring questions are a second published form
-  version. The programme pages that start a new application, and the public
-  list of open rounds, still pick a round's latest published version, so they
-  can pick the monitoring form. The `wave1` scenario sets one on
-  Linnetford's closed rounds, which take no new applications, so the demo is
-  not affected. Do not set one on a round that is open.
-- **Setting up an authenticator app has no QR code.** The set-up key is shown
-  as text to type in, and a link opens the app on the same device.
 - **Only one machine type has been tried.** Every command in the quickstart and
   the demo ran from Git Bash on Windows 11. Linux and macOS have not been tried.
 
@@ -48,17 +34,24 @@ CRM, Due Diligence, Forms, Data Protection and Reporting are served by the API
 and open on a funder that has switched them on (see
 [the demo guide](mvp1-demo.md#the-wave-1-tools)). They are not finished:
 
-- **CRM.** A member cannot import contacts from a CSV file: no route takes the
-  upload. The file service can store a CSV for the import purpose, and the
-  import's parse job and tests are built, but the four import routes are in
-  `crmWithImportRoutes`, which is not in the module list yet. A merge cannot be
-  reversed: the schema keeps no record of the rows a merge moved.
-- **Due Diligence.** Screening has no sanctions list to compare against. The
-  list is not downloaded and nothing loads it, so every run records "no list".
-  Do not rely on screening to clear anyone. Registry lookups work only for a
-  register whose key the operator has set.
-- **Forms.** Nothing from a form reaches the warehouse yet. Expired responses
-  are not deleted automatically.
+- **CRM.** Only the latest merge of a record can be undone, and a list
+  membership or duplicate flag the merge closed stays closed. Importing
+  organisations or people from a CSV file works, from
+  **Import records** in the CRM section, and so does changing a record's
+  details, or adding, verifying or removing an identifier, from its page. A
+  verified identifier cannot be removed; changing its number clears the
+  verification first.
+- **Due Diligence.** The worker now downloads the sanctions list each morning
+  and loads it as a new version, but only where `TPS_SANCTIONS_LIST_URL` is
+  set, and the demo sets none, so every run there still records "no list".
+  The module reads a JSON file of its own shape, and the official UK
+  Sanctions List is published as CSV, XML and other formats but not JSON, so
+  it needs a converter, or a reader for one of those, before a deployment can
+  point at it. Do not rely on screening to clear anyone. Registry lookups
+  work only for a register whose key the operator has set.
+- **Forms.** Forms and their submitted responses reach the warehouse
+  snapshot, but the answers do not yet: each is classified question by
+  question, and sending only the public and internal ones is still to build.
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to. Exports now expire after 7 days (see below).
 - **Reporting.** The snapshot and the prepared files for regulators work. A
@@ -70,23 +63,15 @@ and open on a funder that has switched them on (see
 
 ### Sign-in and accounts
 
-- Signing in with a passkey, or through a funder's own provider (OpenID Connect
-  and SAML single sign-on).
-- Backup codes. Lose the authenticator app and the account is locked.
-- Changing the email address on an account.
-- A check of new passwords against known breaches. A list of common passwords
-  is built in, but nothing is checked online, because that needs the platform
-  to make outbound requests, which it does not yet.
-- Device cookies for the sign-in rate limits, and an authenticator app offered
-  to applicants. Today only staff and reviewers need a code.
-- A command that replays audit events from the copy kept in the auth schema,
-  and its alert.
-- A command that re-encrypts stored secrets when a key changes.
-- A runbook for deactivating an account.
-- Rate limits on the public and sign-in routes, before the API faces the
-  internet.
-- A second, unhurried security pass over sign-in and row-level security,
-  planned for the first week of November.
+Passkeys, backup codes, an optional authenticator app for applicants,
+changing an email address, the breached-password check, device cookies for
+the sign-in limits, rate limits on the public and sign-in routes, and the
+replay, re-encryption and deactivation runbooks are built. Still to do:
+
+- Signing in through a funder's own provider (OpenID Connect and SAML single
+  sign-on). The routes are described and the tables exist, but the API serves
+  neither the sign-in nor the settings yet.
+- A second, unhurried security pass over sign-in and row-level security.
 
 ### Running it
 
@@ -105,30 +90,27 @@ and open on a funder that has switched them on (see
 - **Egress.** Compose cannot filter what leaves a container. A host firewall
   rule or egress proxy is needed.
 - **The worker.** It runs in the stack and does the nightly retention sweep,
-  the file scans, the idempotency purge and the export jobs. Moving release
-  emails off the API's request and the incremental warehouse feed still wait
-  for it.
-- **Health checks inside the images** for hosts other than Compose.
+  the file scans, the idempotency purge, the export jobs, the release emails
+  and the daily sanctions list download. The incremental warehouse feed still
+  waits for it.
 
 ### Files
 
-Uploads are scanned by ClamAV inside the request and stored only when clean.
-Still to do:
-
-- a reverse proxy in front of the API;
-- upload rate limits;
-- rescanning stored files as the virus signatures update;
-- a sweep that removes withdrawn and refused files and orphaned objects;
-- erasing the content of a file;
-- uploads straight to storage for files larger than 10 MB.
+Uploads are scanned by ClamAV inside the request and stored only when clean,
+behind the nginx reverse proxy, with upload limits per member and per network address.
+A nightly job removes withdrawn and refused files and objects no row points
+at, and scans withheld files again under newer signatures. A clean file is
+scanned again when someone downloads it under newer signatures than its last
+scan, as ADR 0030 chose; a file nobody opens is not rescanned. Erasure clears
+a file's content. Still to do: uploads straight to storage for files larger
+than 10 MB.
 
 ## Clear before the first compliance gate
 
 ### Data protection
 
 - **Retention.** A nightly job (about 03:30 UK time) deletes or anonymises
-  data past its period and records what it did. Forms responses are not
-  covered yet: an operator must delete expired ones.
+  data past its period, form responses included, and records what it did.
 - **Subject access and erasure.** A named person can export and erase one
   person's data (see [retention and subject access](../admin/retention-and-subject-access.md)).
   An export file is deleted when its request expires, 7 days after it is made.
@@ -140,9 +122,6 @@ Still to do:
 - **Form answers.** One column holds all of an application's answers, mixing
   internal and personal values. Each answer needs its own classification from
   the pinned form version.
-- **The submission snapshot.** An application points to the organisation's
-  current details, not to a snapshot of what they were at submission. A copy at
-  submission time is needed.
 - **Personal data in the warehouse.** The snapshot holds none. A funder
   switching it on needs guidance on erasure in downstream copies first, and
   that option is off by default.
@@ -154,22 +133,50 @@ Still to do:
 - **360Giving.** The file is checked against our own description of the
   standard's fields, not the official schema. The grant title is the round's
   title and the description is the programme's summary, so no applicant text is
-  published. Recipient identifiers are the ones applicants typed, and nobody has
-  verified them: the export lists them. Publishing only verified identifiers
-  waits for staff to verify them.
+  published. Only identifiers staff have verified are published. A recipient
+  with none goes out under the funder's own prefix and is listed after the
+  export, so staff can verify its number from the organisation's CRM page.
 - **Exports run inside the request** and are capped. The warehouse snapshot is
   limited to 50 MB. Larger ones need a job.
-- **CSV export, board packs, scheduled and incremental feeds, and a live
-  BigQuery feed** are not built. The snapshot is the only way to the warehouse.
+- **Board packs, scheduled and incremental feeds, and a live BigQuery feed**
+  are not built. The snapshot is the only way to the warehouse. A saved view
+  exports as CSV through a job, with its own 20,000-row limit.
 
 ### Grants features
 
-- Messaging between funder and applicant, notes, saved views, owners and
-  labels on applications.
-- Reminders, and a test send of the outcome emails.
-- Exporting and importing a programme's configuration as a file.
-- Browsing programmes before signing in. Applicants must have an account first.
-- Audit log search, and export of the log.
+- A programme's set-up file holds its texts, emails, rounds, stages, rubrics
+  and forms. Labels, saved views, reminders and reviewer assignments are not
+  in it and are set up again by hand.
+- Grants outside the UK. An organisation can now have an address in any
+  country, with no postcode where the country has none, and a number from any
+  register on the [org-id.guide](https://org-id.guide/) lists. Fairfold checks
+  a UK register's numbers in full but only the shape of anyone else's. The
+  countries where the work happens or that benefit, and amounts in any
+  currency but pounds, are still to build.
+- Several kinds of review. Each stage holds one kind of review with its own
+  criteria and due date, so an application gets different kinds of review
+  one stage after another, not side by side at the same stage. A funder's
+  own kinds of review are taken through the API and the programme set-up
+  file, but the rubric page offers only the five defaults, and names a
+  funder's own kind from its key (`site_visit` shows as "Site visit"),
+  not with words of the funder's choosing. Every
+  kind is scored against weighted criteria; questions answered only in
+  words, and reminders to reviewers who are past the due date, are still to
+  build.
+- Budgets and payments. Staff enter a submission's budget and payment
+  schedule in the console; applicants cannot yet give a budget in their
+  application or report spending through the portal. Budget categories are
+  each funder's own words, not a fixed list. Amounts are in pounds only.
+  Payments are a schedule, not a payment run: nothing is paid from Fairfold,
+  and neither the budget nor the payments reach the warehouse snapshot or a
+  programme's set-up file yet.
+- Progress reports. A report is written text of up to 1,800 characters,
+  sent as a message on the application, with no form of its own questions
+  and no attachments. Each round sets the overdue ladder's days on its form
+  (14 before and 28 after the due date unless changed). Reminders go when a
+  member presses Send a reminder: Fairfold does not yet send them on a
+  schedule by itself, or tell the grants team when a report reaches the
+  escalate step.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

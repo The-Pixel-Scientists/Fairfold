@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A submission's budget and payment schedule, and the commitment schedule,
+// through the whole API against the test database, as app_api: who may read
+// and change them, the checks against the award, the totals, and that the
+// audit log holds no amounts.
+
+import { randomUUID } from 'node:crypto';
+
+import { financeMessages } from '@pixel-scientists/grants/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { accepted, declined } from './decisions-api.ts';
+import { startMessagesApi, type MessagesApi } from './messages-api.ts';
+import { answer, type Problem } from './programme-api.ts';
+import { addMember } from './settings-api.ts';
+import { expectLooksMissing } from './support.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+let t: MessagesApi;
+
+beforeAll(async () => {
+  t = await startMessagesApi('41142');
+}, 60_000);
+
+afterAll(async () => {
+  await t.close();
+});
+
+interface Budget {
+  lines: {
+    id: string;
+    category: string;
+    year: number;
+    quarter: number | null;
+    plannedMinor: number;
+    contractedMinor: number | null;
+    actualMinor: number | null;
+  }[];
+  totals: Record<string, number>;
+}
+
+interface Schedule {
+  awardMinor: number | null;
+  payments: { id: string; dueOn: string; basis: string; paidOn: string | null }[];
+  totals: { scheduledMinor: number; paidMinor: number; unscheduledMinor: number | null };
+}
+
+interface Commitments {
+  months: { month: string; liabilityMinor: number; contingentMinor: number; payments: number }[];
+  later: { liabilityMinor: number; contingentMinor: number; payments: number };
+}
+
+const budgetPath = (id: string) => `/console/submissions/${id}/budget`;
+const paymentsPath = (id: string) => `/console/submissions/${id}/payments`;
+
+const line = (category: string, change: object = {}) => ({
+  category,
+  year: 2027,
+  quarter: null,
+  plannedMinor: 500_000,
+  contractedMinor: null,
+  actualMinor: null,
+  ...change,
+});
+
+const payment = (dueOn: string, amountMinor: number, change: object = {}) => ({
+  dueOn,
+  amountMinor,
+  basis: 'liability',
+  condition: '',
+  paidOn: null,
+  ...change,
+});
+
+describe('a budget', () => {
+  it('starts empty, is replaced whole in order, adds up, and audits no amounts', async () => {
+    const { id } = await t.submitted();
+    expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual({
+      currency: 'GBP',
+      lines: [],
+      totals: { plannedMinor: 0, contractedMinor: 0, actualMinor: 0, underspendMinor: 0 },
+    });
+
+    const saved = await answer<Budget>(
+      t.send(t.managerA, 'PUT', budgetPath(id), {
+        lines: [
+          line('Staff', { quarter: 1, contractedMinor: 400_000, actualMinor: 350_000 }),
+          line('Staff', { quarter: 2 }),
+          line('Equipment', { plannedMinor: 120_050, actualMinor: 120_050 }),
+        ],
+      }),
+    );
+    expect(saved.lines.map(({ category, plannedMinor }) => [category, plannedMinor])).toEqual([
+      ['Staff', 500_000],
+      ['Staff', 500_000],
+      ['Equipment', 120_050],
+    ]);
+    expect(saved.totals).toEqual({
+      plannedMinor: 1_120_050,
+      contractedMinor: 400_000,
+      actualMinor: 470_050,
+      underspendMinor: 50_000,
+    });
+    expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual(saved);
+
+    const [event] = await t.eventsOf<{ changes: object }>('grants.application.budget_changed', id);
+    expect(event?.changes).toEqual({ 'grants.budget_line.id': { before: 0, after: 3 } });
+    expect(JSON.stringify(event)).not.toContain('500000');
+
+    await answer(
+      t.send(t.managerA, 'PUT', budgetPath(id), {
+        lines: saved.lines.map((saved) => ({
+          category: saved.category,
+          year: saved.year,
+          quarter: saved.quarter,
+          plannedMinor: saved.plannedMinor,
+          contractedMinor: saved.contractedMinor,
+          actualMinor: saved.actualMinor,
+        })),
+      }),
+    );
+    expect(await t.eventsOf('grants.application.budget_changed', id)).toHaveLength(1);
+  });
+
+  it('refuses a category twice in one period, a bad quarter and a blank category', async () => {
+    const { id } = await t.submitted();
+    const response = await t.send(t.managerA, 'PUT', budgetPath(id), {
+      lines: [line('Staff'), line('staff'), line(' ', { quarter: 5 })],
+    });
+    expect(response.statusCode).toBe(400);
+    const { errors = [] } = response.json<Problem>();
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        { field: 'body.lines.1.category', message: financeMessages.lineOnce },
+        { field: 'body.lines.2.category', message: financeMessages.category },
+        { field: 'body.lines.2.quarter', message: financeMessages.quarter },
+      ]),
+    );
+  });
+
+  it('is read by anyone who views applications and changed only by those who record decisions', async () => {
+    const { id } = await t.submitted();
+    const reviewer = await addMember(t.tenantA, 'console', 'reviewer');
+    expect((await t.send(reviewer, 'PUT', budgetPath(id), { lines: [] })).statusCode).toBe(403);
+    expectLooksMissing(
+      await t.send(t.managerB, 'GET', budgetPath(id)),
+      await t.send(t.managerA, 'GET', budgetPath(randomUUID())),
+    );
+  });
+});
+
+describe('a payment schedule', () => {
+  it('needs an award, never adds up to more than it, and says what is left', async () => {
+    const { id } = await t.submitted();
+    const refused = await t.send(t.managerA, 'PUT', paymentsPath(id), {
+      payments: [payment('2027-04-15', 100_000)],
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<Problem>().detail).toBe(financeMessages.notAwarded);
+
+    await t.recorded(id, accepted(25_000));
+    const over = await t.send(t.managerA, 'PUT', paymentsPath(id), {
+      payments: [payment('2027-04-15', 2_000_000), payment('2027-10-15', 600_000)],
+    });
+    expect(over.statusCode).toBe(409);
+    expect(over.json<Problem>().detail).toBe(financeMessages.overAward);
+
+    const saved = await answer<Schedule>(
+      t.send(t.managerA, 'PUT', paymentsPath(id), {
+        payments: [
+          payment('2027-04-15', 1_000_000, { paidOn: '2027-04-14' }),
+          payment('2027-10-15', 600_000, {
+            basis: 'contingent',
+            condition: 'Progress report accepted',
+          }),
+        ],
+      }),
+    );
+    expect(saved.awardMinor).toBe(2_500_000);
+    expect(saved.totals).toEqual({
+      scheduledMinor: 1_600_000,
+      paidMinor: 1_000_000,
+      unscheduledMinor: 900_000,
+    });
+    expect(saved.payments.map(({ basis, paidOn }) => [basis, paidOn])).toEqual([
+      ['liability', '2027-04-14'],
+      ['contingent', null],
+    ]);
+    const [event] = await t.eventsOf<{ changes: object }>(
+      'grants.application.payments_changed',
+      id,
+    );
+    expect(event?.changes).toEqual({ 'grants.payment.id': { before: 0, after: 2 } });
+  });
+
+  it('refuses a contingent payment with no condition, and a liability with one', async () => {
+    const { id } = await t.submitted();
+    await t.recorded(id, accepted(25_000));
+    const response = await t.send(t.managerA, 'PUT', paymentsPath(id), {
+      payments: [
+        payment('2027-04-15', 100, { basis: 'contingent' }),
+        payment('2027-04-15', 100, { condition: 'Something' }),
+      ],
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json<Problem>().errors).toEqual([
+      { field: 'body.payments.0.condition', message: financeMessages.condition },
+      { field: 'body.payments.1.condition', message: financeMessages.noCondition },
+    ]);
+  });
+});
+
+describe('the commitment schedule', () => {
+  it('adds up the payments not made, month by month, liabilities and contingent apart', async () => {
+    const months = (from: string) =>
+      answer<Commitments>(t.send(t.managerA, 'GET', `/console/commitments?from=${from}&months=3`));
+    const before = await months('2031-01');
+
+    const { id } = await t.submitted();
+    await t.recorded(id, accepted(25_000));
+    await answer(
+      t.send(t.managerA, 'PUT', paymentsPath(id), {
+        payments: [
+          payment('2030-12-01', 100_000),
+          payment('2031-01-31', 200_000),
+          payment('2031-02-01', 300_000, { basis: 'contingent', condition: 'Report in' }),
+          payment('2031-02-02', 400_000, { paidOn: '2031-02-02' }),
+          payment('2031-06-01', 400_000),
+        ],
+      }),
+    );
+    const after = await months('2031-01');
+    const added = after.months.map((month, index) => ({
+      month: month.month,
+      liabilityMinor: month.liabilityMinor - (before.months[index]?.liabilityMinor ?? 0),
+      contingentMinor: month.contingentMinor - (before.months[index]?.contingentMinor ?? 0),
+    }));
+    expect(added).toEqual([
+      { month: '2031-01', liabilityMinor: 300_000, contingentMinor: 0 },
+      { month: '2031-02', liabilityMinor: 0, contingentMinor: 300_000 },
+      { month: '2031-03', liabilityMinor: 0, contingentMinor: 0 },
+    ]);
+    expect(after.later.liabilityMinor - before.later.liabilityMinor).toBe(400_000);
+
+    // A decision changed away from an award takes its payments out.
+    await t.recorded(id, declined);
+    expect(await months('2031-01')).toEqual(before);
+  });
+
+  it('refuses a month that is not one and too many months', async () => {
+    for (const query of ['from=2031-13', 'months=37', 'months=0']) {
+      expect((await t.send(t.managerA, 'GET', `/console/commitments?${query}`)).statusCode).toBe(
+        400,
+      );
+    }
+  });
+});

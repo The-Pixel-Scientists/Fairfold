@@ -1,0 +1,537 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The payment run routes' handlers (ADR 0041, ADR 0052). A run gathers
+// waiting payment requests whose payees can be paid now, is approved by
+// members other than whoever made it, and is released as a payment file by a
+// member with that duty. The database decides each step again (migration
+// 0144): who made the run, that its approvers are apart from those who
+// changed the bank details it pays, and that a request is paid only by a
+// run that the bank has paid.
+//
+// The run's stored status has no "approved": a submitted run whose approval
+// request is approved reads as approved here.
+
+import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
+
+import {
+  MAX_RUN_ITEMS,
+  PAYMENT_RUN_STEP,
+  PAYMENT_RUN_WORKFLOW,
+  financeRefusals,
+  releaseProblems,
+  type ApprovalSummary,
+  type FinanceRefusal,
+  type PaymentFile,
+  type PaymentRun,
+  type PaymentRunCreated,
+  type PaymentRunInput,
+  type PaymentRunItem,
+  type PaymentRunList,
+  type PaymentRunStatus,
+  type PaymentRunSummary,
+  type ReleaseProblem,
+} from '../contracts/index.ts';
+import { approvalSummaries } from './approvals.ts';
+import { openDetails } from './bank-details.ts';
+import {
+  constraintOf,
+  financeDb,
+  iso,
+  tenantOf,
+  type Args,
+  type FinanceContext,
+  type FinanceDependencies,
+  type Tx,
+} from './context.ts';
+import { paymentFile, referenceOf, type PaymentLine } from './payment-file.ts';
+
+const MAX_LISTED = 200;
+
+type RejectionReason = (typeof rejectionReasons)[number];
+
+export interface RunParams {
+  readonly params: { readonly runId: string };
+}
+
+interface RunRow {
+  readonly id: string;
+  readonly status: string;
+  readonly created_by: string;
+  readonly created_at: Date;
+  readonly released_at: Date | null;
+  readonly release_count: number;
+  readonly paid_on: string | null;
+  readonly file_sha256: Buffer | null;
+}
+
+/** The database's refusals, by constraint, as the refusal each reads as. */
+const REFUSALS: Readonly<Record<string, FinanceRefusal>> = {
+  payment_run_submit: 'runNotYours',
+  payment_run_approval_requester: 'runNotYours',
+  payment_run_transition: 'runClosed',
+  payment_run_final: 'runClosed',
+  payment_run_approval_needed: 'runApprovalNeeded',
+  payment_run_empty: 'nothingToPay',
+  payment_run_bank_details_changed: 'runBankDetailsChanged',
+  payment_run_approver_entered_details: 'runApproverEnteredDetails',
+  payment_run_approvers_not_independent: 'runApproversNotIndependent',
+  payment_run_paid_on: 'paidOnRange',
+  payment_run_item_draft: 'runNotDraft',
+};
+
+const problemOf = (code: string | null): ReleaseProblem | null => {
+  const found = code?.replace(/^payment_run_/, '');
+  return (releaseProblems as readonly string[]).includes(found ?? '')
+    ? (found as ReleaseProblem)
+    : null;
+};
+
+export function runHandlers(deps: FinanceDependencies) {
+  const refuse = (code: FinanceRefusal): Error => deps.refuse(409, financeRefusals[code]);
+
+  /** Runs a statement the database may refuse, and answers its refusal in plain words. */
+  async function checked<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      const code = REFUSALS[constraintOf(error) ?? ''];
+      throw code === undefined ? error : refuse(code);
+    }
+  }
+
+  const selectRuns = (tx: Tx) =>
+    financeDb(tx)
+      .selectFrom('finance.payment_run')
+      .select((eb) => [
+        'id',
+        'status',
+        'created_by',
+        'created_at',
+        'released_at',
+        'release_count',
+        eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+        'file_sha256',
+      ]);
+
+  const requestsOf = async (tx: Tx, runIds: readonly string[]): Promise<Map<string, string>> =>
+    runIds.length === 0
+      ? new Map()
+      : new Map(
+          (
+            await financeDb(tx)
+              .selectFrom('finance.payment_run_approval')
+              .select(['payment_run_id', 'approval_request_id'])
+              .where('payment_run_id', 'in', [...runIds])
+              .execute()
+          ).map((row) => [row.payment_run_id, row.approval_request_id]),
+        );
+
+  function statusOf(row: RunRow, approval: ApprovalSummary | undefined): PaymentRunStatus {
+    if (row.status === 'submitted' && approval?.status === 'approved') return 'approved';
+    return row.status as PaymentRunStatus;
+  }
+
+  /** The runs as a list answers them, in the order given, with each run's approval. */
+  async function summaries(
+    tx: Tx,
+    member: FinanceContext['membership'],
+    rows: readonly RunRow[],
+  ): Promise<{ summary: PaymentRunSummary; approval: ApprovalSummary | null }[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map(({ id }) => id);
+    const totals = await financeDb(tx)
+      .selectFrom('finance.payment_run_item')
+      .select(['run_id'])
+      .select((eb) => [
+        eb.fn.countAll<string>().as('count'),
+        eb.fn.sum<string>('amount_minor').as('total'),
+      ])
+      .where('run_id', 'in', ids)
+      .groupBy('run_id')
+      .execute();
+    const requests = await requestsOf(tx, ids);
+    const approvals = await approvalSummaries(tx, member, PAYMENT_RUN_STEP, [...requests.values()]);
+    return rows.map((row) => {
+      const total = totals.find((found) => found.run_id === row.id);
+      const approval = approvals.get(requests.get(row.id) ?? '');
+      return {
+        approval: approval ?? null,
+        summary: {
+          id: row.id,
+          status: statusOf(row, approval),
+          createdBy: row.created_by,
+          createdAt: iso(row.created_at),
+          itemCount: Number(total?.count ?? 0),
+          totalMinor: Number(total?.total ?? 0),
+          currency: 'GBP',
+          releasedAt: row.released_at === null ? null : iso(row.released_at),
+          releaseCount: row.release_count,
+          paidOn: row.paid_on,
+        },
+      };
+    });
+  }
+
+  async function itemsOf(tx: Tx, runId: string): Promise<PaymentRunItem[]> {
+    const rows = await financeDb(tx)
+      .selectFrom('finance.payment_run_item as i')
+      .innerJoin('finance.payment_request as r', 'r.id', 'i.request_id')
+      .innerJoin('finance.bank_account_version as v', 'v.id', 'i.bank_account_version_id')
+      .select((eb) => [
+        'i.request_id',
+        'i.payee_party_id',
+        'i.amount_minor',
+        'i.new_account',
+        'v.account_last4',
+        eb.cast<string>('r.due_on', 'text').as('due_on'),
+        'r.source_module',
+        'r.source_kind',
+        'r.source_id',
+      ])
+      .where('i.run_id', '=', runId)
+      .orderBy('r.due_on')
+      .orderBy('i.request_id')
+      .execute();
+    const names = await deps.payeeNames(
+      tx,
+      rows.map((row) => row.payee_party_id),
+    );
+    return rows.map((row) => ({
+      requestId: row.request_id,
+      payeePartyId: row.payee_party_id,
+      payeeName: names.get(row.payee_party_id) ?? '',
+      accountLast4: row.account_last4,
+      amountMinor: Number(row.amount_minor),
+      dueOn: row.due_on,
+      newAccount: row.new_account,
+      source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
+    }));
+  }
+
+  async function view(tx: Tx, context: FinanceContext, runId: string): Promise<PaymentRun> {
+    const row = await selectRuns(tx).where('id', '=', runId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const [found] = await summaries(tx, context.membership, [row]);
+    if (found === undefined) throw deps.notFound();
+    const problem =
+      row.status === 'submitted'
+        ? (
+            await financeDb(tx)
+              .selectNoFrom((eb) =>
+                eb
+                  .fn<string | null>('finance.payment_run_release_problem', [eb.val(runId)])
+                  .as('problem'),
+              )
+              .executeTakeFirstOrThrow()
+          ).problem
+        : null;
+    return {
+      ...found.summary,
+      items: await itemsOf(tx, runId),
+      approval: found.approval,
+      releaseProblem: problemOf(problem),
+      fileSha256: row.file_sha256?.toString('hex') ?? null,
+    };
+  }
+
+  const lockRun = async (tx: Tx, runId: string): Promise<RunRow> => {
+    const row = await selectRuns(tx).where('id', '=', runId).forUpdate().executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return row;
+  };
+
+  /** Cancels a run that is not yet paid, and frees its payments for another run. */
+  async function cancel(tx: Tx, context: FinanceContext, row: RunRow): Promise<void> {
+    const db = financeDb(tx);
+    await checked(() =>
+      db
+        .updateTable('finance.payment_run')
+        .set({ status: 'cancelled' })
+        .where('id', '=', row.id)
+        .execute(),
+    );
+    await checked(() =>
+      db.deleteFrom('finance.payment_run_item').where('run_id', '=', row.id).execute(),
+    );
+    await context.audit.record({
+      action: 'finance.payment_run.cancelled',
+      entityId: row.id,
+      changes: { 'finance.payment_run.status': { before: row.status, after: 'cancelled' } },
+    });
+  }
+
+  async function listPaymentRuns({ tx, context }: Args<object>): Promise<PaymentRunList> {
+    const rows = await selectRuns(tx)
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(MAX_LISTED)
+      .execute();
+    return {
+      runs: (await summaries(tx, context.membership, rows)).map(({ summary }) => summary),
+    };
+  }
+
+  async function getPaymentRun({ tx, context, input }: Args<RunParams>): Promise<PaymentRun> {
+    return view(tx, context, input.params.runId);
+  }
+
+  async function createPaymentRun({
+    tx,
+    context,
+    input,
+  }: Args<{ body: PaymentRunInput }>): Promise<PaymentRunCreated> {
+    const db = financeDb(tx);
+    const { dueBy, requestIds } = input.body;
+    let waiting = db
+      .selectFrom('finance.payment_request as r')
+      .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
+      .select(['r.id', 'r.payee_party_id'])
+      .select((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'))
+      .where('r.status', '=', 'requested')
+      .where('i.run_id', 'is', null);
+    if (requestIds !== undefined) waiting = waiting.where('r.id', 'in', requestIds);
+    if (dueBy !== undefined) {
+      waiting = waiting.where((eb) => eb(eb.cast<string>('r.due_on', 'text'), '<=', dueBy));
+    }
+    const found = await waiting
+      .orderBy('r.due_on')
+      .orderBy('r.id')
+      .limit(MAX_RUN_ITEMS)
+      .forUpdate('r')
+      .execute();
+    const take = found.filter((request) => request.payable);
+    if (take.length === 0) throw refuse('nothingToPay');
+
+    const held = found.filter((request) => !request.payable);
+    const approved =
+      held.length === 0
+        ? []
+        : await db
+            .selectFrom('finance.bank_account_version')
+            .select('payee_party_id')
+            .where('status', '=', 'approved')
+            .where(
+              'payee_party_id',
+              'in',
+              held.map((request) => request.payee_party_id),
+            )
+            .execute();
+    const cooling = new Set(approved.map((version) => version.payee_party_id));
+
+    const tenantId = await tenantOf(tx);
+    const { id } = await db
+      .insertInto('finance.payment_run')
+      .values({ tenant_id: tenantId, created_by: context.membership.id })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto('finance.payment_run_item')
+      .values(take.map((request) => ({ tenant_id: tenantId, run_id: id, request_id: request.id })))
+      .execute();
+    await context.audit.record({
+      action: 'finance.payment_run.created',
+      entityId: id,
+      changes: { 'finance.payment_run.status': { after: 'draft' } },
+    });
+    return {
+      ...(await view(tx, context, id)),
+      skipped: held.map((request) => ({
+        requestId: request.id,
+        reason: cooling.has(request.payee_party_id) ? 'cooling_off' : 'no_bank_details',
+      })),
+    };
+  }
+
+  async function submitPaymentRun({ tx, context, input }: Args<RunParams>): Promise<PaymentRun> {
+    const { runId } = input.params;
+    const row = await lockRun(tx, runId);
+    if (row.status !== 'draft') throw refuse('runNotDraft');
+    if (row.created_by !== context.membership.id) throw refuse('runNotYours');
+    const db = financeDb(tx);
+    const requestId = await context.workflow.request({
+      definitionKey: PAYMENT_RUN_WORKFLOW,
+      stepId: PAYMENT_RUN_STEP,
+    });
+    await checked(() =>
+      db
+        .insertInto('finance.payment_run_approval')
+        .values((eb) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          payment_run_id: runId,
+          approval_request_id: requestId,
+        }))
+        .execute(),
+    );
+    await checked(() =>
+      db
+        .updateTable('finance.payment_run')
+        .set({ status: 'submitted' })
+        .where('id', '=', runId)
+        .execute(),
+    );
+    await context.audit.record({
+      action: 'finance.payment_run.submitted',
+      entityId: runId,
+      changes: { 'finance.payment_run.status': { before: 'draft', after: 'submitted' } },
+    });
+    return view(tx, context, runId);
+  }
+
+  /** The pending approval request of a submitted run, or a refusal. */
+  async function pendingRequest(tx: Tx, row: RunRow): Promise<string> {
+    const requestId = (await requestsOf(tx, [row.id])).get(row.id);
+    if (row.status !== 'submitted' || requestId === undefined) throw refuse('runNotSubmitted');
+    return requestId;
+  }
+
+  async function approvePaymentRun({ tx, context, input }: Args<RunParams>): Promise<PaymentRun> {
+    const row = await lockRun(tx, input.params.runId);
+    await context.workflow.decide(await pendingRequest(tx, row), { outcome: 'approve' });
+    return view(tx, context, row.id);
+  }
+
+  async function rejectPaymentRun({
+    tx,
+    context,
+    input,
+  }: Args<RunParams & { body: { reasonCode: RejectionReason } }>): Promise<PaymentRun> {
+    const row = await lockRun(tx, input.params.runId);
+    const requestId = await pendingRequest(tx, row);
+    const { reasonCode } = input.body;
+    await context.workflow.decide(requestId, { outcome: 'reject', reasonCode });
+    await cancel(tx, context, row);
+    return view(tx, context, row.id);
+  }
+
+  async function releasePaymentRun({ tx, context, input }: Args<RunParams>): Promise<PaymentFile> {
+    const { vault } = deps;
+    if (vault === undefined) throw refuse('notSetUp');
+    const { runId } = input.params;
+    const row = await lockRun(tx, runId);
+    if (row.status !== 'submitted' && row.status !== 'released') throw refuse('runNotSubmitted');
+
+    const db = financeDb(tx);
+    const tenantId = await tenantOf(tx);
+    const items = await db
+      .selectFrom('finance.payment_run_item as i')
+      .innerJoin('finance.payment_request as r', 'r.id', 'i.request_id')
+      .innerJoin('finance.bank_account_version as v', 'v.id', 'i.bank_account_version_id')
+      .select((eb) => [
+        'i.request_id',
+        'i.amount_minor',
+        eb.cast<string>('r.due_on', 'text').as('due_on'),
+        'v.id',
+        'v.account_name',
+        'v.sort_code',
+        'v.account_number',
+        'v.roll_number',
+        'v.key_version',
+      ])
+      .where('i.run_id', '=', runId)
+      .orderBy('r.due_on')
+      .orderBy('i.request_id')
+      .execute();
+    const lines = items.map((item): PaymentLine => {
+      const details = openDetails(vault, { ...item, tenantId });
+      if (details === undefined) throw refuse('detailsDeleted');
+      return {
+        ...details,
+        amountMinor: Number(item.amount_minor),
+        reference: referenceOf(item.request_id),
+        dueOn: item.due_on,
+      };
+    });
+    const csv = paymentFile(lines);
+    const sha256 = deps.sha256(csv);
+    const released = await checked(() =>
+      db
+        .updateTable('finance.payment_run')
+        .set({ status: 'released', release_count: row.release_count + 1, file_sha256: sha256 })
+        .where('id', '=', runId)
+        .returning(['release_count'])
+        .executeTakeFirstOrThrow(),
+    );
+    await context.audit.record({
+      action: 'finance.payment_run.released',
+      entityId: runId,
+      changes: {
+        'finance.payment_run.status': { before: row.status, after: 'released' },
+        'finance.payment_run.release_count': { after: released.release_count },
+        'finance.payment_run.file_sha256': { after: sha256.toString('hex') },
+      },
+    });
+    return {
+      fileName: `payment-run-${runId.slice(0, 8)}-${String(released.release_count)}.csv`,
+      csv,
+      sha256: sha256.toString('hex'),
+      releaseCount: released.release_count,
+    };
+  }
+
+  async function markPaymentRunPaid({
+    tx,
+    context,
+    input,
+  }: Args<RunParams & { body: { paidOn: string } }>): Promise<PaymentRun> {
+    const { runId } = input.params;
+    const row = await lockRun(tx, runId);
+    if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
+    if (row.status !== 'released') throw refuse('runNotReleased');
+    const db = financeDb(tx);
+    await checked(() =>
+      db
+        .updateTable('finance.payment_run')
+        .set({ status: 'paid', paid_on: input.body.paidOn })
+        .where('id', '=', runId)
+        .execute(),
+    );
+    const paid = await db
+      .updateTable('finance.payment_request')
+      .set({ status: 'paid' })
+      .where('id', 'in', (eb) =>
+        eb.selectFrom('finance.payment_run_item').select('request_id').where('run_id', '=', runId),
+      )
+      .returning('id')
+      .execute();
+    await context.audit.record({
+      action: 'finance.payment_run.paid',
+      entityId: runId,
+      changes: {
+        'finance.payment_run.status': { before: 'released', after: 'paid' },
+        'finance.payment_run.paid_on': { after: input.body.paidOn },
+        'finance.payment_request.status': { after: `paid:${String(paid.length)}` },
+      },
+    });
+    return view(tx, context, runId);
+  }
+
+  async function cancelPaymentRun({ tx, context, input }: Args<RunParams>): Promise<PaymentRun> {
+    const row = await lockRun(tx, input.params.runId);
+    if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
+    const requestId = (await requestsOf(tx, [row.id])).get(row.id);
+    if (requestId !== undefined && row.created_by === context.membership.id) {
+      const [approval] = [
+        ...(
+          await approvalSummaries(tx, context.membership, PAYMENT_RUN_STEP, [requestId])
+        ).values(),
+      ];
+      if (approval?.status === 'pending') {
+        await context.workflow.withdraw(requestId, 'no_longer_needed');
+      }
+    }
+    await cancel(tx, context, row);
+    return view(tx, context, row.id);
+  }
+
+  return {
+    listPaymentRuns,
+    getPaymentRun,
+    createPaymentRun,
+    submitPaymentRun,
+    approvePaymentRun,
+    rejectPaymentRun,
+    releasePaymentRun,
+    markPaymentRunPaid,
+    cancelPaymentRun,
+  };
+}

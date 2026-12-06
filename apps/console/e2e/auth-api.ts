@@ -153,7 +153,9 @@ export async function stubApi(
           : route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
         return;
       }
-      const body: unknown = request.postData() === null ? undefined : request.postDataJSON();
+      // A raw upload's bytes are not JSON: its body is left out.
+      const raw = request.headers()['content-type'] === 'application/octet-stream';
+      const body: unknown = request.postData() === null || raw ? undefined : request.postDataJSON();
       sent.push({ key, body });
       const handler = handlers[key];
       const reply =

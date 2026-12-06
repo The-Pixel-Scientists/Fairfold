@@ -84,12 +84,16 @@ export const grants = {
     currency: shown,
     late_policy: internal,
     monitoring_form_version_id: internal,
+    report_due_soon_days: internal,
+    report_escalate_after_days: internal,
   },
   'grants.stage': {
     ...keyAndActors,
     round_id: internal,
     name: internal,
     position: internal,
+    review_kind: internal,
+    reviews_due_on: internal,
   },
   'grants.rubric_criterion': {
     ...keyAndActors,
@@ -366,6 +370,52 @@ export const grants = {
     sent_at: internal,
     created_at: internal,
   },
+  'grants.budget_line': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    category: internal,
+    year: internal,
+    quarter: internal,
+    planned_minor: internal,
+    contracted_minor: internal,
+    actual_minor: internal,
+    position: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'grants.payment': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    due_on: internal,
+    amount_minor: internal,
+    basis: internal,
+    condition: internal,
+    paid_on: internal,
+    position: internal,
+    created_at: internal,
+    created_by: internal,
+    requested_at: internal,
+    requested_by: internal,
+  },
+  // The report's text and the reason it was sent back are messages (app.message).
+  'grants.progress_report': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    title: internal,
+    due_on: internal,
+    state: internal,
+    submitted_at: internal,
+    submitted_message_id: internal,
+    reviewed_at: internal,
+    reviewed_by: internal,
+    reminders: internal,
+    reminded_at: internal,
+    created_at: internal,
+    created_by: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -396,6 +446,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_owner': throughApplication,
   'grants.application_label': throughApplication,
   'grants.reminder_email': { kind: 'party', column: 'recipient_person_id' },
+  'grants.budget_line': throughApplication,
+  'grants.payment': throughApplication,
+  'grants.progress_report': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
   // configuration, about no subject.
 };
@@ -479,6 +532,9 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.application_label': application('assessment', 'contract'),
   'grants.saved_view': setUp,
   'grants.reminder_setting': setUp,
+  'grants.budget_line': application('grant_monitoring', 'contract'),
+  'grants.payment': application('decisions', 'contract'),
+  'grants.progress_report': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),
