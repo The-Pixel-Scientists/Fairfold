@@ -2,7 +2,8 @@
 //
 // Choosing a round's equality monitoring form and answering it (ADR 0032),
 // through the routes against the test database, for two tenants: who may call
-// each route, the pinned form version, the closing time, that the answer is
+// each route, the pinned form version, the closing time, that the
+// application form stays the one applicants start from, that the answer is
 // kept once and never shown in an audit event, and that the audit log hides
 // the events from a reader without `grants.monitoring.disclose`.
 
@@ -158,6 +159,24 @@ describe('choosing the round’s monitoring form', () => {
     expect(notMonitoring.body).not.toContain('f_');
     expect((await choose(roundId, randomUUID())).statusCode).toBe(400);
     expect(await responses(applicationId)).toHaveLength(0);
+  });
+});
+
+describe('the application form beside it', () => {
+  it('is still what the round shows, what a new application pins and what a new draft starts from', async () => {
+    const { round, roundId, versionId } = await chosen();
+    const applicationForm = round.open.versionId;
+    expect(applicationForm).not.toBe(versionId);
+
+    const detail = await answer<{ form: { id: string } }>(
+      t.send(t.ben, 'GET', `/portal/rounds/${roundId}`),
+    );
+    expect(detail.form.id).toBe(applicationForm);
+    const draft = await t.aDraft(t.ben, roundId);
+    expect(draft.form.id).toBe(applicationForm);
+
+    const next = await f.start(round.open.round);
+    expect(next.definition).toEqual((await f.read(applicationForm)).definition);
   });
 });
 
