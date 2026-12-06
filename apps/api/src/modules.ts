@@ -84,6 +84,7 @@ import {
   replaySubjectAccessRequest,
   requestSubjectAccessHandler,
 } from './platform/subject-access/index.ts';
+import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
@@ -419,6 +420,7 @@ export function composeModules(
       route(searchTerm, searchHandler()),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),
+      ...teamsRoutes(),
       ...settingsRoutes,
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),

@@ -34,7 +34,16 @@ import {
   updateThemeTokens,
   uploadLogo,
 } from '@pixel-scientists/domain/platform/settings';
-import { teamRoutes } from '@pixel-scientists/domain/platform/team';
+import {
+  addTeamMember,
+  archiveTeam,
+  createTeam,
+  listTeams,
+  readTeam,
+  removeTeamMember,
+  renameTeam,
+  teamRoutes,
+} from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
 import { approvalRoutes } from '@pixel-scientists/domain/workflow';
 import {
@@ -131,6 +140,13 @@ describe('composeModules', () => {
       searchTerm,
       ...Object.values(approvalRoutes),
       ...Object.values(teamRoutes),
+      listTeams,
+      readTeam,
+      createTeam,
+      renameTeam,
+      archiveTeam,
+      addTeamMember,
+      removeTeamMember,
       getSettings,
       updateSettings,
       getTheme,

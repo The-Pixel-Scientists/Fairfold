@@ -26,7 +26,6 @@ import { Secret } from '../../config.ts';
 import { openDatabase, type ApiDatabase } from '../../database.ts';
 import { createLogger } from '../../logger.ts';
 import { composeModules } from '../../modules.ts';
-import { teamsRoutes } from './index.ts';
 
 const STEP_UP = 'Confirm it is you again, then try again.';
 
@@ -149,7 +148,6 @@ beforeAll(async () => {
     inTenant: database.inTenant,
     auth: stand.module,
     ...composed,
-    routes: [...composed.routes, ...teamsRoutes()],
   });
   [tenant, other] = await Promise.all([createTestTenant(), createTestTenant()]);
   admin = await add(tenant, 'tenant_admin', { name: ['Ada', 'Lovelace'] });
