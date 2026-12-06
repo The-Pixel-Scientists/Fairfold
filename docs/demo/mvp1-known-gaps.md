@@ -43,10 +43,11 @@ and open on a funder that has switched them on (see
 - **Due Diligence.** The worker now downloads the sanctions list each morning
   and loads it as a new version, but only where `TPS_SANCTIONS_LIST_URL` is
   set, and the demo sets none, so every run there still records "no list".
-  The file must be the JSON shape the module reads; checking the official
-  list's address and format against that reader is still to do. Do not rely
-  on screening to clear anyone. Registry lookups work only for a register
-  whose key the operator has set.
+  The module reads a JSON file of its own shape, and the official UK
+  Sanctions List is published as CSV, XML and other formats but not JSON, so
+  it needs a converter, or a reader for one of those, before a deployment can
+  point at it. Do not rely on screening to clear anyone. Registry lookups
+  work only for a register whose key the operator has set.
 - **Forms.** Forms and their submitted responses reach the warehouse
   snapshot, but the answers do not yet: each is classified question by
   question, and sending only the public and internal ones is still to build.
@@ -120,9 +121,6 @@ than 10 MB.
 - **Form answers.** One column holds all of an application's answers, mixing
   internal and personal values. Each answer needs its own classification from
   the pinned form version.
-- **The submission snapshot.** An application points to the organisation's
-  current details, not to a snapshot of what they were at submission. A copy at
-  submission time is needed.
 - **Personal data in the warehouse.** The snapshot holds none. A funder
   switching it on needs guidance on erasure in downstream copies first, and
   that option is off by default.
