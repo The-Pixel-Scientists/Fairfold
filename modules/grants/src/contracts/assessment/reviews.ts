@@ -24,6 +24,7 @@ import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
 import { criterionSchema } from '../programme/answers.ts';
+import { reviewKindSchema } from '../programme/lists.ts';
 import { reviewStatusSchema } from './lists.ts';
 import { scoreSchema, scoresInputSchema } from './scores.ts';
 
@@ -33,7 +34,13 @@ export const reviewSummarySchema = z.object({
   applicationId: idSchema,
   programme: z.object({ id: idSchema, title: z.string() }),
   round: z.object({ id: idSchema, title: z.string() }),
-  stage: z.object({ id: idSchema, name: z.string() }),
+  /** The stage, the kind of review it holds, and the date its reviews are due, if it has one. */
+  stage: z.object({
+    id: idSchema,
+    name: z.string(),
+    reviewKind: reviewKindSchema,
+    reviewsDueOn: z.iso.date().nullable(),
+  }),
   status: reviewStatusSchema,
   progress: z.object({ scored: z.int(), total: z.int() }),
   assignedAt: z.iso.datetime(),

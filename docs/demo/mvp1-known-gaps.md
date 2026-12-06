@@ -153,6 +153,11 @@ than 10 MB.
   a UK register's numbers in full but only the shape of anyone else's. The
   countries where the work happens or that benefit, and amounts in any
   currency but pounds, are still to build.
+- Several kinds of review. Each stage holds one kind of review with its own
+  criteria and due date, so an application gets different kinds of review
+  one stage after another, not side by side at the same stage. Every kind is
+  scored against weighted criteria; questions answered only in words, and
+  reminders to reviewers who are past the due date, are still to build.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

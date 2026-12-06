@@ -49,11 +49,13 @@ export const roundValues = (round: Omit<Round, 'id' | 'programmeId'>): ConfigObj
 /** Stages and criteria by id, as a round's history records them. */
 export const stageValues = (stages: readonly Stage[]): ConfigObject => ({
   stages: Object.fromEntries(
-    stages.map(({ id, name, position, criteria }) => [
+    stages.map(({ id, name, position, reviewKind, reviewsDueOn, criteria }) => [
       id,
       {
         name,
         position,
+        reviewKind,
+        reviewsDueOn,
         criteria: Object.fromEntries(
           criteria.map((criterion, index) => [
             criterion.id,

@@ -84,7 +84,13 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   const db = grantsDb(tx);
   const stages = await db
     .selectFrom('grants.stage')
-    .select(['id', 'name', 'position'])
+    .select((eb) => [
+      'id',
+      'name',
+      'position',
+      'review_kind',
+      eb.cast<string | null>('reviews_due_on', 'text').as('reviews_due_on'),
+    ])
     .where('round_id', '=', roundId)
     .orderBy('position')
     .execute();
@@ -92,7 +98,12 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
     tx,
     stages.map((stage) => stage.id),
   );
-  return stages.map((stage) => ({ ...stage, criteria: criteria.get(stage.id) ?? [] }));
+  return stages.map(({ review_kind, reviews_due_on, ...stage }) => ({
+    ...stage,
+    reviewKind: review_kind,
+    reviewsDueOn: reviews_due_on,
+    criteria: criteria.get(stage.id) ?? [],
+  }));
 }
 
 /** The criteria of the stages, in order, by stage. */

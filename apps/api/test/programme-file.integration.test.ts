@@ -57,6 +57,8 @@ async function setUpInA() {
   );
   await answer(
     t.send(t.managerA, 'PUT', `/console/stages/${stages[1]?.id ?? ''}/rubric`, {
+      reviewKind: 'peer_review',
+      reviewsDueOn: '2027-04-30',
       criteria: [criterionBody('Need'), criterionBody('Reach', { weight: 3, scaleMax: 10 })],
     }),
   );
@@ -120,6 +122,13 @@ describe('the programme file', () => {
       'Reach',
     ]);
     expect(JSON.stringify(spring?.stages)).not.toMatch(/"id"/);
+    // A stage's kind of review travels with it; a due date belongs to one round and does not.
+    expect(spring?.stages.map((stage) => stage.reviewKind)).toEqual([
+      'assessment',
+      'peer_review',
+      'assessment',
+    ]);
+    expect(JSON.stringify(spring?.stages)).not.toContain('2027-04-30');
     // The published application form, not the newer draft, and never the monitoring form.
     expect(spring?.applicationForm?.sections[0]?.fields.map((field) => field.id)).toEqual([
       'f_title',

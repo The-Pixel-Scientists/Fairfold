@@ -8,7 +8,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { latePolicySchema, programmeStatusSchema } from './lists.ts';
+import { latePolicySchema, programmeStatusSchema, reviewKindSchema } from './lists.ts';
 import { templatePurposeSchema } from './templates.ts';
 
 export const programmeSchema = z.object({
@@ -66,11 +66,17 @@ export const criterionSchema = z.object({
 
 export type Criterion = z.infer<typeof criterionSchema>;
 
-/** A stage and its rubric's criteria, in order; none when it has no rubric. `position` counts from 1. */
+/**
+ * A stage and its rubric's criteria, in order; none when it has no rubric.
+ * `position` counts from 1. `reviewKind` is the kind of review its rubric is
+ * for, and `reviewsDueOn` the date its reviews are due, if it has one.
+ */
 export const stageSchema = z.object({
   id: idSchema,
   name: z.string(),
   position: z.int(),
+  reviewKind: reviewKindSchema,
+  reviewsDueOn: z.iso.date().nullable(),
   criteria: z.array(criterionSchema),
 });
 

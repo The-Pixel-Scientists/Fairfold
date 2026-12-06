@@ -382,6 +382,8 @@ export interface GrantsStage {
   id: Generated<string>;
   name: string;
   position: number;
+  review_kind: Generated<string>;
+  reviews_due_on: Timestamp | null;
   round_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

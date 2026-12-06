@@ -14,6 +14,7 @@ import { z } from 'zod';
 
 import { formDefinitionInputSchema } from '../forms/inputs.ts';
 import { MAX_STAGES, programmeInputSchema, roundInputSchema, rubricInputSchema } from './inputs.ts';
+import { reviewKindSchema } from './lists.ts';
 import { programmeMessages } from './messages.ts';
 import { line } from './text.ts';
 import { emailTemplatesInputSchema } from './templates.ts';
@@ -26,6 +27,8 @@ export const PROGRAMME_FILE_MAX_BYTES = 4 * 1024 * 1024;
 
 const stageFileSchema = z.strictObject({
   name: line(60, programmeMessages.stageName),
+  /** The kind of review the stage holds. A file from before kinds existed holds assessments. */
+  reviewKind: reviewKindSchema.default('assessment'),
   /** The rubric's criteria in order; none when the stage has no rubric. An import ignores any id. */
   criteria: rubricInputSchema.shape.criteria,
 });

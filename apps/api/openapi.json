@@ -22191,6 +22191,26 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "reviewKind": {
+                            "type": "string",
+                            "enum": [
+                              "assessment",
+                              "due_diligence",
+                              "peer_review",
+                              "committee_readiness",
+                              "closeout"
+                            ]
+                          },
+                          "reviewsDueOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "criteria": {
                             "type": "array",
                             "items": {
@@ -22231,7 +22251,14 @@
                             }
                           }
                         },
-                        "required": ["id", "name", "position", "criteria"],
+                        "required": [
+                          "id",
+                          "name",
+                          "position",
+                          "reviewKind",
+                          "reviewsDueOn",
+                          "criteria"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -22491,6 +22518,26 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "reviewKind": {
+                            "type": "string",
+                            "enum": [
+                              "assessment",
+                              "due_diligence",
+                              "peer_review",
+                              "committee_readiness",
+                              "closeout"
+                            ]
+                          },
+                          "reviewsDueOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "criteria": {
                             "type": "array",
                             "items": {
@@ -22531,7 +22578,14 @@
                             }
                           }
                         },
-                        "required": ["id", "name", "position", "criteria"],
+                        "required": [
+                          "id",
+                          "name",
+                          "position",
+                          "reviewKind",
+                          "reviewsDueOn",
+                          "criteria"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -22732,6 +22786,26 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "reviewKind": {
+                    "type": "string",
+                    "enum": [
+                      "assessment",
+                      "due_diligence",
+                      "peer_review",
+                      "committee_readiness",
+                      "closeout"
+                    ]
+                  },
+                  "reviewsDueOn": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
                   "criteria": {
                     "maxItems": 20,
                     "type": "array",
@@ -22791,6 +22865,26 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "reviewKind": {
+                      "type": "string",
+                      "enum": [
+                        "assessment",
+                        "due_diligence",
+                        "peer_review",
+                        "committee_readiness",
+                        "closeout"
+                      ]
+                    },
+                    "reviewsDueOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "criteria": {
                       "type": "array",
                       "items": {
@@ -22824,7 +22918,7 @@
                       }
                     }
                   },
-                  "required": ["id", "name", "position", "criteria"],
+                  "required": ["id", "name", "position", "reviewKind", "reviewsDueOn", "criteria"],
                   "additionalProperties": false
                 }
               }
@@ -23615,7 +23709,7 @@
                           },
                           "changes": {
                             "minItems": 1,
-                            "maxItems": 3290,
+                            "maxItems": 3330,
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -23877,7 +23971,7 @@
                           },
                           "changes": {
                             "minItems": 1,
-                            "maxItems": 3290,
+                            "maxItems": 3330,
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -24239,6 +24333,17 @@
                               "type": "object",
                               "properties": {
                                 "name": { "type": "string", "maxLength": 60 },
+                                "reviewKind": {
+                                  "default": "assessment",
+                                  "type": "string",
+                                  "enum": [
+                                    "assessment",
+                                    "due_diligence",
+                                    "peer_review",
+                                    "committee_readiness",
+                                    "closeout"
+                                  ]
+                                },
                                 "criteria": {
                                   "maxItems": 20,
                                   "type": "array",
@@ -24281,7 +24386,7 @@
                                   }
                                 }
                               },
-                              "required": ["name", "criteria"],
+                              "required": ["name", "reviewKind", "criteria"],
                               "additionalProperties": false
                             }
                           },
@@ -28997,6 +29102,17 @@
                             "type": "object",
                             "properties": {
                               "name": { "type": "string", "maxLength": 60 },
+                              "reviewKind": {
+                                "default": "assessment",
+                                "type": "string",
+                                "enum": [
+                                  "assessment",
+                                  "due_diligence",
+                                  "peer_review",
+                                  "committee_readiness",
+                                  "closeout"
+                                ]
+                              },
                               "criteria": {
                                 "maxItems": 20,
                                 "type": "array",
@@ -85841,9 +85957,29 @@
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
-                              "name": { "type": "string" }
+                              "name": { "type": "string" },
+                              "reviewKind": {
+                                "type": "string",
+                                "enum": [
+                                  "assessment",
+                                  "due_diligence",
+                                  "peer_review",
+                                  "committee_readiness",
+                                  "closeout"
+                                ]
+                              },
+                              "reviewsDueOn": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  { "type": "null" }
+                                ]
+                              }
                             },
-                            "required": ["id", "name"],
+                            "required": ["id", "name", "reviewKind", "reviewsDueOn"],
                             "additionalProperties": false
                           },
                           "status": { "type": "string", "enum": ["assigned", "submitted"] },
@@ -86148,9 +86284,29 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        "name": { "type": "string" }
+                        "name": { "type": "string" },
+                        "reviewKind": {
+                          "type": "string",
+                          "enum": [
+                            "assessment",
+                            "due_diligence",
+                            "peer_review",
+                            "committee_readiness",
+                            "closeout"
+                          ]
+                        },
+                        "reviewsDueOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        }
                       },
-                      "required": ["id", "name"],
+                      "required": ["id", "name", "reviewKind", "reviewsDueOn"],
                       "additionalProperties": false
                     },
                     "status": { "type": "string", "enum": ["assigned", "submitted"] },
@@ -89105,9 +89261,29 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        "name": { "type": "string" }
+                        "name": { "type": "string" },
+                        "reviewKind": {
+                          "type": "string",
+                          "enum": [
+                            "assessment",
+                            "due_diligence",
+                            "peer_review",
+                            "committee_readiness",
+                            "closeout"
+                          ]
+                        },
+                        "reviewsDueOn": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            { "type": "null" }
+                          ]
+                        }
                       },
-                      "required": ["id", "name"],
+                      "required": ["id", "name", "reviewKind", "reviewsDueOn"],
                       "additionalProperties": false
                     },
                     "status": { "type": "string", "enum": ["assigned", "submitted"] },

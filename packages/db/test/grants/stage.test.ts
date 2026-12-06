@@ -118,6 +118,11 @@ describe('grants.stage', { timeout: 30_000 }, () => {
       await client.query("UPDATE grants.stage SET name = 'Intake' WHERE id = $1", [review]);
       expect(await checkNow(client)).toBe('ok');
 
+      await client.query(
+        "UPDATE grants.stage SET review_kind = 'peer_review', reviews_due_on = '2027-03-01' WHERE id = $1",
+        [review],
+      );
+
       for (const change of ['round_id = round_id', 'tenant_id = tenant_id', 'id = id']) {
         expect(await outcome(client, `UPDATE grants.stage SET ${change}`), change).toBe('42501');
       }
@@ -173,6 +178,13 @@ describe('grants.stage', { timeout: 30_000 }, () => {
     ['refuses an untrimmed name', { name: '\u00a0Intake' }, '23514'],
     ['refuses a name with a tab', { name: 'In\ttake' }, '23514'],
     ['refuses position 0', { position: 0 }, '23514'],
+    [
+      'accepts a due diligence review with a due date',
+      { review_kind: 'due_diligence', reviews_due_on: '2027-02-26' },
+      'ok',
+    ],
+    ['accepts a closeout review', { review_kind: 'closeout' }, 'ok'],
+    ['refuses an unknown kind of review', { review_kind: 'interview' }, '23514'],
     ["refuses another tenant's round", { round_id: '<strangers round>' }, '23503'],
     ['refuses a creator from another tenant', { created_by: '<stranger>' }, '23503'],
   ])('%s', async (_, change: Row, expected) => {

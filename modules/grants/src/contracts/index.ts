@@ -478,9 +478,12 @@ export {
   outcomeSchema,
   programmeStatuses,
   programmeStatusSchema,
+  reviewKinds,
+  reviewKindSchema,
   type LatePolicy,
   type Outcome,
   type ProgrammeStatus,
+  type ReviewKind,
 } from './programme/lists.ts';
 export { programmeMessages, type ProgrammeMessage } from './programme/messages.ts';
 export {

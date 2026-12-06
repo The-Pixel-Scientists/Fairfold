@@ -7,7 +7,7 @@
 
 import type { Transaction } from '@pixel-scientists/db';
 
-import type { LatePolicy, Outcome, ProgrammeStatus } from '../../contracts/index.ts';
+import type { LatePolicy, Outcome, ProgrammeStatus, ReviewKind } from '../../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -59,6 +59,9 @@ type GrantsTables = {
     round_id: string;
     name: string;
     position: number;
+    review_kind: Generated<ReviewKind>;
+    /** A date, `YYYY-MM-DD`; read it cast to text. */
+    reviews_due_on: string | null;
   };
   'grants.rubric_criterion': Actors & {
     id: Generated<string>;

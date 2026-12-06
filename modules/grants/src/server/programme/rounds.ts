@@ -97,12 +97,17 @@ export function roundHandlers(deps: GrantsDependencies) {
           updated_by: actor,
         })),
       )
-      .returning(['id', 'name', 'position'])
+      .returning(['id', 'name', 'position', 'review_kind'])
       .execute();
 
     const round = { id, programmeId, ...input.body, timeZone: times.zone };
     const stages: Stage[] = created
-      .map((stage) => ({ ...stage, criteria: [] }))
+      .map(({ review_kind, ...stage }) => ({
+        ...stage,
+        reviewKind: review_kind,
+        reviewsDueOn: null,
+        criteria: [],
+      }))
       .sort((a, b) => a.position - b.position);
     const diff = configDiff(null, { ...roundValues(round), ...stageValues(stages) });
     await recordConfig(deps, tx, context, 'grants.round', id, diff);

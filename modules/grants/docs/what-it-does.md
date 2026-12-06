@@ -18,7 +18,12 @@ funder's time zone, a budget, the smallest and largest award, and a policy for
 applications that arrive late: refuse them, or accept and flag them. A round
 starts with three stages (Intake, Review and Decision), which can be renamed,
 added to and reordered. The Review stage has a rubric of weighted criteria,
-each scored 1 to 5. Each programme has the outcome emails for accepted,
+each scored 1 to 5. Each stage with a rubric holds one kind of review: an
+assessment, due diligence, a peer review, a check that the application is
+ready for committee, or a closeout review, with its own criteria, reviewers
+and, if the manager sets one, a date the reviews are due. An application moved
+through several stages gets a review of each kind, and a reviewer sees which
+kind each review is and which are overdue. Each programme has the outcome emails for accepted,
 waitlisted and declined applications, with merge fields such as the
 organisation's name. Every change to a programme, round, stage, rubric or email
 is kept in a configuration history, with who made it and what changed.

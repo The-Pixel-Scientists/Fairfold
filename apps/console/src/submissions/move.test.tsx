@@ -248,7 +248,18 @@ describe('moving submissions to a stage', () => {
         reads += 1;
         return reads === 1
           ? problem(503, 'The service is busy. Try again in a minute.')
-          : ok({ stages: [{ id: ids.review, name: 'Review', position: 2, criteria: [] }] });
+          : ok({
+              stages: [
+                {
+                  id: ids.review,
+                  name: 'Review',
+                  position: 2,
+                  reviewKind: 'assessment',
+                  reviewsDueOn: null,
+                  criteria: [],
+                },
+              ],
+            });
       },
     });
     openConsole(PATH);

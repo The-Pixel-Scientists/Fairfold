@@ -18,6 +18,7 @@ import {
 import type { Column, ShortcutGroup } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { reviewKinds } from '../../contracts/index.ts';
 import type { ReviewSummary } from '../../contracts/index.ts';
 import { FilterTabs } from './FilterTabs.tsx';
 import { loadReviews } from './loaders.ts';
@@ -26,7 +27,9 @@ import { reviewPath } from './paths.ts';
 import {
   applicationName,
   countOf,
+  formatDate,
   formatDay,
+  isOverdue,
   reviewActions,
   reviewStateOf,
   reviewStateTones,
@@ -68,7 +71,29 @@ const columns: readonly Column<ReviewSummary>[] = [
       </span>
     ),
   },
-  { key: 'stage', header: 'Stage', cell: (review) => review.stage.name },
+  {
+    key: 'stage',
+    header: 'Stage',
+    cell: (review) => (
+      <span className="flex flex-col">
+        {review.stage.name}
+        <span className="text-sm text-muted">{reviewKinds[review.stage.reviewKind]}</span>
+      </span>
+    ),
+  },
+  {
+    key: 'due',
+    header: 'Due',
+    cell: (review) =>
+      review.stage.reviewsDueOn === null ? (
+        <span className="text-muted">No date</span>
+      ) : (
+        <span className="flex flex-col items-start gap-1">
+          {formatDate(review.stage.reviewsDueOn)}
+          {isOverdue(review) && <Tag tone="danger">Overdue</Tag>}
+        </span>
+      ),
+  },
   {
     key: 'status',
     header: 'Status',

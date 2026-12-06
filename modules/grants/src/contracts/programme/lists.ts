@@ -47,5 +47,22 @@ export const outcomeIds = Object.keys(outcomes) as [Outcome, ...Outcome[]];
 
 export const outcomeSchema = z.enum(outcomeIds);
 
+/**
+ * The kind of review a stage holds, with the words the console shows. A
+ * stage is an assessment unless its rubric says otherwise; an application
+ * moved through several stages gets a review of each kind.
+ */
+export const reviewKinds = {
+  assessment: 'Assessment',
+  due_diligence: 'Due diligence',
+  peer_review: 'Peer review',
+  committee_readiness: 'Ready for committee',
+  closeout: 'Closeout',
+} as const;
+
+export type ReviewKind = keyof typeof reviewKinds;
+
+export const reviewKindSchema = z.enum(Object.keys(reviewKinds) as [ReviewKind, ...ReviewKind[]]);
+
 /** The stages every new round starts with, in order. */
 export const defaultStageNames = ['Intake', 'Review', 'Decision'] as const;

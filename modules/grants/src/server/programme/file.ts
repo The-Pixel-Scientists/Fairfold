@@ -116,6 +116,7 @@ export function programmeFileHandlers(
           },
           stages: (await readStages(tx, round.id)).map((stage) => ({
             name: stage.name,
+            reviewKind: stage.reviewKind,
             criteria: stage.criteria.map(({ label, guidance, weight, scaleMin, scaleMax }) => ({
               label,
               guidance,
@@ -153,10 +154,12 @@ export function programmeFileHandlers(
       });
       for (const [index, stage] of stages.entries()) {
         const criteria = entry.stages[index]?.criteria ?? [];
-        if (criteria.length === 0) continue;
+        const reviewKind = entry.stages[index]?.reviewKind ?? 'assessment';
+        if (criteria.length === 0 && reviewKind === 'assessment') continue;
         await run(steps.setRubric, {
           params: { stageId: stage.id },
           body: {
+            reviewKind,
             criteria: criteria.map(({ label, guidance, weight, scaleMin, scaleMax }) => ({
               label,
               guidance,

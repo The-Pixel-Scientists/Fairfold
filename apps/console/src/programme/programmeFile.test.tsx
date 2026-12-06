@@ -42,7 +42,7 @@ const setUpFile = {
         awardMaximum: round.awardMaximum,
         latePolicy: round.latePolicy,
       },
-      stages: [{ name: 'Intake', criteria: [] }],
+      stages: [{ name: 'Intake', reviewKind: 'assessment', criteria: [] }],
       applicationForm: null,
       monitoringForm: null,
     },

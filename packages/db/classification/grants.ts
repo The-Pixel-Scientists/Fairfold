@@ -90,6 +90,8 @@ export const grants = {
     round_id: internal,
     name: internal,
     position: internal,
+    review_kind: internal,
+    reviews_due_on: internal,
   },
   'grants.rubric_criterion': {
     ...keyAndActors,
