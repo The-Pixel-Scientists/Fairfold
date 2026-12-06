@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Changing a record from its crm page, for members who manage records
+// (`party.records.manage`): an organisation's details, a person's name and
+// phone number, and an organisation's identifiers. Each form opens in its
+// panel, sends the change through party's record routes and, once saved,
+// the page reads the record again, so its value history shows the change.
+// An email address is not changed here: it is how the person signs in.
+
+import { call } from '@pixel-scientists/domain/api';
+import {
+  addIdentifier,
+  identifierSchemeIds,
+  identifierSchemes,
+  legalForms,
+  updateOrganisation,
+  updatePerson,
+} from '@pixel-scientists/party/contracts';
+import type {
+  ConsoleOrganisation,
+  ConsolePerson,
+  IdentifierScheme,
+  LegalForm,
+} from '@pixel-scientists/party/contracts';
+import {
+  Button,
+  ErrorSummary,
+  FieldGroup,
+  FormField,
+  Input,
+  Select,
+  useSubmit,
+} from '@pixel-scientists/ui';
+import { useRef, useState } from 'react';
+
+/** Where an organisation can be registered: as the portal offers, plus the record's own. */
+const COUNTRIES = ['GB', 'IE', 'IM', 'JE', 'GG'];
+const regionNames = new Intl.DisplayNames('en-GB', { type: 'region' });
+
+function countryOptions(current: string): { code: string; name: string }[] {
+  const codes = COUNTRIES.includes(current) ? COUNTRIES : [...COUNTRIES, current];
+  return codes.map((code) => ({ code, name: regionNames.of(code) ?? code }));
+}
+
+/** WebKit lets the chosen option's text run past a narrow select and widen the page; paint containment stops that. */
+const CLIP = 'contain-paint';
+
+const organisationIds = {
+  name: 'name',
+  legalForm: 'legalForm',
+  line1: 'registeredAddress.line1',
+  line2: 'registeredAddress.line2',
+  town: 'registeredAddress.town',
+  postcode: 'registeredAddress.postcode',
+  countryCode: 'registeredAddress.countryCode',
+  website: 'website',
+} as const;
+
+type OrganisationValues = Record<keyof typeof organisationIds, string>;
+
+function organisationValues(organisation: ConsoleOrganisation): OrganisationValues {
+  const { registeredAddress: address } = organisation;
+  return {
+    name: organisation.name,
+    legalForm: organisation.legalForm,
+    line1: address.line1,
+    line2: address.line2 ?? '',
+    town: address.town,
+    postcode: address.postcode,
+    countryCode: address.countryCode,
+    website: organisation.website ?? '',
+  };
+}
+
+interface FormProps<T> {
+  readonly record: T;
+  readonly onSaved: () => void;
+  readonly onCancel: () => void;
+}
+
+/** An organisation's name, legal form, registered address and website. */
+export function OrganisationDetailsForm({
+  record,
+  onSaved,
+  onCancel,
+}: FormProps<ConsoleOrganisation>) {
+  const [values, setValues] = useState(() => organisationValues(record));
+  const form = useSubmit(Object.values(organisationIds), async () => {
+    const { line1, line2, town, postcode, countryCode } = values;
+    await call(updateOrganisation, {
+      params: { organisationId: record.id },
+      body: {
+        name: values.name,
+        legalForm: values.legalForm as LegalForm,
+        registeredAddress: {
+          line1,
+          ...(line2 === '' ? {} : { line2 }),
+          town,
+          postcode,
+          countryCode,
+        },
+        ...(values.website === '' ? {} : { website: values.website }),
+      },
+    });
+    onSaved();
+  });
+
+  const set = (field: keyof typeof organisationIds) => ({
+    name: organisationIds[field],
+    value: values[field],
+    onChange: (event: { currentTarget: { value: string } }) => {
+      const { value } = event.currentTarget;
+      setValues((now) => ({ ...now, [field]: value }));
+    },
+  });
+
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <FormField id={organisationIds.name} label="Name" error={form.errorFor('name')}>
+        <Input autoComplete="off" {...set('name')} />
+      </FormField>
+      <FormField
+        id={organisationIds.legalForm}
+        label="Legal form"
+        error={form.errorFor(organisationIds.legalForm)}
+      >
+        <Select className={CLIP} {...set('legalForm')}>
+          {Object.entries(legalForms).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FieldGroup legend="Registered address">
+        <div className="flex flex-col gap-5">
+          <FormField
+            id={organisationIds.line1}
+            label="Address line 1"
+            error={form.errorFor(organisationIds.line1)}
+          >
+            <Input {...set('line1')} />
+          </FormField>
+          <FormField
+            id={organisationIds.line2}
+            label="Address line 2"
+            optional
+            error={form.errorFor(organisationIds.line2)}
+          >
+            <Input {...set('line2')} />
+          </FormField>
+          <FormField
+            id={organisationIds.town}
+            label="Town or city"
+            error={form.errorFor(organisationIds.town)}
+          >
+            <Input className="max-w-xs" {...set('town')} />
+          </FormField>
+          <FormField
+            id={organisationIds.postcode}
+            label="Postcode"
+            error={form.errorFor(organisationIds.postcode)}
+          >
+            <Input className="max-w-40" autoCapitalize="characters" {...set('postcode')} />
+          </FormField>
+          <FormField
+            id={organisationIds.countryCode}
+            label="Country"
+            error={form.errorFor(organisationIds.countryCode)}
+          >
+            <Select className={CLIP} {...set('countryCode')}>
+              {countryOptions(values.countryCode).map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+      </FieldGroup>
+      <FormField
+        id={organisationIds.website}
+        label="Website"
+        optional
+        hint="Start with https://, like https://example.org."
+        error={form.errorFor(organisationIds.website)}
+      >
+        <Input type="url" autoCapitalize="none" spellCheck={false} {...set('website')} />
+      </FormField>
+      <Actions pending={form.pending} onCancel={onCancel} />
+    </form>
+  );
+}
+
+const personIds = { givenName: 'givenName', familyName: 'familyName', phone: 'phone' } as const;
+
+/** A person's name and phone number. */
+export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<ConsolePerson>) {
+  const [values, setValues] = useState({
+    givenName: record.givenName ?? '',
+    familyName: record.familyName ?? '',
+    phone: record.phone ?? '',
+  });
+  const form = useSubmit(Object.values(personIds), async () => {
+    await call(updatePerson, {
+      params: { personId: record.id },
+      body: {
+        givenName: values.givenName,
+        familyName: values.familyName,
+        ...(values.phone === '' ? {} : { phone: values.phone }),
+      },
+    });
+    onSaved();
+  });
+
+  const set = (field: keyof typeof personIds) => ({
+    name: personIds[field],
+    value: values[field],
+    onChange: (event: { currentTarget: { value: string } }) => {
+      const { value } = event.currentTarget;
+      setValues((now) => ({ ...now, [field]: value }));
+    },
+  });
+
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <FormField id={personIds.givenName} label="First name" error={form.errorFor('givenName')}>
+        <Input autoComplete="off" {...set('givenName')} />
+      </FormField>
+      <FormField id={personIds.familyName} label="Last name" error={form.errorFor('familyName')}>
+        <Input autoComplete="off" {...set('familyName')} />
+      </FormField>
+      <FormField id={personIds.phone} label="Phone number" optional error={form.errorFor('phone')}>
+        <Input type="tel" autoComplete="off" className="max-w-xs" {...set('phone')} />
+      </FormField>
+      <Actions pending={form.pending} onCancel={onCancel} />
+    </form>
+  );
+}
+
+const identifierIds = { scheme: 'scheme', identifier: 'identifier' } as const;
+
+/** One more identifier for an organisation, unverified until someone checks it. */
+export function AddIdentifierForm({
+  organisationId,
+  taken,
+  onSaved,
+  onCancel,
+}: {
+  organisationId: string;
+  /** The registers the organisation already has a number on, which take no second one. */
+  taken: readonly IdentifierScheme[];
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const free = identifierSchemeIds.filter((scheme) => !taken.includes(scheme));
+  const [scheme, setScheme] = useState<string>(free[0] ?? '');
+  const [identifier, setIdentifier] = useState('');
+  const key = useRef(crypto.randomUUID());
+  const form = useSubmit(Object.values(identifierIds), async () => {
+    await call(
+      addIdentifier,
+      {
+        params: { organisationId },
+        body: { scheme: scheme as IdentifierScheme, identifier },
+      },
+      { idempotencyKey: key.current },
+    );
+    key.current = crypto.randomUUID();
+    onSaved();
+  });
+
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <FormField id={identifierIds.scheme} label="Register" error={form.errorFor('scheme')}>
+        <Select
+          className={CLIP}
+          name="scheme"
+          value={scheme}
+          onChange={(event) => {
+            setScheme(event.currentTarget.value);
+          }}
+        >
+          {free.map((id) => (
+            <option key={id} value={id}>
+              {identifierSchemes[id].label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FormField
+        id={identifierIds.identifier}
+        label="Number"
+        hint="As the register shows it. It stays unverified until someone checks it."
+        error={form.errorFor('identifier')}
+      >
+        <Input
+          name="identifier"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className="max-w-xs"
+          value={identifier}
+          onChange={(event) => {
+            setIdentifier(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+      <Actions pending={form.pending} onCancel={onCancel} label="Add identifier" />
+    </form>
+  );
+}
+
+function Actions({
+  pending,
+  onCancel,
+  label = 'Save changes',
+}: {
+  pending: boolean;
+  onCancel: () => void;
+  label?: string;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button type="submit" variant="primary" aria-disabled={pending || undefined}>
+        {pending ? 'Saving…' : label}
+      </Button>
+      <Button onClick={onCancel}>Cancel</Button>
+    </div>
+  );
+}

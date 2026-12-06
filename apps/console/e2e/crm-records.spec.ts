@@ -261,6 +261,24 @@ const states = [
     },
   },
   {
+    name: 'the organisation page changing its details',
+    open: async (page: Page) => {
+      await stub(page, { permissions: [...reader, 'party.records.manage'] });
+      await page.goto(`/northfield/crm/organisations/${trust}`);
+      await page.getByRole('button', { name: 'Change details' }).click();
+      await expect(page.getByRole('heading', { name: 'Change details' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the organisation page adding an identifier',
+    open: async (page: Page) => {
+      await stub(page, { permissions: [...reader, 'party.records.manage'] });
+      await page.goto(`/northfield/crm/organisations/${trust}`);
+      await page.getByRole('button', { name: 'Add identifier' }).click();
+      await expect(page.getByLabel('Number')).toBeVisible();
+    },
+  },
+  {
     name: 'the person page',
     open: async (page: Page) => {
       await stub(page);
