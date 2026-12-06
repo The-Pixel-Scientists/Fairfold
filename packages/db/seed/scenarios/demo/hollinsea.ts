@@ -11,6 +11,9 @@
 // Its work is in flight whenever the seed runs, since every time is counted
 // from the day it runs:
 //
+//   Digital Inclusion Fund, Early 2026: closed seven and a half months
+//     ago, four awards released and half way through (awards.ts adds their
+//     payments and progress reports).
 //   Digital Inclusion Fund, Autumn 2026: closed five weeks ago. Two
 //     applications in Intake (one late, flagged), one withdrawn, five in
 //     Assessment with reviews submitted, half done and not started, five at
@@ -1934,6 +1937,263 @@ const skillsForTomorrow: Round = {
   ],
 };
 
+/**
+ * Digital Inclusion Fund, Early 2026: closed seven and a half months ago,
+ * every decision released. Its four awards are half way through, so the
+ * finance and progress report screens have payments made and due, and
+ * reports in every state (awards.ts).
+ */
+const spring2026: Round = {
+  title: 'Early 2026',
+  opensAt: fromSeeding(-270, '09:00'),
+  closesAt: fromSeeding(-230, '17:00'),
+  timezone: 'Europe/London',
+  budgetMinor: 60_000_00,
+  awardMinMinor: 2_000_00,
+  awardMaxMinor: 15_000_00,
+  latePolicy: 'accept_and_flag',
+  stages,
+  form: DI_FORM,
+  reviewers: [TOM, GRACE, DEV],
+  applications: [
+    di(
+      ['Derek', 'Pattinson'],
+      ['Hollinsea Men’s Shed', 'unincorporated_group', 'Unit 4, Quay Workshops', 0],
+      [
+        'Fix it, then learn it',
+        'A weekly repair café where members refurbish donated laptops and phones, then teach their owners to use them.',
+      ],
+      {
+        role: 'Chair',
+        founded: 2017,
+        staff: 0,
+        volunteers: 22,
+        income: 9_800,
+        purpose:
+          'A workshop where older men, many retired or out of work, make and mend things together and look out for each other.',
+        policies: ['safeguarding', 'healthsafety', 'volunteering'],
+        need: 'Our members and their families bring us broken phones and laptops they cannot afford to replace, and many of them do not know how to use the devices they have.',
+        activities:
+          'A Saturday repair café for 40 weeks: members refurbish donated devices, then sit with each new owner for their first hour online.',
+        towns: ['hollinsea'],
+        starts: -200,
+        months: 12,
+        people: 120,
+        groups: ['older', 'outofwork', 'lowincome'],
+        reach: 'Through the food bank, the job centre and word of mouth in the shed.',
+        together: 'Members who fix devices teach the people who bring them in.',
+        voice: 'Members chose the repair café over a computer course.',
+        focus: {
+          barriers: ['device', 'skills', 'cost'],
+          devices: [60, 'keep', true],
+          framework: false,
+          aftercare: 'The repair café carries on, paid for by small donations.',
+        },
+        outcomes: [
+          ['People own a working device', 'Devices handed over', 60],
+          ['People feel able to use it', 'A follow-up call', 45],
+        ],
+        lasting: 'Members keep the repair skills, and the café keeps running.',
+        budget: [
+          ['Spare parts and batteries', 'equipment', 2_600],
+          ['Data erasure software', 'software', 300],
+          ['Workshop rent, Saturdays', 'venue', 2_400],
+          ['Volunteer travel', 'volunteers', 1_100],
+        ],
+        safeguarding: 'Two members are DBS checked and every session has a lead.',
+        heard: 'funder',
+      },
+      {
+        ...sent(-236, 'Panel'),
+        reviews: [
+          assessed(
+            TOM,
+            [4, 'Food bank referrals show the need.'],
+            [3, 'The first hour is good; little after it.'],
+            [4, 'Fixers and owners meet across generations.'],
+          ),
+        ],
+        decision: { outcome: 'accepted', amountMinor: 6_000_00, released: true },
+      },
+    ),
+    di(
+      ['Aisha', 'Rahman'],
+      ['Low Fellgate Young Carers', 'charitable_incorporated_organisation', '9 Mill Street', 3],
+      [
+        'Connected carers',
+        'Tablets, data and an evening club so young carers can keep up with school work and talk to each other.',
+      ],
+      {
+        role: 'Project manager',
+        founded: 2014,
+        staff: 3,
+        volunteers: 11,
+        income: 96_000,
+        purpose:
+          'Support, respite and a voice for children and young people who care for someone at home.',
+        policies: ['safeguarding', 'equality', 'dataprotection'],
+        need: 'A third of the young carers we support have no device of their own and miss homework set online.',
+        activities:
+          'Forty tablets with a year of data, and a weekly online club where young carers do homework together with a youth worker.',
+        towns: ['lowfellgate', 'online'],
+        starts: -205,
+        months: 12,
+        people: 40,
+        groups: ['young', 'carers'],
+        reach: 'Schools and the council’s young carers service refer to us already.',
+        together: 'The online club joins up young carers from different schools.',
+        voice: 'Our young carers’ forum asked for this.',
+        focus: {
+          barriers: ['device', 'connection', 'cost'],
+          devices: [40, 'keep', false],
+          framework: true,
+          aftercare: 'Families keep the tablets; we help them find a low-cost data plan.',
+        },
+        outcomes: [
+          ['Young carers hand homework in on time', 'School reports', 30],
+          ['Young carers feel less alone', 'A survey each term', 35],
+        ],
+        lasting: 'The club carries on as part of our weekly programme.',
+        budget: [
+          ['Forty tablets and cases', 'equipment', 5_200],
+          ['A year of data for forty tablets', 'connectivity', 2_400],
+          ['Youth worker, evening club', 'sessional', 1_900],
+        ],
+        safeguarding: 'Our designated lead reviews the online club’s rules each term.',
+        heard: 'funder',
+      },
+      {
+        ...sent(-237, 'Panel'),
+        reviews: [
+          assessed(
+            GRACE,
+            [5, 'Clear evidence from referrals and schools.'],
+            [4, 'Homework support is concrete.'],
+            [4, 'Brings carers from different schools together.'],
+          ),
+        ],
+        decision: { outcome: 'accepted', amountMinor: 9_500_00, released: true },
+      },
+    ),
+    di(
+      ['Claire', 'Dobson'],
+      ['Brantmoor Women’s Network', 'charitable_incorporated_organisation', '31 Station Road', 1],
+      [
+        'Back to work online',
+        'Short courses for women returning to work: online applications, video interviews and staying safe online.',
+      ],
+      {
+        role: 'Coordinator',
+        founded: 2019,
+        staff: 1,
+        volunteers: 9,
+        income: 31_000,
+        purpose: 'A network that helps women in Brantmoor into work, training and public life.',
+        policies: ['safeguarding', 'equality', 'dataprotection'],
+        need: 'Women coming back to work after caring tell us every job application is now online and they do not know where to start.',
+        activities: 'Three six-week courses a year in the community centre, with a crèche.',
+        towns: ['brantmoor'],
+        starts: -195,
+        months: 12,
+        people: 36,
+        groups: ['adults', 'outofwork', 'families'],
+        reach: 'Through the children’s centre, the job centre and our own members.',
+        together: 'Each course mixes newer and longer-standing residents.',
+        voice: 'Last year’s members designed the course outline.',
+        focus: {
+          barriers: ['skills', 'confidence', 'safety'],
+          framework: true,
+          aftercare: 'Members can come to our monthly job club.',
+        },
+        outcomes: [['Women apply for jobs online', 'Applications sent', 30]],
+        lasting: 'Course materials stay with the network for future courses.',
+        budget: [
+          ['Course tutor', 'sessional', 2_400],
+          ['Crèche', 'other', 1_500],
+          ['Laptop hire', 'equipment', 700],
+        ],
+        safeguarding: 'Crèche staff are DBS checked and the centre’s policy applies.',
+        heard: 'social',
+      },
+      {
+        ...sent(-238, 'Panel'),
+        reviews: [
+          assessed(
+            DEV,
+            [4, 'Job centre figures back the need.'],
+            [4, 'Practical, with a clear end point.'],
+            [3, 'Mixing is mentioned but not planned.'],
+          ),
+        ],
+        decision: { outcome: 'accepted', amountMinor: 4_000_00, released: true },
+      },
+    ),
+    di(
+      ['Joe', 'Tait'],
+      [
+        'Coldwell Staithes Mission Hall Trust',
+        'charitable_incorporated_organisation',
+        'The Mission Hall, Fish Quay',
+        2,
+      ],
+      [
+        'Harbour online',
+        'A drop-in at the mission hall where fishing families get online help with licences, benefits and keeping in touch at sea.',
+      ],
+      {
+        role: 'Trustee',
+        founded: 1998,
+        staff: 2,
+        volunteers: 15,
+        income: 54_000,
+        purpose: 'A meeting place and welfare service for the harbour community.',
+        policies: ['safeguarding', 'dataprotection', 'healthsafety'],
+        need: 'Licences, catch returns and benefits have all moved online, and crews at sea lose touch with home.',
+        activities:
+          'A drop-in three mornings a week with a digital helper, public Wi-Fi in the hall and tablets crews can borrow for trips.',
+        towns: ['coldwell'],
+        starts: -190,
+        months: 12,
+        people: 150,
+        groups: ['adults', 'families', 'lowincome'],
+        reach: 'Everyone on the quay knows the hall; the harbour master hands out our leaflet.',
+        together: 'Crews, families and retired fishermen meet over tea at the drop-in.',
+        voice: 'The crews’ association asked for help with the online licence system.',
+        focus: {
+          barriers: ['skills', 'connection', 'device'],
+          devices: [12, 'borrow', true],
+          framework: false,
+          aftercare: 'The hall keeps the Wi-Fi and the helper role from its own funds.',
+        },
+        outcomes: [
+          ['Crews manage licences online', 'Drop-in records', 80],
+          ['Families keep in touch at sea', 'A survey', 50],
+        ],
+        lasting: 'The Wi-Fi and the lending tablets stay in the hall.',
+        budget: [
+          ['Digital helper, three mornings a week', 'staff', 8_400],
+          ['Hall Wi-Fi installation and a year’s service', 'connectivity', 2_200],
+          ['Twelve rugged tablets', 'equipment', 2_400],
+        ],
+        safeguarding: 'Our safeguarding lead is a trustee; the helper is DBS checked.',
+        heard: 'funder',
+      },
+      {
+        ...sent(-239, 'Panel'),
+        reviews: [
+          assessed(
+            TOM,
+            [5, 'A real gap that nobody else fills.'],
+            [3, 'Help is mostly done for people, not taught.'],
+            [4, 'The hall already brings the harbour together.'],
+          ),
+        ],
+        decision: { outcome: 'accepted', amountMinor: 12_500_00, released: true },
+      },
+    ),
+  ],
+};
+
 export const hollinsea: Wave1Tenant = {
   slug: 'hollinsea',
   name: 'Hollinsea Community Foundation',
@@ -1958,7 +2218,7 @@ export const hollinsea: Wave1Tenant = {
       description:
         'We fund community groups that give people the devices, connection, skills and confidence to use the internet for work, learning, health and keeping in touch, and that bring neighbours together while they do it.',
       status: 'closed',
-      rounds: [digitalInclusion],
+      rounds: [spring2026, digitalInclusion],
       templates: communitySpacesFund.templates,
     },
     {

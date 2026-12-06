@@ -29,6 +29,7 @@ import { DEMO_MARK } from '../src/demo.ts';
 import { checkConnection } from './guard.ts';
 import { writeTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { writeAwards } from './scenarios/demo/awards.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
@@ -64,6 +65,7 @@ export async function writeDemo(client: pg.ClientBase, password: string): Promis
     await writeFunderDetails(writer);
     await writePrivacy(writer);
     await writeChecks(writer);
+    await writeAwards(writer);
     await writeSurvey(writer);
     await writeImpact(writer);
     await client.query('COMMIT');
