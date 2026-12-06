@@ -1,15 +1,41 @@
 # Fairfold Payments
 
-**Planned for launch in 2027.** The tool is registered with the platform, with
-its permissions and default roles; its schema, routes and screens are being
-built.
+**Planned for launch in 2027.** Its first version is in the repository, on
+synthetic data only.
 
-Approved grant payments and money owed, sent through the funder's own bank
-and into its accounting system. It will not hold a ledger, card details or
-anyone's money ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)).
+Approved grant payments, sent through the funder's own bank. It will not hold
+a ledger, card details or anyone's money
+([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)).
 
-Like every Fairfold tool, Fairfold Payments will work on its own or alongside
-the others. It will run on the shared platform: accounts and permissions, an
+## What the first version includes
+
+- Payee bank details, entered by one person and approved by another who
+  records how they checked them with the payee. Approved details wait three
+  working days before payments use them. Only the last four digits of an
+  account number are shown; seeing the whole details is its own permission,
+  and each look is audited.
+- Payment requests from other tools. Grants sends an instalment of an award
+  and reads back when it was paid.
+- Payment runs: one person makes a run, others approve it, and only then can
+  its payment file be released for the bank. The file is made at each
+  download and kept nowhere; its SHA-256 stays on the run.
+- How many approvers each step needs, set by the organisation under Settings,
+  Approvals. Each ships at two and may go down to one, where the person who
+  asked still cannot approve.
+
+It needs a key to seal bank details, `TPS_BANK_DETAILS_SECRET`
+(`secrets.bankDetailsSecret` in the Helm chart). Without it the tool keeps
+and shows no bank details and releases no payment file.
+
+## What comes later
+
+- Agreements and conditions, variations and closeout for an award.
+- A link to the funder's accounting system, and money owed to the funder.
+- Confirmation of Payee, once a provider is connected.
+- Erasure and subject access for the tool's own records.
+
+Like every Fairfold tool, Fairfold Payments works on its own or alongside
+the others. It runs on the shared platform: accounts and permissions, an
 audit log, the shared record of organisations and people, and the data
 warehouse. See the [project README](../../README.md) for the whole suite and
 what is built today.

@@ -126,7 +126,13 @@ scoped, and the decisions it rests on are written up as proposals:
   providers and into the funder's accounting system. Fairfold never holds the
   money ([ADR 0041](adr/0041-money-and-the-finance-boundary.md)), and changes
   to bank details need two people
-  ([ADR 0043](adr/0043-payee-bank-details-and-payment-controls.md)).
+  ([ADR 0043](adr/0043-payee-bank-details-and-payment-controls.md)). Its first
+  version is already in the repository
+  ([ADR 0052](adr/0052-post-award-and-payment-requests.md)): payee bank
+  details entered by one person and approved by another, payment runs with
+  approval, a payment file for the funder's bank, and instalments of an award
+  sent to be paid. Each organisation chooses how many approvers it needs and
+  which of its roles hold each duty.
 - **More programme types:** prizes, staged challenges and fellowships, with
   outside panels and participatory voting.
 - **Impact:** one outcomes framework that grants and, later, activities and
