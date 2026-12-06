@@ -20,6 +20,7 @@ import { peopleByUserIds } from '@pixel-scientists/party/server';
 import { withheldEntityTypes } from '../../audit/withheld.ts';
 import type { TenantTransaction } from '../../database.ts';
 import type { Handler } from '../../routes/register.ts';
+import { withoutMonitoringCount } from '../erasure/status.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
 
 /** Events on a page. The contract has no page size, so this is the most a caller gets. */
@@ -62,6 +63,8 @@ export async function readAuditPage(
 ): Promise<AuditSearchPage> {
   const db = tx.$extendTables<AuditTables>();
   const withheld = withheldEntityTypes(permissions);
+  // The erasure event's monitoring count is shown to the same readers as monitoring events (ADR 0032).
+  const monitoringShown = !withheld.includes('grants.monitoring');
 
   const events = db
     .selectFrom('app.audit_event')
@@ -175,7 +178,10 @@ export async function readAuditPage(
       entityType: row.entity_type,
       entityId: row.entity_id,
       actor: actor(row),
-      changes: row.changes,
+      changes:
+        row.action === 'platform.erasure.completed'
+          ? withoutMonitoringCount(row.changes, monitoringShown)
+          : row.changes,
       subjectPartyId: row.subject_party_id,
     })),
     nextCursor: more ? encodeCursor({ occurredAt: last.cursor_at, id: last.id }) : null,

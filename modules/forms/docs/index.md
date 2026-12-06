@@ -63,10 +63,13 @@ against the release you run.
 
 - Built: the forms contracts, the staff screens, the pages for people who
   answer, and the portal's embed page.
-- The API does not register the forms routes yet. The screens call routes
-  that the API has to answer, so a running service does not serve forms until
-  it does. The anonymous-submission handlers are a module the API has to
-  register.
+- The API registers the forms routes: the staff routes for forms, drafts,
+  versions, templates and responses, and the portal routes for people who
+  sign in to answer. The anonymous routes (open a public form, get the
+  browser check, send answers) and the lookup of a response by its reference
+  are registered only when the operator sets both `TPS_FORMS_PROOF_KEY` and
+  `TPS_FORMS_HASH_KEY`. Without them a form open to anyone cannot be
+  answered, and the service still starts.
 - Embedding on your own website is not available yet. See
   [Embed a form](embedding.md).
 - Forms does not send any data to the warehouse yet. See

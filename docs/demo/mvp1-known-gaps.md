@@ -36,6 +36,11 @@ fix.
   Administrator role, and the seeded administrator has only the first. The
   route itself needs only the export permission. The demo gets round it by
   inviting a colleague who has both roles.
+- **Staff cannot download a file a job made.** The console's download links
+  for a subject access export, and the CSV and board pack exports, point at
+  `/console/files/:fileId`, which the API does not register. The job finishes
+  and the file is stored, but the link answers "not found". The privacy
+  journey's file check is marked to fix until the route exists.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.
@@ -108,6 +113,18 @@ Still to do:
   everything about a person, or to erase it. This needs a decision on erasing
   audit data. The audit events will carry a data subject so that a person's
   events can be found in every module.
+- **Subject access export files never expire (Gate 1 blocker).** The export job
+  stores a person's whole record as a job output file, but nothing moves the
+  request from ready to expired, deletes the file row or removes the object.
+  The `platform.job_request_expiry` queue has no handler, and the file sweep
+  only removes released files. ADR 0009 (outputs are deleted 7 days after they
+  are made) and ADR 0027's argument that erasure need not search exports both
+  depend on it, and an export outliving an erasure defeats the audit
+  crypto-shredding. It needs the expiry handler and a definer function, added
+  by db-security beside `app.delete_swept_file`, that deletes an unlinked job
+  output row so the sweep removes the object. Build it before any real data
+  is used. The job is live whenever a tenant has Data Protection switched on;
+  keep Data Protection off for any tenant holding real data until this lands.
 - **Classification by subject.** Each classified table should record which
   person or organisation a row is about, so subject access, erasure and export
   are generated from the map across modules.

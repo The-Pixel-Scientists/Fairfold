@@ -23,8 +23,9 @@ button.
 2. Choose **Export this person's data**.
 3. Confirm it is you if asked, then choose **Export this person's data** in
    the dialog.
-4. The panel says "The export is being made". It checks again by itself and
-   usually takes a few minutes.
+4. The panel says "The export is being made". A background job makes the file,
+   so the service's worker must be running. The panel checks again by itself
+   and usually takes a few minutes.
 5. When it says "The export is ready", choose **Download file**.
 
 The export collects what you hold about the person from every tool, including

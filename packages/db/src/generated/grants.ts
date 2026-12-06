@@ -323,6 +323,7 @@ export interface GrantsRound {
   currency: Generated<string>;
   id: Generated<string>;
   late_policy: string;
+  monitoring_form_version_id: string | null;
   opens_at: Timestamp;
   programme_id: string;
   tenant_id: string;

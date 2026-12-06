@@ -11,13 +11,9 @@
 // Erasure from a request starts the platform's own erasure (the same handlers
 // as POST /console/erasure-requests), as the session's member in the request's
 // transaction. An export from a request writes the platform's subject access
-// job request the same way (privacy-subject-export.ts), and the consent
-// history is party's read, which checks its own permission again. Not yet
-// wired, for want of a piece another owner holds: the job that consumes the
-// subject access queue (no worker job makes the file yet), and privacy's
-// subject data (not exported yet: the export job runs as app_worker, which
-// cannot read the columns `privacySubjectData` lists, and one unreadable
-// column fails the whole export).
+// job request the same way (privacy-subject-export.ts); the platform's worker
+// job makes the file, with privacy's own subject data among the rows. The
+// consent history is party's read, which checks its own permission again.
 
 import { partyConsentHistory } from '@pixel-scientists/party/server';
 import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
@@ -25,6 +21,7 @@ import {
   privacyErasure,
   privacyHandlers,
   privacyRepoint,
+  privacySubjectData,
   privacySubjectRules,
   type SubjectRights,
 } from '@pixel-scientists/privacy/server';
@@ -166,6 +163,7 @@ export const privacyCompositionAt =
         route(routes.updateProcessor, handlers.updateProcessor),
       ],
       erasure: [privacyErasure],
+      subjectData: [privacySubjectData],
       repoints: [privacyRepoint],
       subjectRules: privacySubjectRules,
     };

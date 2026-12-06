@@ -3,9 +3,10 @@
 // Field classification for the grants schema. A programme's title and
 // summary, and a round's title, dates and award range, are public:
 // applicants see them. The rest of the set-up (descriptions, budgets, late
-// policies, stages, rubrics, email templates and application forms) is
-// internal, as are ids, statuses and actors. An application's answers are
-// classified field by field from the form version it pinned (ADR 0027); the
+// policies, stages, rubrics, email templates, application forms and which
+// form version a round uses for monitoring) is internal, as are ids,
+// statuses and actors. An application's answers are classified field by
+// field from the form version it pinned (ADR 0027); the
 // column itself is special category, the most any answer can be, so a
 // reader that does not know per-field columns leaves it out. Its links to
 // people and organisations are internal ids, as are its
@@ -82,6 +83,7 @@ export const grants = {
     award_max_minor: shown,
     currency: shown,
     late_policy: internal,
+    monitoring_form_version_id: internal,
   },
   'grants.stage': {
     ...keyAndActors,

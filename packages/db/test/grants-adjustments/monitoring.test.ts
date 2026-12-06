@@ -2,8 +2,9 @@
 //
 // grants.monitoring_response (migration 0051): denied across tenants, one
 // response per application, its checks and keys, no update for any role,
-// the database's times, and a catalogue check that nothing but app_api
-// reaches the table: no view, foreign key, function or other role's grant.
+// the database's times, and a catalogue check that nothing but app_api, and
+// app_worker for erasure's delete (migration 0120), reaches the table: no
+// view, foreign key, function or other role's grant.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -137,7 +138,7 @@ describe('grants.monitoring_response', { timeout: 30_000 }, () => {
     }
   });
 
-  it('is reached by no view, foreign key, function or role but app_api and backup', async () => {
+  it('is reached by no view, foreign key, function or role but app_api, app_worker and backup', async () => {
     await withClient('migrator', async (client) => {
       const reached = await client.query<{
         views: string;
@@ -171,9 +172,10 @@ describe('grants.monitoring_response', { timeout: 30_000 }, () => {
           WHERE c.oid = $1::regclass AND g.grantee <> c.relowner`,
         [TABLE],
       );
-      // The backup role reads every table, for the off-site backup (ADR 0011).
+      // The backup role reads every table, for the off-site backup (ADR 0011);
+      // app_worker's rights are listed in test/job-request/worker-grants.test.ts.
       expect(grantees.rows.map(({ grantee }) => grantee).sort()).toEqual(
-        ['app_api', BACKUP_ROLE].sort(),
+        ['app_api', 'app_worker', BACKUP_ROLE].sort(),
       );
     });
   });

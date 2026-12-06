@@ -6,8 +6,10 @@
 // event. Starting the export asks for step-up, and the file is the requester's
 // alone: another member of the same funder cannot download it (404).
 //
-// The export waits for the identity check to pass. The worker job that makes the
-// export file is not in this batch, so the file test is marked to fix until it is.
+// The export waits for the identity check to pass, and the worker's subject access
+// job makes the file. The API has no staff download route for a job's file yet
+// (/console/files/:fileId, see docs/demo/mvp1-known-gaps.md), so the file test is
+// marked to fix until it does.
 
 import { randomUUID } from 'node:crypto';
 
@@ -213,7 +215,6 @@ test.describe('privacy: a rights request, its clock, its tasks and its export', 
     expect((await read()).exportRequestId).not.toBeNull();
   });
 
-  // The subject access export job that makes the file arrives with the worker in the next batch.
   test.fixme('the export file reaches the requester only', async () => {
     const fileId = await readyFile(admin, route('/export'));
     expect((await admin.send('GET', `/console/files/${fileId}`)).status).toBe(200);
