@@ -26,6 +26,11 @@ const denied = {
     title: 'You cannot see governance records',
     advice: 'Ask an administrator at your organisation to give you access to Governance.',
   },
+  'governance.interests.read': {
+    title: 'You cannot see the register of interests',
+    advice:
+      'The register is kept to the people who need it. Ask an administrator at your organisation if you should be one of them.',
+  },
 } as const;
 
 /** The page for someone who holds `permission`. Anyone else is told so, under the page's own title. */

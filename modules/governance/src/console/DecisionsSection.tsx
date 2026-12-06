@@ -20,13 +20,15 @@ import {
   removeDecision,
   suggestedOutcomes,
   updateDecision,
+  voteChoiceLabels,
+  voteChoices,
 } from '../contracts/index.ts';
-import type { Decision } from '../contracts/index.ts';
+import type { Decision, Member, VoteChoice } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
 import { FormDialog, RemoveDialog, Section } from './Page.tsx';
 import { meetingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
-import { formatDay, parseWhole, votesText } from './words.ts';
+import { formatDay, namedVotesLines, parseWhole, personWords, votesText } from './words.ts';
 
 /** A meeting a decision can be recorded at or is shown against. */
 export interface MeetingChoice {
@@ -46,13 +48,32 @@ const FIELDS = [
   'for',
   'against',
   'abstained',
+  'namedVotes',
 ];
 const OUTSIDE = '';
+const NOT_RECORDED = '';
+
+/** Someone whose vote can be named: anyone who sits, or sat, on the group, once each. */
+interface Voter {
+  readonly personId: string;
+  readonly name: string;
+}
+
+function votersOf(members: readonly Member[], decision: Decision | undefined): Voter[] {
+  const voters = new Map<string, string>();
+  for (const member of members) voters.set(member.personId, personWords(member.personName));
+  for (const vote of decision?.namedVotes ?? []) {
+    if (!voters.has(vote.personId)) voters.set(vote.personId, personWords(vote.personName));
+  }
+  return [...voters].map(([personId, name]) => ({ personId, name }));
+}
+
 const VOTES = 'Enter a whole number from 0 to 500 for each count, or leave all three empty.';
 
 /** Records a decision or, given one, corrects it. A decision stays with its group and meeting. */
 function DecisionDialog({
   boardId,
+  members,
   meetings,
   fixedMeeting,
   decision,
@@ -60,6 +81,7 @@ function DecisionDialog({
   onSaved,
 }: {
   boardId: string;
+  members: readonly Member[];
   meetings: readonly MeetingChoice[];
   /** On a meeting's own page, the meeting every new decision belongs to. */
   fixedMeeting: MeetingChoice | null;
@@ -77,6 +99,16 @@ function DecisionDialog({
   const [votesFor, setVotesFor] = useState(count(decision?.votes?.for));
   const [against, setAgainst] = useState(count(decision?.votes?.against));
   const [abstained, setAbstained] = useState(count(decision?.votes?.abstained));
+  const voters = votersOf(members, decision);
+  const [choices, setChoices] = useState<Readonly<Record<string, VoteChoice>>>(
+    Object.fromEntries((decision?.namedVotes ?? []).map((vote) => [vote.personId, vote.choice])),
+  );
+  const namedVotes = voters.flatMap(({ personId }) => {
+    const choice = choices[personId];
+    return choice === undefined ? [] : [{ personId, choice }];
+  });
+  /** Named votes set the counts, so the count boxes are for a vote nobody named. */
+  const named = namedVotes.length > 0;
 
   const form = useSubmit(
     FIELDS,
@@ -87,7 +119,7 @@ function DecisionDialog({
       }
       const boxes = { for: votesFor, against, abstained };
       const counted = { for: 0, against: 0, abstained: 0 };
-      const voted = Object.values(boxes).some((value) => value.trim() !== '');
+      const voted = !named && Object.values(boxes).some((value) => value.trim() !== '');
       if (voted) {
         for (const key of ['for', 'against', 'abstained'] as const) {
           const parsed = parseWhole(boxes[key], 0, 500, VOTES);
@@ -96,7 +128,14 @@ function DecisionDialog({
         }
       }
       refuse(problems);
-      const wording = { title, text, outcome, decidedOn, votes: voted ? counted : null };
+      const wording = {
+        title,
+        text,
+        outcome,
+        decidedOn,
+        votes: voted ? counted : null,
+        namedVotes,
+      };
       if (decision === undefined) {
         await call(createDecision, {
           body: { boardId, meetingId: meetingId === OUTSIDE ? null : meetingId, ...wording },
@@ -202,14 +241,53 @@ function DecisionDialog({
           }}
         />
       </FormField>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-body font-semibold text-ink">Votes, if one was taken</legend>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {vote('for', 'For', votesFor, setVotesFor)}
-          {vote('against', 'Against', against, setAgainst)}
-          {vote('abstained', 'Abstained', abstained, setAbstained)}
-        </div>
-      </fieldset>
+      {voters.length > 0 && (
+        <fieldset id="namedVotes" tabIndex={-1} className="flex flex-col gap-2">
+          <legend className="text-body font-semibold text-ink">How each member voted</legend>
+          {form.errorFor('namedVotes') !== undefined && (
+            <p className="font-medium text-danger">{form.errorFor('namedVotes')}</p>
+          )}
+          <p className="text-sm text-muted">
+            Optional. Choose Took no part for a member who stepped back because of an interest. The
+            counts are worked out from what you choose here.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {voters.map(({ personId, name }) => (
+              <FormField key={personId} id={`vote-${personId}`} label={name}>
+                <Select
+                  value={choices[personId] ?? NOT_RECORDED}
+                  onChange={(event) => {
+                    const chosen = voteChoices.find((value) => value === event.currentTarget.value);
+                    const others = Object.fromEntries(
+                      Object.entries(choices).filter(([id]) => id !== personId),
+                    );
+                    setChoices(chosen === undefined ? others : { ...others, [personId]: chosen });
+                  }}
+                >
+                  <option value={NOT_RECORDED}>Not recorded</option>
+                  {voteChoices.map((value) => (
+                    <option key={value} value={value}>
+                      {voteChoiceLabels[value]}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {!named && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-body font-semibold text-ink">
+            {voters.length > 0 ? 'Or the counts alone' : 'Votes, if one was taken'}
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {vote('for', 'For', votesFor, setVotesFor)}
+            {vote('against', 'Against', against, setAgainst)}
+            {vote('abstained', 'Abstained', abstained, setAbstained)}
+          </div>
+        </fieldset>
+      )}
     </FormDialog>
   );
 }
@@ -218,6 +296,7 @@ function DecisionDialog({
 export function DecisionsSection({
   boardId,
   decisions,
+  members,
   meetings,
   fixedMeeting = null,
   canChange,
@@ -225,6 +304,8 @@ export function DecisionsSection({
 }: {
   boardId: string;
   decisions: readonly Decision[];
+  /** Everyone who sits, or sat, on the group, whose votes can be named. */
+  members: readonly Member[];
   meetings: readonly MeetingChoice[];
   fixedMeeting?: MeetingChoice | null;
   /** Whether the member may record decisions and the group, and this meeting, still take them. */
@@ -295,6 +376,13 @@ export function DecisionsSection({
                 {decision.text !== '' && (
                   <p className="whitespace-pre-line text-body text-ink">{decision.text}</p>
                 )}
+                {decision.namedVotes.length > 0 && (
+                  <ul className="text-sm text-muted">
+                    {namedVotesLines(decision.namedVotes).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                )}
                 {open_(decision) && (
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -322,6 +410,7 @@ export function DecisionsSection({
       )}
       {open === 'new' && (
         <DecisionDialog
+          members={members}
           boardId={boardId}
           meetings={meetings}
           fixedMeeting={fixedMeeting}
@@ -331,6 +420,7 @@ export function DecisionsSection({
       )}
       {open !== null && open !== 'new' && 'change' in open && (
         <DecisionDialog
+          members={members}
           boardId={boardId}
           meetings={meetings}
           fixedMeeting={fixedMeeting}

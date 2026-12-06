@@ -2,16 +2,21 @@
 //
 // The decision routes' handlers. A decision stays with its group and
 // meeting, and is corrected or removed until that meeting's minutes are
-// approved. Audit events name the decision, its outcome, date and votes,
-// never its wording.
+// approved. Where votes are named, each voter is someone who sits, or sat,
+// on the group, the counts are worked out from the names, and the names are
+// replaced together. Audit events name the decision, its outcome, date and
+// counts, never its wording or who voted which way.
 
 import {
   governanceMessages,
   governanceRefusals,
+  tally,
   type Decision,
   type DecisionInput,
   type DecisionList,
   type DecisionUpdate,
+  type NamedVoteInput,
+  type VoteChoice,
 } from '../contracts/index.ts';
 import { openBoard, readBoardRow } from './boards.ts';
 import {
@@ -23,9 +28,11 @@ import {
   type BoardParams,
   type GovernanceDb,
   type GovernanceDependencies,
+  type PersonLabel,
   type Tx,
 } from './context.ts';
 import { lockMeeting } from './meetings.ts';
+import { everSatOn } from './members.ts';
 
 export interface DecisionParams {
   readonly params: { readonly decisionId: string };
@@ -54,7 +61,29 @@ type DecisionRow = Awaited<
   ReturnType<ReturnType<typeof selectDecisions>['executeTakeFirstOrThrow']>
 >;
 
-const toDecision = (row: DecisionRow): Decision => ({
+interface VoteRow {
+  readonly decision_id: string;
+  readonly person_id: string;
+  readonly choice: string;
+}
+
+/** The named votes of each decision, in the order they were written. */
+async function votesOf(tx: Tx, decisionIds: readonly string[]): Promise<readonly VoteRow[]> {
+  if (decisionIds.length === 0) return [];
+  return governanceDb(tx)
+    .selectFrom('governance.vote')
+    .select(['decision_id', 'person_id', 'choice'])
+    .where('decision_id', 'in', decisionIds)
+    .orderBy('created_at')
+    .orderBy('id')
+    .execute();
+}
+
+const toDecision = (
+  row: DecisionRow,
+  votes: readonly VoteRow[],
+  people: ReadonlyMap<string, PersonLabel>,
+): Decision => ({
   id: row.id,
   boardId: row.board_id,
   meetingId: row.meeting_id,
@@ -66,19 +95,36 @@ const toDecision = (row: DecisionRow): Decision => ({
     row.votes_for === null || row.votes_against === null || row.votes_abstained === null
       ? null
       : { for: row.votes_for, against: row.votes_against, abstained: row.votes_abstained },
+  namedVotes: votes
+    .filter((vote) => vote.decision_id === row.id)
+    .map((vote) => ({
+      personId: vote.person_id,
+      personName: people.get(vote.person_id)?.name ?? null,
+      choice: vote.choice as VoteChoice,
+    })),
   createdAt: iso(row.created_at),
   updatedAt: iso(row.updated_at),
 });
 
-const written = ({ title, text, outcome, decidedOn, votes }: DecisionUpdate) => ({
-  title,
-  body: text,
-  outcome,
-  decided_on: decidedOn,
-  votes_for: votes?.for ?? null,
-  votes_against: votes?.against ?? null,
-  votes_abstained: votes?.abstained ?? null,
-});
+/** The columns as written. Named votes, where given, set the counts. */
+const written = ({ title, text, outcome, decidedOn, votes, namedVotes }: DecisionUpdate) => {
+  const counts = namedVotes.length === 0 ? votes : tally(namedVotes);
+  return {
+    title,
+    body: text,
+    outcome,
+    decided_on: decidedOn,
+    votes_for: counts?.for ?? null,
+    votes_against: counts?.against ?? null,
+    votes_abstained: counts?.abstained ?? null,
+  };
+};
+
+const sameVotes = (before: readonly VoteRow[], after: readonly NamedVoteInput[]) =>
+  before.length === after.length &&
+  after.every((vote) =>
+    before.some((row) => row.person_id === vote.personId && row.choice === vote.choice),
+  );
 
 export function decisionHandlers(deps: GovernanceDependencies) {
   const field = fieldProblem(deps);
@@ -103,6 +149,49 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     return row;
   }
 
+  /** The decisions with their named votes and the voters' names. */
+  async function withVotes(tx: Tx, rows: readonly DecisionRow[]): Promise<Decision[]> {
+    const votes = await votesOf(
+      tx,
+      rows.map((row) => row.id),
+    );
+    const people = await deps.people(
+      tx,
+      votes.map((vote) => vote.person_id),
+    );
+    return rows.map((row) => toDecision(row, votes, people));
+  }
+
+  const one = async (tx: Tx, row: DecisionRow): Promise<Decision> => {
+    const [decision] = await withVotes(tx, [row]);
+    if (decision === undefined) throw deps.notFound();
+    return decision;
+  };
+
+  /** Each named voter sits, or sat, on the group. */
+  async function checkVoters(tx: Tx, boardId: string, votes: readonly NamedVoteInput[]) {
+    if (votes.length === 0) return;
+    const seated = await everSatOn(tx, boardId);
+    if (!votes.every(({ personId }) => seated.has(personId))) {
+      throw field('namedVotes', governanceMessages.namedVotes);
+    }
+  }
+
+  async function writeVotes(tx: Tx, decisionId: string, votes: readonly NamedVoteInput[]) {
+    if (votes.length === 0) return;
+    await governanceDb(tx)
+      .insertInto('governance.vote')
+      .values((eb) =>
+        votes.map((vote) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          decision_id: decisionId,
+          person_id: vote.personId,
+          choice: vote.choice,
+        })),
+      )
+      .execute();
+  }
+
   async function listDecisions({ tx, input }: Args<BoardParams>): Promise<DecisionList> {
     const { boardId } = input.params;
     if ((await readBoardRow(tx, boardId)) === undefined) throw deps.notFound();
@@ -112,12 +201,12 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       .orderBy('d.created_at', 'desc')
       .orderBy('d.id', 'desc')
       .execute();
-    return { decisions: rows.map(toDecision) };
+    return { decisions: await withVotes(tx, rows) };
   }
 
   /** For a replay of the record: the decision as it reads now. */
   const getDecision = async ({ tx, input }: Args<DecisionParams>): Promise<Decision> =>
-    toDecision(await readDecision(tx, input.params.decisionId));
+    one(tx, await readDecision(tx, input.params.decisionId));
 
   async function createDecision({
     tx,
@@ -140,6 +229,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
         throw field('meetingId', governanceMessages.meeting);
       }
     }
+    await checkVoters(tx, boardId, input.body.namedVotes);
     const values = written(input.body);
     const { id } = await governanceDb(tx)
       .insertInto('governance.decision_record')
@@ -153,6 +243,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
+    await writeVotes(tx, id, input.body.namedVotes);
     await context.audit.record({
       action: 'governance.decision_record.recorded',
       entityId: id,
@@ -163,7 +254,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
         ['body'],
       ),
     });
-    return toDecision(await readDecision(tx, id));
+    return one(tx, await readDecision(tx, id));
   }
 
   async function updateDecision({
@@ -173,20 +264,32 @@ export function decisionHandlers(deps: GovernanceDependencies) {
   }: Args<DecisionParams & { body: DecisionUpdate }>): Promise<Decision> {
     const { decisionId } = input.params;
     const found = await openDecision(tx, decisionId);
+    const { namedVotes } = input.body;
+    await checkVoters(tx, found.board_id, namedVotes);
     const values = written(input.body);
     const changes = changesBetween('governance.decision_record', { ...found }, values, ['body']);
-    if (Object.keys(changes).length === 0) return toDecision(found);
+    const revoted = !sameVotes(await votesOf(tx, [decisionId]), namedVotes);
+    if (Object.keys(changes).length === 0 && !revoted) return one(tx, found);
     await governanceDb(tx)
       .updateTable('governance.decision_record')
       .set({ ...values, updated_by: context.membership.id })
       .where('id', '=', decisionId)
       .execute();
+    if (revoted) {
+      await governanceDb(tx)
+        .deleteFrom('governance.vote')
+        .where('decision_id', '=', decisionId)
+        .execute();
+      await writeVotes(tx, decisionId, namedVotes);
+      // Named without its values: who voted which way is in the record, not the log.
+      changes['governance.vote.choice'] = {};
+    }
     await context.audit.record({
       action: 'governance.decision_record.corrected',
       entityId: decisionId,
       changes,
     });
-    return toDecision(await readDecision(tx, decisionId));
+    return one(tx, await readDecision(tx, decisionId));
   }
 
   async function removeDecision({ tx, context, input }: Args<DecisionParams>): Promise<undefined> {

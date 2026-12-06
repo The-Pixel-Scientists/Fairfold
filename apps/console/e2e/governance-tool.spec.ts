@@ -8,7 +8,7 @@
 
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 
-import { boardId, meetingId, stubGovernance } from './governance-tool-api.ts';
+import { boardId, meetingId, personId, stubGovernance } from './governance-tool-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
@@ -83,6 +83,75 @@ test.describe('boards, meetings and decisions', () => {
 
     await expect(page.getByText('No boards or groups yet')).toBeVisible();
     await expect(page.getByRole('button', { name: /board|group/i })).toHaveCount(0);
+  });
+});
+
+test.describe('the people in governance', () => {
+  test('seats a member, names their vote and records an interest they declared', async ({
+    page,
+  }) => {
+    const governance = await stubGovernance(page);
+    await page.goto('/northfield/governance');
+    await page.getByRole('button', { name: 'Add a board or group' }).click();
+    const boardDialog = page.getByRole('dialog', { name: 'Add a board or group' });
+    await boardDialog.getByLabel('Name', { exact: true }).fill('Grants circle');
+    await boardDialog.getByRole('button', { name: 'Add group' }).click();
+    await expect(page.getByText('No members yet')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add a member' }).click();
+    const memberDialog = page.getByRole('dialog', { name: 'Add a member' });
+    await memberDialog.getByRole('combobox', { name: /Person/ }).fill('Somerville');
+    await page.getByRole('option', { name: /Mary Somerville/ }).click();
+    await memberDialog.getByLabel('Role on this group').fill('Convenor');
+    await memberDialog.getByLabel(/From/).fill('2026-01-01');
+    await memberDialog.getByRole('button', { name: 'Add member' }).click();
+    await expect(memberDialog).toBeHidden();
+    const seat = page
+      .getByRole('table', { name: 'Members of this group' })
+      .getByRole('row', { name: /Mary Somerville/ });
+    await expect(seat).toContainText('Convenor');
+
+    await page.getByRole('button', { name: 'Record a decision' }).click();
+    const decisionDialog = page.getByRole('dialog', { name: 'Record a decision' });
+    await decisionDialog.getByLabel('What was decided').fill('Award to the lunch club');
+    await decisionDialog.getByLabel('Outcome').fill('Carried');
+    await decisionDialog.getByLabel('Date').fill('2026-12-01');
+    await decisionDialog.getByLabel('Mary Somerville').selectOption('recused');
+    await decisionDialog.getByRole('button', { name: 'Record decision' }).click();
+    await expect(decisionDialog).toBeHidden();
+    await expect(page.getByText('Took no part: Mary Somerville')).toBeVisible();
+
+    await page.goto('/northfield/governance/interests');
+    await expect(page.getByText('No interests declared yet')).toBeVisible();
+    await page.getByRole('button', { name: 'Record an interest' }).click();
+    const interestDialog = page.getByRole('dialog', { name: 'Record an interest' });
+    await interestDialog.getByRole('combobox', { name: /Person/ }).fill('Somerville');
+    await page.getByRole('option', { name: /Mary Somerville/ }).click();
+    await interestDialog.getByLabel('Kind of interest').fill('Kinship');
+    await interestDialog.getByLabel('What the interest is').fill('Sister of an applicant.');
+    await interestDialog.getByLabel('Declared on').fill('2026-12-01');
+    await interestDialog.getByRole('button', { name: 'Record interest' }).click();
+    await expect(interestDialog).toBeHidden();
+    await expect(
+      page.getByRole('table', { name: 'Declared interests' }).getByRole('row', { name: /Kinship/ }),
+    ).toContainText('Mary Somerville');
+
+    expect(
+      governance.sent.find(({ key }) => key === `POST /console/boards/${boardId}/members`)?.body,
+    ).toEqual({ personId, role: 'Convenor', startedOn: '2026-01-01', endedOn: null });
+    expect(
+      governance.sent.find(({ key }) => key === 'POST /console/board-decisions')?.body,
+    ).toMatchObject({ votes: null, namedVotes: [{ personId, choice: 'recused' }] });
+    expect(
+      governance.sent.find(({ key }) => key === 'POST /console/declared-interests')?.body,
+    ).toMatchObject({ personId, nature: 'Kinship', endedOn: null });
+  });
+
+  test('keeps the register from a member without the permission', async ({ page }) => {
+    await stubGovernance(page, { permissions: ['governance.records.read'] });
+    await page.goto('/northfield/governance/interests');
+
+    await expect(page.getByText('You cannot see the register of interests')).toBeVisible();
   });
 });
 

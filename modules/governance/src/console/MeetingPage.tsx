@@ -86,7 +86,7 @@ function MinutesDialog({
 function MeetingView({ initial }: { initial: MeetingPageData }) {
   const [data, setData] = useState(initial);
   const [open, setOpen] = useState<'edit' | 'minutes' | 'approve' | null>(null);
-  const { meeting, board, decisions } = data;
+  const { meeting, board, members, decisions } = data;
   const approved = meeting.minutesApprovedAt !== null;
   const canRun = useCan('governance.meetings.manage') && board.archivedAt === null && !approved;
 
@@ -199,6 +199,7 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
       <DecisionsSection
         boardId={board.id}
         decisions={decisions}
+        members={members}
         meetings={[]}
         fixedMeeting={{
           id: meeting.id,

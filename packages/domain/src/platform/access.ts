@@ -404,7 +404,7 @@ export const permissions = {
   },
   'governance.boards.manage': {
     app: 'console',
-    label: 'Set up boards, committees and other groups that decide',
+    label: 'Set up boards, committees and other groups that decide, and who sits on them',
     scopes: ['tenant'],
   },
   'governance.meetings.manage': {
@@ -415,6 +415,16 @@ export const permissions = {
   'governance.delegations.manage': {
     app: 'console',
     label: 'Set who may approve what, and up to how much',
+    scopes: ['tenant'],
+  },
+  'governance.interests.read': {
+    app: 'console',
+    label: 'View the register of interests',
+    scopes: ['tenant'],
+  },
+  'governance.interests.manage': {
+    app: 'console',
+    label: 'Record, change and remove declared interests',
     scopes: ['tenant'],
   },
 } as const satisfies Record<

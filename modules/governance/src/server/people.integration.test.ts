@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The governance tables that name a person, against the test database.
+// Subject access, as app_worker, lists a person's seats, declared interests
+// and votes and nobody else's. Erasure, as app_worker after the party is
+// erased, overwrites what they declared and keeps the seats and votes. A
+// merge, as app_api, moves the loser's rows to the survivor, except where
+// the survivor already holds the same seat or vote.
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
+import {
+  addGovernanceParts,
+  decisionRow,
+  interestRow,
+  seatRow,
+  voteRow,
+  type GovernanceParts,
+} from '../../../../packages/db/test/governance/fixtures.ts';
+import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import type { Tx } from './context.ts';
+import { governanceErasure } from './erasure.ts';
+import { governanceRepoint } from './repoint.ts';
+import { governanceSubjectData, subjectTables } from './subject-data.ts';
+
+interface Fixture {
+  readonly tenant: TestTenant;
+  readonly parts: GovernanceParts;
+  readonly decision: string;
+  /** Sits on the board, has declared an interest and voted. */
+  readonly person: string;
+  /** Sits on the board and voted, and is never erased or merged. */
+  readonly bystander: string;
+  readonly seat: string;
+  readonly interest: string;
+  readonly vote: string;
+}
+
+type Database = ReturnType<typeof createDatabase<unknown>>;
+
+let worker: Database;
+let api: Database;
+let a: Fixture;
+let b: Fixture;
+
+const connect = (role: 'app_worker' | 'app_api'): Database => {
+  const { host, port, database, password } = databaseSettings(role, 4);
+  return createDatabase<unknown>({
+    host,
+    port,
+    database,
+    password,
+    role,
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
+};
+
+async function addFixture(): Promise<Fixture> {
+  const tenant = await createTestTenant();
+  return asMigratorIn(tenant.id, async (client) => {
+    const parts = await addGovernanceParts(client, tenant);
+    const person = await addPerson(client, tenant, { given_name: 'Ada' });
+    const bystander = await addPerson(client, tenant, { given_name: 'Grace' });
+    const decision = await insertRow(
+      client,
+      'governance.decision_record',
+      decisionRow(tenant, parts),
+    );
+    const seat = await insertRow(client, 'governance.board_member', seatRow(tenant, parts, person));
+    await insertRow(client, 'governance.board_member', seatRow(tenant, parts, bystander));
+    const interest = await insertRow(
+      client,
+      'governance.declared_interest',
+      interestRow(tenant, parts.member, person),
+    );
+    await insertRow(
+      client,
+      'governance.declared_interest',
+      interestRow(tenant, parts.member, bystander),
+    );
+    const vote = await insertRow(client, 'governance.vote', voteRow(tenant, decision, person));
+    await insertRow(
+      client,
+      'governance.vote',
+      voteRow(tenant, decision, bystander, { choice: 'against' }),
+    );
+    return { tenant, parts, decision, person, bystander, seat, interest, vote };
+  });
+}
+
+const inWorker = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
+  withTenant(worker, trustedTenantId(fixture.tenant.id), work);
+const inApi = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
+  withTenant(api, trustedTenantId(fixture.tenant.id), work);
+
+interface Stored {
+  readonly person_id: string;
+  readonly id: string;
+  readonly [column: string]: unknown;
+}
+
+const stored = (fixture: Fixture, table: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<Stored>(`SELECT * FROM ${table} ORDER BY created_at, id`);
+    return rows;
+  });
+
+const subject = (partyId: string) => ({
+  partyId,
+  givenName: null,
+  familyName: null,
+  email: null,
+  accountId: null,
+});
+
+beforeAll(async () => {
+  worker = connect('app_worker');
+  api = connect('app_api');
+  a = await addFixture();
+  b = await addFixture();
+}, 120_000);
+
+afterAll(async () => {
+  await worker.destroy();
+  await api.destroy();
+});
+
+describe('governanceSubjectData', { timeout: 60_000 }, () => {
+  it('lists every classified column of the tables that name a person, which the worker may read', async () => {
+    const allowed = await asMigratorIn(a.tenant.id, async (client) => {
+      const missing: string[] = [];
+      for (const [table, columns] of Object.entries(subjectTables)) {
+        const { rows } = await client.query<{ column_name: string }>(
+          `SELECT column_name FROM information_schema.columns
+            WHERE table_schema || '.' || table_name = $1`,
+          [table],
+        );
+        expect(columns.map(([name]) => name).sort()).toEqual(
+          rows.map((row) => row.column_name).sort(),
+        );
+        for (const [column] of columns) {
+          const answer = await client.query<{ ok: boolean }>(
+            "SELECT has_column_privilege('app_worker', $1, $2, 'SELECT') AS ok",
+            [table, column],
+          );
+          if (answer.rows[0]?.ok !== true) missing.push(`${table}.${column}`);
+        }
+      }
+      return missing;
+    });
+    expect(allowed).toEqual([]);
+  });
+
+  it("gives a person's seats, interests and votes, and nobody else's", async () => {
+    const data = await inWorker(a, (tx) => governanceSubjectData.subjectData(tx, a.person));
+
+    expect(Object.keys(data).sort()).toEqual(Object.keys(subjectTables).sort());
+    expect(data['governance.board_member']).toHaveLength(1);
+    expect(data['governance.board_member']?.[0]?.['governance.board_member.role']).toEqual({
+      value: 'Trustee',
+      sensitivity: 'internal',
+    });
+    expect(
+      data['governance.declared_interest']?.[0]?.['governance.declared_interest.summary'],
+    ).toEqual({ value: 'Synthetic summary of an interest.', sensitivity: 'personal' });
+    expect(
+      data['governance.declared_interest']?.[0]?.['governance.declared_interest.declared_on'],
+    ).toEqual({ value: '2026-11-01', sensitivity: 'internal' });
+    expect(data['governance.vote']?.[0]?.['governance.vote.choice']?.value).toBe('for');
+
+    const other = await inWorker(a, (tx) => governanceSubjectData.subjectData(tx, b.person));
+    expect(Object.values(other).flat()).toEqual([]);
+  });
+});
+
+describe('governanceRepoint', { timeout: 60_000 }, () => {
+  it("moves the loser's seat, interest and vote to the survivor, and nothing in another tenant", async () => {
+    const survivor = await asMigratorIn(b.tenant.id, (client) => addPerson(client, b.tenant));
+    const result = await inApi(b, (tx) =>
+      governanceRepoint.repoint(tx, { loserId: b.person, survivorId: survivor, kind: 'person' }),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      rows: [
+        { table: 'governance.board_member', rowId: b.seat, change: 'repointed' },
+        { table: 'governance.declared_interest', rowId: b.interest, change: 'repointed' },
+        { table: 'governance.vote', rowId: b.vote, change: 'repointed' },
+      ],
+    });
+    for (const table of Object.keys(subjectTables)) {
+      const rows = await stored(b, table);
+      expect(rows.map((row) => row.person_id).sort()).toEqual([b.bystander, survivor].sort());
+      expect((await stored(a, table)).some((row) => row.person_id === a.person)).toBe(true);
+    }
+  });
+
+  it('leaves a seat and a vote the survivor already holds, and moves nothing for an organisation', async () => {
+    const none = await inApi(b, (tx) =>
+      governanceRepoint.repoint(tx, {
+        loserId: b.bystander,
+        survivorId: b.person,
+        kind: 'organisation',
+      }),
+    );
+    expect(none).toEqual({ ok: true, rows: [] });
+
+    const before = await stored(b, 'governance.vote');
+    const survivor = before.find((row) => row.person_id !== b.bystander)?.person_id ?? '';
+    const result = await inApi(b, (tx) =>
+      governanceRepoint.repoint(tx, { loserId: b.bystander, survivorId: survivor, kind: 'person' }),
+    );
+    // Both hold an open seat on the board and voted on the decision.
+    expect(result.ok && result.rows.map((row) => row.table)).toEqual([
+      'governance.declared_interest',
+    ]);
+    expect(await stored(b, 'governance.vote')).toEqual(before);
+  });
+
+  it('refuses a restore', async () => {
+    const result = await inApi(a, (tx) =>
+      governanceRepoint.restore(tx, {
+        loserId: a.person,
+        survivorId: a.bystander,
+        kind: 'person',
+        rows: [],
+      }),
+    );
+    expect(result).toEqual({ ok: false, conflict: 'module_refused' });
+  });
+});
+
+describe('governanceErasure', { timeout: 60_000 }, () => {
+  it('clears nothing until the party is erased, and nothing for another tenant', async () => {
+    expect(await inWorker(a, (tx) => governanceErasure.erase(tx, [subject(a.person)]))).toEqual({
+      'governance.declared_interest': 0,
+    });
+    expect(await inWorker(b, (tx) => governanceErasure.erase(tx, [subject(a.person)]))).toEqual({
+      'governance.declared_interest': 0,
+    });
+    const interests = await stored(a, 'governance.declared_interest');
+    expect(interests.every((row) => row['summary'] !== 'erased')).toBe(true);
+  });
+
+  it("overwrites an erased person's interest, keeps their seat and vote, and a repeat clears nothing", async () => {
+    await asMigratorIn(a.tenant.id, (client) =>
+      addErasureRequest(client, a.tenant, a.parts.member, a.person),
+    );
+    const counts = await inWorker(a, async (tx) => {
+      const target = await partyErasureTarget(tx, a.person);
+      const subjects = target?.subjects ?? [];
+      await partyErasure.erase(tx, subjects);
+      return governanceErasure.erase(tx, subjects);
+    });
+
+    expect(counts).toEqual({ 'governance.declared_interest': 1 });
+    const interests = await stored(a, 'governance.declared_interest');
+    expect(interests.find((row) => row.id === a.interest)).toMatchObject({
+      nature: 'erased',
+      summary: 'erased',
+    });
+    expect(interests.find((row) => row.person_id === a.bystander)?.['summary']).toBe(
+      'Synthetic summary of an interest.',
+    );
+    expect((await stored(a, 'governance.board_member')).map((row) => row.id)).toContain(a.seat);
+    expect((await stored(a, 'governance.vote')).map((row) => row.id)).toContain(a.vote);
+
+    const again = await inWorker(a, (tx) => governanceErasure.erase(tx, [subject(a.person)]));
+    expect(again).toEqual({ 'governance.declared_interest': 0 });
+  });
+
+  it("lets nobody rewrite an erased person's interest or give them a new one", async () => {
+    const rewrite = inApi(a, (tx) =>
+      tx
+        .$extendTables<{ 'governance.declared_interest': { id: string; summary: string } }>()
+        .updateTable('governance.declared_interest')
+        .set({ summary: 'Written again.' })
+        .where('id', '=', a.interest)
+        .execute(),
+    );
+    await expect(rewrite).rejects.toThrow(/erased party/);
+
+    const add = asMigratorIn(a.tenant.id, (client) =>
+      insertRow(
+        client,
+        'governance.declared_interest',
+        interestRow(a.tenant, a.parts.member, a.person),
+      ),
+    );
+    await expect(add).rejects.toThrow(/erased party/);
+  });
+});

@@ -38,6 +38,32 @@ async function withMeeting(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Winter meeting' })).toBeVisible();
 }
 
+/** The add a member dialog with a person chosen from the search. */
+async function choosingMember(page: Page) {
+  await withBoard(page);
+  await page.getByRole('button', { name: 'Add a member' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a member' });
+  await dialog.getByRole('combobox', { name: /Person/ }).fill('Somerville');
+  await page.getByRole('option', { name: /Mary Somerville/ }).click();
+  await expect(dialog.getByText('Mary Somerville')).toBeVisible();
+  return dialog;
+}
+
+/** That group with one member seated. */
+async function withMember(page: Page) {
+  const dialog = await choosingMember(page);
+  await dialog.getByLabel(/From/).fill('2026-01-01');
+  await dialog.getByRole('button', { name: 'Add member' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('table', { name: 'Members of this group' })).toBeVisible();
+}
+
+async function withInterests(page: Page) {
+  await stubGovernance(page);
+  await page.goto('/northfield/governance/interests');
+  await expect(page.getByText('No interests declared yet')).toBeVisible();
+}
+
 async function withRules(page: Page) {
   await stubGovernance(page);
   await page.goto('/northfield/governance/delegations');
@@ -90,6 +116,29 @@ const states = [
       await withMeeting(page);
       await page.getByRole('button', { name: 'Write the minutes' }).click();
       await expect(page.getByRole('dialog', { name: 'Minutes' })).toBeVisible();
+    },
+  },
+  { name: 'the add a member dialog with a person chosen', open: choosingMember },
+  { name: 'a group with a member', open: withMember },
+  {
+    name: 'the record a decision dialog with each member to vote',
+    open: async (page: Page) => {
+      await withMember(page);
+      await page.getByRole('button', { name: 'Record a decision' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Record a decision' });
+      await dialog.getByLabel('Mary Somerville').selectOption('for');
+      await expect(dialog.getByText('How each member voted')).toBeVisible();
+    },
+  },
+  { name: 'the register of interests with nothing declared', open: withInterests },
+  {
+    name: 'the record an interest dialog with its problems',
+    open: async (page: Page) => {
+      await withInterests(page);
+      await page.getByRole('button', { name: 'Record an interest' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Record an interest' });
+      await dialog.getByRole('button', { name: 'Record interest' }).click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
     },
   },
   { name: 'delegated authority with no rules', open: withRules },

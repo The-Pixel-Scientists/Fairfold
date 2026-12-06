@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The register of interests' handlers. An interest is about one person
+// from the shared record. Reading the register writes a read event for
+// each entry, with its person as the subject, as other sensitive reads do.
+// Audit events name the dates and that the wording changed, never the
+// nature or the wording itself. An erased person's entry reads 'erased'
+// and changes no more.
+
+import {
+  governanceMessages,
+  governanceRefusals,
+  type Interest,
+  type InterestInput,
+  type InterestList,
+  type InterestUpdate,
+} from '../contracts/index.ts';
+import {
+  changesBetween,
+  fieldProblem,
+  governanceDb,
+  iso,
+  type Args,
+  type GovernanceDb,
+  type GovernanceDependencies,
+  type PersonLabel,
+  type Tx,
+} from './context.ts';
+
+export interface InterestParams {
+  readonly params: { readonly interestId: string };
+}
+
+/** Interests with their dates as text, so no time zone touches them. */
+const selectInterests = (db: GovernanceDb) =>
+  db
+    .selectFrom('governance.declared_interest')
+    .select((eb) => [
+      'id',
+      'person_id',
+      'nature',
+      'summary',
+      eb.cast<string>('declared_on', 'text').as('declared_on'),
+      eb.cast<string | null>('ended_on', 'text').as('ended_on'),
+      'created_at',
+      'updated_at',
+    ]);
+
+type InterestRow = Awaited<
+  ReturnType<ReturnType<typeof selectInterests>['executeTakeFirstOrThrow']>
+>;
+
+const toInterest = (row: InterestRow, people: ReadonlyMap<string, PersonLabel>): Interest => ({
+  id: row.id,
+  personId: row.person_id,
+  personName: people.get(row.person_id)?.name ?? null,
+  nature: row.nature,
+  summary: row.summary,
+  declaredOn: row.declared_on,
+  endedOn: row.ended_on,
+  createdAt: iso(row.created_at),
+  updatedAt: iso(row.updated_at),
+});
+
+const written = ({ nature, summary, declaredOn, endedOn }: InterestUpdate) => ({
+  nature,
+  summary,
+  declared_on: declaredOn,
+  ended_on: endedOn,
+});
+
+/** Named in an event, without their values: both are about the person. */
+const UNKEPT = ['nature', 'summary'] as const;
+
+export function interestHandlers(deps: GovernanceDependencies) {
+  const field = fieldProblem(deps);
+
+  async function readInterest(tx: Tx, interestId: string, lock = false): Promise<InterestRow> {
+    const query = selectInterests(governanceDb(tx)).where('id', '=', interestId);
+    const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return row;
+  }
+
+  const named = async (tx: Tx, row: InterestRow): Promise<Interest> =>
+    toInterest(row, await deps.people(tx, [row.person_id]));
+
+  /** The person, who must still be one to write about. */
+  async function currentPerson(tx: Tx, personId: string): Promise<PersonLabel | undefined> {
+    const person = (await deps.people(tx, [personId])).get(personId);
+    if (person !== undefined && !person.current) {
+      throw deps.refuse(409, governanceRefusals.personGone);
+    }
+    return person;
+  }
+
+  async function listInterests({ tx, context }: Args<object>): Promise<InterestList> {
+    const rows = await selectInterests(governanceDb(tx))
+      .orderBy((eb) => eb('ended_on', 'is not', null))
+      .orderBy('declared_on', 'desc')
+      .orderBy('created_at', 'desc')
+      .orderBy('id')
+      .execute();
+    const people = await deps.people(
+      tx,
+      rows.map((row) => row.person_id),
+    );
+    for (const row of rows) {
+      await context.audit.read({
+        action: 'governance.declared_interest.viewed',
+        entityId: row.id,
+      });
+    }
+    return { interests: rows.map((row) => toInterest(row, people)) };
+  }
+
+  /** For a replay of the record: the interest as it reads now. */
+  const getInterest = async ({ tx, input }: Args<InterestParams>): Promise<Interest> =>
+    named(tx, await readInterest(tx, input.params.interestId));
+
+  async function createInterest({
+    tx,
+    context,
+    input,
+  }: Args<{ body: InterestInput }>): Promise<Interest> {
+    const actor = context.membership.id;
+    const { personId } = input.body;
+    if ((await currentPerson(tx, personId)) === undefined) {
+      throw field('personId', governanceMessages.person);
+    }
+    const values = written(input.body);
+    const { id } = await governanceDb(tx)
+      .insertInto('governance.declared_interest')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        person_id: personId,
+        ...values,
+        created_by: actor,
+        updated_by: actor,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'governance.declared_interest.recorded',
+      entityId: id,
+      changes: changesBetween('governance.declared_interest', {}, values, UNKEPT),
+    });
+    return named(tx, await readInterest(tx, id));
+  }
+
+  async function updateInterest({
+    tx,
+    context,
+    input,
+  }: Args<InterestParams & { body: InterestUpdate }>): Promise<Interest> {
+    const { interestId } = input.params;
+    const found = await readInterest(tx, interestId, true);
+    await currentPerson(tx, found.person_id);
+    const values = written(input.body);
+    const changes = changesBetween('governance.declared_interest', { ...found }, values, UNKEPT);
+    if (Object.keys(changes).length === 0) return named(tx, found);
+    await governanceDb(tx)
+      .updateTable('governance.declared_interest')
+      .set({ ...values, updated_by: context.membership.id })
+      .where('id', '=', interestId)
+      .execute();
+    await context.audit.record({
+      action: 'governance.declared_interest.changed',
+      entityId: interestId,
+      changes,
+    });
+    return named(tx, await readInterest(tx, interestId));
+  }
+
+  async function removeInterest({ tx, context, input }: Args<InterestParams>): Promise<undefined> {
+    const { interestId } = input.params;
+    const found = await readInterest(tx, interestId, true);
+    // Before the delete: the event's subject is read from the row.
+    await context.audit.record({
+      action: 'governance.declared_interest.removed',
+      entityId: interestId,
+      changes: {
+        'governance.declared_interest.declared_on': { before: found.declared_on },
+        'governance.declared_interest.ended_on': { before: found.ended_on },
+      },
+    });
+    await governanceDb(tx)
+      .deleteFrom('governance.declared_interest')
+      .where('id', '=', interestId)
+      .execute();
+    return undefined;
+  }
+
+  return { listInterests, getInterest, createInterest, updateInterest, removeInterest };
+}

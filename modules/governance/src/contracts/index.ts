@@ -17,15 +17,21 @@ export {
   type BoardList,
 } from './boards.ts';
 export {
+  MAX_NAMED_VOTES,
   decisionInputSchema,
   decisionListSchema,
   decisionSchema,
   decisionUpdateSchema,
   suggestedOutcomes,
+  tally,
+  voteChoiceLabels,
+  voteChoices,
   type Decision,
   type DecisionInput,
   type DecisionList,
   type DecisionUpdate,
+  type NamedVoteInput,
+  type VoteChoice,
 } from './decisions.ts';
 export {
   DEFAULT_APPROVERS,
@@ -53,6 +59,28 @@ export {
   type HolderKind,
 } from './delegations.ts';
 export {
+  interestInputSchema,
+  interestListSchema,
+  interestSchema,
+  interestUpdateSchema,
+  suggestedInterestNatures,
+  type Interest,
+  type InterestInput,
+  type InterestList,
+  type InterestUpdate,
+} from './interests.ts';
+export {
+  memberInputSchema,
+  memberListSchema,
+  memberSchema,
+  memberUpdateSchema,
+  suggestedMemberRoles,
+  type Member,
+  type MemberInput,
+  type MemberList,
+  type MemberUpdate,
+} from './members.ts';
+export {
   MAX_AGENDA_ITEMS,
   meetingInputSchema,
   meetingListSchema,
@@ -67,12 +95,14 @@ export {
 } from './meetings.ts';
 export { governanceMessages, governanceRefusals, type GovernanceMessage } from './messages.ts';
 export {
+  addMember,
   approveMinutes,
   archiveBoard,
   checkDelegation,
   createBoard,
   createDecision,
   createDelegationRule,
+  createInterest,
   createMeeting,
   getBoard,
   getMeeting,
@@ -81,11 +111,17 @@ export {
   listDecisions,
   listDelegationHolders,
   listDelegationRules,
+  listInterests,
   listMeetings,
+  listMembers,
   removeDecision,
   removeDelegationRule,
+  removeInterest,
+  removeMember,
   updateBoard,
   updateDecision,
   updateDelegationRule,
+  updateInterest,
   updateMeeting,
+  updateMember,
 } from './routes.ts';

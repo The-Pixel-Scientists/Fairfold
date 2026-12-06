@@ -54,7 +54,12 @@ import {
   programmeExists,
 } from '@pixel-scientists/grants/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
-import { governanceHandlers } from '@pixel-scientists/governance/server';
+import {
+  governanceErasure,
+  governanceHandlers,
+  governanceRepoint,
+  governanceSubjectData,
+} from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers } from '@pixel-scientists/impact/server';
 import { partyRoutes } from '@pixel-scientists/party/contracts';
@@ -65,6 +70,7 @@ import {
   partyResolvers,
   partySubjectData,
   partyWarehouse,
+  peopleByIds,
 } from '@pixel-scientists/party/server';
 
 import type { SubjectRules } from './audit/writer.ts';
@@ -295,13 +301,13 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
 ];
 
-/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
+/** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
-  erasure: [partyErasure, grantsErasure, documentsErasure],
+  erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
   warehouse: [partyWarehouse, grantsWarehouse],
-  subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData],
-  repoints: [partyRepoint, grantsRepoint],
+  subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
+  repoints: [partyRepoint, grantsRepoint, governanceRepoint],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -406,7 +412,12 @@ export function composeModules(
     ...deps.mail,
   });
   const impact = impactHandlers({ notFound, refuse, programmeExists });
-  const governance = governanceHandlers({ notFound, refuse, teams: listTeamNames });
+  const governance = governanceHandlers({
+    notFound,
+    refuse,
+    teams: listTeamNames,
+    people: peopleByIds,
+  });
   const modules: ComposedModules = {
     routes: [
       route(listAuditEvents, listAuditEventsHandler),
@@ -685,6 +696,20 @@ export function composeModules(
       route(governanceRoutes.updateDelegationRule, governance.updateDelegationRule),
       route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
       route(governanceRoutes.checkDelegation, governance.checkDelegation),
+      route(governanceRoutes.listMembers, governance.listMembers),
+      route(governanceRoutes.addMember, governance.addMember, {
+        replay: ({ tx, context, id }) =>
+          governance.getMember({ tx, context, input: { params: { memberId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateMember, governance.updateMember),
+      route(governanceRoutes.removeMember, governance.removeMember),
+      route(governanceRoutes.listInterests, governance.listInterests),
+      route(governanceRoutes.createInterest, governance.createInterest, {
+        replay: ({ tx, context, id }) =>
+          governance.getInterest({ tx, context, input: { params: { interestId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateInterest, governance.updateInterest),
+      route(governanceRoutes.removeInterest, governance.removeInterest),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

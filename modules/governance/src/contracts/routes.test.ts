@@ -27,7 +27,17 @@ describe('governance routes', () => {
 
   it('change nothing under the read permission, and read with a GET', () => {
     for (const route of governanceRoutes) {
-      if (route.permission === 'governance.records.read') expect(route.method).toBe('GET');
+      if (route.permission?.endsWith('.read')) expect(route.method).toBe('GET');
+    }
+  });
+
+  it('keep the register of interests under its own two permissions', () => {
+    const register = governanceRoutes.filter((route) => route.path.includes('declared-interests'));
+    expect(register).toHaveLength(4);
+    for (const route of register) {
+      expect(route.permission).toBe(
+        route.method === 'GET' ? 'governance.interests.read' : 'governance.interests.manage',
+      );
     }
   });
 
@@ -38,6 +48,8 @@ describe('governance routes', () => {
       '/console/board-meetings',
       '/console/board-decisions',
       '/console/delegation-rules',
+      '/console/boards/:boardId/members',
+      '/console/declared-interests',
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
@@ -50,10 +62,13 @@ describe('governance routes', () => {
       'governance.boards.manage',
       'governance.meetings.manage',
       'governance.delegations.manage',
+      'governance.interests.read',
+      'governance.interests.manage',
     ]);
     expect(governance('programme_manager')).toEqual([
       'governance.records.read',
       'governance.meetings.manage',
+      'governance.interests.read',
     ]);
     expect(governance('analyst')).toEqual(['governance.records.read']);
     for (const role of ['reviewer', 'applicant'] as const) {

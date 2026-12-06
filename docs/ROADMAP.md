@@ -116,7 +116,8 @@ scoped, and the decisions it rests on are written up as proposals:
   casework report against. Its first screens are already in the repository.
 - **Governance:** boards, committees, board packs from live data, a conflicts
   of interest register and a delegated authority matrix. A first slice is in
-  the repository: boards and groups, meetings with minutes, decisions, and
+  the repository: boards and groups with their members, meetings with
+  minutes, decisions with each member's vote, the register of interests, and
   delegation rules an organisation writes for itself
   ([ADR 0053](adr/0053-delegated-authority-rules.md)).
 - **Communications:** newsletters sent only to people who agreed to hear from

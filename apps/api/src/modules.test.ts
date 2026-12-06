@@ -335,6 +335,7 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
       'assure',
       'forms',
@@ -369,6 +370,7 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
     ]);
   });
@@ -419,9 +421,15 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
     ]);
-    expect(merged.repoints.map(({ module }) => module)).toEqual(['party', 'grants', 'crm']);
+    expect(merged.repoints.map(({ module }) => module)).toEqual([
+      'party',
+      'grants',
+      'governance',
+      'crm',
+    ]);
   });
 
   it('stops start-up on an audit subject rule, subject data or re-point two compositions both define, naming it', () => {
@@ -453,6 +461,7 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
       'assure',
       'forms',
@@ -461,6 +470,7 @@ describe('the module compositions', () => {
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
       'grants',
+      'governance',
       'crm',
       'assure',
       'forms',

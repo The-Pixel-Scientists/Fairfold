@@ -4,7 +4,7 @@
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
 
-import { MAX_CEILING_MINOR } from '../contracts/index.ts';
+import { MAX_CEILING_MINOR, voteChoiceLabels, voteChoices } from '../contracts/index.ts';
 import type { Decision, HolderKind, MeetingStatus } from '../contracts/index.ts';
 
 export const statusWords = {
@@ -76,6 +76,27 @@ export function parseWhole(
 /** How a vote fell, such as "6 for, 1 against, 0 abstained". */
 export function votesText(votes: NonNullable<Decision['votes']>): string {
   return `${String(votes.for)} for, ${String(votes.against)} against, ${String(votes.abstained)} abstained`;
+}
+
+/** A person by name. One with no name on record, as an erased person has none, is said to be so. */
+export const personWords = (name: string | null) => name ?? 'Name not on record';
+
+/** A seat's term, such as "From 1 January 2026" or "1 January 2026 to 30 November 2026". */
+export function termText(startedOn: string | null, endedOn: string | null): string {
+  if (startedOn === null && endedOn === null) return 'Current';
+  if (endedOn === null) return `From ${formatDay(startedOn ?? '')}`;
+  if (startedOn === null) return `Until ${formatDay(endedOn)}`;
+  return `${formatDay(startedOn)} to ${formatDay(endedOn)}`;
+}
+
+/** Who voted which way, one line for each choice anyone made, such as "For: Ada Byron, Grace Hopper". */
+export function namedVotesLines(votes: Decision['namedVotes']): string[] {
+  return voteChoices.flatMap((choice) => {
+    const names = votes
+      .filter((vote) => vote.choice === choice)
+      .map((vote) => personWords(vote.personName));
+    return names.length === 0 ? [] : [`${voteChoiceLabels[choice]}: ${names.join(', ')}`];
+  });
 }
 
 /** "1 approver" or "2 approvers". */

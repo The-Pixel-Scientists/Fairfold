@@ -58,6 +58,7 @@ const decision = {
   outcome: 'Approved',
   decidedOn: '2026-12-01',
   votes: { for: 6, against: 1, abstained: 0 },
+  namedVotes: [],
   createdAt: stamp,
   updatedAt: stamp,
 };
@@ -77,6 +78,47 @@ const rule = {
   updatedAt: stamp,
 };
 
+const PERSON = uuid(20);
+const OTHER = uuid(21);
+
+const seat = {
+  id: uuid(22),
+  boardId: BOARD,
+  personId: PERSON,
+  personName: 'Mary Somerville',
+  role: 'Chair',
+  startedOn: '2026-01-01',
+  endedOn: null,
+  createdAt: stamp,
+  updatedAt: stamp,
+};
+
+const otherSeat = { ...seat, id: uuid(23), personId: OTHER, personName: null, role: 'Member' };
+
+const interest = {
+  id: uuid(24),
+  personId: PERSON,
+  personName: 'Mary Somerville',
+  nature: 'Role with another organisation',
+  summary: 'Trustee of the lunch club.',
+  declaredOn: '2026-11-01',
+  endedOn: null,
+  createdAt: stamp,
+  updatedAt: stamp,
+};
+
+/** The platform search's answer for a term: one person. */
+const found = {
+  audience: 'staff',
+  groups: [
+    {
+      module: 'party',
+      results: [{ kind: 'party.person', id: PERSON, label: 'Mary Somerville' }],
+      more: false,
+    },
+  ],
+};
+
 const holders = {
   roles: [{ id: 'programme_manager', name: 'Programme manager' }],
   teams: [{ id: uuid(7), name: 'Finance team' }],
@@ -88,6 +130,11 @@ const api = {
   board: `GET /console/boards/${BOARD}`,
   meetings: `GET /console/boards/${BOARD}/meetings`,
   decisions: `GET /console/boards/${BOARD}/decisions`,
+  members: `GET /console/boards/${BOARD}/members`,
+  addMember: `POST /console/boards/${BOARD}/members`,
+  search: 'POST /console/search',
+  interests: 'GET /console/declared-interests',
+  createInterest: 'POST /console/declared-interests',
   meeting: `GET /console/board-meetings/${MEETING}`,
   saveMeeting: `PUT /console/board-meetings/${MEETING}`,
   createBoard: 'POST /console/boards',
@@ -108,6 +155,7 @@ const boardReads = () => ({
   [api.board]: ok(board),
   [api.meetings]: ok({ meetings: [{ ...meetingRow, decisionCount: 1 }] }),
   [api.decisions]: ok({ decisions: [decision] }),
+  [api.members]: ok({ members: [] }),
 });
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
@@ -135,6 +183,7 @@ describe('the boards list', () => {
       [api.boards]: ok({ boards: [board] }),
       [api.createBoard]: { status: 201, body: made },
       [`GET /console/boards/${made.id}`]: ok(made),
+      [`GET /console/boards/${made.id}/members`]: ok({ members: [] }),
       [`GET /console/boards/${made.id}/meetings`]: ok({ meetings: [] }),
       [`GET /console/boards/${made.id}/decisions`]: ok({ decisions: [] }),
     });
@@ -178,7 +227,7 @@ describe('a board', () => {
     openConsole(`/northfield/governance/${BOARD}`);
 
     expect(await heading('Trustees')).toBeTruthy();
-    const meetings = await screen.findByRole('table', { name: 'Meetings' });
+    const meetings = await screen.findByRole('table', { name: 'Meetings of this group' });
     expect(within(meetings).getByRole('row', { name: /Winter meeting/ }).textContent).toContain(
       '1 December 2026',
     );
@@ -206,6 +255,183 @@ describe('a board', () => {
       outcome: 'Carried',
       decidedOn: '2026-12-03',
       votes: null,
+      namedVotes: [],
+    });
+  });
+});
+
+describe("a board's members", () => {
+  it('adds a person found by search, in a role in the organisation’s own words', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...boardReads(),
+      [api.search]: ok(found),
+      [api.addMember]: { status: 201, body: seat },
+    });
+    openConsole(`/northfield/governance/${BOARD}`);
+
+    expect(await screen.findByText('No members yet')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Add a member' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a member' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add member' }));
+    expect(
+      await within(dialog).findAllByText('Choose a person from the search results.'),
+    ).not.toHaveLength(0);
+
+    await user.type(within(dialog).getByRole('combobox', { name: /Person/ }), 'Somerville');
+    await user.click(await screen.findByRole('option', { name: /Mary Somerville/ }));
+    await user.clear(within(dialog).getByLabelText('Role on this group'));
+    await user.type(within(dialog).getByLabelText('Role on this group'), 'Convenor');
+    await user.type(within(dialog).getByLabelText(/From/), '2026-01-01');
+    await user.click(within(dialog).getByRole('button', { name: 'Add member' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === api.addMember)?.body).toEqual({
+      personId: PERSON,
+      role: 'Convenor',
+      startedOn: '2026-01-01',
+      endedOn: null,
+    });
+    expect(sent.find(({ key }) => key === api.search)?.body).toEqual({
+      term: 'Somerville',
+      modules: ['party'],
+    });
+  });
+
+  it('names each vote from the members, and leaves the counts to the names', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(['programme_manager']),
+      ...boardReads(),
+      [api.members]: ok({ members: [seat, otherSeat] }),
+      [api.createDecision]: { status: 201, body: { ...decision, id: uuid(9) } },
+    });
+    openConsole(`/northfield/governance/${BOARD}`);
+
+    const members = await screen.findByRole('table', { name: 'Members of this group' });
+    expect(within(members).getByRole('row', { name: /Mary Somerville/ }).textContent).toContain(
+      'From 1 January 2026',
+    );
+    expect(within(members).getByRole('row', { name: /Name not on record/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add a member' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Record a decision' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Record a decision' });
+    await user.type(within(dialog).getByLabelText('What was decided'), 'Award to the lunch club');
+    await user.type(within(dialog).getByLabelText('Outcome'), 'Approved');
+    await user.type(within(dialog).getByLabelText('Date'), '2026-12-03');
+    expect(within(dialog).getByLabelText(/^For/)).toBeTruthy();
+    await user.selectOptions(within(dialog).getByLabelText('Mary Somerville'), 'recused');
+    await user.selectOptions(within(dialog).getByLabelText('Name not on record'), 'for');
+    expect(within(dialog).queryByLabelText(/^For/)).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === api.createDecision)?.body).toMatchObject({
+      votes: null,
+      namedVotes: [
+        { personId: PERSON, choice: 'recused' },
+        { personId: OTHER, choice: 'for' },
+      ],
+    });
+  });
+
+  it('shows who voted which way on a decision', async () => {
+    stubApi({
+      ...session(['analyst']),
+      ...boardReads(),
+      [api.decisions]: ok({
+        decisions: [
+          {
+            ...decision,
+            votes: { for: 1, against: 0, abstained: 0 },
+            namedVotes: [
+              { personId: OTHER, personName: 'Grace Hopper', choice: 'for' },
+              { personId: PERSON, personName: 'Mary Somerville', choice: 'recused' },
+            ],
+          },
+        ],
+      }),
+    });
+    openConsole(`/northfield/governance/${BOARD}`);
+
+    expect(await screen.findByText('For: Grace Hopper')).toBeTruthy();
+    expect(screen.getByText('Took no part: Mary Somerville')).toBeTruthy();
+  });
+});
+
+describe('the register of interests', () => {
+  it('is shown to those who may read it, with a link from the boards list', async () => {
+    stubApi({
+      ...session(['programme_manager']),
+      [api.boards]: ok({ boards: [] }),
+      [api.interests]: ok({
+        interests: [interest, { ...interest, id: uuid(25), endedOn: '2026-11-30' }],
+      }),
+    });
+    openConsole('/northfield/governance');
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Register of interests' }));
+    expect(await heading('Register of interests')).toBeTruthy();
+    const table = await screen.findByRole('table', { name: 'Declared interests' });
+    const rows = within(table).getAllByRole('row', { name: /Mary Somerville/ });
+    expect(rows[0]?.textContent).toContain('Still holds');
+    expect(rows[1]?.textContent).toContain('30 November 2026');
+    expect(screen.queryByRole('button', { name: 'Record an interest' })).toBeNull();
+  });
+
+  it('is kept from a member without the permission, who sees no link to it', async () => {
+    stubApi({ ...session(['analyst']), [api.boards]: ok({ boards: [] }) });
+    openConsole('/northfield/governance/interests');
+
+    expect(await screen.findByText('You cannot see the register of interests')).toBeTruthy();
+    openConsole('/northfield/governance');
+    expect(await screen.findByText('No boards or groups yet')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Register of interests' })).toBeNull();
+  });
+
+  it('records an interest for a person found by search', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [api.interests]: ok({ interests: [] }),
+      [api.search]: ok(found),
+      [api.createInterest]: { status: 201, body: interest },
+    });
+    openConsole('/northfield/governance/interests');
+
+    expect(await screen.findByText('No interests declared yet')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Record an interest' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Record an interest' });
+    await user.type(within(dialog).getByRole('combobox', { name: /Person/ }), 'Somerville');
+    await user.click(await screen.findByRole('option', { name: /Mary Somerville/ }));
+    await user.type(within(dialog).getByLabelText('Kind of interest'), 'Kinship');
+    await user.type(
+      within(dialog).getByLabelText('What the interest is'),
+      'Sister of an applicant.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Record interest' }));
+    expect(
+      await within(dialog).findAllByText('Enter the date the interest was declared.'),
+    ).not.toHaveLength(0);
+    await user.type(within(dialog).getByLabelText('Declared on'), '2026-12-01');
+    await user.click(within(dialog).getByRole('button', { name: 'Record interest' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === api.createInterest)?.body).toEqual({
+      personId: PERSON,
+      nature: 'Kinship',
+      summary: 'Sister of an applicant.',
+      declaredOn: '2026-12-01',
+      endedOn: null,
     });
   });
 });
@@ -214,6 +440,7 @@ describe('a meeting', () => {
   const reads = (change: object = {}) => ({
     [api.meeting]: ok({ ...meeting, ...change }),
     [api.board]: ok(board),
+    [api.members]: ok({ members: [] }),
     [api.decisions]: ok({ decisions: [decision] }),
   });
 

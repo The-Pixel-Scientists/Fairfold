@@ -4,6 +4,7 @@
 
 export const GOVERNANCE_PATH = '/governance';
 export const DELEGATIONS_PATH = '/governance/delegations';
+export const INTERESTS_PATH = '/governance/interests';
 
 export const boardPath = (boardId: string) => `/governance/${boardId}`;
 export const meetingPath = (meetingId: string) => `/governance/meetings/${meetingId}`;

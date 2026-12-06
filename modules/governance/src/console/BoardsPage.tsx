@@ -19,7 +19,7 @@ import type { Board } from '../contracts/index.ts';
 import { BoardDialog } from './BoardDialog.tsx';
 import { loadBoards } from './loaders.ts';
 import { Gate, LinkButton, None } from './Page.tsx';
-import { boardPath, DELEGATIONS_PATH } from './paths.ts';
+import { boardPath, DELEGATIONS_PATH, INTERESTS_PATH } from './paths.ts';
 
 const columns = (boards: readonly Board[]): readonly Column<Board>[] => [
   {
@@ -46,6 +46,7 @@ const columns = (boards: readonly Board[]): readonly Column<Board>[] => [
 function Boards() {
   const { state, retry } = useLoad(loadBoards);
   const manage = useCan('governance.boards.manage');
+  const register = useCan('governance.interests.read');
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const add = (
@@ -65,6 +66,7 @@ function Boards() {
         description="The boards, committees and other groups that make decisions, with their meetings, minutes and decisions."
         actions={
           <>
+            {register && <LinkButton to={INTERESTS_PATH}>Register of interests</LinkButton>}
             <LinkButton to={DELEGATIONS_PATH}>Delegated authority</LinkButton>
             {manage && add}
           </>

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The governance module's staff screens: boards and other groups with their
-// meetings, minutes and decisions, and the rules for who may approve what.
+// members, meetings, minutes and decisions, the register of interests, and
+// the rules for who may approve what.
 // The console opens `/governance` with the default export, a page that
 // loads when someone first opens the section; `governanceConsoleRoutes`
 // adds the pages under it.
@@ -9,9 +10,9 @@
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
-import { DELEGATIONS_PATH } from './paths.ts';
+import { DELEGATIONS_PATH, INTERESTS_PATH } from './paths.ts';
 
-/** Only real ids are the addresses of groups and meetings, so `/governance/delegations` and typing mistakes never reach them. */
+/** Only real ids are the addresses of groups and meetings, so `/governance/delegations`, `/governance/interests` and typing mistakes never reach them. */
 const ids: SearchSchema<Params> = {
   safeParse: (input) =>
     Object.values(input as Params).every((value) => idSchema.safeParse(value).success)
@@ -24,6 +25,11 @@ export const governanceConsoleRoutes: readonly RouteDefinition[] = [
     path: DELEGATIONS_PATH,
     title: 'Delegated authority',
     load: () => import('./DelegationsPage.tsx'),
+  },
+  {
+    path: INTERESTS_PATH,
+    title: 'Register of interests',
+    load: () => import('./InterestsPage.tsx'),
   },
   {
     path: '/governance/:boardId',

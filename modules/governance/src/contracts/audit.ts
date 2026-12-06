@@ -2,8 +2,9 @@
 //
 // governance's audit action codes (architecture rule 4). Events hold ids,
 // codes, counts and amounts: never minutes, an agenda item's notes or a
-// decision's wording. No governance table names a party, so none has a
-// subject party id.
+// decision's wording, nor what a declared interest is. A seat and a
+// declared interest are about a person, so their events have that person
+// as the subject. The others are about the organisation's business.
 
 import { defineAuditActions } from '@pixel-scientists/domain/platform';
 
@@ -21,6 +22,14 @@ export const governanceAuditActions = defineAuditActions('governance', [
   'governance.delegation_rule.set',
   'governance.delegation_rule.changed',
   'governance.delegation_rule.removed',
+  'governance.board_member.added',
+  'governance.board_member.changed',
+  'governance.board_member.removed',
+  // A read of the register writes one for each entry it shows.
+  'governance.declared_interest.viewed',
+  'governance.declared_interest.recorded',
+  'governance.declared_interest.changed',
+  'governance.declared_interest.removed',
 ]);
 
 export type GovernanceAuditAction = (typeof governanceAuditActions)[number];

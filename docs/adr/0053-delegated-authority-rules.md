@@ -61,9 +61,10 @@ Option 3.
   decision to make, every change is in the audit log, and only a role with
   `governance.delegations.manage` can make it.
 - ADR 0043's rule that a change to bank details needs two people is the
-  default here, not a constant. If that rule must hold whatever the
-  organisation writes, Payments has to enforce a floor of its own. This is
-  open and is for the Payments work to settle.
+  default here, not a constant. This was settled on 6 December 2026 with the
+  Payments work: two approvers is the default and not a floor, so an
+  organisation may write a rule that allows one. Payments enforces no floor
+  of its own.
 - Rules are not versioned in this slice. The audit log says who changed what
   and when; reading the rules as they stood on a past date is not built.
 - Free-text kinds and outcomes cannot be counted reliably in a report until

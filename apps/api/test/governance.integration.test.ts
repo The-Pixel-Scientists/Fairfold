@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { governanceMessages, governanceRefusals } from '@pixel-scientists/governance/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
 import {
@@ -48,6 +49,24 @@ interface Decision {
   meetingId: string | null;
   outcome: string;
   votes: { for: number; against: number; abstained: number } | null;
+  namedVotes: { personId: string; personName: string | null; choice: string }[];
+}
+
+interface Seat {
+  id: string;
+  boardId: string;
+  personId: string;
+  personName: string | null;
+  role: string;
+  endedOn: string | null;
+}
+
+interface Interest {
+  id: string;
+  personId: string;
+  personName: string | null;
+  nature: string;
+  endedOn: string | null;
 }
 
 interface Rule {
@@ -70,6 +89,25 @@ const BOARDS = '/console/boards';
 const MEETINGS = '/console/board-meetings';
 const DECISIONS = '/console/board-decisions';
 const RULES = '/console/delegation-rules';
+const SEATS = '/console/board-members';
+const INTERESTS = '/console/declared-interests';
+
+const seatBody = (personId: string, change: object = {}) => ({
+  personId,
+  role: 'Trustee',
+  startedOn: '2026-01-01',
+  endedOn: null,
+  ...change,
+});
+
+const interestBody = (personId: string, change: object = {}) => ({
+  personId,
+  nature: 'Role with another organisation',
+  summary: 'Trustee of a synthetic charity that applies to this funder.',
+  declaredOn: '2026-11-01',
+  endedOn: null,
+  ...change,
+});
 
 const boardBody = (change: object = {}) => ({
   name: `Synthetic board ${randomUUID()}`,
@@ -98,6 +136,7 @@ const wording = (change: object = {}) => ({
   outcome: 'Approved',
   decidedOn: '2026-12-01',
   votes: { for: 6, against: 1, abstained: 0 },
+  namedVotes: [],
   ...change,
 });
 
@@ -442,5 +481,180 @@ describe('delegated authority', () => {
     expect(event?.changes).toEqual({
       'governance.delegation_rule.ceiling_minor': { before: 1_000_000, after: null },
     });
+  });
+});
+
+describe('the people in governance', () => {
+  const aPerson = (given: string, family: string) =>
+    asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { given_name: given, family_name: family }),
+    );
+  const seat = (boardId: string, personId: string, change: object = {}) =>
+    answer<Seat>(send('POST', `${BOARDS}/${boardId}/members`, seatBody(personId, change)), 201);
+  const subjectsOf = async (action: string, entityId: string) =>
+    (
+      await rowsOf<{ subject_party_id: string | null }>(
+        t.tenantA,
+        'SELECT subject_party_id FROM app.audit_event WHERE action = $1 AND entity_id = $2',
+        [action, entityId],
+      )
+    ).map((row) => row.subject_party_id);
+
+  it('seats a person from the shared record once, by name, and ends or removes the seat', async () => {
+    const board = await aBoard();
+    const person = await aPerson('Mary', 'Somerville');
+    const members = `${BOARDS}/${board.id}/members`;
+
+    const made = await seat(board.id, person, { role: 'Chair' });
+    expect(made).toMatchObject({ personId: person, personName: 'Mary Somerville', role: 'Chair' });
+    expect(await subjectsOf('governance.board_member.added', made.id)).toEqual([person]);
+
+    const again = await answer<Problem>(send('POST', members, seatBody(person)), 409);
+    expect(again.detail).toBe(governanceRefusals.alreadySits);
+    const nobody = await answer<Problem>(send('POST', members, seatBody(randomUUID())), 400);
+    expect(nobody.errors).toEqual([{ field: 'body.personId', message: governanceMessages.person }]);
+    const backwards = await answer<Problem>(
+      send('POST', members, seatBody(person, { endedOn: '2025-12-31' })),
+      400,
+    );
+    expect(backwards.errors?.[0]?.message).toBe(governanceMessages.term);
+
+    expect((await send('POST', members, seatBody(person), t.managerA)).statusCode).toBe(403);
+    const listed = await answer<{ members: Seat[] }>(send('GET', members, undefined, analyst), 200);
+    expect(listed.members.map(({ id }) => id)).toEqual([made.id]);
+
+    const { role, startedOn } = seatBody(person, { role: 'Chair' });
+    const ended = await answer<Seat>(
+      send('PUT', `${SEATS}/${made.id}`, { role, startedOn, endedOn: '2026-11-30' }),
+      200,
+    );
+    expect(ended.endedOn).toBe('2026-11-30');
+    await seat(board.id, person);
+
+    expect((await send('DELETE', `${SEATS}/${made.id}`)).statusCode).toBe(204);
+    expect(await subjectsOf('governance.board_member.removed', made.id)).toEqual([person]);
+    expectLooksMissing(
+      await send('DELETE', `${SEATS}/${made.id}`),
+      await send('DELETE', `${SEATS}/${randomUUID()}`),
+    );
+  });
+
+  it('keeps the register of interests to those allowed, and logs each entry read', async () => {
+    const person = await aPerson('Caroline', 'Herschel');
+    const made = await answer<Interest>(send('POST', INTERESTS, interestBody(person)), 201);
+    expect(made).toMatchObject({ personId: person, personName: 'Caroline Herschel' });
+    const [recorded] = (await events(t.tenantA, 'governance.declared_interest.recorded')).filter(
+      (row) => row.entity_id === made.id,
+    );
+    // The dates are kept; the nature and the wording are named and no more.
+    expect(recorded?.changes).toEqual({
+      'governance.declared_interest.nature': {},
+      'governance.declared_interest.summary': {},
+      'governance.declared_interest.declared_on': { after: '2026-11-01' },
+      'governance.declared_interest.ended_on': { after: null },
+    });
+
+    expect((await send('POST', INTERESTS, interestBody(person), t.managerA)).statusCode).toBe(403);
+    expect((await send('GET', INTERESTS, undefined, analyst)).statusCode).toBe(403);
+    const register = await answer<{ interests: Interest[] }>(
+      send('GET', INTERESTS, undefined, t.managerA),
+      200,
+    );
+    expect(register.interests.map(({ id }) => id)).toContain(made.id);
+    expect(await subjectsOf('governance.declared_interest.viewed', made.id)).toEqual([person]);
+
+    const entry = {
+      nature: 'Role with another organisation',
+      summary: 'Trustee of a synthetic charity that applies to this funder.',
+      declaredOn: '2026-11-01',
+    };
+    const late = await answer<Problem>(
+      send('PUT', `${INTERESTS}/${made.id}`, { ...entry, endedOn: '2026-10-31' }),
+      400,
+    );
+    expect(late.errors?.[0]?.message).toBe(governanceMessages.interestEnd);
+    const ended = await answer<Interest>(
+      send('PUT', `${INTERESTS}/${made.id}`, { ...entry, endedOn: '2026-12-01' }),
+      200,
+    );
+    expect(ended.endedOn).toBe('2026-12-01');
+
+    expect((await send('DELETE', `${INTERESTS}/${made.id}`)).statusCode).toBe(204);
+    expect(await subjectsOf('governance.declared_interest.removed', made.id)).toEqual([person]);
+    const other = await t.send(t.managerB, 'GET', INTERESTS);
+    expect(other.statusCode).toBe(200);
+    expect(JSON.parse(other.body)).toEqual({ interests: [] });
+  });
+
+  it('names each vote of a decision, counts them, and takes votes only from those who sit', async () => {
+    const board = await aBoard();
+    const [chair, treasurer, conflicted, outsider] = await Promise.all([
+      aPerson('Ada', 'Byron'),
+      aPerson('Grace', 'Hopper'),
+      aPerson('Hedy', 'Lamarr'),
+      aPerson('Emmy', 'Noether'),
+    ]);
+    for (const person of [chair, treasurer, conflicted]) await seat(board.id, person);
+    const namedVotes = [
+      { personId: chair, choice: 'for' },
+      { personId: treasurer, choice: 'against' },
+      { personId: conflicted, choice: 'recused' },
+    ];
+
+    const made = await answer<Decision>(
+      send('POST', DECISIONS, decisionBody(board.id, null, { votes: null, namedVotes })),
+      201,
+    );
+    expect(made.votes).toEqual({ for: 1, against: 1, abstained: 0 });
+    expect(made.namedVotes).toContainEqual({
+      personId: conflicted,
+      personName: 'Hedy Lamarr',
+      choice: 'recused',
+    });
+
+    const stranger = await answer<Problem>(
+      send(
+        'POST',
+        DECISIONS,
+        decisionBody(board.id, null, { namedVotes: [{ personId: outsider, choice: 'for' }] }),
+      ),
+      400,
+    );
+    expect(stranger.errors).toEqual([
+      { field: 'body.namedVotes', message: governanceMessages.namedVotes },
+    ]);
+    const twice = await send(
+      'POST',
+      DECISIONS,
+      decisionBody(board.id, null, {
+        namedVotes: [
+          { personId: chair, choice: 'for' },
+          { personId: chair, choice: 'against' },
+        ],
+      }),
+    );
+    expect(twice.statusCode).toBe(400);
+
+    const changed = await answer<Decision>(
+      send(
+        'PUT',
+        `${DECISIONS}/${made.id}`,
+        wording({ votes: null, namedVotes: [{ personId: chair, choice: 'abstained' }] }),
+      ),
+      200,
+    );
+    expect(changed.votes).toEqual({ for: 0, against: 0, abstained: 1 });
+    expect(changed.namedVotes).toHaveLength(1);
+    const [corrected] = (await events(t.tenantA, 'governance.decision_record.corrected')).filter(
+      (row) => row.entity_id === made.id,
+    );
+    expect(corrected?.changes['governance.vote.choice']).toEqual({});
+
+    const listed = await answer<{ decisions: Decision[] }>(
+      send('GET', `${BOARDS}/${board.id}/decisions`),
+      200,
+    );
+    expect(listed.decisions.find(({ id }) => id === made.id)?.namedVotes).toHaveLength(1);
+    expect((await send('DELETE', `${DECISIONS}/${made.id}`)).statusCode).toBe(204);
   });
 });

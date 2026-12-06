@@ -38,6 +38,20 @@ export interface GovernanceBoard {
   updated_by: string;
 }
 
+export interface GovernanceBoardMember {
+  board_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_on: Timestamp | null;
+  id: Generated<string>;
+  person_id: string;
+  role: Generated<string>;
+  started_on: Timestamp | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GovernanceDecisionRecord {
   board_id: string;
   body: Generated<string>;
@@ -54,6 +68,20 @@ export interface GovernanceDecisionRecord {
   votes_abstained: number | null;
   votes_against: number | null;
   votes_for: number | null;
+}
+
+export interface GovernanceDeclaredInterest {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  declared_on: Timestamp;
+  ended_on: Timestamp | null;
+  id: Generated<string>;
+  nature: string;
+  person_id: string;
+  summary: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GovernanceDelegationRule {
@@ -92,10 +120,22 @@ export interface GovernanceMeeting {
   updated_by: string;
 }
 
+export interface GovernanceVote {
+  choice: string;
+  created_at: Generated<Timestamp>;
+  decision_id: string;
+  id: Generated<string>;
+  person_id: string;
+  tenant_id: string;
+}
+
 export interface DB {
   'governance.agenda_item': GovernanceAgendaItem;
   'governance.board': GovernanceBoard;
+  'governance.board_member': GovernanceBoardMember;
   'governance.decision_record': GovernanceDecisionRecord;
+  'governance.declared_interest': GovernanceDeclaredInterest;
   'governance.delegation_rule': GovernanceDelegationRule;
   'governance.meeting': GovernanceMeeting;
+  'governance.vote': GovernanceVote;
 }

@@ -612,6 +612,9 @@ importers:
       '@pixel-scientists/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../party
       zod:
         specifier: 4.6.7
         version: 4.6.7

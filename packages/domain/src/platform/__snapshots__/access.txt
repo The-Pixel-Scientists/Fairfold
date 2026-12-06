@@ -73,6 +73,8 @@ governance.records.read (console; tenant)
 governance.boards.manage (console; tenant)
 governance.meetings.manage (console; tenant)
 governance.delegations.manage (console; tenant)
+governance.interests.read (console; tenant)
+governance.interests.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -103,6 +105,8 @@ tenant_admin (console, "Administrator"):
   governance.boards.manage
   governance.meetings.manage
   governance.delegations.manage
+  governance.interests.read
+  governance.interests.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -139,6 +143,7 @@ programme_manager (console, "Programme manager"):
   impact.results.manage
   governance.records.read
   governance.meetings.manage
+  governance.interests.read
 
 reviewer (console, "Reviewer"):
   platform.files.download

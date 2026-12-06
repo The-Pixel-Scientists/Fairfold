@@ -33,6 +33,15 @@ export const governanceMessages = {
   holderKind: 'Choose whether a role, a team or a board holds this authority.',
   holder: 'Choose who holds this authority from the list.',
   amount: 'Enter an amount in pence, as a whole number from 0.',
+  person: 'Choose a person from the search results.',
+  memberRole: 'Enter their role on this group, such as Chair or Member.',
+  term: 'Enter an end date that is on or after the start date.',
+  nature: 'Enter the kind of interest, such as Financial.',
+  interestSummary: 'Enter what the interest is.',
+  declaredOn: 'Enter the date the interest was declared.',
+  interestEnd: 'Enter an end date that is on or after the date it was declared.',
+  voteChoice: 'Choose for, against, abstained or took no part.',
+  namedVotes: 'Choose each person once, from the people who sit on this group.',
 } as const;
 
 export type GovernanceMessage = (typeof governanceMessages)[keyof typeof governanceMessages];
@@ -51,4 +60,8 @@ export const governanceRefusals = {
     'A delegation rule names this group. Change or remove that rule first, then archive the group.',
   approved: "This meeting's minutes are approved, so the meeting and its decisions can't change.",
   notHeld: 'Mark the meeting as held and enter its minutes before you approve them.',
+  alreadySits:
+    'This person already has an open seat on this group. End that seat first, or change it.',
+  personGone:
+    "This person's record was merged or erased. Search for them again and choose the current record.",
 } as const;

@@ -75,6 +75,48 @@ export const ruleRow = (tenant: TestTenant, member: string, change: Row = {}): R
   ...change,
 });
 
+export const seatRow = (
+  tenant: TestTenant,
+  parts: Pick<GovernanceParts, 'member' | 'board'>,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  board_id: parts.board,
+  person_id: person,
+  role: 'Trustee',
+  ...by(parts.member),
+  ...change,
+});
+
+export const interestRow = (
+  tenant: TestTenant,
+  member: string,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  person_id: person,
+  nature: 'Synthetic interest',
+  summary: 'Synthetic summary of an interest.',
+  declared_on: '2026-11-01',
+  ...by(member),
+  ...change,
+});
+
+export const voteRow = (
+  tenant: TestTenant,
+  decision: string,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  decision_id: decision,
+  person_id: person,
+  choice: 'for',
+  ...change,
+});
+
 /** A member, a board of theirs and one planned meeting of it, as migrator. */
 export async function addGovernanceParts(
   client: pg.ClientBase,

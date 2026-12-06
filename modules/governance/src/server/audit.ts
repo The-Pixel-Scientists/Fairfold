@@ -1,19 +1,48 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The party the module's audit events are about (ADR 0027): none. A board,
-// a meeting, a decision and a delegation rule are about how the
-// organisation is governed, and no governance table names a party. See the
+// The party the module's audit events are about (ADR 0027). A board, a
+// meeting, a decision and a delegation rule are about how the organisation
+// is governed, so their events have no subject. A seat and a declared
+// interest are about a person: the subject is the person the row names,
+// read in the request's transaction, never taken from the request. See the
 // party module's audit.ts for the rules the platform applies.
 
 import type { GovernanceAuditAction } from '../contracts/index.ts';
+import { governanceDb, type Tx } from './context.ts';
 
-/** The no-subject half of the party module's SubjectRule: the reason there is none. */
-interface SubjectRule {
-  readonly none: string;
-}
+/** The party module's SubjectRule: how an action finds its subject, or why it has none. */
+type SubjectRule =
+  | {
+      readonly subject: (tx: Tx, event: { readonly entityId: string }) => Promise<string | null>;
+    }
+  | { readonly none: string };
 
 const structure: SubjectRule = { none: "The organisation's boards and delegated authority." };
 const business: SubjectRule = { none: "A record of a group's business, not of a person." };
+
+/** The seat's person. A removal is recorded before the row goes. */
+const seat: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.board_member')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
+/** The person who declared the interest. A removal is recorded before the row goes. */
+const interest: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.declared_interest')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
 
 export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, SubjectRule>> = {
   'governance.board.created': structure,
@@ -22,10 +51,19 @@ export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, Subj
   'governance.meeting.planned': business,
   'governance.meeting.changed': business,
   'governance.meeting.minutes_approved': business,
+  // A decision's event has no subject even where its votes are named: the
+  // event holds the counts, and the votes themselves are in subject access.
   'governance.decision_record.recorded': business,
   'governance.decision_record.corrected': business,
   'governance.decision_record.removed': business,
   'governance.delegation_rule.set': structure,
   'governance.delegation_rule.changed': structure,
   'governance.delegation_rule.removed': structure,
+  'governance.board_member.added': seat,
+  'governance.board_member.changed': seat,
+  'governance.board_member.removed': seat,
+  'governance.declared_interest.viewed': interest,
+  'governance.declared_interest.recorded': interest,
+  'governance.declared_interest.changed': interest,
+  'governance.declared_interest.removed': interest,
 };

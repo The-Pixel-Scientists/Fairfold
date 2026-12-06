@@ -42,6 +42,8 @@ export const roles = {
       'governance.boards.manage',
       'governance.meetings.manage',
       'governance.delegations.manage',
+      'governance.interests.read',
+      'governance.interests.manage',
     ],
   },
   programme_manager: {
@@ -82,6 +84,7 @@ export const roles = {
       'impact.results.manage',
       'governance.records.read',
       'governance.meetings.manage',
+      'governance.interests.read',
     ],
   },
   reviewer: {

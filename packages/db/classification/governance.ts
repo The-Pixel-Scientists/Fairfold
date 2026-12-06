@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the governance schema (migration 0163, ADR 0016).
+// Field classification for the governance schema (migrations 0163 and 0164,
+// ADR 0016).
 // governance holds a tenant's boards and the other groups that decide, their
 // meetings and agendas, the decisions they record, and the rules for who may
 // approve what. Ids, codes, counts, amounts, dates and times are internal,
@@ -12,8 +13,16 @@
 // notes and a decision's wording are personal: minutes routinely say who
 // attended and who said what. No column links a row to a party, so each of
 // those tables is marked as about no person and keeps its classes; subject
-// access, erasure and export skip them on purpose. The register of
-// interests, which is about a person, comes with its own tables.
+// access, erasure and export skip them on purpose.
+//
+// A seat on a board, a declared interest and a vote each name a person in
+// person_id, so subject access finds them and a merge moves them. A seat's
+// role is the tenant's word for a position, and its dates and a vote's
+// choice are the board's record: internal, as codes and dates are elsewhere
+// in the map. An interest's nature and summary are about the person, so
+// they are personal, and on erasure both become 'erased'. A seat and a vote
+// stay as the record of how the board was made up and decided, about a
+// party that no longer names anyone.
 //
 // Every row is kept for the tenant's lifetime: minutes and decisions are the
 // organisation's record of how it was governed.
@@ -101,6 +110,31 @@ export const governance = {
     note: internal,
     ...changed,
   },
+  'governance.board_member': {
+    ...key,
+    board_id: internal,
+    person_id: internal,
+    role: internal,
+    started_on: internal,
+    ended_on: internal,
+    ...changed,
+  },
+  'governance.declared_interest': {
+    ...key,
+    person_id: internal,
+    nature: personal,
+    summary: personal,
+    declared_on: internal,
+    ended_on: internal,
+    ...changed,
+  },
+  'governance.vote': {
+    ...key,
+    decision_id: internal,
+    person_id: internal,
+    choice: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const business = {
@@ -114,6 +148,9 @@ export const governanceSubjects: SubjectPathRegistry = {
   'governance.meeting': business,
   'governance.agenda_item': business,
   'governance.decision_record': business,
+  'governance.board_member': { kind: 'party', column: 'person_id' },
+  'governance.declared_interest': { kind: 'party', column: 'person_id' },
+  'governance.vote': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the tenant's own people, trustees and committee members included. */
@@ -131,4 +168,7 @@ export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.agenda_item': record(true),
   'governance.decision_record': record(true),
   'governance.delegation_rule': record(false),
+  'governance.board_member': record(true),
+  'governance.declared_interest': record(true),
+  'governance.vote': record(true),
 };

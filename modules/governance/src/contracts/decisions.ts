@@ -2,14 +2,16 @@
 //
 // Decision records: what a group decided, at a meeting or outside one,
 // with the outcome in the organisation's own words and, where a vote was
-// taken, how it fell. A decision is corrected or removed until its
-// meeting's minutes are approved.
+// taken, how it fell: as counts, or as each member's own vote. Where votes
+// are named, the counts are worked out from them, and a person who took no
+// part because of an interest is recorded as such and not counted. A
+// decision is corrected or removed until its meeting's minutes are approved.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
-import { governanceMessages } from './messages.ts';
-import { dateSchema, line, paragraphs, timestampSchema, whole } from './schemas.ts';
+import { governanceMessages, says } from './messages.ts';
+import { choice, dateSchema, line, paragraphs, timestampSchema, whole } from './schemas.ts';
 
 /** Offered when recording an outcome. Any other word is as good. */
 export const suggestedOutcomes = ['Approved', 'Not approved', 'Deferred', 'Noted'] as const;
@@ -18,12 +20,47 @@ const count = whole(0, 500, governanceMessages.votes);
 
 const votesSchema = z.strictObject({ for: count, against: count, abstained: count });
 
+/** `recused` is a member who took no part, usually because of an interest. */
+export const voteChoices = ['for', 'against', 'abstained', 'recused'] as const;
+
+export type VoteChoice = (typeof voteChoices)[number];
+
+export const voteChoiceLabels: Readonly<Record<VoteChoice, string>> = {
+  for: 'For',
+  against: 'Against',
+  abstained: 'Abstained',
+  recused: 'Took no part',
+};
+
+export const MAX_NAMED_VOTES = 100;
+
+const namedVoteSchema = z.strictObject({
+  personId: idSchema,
+  choice: choice(voteChoices, governanceMessages.voteChoice),
+});
+
+export type NamedVoteInput = z.infer<typeof namedVoteSchema>;
+
+/** The counts a list of named votes comes to. A member who took no part is not counted. */
+export function tally(votes: readonly { readonly choice: VoteChoice }[]) {
+  const of = (wanted: VoteChoice) => votes.filter((vote) => vote.choice === wanted).length;
+  return { for: of('for'), against: of('against'), abstained: of('abstained') };
+}
+
 const wording = {
   title: line(200, governanceMessages.decisionTitle),
   text: paragraphs(10_000),
   outcome: line(100, governanceMessages.outcome),
   decidedOn: dateSchema,
   votes: votesSchema.nullable(),
+  /** Each from the people who sit, or sat, on the group. Empty where votes were not named. */
+  namedVotes: z
+    .array(namedVoteSchema)
+    .max(MAX_NAMED_VOTES)
+    .refine(
+      (votes) => new Set(votes.map(({ personId }) => personId)).size === votes.length,
+      says(governanceMessages.namedVotes),
+    ),
 };
 
 /** Recording a decision of a group, at one of its meetings or outside one. */
@@ -49,6 +86,14 @@ export const decisionSchema = z.object({
   outcome: z.string(),
   decidedOn: dateSchema,
   votes: z.object({ for: z.int(), against: z.int(), abstained: z.int() }).nullable(),
+  namedVotes: z.array(
+    z.object({
+      personId: idSchema,
+      /** Null for a person with no name on record, or whose record was erased. */
+      personName: z.string().nullable(),
+      choice: z.enum(voteChoices),
+    }),
+  ),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });

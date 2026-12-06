@@ -17,7 +17,21 @@ export type Tx = Transaction<unknown>;
  * Dates are read and written as text, `YYYY-MM-DD`: pg would otherwise read
  * a date as a time in the server's zone. Every select casts them to text.
  */
-type GovernanceTables = Omit<DB, 'governance.meeting' | 'governance.decision_record'> & {
+type GovernanceTables = Omit<
+  DB,
+  | 'governance.meeting'
+  | 'governance.decision_record'
+  | 'governance.board_member'
+  | 'governance.declared_interest'
+> & {
+  'governance.board_member': Omit<DB['governance.board_member'], 'started_on' | 'ended_on'> & {
+    started_on: string | null;
+    ended_on: string | null;
+  };
+  'governance.declared_interest': Omit<
+    DB['governance.declared_interest'],
+    'declared_on' | 'ended_on'
+  > & { declared_on: string; ended_on: string | null };
   'governance.meeting': Omit<DB['governance.meeting'], 'held_on'> & { held_on: string };
   'governance.decision_record': Omit<DB['governance.decision_record'], 'decided_on'> & {
     decided_on: string;
@@ -39,6 +53,11 @@ export interface GovernanceContext {
       readonly entityId: string;
       readonly changes?: AuditChanges;
     }): Promise<void>;
+    /** Record a sensitive read. */
+    read(entity: {
+      readonly action: GovernanceAuditAction;
+      readonly entityId: string;
+    }): Promise<void>;
   };
   readonly membership: { readonly id: string };
 }
@@ -50,6 +69,14 @@ export interface TeamName {
   readonly archived: boolean;
 }
 
+/** A person as the shared record names them. */
+export interface PersonLabel {
+  /** Null for a person with no name on record, as an erased one has none. */
+  readonly name: string | null;
+  /** False once the record is merged into another or erased. */
+  readonly current: boolean;
+}
+
 /** What the platform passes in. */
 export interface GovernanceDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -58,6 +85,14 @@ export interface GovernanceDependencies {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The tenant's teams, archived ones included, through the platform (ADR 0016). */
   readonly teams: (tx: Tx) => Promise<readonly TeamName[]>;
+  /**
+   * Names by person id from the shared record, through the party module
+   * (ADR 0016). An id the tenant has no person for is left out.
+   */
+  readonly people: (
+    tx: Tx,
+    personIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, PersonLabel>>;
 }
 
 export interface Args<I> {

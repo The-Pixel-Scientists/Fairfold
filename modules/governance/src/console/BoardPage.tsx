@@ -24,6 +24,7 @@ import { DecisionsSection } from './DecisionsSection.tsx';
 import { loadBoardPage } from './loaders.ts';
 import type { BoardPageData } from './loaders.ts';
 import { MeetingDialog } from './MeetingDialog.tsx';
+import { MembersSection } from './MembersSection.tsx';
 import { Gate, RemoveDialog, Section, useParam } from './Page.tsx';
 import { boardPath, GOVERNANCE_PATH, meetingPath } from './paths.ts';
 import { formatDay, statusWords } from './words.ts';
@@ -57,7 +58,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
   const [data, setData] = useState(initial);
   const [open, setOpen] = useState<'edit' | 'archive' | 'meeting' | null>(null);
   const navigate = useNavigate();
-  const { board, boards, meetings, decisions } = data;
+  const { board, boards, members, meetings, decisions } = data;
   const archived = board.archivedAt !== null;
   const canSetUp = useCan('governance.boards.manage') && !archived;
   const canRun = useCan('governance.meetings.manage') && !archived;
@@ -125,6 +126,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
           {board.quorum !== null && <li>Quorum: {board.quorum}</li>}
         </ul>
       )}
+      <MembersSection boardId={board.id} members={members} canChange={canSetUp} reload={reload} />
       <Section
         title="Meetings"
         action={
@@ -149,7 +151,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
           </EmptyState>
         ) : (
           <DataTable
-            caption="Meetings"
+            caption="Meetings of this group"
             captionHidden
             columns={meetingColumns}
             rows={meetings}
@@ -160,6 +162,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
       <DecisionsSection
         boardId={board.id}
         decisions={decisions}
+        members={members}
         meetings={meetings.map((meeting) => ({
           id: meeting.id,
           title: meeting.title,

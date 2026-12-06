@@ -29,9 +29,12 @@ app.workflow_definition | platform | tenant_administration | contract | internal
 app.workflow_definition_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 governance.agenda_item | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
 governance.board | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.board_member | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.board_member.person_id
 governance.decision_record | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.declared_interest | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | governance.declared_interest.person_id
 governance.delegation_rule | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.meeting | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.vote | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.vote.person_id
 crm.duplicate_dismissal | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.duplicate_dismissal.party_id,crm.duplicate_dismissal.other_party_id
 crm.external_reference | crm | party_records | legitimate_interests | personal | tenant_lifetime - | online_identifiers | crm.external_reference.party_id
 crm.import_job | crm | party_records | legitimate_interests | internal | tenant_policy 90 | - | -

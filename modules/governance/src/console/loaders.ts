@@ -12,36 +12,41 @@ import {
   listDecisions,
   listDelegationHolders,
   listDelegationRules,
+  listInterests,
   listMeetings,
+  listMembers,
 } from '../contracts/index.ts';
 
 export const loadBoards = () => call(listBoards, {});
 
-/** A group with every group (for the one it reports to), its meetings and its decisions. */
+/** A group with every group (for the one it reports to), its members, its meetings and its decisions. */
 export async function loadBoardPage(boardId: string) {
   const params = { boardId };
-  const [board, { boards }, { meetings }, { decisions }] = await Promise.all([
+  const [board, { boards }, { members }, { meetings }, { decisions }] = await Promise.all([
     call(getBoard, { params }),
     loadBoards(),
+    call(listMembers, { params }),
     call(listMeetings, { params }),
     call(listDecisions, { params }),
   ]);
-  return { board, boards, meetings, decisions };
+  return { board, boards, members, meetings, decisions };
 }
 
 export type BoardPageData = Awaited<ReturnType<typeof loadBoardPage>>;
 
-/** A meeting with its group and the decisions made at it. */
+/** A meeting with its group, the group's members and the decisions made at it. */
 export async function loadMeetingPage(meetingId: string) {
   const meeting = await call(getMeeting, { params: { meetingId } });
   const params = { boardId: meeting.boardId };
-  const [board, { decisions }] = await Promise.all([
+  const [board, { members }, { decisions }] = await Promise.all([
     call(getBoard, { params }),
+    call(listMembers, { params }),
     call(listDecisions, { params }),
   ]);
   return {
     meeting,
     board,
+    members,
     decisions: decisions.filter((decision) => decision.meetingId === meetingId),
   };
 }
@@ -58,3 +63,6 @@ export async function loadDelegations(withHolders: boolean) {
 }
 
 export type DelegationsData = Awaited<ReturnType<typeof loadDelegations>>;
+
+/** The register of interests. Each read is recorded in the audit log. */
+export const loadInterests = () => call(listInterests, {});

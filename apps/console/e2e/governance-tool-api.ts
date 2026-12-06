@@ -4,7 +4,7 @@
 // is the stub for the data protection screens): a funder with the tool on
 // and a member who sets up a group, runs a meeting and writes a delegation
 // rule. It keeps what the specs change (one group, one meeting, its
-// decisions and the rules). Answers are plain JSON in the shape of the
+// decisions, its members, the rules and the register of interests). Answers are plain JSON in the shape of the
 // contracts in modules/governance/src/contracts.
 
 import type { Page } from '@playwright/test';
@@ -27,7 +27,12 @@ const admin = [
   'governance.boards.manage',
   'governance.meetings.manage',
   'governance.delegations.manage',
+  'governance.interests.read',
+  'governance.interests.manage',
 ];
+
+export const personId = uuid(4);
+const PERSON_NAME = 'Mary Somerville';
 
 type Row = Record<string, unknown>;
 
@@ -44,6 +49,8 @@ export async function stubGovernance(
   let meeting: Row | null = null;
   const decisions: Row[] = [];
   const rules: Row[] = [];
+  const members: Row[] = [];
+  const interests: Row[] = [];
 
   const meetingRows = () =>
     meeting === null
@@ -77,6 +84,41 @@ export async function stubGovernance(
     [`GET /console/boards/${boardId}`]: () => ok(board),
     [`GET /console/boards/${boardId}/meetings`]: () => ok({ meetings: meetingRows() }),
     [`GET /console/boards/${boardId}/decisions`]: () => ok({ decisions }),
+    [`GET /console/boards/${boardId}/members`]: () => ok({ members }),
+    [`POST /console/boards/${boardId}/members`]: (body) => {
+      const member = {
+        ...(body as Row),
+        id: uuid(80 + members.length),
+        boardId,
+        personName: PERSON_NAME,
+        createdAt: STAMP,
+        updatedAt: STAMP,
+      };
+      members.push(member);
+      return created(member);
+    },
+    'POST /console/search': ok({
+      audience: 'staff',
+      groups: [
+        {
+          module: 'party',
+          results: [{ kind: 'party.person', id: personId, label: PERSON_NAME }],
+          more: false,
+        },
+      ],
+    }),
+    'GET /console/declared-interests': () => ok({ interests }),
+    'POST /console/declared-interests': (body) => {
+      const interest = {
+        ...(body as Row),
+        id: uuid(90 + interests.length),
+        personName: PERSON_NAME,
+        createdAt: STAMP,
+        updatedAt: STAMP,
+      };
+      interests.unshift(interest);
+      return created(interest);
+    },
     'POST /console/board-meetings': (body) => {
       const { agenda, ...rest } = body as Row & { agenda: Row[] };
       meeting = {
@@ -106,8 +148,10 @@ export async function stubGovernance(
       return ok(meeting);
     },
     'POST /console/board-decisions': (body) => {
+      const { namedVotes, ...rest } = body as Row & { namedVotes: Row[] };
       const decision = {
-        ...(body as Row),
+        ...rest,
+        namedVotes: namedVotes.map((vote) => ({ ...vote, personName: PERSON_NAME })),
         id: uuid(40 + decisions.length),
         createdAt: STAMP,
         updatedAt: STAMP,

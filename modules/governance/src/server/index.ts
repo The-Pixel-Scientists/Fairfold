@@ -4,17 +4,29 @@
 // `governanceHandlers` is for apps/api/src/modules.ts alone, which registers
 // the routes. `governanceSubjectRules` is for the platform's audit writer
 // alone. `delegationFor` is what the API hands to another tool's server
-// that asks who may approve an amount.
+// that asks who may approve an amount. `governanceSubjectData` serves
+// subject access, `governanceErasure` erasure, and `governanceRepoint`
+// is governance's entry in the party re-point registry.
 
 import { boardHandlers } from './boards.ts';
 import type { GovernanceDependencies } from './context.ts';
 import { decisionHandlers } from './decisions.ts';
 import { delegationHandlers } from './delegations.ts';
+import { interestHandlers } from './interests.ts';
 import { meetingHandlers } from './meetings.ts';
+import { memberHandlers } from './members.ts';
 
-export type { GovernanceContext, GovernanceDependencies, TeamName } from './context.ts';
+export type {
+  GovernanceContext,
+  GovernanceDependencies,
+  PersonLabel,
+  TeamName,
+} from './context.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { delegationFor } from './delegations.ts';
+export { governanceErasure } from './erasure.ts';
+export { governanceRepoint } from './repoint.ts';
+export { governanceSubjectData } from './subject-data.ts';
 
 export function governanceHandlers(deps: GovernanceDependencies) {
   return {
@@ -22,5 +34,7 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...meetingHandlers(deps),
     ...decisionHandlers(deps),
     ...delegationHandlers(deps),
+    ...memberHandlers(deps),
+    ...interestHandlers(deps),
   };
 }
