@@ -5,6 +5,8 @@
 // the setting app.tenant_id. withTenant() is the one place that sets it, for
 // one transaction at a time, and the one place that sets app.membership_id,
 // the member whose reach restricted records' policies check (ADR 0037).
+// nameSessionToken() sets app.session_token_hash, the signed-in session
+// app.session_actor() proves an approver by (ADR 0038).
 
 import { sql, type Kysely, type Transaction } from 'kysely';
 
@@ -15,8 +17,10 @@ declare const trusted: unique symbol;
 /**
  * A tenant id from a trusted source: the active tenant of a verified
  * session, the tenant of a job that the database checked when it was sent,
- * or an entry from the app.tenant_ids() fan-out. Never a bare uuid from a
- * request body, a URL or a caller's argument.
+ * an entry from the app.tenant_ids() fan-out, or the tenant an API client's
+ * secret or token names (ADR 0055), which opens a transaction only to look
+ * that credential's own hash up there. Never a bare uuid from a request
+ * body, a URL or a caller's argument.
  */
 export type TenantId = string & { readonly [trusted]: true };
 
@@ -189,4 +193,22 @@ function addCause(error: unknown, cause: Error): void {
   } catch {
     // The error is frozen or otherwise refuses the property.
   }
+}
+
+/**
+ * Names the caller's verified session to the database for the rest of the
+ * transaction, as the hex SHA-256 of its token, so app.session_actor() can
+ * prove which member acts (ADR 0038). The setting is transaction-local.
+ * Pass only the hash of the request's own session, which the auth module has
+ * verified: never a value from a body, a URL or a header.
+ */
+export async function nameSessionToken<DB>(
+  trx: Transaction<DB>,
+  tokenHashHex: string,
+): Promise<void> {
+  if (!/^[0-9a-f]{64}$/.test(tokenHashHex))
+    throw new Error('A session token hash is 64 hex digits.');
+  await sql`SELECT pg_catalog.set_config('app.session_token_hash', ${tokenHashHex}, true)`.execute(
+    trx,
+  );
 }

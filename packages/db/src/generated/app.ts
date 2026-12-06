@@ -60,6 +60,7 @@ export interface AppAuditEvent {
   actor_kind: string;
   actor_member_kind: string | null;
   changes: Json;
+  client_id: string | null;
   entity_id: string;
   entity_type: string;
   id: Generated<string>;

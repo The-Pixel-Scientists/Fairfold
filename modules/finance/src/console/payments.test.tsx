@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  approval,
+  id,
+  open,
+  PAYEE,
+  request,
+  run,
+  RUN,
+  session,
+  stubFetch,
+  version,
+} from './harness.test.tsx';
+
+const preparer = session(['finance.payment_runs.prepare']);
+const approver = session(['finance.payment_runs.approve']);
+const releaser = session(['finance.payment_runs.release']);
+const reader = session([]);
+
+/** A run as the list answers it: without its payments, approval and file. */
+const summary = (whole: ReturnType<typeof run>) =>
+  Object.fromEntries(
+    Object.entries(whole).filter(
+      ([key]) => !['items', 'approval', 'releaseProblem', 'fileSha256'].includes(key),
+    ),
+  );
+
+const listApi = (requests: unknown[], runs: unknown[] = []) => ({
+  'GET /runs': { status: 200, body: { runs } },
+  'GET /requests?status=waiting': { status: 200, body: { currency: 'GBP', requests } },
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('the payments page', () => {
+  it('shows a reader what is waiting and the runs, with nothing to change', async () => {
+    stubFetch(listApi([request(10)], [summary(run())]));
+    open('/payments', reader);
+    const waiting = await screen.findByRole('table', { name: 'Payments waiting to be paid' });
+    expect(within(waiting).getByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(within(waiting).getByText('Grant award')).toBeTruthy();
+    expect(within(waiting).getByText('£2,500')).toBeTruthy();
+    expect(within(waiting).getByText('26 February 2027')).toBeTruthy();
+    expect(
+      within(screen.getByRole('table', { name: 'Payment runs' })).getByText('Draft'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Make a payment run' })).toBeNull();
+  });
+
+  it('lets a preparer cancel a waiting payment', async () => {
+    const sent = stubFetch({
+      ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),
+      [`POST /requests/${id(10)}/cancel`]: {
+        status: 200,
+        body: request(10, { status: 'cancelled' }),
+      },
+    });
+    open('/payments', preparer);
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Cancel the payment of £2,500 to Riverside Trust',
+      }),
+    );
+    expect(await screen.findByText('Payment of £2,500 to Riverside Trust cancelled.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Mill Lane Arts' })).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe(`POST /requests/${id(10)}/cancel`);
+  });
+
+  it('makes a run of everything waiting and opens it', async () => {
+    const sent = stubFetch({
+      ...listApi([request(10)]),
+      'POST /runs': { status: 201, body: { ...run(), skipped: [] } },
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+    });
+    open('/payments', preparer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Make a payment run' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Payment run' })).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({});
+    expect(window.location.pathname).toBe(`/payments/runs/${RUN}`);
+  });
+});
+
+describe('a payment run', () => {
+  it('is sent for approval by the member who made it', async () => {
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+      [`POST /runs/${RUN}/submit`]: {
+        status: 200,
+        body: run({ status: 'submitted', approval: approval({ canDecide: false }) }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    expect(await screen.findByText('First payment to this account')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Send for approval' }));
+    expect(await screen.findByText('Payment run sent for approval.')).toBeTruthy();
+    expect(screen.getByText('0 of 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
+    expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/submit`);
+  });
+
+  it('tells another preparer that its maker sends it', async () => {
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: run({ createdBy: id(901) }) } });
+    open(`/payments/runs/${RUN}`, preparer);
+    expect(
+      await screen.findByText('The person who made this run sends it for approval.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
+  });
+
+  it('is approved, or rejected with a reason, by an approver', async () => {
+    const submitted = run({ status: 'submitted', createdBy: id(901), approval: approval() });
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: submitted },
+      [`POST /runs/${RUN}/approve`]: {
+        status: 200,
+        body: { ...submitted, approval: approval({ approvals: 1, canDecide: false }) },
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reject this run' }));
+    expect(
+      (await screen.findAllByText('Choose why you are rejecting this run.')).length,
+    ).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Approve this run' }));
+    expect(
+      await screen.findByText('Your approval is recorded. The run needs another approver.'),
+    ).toBeTruthy();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve this run' })).toBeNull();
+    expect(sent.map(({ key }) => key)).toEqual([`GET /runs/${RUN}`, `POST /runs/${RUN}/approve`]);
+  });
+
+  it('saves the payment file on release and is then recorded as paid', async () => {
+    const approved = run({
+      status: 'approved',
+      createdBy: id(901),
+      approval: approval({ status: 'approved', approvals: 2, canDecide: false }),
+      releaseProblem: null,
+    });
+    const released = {
+      ...approved,
+      status: 'released',
+      releasedAt: '2026-12-02T09:00:00.000Z',
+      releaseCount: 1,
+      fileSha256: 'ab'.repeat(32),
+    };
+    let reads = 0;
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: () => ({ status: 200, body: reads++ === 0 ? approved : released }),
+      [`POST /runs/${RUN}/release`]: {
+        status: 200,
+        body: { fileName: 'payments.csv', csv: 'a,b\n', sha256: 'ab'.repeat(32), releaseCount: 1 },
+      },
+      [`POST /runs/${RUN}/paid`]: {
+        status: 200,
+        body: { ...released, status: 'paid', paidOn: '2026-12-03' },
+      },
+    });
+    const saved: string[] = [];
+    // jsdom has neither, and the page's own code needs the rest of URL as it is.
+    Object.assign(URL, {
+      createObjectURL: () => 'blob:payments',
+      revokeObjectURL: () => undefined,
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    open(`/payments/runs/${RUN}`, releaser);
+    await userEvent.click(await screen.findByRole('button', { name: 'Release the payment file' }));
+    expect(
+      await screen.findByText('Payment file payments.csv saved. Upload it to your bank.'),
+    ).toBeTruthy();
+    expect(saved).toEqual(['payments.csv']);
+    expect(screen.getByText('ab'.repeat(32))).toBeTruthy();
+
+    const day = screen.getByRole('textbox', { name: 'Day' });
+    await userEvent.clear(day);
+    await userEvent.type(day, '3');
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Month' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Month' }), '12');
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Year' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Year' }), '2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Record as paid' }));
+    expect(await screen.findByText('Payment run recorded as paid.')).toBeTruthy();
+    expect(sent.at(-1)).toEqual({ key: `POST /runs/${RUN}/paid`, body: { paidOn: '2026-12-03' } });
+    expect(screen.getByText('This run is paid. There is nothing more to do.')).toBeTruthy();
+  });
+
+  it('says why an approved run cannot be released, and offers no release', async () => {
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({
+          status: 'approved',
+          createdBy: id(901),
+          approval: approval({ status: 'approved', approvals: 1, requiredApprovals: 1 }),
+          releaseProblem: 'approvers_not_independent',
+        }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, releaser);
+    expect(await screen.findByText('This run cannot be released')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Release the payment file' })).toBeNull();
+  });
+});
+
+describe("a payee's bank details", () => {
+  const list = (versions: unknown[]) => ({
+    payeePartyId: PAYEE,
+    payeeName: 'Riverside Trust',
+    versions,
+  });
+  const detailsPath = `/payees/${PAYEE}/bank-details`;
+
+  it('are entered by one member, who cannot approve them', async () => {
+    const mine = version({ proposedBy: id(900), approval: approval({ canDecide: false }) });
+    let reads = 0;
+    const sent = stubFetch({
+      [`GET ${detailsPath}`]: () => ({ status: 200, body: list(reads++ === 0 ? [] : [mine]) }),
+      [`POST ${detailsPath}`]: { status: 201, body: mine },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.propose']));
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: 'Name on the account' }),
+      'Riverside Trust',
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: /Sort code/ }), '12-34-56');
+    await userEvent.type(screen.getByRole('textbox', { name: /Account number/ }), '12345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Save bank details' }));
+    expect(await screen.findByRole('heading', { name: 'Account ending 5678' })).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${detailsPath}`)?.body).toEqual({
+      accountName: 'Riverside Trust',
+      sortCode: '12-34-56',
+      accountNumber: '12345678',
+      rollNumber: '',
+    });
+    expect(screen.getByRole('button', { name: 'Withdraw these details' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve these details' })).toBeNull();
+  });
+
+  it('are approved by someone else, who says how they checked them', async () => {
+    const waiting = version({ sameDetailsElsewhere: true });
+    const approved = version({
+      status: 'cooling_off',
+      approvedAt: '2026-12-02T09:00:00.000Z',
+      activeFrom: '2026-12-07T09:00:00.000Z',
+      verifiedBy: [id(900)],
+      approval: approval({ status: 'approved', approvals: 1, requiredApprovals: 1 }),
+    });
+    let reads = 0;
+    const sent = stubFetch({
+      [`GET ${detailsPath}`]: () => ({
+        status: 200,
+        body: list([reads++ === 0 ? waiting : approved]),
+      }),
+      [`POST /bank-details/${id(40)}/approve`]: { status: 200, body: approved },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.approve']));
+    expect(await screen.findByText('Another payee has used this account')).toBeTruthy();
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: /How did you check these details/ }),
+      'phone_on_record',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Approve these details' }));
+    expect(await screen.findByText('Approved, not yet in use')).toBeTruthy();
+    expect(sent.find(({ key }) => key.endsWith('/approve'))?.body).toEqual({
+      method: 'phone_on_record',
+    });
+    expect(screen.getByRole('button', { name: 'Stop using these details' })).toBeTruthy();
+  });
+
+  it('are shown whole only on request', async () => {
+    const sent = stubFetch({
+      [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'active' })]) },
+      [`POST /bank-details/${id(40)}/reveal`]: {
+        status: 200,
+        body: {
+          id: id(40),
+          accountName: 'Riverside Trust',
+          sortCode: '123456',
+          accountNumber: '12345678',
+          rollNumber: '',
+        },
+      },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.reveal']));
+    expect(await screen.findByRole('heading', { name: 'Account ending 5678' })).toBeTruthy();
+    expect(screen.queryByText('12345678')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Show the full details/ }));
+    expect(await screen.findByText('12345678')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide the full details' }));
+    await waitFor(() => {
+      expect(screen.queryByText('12345678')).toBeNull();
+    });
+    expect(sent.filter(({ key }) => key.endsWith('/reveal'))).toHaveLength(1);
+  });
+});

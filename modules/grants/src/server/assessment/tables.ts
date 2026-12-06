@@ -6,7 +6,7 @@
 // `tenant_id` from `app.current_tenant_id()`, the transaction's own tenant,
 // never from a value.
 
-import type { ApplicationStatus, AssignmentStatus } from '../../contracts/index.ts';
+import type { ApplicationStatus, AssignmentStatus, ReviewKind } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
@@ -19,7 +19,14 @@ type Generated<T> = {
 type AssessmentTables = {
   'grants.programme': { id: string; title: string };
   'grants.round': { id: string; programme_id: string; title: string };
-  'grants.stage': { id: string; round_id: string; name: string; position: number };
+  'grants.stage': {
+    id: string;
+    round_id: string;
+    name: string;
+    position: number;
+    review_kind: ReviewKind;
+    reviews_due_on: string | null;
+  };
   'grants.rubric_criterion': {
     id: string;
     stage_id: string;

@@ -22,6 +22,7 @@ export const programmeMessages = {
   amountTooLarge: 'Enter an amount of £1,000,000,000 or less.',
   awardMaximum: 'Enter a largest award the same as or more than the smallest award.',
   budget: 'Enter a budget the same as or more than the largest award.',
+  ladderDays: 'Enter a whole number of days from 1 to 365.',
   stageNamesUnique: 'Give each stage a different name.',
   listedOnce: 'List each one only once.',
   scale: 'Enter a lowest score that is less than the highest score.',

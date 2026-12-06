@@ -251,6 +251,7 @@ export const app = {
     subject_party_id: audit,
     job_id: audit,
     origin_membership_id: audit,
+    client_id: audit,
   },
   // The queue register (ADR 0009): platform configuration.
   'app.job_queue': {

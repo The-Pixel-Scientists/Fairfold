@@ -82,7 +82,9 @@ function measureOf(spec: string, rows: readonly WarehouseRow[]): Value {
   const numbers = values.filter((value) => typeof value === 'number');
   if (numbers.length === 0) return null;
   const total = numbers.reduce((sum, value) => sum + value, 0);
-  return fn === 'sum' ? total : Math.round((total / numbers.length) * 100) / 100;
+  // A figure with decimal places has at most 2, so a sum of them is rounded back to 2.
+  if (fn === 'sum') return Number.isInteger(total) ? total : Math.round(total * 100) / 100;
+  return Math.round((total / numbers.length) * 100) / 100;
 }
 
 /** Groups sort by their values, absent ones first. */

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What each page reads from the API. Defined once, here, so useLoad reads
+// again only when the page asks it to.
+
+import { call, ProblemError } from '@pixel-scientists/domain/api';
+
+import {
+  estimateAudience,
+  getMailing,
+  listAudienceOptions,
+  listMailings,
+} from '../contracts/index.ts';
+import type { AudienceEstimate, Mailing } from '../contracts/index.ts';
+
+export const loadMailings = () => call(listMailings, {});
+
+export const loadAudienceOptions = () => call(listAudienceOptions, {});
+
+/** A mailing with the lists and segments it could go to, which also name the one it does. */
+export async function loadMailingPage(mailingId: string) {
+  const [mailing, options] = await Promise.all([
+    call(getMailing, { params: { mailingId } }),
+    loadAudienceOptions(),
+  ]);
+  return { mailing, options };
+}
+
+export type MailingPageData = Awaited<ReturnType<typeof loadMailingPage>>;
+
+/** Whether a draft says who it goes to and what about, so an estimate can be made. */
+export const hasAudience = ({ audience, purpose }: Pick<Mailing, 'audience' | 'purpose'>) =>
+  audience !== null && purpose !== null;
+
+/**
+ * Who the mailing would reach now. A refusal, such as a list that has been
+ * archived, is the answer's `problem`, so the page can say it in place.
+ */
+export async function loadEstimate(
+  mailingId: string,
+): Promise<{ estimate: AudienceEstimate } | { problem: string }> {
+  try {
+    return { estimate: await call(estimateAudience, { params: { mailingId } }) };
+  } catch (error) {
+    if (error instanceof ProblemError && error.status === 409) return { problem: error.detail };
+    throw error;
+  }
+}

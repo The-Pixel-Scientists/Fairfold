@@ -19,6 +19,8 @@ export const impactMessages = {
   indicators: 'Add up to 150 indicators.',
   indicatorOutcome: 'Choose an outcome from this framework for each indicator.',
   unit: 'Choose a unit: a count, people, a percentage, money, hours or another number.',
+  unitLabel:
+    'Only a count or another number takes its own unit name. Remove the name, or change the unit.',
   direction: 'Choose whether a higher or a lower figure is better.',
   aggregation: 'Choose how to combine results: add them up, average them or take the latest.',
   periodOrder: 'Enter an end date the same as or after the start date.',
@@ -30,6 +32,8 @@ export const impactMessages = {
   indicator: 'Choose an indicator from this framework.',
   outcome: 'Choose an outcome from this framework.',
   programme: 'Choose a programme from the list.',
+  application: 'Choose a grant from the list.',
+  applicationProgramme: "Choose the grant's own programme, or leave the programme out.",
   evidenceFile: 'Choose a file that has finished uploading and is not used anywhere else.',
 } as const;
 

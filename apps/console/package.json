@@ -12,9 +12,13 @@
   },
   "dependencies": {
     "@pixel-scientists/assure": "workspace:*",
+    "@pixel-scientists/connect": "workspace:*",
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
+    "@pixel-scientists/engage": "workspace:*",
+    "@pixel-scientists/finance": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
+    "@pixel-scientists/governance": "workspace:*",
     "@pixel-scientists/grants": "workspace:*",
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/insight": "workspace:*",

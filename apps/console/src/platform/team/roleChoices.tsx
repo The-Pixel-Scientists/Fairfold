@@ -18,6 +18,11 @@ const can: Partial<Record<Role, string>> = {
   data_protection_lead:
     'Discloses equality monitoring answers when a person asks for their own data. Takes no part in assessing or deciding.',
   analyst: 'Builds and reads reports and prepares figures for publication.',
+  payments_preparer:
+    "Enters changes to payees' bank details and makes payment runs. Cannot approve their own.",
+  payments_approver:
+    'Approves changes to bank details and payment runs, and can see full bank details to check them.',
+  payments_releaser: "Downloads an approved run's payment file for the bank and records it paid.",
 };
 
 /** The roles a team member can hold, in the order the domain package lists them. */

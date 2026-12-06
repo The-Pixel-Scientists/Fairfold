@@ -21,6 +21,7 @@ import {
   type ModuleSettings,
 } from './config.ts';
 import { openDatabase } from './database.ts';
+import { clientReader } from './modules/connect-access.ts';
 import {
   approvalKinds,
   createWorkflowService,
@@ -163,6 +164,7 @@ async function main(): Promise<void> {
       files,
       workflow: createWorkflowService(approvalKinds, publishApprovalDecided(jobs)),
       auth,
+      clients: clientReader(database.inTenant),
       ...composeModules({
         publicTenants: database.publicTenants,
         auth,

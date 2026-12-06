@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The engage module's server entry point (ADR 0016). `engageHandlers`,
+// `mailingSender` and the contributions are for the API's composition
+// alone (apps/api/src/modules/engage.ts), which registers the routes and
+// the worker's job. `engageSubjectRules` is for the platform's audit
+// writer.
+
+import type { EngageDependencies } from './context.ts';
+import { mailingHandlers } from './mailings.ts';
+import { sendingHandlers } from './sending.ts';
+
+export type { Audiences, EngageContext, EngageDependencies } from './context.ts';
+export { engageSubjectRules } from './audit.ts';
+export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from './job.ts';
+export { engageRepoint } from './repoint.ts';
+export { engageSubjectData } from './subject-data.ts';
+
+export function engageHandlers(deps: EngageDependencies) {
+  return { ...mailingHandlers(deps), ...sendingHandlers(deps) };
+}

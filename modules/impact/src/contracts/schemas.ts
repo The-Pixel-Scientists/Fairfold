@@ -23,6 +23,15 @@ export function line(max: number, empty: ImpactMessage) {
     .refine((value) => value !== '', says(empty));
 }
 
+/** One line that may be left empty, such as a unit's label. */
+export function optionalLine(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .refine((value) => !HIDDEN.test(value), says(impactMessages.hiddenCharacters));
+}
+
 /** Paragraphs, with line breaks stored as `\n`. Empty means none. */
 export function paragraphs(max: number) {
   return z

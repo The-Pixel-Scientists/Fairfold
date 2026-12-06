@@ -11,7 +11,9 @@ import {
   approveRequest,
   listApprovals,
   readApproval,
+  readApprovalSettings,
   rejectRequest,
+  setApprovers,
   withdrawRequest,
 } from '@pixel-scientists/domain/workflow';
 
@@ -50,4 +52,7 @@ export const inboxRoutes: readonly Route[] = [
   route(withdrawRequest, ({ context, input }) =>
     context.workflow.withdraw(input.params.requestId, input.body.reasonCode),
   ),
+  // How many approvers each step needs, under the settings permission.
+  route(readApprovalSettings, ({ context }) => context.workflow.settings()),
+  route(setApprovers, ({ context, input }) => context.workflow.setApprovers(input.body)),
 ];

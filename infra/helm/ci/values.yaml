@@ -69,6 +69,8 @@ secrets:
   unsubscribeSecret: tps-unsubscribe-secret
   formsProofKey: tps-forms-proof-key
   formsHashKey: tps-forms-hash-key
+  bankDetailsSecret: tps-bank-details-secret
+  connectSecret: tps-connect-secret
 
 api:
   # kind's pod network, where the edge runs.

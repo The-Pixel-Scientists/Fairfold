@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Axe checks for the engage screens and dialogs, at desktop width, at 320 px
+// wide and at 200% zoom (ADR 0006), and at desktop width in the dark scheme,
+// with the API's answers stubbed (engage-api.ts). In console-production they
+// run under the production content security policy.
+
+import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
+import type { Page } from '@playwright/test';
+
+import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
+import { mailingId, stubEngage } from './engage-api.ts';
+
+/** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
+const expect = strictExpect.configure({ timeout: 15_000 });
+
+/** A draft that is ready to send, written through the screens as a member would. */
+async function withDraft(page: Page) {
+  await stubEngage(page);
+  await page.goto('/northfield/communications/new');
+  await page.getByLabel('Name', { exact: true }).fill('Spring news');
+  await page.getByLabel('Subject').fill('News from the fund');
+  await page.getByLabel('Message').fill('The next round opens in the spring.');
+  await page.getByLabel('Who it goes to').selectOption({ label: 'Newsletter readers' });
+  await page
+    .getByLabel('What they agreed to hear about')
+    .selectOption({ label: 'Future funding opportunities' });
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Spring news' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Why people would be left out' })).toBeVisible();
+}
+
+async function withSent(page: Page) {
+  await withDraft(page);
+  await page.getByRole('button', { name: 'Send mailing' }).click();
+  await page
+    .getByRole('dialog', { name: 'Send this mailing?' })
+    .getByRole('button', { name: 'Send mailing' })
+    .click();
+  await expect(page.getByText('This mailing is going out')).toBeVisible();
+}
+
+const states = [
+  {
+    name: 'the empty mailings list',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto('/northfield/communications');
+      await expect(page.getByText('No mailings yet')).toBeVisible();
+    },
+  },
+  {
+    name: 'the new mailing form with its problems',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto('/northfield/communications/new');
+      await page.getByRole('button', { name: 'Save draft' }).click();
+      await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
+    },
+  },
+  { name: 'a draft with who it would reach', open: withDraft },
+  {
+    name: 'the send dialog',
+    open: async (page: Page) => {
+      await withDraft(page);
+      await page.getByRole('button', { name: 'Send mailing' }).click();
+      await expect(page.getByRole('dialog', { name: 'Send this mailing?' })).toBeVisible();
+    },
+  },
+  { name: 'a mailing that is going out', open: withSent },
+  {
+    name: 'a mailing that was sent, with why people were left out',
+    open: async (page: Page) => {
+      await withSent(page);
+      await page.getByRole('button', { name: 'Check progress' }).click();
+      await expect(page.getByRole('table', { name: 'Why people were not sent it' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the list with a mailing in it',
+    open: async (page: Page) => {
+      await withDraft(page);
+      await page.goto('/northfield/communications');
+      await expect(page.getByRole('table', { name: 'Mailings' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the edit mailing form',
+    open: async (page: Page) => {
+      await withDraft(page);
+      await page.goto(`/northfield/communications/${mailingId}/edit`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Edit mailing' })).toBeVisible();
+    },
+  },
+];
+
+for (const variant of variants) {
+  test.describe(`at ${variant.name}`, () => {
+    test.use({
+      viewport: variant.viewport,
+      deviceScaleFactor: variant.deviceScaleFactor,
+      colorScheme: variant.scheme,
+    });
+
+    for (const state of states) {
+      test(`@a11y ${state.name} has no axe violations`, async ({ page }) => {
+        await state.open(page);
+        await expectNoViolations(page);
+        await expectNoHorizontalScroll(page);
+      });
+    }
+  });
+}

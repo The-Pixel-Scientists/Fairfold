@@ -53,13 +53,16 @@ function change<const F extends string, V extends z.ZodType>(field: F, value: V)
   return z.strictObject({ field: z.literal(field), from: value, to: value });
 }
 
-/** The changes at the paths `pattern` allows, each with its old and new values; null where there was none. */
-function pathChanges(pattern: RegExp) {
+/**
+ * The changes at the paths `pattern` allows, each with its old and new
+ * values; null where there was none. `max` is the most one version holds.
+ */
+function pathChanges(pattern: RegExp, max = 1000) {
   const value = z.union([z.string().max(2000), z.number(), z.boolean(), z.null()]);
   return z
     .array(z.strictObject({ path: z.string().max(200).regex(pattern), from: value, to: value }))
     .min(1)
-    .max(1000);
+    .max(max);
 }
 
 /** An item's or filter's stable id: a uuid or a form field id. */
@@ -162,10 +165,12 @@ export const configDiffSchemas = {
       ]),
     )
     .min(1),
+  // The largest new framework: 2, with 2 for each of 50 outcomes and 6 for each of 150 indicators.
   'impact.framework': pathChanges(
     new RegExp(
-      `^(?:name|description|outcomes\\.${UUID}\\.(?:name|description)|indicators\\.${UUID}\\.(?:outcome|name|unit|direction|aggregation))$`,
+      `^(?:name|description|outcomes\\.${UUID}\\.(?:name|description)|indicators\\.${UUID}\\.(?:outcome|name|unit|unitLabel|direction|aggregation))$`,
     ),
+    1002,
   ),
 } as const satisfies Record<ConfigEntityType, z.ZodType>;
 

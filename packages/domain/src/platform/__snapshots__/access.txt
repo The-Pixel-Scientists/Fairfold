@@ -15,22 +15,23 @@ platform.approvals.decide (console; tenant, step-up for changes)
 platform.teams.manage (console; tenant, step-up for changes)
 platform.break_glass.use (console; tenant, step-up for changes)
 platform.break_glass.review (console; tenant)
-party.records.read (console; tenant)
+party.records.read (console; tenant, an API client may hold it)
 party.records.manage (console; tenant)
 party.profile.manage (portal; own_person, own_organisation)
 grants.programmes.manage (console; tenant)
 grants.applications.apply (portal; own_application, open_round)
-grants.applications.read (console; tenant)
+grants.applications.read (console; tenant, an API client may hold it)
 grants.applications.triage (console; tenant)
 grants.reviews.assign (console; tenant)
 grants.reviews.score (console; assigned_review)
 grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
-grants.data.export (console; tenant)
+grants.payments.request (console; tenant)
+grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
 grants.monitoring.disclose (console; tenant, step-up for changes)
-crm.records.read (console; tenant)
+crm.records.read (console; tenant, an API client may hold it)
 crm.records.manage (console; tenant)
 crm.records.export (console; tenant, step-up for changes)
 crm.duplicates.review (console; tenant)
@@ -66,9 +67,29 @@ insight.reports.manage (console; tenant)
 insight.publications.manage (console; tenant)
 insight.monitoring.report (console; tenant)
 insight.disclosure_rules.manage (console; tenant)
-impact.frameworks.read (console; tenant)
+impact.frameworks.read (console; tenant, an API client may hold it)
 impact.frameworks.manage (console; tenant)
 impact.results.manage (console; tenant)
+finance.payees.read (console; tenant)
+finance.bank_details.propose (console; tenant, step-up for changes)
+finance.bank_details.approve (console; tenant)
+finance.bank_details.reveal (console; tenant, step-up for changes)
+finance.payments.read (console; tenant)
+finance.payment_runs.prepare (console; tenant)
+finance.payment_runs.approve (console; tenant)
+finance.payment_runs.release (console; tenant, step-up for changes)
+governance.records.read (console; tenant)
+governance.boards.manage (console; tenant)
+governance.meetings.manage (console; tenant)
+governance.delegations.manage (console; tenant)
+governance.interests.read (console; tenant)
+governance.interests.manage (console; tenant)
+engage.mailings.read (console; tenant)
+engage.mailings.manage (console; tenant)
+engage.mailings.send (console; tenant)
+engage.stories.manage (console; tenant)
+connect.clients.read (console; tenant)
+connect.clients.manage (console; tenant, step-up for changes)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -95,6 +116,14 @@ tenant_admin (console, "Administrator"):
   privacy.dpias.manage
   privacy.processing.manage
   insight.disclosure_rules.manage
+  governance.records.read
+  governance.boards.manage
+  governance.meetings.manage
+  governance.delegations.manage
+  governance.interests.read
+  governance.interests.manage
+  connect.clients.read
+  connect.clients.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -105,6 +134,7 @@ programme_manager (console, "Programme manager"):
   grants.reviews.assign
   grants.decisions.record
   grants.decisions.release
+  grants.payments.request
   platform.search.use
   platform.approvals.read
   platform.approvals.decide
@@ -129,6 +159,13 @@ programme_manager (console, "Programme manager"):
   impact.frameworks.read
   impact.frameworks.manage
   impact.results.manage
+  governance.records.read
+  governance.meetings.manage
+  governance.interests.read
+  engage.mailings.read
+  engage.mailings.manage
+  engage.mailings.send
+  engage.stories.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -161,6 +198,35 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+  governance.records.read
+  engage.mailings.read
+
+payments_preparer (console, "Prepare payments"):
+  platform.search.use
+  party.records.read
+  platform.approvals.read
+  finance.payees.read
+  finance.bank_details.propose
+  finance.payments.read
+  finance.payment_runs.prepare
+
+payments_approver (console, "Approve payments"):
+  platform.search.use
+  party.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  finance.payees.read
+  finance.bank_details.approve
+  finance.bank_details.reveal
+  finance.payments.read
+  finance.payment_runs.approve
+
+payments_releaser (console, "Release payments"):
+  platform.search.use
+  party.records.read
+  finance.payees.read
+  finance.payments.read
+  finance.payment_runs.release
 
 applicant (portal, "Applicant"):
   party.profile.manage

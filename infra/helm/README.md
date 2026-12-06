@@ -84,16 +84,19 @@ the secrets of the pods it runs. The database CA, and any extra CA for a
 private mail relay, come from ConfigMaps, since a certificate is not secret.
 
 The modules' features are optional. Each stays off while its Secrets are
-left empty, and the API alone mounts them. Each value is at least 32 random
+left empty, and the API alone mounts them, except `connectSecret`, which
+the worker mounts too. Each value is at least 32 random
 bytes; the API refuses to start with a shorter one.
 
-| Value               | What it turns on                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                        |
-| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`              |
-| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`                                                      |
-| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value |
-| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                         |
+| Value               | What it turns on                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                                  |
+| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`                        |
+| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`                                                                |
+| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value           |
+| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                                   |
+| `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md)) |
+| `connectSecret`     | Integrations' signed webhooks ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)), in the API and the worker              |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. The registry keys and the sanctions list are not in
@@ -131,6 +134,11 @@ Teredo (`2001::/32`), the documentation range (`2001:db8::/32`) and 6to4
 addresses are left out. The API's outbound client checks every address too;
 the policies are a second layer
 ([ADR 0010](../../docs/adr/0010-authentication-security-rules.md)).
+
+While `connectSecret` is set, the worker may also reach public addresses
+over HTTPS, to send webhooks
+([ADR 0055](../../docs/adr/0055-integrations-as-built.md)). Without it the
+worker has no way out to the internet.
 
 Some network plugins, kind's among them, do not apply egress policy to the
 node a pod runs on. A pod may then reach its own node's kubelet, and on a

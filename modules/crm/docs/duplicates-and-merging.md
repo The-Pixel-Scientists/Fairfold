@@ -19,14 +19,14 @@ and erased records are never candidates.
 
 ### How candidates are found
 
-| The page says | Applies to | What matches |
-| --- | --- | --- |
-| Same verified number | Organisations | The same register and number, and staff verified it on either record |
-| Same number, not verified | Organisations | The same register and number, and nobody verified it |
-| Similar name | Organisations | Names that are alike (similarity of 0.6 or more) |
-| Similar name and the same postcode | Organisations | Names that are less alike (0.4 or more) and the same postcode |
-| Same email address | People | The same email address |
-| Similar name at the same organisation | People | Names that are alike (0.6 or more) and a current contact link to the same organisation |
+| The page says                         | Applies to    | What matches                                                                           |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
+| Same verified number                  | Organisations | The same register and number, and staff verified it on either record                   |
+| Same number, not verified             | Organisations | The same register and number, and nobody verified it                                   |
+| Similar name                          | Organisations | Names that are alike (similarity of 0.6 or more)                                       |
+| Similar name and the same postcode    | Organisations | Names that are less alike (0.4 or more) and the same postcode                          |
+| Same email address                    | People        | The same email address                                                                 |
+| Similar name at the same organisation | People        | Names that are alike (0.6 or more) and a current contact link to the same organisation |
 
 A postcode on its own never makes a candidate. It only counts alongside a
 similar name.
@@ -164,32 +164,54 @@ link, "the record you kept".
 The server refuses a merge for these reasons. Clear the cause, then compare
 again.
 
-| The page says | What to do |
-| --- | --- |
-| Choose two different records to merge. | Pick two records, not one |
-| Choose two organisations or two people to merge. | Do not mix kinds |
-| One record is already merged. Merge with the record it was merged into. | Open the record it became and use that |
-| One record has been erased. Choose records that have not been erased. | An erased record cannot be merged |
-| Choose an active record to keep. | An archived record cannot be the survivor |
-| Both people have accounts, so keep both records until one of the accounts is closed. | Close one account first |
-| Keep the record of the person who has an account: swap which record you keep. | Choose the person with the account as the survivor |
-| Both organisations have different verified numbers of the same type, so keep them as separate records. | They are different organisations |
-| Correct the number on the record you keep, or swap which record you keep. | Only the loser's number is verified; swap the records or correct the survivor |
-| Another tool could not move its records. Check its records, then try again. | A tool refused. For example, Grants refuses when both organisations have a live application in the same round |
-| Another tool is not ready to move its records. Contact support. | A tool holding records about a party has no move registered. The merge is refused for every pair until it is |
-| Some records changed since the merge. Move them back by hand, then try again. | Used for an undo, which is not built |
+| The page says                                                                                          | What to do                                                                                                    |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Choose two different records to merge.                                                                 | Pick two records, not one                                                                                     |
+| Choose two organisations or two people to merge.                                                       | Do not mix kinds                                                                                              |
+| One record is already merged. Merge with the record it was merged into.                                | Open the record it became and use that                                                                        |
+| One record has been erased. Choose records that have not been erased.                                  | An erased record cannot be merged                                                                             |
+| Choose an active record to keep.                                                                       | An archived record cannot be the survivor                                                                     |
+| Both people have accounts, so keep both records until one of the accounts is closed.                   | Close one account first                                                                                       |
+| Keep the record of the person who has an account: swap which record you keep.                          | Choose the person with the account as the survivor                                                            |
+| Both organisations have different verified numbers of the same type, so keep them as separate records. | They are different organisations                                                                              |
+| Correct the number on the record you keep, or swap which record you keep.                              | Only the loser's number is verified; swap the records or correct the survivor                                 |
+| Another tool could not move its records. Check its records, then try again.                            | A tool refused. For example, Grants refuses when both organisations have a live application in the same round |
+| Another tool is not ready to move its records. Contact support.                                        | A tool holding records about a party has no move registered. The merge is refused for every pair until it is  |
+| Some records changed since the merge. Move them back by hand, then try again.                          | Only an undo: something the merge moved has changed since                                                     |
 
 A verification also blocks a merge when the member who verified it is no longer
 an active member of staff.
 
 ## Can a merge be undone
 
-**No, not today.** The design allows an undo from the merge record. The route
-exists and has no handler, there is no screen, and CRM's own move refuses a
-restore. A merge cannot be reversed through the product.
+**Yes, the latest one.** A record's page has a **Merges** section once it has
+been part of a merge. A member who may merge sees **Undo merge** beside the
+newest merge that is not undone yet. Undoing asks first, and asks you to sign
+in again if you have not done so recently.
 
-Treat every merge as final. Compare carefully. Take a backup first if you are
-unsure, and ask your operator how to restore.
+An undo:
+
+- brings the other record back, with the status it had before the merge
+  (active or archived);
+- moves back exactly what the merge moved: applications, emails, list
+  memberships, notes, visits, requests and responses;
+- gives identifiers and their verification back to the record they came
+  from, and removes those the merge added to the record you kept;
+- reopens the contacts the merge ended, and ends the links it carried over;
+- leaves anything added to the record you kept since the merge where it is.
+
+Merges are undone newest first. If either record has been merged again since,
+undo that merge first. If something the merge moved has changed since, such
+as an application submitted on the record you kept, the undo is refused and
+nothing changes: move those records back by hand, or leave the records
+merged.
+
+Some things do not come back. A list membership the merge removed, because
+the record you kept was already on the list, stays removed. Possible duplicate
+flags that the merge closed stay closed. A merge made before 6 December 2026
+cannot be undone, because its record does not list what it moved.
+
+Both the merge and its undo stay in the merge history and the audit log.
 
 ## Known gaps in the screen
 

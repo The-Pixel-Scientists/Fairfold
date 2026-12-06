@@ -3,6 +3,7 @@
 // A framework as the editor holds it, with outcomes and their indicators in
 // lists, and the request it becomes, with each kept by its own id.
 
+import { labelledUnits } from '../contracts/index.ts';
 import type {
   Framework,
   FrameworkInput,
@@ -15,6 +16,8 @@ export interface IndicatorDraft {
   id: string;
   name: string;
   unit: IndicatorUnit;
+  /** The funder's own word for what a count or another number counts; empty for none. */
+  unitLabel: string;
   direction: IndicatorDirection;
   aggregation: IndicatorAggregation;
 }
@@ -39,6 +42,7 @@ export const blankIndicator = (): IndicatorDraft => ({
   id: newId(),
   name: '',
   unit: 'count',
+  unitLabel: '',
   direction: 'increase',
   aggregation: 'sum',
 });
@@ -63,10 +67,11 @@ export function frameworkDraft(framework?: Framework): FrameworkDraft {
       ...outcome,
       indicators: Object.entries(framework.indicators)
         .filter(([, indicator]) => indicator.outcomeId === id)
-        .map(([indicatorId, { name, unit, direction, aggregation }]) => ({
+        .map(([indicatorId, { name, unit, unitLabel, direction, aggregation }]) => ({
           id: indicatorId,
           name,
           unit,
+          unitLabel,
           direction,
           aggregation,
         })),
@@ -88,7 +93,12 @@ export function frameworkBody({ name, description, outcomes }: FrameworkDraft): 
       outcomes.flatMap((outcome) =>
         outcome.indicators.map(({ id, ...indicator }) => [
           id,
-          { outcomeId: outcome.id, ...indicator },
+          {
+            outcomeId: outcome.id,
+            ...indicator,
+            // A unit that says what it is carries no name of its own.
+            unitLabel: labelledUnits.includes(indicator.unit) ? indicator.unitLabel : '',
+          },
         ]),
       ),
     ),
@@ -105,7 +115,9 @@ export function frameworkBoxes({ outcomes }: FrameworkDraft): string[] {
       `outcome-${outcome.id}-name`,
       `outcome-${outcome.id}-description`,
       ...outcome.indicators.flatMap(({ id }) =>
-        ['name', 'unit', 'direction', 'aggregation'].map((part) => `indicator-${id}-${part}`),
+        ['name', 'unit', 'unitLabel', 'direction', 'aggregation'].map(
+          (part) => `indicator-${id}-${part}`,
+        ),
       ),
     ]),
   ];

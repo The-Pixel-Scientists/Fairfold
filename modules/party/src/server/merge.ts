@@ -17,18 +17,22 @@ import { moduleIds, modules, type ModuleId } from '@pixel-scientists/domain/plat
 import {
   countsByTable,
   mergeInputSchema,
+  type LoserStatus,
   type MergeConflict,
   type MergeCounts,
+  type MergedRow,
   type MergeInput,
   type MergeOutcome,
   type PartyKind,
   type PartyMerges,
   type RepointParty,
   type ResolvedParty,
+  type UnmergeInput,
+  type UnmergeOutcome,
 } from '../contracts/index.ts';
 import { duplicateCandidates } from './duplicates.ts';
 import type { PartyRequest } from './request.ts';
-import { repointParty } from './repoint.ts';
+import { repointParty, restoreParty } from './repoint.ts';
 import { partyDb, type Tx } from './tables.ts';
 
 interface PartyRow {
@@ -131,6 +135,7 @@ export function createPartyMerges({
     if (late !== null) return refused(late);
 
     const counts: MergeCounts = {};
+    const rows: MergedRow[] = [];
     const stopped: { conflict?: MergeConflict } = {};
     const done = await attempt(tx, async () => {
       for (const repoint of ordered) {
@@ -144,6 +149,7 @@ export function createPartyMerges({
           throw new Error('A module refused the merge.');
         }
         if (result.rows.length > 0) counts[repoint.module] = countsByTable(result.rows);
+        rows.push(...result.rows.map((row) => ({ ...row, module: repoint.module })));
       }
       await partyDb(tx)
         .updateTable('party.party')
@@ -164,7 +170,90 @@ export function createPartyMerges({
         'party.party.merged_into': { after: survivorId },
       },
     });
-    return { merged: true, counts };
+    // refusal() lets only an active or archived loser through.
+    return { merged: true, counts, rows, loserStatus: loser.status as LoserStatus };
+  }
+
+  async function unmergeParties(
+    { tx, audit, membership }: PartyRequest,
+    request: UnmergeInput,
+  ): Promise<UnmergeOutcome> {
+    const { loserStatus, rows } = request;
+    const { loserId, survivorId, kind } = mergeInputSchema.parse({
+      loserId: request.loserId,
+      survivorId: request.survivorId,
+      kind: request.kind,
+    });
+    if (loserId === survivorId) return { unmerged: false, conflict: 'self_merge' };
+    const registered = new Map(repoints.map((repoint) => [repoint.module, repoint]));
+    if (!rows.every(({ module }) => registered.has(module))) {
+      return { unmerged: false, conflict: 'module_unregistered' };
+    }
+
+    const { loser, survivor } = await pair(tx, { loserId, survivorId, kind }, true);
+    const merged = await partyDb(tx)
+      .selectFrom('party.party')
+      .select('merged_into')
+      .where('id', '=', loserId)
+      .executeTakeFirstOrThrow();
+    if (loser.kind !== kind || survivor.kind !== kind) {
+      return { unmerged: false, conflict: 'kind_mismatch' };
+    }
+    if (loser.status === 'erased' || survivor.status === 'erased') {
+      return { unmerged: false, conflict: 'party_erased' };
+    }
+    if (survivor.status === 'merged') return { unmerged: false, conflict: 'party_merged' };
+    if (loser.status !== 'merged' || merged.merged_into !== survivorId) {
+      return { unmerged: false, conflict: 'rows_changed' };
+    }
+
+    const counts: MergeCounts = {};
+    const stopped: { conflict?: MergeConflict } = {};
+    const done = await attempt(tx, async () => {
+      // Active first, so that the parties that followed it can point at it again.
+      await partyDb(tx)
+        .updateTable('party.party')
+        .set({ status: 'active', merged_into: null, updated_by: membership.id })
+        .where('id', '=', loserId)
+        .execute();
+      for (const repoint of ordered) {
+        const mine = rows
+          .filter((row) => row.module === repoint.module)
+          .map(({ table, rowId, change }) => ({ table, rowId, change }));
+        if (mine.length === 0) continue;
+        const back = { loserId, survivorId, kind, rows: mine };
+        const result =
+          repoint.module === 'party'
+            ? await restoreParty(tx, back, membership.id)
+            : await repoint.restore(tx, back);
+        if (!result.ok) {
+          stopped.conflict = result.conflict;
+          throw new Error('A module refused the unmerge.');
+        }
+        counts[repoint.module] = countsByTable(mine);
+      }
+      if (loserStatus !== 'active') {
+        await partyDb(tx)
+          .updateTable('party.party')
+          .set({ status: loserStatus })
+          .where('id', '=', loserId)
+          .execute();
+      }
+    });
+    if (!done) {
+      if (stopped.conflict !== undefined) return { unmerged: false, conflict: stopped.conflict };
+      throw new Error('The unmerge failed and was undone.');
+    }
+
+    await audit.record({
+      action: 'party.party.unmerged',
+      entityId: loserId,
+      changes: {
+        'party.party.status': { before: 'merged', after: loserStatus },
+        'party.party.merged_into': { before: survivorId, after: null },
+      },
+    });
+    return { unmerged: true, counts };
   }
 
   async function resolveParty({ tx }: PartyRequest, partyId: Id): Promise<ResolvedParty | null> {
@@ -181,5 +270,5 @@ export function createPartyMerges({
     };
   }
 
-  return { mergeParties, duplicateCandidates, resolveParty };
+  return { mergeParties, unmergeParties, duplicateCandidates, resolveParty };
 }

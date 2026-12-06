@@ -17,6 +17,10 @@
 //     (ADR 0047). One exemption: a mail client's RFC 8058 one-click
 //     unsubscribe (ADR 0033), a POST with no `Origin`, as a urlencoded or
 //     multipart form, to exactly the portal's one-click route, whose signed token is its only authority.
+//     And a second: an API client's token request (ADR 0044), a POST with
+//     no `Origin`, as a urlencoded form, to exactly the client token route,
+//     whose secret is its only authority. A browser always sends `Origin`
+//     with a cross-site POST, so neither exemption opens a route to one.
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
@@ -64,7 +68,7 @@ import { loadCommonPasswords } from './passwords.ts';
 import { mfaRoutes } from './mfa.ts';
 import { passwordChangeRoute } from './password-change/route.ts';
 import { authRoutes, type RouteDependencies } from './routes.ts';
-import { revokeAll, sessionReader } from './sessions.ts';
+import { proofOf, revokeAll, sessionReader } from './sessions.ts';
 import type { AuthSettings } from './settings.ts';
 import { stepUpRoutes } from './step-up.ts';
 import { switchTenantRoutes } from './switch-tenant.ts';
@@ -174,6 +178,33 @@ function isOneClickUnsubscribe(request: FastifyRequest): boolean {
   }
   const contract = config.contract as RouteContract;
   return 'oneClickUnsubscribe' in contract && contract.oneClickUnsubscribe === true;
+}
+
+const CLIENT_TOKEN_TYPE = 'application/x-www-form-urlencoded';
+
+/**
+ * Whether the request is an API client asking for a token (ADR 0044): a POST
+ * with no `Origin`, as a urlencoded form, to a route whose contract is the
+ * client token route. The contract's strict schema then checks the form, and
+ * the route verifies the secret.
+ */
+function isClientTokenRequest(request: FastifyRequest): boolean {
+  const { config } = request.routeOptions;
+  const type = request.headers['content-type'];
+  if (
+    request.method !== 'POST' ||
+    request.headers.origin !== undefined ||
+    type === undefined ||
+    mediaType(type) !== CLIENT_TOKEN_TYPE ||
+    !isRegisteredFromContract({ config }) ||
+    !('contract' in config)
+  ) {
+    return false;
+  }
+  const contract = config.contract as RouteContract;
+  return (
+    contract.audience === 'public' && 'clientToken' in contract && contract.clientToken === true
+  );
 }
 
 function hasBody(request: FastifyRequest): boolean {
@@ -303,6 +334,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (resolved === null) return new ApiError(404, undefined, { reason: 'unknown_host' });
     if (read) return undefined;
     if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
+    if (isClientTokenRequest(request)) return undefined;
     if (request.headers.origin !== settings.origins[resolved]) {
       return new ApiError(403, undefined, { reason: 'origin' });
     }
@@ -345,6 +377,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
   return {
     plugin,
     readSession,
+    sessionProof: proofOf,
     createInvitation: (trx, actor, input) => createInvitation(invitations, trx, actor, input),
     revokeSessionsForMembership: (trx, change) =>
       revokeSessionsForMembership({ api, auth, log: deps.log }, trx, change),

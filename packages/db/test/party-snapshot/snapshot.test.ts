@@ -160,7 +160,8 @@ describe('party.organisation_snapshot', { timeout: 30_000 }, () => {
     ['refuses an unknown legal form', "legal_form = 'trust'", '23514'],
     ['refuses identifiers that are not an array', "identifiers = '{}'", '23514'],
     ['refuses an identifier that is not an object', `identifiers = '["GB-CHC"]'`, '23514'],
-    ['refuses an unknown scheme', 'identifiers = <scheme GB-EDU>', '23514'],
+    ['accepts a register outside the UK', 'identifiers = <scheme US-EIN>', 'ok'],
+    ['refuses a scheme that is not a register code', 'identifiers = <scheme GBXX>', '23514'],
     ['refuses a scheme that is not text', 'identifiers = <scheme 1>', '23514'],
     ['refuses a lower case identifier', 'identifiers = <identifier sc1>', '23514'],
     ['refuses a time with an offset', 'identifiers = <time +01:00>', '23514'],
@@ -169,7 +170,8 @@ describe('party.organisation_snapshot', { timeout: 30_000 }, () => {
   ])('%s', async (_, change, expected) => {
     const entry = { scheme: 'GB-CHC', identifier: '1234567', verifiedAt: null };
     const identifiers: Readonly<Record<string, unknown>> = {
-      '<scheme GB-EDU>': { ...entry, scheme: 'GB-EDU' },
+      '<scheme US-EIN>': { ...entry, scheme: 'US-EIN', identifier: '12-3456789' },
+      '<scheme GBXX>': { ...entry, scheme: 'GBXX' },
       '<scheme 1>': { ...entry, scheme: 1 },
       '<identifier sc1>': { ...entry, identifier: 'sc1' },
       '<time +01:00>': { ...entry, verifiedAt: '2026-10-01T09:30:00+01:00' },

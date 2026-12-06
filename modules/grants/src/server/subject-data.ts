@@ -218,6 +218,12 @@ export const withheld = {
       'Its reason codes are not shown to applicants, and it is about the organisation, not the person.',
     'grants.monitoring_response':
       'Monitoring responses are a separate output (ADR 0032), not part of this export.',
+    'grants.budget_line':
+      "The budget is the funder's own plan for the grant, kept for the organisation and not about the person.",
+    'grants.payment':
+      "The payment schedule is the funder's own plan for paying the grant, kept for the organisation and not about the person.",
+    'grants.progress_report':
+      "A progress report's text, and why it was sent back, are messages on the application, which this export includes. The row holds only its title, due date and state.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

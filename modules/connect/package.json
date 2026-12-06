@@ -1,0 +1,24 @@
+{
+  "name": "@pixel-scientists/connect",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Integrations: API clients, signed webhooks and agent access",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    "./contracts": "./src/contracts/index.ts",
+    "./server": "./src/server/index.ts",
+    "./console": "./src/console/index.ts",
+    "./portal": "./src/portal/index.ts"
+  },
+  "dependencies": {
+    "@pixel-scientists/db": "workspace:*",
+    "@pixel-scientists/domain": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@pixel-scientists/ui": "workspace:*",
+    "@types/react": "19.3.3",
+    "react": "19.3.1"
+  }
+}

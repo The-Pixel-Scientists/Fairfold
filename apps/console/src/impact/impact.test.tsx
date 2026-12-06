@@ -28,6 +28,7 @@ const framework = {
       outcomeId: OUTCOME,
       name: 'Walks led',
       unit: 'count',
+      unitLabel: '',
       direction: 'increase',
       aggregation: 'sum',
     },
@@ -35,6 +36,7 @@ const framework = {
       outcomeId: OUTCOME,
       name: 'Cost per walk',
       unit: 'money',
+      unitLabel: '',
       direction: 'decrease',
       aggregation: 'average',
     },
@@ -63,6 +65,7 @@ const result = {
   frameworkId: FRAMEWORK,
   indicatorId: WALKS,
   programmeId: null,
+  applicationId: null,
   periodStart: '2026-04-01',
   periodEnd: '2026-06-30',
   value: 30,
@@ -86,6 +89,7 @@ const api = {
   summary: `GET /console/outcome-frameworks/${FRAMEWORK}/summary`,
   targets: `GET /console/outcome-frameworks/${FRAMEWORK}/targets`,
   notes: `GET /console/outcome-frameworks/${FRAMEWORK}/learning-notes`,
+  programmes: 'GET /console/outcome-programmes',
   results: `GET /console/indicator-results?frameworkId=${FRAMEWORK}`,
   createFramework: 'POST /console/outcome-frameworks',
   createTarget: 'POST /console/indicator-targets',
@@ -125,8 +129,29 @@ const pageReads = () => ({
   [api.summary]: ok(summary),
   [api.targets]: ok({ targets: [target] }),
   [api.notes]: ok({ notes: [note] }),
+  [api.programmes]: ok({ programmes: [] }),
   [api.results]: ok({ results: [result], nextCursor: null }),
 });
+
+const PROGRAMME = uuid(40);
+const APPLICATION = uuid(41);
+const programmes = { programmes: [{ id: PROGRAMME, title: 'Digital Inclusion' }] };
+const forProgramme = {
+  summary: `${api.summary}?programmeId=${PROGRAMME}`,
+  results: `${api.results}&programmeId=${PROGRAMME}`,
+  submissions: `GET /console/submissions?programmeId=${PROGRAMME}&status=submitted`,
+};
+const submission = {
+  id: APPLICATION,
+  programme: { id: PROGRAMME, title: 'Digital Inclusion' },
+  round: { id: uuid(42), title: 'Spring 2026' },
+  stage: { id: uuid(43), name: 'Awarded' },
+  organisation: { id: uuid(44), name: 'Brantmoor Laptops' },
+  status: 'submitted',
+  submittedAt: stamp,
+  late: false,
+  eligibility: null,
+};
 
 const page = `/northfield/impact/${FRAMEWORK}`;
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
@@ -205,8 +230,8 @@ describe('a framework', () => {
     expect(within(progress).getByRole('row', { name: /Cost per walk/ }).textContent).toContain(
       'No target set',
     );
-    expect(await screen.findByRole('table', { name: 'Targets' })).toBeTruthy();
-    expect(await screen.findByRole('table', { name: 'Results' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Targets by indicator' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Results by indicator' })).toBeTruthy();
     expect(screen.getByText('Walks in the rain drew fewer people.')).toBeTruthy();
   });
 
@@ -330,7 +355,7 @@ describe('a framework', () => {
     openConsole(page);
 
     expect(await heading('Wellbeing')).toBeTruthy();
-    await screen.findByRole('table', { name: 'Results' });
+    await screen.findByRole('table', { name: 'Results by indicator' });
     for (const name of [/Edit framework/, /Archive framework/, /Set a target/, /Record a result/]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
       expect(screen.queryByRole('link', { name })).toBeNull();
@@ -395,9 +420,209 @@ describe('making a framework', () => {
         outcomeId,
         name: 'Walks led',
         unit: 'count',
+        unitLabel: '',
         direction: 'increase',
         aggregation: 'sum',
       },
     ]);
+  });
+
+  it("takes the funder's own word for what a count counts, and not for people", async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [api.createFramework]: { status: 201, body: framework },
+      ...pageReads(),
+    });
+    openConsole('/northfield/impact/new');
+
+    await user.type(await screen.findByLabelText('Name'), 'Wellbeing');
+    await user.type(screen.getByLabelText('Outcome 1 name'), 'Less isolation');
+    await user.click(screen.getByRole('button', { name: 'Add an indicator to outcome 1' }));
+    await user.type(await screen.findByLabelText('Indicator 1.1 name'), 'Walks led');
+    await user.type(screen.getByLabelText(/^Indicator 1\.1 unit name/), 'walks');
+    await user.click(screen.getByRole('button', { name: 'Add an indicator to outcome 1' }));
+    await user.type(await screen.findByLabelText('Indicator 1.2 name'), 'Walkers');
+    await user.type(screen.getByLabelText(/^Indicator 1\.2 unit name/), 'walkers');
+    await user.selectOptions(screen.getByLabelText('Indicator 1.2 unit'), 'people');
+    expect(screen.queryByLabelText(/^Indicator 1\.2 unit name/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Create framework' }));
+
+    expect(await heading('Wellbeing')).toBeTruthy();
+    const body = sent.find(({ key }) => key === api.createFramework)?.body as {
+      indicators: Record<string, { name: string; unit: string; unitLabel: string }>;
+    };
+    expect(
+      Object.values(body.indicators).map(({ name, unit, unitLabel }) => [name, unit, unitLabel]),
+    ).toEqual([
+      ['Walks led', 'count', 'walks'],
+      ['Walkers', 'people', ''],
+    ]);
+  });
+});
+
+describe('a framework at a funder with programmes', () => {
+  const reads = () => ({
+    ...session(),
+    ...pageReads(),
+    [api.programmes]: ok(programmes),
+    [forProgramme.summary]: ok({
+      ...summary,
+      indicators: summary.indicators.map((entry) => ({ ...entry, value: null, target: null })),
+    }),
+    [forProgramme.results]: ok({ results: [], nextCursor: null }),
+    [forProgramme.submissions]: ok({ submissions: [submission], total: 1, nextCursor: null }),
+  });
+
+  it('names the programme a target and a result are for', async () => {
+    stubApi({
+      ...reads(),
+      [api.read]: ok({
+        ...framework,
+        indicators: {
+          ...framework.indicators,
+          [WALKS]: { ...framework.indicators[WALKS], unitLabel: 'walks' },
+        },
+      }),
+      [api.targets]: ok({ targets: [{ ...target, programmeId: PROGRAMME }] }),
+      [api.results]: ok({
+        results: [{ ...result, programmeId: PROGRAMME }],
+        nextCursor: null,
+      }),
+    });
+    openConsole(page);
+
+    const targets = await screen.findByRole('table', { name: 'Targets by indicator' });
+    const row = within(targets).getByRole('row', { name: /Walks led/ }).textContent;
+    expect(row).toContain('Digital Inclusion');
+    expect(row).toContain('120 walks');
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
+    await waitFor(() => {
+      expect(within(results).getByRole('row', { name: /Walks led/ }).textContent).toContain(
+        'Digital Inclusion',
+      );
+    });
+  });
+
+  it('shows progress and results for one programme when it is chosen', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi(reads());
+    openConsole(page);
+
+    await user.selectOptions(
+      await screen.findByLabelText('Show progress and results for'),
+      PROGRAMME,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Progress for Digital Inclusion' }),
+    ).toBeTruthy();
+    expect(await screen.findByText('No results yet')).toBeTruthy();
+    expect(sent.some(({ key }) => key === forProgramme.summary)).toBe(true);
+    expect(sent.some(({ key }) => key === forProgramme.results)).toBe(true);
+  });
+
+  it("sets a target for one programme, and records a figure from a grantee's report", async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...reads(),
+      [api.createTarget]: { status: 201, body: { ...target, id: uuid(11) } },
+      [api.createResult]: {
+        status: 201,
+        body: { ...result, id: uuid(21), note: '', evidence: [] },
+      },
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Set a target' }));
+    const targetDialog = await screen.findByRole('dialog', { name: 'Set a target' });
+    await user.selectOptions(within(targetDialog).getByLabelText('Indicator'), WALKS);
+    await user.selectOptions(within(targetDialog).getByLabelText('Applies to'), PROGRAMME);
+    await user.type(within(targetDialog).getByLabelText('Period starts'), '2026-04-01');
+    await user.type(within(targetDialog).getByLabelText('Period ends'), '2027-03-31');
+    await user.type(within(targetDialog).getByLabelText('Target'), '120');
+    await user.click(within(targetDialog).getByRole('button', { name: 'Set target' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === api.createTarget)?.body).toMatchObject({
+      indicatorId: WALKS,
+      programmeId: PROGRAMME,
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Record a result' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Record a result' });
+    await user.selectOptions(within(dialog).getByLabelText('Indicator'), WALKS);
+    await user.type(within(dialog).getByLabelText('Period starts'), '2026-04-01');
+    await user.type(within(dialog).getByLabelText('Period ends'), '2026-06-30');
+    await user.type(within(dialog).getByLabelText('Result'), '30');
+    await user.selectOptions(
+      within(dialog).getByLabelText('Where the figure came from'),
+      "A grantee's report",
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Record result' }));
+    expect(
+      await within(dialog).findAllByText('Choose the programme the grant was made under.'),
+    ).not.toHaveLength(0);
+
+    await user.selectOptions(within(dialog).getByLabelText('Programme'), PROGRAMME);
+    const grant = await within(dialog).findByRole('option', {
+      name: 'Brantmoor Laptops, Spring 2026',
+    });
+    await user.selectOptions(within(dialog).getByLabelText('Application the report is for'), grant);
+    await user.click(within(dialog).getByRole('button', { name: 'Record result' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === api.createResult)?.body).toMatchObject({
+      indicatorId: WALKS,
+      programmeId: PROGRAMME,
+      applicationId: APPLICATION,
+      value: 30,
+    });
+  });
+
+  it('links a reported result to its application, for a member who may read applications', async () => {
+    const reported = {
+      ...result,
+      programmeId: PROGRAMME,
+      applicationId: APPLICATION,
+      source: 'monitoring_report',
+    };
+    stubApi({ ...reads(), [api.results]: ok({ results: [reported], nextCursor: null }) });
+    openConsole(page);
+
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
+    const link = await within(results).findByRole('link', { name: /A grantee's report/ });
+    expect(link.getAttribute('href')).toBe(`/northfield/submissions/${APPLICATION}`);
+  });
+
+  it('names the programme under the indicator, and shows evidence only once a result has a file', async () => {
+    const plain = { ...result, programmeId: PROGRAMME, evidenceCount: 0 };
+    stubApi({ ...reads(), [api.results]: ok({ results: [plain], nextCursor: null }) });
+    openConsole(page);
+
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
+    const [, row] = await within(results).findAllByRole('row');
+    expect(within(row as HTMLElement).getByRole('rowheader').textContent).toMatch(
+      /Digital Inclusion$/,
+    );
+    expect(within(results).queryByRole('columnheader', { name: 'Evidence' })).toBeNull();
+    expect(within(results).queryByRole('columnheader', { name: 'Programme' })).toBeNull();
+  });
+
+  it('offers a reader of outcomes alone no link and no way to record', async () => {
+    const reported = { ...result, applicationId: APPLICATION, source: 'monitoring_report' };
+    stubApi({
+      ...reads(),
+      ...session({ roles: ['analyst'] }),
+      [api.results]: ok({ results: [reported], nextCursor: null }),
+    });
+    openConsole(page);
+
+    const results = await screen.findByRole('table', { name: 'Results by indicator' });
+    expect(await within(results).findByText("A grantee's report")).toBeTruthy();
+    expect(within(results).queryByRole('link')).toBeNull();
   });
 });

@@ -78,7 +78,9 @@ export type RestrictionReason = (typeof restrictionReasons)[number];
 /**
  * Each permission works in one app, with the scope rules its routes may use.
  * `stepUp` marks those whose changes need re-authentication in the last
- * 5 minutes (ADR 0010).
+ * 5 minutes (ADR 0010). `client` marks those a tenant administrator may give
+ * to an API client (ADR 0044): off unless the entry sets it, never on a
+ * permission that needs step-up or is in `decidingPermissions`.
  */
 export const permissions = {
   'platform.settings.manage': {
@@ -168,6 +170,7 @@ export const permissions = {
     app: 'console',
     label: 'View organisations and people',
     scopes: ['tenant'],
+    client: true,
   },
   'party.records.manage': {
     app: 'console',
@@ -189,7 +192,12 @@ export const permissions = {
     label: 'Apply for funding',
     scopes: ['own_application', 'open_round'],
   },
-  'grants.applications.read': { app: 'console', label: 'View applications', scopes: ['tenant'] },
+  'grants.applications.read': {
+    app: 'console',
+    label: 'View applications',
+    scopes: ['tenant'],
+    client: true,
+  },
   'grants.applications.triage': {
     app: 'console',
     label: 'Move applications between stages',
@@ -208,10 +216,16 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'grants.payments.request': {
+    app: 'console',
+    label: 'Send award payments to be paid',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',
     scopes: ['tenant'],
+    client: true,
   },
   'grants.adjustments.manage': {
     app: 'console',
@@ -233,6 +247,7 @@ export const permissions = {
     app: 'console',
     label: 'Search and view contacts and their timelines',
     scopes: ['tenant'],
+    client: true,
   },
   'crm.records.manage': {
     app: 'console',
@@ -386,6 +401,7 @@ export const permissions = {
     app: 'console',
     label: 'View outcomes, indicators and results',
     scopes: ['tenant'],
+    client: true,
   },
   'impact.frameworks.manage': {
     app: 'console',
@@ -397,11 +413,159 @@ export const permissions = {
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
   },
+  'finance.payees.read': {
+    app: 'console',
+    label: 'View payees and the last four digits of their bank accounts',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.propose': {
+    app: 'console',
+    label: "Enter or change a payee's bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.bank_details.approve': {
+    app: 'console',
+    label: 'Approve changes to bank details',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.reveal': {
+    app: 'console',
+    label: "See a payee's full bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.payments.read': {
+    app: 'console',
+    label: 'View payment requests and payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.prepare': {
+    app: 'console',
+    label: 'Make payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.approve': {
+    app: 'console',
+    label: 'Approve payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.release': {
+    app: 'console',
+    label: "Release an approved run's payment file and record it paid",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'governance.records.read': {
+    app: 'console',
+    label: 'View boards, meetings, decisions and delegated authority',
+    scopes: ['tenant'],
+  },
+  'governance.boards.manage': {
+    app: 'console',
+    label: 'Set up boards, committees and other groups that decide, and who sits on them',
+    scopes: ['tenant'],
+  },
+  'governance.meetings.manage': {
+    app: 'console',
+    label: 'Plan meetings and record minutes and decisions',
+    scopes: ['tenant'],
+  },
+  'governance.delegations.manage': {
+    app: 'console',
+    label: 'Set who may approve what, and up to how much',
+    scopes: ['tenant'],
+  },
+  'governance.interests.read': {
+    app: 'console',
+    label: 'View the register of interests',
+    scopes: ['tenant'],
+  },
+  'governance.interests.manage': {
+    app: 'console',
+    label: 'Record, change and remove declared interests',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.read': {
+    app: 'console',
+    label: 'View mailings, who they went to and stories',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.manage': {
+    app: 'console',
+    label: 'Write and change mailings',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.send': {
+    app: 'console',
+    label: 'Send a mailing to the people who agreed to it',
+    scopes: ['tenant'],
+  },
+  'engage.stories.manage': {
+    app: 'console',
+    label: 'Write stories, record consent and publish them',
+    scopes: ['tenant'],
+  },
+  'connect.clients.read': {
+    app: 'console',
+    label: 'View API clients, webhooks and their deliveries',
+    scopes: ['tenant'],
+  },
+  // A client or a webhook is a new way for data to leave, so every change needs step-up.
+  'connect.clients.manage': {
+    app: 'console',
+    label: 'Set up API clients and webhooks, and choose what they may read',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
-  { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true }
+  { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
 >;
 
 export type Permission = keyof typeof permissions;
 
 export const permissionSchema = z.enum(Object.keys(permissions) as [Permission, ...Permission[]]);
+
+/**
+ * The permissions that award, reject, release, pay, decide or change access
+ * (architecture rule 9, ADR 0044). None is ever given to an API client, and
+ * no route under one is ever wrapped by an agent tool (ADR 0048). A
+ * permission that does any of these joins the list in the change that adds
+ * it; access.test.ts fails if one is marked `client`.
+ */
+export const decidingPermissions = [
+  'grants.decisions.record',
+  'grants.decisions.release',
+  'platform.approvals.decide',
+  'platform.members.manage',
+  'platform.teams.manage',
+  'platform.erasure.request',
+  'privacy.requests.erase',
+  'platform.break_glass.use',
+  'assure.screening.decide',
+  'connect.clients.manage',
+] as const satisfies readonly Permission[];
+
+/** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */
+export function decides(permission: Permission): boolean {
+  return (decidingPermissions as readonly Permission[]).includes(permission);
+}
+
+/** The permissions an API client may be given, in catalogue order: those their entry marks `client`. */
+export const clientPermissions = (Object.keys(permissions) as Permission[]).filter(
+  (id) => 'client' in permissions[id],
+);
+
+/**
+ * Whether an API client may hold a permission (ADR 0044): its entry is
+ * marked, and, whatever the mark says, it is a console permission that
+ * neither needs step-up nor is in the rule-9 set.
+ */
+export function clientGrantable(permission: Permission): boolean {
+  // Read as a plain entry: the marked entries are all console ones today, which the rule must not rely on.
+  const entry: { readonly app: string } = permissions[permission];
+  return (
+    'client' in entry && entry.app === 'console' && !('stepUp' in entry) && !decides(permission)
+  );
+}

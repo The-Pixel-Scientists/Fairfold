@@ -1,7 +1,7 @@
 # ADR 0044: Plugin API v1 and the section 7 permission
 
-- **Status:** proposed
-- **Date:** 2026-11-18
+- **Status:** accepted; the section 7 wording still goes to the solicitor before it is published
+- **Date:** 2026-11-18; accepted 2026-12-06
 - **Deciders:** Aaron Gardner
 
 ## Context

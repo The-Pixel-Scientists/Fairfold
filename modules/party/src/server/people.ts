@@ -86,6 +86,42 @@ export async function peopleByUserIds(
   );
 }
 
+/** A person as another module names them in a list. */
+export interface PersonLabel {
+  /** Given and family names joined by a space. Null with neither, as for an erased record. */
+  readonly name: string | null;
+  /** False once the record is merged into another or erased. */
+  readonly current: boolean;
+}
+
+/**
+ * Names by person id, for the people this tenant has; an id it has no
+ * person for is left out. For lists that name people another module links
+ * to, such as the members of a board. The caller's route holds the
+ * permission and writes any audit event.
+ */
+export async function peopleByIds(
+  tx: Tx,
+  personIds: readonly string[],
+): Promise<ReadonlyMap<string, PersonLabel>> {
+  if (personIds.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.person as person')
+    .innerJoin('party.party as party', 'party.id', 'person.id')
+    .select(['person.id', 'person.given_name', 'person.family_name', 'party.status'])
+    .where('person.id', 'in', [...new Set(personIds)])
+    .execute();
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        name: [row.given_name, row.family_name].filter((part) => part).join(' ') || null,
+        current: row.status !== 'merged' && row.status !== 'erased',
+      },
+    ]),
+  );
+}
+
 export async function contactDetails(tx: Tx, personId: string): Promise<ContactDetails | null> {
   const row = await partyDb(tx)
     .selectFrom('party.person')

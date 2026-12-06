@@ -73,6 +73,7 @@ const ACTORS = { applicant: 'Applicant', system: 'System', operator: 'Operator' 
 function actorCells(actor: AuditSearchEvent['actor']): readonly [string, string | null] {
   if (actor.kind === 'staff') return [actor.name ?? 'Team member', actor.membershipId];
   if (actor.kind === 'applicant') return [ACTORS.applicant, actor.membershipId];
+  if (actor.kind === 'client') return ['API client', null];
   return [ACTORS[actor.kind], null];
 }
 

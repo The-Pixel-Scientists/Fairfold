@@ -72,6 +72,31 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', {
 /** "21 January 2027", in the browser's time zone. */
 export const formatDay = (iso: string): string => dayFormat.format(new Date(iso));
 
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A date with no time, `2027-02-26`, as "26 February 2027" wherever the browser is. */
+export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00Z`));
+
+/** Today on the browser's calendar, `2027-02-26`. */
+export function today(now = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Whether a review not yet submitted is past the date its stage's reviews were due. */
+export const isOverdue = (
+  review: { readonly status: string; readonly stage: { readonly reviewsDueOn: string | null } },
+  on: string = today(),
+): boolean =>
+  review.status !== 'submitted' &&
+  review.stage.reviewsDueOn !== null &&
+  review.stage.reviewsDueOn < on;
+
 const scoreFormat = new Intl.NumberFormat('en-GB', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,

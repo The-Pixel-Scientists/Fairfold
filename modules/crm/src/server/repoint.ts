@@ -10,11 +10,14 @@
 // they were written with. The merge's deciding member and the tenant are the
 // transaction's, so neither is an argument.
 
-import type {
-  RepointInput,
-  RepointParty,
-  RepointResult,
-  RepointRow,
+import {
+  restoreIds,
+  restoreResult,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+  type RepointRow,
+  type RestoreInput,
 } from '@pixel-scientists/party/contracts';
 
 import { crmDb, type Tx } from './context.ts';
@@ -83,9 +86,51 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
   };
 }
 
-/** crm's entry in the registry the merge executor runs. An unmerge is not built, so a restore always refuses. */
-export const crmRepoint: RepointParty<Tx> = {
-  module: 'crm',
-  repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
-};
+/**
+ * An unmerge moves back the rows the merge moved that still name the
+ * survivor. A membership the merge removed, because the survivor was on the
+ * list already, stays removed: the survivor's own stays.
+ */
+async function restore(
+  tx: Tx,
+  { loserId, survivorId, rows }: RestoreInput,
+): Promise<RepointResult> {
+  const ids = restoreIds(rows, ['crm.list_member', 'crm.interaction', 'crm.external_reference']);
+  if (ids === null) return { ok: false, conflict: 'module_refused' };
+  const db = crmDb(tx);
+  let moved = 0;
+  if (ids['crm.list_member'].length > 0) {
+    const back = await db
+      .updateTable('crm.list_member')
+      .set({ party_id: loserId })
+      .where('id', 'in', ids['crm.list_member'])
+      .where('party_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    moved += back.length;
+  }
+  if (ids['crm.interaction'].length > 0) {
+    const back = await db
+      .updateTable('crm.interaction')
+      .set({ party_id: loserId })
+      .where('id', 'in', ids['crm.interaction'])
+      .where('party_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    moved += back.length;
+  }
+  if (ids['crm.external_reference'].length > 0) {
+    const back = await db
+      .updateTable('crm.external_reference')
+      .set({ party_id: loserId })
+      .where('id', 'in', ids['crm.external_reference'])
+      .where('party_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    moved += back.length;
+  }
+  return restoreResult(rows, moved);
+}
+
+/** crm's entry in the registry the merge executor runs. */
+export const crmRepoint: RepointParty<Tx> = { module: 'crm', repoint, restore };

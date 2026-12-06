@@ -30,13 +30,51 @@ describe('my reviews', () => {
     expect(await heading('My reviews')).toBeTruthy();
     await screen.findByRole('table', { name: 'Reviews assigned to you' });
     expect(rows().map((row) => row.textContent)).toEqual([
-      'Application 3F2A9C1BAutumn 2026Community Spaces FundReviewNot started0 of 3 criteria scored22 October 2026Start review: Application 3F2A9C1B',
-      'Application 3F2A9C1BAutumn 2026Community Spaces FundReviewIn progress2 of 3 criteria scored22 October 2026Continue: Application 3F2A9C1B',
-      'Application 3F2A9C1BAutumn 2026Community Spaces FundReviewSubmittedSubmitted on 25 October 202622 October 2026View review: Application 3F2A9C1B',
+      'Application 3F2A9C1BAutumn 2026Community Spaces FundReviewAssessmentNo dateNot started0 of 3 criteria scored22 October 2026Start review: Application 3F2A9C1B',
+      'Application 3F2A9C1BAutumn 2026Community Spaces FundReviewAssessmentNo dateIn progress2 of 3 criteria scored22 October 2026Continue: Application 3F2A9C1B',
+      'Application 3F2A9C1BAutumn 2026Community Spaces FundReviewAssessmentNo dateSubmittedSubmitted on 25 October 202622 October 2026View review: Application 3F2A9C1B',
     ]);
     const stats = screen.getByRole('group', { name: 'Your reviews' });
     expect(stats.textContent).toContain('Assigned to you3');
     expect(screen.getByText('1 of 3 reviews submitted')).toBeTruthy();
+  });
+
+  it('shows the kind of review and when it is due, and marks one not submitted in time as overdue', async () => {
+    const due = (reviewsDueOn: string) => ({
+      id: '9e1d7c2a-0000-4000-8000-000000000001',
+      name: 'Checks',
+      reviewKind: 'due_diligence' as const,
+      reviewsDueOn,
+    });
+    stubApi({
+      ...reviewer(),
+      [api.reviews]: ok({
+        reviews: [
+          summary(1, { stage: due('2020-01-31') }),
+          summary(2, { stage: due('2999-01-31') }),
+          summary(3, {
+            stage: due('2020-01-31'),
+            status: 'submitted',
+            progress: { scored: 3, total: 3 },
+            submittedAt: '2020-01-30T10:00:00.000Z',
+          }),
+        ],
+      }),
+    });
+    openConsole('/northfield/reviews');
+    await screen.findByRole('table', { name: 'Reviews assigned to you' });
+
+    const cells = rows().map((row) => within(row).getAllByRole('cell'));
+    expect(cells.map((row) => row[1]?.textContent)).toEqual([
+      'ChecksDue diligence',
+      'ChecksDue diligence',
+      'ChecksDue diligence',
+    ]);
+    expect(cells.map((row) => row[2]?.textContent)).toEqual([
+      '31 January 2020Overdue',
+      '31 January 2999',
+      '31 January 2020',
+    ]);
   });
 
   it('opens a review from its link, and from Enter on its row', async () => {

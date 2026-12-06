@@ -21,7 +21,7 @@ const REFERENCE_TABLES = ['assure.reference_list', 'assure.sanctions_entry'];
 
 /**
  * Run `work` with row-level security lifted from the reference tables, which
- * no role may write until the list loader exists (S12-26). The change is in
+ * only the list loader's owner may write (migration 0128). The change is in
  * the caller's transaction, so no other session sees it.
  */
 async function withReferenceWrites<T>(client: pg.ClientBase, work: () => Promise<T>): Promise<T> {

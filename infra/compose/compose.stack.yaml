@@ -214,14 +214,18 @@ services:
       TPS_CLAMD_TIMEOUT_MS: '25000'
       TPS_FILES_MAX_STORES: '4'
       # The modules' features, each on: crm merge previews, marketing email
-      # and its unsubscribe link (ADR 0033), and public forms (ADR 0036).
-      # The worker uses none of them yet, so it has none. The registry keys
-      # and the sanctions list stay unset until ADR 0031 is amended.
+      # and its unsubscribe link (ADR 0033), public forms (ADR 0036), and
+      # payee bank details with the payment file (ADR 0043), and connect's
+      # webhook signing secrets (ADR 0055). The worker has the last of these
+      # alone. The registry keys and the sanctions list stay unset until ADR
+      # 0031 is amended.
       TPS_CRM_PREVIEW_SECRET_FILE: /run/secrets/crm_preview_secret
       TPS_SUPPRESSION_SECRET_FILE: /run/secrets/suppression_secret
       TPS_UNSUBSCRIBE_SECRET_FILE: /run/secrets/unsubscribe_secret
       TPS_FORMS_PROOF_KEY_FILE: /run/secrets/forms_proof_key
       TPS_FORMS_HASH_KEY_FILE: /run/secrets/forms_hash_key
+      TPS_BANK_DETAILS_SECRET_FILE: /run/secrets/bank_details_secret
+      TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
     secrets:
       - { source: app_api_password, <<: *node-secret }
       - { source: app_auth_password, <<: *node-secret }
@@ -236,6 +240,8 @@ services:
       - { source: unsubscribe_secret, <<: *node-secret }
       - { source: forms_proof_key, <<: *node-secret }
       - { source: forms_hash_key, <<: *node-secret }
+      - { source: bank_details_secret, <<: *node-secret }
+      - { source: connect_secret, <<: *node-secret }
     networks: [database, web, api, files, scan, mail]
     healthcheck:
       test:
@@ -455,6 +461,8 @@ services:
       # Lists and deletes under clean/ and withheld/; the API never has it.
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID: tps-removal
       TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_removal_secret_key
+      # Opens the signing secrets the API sealed, to sign webhooks (ADR 0055).
+      TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
     secrets:
       - { source: app_worker_password, <<: *node-secret }
       - { source: app_queue_password, <<: *node-secret }
@@ -463,7 +471,9 @@ services:
       - { source: storage_read_secret_key, <<: *node-secret }
       - { source: storage_scanner_secret_key, <<: *node-secret }
       - { source: storage_removal_secret_key, <<: *node-secret }
-    networks: [database, files, scan, mail]
+      - { source: connect_secret, <<: *node-secret }
+    # `webhooks` is the worker's one way out, for the webhooks it sends.
+    networks: [database, files, scan, mail, webhooks]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -537,6 +547,10 @@ secrets:
     environment: TPS_STACK_FORMS_PROOF_KEY
   forms_hash_key:
     environment: TPS_STACK_FORMS_HASH_KEY
+  bank_details_secret:
+    environment: TPS_STACK_BANK_DETAILS_SECRET
+  connect_secret:
+    environment: TPS_STACK_CONNECT_SECRET
   # Made by stack.ts for console.localhost and portal.localhost.
   proxy_certificate:
     environment: TPS_STACK_PROXY_CERTIFICATE
@@ -581,3 +595,5 @@ networks:
   mail-inbox:
   api:
   tunnel:
+  # No published port: the way out for the webhooks the worker sends.
+  webhooks:

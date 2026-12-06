@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Secret } from '../config.ts';
 import { moduleDependencies } from '../modules.ts';
-import { crmComposition, crmWithImportRoutes } from './crm.ts';
+import { crmComposition } from './crm.ts';
 
 const withSecret = moduleDependencies({
   settings: {
@@ -16,9 +16,8 @@ const withSecret = moduleDependencies({
   },
 });
 
-/** Routes held back: party's unmerge, and the import, which has no CSV file type to start from. */
-const imports = ['startImport', 'getImport', 'listImportRows', 'confirmImport'] as const;
-const unregistered = ['reverseMerge', ...imports] as const;
+/** Routes held back: none since the unmerge was built. */
+const unregistered = [] as const;
 
 const names = (composition: ReturnType<typeof crmComposition>) =>
   (composition.routes ?? []).map(({ contract }) => `${contract.method} ${contract.path}`).sort();
@@ -50,32 +49,16 @@ describe('the crm composition', () => {
     }
   });
 
-  it('leaves the import routes out until the file service stores CSV files, and has them in the held-back composition', () => {
-    const importPath = ({ contract }: { contract: { path: string } }) =>
-      contract.path.startsWith('/console/crm/imports');
-
-    expect((crmComposition(withSecret).routes ?? []).filter(importPath)).toEqual([]);
-    expect(names(crmWithImportRoutes(withSecret))).toEqual(
-      [
-        ...names(crmComposition(withSecret)),
-        ...imports.map((name) => {
-          const { method, path } = crmRoutes[name];
-          return `${method} ${path}`;
-        }),
-      ].sort(),
-    );
-  });
-
   it('puts the import behind its permission, and gives each route that takes a key a replay', () => {
-    const routes = (crmWithImportRoutes(withSecret).routes ?? []).filter(({ contract }) =>
-      contract.path.startsWith('/console/crm/imports'),
+    const routes = (crmComposition(withSecret).routes ?? []).filter(({ contract }) =>
+      /^\/console\/crm\/import(s|-files)/.test(contract.path),
     );
 
-    expect(routes).toHaveLength(4);
+    expect(routes).toHaveLength(5);
     for (const { contract } of routes) {
       expect(contract).toMatchObject({ permission: 'crm.imports.run', module: 'crm' });
     }
-    expect(routes.filter(({ replay }) => replay !== undefined)).toHaveLength(2);
+    expect(routes.filter(({ replay }) => replay !== undefined)).toHaveLength(3);
   });
 
   it('contributes crm to erasure whether or not a tenant has it on', () => {

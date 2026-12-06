@@ -179,7 +179,12 @@ export function AnswerView({
                     )}
                   >
                     <dt className="break-words text-body text-muted">{field.label}</dt>
-                    <dd className={cx('min-w-0 text-body text-ink', beside && 'sm:col-span-2')}>
+                    <dd
+                      className={cx(
+                        'min-w-0 text-body text-ink wrap-anywhere',
+                        beside && 'sm:col-span-2',
+                      )}
+                    >
                       {answer ?? (
                         <span className="text-muted">
                           {field.type === 'file' ? noFiles : 'Not answered'}

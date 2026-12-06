@@ -11,6 +11,7 @@
 import {
   apiBasePath,
   checkRoute,
+  clientReach,
   idempotencyHeadersSchema,
   idempotencyKeyHeader,
   idempotencyKeySchema,
@@ -51,6 +52,7 @@ import {
   checkSession,
   type ScopeInput,
   type ScopeResolvers,
+  type SessionProof,
 } from '../policy/index.ts';
 import { requestHash, withIdempotencyKey } from './idempotency.ts';
 
@@ -168,6 +170,8 @@ export interface RouteDependencies {
   workflow?: WorkflowService;
   /** Counts and limits raw uploads before their bodies are read. Without it, none is limited. */
   uploads?: UploadGate;
+  /** The auth module's proof of a session, set on a member's transaction (ADR 0038). */
+  sessionProof?: SessionProof;
 }
 
 const PROBLEM_STATUSES: Record<RouteContract['audience'], readonly number[]> = {
@@ -206,6 +210,8 @@ const noWorkflow: WorkflowService = () => ({
   state: withoutWorkflow,
   read: withoutWorkflow,
   list: withoutWorkflow,
+  settings: withoutWorkflow,
+  setApprovers: withoutWorkflow,
 });
 
 /** Set on a route's config by registerRoutes() alone, so nothing else can pass for a contract route. */
@@ -229,16 +235,33 @@ const withCharset = (type: string): string =>
 /** Marks an operation in the OpenAPI document as taking a raw upload. */
 const RAW_UPLOAD = 'x-raw-upload';
 
-/** The document's `transformObject`: swagger has no raw request body, so each marked operation gets it here. */
+/** Marks an operation in the OpenAPI document as taking its body as a urlencoded form, never as JSON. */
+const FORM_BODY = 'x-form-body';
+const FORM_TYPE = 'application/x-www-form-urlencoded';
+
+/**
+ * The document's `transformObject`: swagger has no raw request body, so each marked operation gets it here,
+ * and an operation that takes a form (an API client's token request) names the form's content type.
+ */
 export function documentRawUploads(document: object): object {
   const openapi = ('openapiObject' in document ? document.openapiObject : {}) as {
     paths?: Record<string, Record<string, Record<string, unknown>>>;
   };
   for (const operations of Object.values(openapi.paths ?? {})) {
     for (const [method, operation] of Object.entries(operations)) {
-      const { [RAW_UPLOAD]: body, ...rest } = operation;
+      const { [RAW_UPLOAD]: body, [FORM_BODY]: form, ...rest } = operation;
       if (body !== undefined) {
         operations[method] = { ...rest, requestBody: rawUploadRequestBody(body as RawUploadBody) };
+      } else if (form !== undefined) {
+        const requestBody = rest['requestBody'] as
+          { content?: Record<string, unknown> } | undefined;
+        operations[method] = {
+          ...rest,
+          requestBody: {
+            ...requestBody,
+            content: { [FORM_TYPE]: requestBody?.content?.['application/json'] },
+          },
+        };
       }
     }
   }
@@ -291,6 +314,12 @@ function schemaFor(contract: RouteContract, status: number): FastifySchema {
     ...(contract.body === undefined || isRawBody(contract.body) ? {} : { body: contract.body }),
     // The OpenAPI document shows a raw upload (see documentRawUploads); the handler checks its bytes.
     ...(isRawBody(contract.body) ? { [RAW_UPLOAD]: contract.body } : {}),
+    // The token route takes OAuth's urlencoded form; the auth guard refuses it any other way.
+    ...('clientToken' in contract ? { [FORM_BODY]: true } : {}),
+    // The document says which reads an API client may call, and the most each carries (ADR 0055).
+    ...(clientReach(contract) === null
+      ? {}
+      : { 'x-api-client': { carries: clientReach(contract) } }),
     response: {
       [status]: success ?? { description: 'No content.', content: {} },
       ...Object.fromEntries(
@@ -407,7 +436,14 @@ export function registerRoutes(
     const input: ScopeInput = { params: params?.data, query: undefined, body: undefined };
     const membershipId = await asMember(
       deps.inTenant,
-      { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
+      {
+        route: contract,
+        context,
+        input,
+        resolvers: deps.resolvers,
+        audit: deps.audit,
+        sessionProof: deps.sessionProof,
+      },
       (_tx, caller) => Promise.resolve(caller.membership.id),
     );
     fileNames.set(request, name);
@@ -504,7 +540,14 @@ export function registerRoutes(
         if (contract.audience === 'console' || contract.audience === 'portal') {
           body = await asMember(
             deps.inTenant,
-            { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
+            {
+              route: contract,
+              context,
+              input,
+              resolvers: deps.resolvers,
+              audit: deps.audit,
+              sessionProof: deps.sessionProof,
+            },
             (tx, caller) => {
               const files = (deps.files ?? noFiles)({
                 tx,

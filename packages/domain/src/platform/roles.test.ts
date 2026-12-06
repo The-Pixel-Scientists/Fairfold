@@ -13,7 +13,8 @@ describe('role map', () => {
     const permissionLines = permissionIds.map((id) => {
       const permission = permissions[id];
       const stepUp = 'stepUp' in permission ? ', step-up for changes' : '';
-      return `${id} (${permission.app}; ${permission.scopes.join(', ')}${stepUp})`;
+      const client = 'client' in permission ? ', an API client may hold it' : '';
+      return `${id} (${permission.app}; ${permission.scopes.join(', ')}${stepUp}${client})`;
     });
     const roleLines = roleIds.map((id) => {
       const role = roles[id];

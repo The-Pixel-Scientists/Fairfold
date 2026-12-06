@@ -38,6 +38,11 @@ export function definedEvent(name: string): EventDefinition | undefined {
   return defined.get(name)?.event;
 }
 
+/** Every event defined so far, by name: what a process has loaded the contracts of. */
+export function definedEvents(): EventDefinition[] {
+  return [...defined.values()].map(({ event }) => event).sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
 /**
  * Defines an event. Refuses a name in the wrong form or for an unknown
  * module, a missing read permission, a payload that could carry more than

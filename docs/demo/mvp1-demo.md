@@ -415,28 +415,14 @@ and the warehouse snapshot. Both are on the **Data** page.
    **Funder identifier** such as `GB-CHC-7654321`, a **Funder name**, and a
    **Grant identifier prefix** such as `360G-northfield`. Choose **Save publisher
    details**. You see "Publisher details saved."
-2. The page says "You cannot choose a programme or round". **Choosing what to
-   download needs the programme manager role as well**, and the seeded
-   administrator has only the Administrator role. To show the download, give
-   someone both roles:
-   1. Choose **Team**, then **Invite someone**. Enter an address such as
-      `colleague@northfield.example`, tick **Administrator** and **Programme
-      manager**, and choose **Send invitation**.
-   2. In **Confirm it is you**, enter Sunita's password and a fresh code.
-   3. In `<mail>`, open the invitation. In a new private window, open its link:
-      you see **Join Northfield...** and are asked to create an account or sign
-      in. Choose **Create an account**, enter the address, open the emailed link
-      in `<mail>`, set a password, and sign in. Set up the authenticator app,
-      then open the invitation link again and choose **Accept invitation**.
-   4. In that person's window, choose **Data**.
-3. Under **Download**, choose **Awards to include** `Autumn 2026`, then
+2. Under **Download**, choose **Awards to include** `Autumn 2026`, then
    **Download 360Giving file**. You see "Saved 2 grants to
    360giving-community-spaces-fund-autumn-2026.json". The file lists each
    released award with the recipient's charity number. A warning lists
    recipients whose number nobody has verified.
-4. Under **Warehouse snapshot**, choose **Download warehouse snapshot**. You see
+3. Under **Warehouse snapshot**, choose **Download warehouse snapshot**. You see
    "Saved northfield-warehouse-snapshot.sql".
-5. Load the snapshot into a fresh PostgreSQL and join the awards to
+4. Load the snapshot into a fresh PostgreSQL and join the awards to
    organisations and dates, as in the
    [warehouse snapshot guide](../self-hosting/warehouse-snapshot.md). It lists
    each released award once, with the organisation, programme, amount and date.

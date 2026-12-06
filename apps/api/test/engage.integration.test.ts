@@ -1,0 +1,697 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The engage routes through the whole API against the test database, as
+// app_api, and the send job as app_worker in the payload's tenant: sessions,
+// the policy, the module switch, row-level security and the audit log, for
+// two tenants. The mail server is a recorder, so nothing leaves the process,
+// and every name and address is invented.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { MAX_RECIPIENTS, engageRefusals } from '@pixel-scientists/engage/contracts';
+import { SEND_BATCH, engageRepoint } from '@pixel-scientists/engage/server';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { listRow } from '../../../packages/db/test/crm/fixtures.ts';
+import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../packages/db/test/tenants.ts';
+import { Secret, type ModuleSettings } from '../src/config.ts';
+import type { Email } from '../src/email/sender.ts';
+import type { Mail } from '../src/modules/types.ts';
+import { mailingSendQueue } from '../src/modules/engage.ts';
+import { workerModuleJobs } from '../src/worker/module-jobs.ts';
+import { switchModule } from './modules-on.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Method,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
+import { addMember, events, type Member } from './settings-api.ts';
+import { expectLooksMissing } from './support.ts';
+
+// Each request runs a few statements in a transaction, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
+interface Mailing {
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  audience: { kind: string; id?: string } | null;
+  purpose: string | null;
+  state: string;
+  deliveries: { pending: number; sent: number; skipped: number; failed: number };
+  outcomes: { state: string; code: string | null; people: number }[];
+  queuedAt: string | null;
+  completedAt: string | null;
+}
+
+interface Estimate {
+  people: number;
+  allowed: number;
+  skipped: { code: string; people: number }[];
+}
+
+interface DeliveryPage {
+  deliveries: { id: string; personId: string; state: string; code: string | null }[];
+  nextCursor: string | null;
+}
+
+const MAILINGS = '/console/mailings';
+const SUBJECT = 'Synthetic news from the fund';
+const BODY = 'The next round opens in the spring.\n\nSynthetic words for a test.';
+
+const secrets = {
+  current: 1,
+  versions: new Map([[1, new Secret('a-test-secret-that-is-at-least-32-bytes')]]),
+};
+const settings: ModuleSettings = {
+  crm: undefined,
+  marketing: { suppression: secrets, unsubscribe: secrets },
+  forms: undefined,
+  assure: { registryKeys: {}, sanctionsListUrl: undefined },
+};
+
+const sent: Email[] = [];
+const mail: Mail = {
+  sender: {
+    send: (email) => {
+      sent.push(email);
+      return Promise.resolve({ sent: true });
+    },
+  },
+  portalOrigin: 'https://apply.example.org',
+};
+
+const { host, port, database, password } = databaseSettings('app_worker', 2);
+const worker = createDatabase<unknown>({
+  host,
+  port,
+  database,
+  password,
+  role: 'app_worker',
+  maxConnections: 2,
+  applicationName: 'tps-api-tests',
+});
+
+// The API's own role, for the merge's re-point, which no route of engage's runs.
+const apiSettings = databaseSettings('app_api', 2);
+const asApi = createDatabase<unknown>({
+  host: apiSettings.host,
+  port: apiSettings.port,
+  database: apiSettings.database,
+  password: apiSettings.password,
+  role: 'app_api',
+  maxConnections: 2,
+  applicationName: 'tps-api-tests',
+});
+
+let t: ProgrammeApi;
+let analyst: Member;
+let off: TestTenant;
+let managerOff: Member;
+
+beforeAll(async () => {
+  t = await startProgrammeApi('41431', mail, undefined, () => ({ settings }));
+  off = await createTestTenant();
+  await Promise.all([t.tenantA, t.tenantB].map((tenant) => switchModule(tenant, 'engage')));
+  analyst = await addMember(t.tenantA, 'console', 'analyst');
+  managerOff = await addMember(off, 'console', 'programme_manager');
+}, 60_000);
+
+afterAll(async () => {
+  // Migration 0021's down refuses while a membership holds a wave 1 role, and
+  // 0174's while a send job waits, so the round trip needs both gone.
+  await rowsOf(t.tenantA, "UPDATE app.membership SET roles = '{reviewer}' WHERE id = $1", [
+    analyst.membershipId,
+  ]);
+  await rowsOf(t.tenantA, "DELETE FROM pgboss.job WHERE name = 'engage.mailing_send'");
+  await worker.destroy();
+  await asApi.destroy();
+  await t.close();
+});
+
+const send = (method: Method, url: string, body?: unknown, member: Member = t.managerA) =>
+  t.send(member, method, url, body);
+
+const mailingBody = (change: object = {}) => ({
+  name: `Spring news ${randomUUID()}`,
+  subject: SUBJECT,
+  body: BODY,
+  audience: { kind: 'everyone' },
+  purpose: 'future_funding',
+  ...change,
+});
+
+const aMailing = (change: object = {}, member: Member = t.managerA) =>
+  answer<Mailing>(send('POST', MAILINGS, mailingBody(change), member), 201);
+
+const read = (id: string, member: Member = t.managerA) =>
+  answer<Mailing>(send('GET', `${MAILINGS}/${id}`, undefined, member));
+
+/** A person with an address, and their latest answer about future funding by email, if any. */
+async function aPerson(
+  tenant: TestTenant,
+  by: Member,
+  consent?: 'given' | 'withdrawn',
+): Promise<{ id: string; email: string }> {
+  const email = `synthetic-${randomUUID()}@example.org`;
+  const id = await asMigratorIn(tenant.id, async (client) => {
+    const person = await addPerson(client, tenant, { email, given_name: 'Synthetic' });
+    if (consent !== undefined) {
+      await insertRow(client, 'party.consent', {
+        tenant_id: tenant.id,
+        person_id: person,
+        purpose: 'future_funding',
+        channel: 'email',
+        state: consent,
+        privacy_notice_version: '2026-10.1',
+        source: 'staff',
+        recorded_by: by.membershipId,
+      });
+    }
+    return person;
+  });
+  return { id, email };
+}
+
+/** A crm list of the parties. */
+const aList = (tenant: TestTenant, by: Member, parties: readonly string[]) =>
+  asMigratorIn(tenant.id, async (client) => {
+    const list = await insertRow(client, 'crm.list', listRow(tenant, by.membershipId));
+    for (const party of parties) {
+      await insertRow(client, 'crm.list_member', {
+        tenant_id: tenant.id,
+        list_id: list,
+        party_id: party,
+        added_by: by.membershipId,
+      });
+    }
+    return list;
+  });
+
+/**
+ * A list in tenant A of one person who agreed, one who never answered, one
+ * who withdrew, and an organisation whose current contact agreed.
+ */
+async function anAudience() {
+  const [agreed, silent, withdrew, contact] = await Promise.all([
+    aPerson(t.tenantA, t.managerA, 'given'),
+    aPerson(t.tenantA, t.managerA),
+    aPerson(t.tenantA, t.managerA, 'withdrawn'),
+    aPerson(t.tenantA, t.managerA, 'given'),
+  ]);
+  const organisation = await asMigratorIn(t.tenantA.id, async (client) => {
+    const id = await addOrganisation(client, t.tenantA);
+    await insertRow(client, 'party.relationship', {
+      tenant_id: t.tenantA.id,
+      type: 'contact_for',
+      subject_id: contact.id,
+      subject_kind: 'person',
+      object_id: id,
+      object_kind: 'organisation',
+    });
+    return id;
+  });
+  const list = await aList(t.tenantA, t.managerA, [
+    agreed.id,
+    silent.id,
+    withdrew.id,
+    organisation,
+  ]);
+  return { agreed, silent, withdrew, contact, list };
+}
+
+const sendJob = workerModuleJobs(mail, { settings }).find(
+  ({ queue }) => queue.name === mailingSendQueue.name,
+);
+
+/** One send job, as the worker's wrapper would run it: in the tenant, as app_worker. */
+const runSend = (tenant: TestTenant, mailingId: string) =>
+  withTenant(worker, trustedTenantId(tenant.id), async (trx) => {
+    if (sendJob === undefined) throw new Error('The worker has no send job.');
+    await sendJob.handler(trx, {
+      id: randomUUID(),
+      data: { mailingId },
+      context: { sender: t.jobs, requestId: randomUUID(), causingUserId: null },
+    });
+  });
+
+const waiting = (mailingId: string) =>
+  rowsOf<{ id: string; data: Record<string, string> }>(
+    t.tenantA,
+    `SELECT id, data FROM pgboss.job
+      WHERE name = 'engage.mailing_send' AND state = 'created' AND data->>'mailingId' = $1`,
+    [mailingId],
+  );
+
+const deliveries = (id: string, query = '') =>
+  answer<DeliveryPage>(send('GET', `${MAILINGS}/${id}/deliveries${query}`));
+
+const emailsTo = (address: string) => sent.filter((email) => email.to === address);
+
+describe('who may use the mailing routes', () => {
+  it('lets a programme manager write and send, an analyst only read, and no one else in', async () => {
+    const { id } = await aMailing();
+    const routes: [Method, string, unknown, 'read' | 'write'][] = [
+      ['GET', MAILINGS, undefined, 'read'],
+      ['GET', '/console/mailing-audiences', undefined, 'read'],
+      ['GET', `${MAILINGS}/${id}`, undefined, 'read'],
+      ['GET', `${MAILINGS}/${id}/audience`, undefined, 'read'],
+      ['GET', `${MAILINGS}/${id}/deliveries`, undefined, 'read'],
+      ['POST', MAILINGS, mailingBody(), 'write'],
+      ['PUT', `${MAILINGS}/${id}`, mailingBody(), 'write'],
+      ['POST', `${MAILINGS}/${id}/send`, undefined, 'write'],
+      ['POST', `${MAILINGS}/${id}/cancel`, undefined, 'write'],
+      ['DELETE', `${MAILINGS}/${id}`, undefined, 'write'],
+    ];
+    for (const [method, url, body, needs] of routes) {
+      const reviewer = await send(method, url, body, t.reviewerA);
+      expect(reviewer.statusCode, `${method} ${url}`).toBe(403);
+      const applicant = await t.send(t.applicantA, method, url, body, 'portal');
+      expect(applicant.statusCode, `${method} ${url} in the portal`).toBe(403);
+      const signedOut = await t.send(undefined, method, url, body);
+      expect(signedOut.statusCode, `${method} ${url} signed out`).toBe(401);
+      const reader = await send(method, url, body, analyst);
+      if (needs === 'write') expect(reader.statusCode, `${method} ${url}`).toBe(403);
+      else expect(reader.statusCode, `${method} ${url}`).toBe(200);
+    }
+    expect((await read(id)).state).toBe('draft');
+  });
+
+  it('answers as if nothing were there while the tool is off', async () => {
+    const response = await send('GET', MAILINGS, undefined, managerOff);
+    expect(response.statusCode).toBe(404);
+    const created = await send('POST', MAILINGS, mailingBody(), managerOff);
+    expect(created.statusCode).toBe(404);
+  });
+});
+
+describe('a draft', () => {
+  it('is made with only a name, read, changed and listed newest first', async () => {
+    const draft = await aMailing({ subject: '', body: '', audience: null, purpose: null });
+    expect(draft).toMatchObject({
+      subject: '',
+      body: '',
+      audience: null,
+      purpose: null,
+      state: 'draft',
+      deliveries: { pending: 0, sent: 0, skipped: 0, failed: 0 },
+      queuedAt: null,
+      completedAt: null,
+    });
+
+    const changed = await answer<Mailing>(
+      send('PUT', `${MAILINGS}/${draft.id}`, mailingBody({ name: 'Renamed' })),
+    );
+    expect(changed).toMatchObject({
+      name: 'Renamed',
+      subject: SUBJECT,
+      body: BODY,
+      audience: { kind: 'everyone' },
+      purpose: 'future_funding',
+    });
+    expect(await read(draft.id)).toEqual(changed);
+
+    const later = await aMailing();
+    const { mailings } = await answer<{ mailings: (Mailing & { body?: string })[] }>(
+      send('GET', MAILINGS),
+    );
+    const ids = mailings.map(({ id }) => id);
+    expect(ids.indexOf(later.id)).toBeLessThan(ids.indexOf(draft.id));
+    expect(mailings.find(({ id }) => id === draft.id)?.body).toBeUndefined();
+
+    // The audit log names what changed and holds none of the words.
+    const [made] = await events(t.tenantA, 'engage.mailing.created');
+    expect(made).toBeDefined();
+    const log = JSON.stringify(await events(t.tenantA, 'engage.mailing.changed'));
+    expect(log).toContain(draft.id);
+    expect(log).not.toContain('Renamed');
+    expect(log).not.toContain('Synthetic');
+  });
+
+  it('answers a repeated request with the first mailing', async () => {
+    const key = randomUUID();
+    const body = mailingBody();
+    const post = () => t.send(t.managerA, 'POST', MAILINGS, body, 'console', null, key);
+    const first = await answer<Mailing>(post(), 201);
+    const again = await answer<Mailing>(post(), 201);
+    expect(again.id).toBe(first.id);
+  });
+
+  it('refuses a mailing with no name, an unknown audience or an unknown purpose', async () => {
+    for (const change of [
+      { name: ' ' },
+      { audience: { kind: 'postcode' } },
+      { audience: { kind: 'list' } },
+      { purpose: 'anything' },
+      { body: 'x'.repeat(20_001) },
+    ]) {
+      const problem = await answer<Problem>(send('POST', MAILINGS, mailingBody(change)), 400);
+      expect(JSON.stringify(problem), JSON.stringify(change).slice(0, 60)).not.toContain(
+        'postcode',
+      );
+    }
+  });
+
+  it('is removed, and then reads as a missing one does', async () => {
+    const { id } = await aMailing();
+    expect((await send('DELETE', `${MAILINGS}/${id}`)).statusCode).toBe(204);
+    expect((await send('GET', `${MAILINGS}/${id}`)).statusCode).toBe(404);
+    expect(await events(t.tenantA, 'engage.mailing.removed')).not.toEqual([]);
+  });
+
+  it('is out of reach of another funder', async () => {
+    const { id } = await aMailing();
+    const missing = await send('GET', `${MAILINGS}/${randomUUID()}`, undefined, t.managerB);
+    for (const [method, url, body] of [
+      ['GET', `${MAILINGS}/${id}`, undefined],
+      ['GET', `${MAILINGS}/${id}/audience`, undefined],
+      ['GET', `${MAILINGS}/${id}/deliveries`, undefined],
+      ['PUT', `${MAILINGS}/${id}`, mailingBody()],
+      ['POST', `${MAILINGS}/${id}/send`, undefined],
+      ['POST', `${MAILINGS}/${id}/cancel`, undefined],
+      ['DELETE', `${MAILINGS}/${id}`, undefined],
+    ] as const) {
+      const outside = await send(method, url, body, t.managerB);
+      expect(outside.statusCode, `${method} ${url}`).toBe(404);
+      if (method === 'GET' && url.endsWith(id)) expectLooksMissing(outside, missing);
+    }
+    const { mailings } = await answer<{ mailings: Mailing[] }>(
+      send('GET', MAILINGS, undefined, t.managerB),
+    );
+    expect(mailings.map((mailing) => mailing.id)).not.toContain(id);
+  });
+});
+
+describe('an audience', () => {
+  it('offers the open lists and segments of the caller’s funder only', async () => {
+    const list = await aList(t.tenantA, t.managerA, []);
+    const archived = await aList(t.tenantA, t.managerA, []);
+    await rowsOf(t.tenantA, 'UPDATE crm.list SET archived_at = now() WHERE id = $1', [archived]);
+    const theirs = await aList(t.tenantB, t.managerB, []);
+
+    const { lists } = await answer<{ lists: { id: string; name: string }[] }>(
+      send('GET', '/console/mailing-audiences'),
+    );
+    const ids = lists.map(({ id }) => id);
+    expect(ids).toContain(list);
+    expect(ids).not.toContain(archived);
+    expect(ids).not.toContain(theirs);
+  });
+
+  it('is estimated: the people on a list with its organisations’ contacts, and who would be left out', async () => {
+    const { list } = await anAudience();
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+
+    expect(await answer<Estimate>(send('GET', `${MAILINGS}/${id}/audience`))).toEqual({
+      people: 4,
+      allowed: 2,
+      skipped: [
+        { code: 'consent_withdrawn', people: 1 },
+        { code: 'no_consent', people: 1 },
+      ],
+    });
+  });
+
+  it('cannot be estimated or sent to once its list is archived, or before it is chosen', async () => {
+    const list = await aList(t.tenantA, t.managerA, []);
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+    await rowsOf(t.tenantA, 'UPDATE crm.list SET archived_at = now() WHERE id = $1', [list]);
+    for (const url of [`${MAILINGS}/${id}/audience`, `${MAILINGS}/${id}/send`]) {
+      const problem = await answer<Problem>(send(url.endsWith('send') ? 'POST' : 'GET', url), 409);
+      expect(problem.detail).toBe(engageRefusals.audienceGone);
+    }
+
+    const unfinished = await aMailing({ audience: null, purpose: null });
+    const estimate = await answer<Problem>(
+      send('GET', `${MAILINGS}/${unfinished.id}/audience`),
+      409,
+    );
+    expect(estimate.detail).toBe(engageRefusals.noAudience);
+    const refused = await answer<Problem>(send('POST', `${MAILINGS}/${unfinished.id}/send`), 409);
+    expect(refused.detail).toBe(engageRefusals.incomplete);
+  });
+
+  it('with no one in it is not sent to', async () => {
+    const list = await aList(t.tenantA, t.managerA, []);
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+    const problem = await answer<Problem>(send('POST', `${MAILINGS}/${id}/send`), 409);
+    expect(problem.detail).toBe(engageRefusals.noOne);
+    expect((await read(id)).state).toBe('draft');
+  });
+});
+
+describe('sending', () => {
+  it('queues a delivery for each person, and the worker writes only to those who agreed', async () => {
+    const { agreed, silent, withdrew, contact, list } = await anAudience();
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+
+    const queued = await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`));
+    expect(queued).toMatchObject({
+      state: 'queued',
+      deliveries: { pending: 4, sent: 0, skipped: 0, failed: 0 },
+      completedAt: null,
+    });
+    expect(queued.queuedAt).not.toBeNull();
+    // The job holds the mailing's id and nothing about anyone.
+    const jobs = await waiting(id);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.data['mailingId']).toBe(id);
+    expect(JSON.stringify(jobs[0]?.data)).not.toMatch(/example\.org|Synthetic/);
+    expect(emailsTo(agreed.email)).toEqual([]);
+
+    await runSend(t.tenantA, id);
+
+    for (const person of [agreed, contact]) {
+      const [email] = emailsTo(person.email);
+      expect(email?.subject).toBe(SUBJECT);
+      expect(email?.text).toContain(BODY);
+      // Marketing email carries the one-click unsubscribe headers' token.
+      expect(email?.unsubscribe?.origin).toBe('https://apply.example.org');
+      expect(emailsTo(person.email)).toHaveLength(1);
+    }
+    expect(emailsTo(silent.email)).toEqual([]);
+    expect(emailsTo(withdrew.email)).toEqual([]);
+
+    expect(await read(id)).toMatchObject({
+      state: 'sent',
+      deliveries: { pending: 0, sent: 2, skipped: 2, failed: 0 },
+    });
+    const finished = await read(id);
+    expect(finished.completedAt).not.toBeNull();
+    // Counts by reason, most people first, with no one named.
+    expect(finished.outcomes).toEqual([
+      { state: 'sent', code: null, people: 2 },
+      { state: 'skipped', code: 'consent_withdrawn', people: 1 },
+      { state: 'skipped', code: 'no_consent', people: 1 },
+    ]);
+    const page = await deliveries(id);
+    expect(page.nextCursor).toBeNull();
+    const outcome = (person: { id: string }) => {
+      const found = page.deliveries.find(({ personId }) => personId === person.id);
+      return [found?.state, found?.code];
+    };
+    expect(outcome(agreed)).toEqual(['sent', null]);
+    expect(outcome(contact)).toEqual(['sent', null]);
+    expect(outcome(silent)).toEqual(['skipped', 'no_consent']);
+    expect(outcome(withdrew)).toEqual(['skipped', 'consent_withdrawn']);
+    const skipped = await deliveries(id, '?state=skipped');
+    expect(skipped.deliveries.map(({ state }) => state)).toEqual(['skipped', 'skipped']);
+    // A delivery names a person by id, and holds no address.
+    expect(JSON.stringify(page)).not.toContain('example.org');
+
+    // What went out stays as it was sent.
+    for (const [method, url, body] of [
+      ['PUT', `${MAILINGS}/${id}`, mailingBody()],
+      ['DELETE', `${MAILINGS}/${id}`, undefined],
+      ['POST', `${MAILINGS}/${id}/send`, undefined],
+    ] as const) {
+      const problem = await answer<Problem>(send(method, url, body), 409);
+      expect(problem.detail).toBe(engageRefusals.notDraft);
+    }
+    const late = await answer<Problem>(send('POST', `${MAILINGS}/${id}/cancel`), 409);
+    expect(late.detail).toBe(engageRefusals.notSending);
+    // A second run of the job, as a redelivery would be, writes to no one again.
+    await runSend(t.tenantA, id);
+    expect(emailsTo(agreed.email)).toHaveLength(1);
+
+    const log = await events(t.tenantA, 'engage.mailing.queued');
+    expect(JSON.stringify(log)).toContain(id);
+  });
+
+  it('to everyone who agreed leaves out a person who withdraws before the worker runs', async () => {
+    // Its own funder, so that "everyone" is these two people.
+    const [first, second] = await Promise.all([
+      aPerson(t.tenantB, t.managerB, 'given'),
+      aPerson(t.tenantB, t.managerB, 'given'),
+    ]);
+    const { id } = await aMailing({}, t.managerB);
+    const queued = await answer<Mailing>(
+      send('POST', `${MAILINGS}/${id}/send`, undefined, t.managerB),
+    );
+    expect(queued.deliveries.pending).toBeGreaterThanOrEqual(2);
+
+    await asMigratorIn(t.tenantB.id, (client) =>
+      insertRow(client, 'party.consent', {
+        tenant_id: t.tenantB.id,
+        person_id: second.id,
+        purpose: 'future_funding',
+        channel: 'email',
+        state: 'withdrawn',
+        privacy_notice_version: '2026-10.1',
+        source: 'staff',
+        recorded_by: t.managerB.membershipId,
+      }),
+    );
+    await runSend(t.tenantB, id);
+
+    expect(emailsTo(first.email)).toHaveLength(1);
+    expect(emailsTo(second.email)).toEqual([]);
+    const page = await answer<DeliveryPage>(
+      send('GET', `${MAILINGS}/${id}/deliveries?state=skipped`, undefined, t.managerB),
+    );
+    expect(page.deliveries).toMatchObject([{ personId: second.id, code: 'consent_withdrawn' }]);
+  });
+
+  it('goes out a batch at a time, each run asking for the next', async () => {
+    const people = await Promise.all(
+      Array.from({ length: SEND_BATCH + 2 }, () => aPerson(t.tenantA, t.managerA, 'given')),
+    );
+    const list = await aList(
+      t.tenantA,
+      t.managerA,
+      people.map(({ id }) => id),
+    );
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+    await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`));
+    const [first] = await waiting(id);
+
+    await runSend(t.tenantA, id);
+    expect(await read(id)).toMatchObject({
+      state: 'sending',
+      deliveries: { pending: 2, sent: SEND_BATCH },
+    });
+    // The first job is still waiting here (no worker took it); the run added one more.
+    const after = await waiting(id);
+    expect(after.filter((job) => job.id !== first?.id)).toHaveLength(1);
+
+    await runSend(t.tenantA, id);
+    expect(await read(id)).toMatchObject({
+      state: 'sent',
+      deliveries: { pending: 0, sent: SEND_BATCH + 2 },
+    });
+    expect(people.every(({ email }) => emailsTo(email).length === 1)).toBe(true);
+  });
+
+  it('stops when the mailing is cancelled, and when the tool is switched off', async () => {
+    const { agreed, list } = await anAudience();
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+    await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`));
+
+    // Off: the job keeps everything and sends nothing.
+    await switchModule(t.tenantA, 'engage', false);
+    await runSend(t.tenantA, id);
+    await switchModule(t.tenantA, 'engage');
+    expect(await read(id)).toMatchObject({ state: 'queued', deliveries: { pending: 4 } });
+
+    const cancelled = await answer<Mailing>(send('POST', `${MAILINGS}/${id}/cancel`));
+    expect(cancelled).toMatchObject({
+      state: 'cancelled',
+      deliveries: { pending: 0, sent: 0, skipped: 4, failed: 0 },
+    });
+    await runSend(t.tenantA, id);
+    expect(emailsTo(agreed.email)).toEqual([]);
+    const page = await deliveries(id);
+    expect(new Set(page.deliveries.map(({ code }) => code))).toEqual(new Set(['cancelled']));
+    expect(JSON.stringify(await events(t.tenantA, 'engage.mailing.cancelled'))).toContain(id);
+  });
+
+  it('adds no delivery for a person whose data has been erased', async () => {
+    const [kept, erased] = await Promise.all([
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+    ]);
+    const list = await aList(t.tenantA, t.managerA, [kept.id, erased.id]);
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, t.adminA.membershipId, erased.id),
+    );
+    expect((await erase(t.tenantA, erased.id, request)).code).toBeUndefined();
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+
+    const estimate = await answer<Estimate>(send('GET', `${MAILINGS}/${id}/audience`));
+    expect(estimate).toEqual({
+      people: 2,
+      allowed: 1,
+      skipped: [{ code: 'person_erased', people: 1 }],
+    });
+    const queued = await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`));
+    expect(queued.deliveries.pending).toBe(1);
+    await runSend(t.tenantA, id);
+
+    expect(emailsTo(kept.email)).toHaveLength(1);
+    expect(emailsTo(erased.email)).toEqual([]);
+    expect((await deliveries(id)).deliveries.map(({ personId }) => personId)).toEqual([kept.id]);
+  });
+
+  it('keeps a mailing to no more people than the limit', () => {
+    // The limit is checked before anything is queued; its size is the contract's.
+    expect(MAX_RECIPIENTS).toBe(10_000);
+    expect(engageRefusals.tooMany).toContain('10,000');
+  });
+
+  it('refuses a page that is not one of its own', async () => {
+    const { id } = await aMailing();
+    const problem = await answer<Problem>(
+      send('GET', `${MAILINGS}/${id}/deliveries?cursor=not-a-page`),
+      400,
+    );
+    expect(problem.detail).toBe(engageRefusals.page);
+  });
+});
+
+describe('a merge', () => {
+  it('moves the merged person’s deliveries to the survivor, except in a mailing both were in', async () => {
+    const [loser, survivor] = await Promise.all([
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+    ]);
+    const both = await aMailing({
+      audience: { kind: 'list', id: await aList(t.tenantA, t.managerA, [loser.id, survivor.id]) },
+    });
+    const alone = await aMailing({
+      audience: { kind: 'list', id: await aList(t.tenantA, t.managerA, [loser.id]) },
+    });
+    for (const { id } of [both, alone]) {
+      await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`));
+      await runSend(t.tenantA, id);
+    }
+
+    const result = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      engageRepoint.repoint(tx, { loserId: loser.id, survivorId: survivor.id, kind: 'person' }),
+    );
+
+    expect(result).toMatchObject({ ok: true, rows: [{ table: 'engage.delivery' }] });
+    const people = async (id: string) =>
+      (await deliveries(id)).deliveries.map(({ personId }) => personId).sort();
+    expect(await people(alone.id)).toEqual([survivor.id]);
+    expect(await people(both.id)).toEqual([loser.id, survivor.id].sort());
+    // Tenant B's transaction finds none of them to move.
+    const outside = await withTenant(asApi, trustedTenantId(t.tenantB.id), (tx) =>
+      engageRepoint.repoint(tx, { loserId: survivor.id, survivorId: loser.id, kind: 'person' }),
+    );
+    expect(outside).toEqual({ ok: true, rows: [] });
+  });
+});

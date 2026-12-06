@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Field classification for the engage schema (migration 0173, ADR 0016,
+// ADR 0033). A mailing is the funder's own message to many people: its
+// name, subject and words are staff's, and must not be about one person, as
+// a crm list's description must not; the screen says so beside the box. A
+// delivery is the record that one person was sent a mailing or left out,
+// and why: ids, a state, a code and times. It holds a person id and never an
+// address, a name or the message, so nothing in it is personal, and its
+// subject path is the person. Nothing is special category.
+//
+// Every row is kept for the tenant's lifetime: a mailing and its deliveries
+// are the funder's record of what it sent to whom, and of the consent check
+// behind each send. Erasure has nothing to clear here: party erases the
+// person, and the delivery keeps the id it was sent to.
+
+import type {
+  ClassificationRegistry,
+  FieldClassification,
+  ProcessingEntry,
+  ProcessingRegistry,
+  SubjectPathRegistry,
+} from '../classification.ts';
+
+const internal: FieldClassification = {
+  sensitivity: 'internal',
+  retention: { kind: 'tenant_lifetime' },
+};
+
+const key = { tenant_id: internal, id: internal } as const;
+const times = { created_at: internal, updated_at: internal } as const;
+
+export const engage = {
+  'engage.mailing': {
+    ...key,
+    name: internal,
+    subject: internal,
+    body: internal,
+    audience_kind: internal,
+    audience_id: internal,
+    purpose: internal,
+    state: internal,
+    queued_at: internal,
+    queued_by: internal,
+    completed_at: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.delivery': {
+    ...key,
+    mailing_id: internal,
+    person_id: internal,
+    state: internal,
+    code: internal,
+    attempted_at: internal,
+    ...times,
+  },
+} satisfies ClassificationRegistry;
+
+/** A mailing is about no person; a delivery is about the person it went to. */
+export const engageSubjects: SubjectPathRegistry = {
+  'engage.delivery': { kind: 'party', column: 'person_id' },
+};
+
+const communications = (
+  entry: Pick<ProcessingEntry, 'legalBasis' | 'dataSubjects' | 'dataCategories'>,
+): ProcessingEntry => ({
+  purpose: 'communications',
+  processors: ['hosting', 'backup', 'email'],
+  ...entry,
+});
+
+export const engageProcessing: ProcessingRegistry<typeof engage> = {
+  'engage.mailing': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // Marketing is sent only with the person's consent (ADR 0033).
+  'engage.delivery': communications({
+    legalBasis: 'consent',
+    dataSubjects: ['applicant', 'applicant_contact'],
+    dataCategories: ['other'],
+  }),
+};

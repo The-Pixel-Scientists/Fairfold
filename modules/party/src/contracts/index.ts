@@ -40,18 +40,25 @@ export {
   type PartyContact,
   type SuppressionInput,
 } from './contact.ts';
+export { countryChoices, countryCodes, isCountryCode, type CountryCode } from './countries.ts';
 export {
   identifierInputSchema,
   identifierSchemeIds,
   identifierSchemeSchema,
   identifierSchemes,
+  isKnownScheme,
   normaliseIdentifier,
+  ORG_ID_LIST,
+  OTHER_IDENTIFIER,
+  schemeLabel,
   type IdentifierInput,
   type IdentifierScheme,
+  type KnownScheme,
 } from './identifiers.ts';
 export {
   addressInputSchema,
   consentChangeSchema,
+  MAX_IDENTIFIERS,
   organisationInputSchema,
   organisationQuerySchema,
   partyCursorSchema,
@@ -106,10 +113,14 @@ export {
   mergeInputSchema,
   registerRepoints,
   repointChanges,
+  restoreIds,
+  restoreResult,
   type DuplicateCandidate,
   type DuplicateSignal,
   type MergeConflict,
   type MergeCounts,
+  type LoserStatus,
+  type MergedRow,
   type MergeInput,
   type MergeOutcome,
   type PartyMerges,
@@ -120,6 +131,8 @@ export {
   type RepointRow,
   type ResolvedParty,
   type RestoreInput,
+  type UnmergeInput,
+  type UnmergeOutcome,
 } from './merge.ts';
 export { partyMessages, type PartyMessage } from './messages.ts';
 export {

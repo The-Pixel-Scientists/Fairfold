@@ -180,6 +180,8 @@ describe('the relay queues', () => {
     expect(rows).toEqual([
       { name: 'outbox.probe', kind: 'tenant', dead_letter: 'outbox.probe.dead' },
       { name: 'outbox.probe.dead', kind: 'tenant', dead_letter: null },
+      { name: 'outbox.webhooks', kind: 'tenant', dead_letter: 'outbox.webhooks.dead' },
+      { name: 'outbox.webhooks.dead', kind: 'tenant', dead_letter: null },
       {
         name: 'platform.outbox_relay',
         kind: 'platform',

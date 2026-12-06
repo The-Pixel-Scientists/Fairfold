@@ -42,6 +42,18 @@
       "path": "modules/impact"
     },
     {
+      "path": "modules/finance"
+    },
+    {
+      "path": "modules/governance"
+    },
+    {
+      "path": "modules/engage"
+    },
+    {
+      "path": "modules/connect"
+    },
+    {
       "path": "apps/api"
     },
     {

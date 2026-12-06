@@ -8,10 +8,19 @@
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
 // of the contract are checked before anything is written, so a refusal leaves
-// nothing changed. The tenant and the deciding member are the transaction's.
+// nothing changed. An unmerge moves back exactly the rows the merge moved,
+// or refuses when one has changed since. The tenant and the deciding member
+// are the transaction's.
 
 import type { DB } from '@pixel-scientists/db/generated/grants';
-import type { RepointInput, RepointResult, RepointRow } from '@pixel-scientists/party/contracts';
+import {
+  restoreIds,
+  restoreResult,
+  type RepointInput,
+  type RepointResult,
+  type RepointRow,
+  type RestoreInput,
+} from '@pixel-scientists/party/contracts';
 
 import {
   grantsRepointConflicts,
@@ -130,10 +139,130 @@ async function repointOrganisation(
   };
 }
 
-/** grants' entry in the registry the merge executor runs. An unmerge is not built, so a restore always refuses. */
+async function restorePerson(
+  tx: Tx,
+  { loserId, survivorId, rows }: RestoreInput,
+): Promise<RepointResult> {
+  const ids = restoreIds(rows, [
+    'grants.application',
+    'grants.decision_email',
+    'grants.message_notification',
+    'grants.reminder_email',
+  ] as const);
+  if (ids === null) return { ok: false, conflict: 'module_refused' };
+  const db = tx.$extendTables<Tables>();
+  // SQL has no empty `in ()`: a party's id is never a row's, so it matches nothing.
+  const some = (list: readonly string[]) => (list.length > 0 ? list : [survivorId]);
+  const applications = await db
+    .updateTable('grants.application')
+    .set({ applicant_person_id: loserId })
+    .where('id', 'in', some(ids['grants.application']))
+    .where('applicant_person_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  const emails = await db
+    .updateTable('grants.decision_email')
+    .set({ recipient_person_id: loserId })
+    .where('id', 'in', some(ids['grants.decision_email']))
+    .where('recipient_person_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  const notifications = await db
+    .updateTable('grants.message_notification')
+    .set({ recipient_person_id: loserId })
+    .where('id', 'in', some(ids['grants.message_notification']))
+    .where('recipient_person_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  const reminders = await db
+    .updateTable('grants.reminder_email')
+    .set({ recipient_person_id: loserId })
+    .where('id', 'in', some(ids['grants.reminder_email']))
+    .where('recipient_person_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  return restoreResult(
+    rows,
+    applications.length + emails.length + notifications.length + reminders.length,
+  );
+}
+
+/**
+ * An organisation's applications go back with their adjustments, in one
+ * statement as they moved. An application submitted on the survivor since
+ * holds the survivor's snapshot, and an extension granted since names the
+ * survivor, so either refuses.
+ */
+async function restoreOrganisation(
+  tx: Tx,
+  { loserId, survivorId, rows }: RestoreInput,
+): Promise<RepointResult> {
+  const ids = restoreIds(rows, ['grants.application', 'grants.adjustment'] as const);
+  if (ids === null) return { ok: false, conflict: 'module_refused' };
+  const db = tx.$extendTables<Tables>();
+  const applications = ids['grants.application'];
+  const adjustments = ids['grants.adjustment'];
+  const found =
+    applications.length === 0
+      ? []
+      : await db
+          .selectFrom('grants.application')
+          .select(['id', 'organisation_snapshot_id'])
+          .where('id', 'in', applications)
+          .where('organisation_id', '=', survivorId)
+          .forUpdate()
+          .execute();
+  if (found.length !== applications.length || found.some((row) => row.organisation_snapshot_id)) {
+    return { ok: false, conflict: 'rows_changed' };
+  }
+  const held = await db
+    .selectFrom('grants.adjustment')
+    .select('id')
+    .where('organisation_id', '=', survivorId)
+    .where((eb) =>
+      eb.or([
+        ...(adjustments.length > 0 ? [eb('id', 'in', adjustments)] : []),
+        ...(applications.length > 0 ? [eb('application_id', 'in', applications)] : []),
+      ]),
+    )
+    .forUpdate()
+    .execute();
+  const recorded = new Set(adjustments);
+  if (held.length !== adjustments.length || held.some(({ id }) => !recorded.has(id))) {
+    return { ok: false, conflict: 'rows_changed' };
+  }
+  if (applications.length === 0) {
+    const back = await db
+      .updateTable('grants.adjustment')
+      .set({ organisation_id: loserId })
+      .where('id', 'in', adjustments)
+      .returning('id')
+      .execute();
+    return restoreResult(rows, back.length);
+  }
+  const back = await db
+    .with('moved_adjustments', (qb) =>
+      qb
+        .updateTable('grants.adjustment')
+        .set({ organisation_id: loserId })
+        // A party's id is never an adjustment's: an empty list matches nothing.
+        .where('id', 'in', adjustments.length > 0 ? adjustments : [survivorId])
+        .where('organisation_id', '=', survivorId)
+        .returning('id'),
+    )
+    .updateTable('grants.application')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', applications)
+    .returning('id')
+    .execute();
+  return restoreResult(rows, back.length + adjustments.length);
+}
+
+/** grants' entry in the registry the merge executor runs. */
 export const grantsRepoint: GrantsRepoint<Tx> = {
   module: 'grants',
   repoint: (tx, input) =>
     input.kind === 'person' ? repointPerson(tx, input) : repointOrganisation(tx, input),
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: (tx, input) =>
+    input.kind === 'person' ? restorePerson(tx, input) : restoreOrganisation(tx, input),
 };

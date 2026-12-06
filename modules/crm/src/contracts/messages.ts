@@ -21,6 +21,11 @@ export const crmMessages = {
   dismissReason: 'Choose why these two records are not duplicates.',
   samePartyTwice: 'Choose two different records.',
   previewToken: 'Preview the merge again, then confirm it.',
+  unmergeNotMerge: 'Choose a merge to undo, not an earlier undo.',
+  unmergeDone: 'This merge has already been undone.',
+  unmergeNotLatest: 'Undo the later merge of one of these records first.',
+  unmergeTooOld:
+    'This merge was made before merges could be undone. Move the records back by hand.',
   listName: 'Enter a name for the list.',
   segmentName: 'Enter a name for the segment.',
   segmentFilters: 'Add between 1 and 10 filters.',

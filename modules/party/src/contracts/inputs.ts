@@ -7,7 +7,8 @@
 
 import { z } from 'zod';
 
-import { identifierInputSchema, identifierSchemeIds } from './identifiers.ts';
+import { isCountryCode } from './countries.ts';
+import { identifierInputSchema } from './identifiers.ts';
 import {
   consentPurposeSchema,
   consentStateSchema,
@@ -39,7 +40,11 @@ function normalisePostcode(value: string): string {
 
 const UK_POSTCODE = /^(?:[A-Z]{1,2}[0-9][A-Z0-9]? [0-9][A-Z]{2}|GIR 0AA)$/;
 
-/** A structured registered address. The postcode is checked as a UK one when the country is GB. */
+/**
+ * A structured registered address in any country. The postcode is checked as
+ * a UK one when the country is GB; elsewhere it may be left empty, since many
+ * countries have none.
+ */
 export const addressInputSchema = z
   .strictObject({
     line1: text(100, partyMessages.addressLine),
@@ -51,7 +56,7 @@ export const addressInputSchema = z
       .string()
       .trim()
       .toUpperCase()
-      .refine((value) => /^[A-Z]{2}$/.test(value), says(partyMessages.countryCode))
+      .refine((value): boolean => isCountryCode(value), says(partyMessages.countryCode))
       .default('GB'),
   })
   .overwrite((address) => ({
@@ -66,7 +71,10 @@ export const addressInputSchema = z
     path: ['postcode'],
   })
   .refine(
-    (address) => address.countryCode === 'GB' || /^[A-Z0-9][A-Z0-9 -]*$/i.test(address.postcode),
+    (address) =>
+      address.countryCode === 'GB' ||
+      address.postcode === '' ||
+      /^[A-Z0-9][A-Z0-9 -]*$/i.test(address.postcode),
     {
       ...says(partyMessages.postcodeAbroad),
       path: ['postcode'],
@@ -93,13 +101,16 @@ const websiteSchema = z
   .overwrite((value) => (value === '' ? value : new URL(value).href))
   .max(200);
 
+/** The most identifiers one organisation holds: one per register. */
+export const MAX_IDENTIFIERS = 10;
+
 /** An organisation as an applicant creates or replaces it, with at most one identifier per scheme. */
 export const organisationInputSchema = z.strictObject({
   name: text(200, partyMessages.organisationName),
   legalForm: legalFormSchema,
   identifiers: z
     .array(identifierInputSchema)
-    .max(identifierSchemeIds.length)
+    .max(MAX_IDENTIFIERS)
     .refine(
       (list) => new Set(list.map((item) => item.scheme)).size === list.length,
       says(partyMessages.identifierOncePerType),

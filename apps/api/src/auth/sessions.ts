@@ -63,6 +63,14 @@ export function detailsOf(session: RequestSession): SessionDetails {
   return found;
 }
 
+/**
+ * The token hash of a session that readSession() returned, or undefined for
+ * any other object. The policy sets it on a member's transaction, where
+ * app.session_actor() reads it (ADR 0038).
+ */
+export const proofOf = (session: RequestSession): Buffer | undefined =>
+  details.get(session)?.tokenHash;
+
 export interface SessionDependencies {
   /** As app_api, for auth.session_context(). */
   readonly api: Kysely<unknown>;

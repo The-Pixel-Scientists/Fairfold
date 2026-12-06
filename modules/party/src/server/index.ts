@@ -19,12 +19,15 @@ export {
   contactDetails,
   ensurePersonForUser,
   isCurrentContact,
+  peopleByIds,
   peopleByUserIds,
   personIdForUser,
+  type PersonLabel,
 } from './people.ts';
 export {
   organisationDetails,
   organisationName,
+  organisationNames,
   organisationSummaries,
   type OrganisationDetails,
 } from './organisations.ts';
@@ -35,7 +38,13 @@ export {
   type PartyDependencies,
 } from './handlers.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
-export { emailRecipient, mayContact } from './contact/index.ts';
+export {
+  consentedPeople,
+  currentContacts,
+  emailRecipient,
+  mayContact,
+  mayContactEach,
+} from './contact/index.ts';
 export { preferenceHandlers } from './preferences/index.ts';
 export { partyReadsForCrm } from './crm-reads.ts';
 export { createPartyMerges } from './merge.ts';

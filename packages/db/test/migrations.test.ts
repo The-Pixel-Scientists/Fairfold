@@ -157,13 +157,27 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0063's and 0109's downs refuse while a crm table holds a row,
       // which the crm tests leave behind.
       await sql`TRUNCATE crm.list, crm.list_member, crm.segment, crm.interaction,
-                         crm.merge_record, crm.import_job, crm.import_row,
+                         crm.merge_record_row, crm.merge_record, crm.import_job, crm.import_row,
                          crm.external_reference, crm.duplicate_dismissal`.execute(trx);
       // And 0067's down refuses while any impact table holds a row, which
       // the impact tests leave behind.
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0163's and 0164's downs refuse while any governance table holds
+      // a row, which the governance tests leave behind.
+      await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
+                         governance.decision_record, governance.delegation_rule,
+                         governance.board_member, governance.declared_interest,
+                         governance.vote`.execute(trx);
+      // And 0173's down refuses while an engage table holds a row, which
+      // the engage tests leave behind.
+      await sql`TRUNCATE engage.mailing, engage.delivery`.execute(trx);
+      // And 0183's and 0184's downs refuse while any connect table holds a
+      // row, which the connect tests leave behind.
+      await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,
+                         connect.webhook, connect.webhook_delivery,
+                         connect.webhook_attempt`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
       await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,
@@ -182,6 +196,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'assure.%'`.execute(trx);
       // And 0063's down refuses while an import waits for its parse job.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'crm.import_parse%'`.execute(trx);
+      // And 0174's down refuses while a mailing waits for its send job.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.mailing_send%'`.execute(trx);
       // And 0021's down refuses while a membership or an invitation holds a
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.

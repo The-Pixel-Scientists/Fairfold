@@ -244,7 +244,7 @@ describe('the assure re-point', { timeout: 120_000 }, () => {
     ).toEqual([]);
   });
 
-  it('never restores: an unmerge is not built', async () => {
+  it('refuses to restore a row of a table it never moves', async () => {
     const fixture = await addFixture();
 
     const result = await withTenant(db, trustedTenantId(fixture.tenant.id), (tx) =>
@@ -252,7 +252,13 @@ describe('the assure re-point', { timeout: 120_000 }, () => {
         loserId: fixture.loserPerson,
         survivorId: fixture.survivorPerson,
         kind: 'person',
-        rows: [],
+        rows: [
+          {
+            table: 'crm.interaction',
+            rowId: '00000000-0000-4000-8000-000000000001',
+            change: 'repointed',
+          },
+        ],
       }),
     );
 

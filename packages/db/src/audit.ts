@@ -52,6 +52,8 @@ export interface AuditEventRow {
   readonly subjectPartyId?: string | null;
   /** The job that wrote a `system` event (ADR 0009); only app_worker may name one. */
   readonly job?: AuditJob;
+  /** The API client a `system` event was written for (ADR 0044); only app_api may name one. */
+  readonly clientId?: string;
 }
 
 interface AuditJob {
@@ -145,7 +147,8 @@ function mayKeepValues(field: string): boolean {
  * Insert one event in the transaction's tenant. The database sets its id,
  * occurred_at, retain_until and actor_member_kind, and refuses a subject
  * party or originating membership from another tenant. The job columns are
- * named only for a job's event, as app_api may not insert them.
+ * named only for a job's event, as app_api may not insert them, and the
+ * client column only for a client's, as app_worker may not insert it.
  */
 export async function insertAuditEvent<DB>(
   trx: Transaction<DB>,
@@ -158,14 +161,19 @@ export async function insertAuditEvent<DB>(
   if (row.job && row.actorKind !== 'system') {
     throw new Error('Only a system event names a job.');
   }
+  if (row.clientId !== undefined && (row.actorKind !== 'system' || row.job)) {
+    throw new Error('Only a system event that names no job names an API client.');
+  }
   const jobColumns = row.job ? sql`, job_id, origin_membership_id` : sql``;
   const jobValues = row.job ? sql`, ${row.job.jobId}, ${row.job.originMembershipId}` : sql``;
+  const clientColumn = row.clientId === undefined ? sql`` : sql`, client_id`;
+  const clientValue = row.clientId === undefined ? sql`` : sql`, ${row.clientId}`;
   await sql`
     INSERT INTO app.audit_event
       (tenant_id, request_id, actor_kind, actor_id, action, entity_type, entity_id, changes,
-       subject_party_id${jobColumns})
+       subject_party_id${jobColumns}${clientColumn})
     VALUES (app.current_tenant_id(), ${row.requestId}, ${row.actorKind}, ${row.actorId},
             ${row.action}, ${row.entityType}, ${row.entityId}, ${changes}::jsonb,
-            ${row.subjectPartyId ?? null}${jobValues})
+            ${row.subjectPartyId ?? null}${jobValues}${clientValue})
   `.execute(trx);
 }

@@ -287,6 +287,61 @@ describe('stored workflow definitions', { timeout: 60_000 }, () => {
     });
   });
 
+  it('lets a version go down to a floor the first version states, and no lower', async () => {
+    await asMember(tenant.id, admin, async (client) => {
+      const key = uniqueKey();
+      const definition = await insertRow(client, 'app.workflow_definition', {
+        tenant_id: tenant.id,
+        key,
+        created_by: admin.id,
+      });
+      const add = `INSERT INTO app.workflow_definition_version
+                     (tenant_id, definition_id, version, document, created_by)
+                   VALUES ($1, $2, $3, $4::jsonb, $5)`;
+      const floored = (version: number, approvers: unknown, minApprovers?: unknown): Row => {
+        const document = definitionDocument(key, version, 2);
+        const [release = {}] = document.approvalSteps as Row[];
+        return { ...document, approvalSteps: [{ ...release, approvers, minApprovers }] };
+      };
+      const tryVersion = (version: number, approvers: unknown, minApprovers?: unknown) =>
+        attempt(
+          client,
+          add,
+          [tenant.id, definition, version, floored(version, approvers, minApprovers), admin.id],
+          true,
+        );
+      for (const [approvers, floor] of [
+        [1, 2],
+        [2, 0],
+        [2, 6],
+        [2, 1.5],
+        [2, '1'],
+      ]) {
+        expect(await tryVersion(1, approvers, floor), JSON.stringify([approvers, floor])).toBe(
+          '23514 workflow_definition_version_floor',
+        );
+      }
+      expect(await tryVersion(1, 2, 1)).toBe('ok');
+      // Down to the floor, up, and down again.
+      expect(await tryVersion(2, 1, 1)).toBe('ok');
+      expect(await tryVersion(3, 3, 1)).toBe('ok');
+      expect(await tryVersion(4, 1, 1)).toBe('ok');
+      // The floor itself cannot move or go.
+      expect(await tryVersion(5, 2, 2)).toBe('23514 workflow_definition_version_weaker');
+      expect(await tryVersion(5, 2)).toBe('23514 workflow_definition_version_weaker');
+    });
+  });
+
+  it('keeps a count from falling where the version before states no floor', async () => {
+    await asMember(tenant.id, admin, async (client) => {
+      const { key } = await definitionOf(client);
+      const document = withSteps(key, 3, (step) => [{ ...step, approvers: 1, minApprovers: 1 }]);
+      expect(await attempt(client, addVersion, [latest, 3, document, admin.id])).toBe(
+        '23514 workflow_definition_version_weaker',
+      );
+    });
+  });
+
   it.each<[string, (step: Row) => unknown[], string]>([
     ['lowers a count', (step) => [{ ...step, approvers: 1 }], 'weaker'],
     ['removes a step', () => [], 'weaker'],

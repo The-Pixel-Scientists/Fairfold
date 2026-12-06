@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The governance module's published contracts (ADR 0016): boards and other
+// groups that decide, their meetings and decisions, the rules for who may
+// approve what, and audit action codes, safe for the browser.
+
+import '@pixel-scientists/domain/jitless';
+
+export { governanceAuditActions, type GovernanceAuditAction } from './audit.ts';
+export {
+  boardInputSchema,
+  boardListSchema,
+  boardSchema,
+  suggestedBoardKinds,
+  type Board,
+  type BoardInput,
+  type BoardList,
+} from './boards.ts';
+export {
+  MAX_NAMED_VOTES,
+  decisionInputSchema,
+  decisionListSchema,
+  decisionSchema,
+  decisionUpdateSchema,
+  suggestedOutcomes,
+  tally,
+  voteChoiceLabels,
+  voteChoices,
+  type Decision,
+  type DecisionInput,
+  type DecisionList,
+  type DecisionUpdate,
+  type NamedVoteInput,
+  type VoteChoice,
+} from './decisions.ts';
+export {
+  DEFAULT_APPROVERS,
+  MAX_APPROVERS,
+  MAX_CEILING_MINOR,
+  approvedBy,
+  covers,
+  delegatedActionLabels,
+  delegatedActions,
+  delegationAnswerSchema,
+  delegationCheckQuerySchema,
+  delegationHoldersSchema,
+  delegationRuleInputSchema,
+  delegationRuleListSchema,
+  delegationRuleSchema,
+  holderKinds,
+  type Approver,
+  type DelegatedAction,
+  type DelegationAnswer,
+  type DelegationCheckQuery,
+  type DelegationHolders,
+  type DelegationRule,
+  type DelegationRuleInput,
+  type DelegationRuleList,
+  type HolderKind,
+} from './delegations.ts';
+export {
+  interestInputSchema,
+  interestListSchema,
+  interestSchema,
+  interestUpdateSchema,
+  suggestedInterestNatures,
+  type Interest,
+  type InterestInput,
+  type InterestList,
+  type InterestUpdate,
+} from './interests.ts';
+export {
+  memberInputSchema,
+  memberListSchema,
+  memberSchema,
+  memberUpdateSchema,
+  suggestedMemberRoles,
+  type Member,
+  type MemberInput,
+  type MemberList,
+  type MemberUpdate,
+} from './members.ts';
+export {
+  MAX_AGENDA_ITEMS,
+  meetingInputSchema,
+  meetingListSchema,
+  meetingSchema,
+  meetingStatuses,
+  meetingUpdateSchema,
+  type Meeting,
+  type MeetingInput,
+  type MeetingList,
+  type MeetingStatus,
+  type MeetingUpdate,
+} from './meetings.ts';
+export { governanceMessages, governanceRefusals, type GovernanceMessage } from './messages.ts';
+export {
+  addMember,
+  approveMinutes,
+  archiveBoard,
+  checkDelegation,
+  createBoard,
+  createDecision,
+  createDelegationRule,
+  createInterest,
+  createMeeting,
+  getBoard,
+  getMeeting,
+  governanceRoutes,
+  listBoards,
+  listDecisions,
+  listDelegationHolders,
+  listDelegationRules,
+  listInterests,
+  listMeetings,
+  listMembers,
+  removeDecision,
+  removeDelegationRule,
+  removeInterest,
+  removeMember,
+  updateBoard,
+  updateDecision,
+  updateDelegationRule,
+  updateInterest,
+  updateMeeting,
+  updateMember,
+} from './routes.ts';
