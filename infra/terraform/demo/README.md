@@ -141,13 +141,13 @@ made by hand. It needs the demo seed image, which is never a release image
 ```sh
 bash infra/terraform/demo/cell.sh seed-image
 bash infra/terraform/demo/cell.sh services
-bash infra/terraform/demo/cell.sh seed
 ```
 
 `services` then sets `TPS_DEMO=1` on the API, which refuses to start until
-`seed` has filled the database and marked it, so run `seed` straight after.
-The seed fills only a database that never held a funder: `wipe` first if
-`tenant` was used. From then on `wipe` runs the seed's reset, and Cloud
+the seed has filled the database and marked it, so the first `services`
+after `seed-image` runs the seed before it starts the services. The seed
+fills only a database that never held a funder: `wipe` first if `tenant`
+was used (or run `seed` by hand after a `wipe` that dropped the database). From then on `wipe` runs the seed's reset, and Cloud
 Scheduler runs it every night at 3am UK time (`TPS_DEMO_RESET_SCHEDULE`, as
 cron, changes when).
 

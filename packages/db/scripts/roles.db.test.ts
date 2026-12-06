@@ -812,12 +812,8 @@ describe('managed mode', () => {
     ]);
   });
 
-  it('refuses to start on a role it may not change', async () => {
-    await asSuperuser(
-      MAINTENANCE_DATABASE,
-      `ALTER ROLE owner_app_erase_notes SUPERUSER;
-       REVOKE owner_app_erase_documents FROM ${admin} CASCADE;`,
-    );
+  it('refuses to start on a superuser', async () => {
+    await asSuperuser(MAINTENANCE_DATABASE, 'ALTER ROLE owner_app_erase_notes SUPERUSER');
     let error: Error;
     try {
       error = await rejection(runManaged());
@@ -825,8 +821,22 @@ describe('managed mode', () => {
       await resetRoles();
     }
     expect(error.message).toBe(
-      `Role ${admin} cannot change roles owner_app_erase_documents, owner_app_erase_notes: each is a superuser, or ${admin} has no ADMIN OPTION on it.`,
+      `Role ${admin} cannot change roles owner_app_erase_notes: each is a superuser.`,
     );
+  });
+
+  it('fails on a role it has no ADMIN OPTION on', async () => {
+    await asSuperuser(
+      MAINTENANCE_DATABASE,
+      `REVOKE owner_app_erase_documents FROM ${admin} CASCADE`,
+    );
+    let error: Error;
+    try {
+      error = await rejection(runManaged());
+    } finally {
+      await resetRoles();
+    }
+    expect(error.message).toMatch(/permission denied/);
   });
 
   it('fails closed when the admin role cannot give the backup role BYPASSRLS', async () => {

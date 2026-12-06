@@ -6,6 +6,17 @@
 # TPS_* or a proxy variable, which the API and worker refuse (ADR 0010).
 
 locals {
+  # Cloud SQL's admin role is not a superuser and has no BYPASSRLS, so it
+  # cannot give backup_reader the exemption ADR 0011 needs. A demo is never
+  # backed up, so its backup role is switched off instead.
+  admin_env = merge(
+    {
+      TPS_DB_ADMIN_MODE = "managed"
+      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
+    },
+    var.demo ? { TPS_DB_BACKUPS = "off" } : {},
+  )
+
   database_env = {
     TPS_DB_HOST = local.db_host
     TPS_DB_PORT = "5432"
@@ -37,10 +48,12 @@ locals {
   }
 
   plain_env = {
-    # A demo's API listens only beside its web server, which alone it trusts
-    # to name the client (scripts/web-server.ts, --front-end).
+    # A demo's API runs beside its web server, which alone it trusts to name
+    # the client (scripts/web-server.ts, --front-end). It listens on every
+    # address because Cloud Run probes a sidecar on the instance's address,
+    # not loopback; only the web server's port is reachable from outside.
     api = merge(local.database_env, local.files_env, local.smtp_env, {
-      TPS_API_HOST            = var.demo ? "127.0.0.1" : "0.0.0.0"
+      TPS_API_HOST            = "0.0.0.0"
       TPS_API_PORT            = "3000"
       TPS_API_TRUST_PROXY     = var.demo ? "127.0.0.1/32" : var.api_trust_proxy
       TPS_CONSOLE_ORIGIN      = local.origin.console
@@ -52,15 +65,14 @@ locals {
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
     })
-    migrate = local.database_env
+    # The migrate job checks the roles as the roles script left them, so it
+    # names the admin role too.
+    migrate = merge(local.database_env, local.admin_env)
     # The demo seed's reset, as migrator, into a database it marked (ADR 0005).
-    demo_reset = merge(local.database_env, { TPS_DEMO = "1" })
+    demo_reset = merge(local.database_env, local.admin_env, { TPS_DEMO = "1" })
     # The roles script, as the admin role in managed mode; the job reads the
     # role's password, an access token, when it starts (jobs.tf).
-    prepare = merge(local.database_env, {
-      TPS_DB_ADMIN_MODE = "managed"
-      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
-    })
+    prepare = merge(local.database_env, local.admin_env)
     operator = merge(local.database_env, local.smtp_env, {
       TPS_CONSOLE_ORIGIN = local.origin.console
     })

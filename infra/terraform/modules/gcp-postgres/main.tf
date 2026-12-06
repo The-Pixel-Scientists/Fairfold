@@ -56,6 +56,12 @@ resource "google_sql_database_instance" "main" {
         value = tostring(database_flags.value)
       }
     }
+    # The roles script handles password verifiers and must keep them out of
+    # pg_stat_statements; no role here may turn it off, so the flag does.
+    database_flags {
+      name  = "pg_stat_statements.track"
+      value = "none"
+    }
     database_flags {
       name  = "log_checkpoints"
       value = "on"

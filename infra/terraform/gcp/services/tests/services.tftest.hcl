@@ -150,6 +150,15 @@ run "the_prepare_job_runs_the_roles_script_as_the_admin_account" {
     )
     error_message = "The prepare job must run the roles script in managed mode over verified TLS, with no stored admin password."
   }
+
+  assert {
+    condition = alltrue([
+      for job in ["prepare", "migrate"] :
+      local.env[job]["TPS_DB_SUPERUSER"] == local.env["prepare"]["TPS_DB_SUPERUSER"] &&
+      !contains(keys(local.env[job]), "TPS_DB_BACKUPS")
+    ])
+    error_message = "The migrate job checks the roles against the same admin role, and only a demo turns backups off."
+  }
 }
 
 run "the_deployer_rolls_out_and_migrates_and_nothing_more" {
@@ -224,7 +233,7 @@ run "a_demo_runs_the_api_beside_each_web_server" {
     condition = (
       join(",", [for c in google_cloud_run_v2_service.service["console"].template[0].containers : c.name]) == "web,api,worker" &&
       join(",", [for c in google_cloud_run_v2_service.service["portal"].template[0].containers : c.name]) == "web,api" &&
-      join(",", google_cloud_run_v2_service.service["console"].template[0].containers[0].depends_on) == "api,worker"
+      join(",", google_cloud_run_v2_service.service["console"].template[0].containers[0].depends_on) == "api"
     )
     error_message = "The console runs web, api and worker, the portal web and api, and each web server waits for its API."
   }
@@ -240,13 +249,12 @@ run "a_demo_runs_the_api_beside_each_web_server" {
   }
 
   assert {
-    condition     = length(google_cloud_run_v2_service_iam_member.public) == 0
+    condition     = alltrue([for service in google_cloud_run_v2_service.service : !service.invoker_iam_disabled])
     error_message = "A demo must not be public until public is set."
   }
 
   assert {
     condition = (
-      local.env["api"]["TPS_API_HOST"] == "127.0.0.1" &&
       local.env["api"]["TPS_API_TRUST_PROXY"] == "127.0.0.1/32" &&
       local.env["api"]["TPS_CONSOLE_ORIGIN"] == "https://tps-staging-uk-console-123456789012.europe-west2.run.app" &&
       local.env["api"]["TPS_PORTAL_ORIGIN"] == "https://tps-staging-uk-portal-123456789012.europe-west2.run.app" &&
@@ -268,6 +276,14 @@ run "a_demo_runs_the_api_beside_each_web_server" {
     condition     = google_cloud_run_v2_service.service["console"].template[0].containers[0].resources[0].cpu_idle == false && google_cloud_run_v2_service.service["portal"].template[0].containers[0].resources[0].cpu_idle == true
     error_message = "Only the console, which runs the worker, keeps its CPU between requests."
   }
+
+  assert {
+    condition = alltrue([
+      for job in ["prepare", "migrate", "demo_reset"] :
+      local.plain_env[job]["TPS_DB_BACKUPS"] == "off"
+    ])
+    error_message = "A demo is never backed up, so its roles jobs turn the backup role off."
+  }
 }
 
 run "a_public_demo_with_personas_and_a_nightly_reset" {
@@ -283,7 +299,7 @@ run "a_public_demo_with_personas_and_a_nightly_reset" {
   }
 
   assert {
-    condition     = alltrue([for grant in google_cloud_run_v2_service_iam_member.public : grant.member == "allUsers" && grant.role == "roles/run.invoker"]) && length(google_cloud_run_v2_service_iam_member.public) == 2
+    condition     = alltrue([for service in google_cloud_run_v2_service.service : service.invoker_iam_disabled]) && length(google_cloud_run_v2_service.service) == 2
     error_message = "public opens the console and portal, and nothing else."
   }
 

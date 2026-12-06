@@ -32,12 +32,14 @@ import pg from 'pg';
 import { createMigrator } from './migrations.ts';
 import {
   applyDatabasePrivileges,
+  type AdminMode,
   applyRoles,
   assertRoles,
   findRoleProblems,
   LOGIN_ROLES,
   readAdminMode,
   readAdminRole,
+  readBackups,
   readRolePassword,
   ROLES_SCRIPT_VERSION,
 } from './roles.ts';
@@ -115,6 +117,28 @@ async function withSuperuser<T>(
   }
 }
 
+/**
+ * Create the database, owned by migrator. Giving a database to a role needs
+ * the right to SET ROLE to it. A superuser has it; a managed admin role holds
+ * only the ADMIN OPTION PostgreSQL gives a role's creator, so it grants
+ * itself SET for this one statement and then revokes that grant, leaving
+ * only the ADMIN OPTION the role checks allow.
+ */
+async function createDatabase(client: pg.Client, database: string, mode: AdminMode): Promise<void> {
+  const create = `CREATE DATABASE ${client.escapeIdentifier(database)} OWNER migrator`;
+  if (mode !== 'managed') {
+    await client.query(create);
+    return;
+  }
+  await client.query('GRANT migrator TO CURRENT_USER WITH ADMIN FALSE, INHERIT FALSE, SET TRUE');
+  try {
+    await client.query(create);
+  } finally {
+    // Without GRANTED BY, as database-privileges.sql explains.
+    await client.query('REVOKE migrator FROM CURRENT_USER');
+  }
+}
+
 export async function prepareDatabase(env: Env, database: string): Promise<void> {
   // Check every password before connecting, so a refused one changes nothing.
   for (const role of LOGIN_ROLES) readRolePassword(env, role);
@@ -126,7 +150,7 @@ export async function prepareDatabase(env: Env, database: string): Promise<void>
     );
     const existing = rows[0];
     if (!existing) {
-      await client.query(`CREATE DATABASE ${client.escapeIdentifier(database)} OWNER migrator`);
+      await createDatabase(client, database, readAdminMode(env));
       console.log(`Created database ${database}.`);
     } else if (existing.owner !== 'migrator') {
       throw new Error(
@@ -135,7 +159,9 @@ export async function prepareDatabase(env: Env, database: string): Promise<void>
     }
   });
   const mode = readAdminMode(env);
-  await withSuperuser(env, database, (client) => applyDatabasePrivileges(client, mode));
+  await withSuperuser(env, database, (client) =>
+    applyDatabasePrivileges(client, mode, readBackups(env)),
+  );
   console.log(
     `Applied roles script version ${ROLES_SCRIPT_VERSION} to ${database}` +
       (mode === 'managed' ? ', and every role matches it.' : '.'),
@@ -197,7 +223,7 @@ export async function migrateDatabase(
   try {
     const client = await pool.connect();
     try {
-      await assertRoles(client, readAdminRole(env));
+      await assertRoles(client, readAdminRole(env), readBackups(env));
     } finally {
       client.release();
     }
@@ -243,7 +269,7 @@ export async function databaseStatus(
         'SELECT ssl FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()',
       );
       tls = ssl.rows[0]?.ssl === true;
-      problems = await findRoleProblems(client, readAdminRole(env));
+      problems = await findRoleProblems(client, readAdminRole(env), readBackups(env));
       const activity = await client.query<{ count: number }>(
         `SELECT count(*)::integer AS count FROM pg_catalog.pg_stat_activity
           WHERE datname = pg_catalog.current_database() AND application_name = $1`,

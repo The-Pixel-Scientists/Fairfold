@@ -94,6 +94,24 @@ export function readAdminMode(env: Env): AdminMode {
 }
 
 /**
+ * Whether the database is backed up, from TPS_DB_BACKUPS: on (the default)
+ * or off. Off is for a database that is never backed up, the hosted demo,
+ * and only in managed mode: there backup_reader cannot log in and does not
+ * bypass row-level security, so the admin role needs no BYPASSRLS to give
+ * it (ADR 0011).
+ */
+export function readBackups(env: Env): boolean {
+  const backups = env['TPS_DB_BACKUPS'] || 'on';
+  if (backups !== 'on' && backups !== 'off') {
+    throw new Error('TPS_DB_BACKUPS must be on or off.');
+  }
+  if (backups === 'off' && readAdminMode(env) !== 'managed') {
+    throw new Error('TPS_DB_BACKUPS can be off only with TPS_DB_ADMIN_MODE=managed.');
+  }
+  return backups === 'on';
+}
+
+/**
  * In managed mode, the admin role the roles script runs as
  * (TPS_DB_SUPERUSER), whose creator grants the role checks allow; in
  * superuser mode, none. The migrate job passes this to assertRoles().
@@ -194,7 +212,7 @@ export async function applyRoles(client: pg.ClientBase, env: Env): Promise<void>
   const verifiers = Object.fromEntries(
     LOGIN_ROLES.map((role) => [role, scramSha256Verifier(readRolePassword(env, role))]),
   ) as Record<LoginRole, string>;
-  await applyRoleVerifiers(client, verifiers, mode);
+  await applyRoleVerifiers(client, verifiers, mode, readBackups(env));
 }
 
 /**
@@ -206,9 +224,10 @@ export async function applyRoleVerifiers(
   client: pg.ClientBase,
   verifiers: Readonly<Record<LoginRole, string>>,
   mode: AdminMode = 'superuser',
+  backups = true,
 ): Promise<void> {
   await quietLogging(client, mode);
-  await setAdminMode(client, mode);
+  await setAdminMode(client, mode, backups);
   for (const role of LOGIN_ROLES) {
     await client.query('SELECT pg_catalog.set_config($1, $2, false)', [
       `tps.scram_verifier_${role}`,
@@ -228,17 +247,21 @@ export async function applyRoleVerifiers(
 export async function applyDatabasePrivileges(
   client: pg.ClientBase,
   mode: AdminMode = 'superuser',
+  backups = true,
 ): Promise<void> {
-  await setAdminMode(client, mode);
+  await setAdminMode(client, mode, backups);
   await client.query(readFileSync(DATABASE_PRIVILEGES_SQL, 'utf8'));
   if (mode === 'managed') {
     const { rows } = await client.query<{ admin: string }>('SELECT current_user AS admin');
-    await assertRoles(client, rows[0]?.admin);
+    await assertRoles(client, rows[0]?.admin, backups);
   }
 }
 
-async function setAdminMode(client: pg.ClientBase, mode: AdminMode): Promise<void> {
+async function setAdminMode(client: pg.ClientBase, mode: AdminMode, backups = true): Promise<void> {
   await client.query("SELECT pg_catalog.set_config('tps.admin_mode', $1, false)", [mode]);
+  await client.query("SELECT pg_catalog.set_config('tps.backups', $1, false)", [
+    backups ? 'on' : 'off',
+  ]);
 }
 
 interface RoleRow {
@@ -275,7 +298,11 @@ interface DatabaseRow {
  * only catalogues that PUBLIC can read. In managed mode, `admin` names the
  * admin role that ran the roles script (readAdminRole()).
  */
-export async function findRoleProblems(client: pg.ClientBase, admin?: string): Promise<string[]> {
+export async function findRoleProblems(
+  client: pg.ClientBase,
+  admin?: string,
+  backups = true,
+): Promise<string[]> {
   const { rows } = await client.query<RoleRow>(
     `SELECT r.rolname, r.rolcanlogin, r.rolsuper, r.rolcreaterole, r.rolcreatedb,
             r.rolreplication, r.rolbypassrls,
@@ -311,14 +338,18 @@ export async function findRoleProblems(client: pg.ClientBase, admin?: string): P
     if (row.version_comment !== expectedComment) {
       problems.push(`role ${role} was not set up by roles script version ${ROLES_SCRIPT_VERSION}`);
     }
-    const login = (LOGIN_ROLES as readonly string[]).includes(role);
+    // Without backups, backup_reader can neither log in nor bypass
+    // row-level security (readBackups()).
+    const login =
+      (LOGIN_ROLES as readonly string[]).includes(role) && (backups || role !== BACKUP_ROLE);
+    const bypass = backups && role === BACKUP_ROLE;
     if (login && !row.rolcanlogin) problems.push(`role ${role} cannot log in`);
     if (!login && row.rolcanlogin) problems.push(`role ${role} can log in`);
     if (row.rolsuper) problems.push(`role ${role} is a superuser`);
-    if (row.rolbypassrls && role !== BACKUP_ROLE) {
+    if (row.rolbypassrls && !bypass) {
       problems.push(`role ${role} bypasses row-level security`);
     }
-    if (!row.rolbypassrls && role === BACKUP_ROLE) {
+    if (!row.rolbypassrls && bypass) {
       problems.push(`role ${role} does not bypass row-level security, so a backup would miss rows`);
     }
     if (row.rolcreaterole) problems.push(`role ${role} can create roles`);
@@ -328,7 +359,7 @@ export async function findRoleProblems(client: pg.ClientBase, admin?: string): P
       if (!row.operator_member_can_set) {
         problems.push(`${OPERATOR_MEMBER} is not a SET-only member of role ${role}`);
       }
-    } else if (!login && !row.migrator_can_set) {
+    } else if (!login && role !== BACKUP_ROLE && !row.migrator_can_set) {
       problems.push(`migrator is not a SET-only member of role ${role}`);
     }
     if (row.has_settings) problems.push(`role ${role} has its own settings`);
@@ -488,9 +519,13 @@ export async function findObjectRightProblems(client: pg.ClientBase): Promise<st
  * this version of the roles script, naming every difference. `admin` is as
  * for findRoleProblems().
  */
-export async function assertRoles(client: pg.ClientBase, admin?: string): Promise<void> {
+export async function assertRoles(
+  client: pg.ClientBase,
+  admin?: string,
+  backups = true,
+): Promise<void> {
   const problems = [
-    ...(await findRoleProblems(client, admin)),
+    ...(await findRoleProblems(client, admin, backups)),
     ...(await findObjectRightProblems(client)),
   ];
   if (problems.length > 0) {

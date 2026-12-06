@@ -34,7 +34,10 @@
 --
 -- backup_reader is the one role that bypasses row-level security, so that
 -- pg_dump reads every row of every table (ADR 0011). It only reads: part 2
--- grants it SELECT and nothing else, and no role belongs to it.
+-- grants it SELECT and nothing else, and no role belongs to it. In managed
+-- mode with the session setting tps.backups set to off, for a database that
+-- is never backed up (the hosted demo), it is NOLOGIN and does not bypass
+-- row-level security, so an admin role without BYPASSRLS can run this.
 --
 -- Each approved definer function (ADR 0003, "Approved definer functions",
 -- and ADR 0019) has its own NOLOGIN owner role, listed below, which owns
@@ -56,8 +59,10 @@ BEGIN;
 
 -- Keep the statements below, which handle password verifiers, out of
 -- pg_stat_statements if the server loads it. A run that may not turn it
--- off fails here.
-SET LOCAL pg_stat_statements.track = 'none';
+-- off fails here, unless the server already has it off: a managed server
+-- such as Cloud SQL sets it by flag and lets no role change it.
+SELECT pg_catalog.set_config('pg_stat_statements.track', 'none', true)
+WHERE pg_catalog.current_setting('pg_stat_statements.track', true) IS DISTINCT FROM 'none';
 
 -- A run that cannot get its lock within 30 seconds fails rather than waiting.
 SET LOCAL lock_timeout = '30s';
@@ -66,6 +71,7 @@ DO $roles$
 DECLARE
   roles_version CONSTANT text := '7';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
+  no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
   login_roles CONSTANT text[] := ARRAY['migrator', 'app_api', 'app_worker', 'app_auth', 'app_queue', backup_role];
   operator_role CONSTANT text := 'app_operator';
@@ -126,21 +132,19 @@ BEGIN
     IF NOT admin.rolcreaterole THEN
       RAISE EXCEPTION 'Run the roles script in managed mode as a role with CREATEROLE.';
     END IF;
-    IF NOT (admin.rolsuper OR admin.rolbypassrls) THEN
+    IF NOT no_backups AND NOT (admin.rolsuper OR admin.rolbypassrls) THEN
       RAISE EXCEPTION 'Role % needs BYPASSRLS so that pg_dump reads every row, and role % cannot grant it without BYPASSRLS itself.',
         backup_role, current_user;
     END IF;
-    -- Only a superuser can change a superuser, and only a role holding ADMIN
-    -- OPTION on a role, as its creator does, can change it at all.
+    -- Only a superuser can change a superuser. Plain PostgreSQL lets a role
+    -- change another only with the ADMIN OPTION its creator holds; Cloud SQL
+    -- records none and lets its admin role change the roles it made. Either
+    -- way a role this one may not change fails at its ALTER ROLE below.
     SELECT string_agg(r.rolname, ', ' ORDER BY r.rolname) INTO refused
     FROM pg_catalog.pg_roles r
-    WHERE r.rolname = ANY (all_roles)
-      AND (r.rolsuper OR NOT EXISTS (
-        SELECT FROM pg_catalog.pg_auth_members m
-        WHERE m.roleid = r.oid AND m.member = admin.oid AND m.admin_option));
+    WHERE r.rolname = ANY (all_roles) AND r.rolsuper;
     IF refused IS NOT NULL THEN
-      RAISE EXCEPTION 'Role % cannot change roles %: each is a superuser, or % has no ADMIN OPTION on it.',
-        current_user, refused, current_user;
+      RAISE EXCEPTION 'Role % cannot change roles %: each is a superuser.', current_user, refused;
     END IF;
     -- pg_authid is not readable here. Runs in the same database wait for
     -- each other; the callers run this in the maintenance database.
@@ -149,7 +153,7 @@ BEGIN
 
   FOREACH role_name IN ARRAY all_roles
   LOOP
-    is_login := role_name = ANY (login_roles);
+    is_login := role_name = ANY (login_roles) AND NOT (no_backups AND role_name = backup_role);
 
     IF is_login THEN
       -- A verifier in PostgreSQL's stored format: at least 4096 iterations, a
@@ -174,7 +178,13 @@ BEGIN
       CASE WHEN admin.rolsuper OR admin.rolcreatedb THEN 'NOCREATEDB' END,
       'NOCREATEROLE INHERIT',
       CASE WHEN admin.rolsuper OR admin.rolreplication THEN 'NOREPLICATION' END,
-      CASE WHEN role_name = backup_role THEN 'BYPASSRLS' ELSE 'NOBYPASSRLS' END,
+      -- Only a role with BYPASSRLS may set either value; without it (no
+      -- backups) a role keeps CREATE ROLE's NOBYPASSRLS, which part 2's
+      -- check confirms.
+      CASE
+        WHEN role_name = backup_role AND NOT no_backups THEN 'BYPASSRLS'
+        WHEN admin.rolsuper OR admin.rolbypassrls THEN 'NOBYPASSRLS'
+      END,
       format('CONNECTION LIMIT -1 VALID UNTIL %L', 'infinity')));
 
     -- The role belongs to no other role, and no other role belongs to it.
@@ -199,6 +209,14 @@ BEGIN
         IF NOT managed THEN
           RAISE;
         END IF;
+        -- Cloud SQL records its admin role's grants as made by its bootstrap
+        -- superuser, which no other role may name in GRANTED BY, but lets
+        -- the admin revoke them without it.
+        BEGIN
+          EXECUTE format('REVOKE %I FROM %I CASCADE', membership.granted_role, membership.member_role);
+        EXCEPTION WHEN insufficient_privilege THEN
+          NULL;
+        END;
       END;
     END LOOP;
 

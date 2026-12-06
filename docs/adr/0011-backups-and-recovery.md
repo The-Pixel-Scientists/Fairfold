@@ -278,17 +278,21 @@ guards:
 
 ### Whether Cloud SQL can give the exemption
 
-**This is not yet answered.** PostgreSQL 16 lets a role grant `BYPASSRLS` only
-if it holds that attribute itself, and Cloud SQL provides an admin role rather
-than a superuser. Whether that admin role holds it has not been confirmed
-against Google's documentation or a real instance. The roles script's managed
-mode does not assume the answer: it refuses to run unless the admin role holds
-the attribute, names the gap, and has a test proving that it fails closed.
-The first run against a staging instance gives the answer.
+**It cannot.** PostgreSQL 16 lets a role grant `BYPASSRLS` only if it holds
+that attribute itself, and Cloud SQL provides an admin role rather than a
+superuser. The roles script's managed mode refuses to run unless the admin role
+holds the attribute. The first run against a real instance, the hosted demo's
+POSTGRES_16 instance on 5 December 2026, refused: the IAM admin role has no
+`BYPASSRLS`.
 
-If the roles script passes, backups run as this ADR describes.
+The hosted demo is never backed up, so its jobs set `TPS_DB_BACKUPS=off`,
+accepted only in managed mode: there `backup_reader` is `NOLOGIN` and does not
+bypass row-level security, the roles script does not ask the admin role for
+the attribute, and the role checks expect exactly that. No other cell may turn
+backups off.
 
-If it refuses, **Aaron needs to decide**, and this is the proposed order:
+For staging and production **Aaron needs to decide**, and this is the proposed
+order:
 
 1. **The provider's own export.** The nightly dump comes from Cloud SQL's
    export service, into a private bucket in the cell, and is encrypted and

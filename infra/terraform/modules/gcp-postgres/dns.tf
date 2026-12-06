@@ -13,11 +13,12 @@ resource "google_dns_managed_zone" "postgres" {
   }
 
   # Fails closed: a zone for any other name would not match the certificate,
-  # and an empty one would answer for every name in the VPC.
+  # and an empty one would answer for every name in the VPC. Newer instances
+  # get names under sql-psa.goog, older ones under sql.goog.
   lifecycle {
     precondition {
-      condition     = endswith(local.host, ".sql.goog")
-      error_message = "Cloud SQL returned no private services access DNS name ending in .sql.goog, so verify-full cannot pass."
+      condition     = can(regex("\\.sql(-psa)?\\.goog$", local.host))
+      error_message = "Cloud SQL returned no private services access DNS name ending in .sql.goog or .sql-psa.goog, so verify-full cannot pass."
     }
   }
 }
