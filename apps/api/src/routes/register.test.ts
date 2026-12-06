@@ -677,6 +677,7 @@ describe('the policy before the transaction', () => {
       '/console/probes/forms-responses-export',
       '/console/probes/privacy-requests-export',
       '/console/probes/privacy-requests-erase',
+      '/console/probes/connect-clients-manage',
     ]);
     const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
     for (const contract of stepUp) {

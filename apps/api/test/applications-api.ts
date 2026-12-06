@@ -56,8 +56,13 @@ export interface Fixture {
   readonly versionId: string;
 }
 
-export async function startApplicationsApi(port: string, mail?: Mail, files?: FileService) {
-  const t = await startProgrammeApi(port, mail, files);
+export async function startApplicationsApi(
+  port: string,
+  mail?: Mail,
+  files?: FileService,
+  modules?: Parameters<typeof startProgrammeApi>[3],
+) {
+  const t = await startProgrammeApi(port, mail, files, modules);
   const ann = t.applicantA;
   const ben = await addMember(t.tenantA, 'portal', 'applicant');
   const cat = await addMember(t.tenantB, 'portal', 'applicant');

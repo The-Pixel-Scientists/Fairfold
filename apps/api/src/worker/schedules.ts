@@ -8,7 +8,7 @@
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
-import { fanOutQueue, fileFanOutQueue } from './jobs/index.ts';
+import { connectFanOutQueue, fanOutQueue, fileFanOutQueue } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 
 export const schedules: readonly JobSchedule[] = [
@@ -19,4 +19,5 @@ export const schedules: readonly JobSchedule[] = [
   }),
   defineSchedule(fileFanOutQueue, '0 2 * * *', { target: 'platform.file_scan' }),
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
+  defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
 ];

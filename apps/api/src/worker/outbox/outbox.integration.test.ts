@@ -331,7 +331,7 @@ describe('the relay', () => {
 });
 
 describe('the fan-out', () => {
-  it('sends each active tenant a relay job, and no suspended tenant', async () => {
+  it('sends each active tenant a relay job for each consumer, and no suspended tenant', async () => {
     const [active, suspended] = [await freshTenant(), await freshTenant()];
     await suspend(suspended);
     const id = randomUUID();
@@ -340,9 +340,14 @@ describe('the fan-out', () => {
       data: {},
       context: context(test.workerSender),
     });
-    expect(await relayJobs(active)).toEqual([
-      expect.objectContaining({ slot: id, consumer: 'probe', tenantId: active.id }),
-    ]);
+    const sent = await relayJobs(active);
+    expect(sent).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ slot: id, consumer: 'probe', tenantId: active.id }),
+        expect.objectContaining({ slot: id, consumer: 'webhooks', tenantId: active.id }),
+      ]),
+    );
+    expect(sent).toHaveLength(2);
     expect(await relayJobs(suspended)).toEqual([]);
   });
 
@@ -406,7 +411,7 @@ describe('replay', () => {
   });
 
   it.each([
-    ['an unknown consumer', 'webhooks', 1, 'unknown_consumer'],
+    ['an unknown consumer', 'feeds', 1, 'unknown_consumer'],
     ['a start below 1', 'probe', 0, 'invalid_start'],
     ['a start that is not whole', 'probe', 1.5, 'invalid_start'],
     ['a start beyond the cursor', 'probe', 6, 'beyond_cursor'],

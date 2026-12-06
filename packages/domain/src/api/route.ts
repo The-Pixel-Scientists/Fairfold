@@ -13,7 +13,14 @@
 import { z } from 'zod';
 
 import { fileTypes } from '../files/types.ts';
-import type { Permission, RestrictableRecord, ScopeRule } from '../platform/access.ts';
+import {
+  clientGrantable,
+  decides,
+  permissions,
+  type Permission,
+  type RestrictableRecord,
+  type ScopeRule,
+} from '../platform/access.ts';
 import { moduleIds, type ModuleId } from '../platform/modules.ts';
 import { accessProblems, type AuthSession } from './access-rules.ts';
 import { isObject, keysOf, list, schemaNodes, toJsonSchema } from './json-schema.ts';
@@ -102,6 +109,30 @@ interface MemberRoute extends RouteBase {
   readonly record?: RestrictableRecord;
   /** Needs re-authentication in the last 5 minutes (ADR 0010); required for changes under a step-up permission. */
   readonly stepUp?: boolean;
+  /**
+   * What the route lets leave the product (ADR 0044, ADR 0048, ADR 0055).
+   * Left out, as on almost every route, no API client and no agent tool
+   * reaches it. Only a console `GET` whose permission is outside the rule-9
+   * set and needs no step-up may set it; access-rules.ts refuses the rest.
+   */
+  readonly outside?: Outside;
+}
+
+/** The most sensitive data a response may carry to an API client or an agent (rule 5). */
+export const outsideCeilings = ['internal', 'personal'] as const;
+
+export type OutsideCeiling = (typeof outsideCeilings)[number];
+
+export interface Outside {
+  /**
+   * The highest classification among the response's fields, judged with the
+   * contract in review. A caller whose own ceiling is lower is refused the
+   * whole route. Special category data never leaves this way, so there is
+   * no mark for it.
+   */
+  readonly carries: OutsideCeiling;
+  /** An agent tool may wrap the route (ADR 0048, control 3). An API client needs no mark beyond `outside`. */
+  readonly tool?: true;
 }
 
 interface AuthRoute extends RouteBase {
@@ -134,6 +165,14 @@ interface PublicRoute extends RouteBase {
    * among auth routes.
    */
   readonly oneClickUnsubscribe?: true;
+  /**
+   * The token route of an API client (ADR 0044, ADR 0055): the OAuth
+   * client credentials grant, whose body is exactly clientTokenBodySchema
+   * as a urlencoded form. A server sends it with no `Origin`, so the
+   * route is exempt from the Origin check; the client's secret is its only
+   * authority.
+   */
+  readonly clientToken?: true;
 }
 
 export type RouteContract = MemberRoute | AuthRoute | PublicRoute;
@@ -146,6 +185,27 @@ export type SsoCompletion = (typeof ssoCompletions)[number];
 export const oneClickUnsubscribeBodySchema = z.strictObject({
   'List-Unsubscribe': z.literal('One-Click'),
 });
+
+/**
+ * The one body the client token route takes (RFC 6749, section 4.4, with
+ * the client's credentials in the body), and only that route takes it. The
+ * names are OAuth's, not ours.
+ */
+export const clientTokenBodySchema = z.strictObject({
+  grant_type: z.literal('client_credentials'),
+  client_id: z.uuid(),
+  client_secret: z.string().min(1).max(200),
+});
+
+/** What the client token route answers (RFC 6749, section 5.1). The names are OAuth's. */
+export const clientTokenSchema = z.object({
+  access_token: z.string(),
+  token_type: z.literal('Bearer'),
+  /** Seconds until the token stops working. */
+  expires_in: z.int().positive(),
+});
+
+export type ClientToken = z.infer<typeof clientTokenSchema>;
 
 /** The SAML ACS form fields, sorted: the IdP's response and our own opaque value. */
 const SAML_FORM = 'RelayState,SAMLResponse';
@@ -189,6 +249,7 @@ export function checkRoute(route: RouteContract): string[] {
     ...markerProblems(route),
     ...redirectProblems(route),
     ...oneClickProblems(route),
+    ...clientTokenProblems(route),
   );
 
   const pathParams = rest.filter((segment) => segment.startsWith(':')).map((s) => s.slice(1));
@@ -205,8 +266,9 @@ export function checkRoute(route: RouteContract): string[] {
     if (route.method !== 'POST' || !isMember(route.audience)) {
       problems.push('Only a console or portal POST route takes a raw upload body.');
     }
-  } else if (body !== undefined && !isOneClickBody(route)) {
-    // The one-click body's key is RFC 8058's, not a plain name; oneClickProblems() checks it.
+  } else if (body !== undefined && !isOneClickBody(route) && !isClientTokenRoute(route)) {
+    // The one-click body's key is RFC 8058's and the token body's are OAuth's, not plain names;
+    // oneClickProblems() and clientTokenProblems() check them.
     problems.push(...requestProblems(route.path, 'body', body), ...keyNameProblems('body', body));
   }
 
@@ -215,6 +277,8 @@ export function checkRoute(route: RouteContract): string[] {
   for (const [status, body] of responses) {
     // A redirect is checked by redirectProblems(); anywhere else it is refused below.
     if (status === '303' && Object.hasOwn(route, 'ssoCompletion')) continue;
+    // The token answer's names are OAuth's; clientTokenProblems() checks it is exactly that.
+    if (isClientTokenRoute(route) && body === clientTokenSchema) continue;
     if (!isRawBody(body)) {
       problems.push(...responseProblems(status, body));
       continue;
@@ -296,6 +360,31 @@ function oneClickProblems(route: RouteContract): string[] {
   return problems;
 }
 
+function isClientTokenRoute(route: RouteContract): boolean {
+  return Object.hasOwn(route, 'clientToken') && route.body === clientTokenBodySchema;
+}
+
+/** The client token route is a public POST taking exactly the OAuth form and answering exactly the token. */
+function clientTokenProblems(route: RouteContract): string[] {
+  if (!Object.hasOwn(route, 'clientToken')) return [];
+  const { clientToken, idempotent } = route as { clientToken: unknown; idempotent?: unknown };
+  const problems: string[] = [];
+  if (clientToken !== true) problems.push('clientToken is true or left out.');
+  if (route.audience !== 'public' || route.method !== 'POST') {
+    problems.push('Only a public POST route is the client token route.');
+  }
+  if (route.body !== clientTokenBodySchema) {
+    problems.push('The client token route takes exactly the client credentials form.');
+  }
+  if (Object.keys(route.responses).join() !== '200' || route.responses[200] !== clientTokenSchema) {
+    problems.push('The client token route answers 200 with the token, and nothing else.');
+  }
+  if (idempotent !== undefined) {
+    problems.push('The client token route is never idempotent: every call makes a new token.');
+  }
+  return problems;
+}
+
 /** A body's fields, sorted, when every one is required text; otherwise null. */
 function formFields(body: RouteContract['body']): string | null {
   const root = body === undefined || isRawBody(body) ? undefined : toJsonSchema(body, 'input');
@@ -345,6 +434,25 @@ function rawResponseTypes(route: RouteContract): readonly string[] | null {
 }
 
 /** Returns the contract unchanged, or throws if it breaks a rule. */
+/**
+ * What a route carries outside, if an API client holding its permission may
+ * call it (ADR 0044, ADR 0055): a console read marked `outside`, under a
+ * permission the catalogue lets a client hold. Null for every other route.
+ */
+export function clientReach(route: RouteContract): OutsideCeiling | null {
+  if (route.audience !== 'console' || route.method !== 'GET') return null;
+  if (route.outside === undefined || !clientGrantable(route.permission)) return null;
+  return route.outside.carries;
+}
+
+/** What a route carries outside, if an agent tool may wrap it (ADR 0048, control 3); null otherwise. */
+export function toolReach(route: RouteContract): OutsideCeiling | null {
+  if (route.audience !== 'console' || route.method !== 'GET') return null;
+  if (route.outside?.tool !== true || decides(route.permission)) return null;
+  if (route.stepUp === true || 'stepUp' in permissions[route.permission]) return null;
+  return route.outside.carries;
+}
+
 export function defineRoute<const C extends RouteContract>(route: C): C {
   const problems = checkRoute(route);
   if (problems.length > 0) {

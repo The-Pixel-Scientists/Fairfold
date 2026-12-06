@@ -24,6 +24,9 @@ export const fanOutQueue = defineFanOut('platform.fan_out', [
 /** Migration 0043's daily fan-out, which sends each tenant its files job. */
 export const fileFanOutQueue = defineFanOut('platform.file_fan_out', ['platform.file_scan']);
 
+/** Migration 0185's daily fan-out, which sends each tenant connect's sweep of run-out tokens and old deliveries. */
+export const connectFanOutQueue = defineFanOut('platform.connect_fan_out', ['connect.sweep']);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -32,6 +35,7 @@ export function platformHandlers(
 ): readonly JobHandler<unknown>[] {
   return [
     fanOutHandler(fanOutQueue, logger),
+    fanOutHandler(connectFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

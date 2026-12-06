@@ -18,6 +18,7 @@ import { loadConfig } from '../src/config.ts';
 import { openDatabase, type ApiDatabase } from '../src/database.ts';
 import type { FileService } from '../src/platform/files/index.ts';
 import { createLogger } from '../src/logger.ts';
+import { clientReader } from '../src/modules/connect-access.ts';
 import { composeModules, type Mail, type ModuleInputs } from '../src/modules.ts';
 import { createGrantsTenant } from './modules-on.ts';
 import { addMember, type Member } from './settings-api.ts';
@@ -187,6 +188,8 @@ export async function startProgrammeApi(
     inTenant: database.inTenant,
     files,
     auth: auth.module,
+    // As main.ts builds it: an API client's token stands where a session does (ADR 0044).
+    clients: clientReader(database.inTenant),
     ...composeModules({ publicTenants: database.publicTenants, mail, jobs, ...modules(database) }),
   });
 
@@ -272,6 +275,8 @@ export async function startProgrammeApi(
     tenantB,
     ...members,
     jobs,
+    /** The app itself, for a request no member sends. */
+    api,
     send,
     upload,
     aProgramme,

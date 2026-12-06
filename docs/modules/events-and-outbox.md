@@ -7,7 +7,7 @@ being submitted. Use one when another module needs to react. Do not call into
 another module's tables.
 
 Every event is a fact in one tenant. It carries ids, codes and times only.
-The design is in [ADR 0034](../adr/0034-event-outbox.md) (proposed) and
+The design is in [ADR 0034](../adr/0034-event-outbox.md) and
 [ADR 0016](../adr/0016-modular-suite-and-shared-warehouse.md) (proposed). The
 jobs underneath are in [ADR 0009](../adr/0009-background-jobs.md).
 
@@ -20,8 +20,9 @@ jobs underneath are in [ADR 0009](../adr/0009-background-jobs.md).
 - Assure subscribes and handles `grants.application_submitted.v1`.
 - Crm declares subscriptions, and its timeline handler runs in the worker.
 - The outbox relay moves events to consumers in order, and keeps a cursor per
-  consumer. The only consumer is `probe`, which does nothing. Webhooks will
-  be a consumer when the connect module arrives. They do not exist yet.
+  consumer. There are two: `probe`, which does nothing, and `webhooks`,
+  which connect uses to send a tenant's webhooks
+  ([ADR 0055](../adr/0055-integrations-as-built.md)).
 - Replay is written (`replayConsumer()` in
   `apps/api/src/worker/outbox/replay.ts`), but no operator command calls it
   yet.

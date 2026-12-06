@@ -27,6 +27,12 @@ app.tenant_module | platform | tenant_administration | contract | internal | ten
 app.tenant_theme | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+connect.api_client | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.api_client_secret | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.api_token | connect | tenant_administration | legitimate_interests | internal | fixed 1 | - | -
+connect.webhook | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.webhook_attempt | connect | tenant_administration | legitimate_interests | internal | fixed 30 | - | -
+connect.webhook_delivery | connect | tenant_administration | legitimate_interests | internal | fixed 30 | - | -
 crm.duplicate_dismissal | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.duplicate_dismissal.party_id,crm.duplicate_dismissal.other_party_id
 crm.external_reference | crm | party_records | legitimate_interests | personal | tenant_lifetime - | online_identifiers | crm.external_reference.party_id
 crm.import_job | crm | party_records | legitimate_interests | internal | tenant_policy 90 | - | -

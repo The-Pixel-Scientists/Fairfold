@@ -503,6 +503,13 @@ export interface ModuleSettings {
     readonly registryKeys: RegistryKeys;
     readonly sanctionsListUrl: URL | undefined;
   };
+  /**
+   * TPS_CONNECT_SECRET, by key version (ADR 0055): seals webhook signing
+   * secrets. Without it no signing secret can be made, so no webhook sends.
+   * Optional in the type, so a settings object written before connect needs
+   * no line for it.
+   */
+  readonly connect?: { readonly secret: VersionedSecrets } | undefined;
 }
 
 const MODULE_SECRET_BYTES = 32;
@@ -616,6 +623,8 @@ export function loadModuleSettings(
     problems.push('TPS_FORMS_NO_PROOF_FALLBACK must be 1 or 0.');
   }
 
+  const connectSecret = versionedSecrets('TPS_CONNECT_SECRET', secret, env, problems);
+
   let registryKeys: RegistryKeys = {};
   try {
     registryKeys = readRegistryKeys(env);
@@ -649,5 +658,6 @@ export function loadModuleSettings(
         ? undefined
         : { proofKey, hashKey, difficulty: Number(difficulty), noProof: noProof === '1' },
     assure: { registryKeys, sanctionsListUrl },
+    connect: connectSecret === undefined ? undefined : { secret: connectSecret },
   };
 }

@@ -73,7 +73,7 @@ Every screen of a funding round, built and still in design, is in the
 | [Fairfold Impact](modules/impact) | Outcomes, indicators and evidence | In development; planned for June 2027 |
 | [Fairfold Governance](modules/governance) | Boards, board packs, decisions, risks, policies and incidents | Scoped; planned for June 2027 |
 | [Fairfold Communications](modules/engage) | Newsletters, feedback and stories, with consent | Scoped; planned for June 2027 |
-| [Fairfold Integrations](modules/connect) | A plugin API, connections to other systems and controlled access for AI agents through MCP | Scoped; planned for June 2027 |
+| [Fairfold Integrations](modules/connect) | A plugin API, connections to other systems and controlled access for AI agents through MCP | In development; planned for June 2027 |
 | [Fairfold Activities](modules/dca) | A charity's own direct charitable activities, beside its grants | Planned for September 2027 |
 | [Fairfold Fund Accounting](modules/funds) | Restricted funds, budgets and commitments | Planned for September 2027 |
 | [Fairfold Recruitment](modules/people) | Fair recruitment, from advert to shortlist | Planned for September 2027 |

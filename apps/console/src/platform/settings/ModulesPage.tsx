@@ -23,6 +23,7 @@ const about: Record<SwitchableModuleId, string> = {
   privacy: 'Requests for personal data, erasure and retention.',
   insight: 'Reports on your programmes and what they achieve.',
   impact: 'Outcomes, indicators and evidence of what your funding changes.',
+  connect: 'API clients and signed webhooks for your own systems.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

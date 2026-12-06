@@ -6,6 +6,7 @@
 // from here, never from a request body or URL (architecture rule 6).
 
 import type { TenantId } from '@pixel-scientists/db';
+import type { OutsideCeiling } from '@pixel-scientists/domain/api';
 import type { App, Permission } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff, ConfigEntityType } from '@pixel-scientists/domain/platform/settings';
 import { grantsSubjectRules } from '@pixel-scientists/grants/server';
@@ -26,7 +27,20 @@ import type { RequestFiles } from './platform/files/index.ts';
 /** Where the session stands on MFA, as in the session the apps read. */
 export type MfaState = 'enrol' | 'verify' | 'complete' | 'not_required';
 
+/**
+ * An API client, from its verified access token (ADR 0044, ADR 0055): what
+ * its administrator let it read. The policy lets it reach only console
+ * reads marked `outside`.
+ */
+export interface RequestClient {
+  readonly id: string;
+  readonly permissions: readonly Permission[];
+  /** The most sensitive data a response to it may carry. */
+  readonly ceiling: OutsideCeiling;
+}
+
 export interface RequestSession {
+  /** The account, or for an API client the client's own id, which is no account's. */
   readonly userId: string;
   /** The app the session was created in. */
   readonly app: App;
@@ -37,6 +51,8 @@ export interface RequestSession {
   readonly recentAuthAt: Date | null;
   /** The account's email address, for the party module. Read it only where it is needed. */
   readonly email: () => Promise<string>;
+  /** Set when the caller is an API client and not a signed-in member. */
+  readonly client?: RequestClient;
 }
 
 export interface RequestContext {

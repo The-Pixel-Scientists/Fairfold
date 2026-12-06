@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { connectAuditActions, connectRoutes } from '@pixel-scientists/connect/contracts';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -87,6 +88,7 @@ import {
   moduleCompositions,
   moduleDependencies,
 } from './modules.ts';
+import { connectComposition } from './modules/connect.ts';
 import { formsComposition } from './modules/forms.ts';
 import type { ModuleComposition, ModuleFactory } from './modules/types.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
@@ -118,7 +120,8 @@ describe('composeModules', () => {
           (contract) =>
             contract.module !== 'crm' &&
             contract.module !== 'privacy' &&
-            contract.module !== 'insight',
+            contract.module !== 'insight' &&
+            contract.module !== 'connect',
         ),
     ).toEqual([
       listAuditEvents,
@@ -278,10 +281,19 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module', () => {
+  it('has one composition per wave 1 module, and connect', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(6);
+    expect(compositions).toHaveLength(7);
+  });
+
+  it('gives the connect composition every route in its contracts, once', () => {
+    const composition = connectComposition(moduleDependencies({}));
+
+    expect(composition.routes?.map(({ contract }) => contract)).toEqual(
+      Object.values(connectRoutes),
+    );
+    expect(Object.keys(composition.subjectRules ?? {})).toEqual([...connectAuditActions]);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -352,6 +364,9 @@ describe('the module compositions', () => {
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'outbox.webhooks',
+      'connect.webhook_send',
+      'connect.sweep',
     ]);
   });
 
@@ -464,7 +479,10 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
     ]);
-    expect(Object.keys(composed.subjectRules)).toEqual(Object.keys(privacySubjectRules));
+    expect(Object.keys(composed.subjectRules)).toEqual([
+      ...Object.keys(privacySubjectRules),
+      ...connectAuditActions,
+    ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });
 });

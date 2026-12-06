@@ -9,6 +9,9 @@
 // body with a file, an unexpected part header or any malformation is a 400.
 // Both routes of the link send `Referrer-Policy: no-referrer`, so the token
 // in the URL never leaves in a Referer header.
+//
+// One more route takes a form: an API client's token route (ADR 0044),
+// which OAuth sends urlencoded and never as multipart.
 
 import type { Buffer } from 'node:buffer';
 
@@ -29,7 +32,8 @@ type Form = Record<string, string | string[]>;
 const contractOf = (request: FastifyRequest) =>
   (
     request.routeOptions.config as
-      { contract?: { path?: unknown; oneClickUnsubscribe?: unknown } } | undefined
+      | { contract?: { path?: unknown; oneClickUnsubscribe?: unknown; clientToken?: unknown } }
+      | undefined
   )?.contract;
 
 const malformed = () => new ApiError(400, undefined, { reason: 'bad_form' });
@@ -65,14 +69,18 @@ function parseMultipart(text: string, type: string): Form {
   return toForm(parts.map(parsePart));
 }
 
-/** Call once on the scope the routes are registered on, when any route is a one-click unsubscribe. */
+/** Call once on the scope the routes are registered on, when any route is a one-click unsubscribe or the client token route. */
 export function registerUnsubscribeTransport(app: FastifyInstance): void {
   for (const type of [FORM, MULTIPART]) {
     app.addContentTypeParser(
       type,
       { parseAs: 'buffer', bodyLimit: BODY_LIMIT_BYTES },
       (request, body, done) => {
-        if (contractOf(request)?.oneClickUnsubscribe !== true) {
+        const contract = contractOf(request);
+        const takesForm =
+          contract?.oneClickUnsubscribe === true ||
+          (type === FORM && contract?.clientToken === true);
+        if (!takesForm) {
           done(new ApiError(415, undefined, { reason: 'not_json' }));
           return;
         }

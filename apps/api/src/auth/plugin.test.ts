@@ -7,6 +7,7 @@
 
 import { connect } from 'node:net';
 
+import { issueClientToken } from '@pixel-scientists/connect/contracts';
 import { createDatabase } from '@pixel-scientists/db';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { authRoutes } from '@pixel-scientists/domain/auth';
@@ -368,6 +369,99 @@ describe('a raw upload', () => {
       expect(response.statusCode, to).toBe(415);
       expect(reason(logs), to).toBe('not_json');
     }
+  });
+});
+
+describe("an API client's token request", () => {
+  const reached = vi.fn(() =>
+    Promise.resolve({
+      access_token: 'fct_synthetic',
+      token_type: 'Bearer' as const,
+      expires_in: 900,
+    }),
+  );
+  const routes = [
+    route(issueClientToken, reached),
+    route(
+      defineRoute({
+        audience: 'public',
+        module: 'connect',
+        permission: null,
+        scope: null,
+        method: 'POST',
+        path: '/public/oauth/other',
+        summary: 'A public POST that is not the client token route',
+        body: z.strictObject({ note: z.string().max(100) }),
+        responses: { 200: z.object({ outcome: z.string() }) },
+      }),
+      () => Promise.resolve({ outcome: 'reached' }),
+    ),
+  ];
+  const form = 'application/x-www-form-urlencoded';
+  const payload = new URLSearchParams({
+    grant_type: 'client_credentials',
+    client_id: '3f2b8c1e-5a47-4d0b-9c36-7e1f0a2b4c5d',
+    client_secret: 'fcs_synthetic',
+  }).toString();
+  const post = (headers: Record<string, string>, url = '/api/public/oauth/token') =>
+    ({
+      method: 'POST',
+      url,
+      headers: { host: 'console.example.org', 'content-type': form, ...headers },
+      payload,
+    }) as const;
+
+  afterEach(() => {
+    reached.mockClear();
+  });
+
+  it('lets a server post the OAuth form with no origin through to the route, on either host', async () => {
+    const { app } = await start({ routes });
+    for (const host of ['console.example.org', 'apply.example.org']) {
+      const response = await app.inject(post({ host }));
+      expect(response.statusCode, host).toBe(200);
+    }
+    expect(reached).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the form to the contract, which takes only the client credentials grant', async () => {
+    const { app } = await start({ routes });
+    for (const body of [
+      payload.replace('client_credentials', 'password'),
+      `${payload}&scope=all`,
+      'grant_type=client_credentials',
+      '',
+    ]) {
+      const response = await app.inject({ ...post({}), payload: body });
+      expect(response.statusCode, body).toBe(400);
+    }
+    expect(reached).not.toHaveBeenCalled();
+  });
+
+  it('is refused from any origin, with no origin as anything but a urlencoded form, and on any other route', async () => {
+    const { app, logs } = await start({ routes });
+    for (const origin of ['https://evil.example', PORTAL, 'null', '']) {
+      const response = await app.inject(post({ origin }));
+      expect(response.statusCode, origin).toBe(403);
+      expect(reason(logs), origin).toBe('origin');
+    }
+    const refused = [
+      post({ 'content-type': 'application/json' }),
+      post({ 'content-type': 'multipart/form-data; boundary=x' }),
+      post({ 'content-type': 'text/plain' }),
+      post({}, '/api/public/oauth/other'),
+      post({}, '/api/public/oauth/token/again'),
+      post({}, '/api/auth/sign-out'),
+    ];
+    for (const request of refused) {
+      const response = await app.inject(request);
+      expect(response.statusCode, request.url).toBe(403);
+      expect(reason(logs), request.url).toBe('origin');
+    }
+    // From the console's own origin the usual rule holds: a body is JSON or nothing.
+    const own = await app.inject(post({ origin: CONSOLE }));
+    expect(own.statusCode).toBe(415);
+    expect(reached).not.toHaveBeenCalled();
   });
 });
 
