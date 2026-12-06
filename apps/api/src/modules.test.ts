@@ -512,6 +512,7 @@ describe('the module compositions', () => {
       'assure',
       'forms',
       'privacy',
+      'finance',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
