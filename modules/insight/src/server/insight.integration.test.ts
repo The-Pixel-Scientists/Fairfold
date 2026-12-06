@@ -621,6 +621,29 @@ describe('a warehouse run', () => {
     ]);
   });
 
+  it('adds up figures with decimal places to the penny, by a column of an outcomes table', async () => {
+    const t = await staff();
+    const first = '00000000-0000-4000-8000-0000000000a1';
+    const second = '00000000-0000-4000-8000-0000000000a2';
+    warehouse = rowsOf(
+      { indicator_id: first, value: 0.1, source: 'manual' },
+      { indicator_id: first, value: 0.2, source: 'monitoring_report' },
+      { indicator_id: second, value: 41.75, source: 'manual' },
+      { indicator_id: second, value: 8.25, source: 'manual' },
+    );
+    const ids = [1, 2].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
+    const { result } = await run(t, {
+      source: 'impact_result',
+      groupBy: { [byStatus]: 'indicator_id' },
+      measures: { [ids[0] as string]: 'sum.value', [ids[1] as string]: 'count' },
+    });
+
+    expect((await result()).rows).toEqual([
+      [first, 0.3, 2],
+      [second, 50, 2],
+    ]);
+  });
+
   it('answers one row of totals with no grouping, and says when it cuts a long answer', async () => {
     const t = await staff();
     warehouse = rowsOf({ amount_minor: null });

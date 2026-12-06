@@ -56,7 +56,7 @@ import {
   submissionProgramme,
 } from '@pixel-scientists/grants/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
-import { impactHandlers } from '@pixel-scientists/impact/server';
+import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyRoutes } from '@pixel-scientists/party/contracts';
 import {
   partyErasure,
@@ -294,11 +294,11 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
 ];
 
-/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
+/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them, with impact's warehouse tables. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure],
-  warehouse: [partyWarehouse, grantsWarehouse],
+  warehouse: [partyWarehouse, grantsWarehouse, impactWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData],
   repoints: [partyRepoint, grantsRepoint],
 };

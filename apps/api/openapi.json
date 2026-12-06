@@ -140953,7 +140953,12 @@
                           "date",
                           "grants_round",
                           "grants_application",
-                          "grants_score"
+                          "grants_score",
+                          "impact_framework",
+                          "impact_outcome",
+                          "impact_indicator",
+                          "impact_target",
+                          "impact_result"
                         ]
                       },
                       "measures": {
@@ -141132,7 +141137,12 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "impact_framework",
+                            "impact_outcome",
+                            "impact_indicator",
+                            "impact_target",
+                            "impact_result"
                           ]
                         },
                         "measures": {
@@ -141616,7 +141626,12 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "impact_framework",
+                            "impact_outcome",
+                            "impact_indicator",
+                            "impact_target",
+                            "impact_result"
                           ]
                         },
                         "measures": {
@@ -142041,7 +142056,12 @@
                           "date",
                           "grants_round",
                           "grants_application",
-                          "grants_score"
+                          "grants_score",
+                          "impact_framework",
+                          "impact_outcome",
+                          "impact_indicator",
+                          "impact_target",
+                          "impact_result"
                         ]
                       },
                       "measures": {
@@ -142220,7 +142240,12 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "impact_framework",
+                            "impact_outcome",
+                            "impact_indicator",
+                            "impact_target",
+                            "impact_result"
                           ]
                         },
                         "measures": {
@@ -142660,7 +142685,12 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "impact_framework",
+                            "impact_outcome",
+                            "impact_indicator",
+                            "impact_target",
+                            "impact_result"
                           ]
                         },
                         "measures": {
@@ -146086,6 +146116,7 @@
                                           "text",
                                           "integer",
                                           "bigint",
+                                          "numeric",
                                           "boolean",
                                           "date",
                                           "timestamptz"

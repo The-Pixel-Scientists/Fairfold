@@ -94,6 +94,36 @@ const commitments = [
   },
 ];
 
+const framework = {
+  id: randomUUID(),
+  name: HOSTILE[3],
+  version: 2,
+  archived_at: null,
+  created_at: at,
+};
+const outcome = { id: randomUUID(), framework_id: framework.id, name: HOSTILE[4], position: 0 };
+const indicator = {
+  id: randomUUID(),
+  framework_id: framework.id,
+  outcome_id: outcome.id,
+  name: HOSTILE[5],
+  unit: 'hours',
+  unit_label: null,
+  direction: 'increase',
+  aggregation: 'sum',
+  position: 0,
+};
+const figure = { framework_id: framework.id, indicator_id: indicator.id };
+const year = { period_start: '2026-04-01', period_end: '2027-03-31' };
+const targets = [
+  { id: randomUUID(), ...figure, programme_id: null, ...year, baseline: null, target: 120.5 },
+];
+const results = [
+  { programme_id: programmes[0]?.id ?? null, application_id: null, value: 7.25, source: 'manual' },
+  { programme_id: null, application_id: randomUUID(), value: 0.01, source: 'monitoring_report' },
+  { programme_id: null, application_id: null, value: 9_999_999_999_999.99, source: 'manual' },
+].map((row) => ({ id: randomUUID(), ...figure, ...year, ...row, recorded_at: at }));
+
 const fed = (rows: Record<string, readonly Record<string, unknown>[]>) =>
   Object.fromEntries(
     Object.entries(rows).map(([name, list]) => [name, () => Promise.resolve(list)]),
@@ -109,6 +139,16 @@ const contributions: Contribution[] = [
       grants_round: [],
       grants_application: [],
       grants_score: [],
+    }),
+  },
+  {
+    module: 'impact',
+    tables: fed({
+      impact_framework: [framework],
+      impact_outcome: [outcome],
+      impact_indicator: [indicator],
+      impact_target: targets,
+      impact_result: results,
     }),
   },
 ];
@@ -208,6 +248,11 @@ describe('a snapshot loaded with psql', () => {
       'grants_application',
       'grants_round',
       'grants_score',
+      'impact_framework',
+      'impact_indicator',
+      'impact_outcome',
+      'impact_result',
+      'impact_target',
       'organisation',
       'person',
       'programme',
@@ -249,6 +294,34 @@ describe('a snapshot loaded with psql', () => {
         fiscal_quarter: 1,
       },
     ]);
+  });
+
+  it("keeps an impact figure's decimal places, so results add up against their target", async () => {
+    const { database } = await postgres.load(await snapshot());
+
+    const [row] = await postgres.json<Record<string, unknown>[]>(
+      database,
+      `SELECT json_agg(j) FROM (
+         SELECT f.name AS framework, o.name AS outcome, i.name AS indicator, t.target, t.baseline,
+                (SELECT sum(r.value)::text FROM impact_result r WHERE r.indicator_id = i.id) AS total,
+                (SELECT count(*) FROM impact_result r
+                   JOIN programme p ON p.id = r.programme_id
+                  WHERE r.indicator_id = i.id) AS for_a_programme
+           FROM impact_indicator i
+           JOIN impact_outcome o ON o.id = i.outcome_id
+           JOIN impact_framework f ON f.id = i.framework_id
+           JOIN impact_target t ON t.indicator_id = i.id) j`,
+    );
+
+    expect(row).toEqual({
+      framework: HOSTILE[3],
+      outcome: HOSTILE[4],
+      indicator: HOSTILE[5],
+      target: 120.5,
+      baseline: null,
+      total: '10000000000007.25',
+      for_a_programme: 1,
+    });
   });
 
   it('rolls back whole when a row is refused, leaving no table behind', async () => {

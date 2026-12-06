@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants tables, and no payment table yet', () => {
+  it('has the shared tables, then the grants tables and the impact tables, and no payment table yet', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'person',
@@ -46,6 +46,11 @@ describe('the warehouse model', () => {
       'grants_round',
       'grants_application',
       'grants_score',
+      'impact_framework',
+      'impact_outcome',
+      'impact_indicator',
+      'impact_target',
+      'impact_result',
     ]);
   });
 
@@ -65,7 +70,7 @@ describe('the warehouse model', () => {
         if (from === 'module') continue;
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
-          expect(source).toMatch(/^(?:app|party|grants)\.[a-z_]+\.[a-z_]+$/);
+          expect(source).toMatch(/^(?:app|party|grants|impact)\.[a-z_]+\.[a-z_]+$/);
       }
     }
   });
@@ -121,6 +126,25 @@ describe('the warehouse model', () => {
     expect(sources).not.toContain('grants.score.comment');
   });
 
+  it('holds an impact figure as a number with decimal places, and leaves out notes and evidence', () => {
+    const { impact_target, impact_result, impact_indicator } = warehouseTables;
+    expect(impact_target.columns.target).toMatchObject({ type: 'numeric', nullable: false });
+    expect(impact_target.columns.baseline).toMatchObject({ type: 'numeric', nullable: true });
+    expect(impact_result.columns.value).toMatchObject({ type: 'numeric', nullable: false });
+    // Null for the funder as a whole, and for the funder's own measurement.
+    expect(impact_result.columns.programme_id.nullable).toBe(true);
+    expect(impact_result.columns.application_id.nullable).toBe(true);
+    expect(impact_indicator.columns.unit_label.nullable).toBe(true);
+    const sources = tables.flatMap(([, table]) =>
+      columnsOf(table).flatMap(([, { from }]) => (from === 'module' ? [] : from)),
+    );
+    expect(sources).not.toContain('impact.result.note');
+    expect(
+      sources.filter((source) => /^impact\.(?:result_evidence|learning_note)\./.test(source)),
+    ).toEqual([]);
+    expect(sources.filter((source) => source.endsWith('.description'))).toEqual([]);
+  });
+
   it('types each row by its columns, without source_module', () => {
     expectTypeOf<WarehouseRow<'commitment'>>().toEqualTypeOf<{
       readonly id: string;
@@ -135,6 +159,8 @@ describe('the warehouse model', () => {
     expectTypeOf<WarehouseTableOf<'grants'>>().toEqualTypeOf<
       'programme' | 'commitment' | 'grants_round' | 'grants_application' | 'grants_score'
     >();
+    expectTypeOf<WarehouseRow<'impact_target'>['baseline']>().toEqualTypeOf<number | null>();
+    expectTypeOf<WarehouseRow<'impact_result'>['value']>().toEqualTypeOf<number>();
   });
 });
 

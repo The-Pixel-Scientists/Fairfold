@@ -2,7 +2,8 @@
 //
 // The impact module's server entry point (ADR 0016). `impactHandlers` is
 // for apps/api/src/modules.ts alone, which registers the routes.
-// `impactSubjectRules` is for the platform's audit writer alone.
+// `impactSubjectRules` is for the platform's audit writer alone, and
+// `impactWarehouse` feeds the warehouse snapshot.
 
 import type { ImpactDependencies } from './context.ts';
 import { frameworkHandlers } from './frameworks.ts';
@@ -14,6 +15,7 @@ import { targetHandlers } from './targets.ts';
 
 export type { ImpactContext, ImpactDependencies } from './context.ts';
 export { impactSubjectRules } from './audit.ts';
+export { impactWarehouse } from './warehouse.ts';
 
 export function impactHandlers(deps: ImpactDependencies) {
   return {

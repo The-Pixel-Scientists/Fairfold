@@ -27,7 +27,7 @@ load it.
 
 ## What the snapshot holds
 
-Eight tables, for the one funder whose administrator downloaded it:
+Thirteen tables, for the one funder whose administrator downloaded it:
 
 | Table | One row for | Useful columns |
 | --- | --- | --- |
@@ -39,12 +39,27 @@ Eight tables, for the one funder whose administrator downloaded it:
 | `grants_round` | Every round | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency` |
 | `grants_application` | Every submitted or withdrawn application, without its answers | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
 | `grants_score` | Each criterion's score in a submitted review | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at` |
+| `impact_framework` | Every outcomes framework, archived ones included | `id`, `name`, `version`, `archived_at` |
+| `impact_outcome` | Every outcome of a framework | `framework_id`, `name`, `position` |
+| `impact_indicator` | Every indicator of a framework | `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation` |
+| `impact_target` | Every target set for an indicator over a period | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target` |
+| `impact_result` | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source` |
+
+The five `impact_` tables are empty unless the funder uses Fairfold Impact.
 
 Things to know when you query it:
 
 - **Money is whole pence.** `amount_minor` and the `_minor` columns hold minor
   units (1,250,000 is £12,500.00), and `currency` holds the code, `GBP` today.
   Divide by 100 for pounds.
+- **An outcome figure is as the funder recorded it.** `value`, `target` and
+  `baseline` are numbers with up to 2 decimal places, in the indicator's
+  `unit`. For the unit `money` they are whole pence, as everywhere else. How
+  to combine an indicator's results is in its `aggregation`: `sum`, `average`
+  or `latest`. An empty `programme_id` means the funder's work as a whole.
+  `source` is `manual` for the funder's own measurement and
+  `monitoring_report` for a figure from a grantee's report, which also names
+  the application in `application_id`.
 - **`commitment` holds released awards only.** An award that has been decided
   but not released is not in the file, in any table. In `grants_application`,
   `outcome` and `commitment_id` are empty until the decision is released.
@@ -69,6 +84,8 @@ leaves out:
   of organisations' contacts;
 - everything an applicant wrote: answers, budgets and uploaded files;
 - reviewers' comments (their scores are in);
+- the note and evidence files on an outcome result, descriptions of
+  frameworks and outcomes, and learning notes;
 - drafts, which are the applicant's unfinished work;
 - decisions that have not been released, and anything about them;
 - the audit log, and the funder's settings.
@@ -103,13 +120,13 @@ docker exec -i warehouse-db psql -U postgres -d warehouse -v ON_ERROR_STOP=1 -f 
   < northfield-warehouse-snapshot.sql
 ```
 
-You should see `BEGIN`, a `CREATE TABLE` for each of the eight tables, a `COPY`
-with a row count for each, and `COMMIT`:
+You should see `BEGIN`, a `CREATE TABLE` for each of the thirteen tables, a
+`COPY` with a row count for each, and `COMMIT`:
 
 ```
 SET
 BEGIN
-CREATE TABLE   (eight times)
+CREATE TABLE   (thirteen times)
 COPY 8
 COPY 13
 COPY 2
@@ -118,6 +135,7 @@ COPY 1
 COPY 4
 COPY 8
 COPY 27
+COPY 0   (five times, for the outcome tables)
 COMMIT
 ```
 

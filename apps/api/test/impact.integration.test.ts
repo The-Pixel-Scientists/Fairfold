@@ -1019,3 +1019,130 @@ describe('a framework’s summary', () => {
     expect(backwards.statusCode).toBe(400);
   });
 });
+
+describe('the warehouse snapshot', () => {
+  /** The rows of one table's COPY block, by column name. */
+  function table(text: string, name: string): Record<string, string>[] {
+    const lines = text.split('\n');
+    const start = lines.findIndex((line) => line.startsWith(`COPY "${name}" (`));
+    expect(start, `${name} has no COPY block`).toBeGreaterThanOrEqual(0);
+    const columns = [...(lines[start] ?? '').matchAll(/"(\w+)"/g)]
+      .slice(1)
+      .map((match) => match[1]);
+    const end = lines.indexOf('\\.', start);
+    return lines.slice(start + 1, end).map((line) => {
+      const values = line.split('\t');
+      return Object.fromEntries(
+        columns.map((column, index) => [column ?? '', values[index] ?? '']),
+      );
+    });
+  }
+
+  it("holds a framework's outcomes, indicators, targets and results as recorded, and no note", async () => {
+    const [people, visits] = [randomUUID(), randomUUID()];
+    const outcome = randomUUID();
+    const framework = await answer<Framework>(
+      send('POST', FRAMEWORKS, {
+        name: `Warehouse outcomes ${randomUUID()}`,
+        description: 'Description-kept-back-7c1d',
+        outcomes: { [outcome]: { name: 'Stronger neighbourhoods', description: '' } },
+        indicators: {
+          [people]: {
+            outcomeId: outcome,
+            name: 'People taking part',
+            unit: 'people',
+            direction: 'increase',
+            aggregation: 'sum',
+          },
+          [visits]: {
+            outcomeId: outcome,
+            name: 'Visits made',
+            unit: 'number',
+            unitLabel: 'home visits',
+            direction: 'increase',
+            aggregation: 'sum',
+          },
+        },
+      }),
+      201,
+    );
+    const id = framework.id;
+    const { application, programme } = await asMigratorIn(t.tenantA.id, (client) =>
+      addSubmission(client, t.tenantA),
+    );
+    await answer<Target>(
+      send('POST', TARGETS, targetBody(id, visits, { baseline: 12.5, target: 80 })),
+      201,
+    );
+    const measured = await aResult(id, people, { value: 3, note: 'Note-kept-back-91ab' });
+    const reported = await aResult(id, visits, {
+      value: 41.75,
+      programmeId: programme,
+      applicationId: application,
+      ...period(2027),
+    });
+    const theirs = await answer<Framework>(
+      t.send(t.managerB, 'POST', FRAMEWORKS, frameworkBody().body),
+      201,
+    );
+
+    const response = await t.send(t.adminA, 'GET', '/console/warehouse/snapshot');
+    expect(response.statusCode, response.body).toBe(200);
+    const text = response.body;
+
+    const row = <T extends { id?: string }>(rows: T[], wanted: string) =>
+      rows.find((candidate) => candidate.id === wanted);
+    expect(row(table(text, 'impact_framework'), id)).toMatchObject({
+      name: framework.name,
+      version: '1',
+      archived_at: '\\N',
+    });
+    expect(row(table(text, 'impact_outcome'), outcome)).toMatchObject({
+      framework_id: id,
+      name: 'Stronger neighbourhoods',
+      position: '0',
+    });
+    expect(row(table(text, 'impact_indicator'), people)).toMatchObject({
+      outcome_id: outcome,
+      unit: 'people',
+      unit_label: '\\N',
+      aggregation: 'sum',
+    });
+    expect(row(table(text, 'impact_indicator'), visits)).toMatchObject({
+      unit: 'number',
+      unit_label: 'home visits',
+    });
+    expect(table(text, 'impact_target').filter((target) => target['framework_id'] === id)).toEqual([
+      expect.objectContaining({
+        indicator_id: visits,
+        programme_id: '\\N',
+        period_start: '2026-04-01',
+        period_end: '2027-03-31',
+        baseline: '12.5',
+        target: '80',
+      }),
+    ]);
+    // A small figure goes as recorded: it is the funder's own total, not a count made from people's answers.
+    expect(row(table(text, 'impact_result'), measured.id)).toMatchObject({
+      indicator_id: people,
+      programme_id: '\\N',
+      application_id: '\\N',
+      value: '3',
+      source: 'manual',
+    });
+    expect(row(table(text, 'impact_result'), reported.id)).toMatchObject({
+      indicator_id: visits,
+      programme_id: programme,
+      application_id: application,
+      period_start: '2027-04-01',
+      period_end: '2028-03-31',
+      value: '41.75',
+      source: 'monitoring_report',
+    });
+
+    expect(text).not.toContain('Note-kept-back-91ab');
+    expect(text).not.toContain('Description-kept-back-7c1d');
+    expect(text).not.toContain(theirs.id);
+    expect(text).not.toContain(theirs.name);
+  });
+});
