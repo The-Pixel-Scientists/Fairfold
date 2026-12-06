@@ -1,1 +1,27 @@
 # Changelog
+
+Newest first, one section per release tag, such as `impact-v0.1.0`. Changes
+not yet released sit under "Unreleased".
+
+## Unreleased
+
+Planned as `impact-v0.1.0`, the first release, for the wave 2 launch in June
+2027. It is not released yet.
+
+### Added
+
+- Outcomes frameworks of outcomes and indicators, versioned.
+- A funder's own unit name for an indicator that counts something.
+- Targets for the funder as a whole or for one programme, with a baseline.
+- Results from the funder's own measurement or from a grantee's report,
+  linked to the application.
+- Progress for each indicator against its target, for every programme or one.
+- Learning notes on a framework or an outcome.
+- Frameworks, targets and results in the warehouse snapshot and in reports.
+
+### Security
+
+- Every table is isolated by tenant in the database.
+- Creating, changing and archiving a framework, and every target, result and
+  note, are audited.
+- A result's note, its evidence and learning notes never reach the warehouse.

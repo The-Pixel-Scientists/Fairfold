@@ -70,7 +70,7 @@ Every screen of a funding round, built and still in design, is in the
 | [Fairfold Data Protection](modules/privacy) | Subject access, breaches, impact assessments and records of processing | First version on synthetic data; launch planned for March 2027 |
 | [Fairfold Reporting](modules/insight) | Reports for trustees and regulators from the shared warehouse | First version on synthetic data; launch planned for March 2027 |
 | [Fairfold Payments](modules/finance) | Grant payments, donations and money owed, through regulated payment providers | Scoped; planned for June 2027 |
-| [Fairfold Impact](modules/impact) | Outcomes, indicators and evidence | In development; planned for June 2027 |
+| [Fairfold Impact](modules/impact) | Outcomes, indicators, targets and results | First version on synthetic data; launch planned for June 2027 |
 | [Fairfold Governance](modules/governance) | Boards, board packs, decisions, risks, policies and incidents | Scoped; planned for June 2027 |
 | [Fairfold Communications](modules/engage) | Newsletters, feedback and stories, with consent | Scoped; planned for June 2027 |
 | [Fairfold Integrations](modules/connect) | A plugin API, connections to other systems and controlled access for AI agents through MCP | Scoped; planned for June 2027 |
