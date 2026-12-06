@@ -68,22 +68,25 @@ today, looking for anything they rely on that Fairfold has no plan for. Five
 things would stop a funder moving across, so they come forward into v0.3.0
 instead of waiting for their wave:
 
-- **Grants anywhere in the world.** Organisations and addresses outside the
-  UK, identifiers from any [org-id.guide](https://org-id.guide/) list,
+- **Grants beyond the UK.** Organisations and addresses outside the UK, and
+  identifiers from any [org-id.guide](https://org-id.guide/) list. Recording
   the countries where the work happens and the countries that benefit, and
-  amounts in any currency.
+  amounts in other currencies, come later.
 - **Project budgets.** A budget on each application and award, by category
   and by year or quarter, with planned, contracted and actual amounts and
   any underspend.
 - **Commitments for the accounts.** Each payment due marked as a liability
   or a contingent commitment, with a commitment schedule the finance team
   can read month by month.
-- **Monitoring that chases itself.** Reports due on a schedule, a ladder of
-  reminders for overdue ones, and sending a report back to the grantee for
-  changes.
-- **More than one kind of review.** A round can ask for assessment, due
-  diligence, peer review, committee readiness and closeout reviews, each
-  with its own questions and deadline, alongside scored criteria.
+- **Monitoring that keeps track.** Progress reports with due dates, a fixed
+  ladder for late ones (due soon, overdue, then escalated at 28 days),
+  reminders sent by message and email in one click, and sending a report back
+  to the grantee for changes. Reminders are not yet sent on a schedule by
+  themselves: a person sends them.
+- **More than one kind of review.** Each stage of a round holds one kind of
+  review: assessment, due diligence, peer review, committee readiness or
+  closeout, with its own criteria and due date, and every kind is scored. The
+  kinds run one stage after another, not side by side.
 
 Like everything else here, these run on synthetic data until the
 independent testing below is done.
