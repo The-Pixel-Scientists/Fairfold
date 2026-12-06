@@ -14,6 +14,13 @@ export {
   startTotpChange,
 } from './account-routes.ts';
 export { countBackupCodes, generateBackupCodes, verifyBackupCode } from './backup-code-routes.ts';
+export {
+  demoPersonas,
+  listDemoPersonas,
+  signInAsDemoPersona,
+  type DemoPersona,
+  type DemoPersonaId,
+} from './demo-routes.ts';
 export { authEventCodes, type AuthEventCode } from './events.ts';
 export { acceptInvitation } from './invitation-routes.ts';
 export { confirmTotp, enrolTotp, stepUp, stepUpWithPassword, verifyTotp } from './mfa-routes.ts';
