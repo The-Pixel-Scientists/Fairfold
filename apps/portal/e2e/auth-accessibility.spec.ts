@@ -28,6 +28,13 @@ function visitor(page: Page, more = {}) {
   });
 }
 
+/** A session that has the password and waits for the authenticator app's code. */
+const waitingForCode = () => ({
+  ...applicantSession({ active: null }),
+  mfa: 'verify',
+  modules: undefined,
+});
+
 interface Screen {
   name: string;
   /** Sets the screen up and waits until it is showing. */
@@ -200,6 +207,37 @@ const screens: Screen[] = [
       await visitor(page);
       await page.goto('/northfield/sign-in?notice=account-created');
       await expect(page.getByText('Your account is ready.')).toBeVisible();
+    },
+  },
+  {
+    name: 'sign in after extra security changed',
+    open: async (page) => {
+      await visitor(page);
+      await page.goto('/northfield/sign-in?notice=security-changed');
+      await expect(page.getByText('Your extra security has changed')).toBeVisible();
+    },
+  },
+  {
+    name: 'enter the code from an authenticator app',
+    open: async (page) => {
+      await stubApi(page, {
+        'GET /auth/session': { status: 200, body: waitingForCode() },
+      });
+      await page.goto('/northfield/enter-code');
+      await expect(h1(page, 'Enter your code')).toBeVisible();
+    },
+  },
+  {
+    name: 'enter a backup code instead, with an error',
+    open: async (page) => {
+      await stubApi(page, {
+        'GET /auth/session': { status: 200, body: waitingForCode() },
+      });
+      await page.goto('/northfield/enter-code');
+      await page.getByRole('button', { name: 'Use a backup code' }).click();
+      await expect(h1(page, 'Use a backup code')).toBeVisible();
+      await page.getByRole('button', { name: 'Confirm backup code' }).click();
+      await expect(summary(page)).toBeVisible();
     },
   },
   {

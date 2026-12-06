@@ -61,16 +61,14 @@ and open on a funder that has switched them on (see
 
 ### Sign-in and accounts
 
-Passkeys, backup codes, changing an email address, the breached-password
-check, device cookies for the sign-in limits, rate limits on the public and
-sign-in routes, and the replay, re-encryption and deactivation runbooks are
-built. Still to do:
+Passkeys, backup codes, an optional authenticator app for applicants,
+changing an email address, the breached-password check, device cookies for
+the sign-in limits, rate limits on the public and sign-in routes, and the
+replay, re-encryption and deactivation runbooks are built. Still to do:
 
 - Signing in through a funder's own provider (OpenID Connect and SAML single
   sign-on). The routes are described and the tables exist, but the API serves
   neither the sign-in nor the settings yet.
-- An authenticator app offered to applicants. Today only staff and reviewers
-  need a code.
 - A second, unhurried security pass over sign-in and row-level security.
 
 ### Running it
@@ -90,9 +88,9 @@ built. Still to do:
 - **Egress.** Compose cannot filter what leaves a container. A host firewall
   rule or egress proxy is needed.
 - **The worker.** It runs in the stack and does the nightly retention sweep,
-  the file scans, the idempotency purge and the export jobs. Moving release
-  emails off the API's request and the incremental warehouse feed still wait
-  for it.
+  the file scans, the idempotency purge, the export jobs, the release emails
+  and the daily sanctions list download. The incremental warehouse feed still
+  waits for it.
 
 ### Files
 

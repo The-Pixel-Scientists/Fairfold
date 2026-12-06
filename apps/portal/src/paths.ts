@@ -16,6 +16,7 @@ export const FORGOT_PASSWORD_PATH = '/forgot-password';
 export const PASSWORD_RESET_SENT_PATH = '/forgot-password/sent';
 export const RESET_PASSWORD_PATH = '/reset-password';
 export const SIGNED_OUT_PATH = '/signed-out';
+export const ENTER_CODE_PATH = '/enter-code';
 
 export const ACCOUNT_PATH = '/account';
 export const EMAIL_CHANGE_PATH = '/email-change';

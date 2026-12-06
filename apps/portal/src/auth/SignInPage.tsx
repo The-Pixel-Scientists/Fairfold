@@ -21,6 +21,8 @@ const noticeText: Record<Notice, string> = {
     'You were signed out because you had not used the page for a while. Anything you saved is still there. Sign in to carry on.',
   'account-created': 'Your account is ready. Sign in to get started.',
   'password-reset': 'Your password has changed. Sign in with your new password.',
+  'security-changed':
+    'Your extra security has changed, so you were signed out everywhere. Sign in again to carry on.',
 };
 
 function SignIn() {
