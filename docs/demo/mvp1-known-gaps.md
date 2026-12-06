@@ -55,23 +55,17 @@ and open on a funder that has switched them on (see
 
 ### Sign-in and accounts
 
-- Signing in with a passkey, or through a funder's own provider (OpenID Connect
-  and SAML single sign-on).
-- Backup codes. Lose the authenticator app and the account is locked.
-- Changing the email address on an account.
-- A check of new passwords against known breaches. A list of common passwords
-  is built in, but nothing is checked online, because that needs the platform
-  to make outbound requests, which it does not yet.
-- Device cookies for the sign-in rate limits, and an authenticator app offered
-  to applicants. Today only staff and reviewers need a code.
-- A command that replays audit events from the copy kept in the auth schema,
-  and its alert.
-- A command that re-encrypts stored secrets when a key changes.
-- A runbook for deactivating an account.
-- Rate limits on the public and sign-in routes, before the API faces the
-  internet.
-- A second, unhurried security pass over sign-in and row-level security,
-  planned for the first week of November.
+Passkeys, backup codes, changing an email address, the breached-password
+check, device cookies for the sign-in limits, rate limits on the public and
+sign-in routes, and the replay, re-encryption and deactivation runbooks are
+built. Still to do:
+
+- Signing in through a funder's own provider (OpenID Connect and SAML single
+  sign-on). The routes are described and the tables exist, but the API serves
+  neither the sign-in nor the settings yet.
+- An authenticator app offered to applicants. Today only staff and reviewers
+  need a code.
+- A second, unhurried security pass over sign-in and row-level security.
 
 ### Running it
 
