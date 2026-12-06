@@ -232,20 +232,27 @@ async function fileOf(funder: Funder, requestId: string) {
 }
 
 beforeAll(async () => {
-  const connect = (role: 'app_api' | 'app_worker') => {
-    const settings = databaseSettings(role, 4);
-    return createDatabase<unknown>({
-      host: settings.host,
-      port: settings.port,
-      database: settings.database,
-      password: settings.password,
-      role,
-      maxConnections: 4,
-      applicationName: 'tps-api-tests',
-    });
-  };
-  api = connect('app_api');
-  worker = connect('app_worker');
+  // Each role written out, so the check that no test connects as app_auth can read it.
+  const apiSettings = databaseSettings('app_api', 4);
+  api = createDatabase<unknown>({
+    host: apiSettings.host,
+    port: apiSettings.port,
+    database: apiSettings.database,
+    password: apiSettings.password,
+    role: 'app_api',
+    maxConnections: 4,
+    applicationName: 'tps-api-tests',
+  });
+  const workerSettings = databaseSettings('app_worker', 4);
+  worker = createDatabase<unknown>({
+    host: workerSettings.host,
+    port: workerSettings.port,
+    database: workerSettings.database,
+    password: workerSettings.password,
+    role: 'app_worker',
+    maxConnections: 4,
+    applicationName: 'tps-api-tests',
+  });
   sender = await startJobSender(api, () => undefined);
   a = await addFunder();
   b = await addFunder();
