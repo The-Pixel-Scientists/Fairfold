@@ -16,6 +16,7 @@
 // audited. A caller learns no more from a refusal than it needs: 401 to sign
 // in, 403 for a missing permission, 404 for anything it may not know exists.
 
+import { nameSessionToken } from '@pixel-scientists/db';
 import type { RouteContract } from '@pixel-scientists/domain/api';
 import {
   permissionsFor,
@@ -137,17 +138,7 @@ async function nameSession(
   if (session.app !== 'console') return;
   const proof = proofOf?.(session);
   if (proof === undefined) return;
-  await tx
-    .selectNoFrom((eb) =>
-      eb
-        .fn<string>('pg_catalog.set_config', [
-          eb.val('app.session_token_hash'),
-          eb.val(proof.toString('hex')),
-          eb.val(true),
-        ])
-        .as('set'),
-    )
-    .execute();
+  await nameSessionToken(tx, proof.toString('hex'));
 }
 
 /** The caller's active membership and permissions, once the module is on and the permission held; otherwise throws. */

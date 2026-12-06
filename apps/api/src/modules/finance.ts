@@ -22,6 +22,7 @@ import { organisationNames, partyNames } from '@pixel-scientists/party/server';
 import type { ModuleSettings } from '../config.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route } from '../routes/register.ts';
+import { financeRepoint } from './finance-repoint.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -101,5 +102,6 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
       route(financeRoutes.cancelPaymentRun, handlers.cancelPaymentRun),
     ],
     subjectRules: financeSubjectRules,
+    repoints: [financeRepoint],
   };
 };
