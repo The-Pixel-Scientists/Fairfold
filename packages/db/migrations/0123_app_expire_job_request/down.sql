@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0122, down: no job request expiry function, and app_worker
+-- Migration 0123, down: no job request expiry function, and app_worker
 -- deletes any request past its expiry again, as 0029 had it. The owner role
 -- stays: the roles script, not a migration, creates and removes roles.
 -- Requests already expired, and output rows already deleted, stay so.

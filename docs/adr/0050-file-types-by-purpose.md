@@ -79,7 +79,7 @@ Option 2.
 
 - This amends ADR 0047's "Limits and types": the platform stores a CSV file,
   but only for an import, and an applicant can still attach only the seven.
-- `app.file`'s content type check gains `text/csv` (migration 0123).
+- `app.file`'s content type check gains `text/csv` (migration 0124).
 - The CRM's import routes stay off until the CRM has an upload route. That
   route needs a contract in `modules/crm/src/contracts`, a handler that
   stores with `importFileTypes`, and a screen.

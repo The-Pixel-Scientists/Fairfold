@@ -8,7 +8,7 @@
 // loser, which erasure and subject access still reach through the merge set.
 // Records of what happened keep the party they were written with: lookups,
 // officers, screening runs, matches and match decisions never move (migration
-// 0124). The tenant is the transaction's.
+// 0125). The tenant is the transaction's.
 //
 // A duplicate flag's id is derived from its two parties, so a flag never
 // moves. `closeMergedFlags` closes the open flags naming the loser as merged,

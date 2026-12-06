@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The re-point's rights (migrations 0116, 0117 and 0124): of the grants,
+// The re-point's rights (migrations 0116, 0117 and 0125): of the grants,
 // forms, privacy and assure columns that hold a party key, app_api may update
 // exactly REPOINT_COLUMNS and assure's SET_ONCE_COLUMNS, and app_worker none.
 // The organisation snapshot is not a party key (ADR 0017). Every other

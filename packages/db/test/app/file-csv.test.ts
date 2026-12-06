@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0123: an upload may be a CSV file, a job's output still may not
+// Migration 0124: an upload may be a CSV file, a job's output still may not
 // be one, and the rollback restores migration 0118's type check exactly,
 // refusing while any CSV upload exists, even one that row-level security
 // hides from migrator.
@@ -27,7 +27,7 @@ import {
 } from '../tenants.ts';
 
 const readDown = () =>
-  readFile(join(MIGRATIONS_FOLDER, '0123_app_file_csv_upload', 'down.sql'), 'utf8');
+  readFile(join(MIGRATIONS_FOLDER, '0124_app_file_csv_upload', 'down.sql'), 'utf8');
 
 const csvRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
   tenant_id: tenant.id,
@@ -85,7 +85,7 @@ describe('a CSV file in app.file', { timeout: 30_000 }, () => {
   });
 });
 
-describe('migration 0123 down', { timeout: 30_000 }, () => {
+describe('migration 0124 down', { timeout: 30_000 }, () => {
   it("restores migration 0118's check exactly, which refuses a CSV upload", async () => {
     const { tenant, member } = await tenantWithMember();
     await asMigratorRolledBack(async (client) => {
@@ -112,7 +112,7 @@ describe('migration 0123 down', { timeout: 30_000 }, () => {
     const down = await readDown();
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
-        'Migration 0123 cannot be rolled back while app.file holds a CSV upload',
+        'Migration 0124 cannot be rolled back while app.file holds a CSV upload',
       );
     });
   });

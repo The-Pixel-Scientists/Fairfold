@@ -94,7 +94,7 @@ export async function findJobRequestOutput<DB>(
 
 /**
  * Expire a ready request of the transaction's tenant whose expiry has
- * passed, as app_worker, through app.expire_job_request() (migration 0122),
+ * passed, as app_worker, through app.expire_job_request() (migration 0123),
  * and return the storage key of the output whose row went, or null if none
  * did. The caller removes that object. The database refuses any other
  * request: not this tenant's with SQLSTATE P0002, anything else with 55000.

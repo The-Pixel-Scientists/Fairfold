@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0124, up: app_api may re-point assure's working references in a
+-- Migration 0125, up: app_api may re-point assure's working references in a
 -- merge (ADR 0025): a visit's organisation and an attendee's person.
 -- Each gets a column grant, as grants' did (0116): row-level security keeps
 -- every write to the transaction's tenant, and each key's composite foreign

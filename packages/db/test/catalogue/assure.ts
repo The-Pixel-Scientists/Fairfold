@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The catalogue test's allowlists for the assure schema (migrations 0053 to
-// 0058, 0110 and 0124), and every right an app role holds in it
+// 0058, 0110 and 0125), and every right an app role holds in it
 // (test/assure/catalogue.test.ts).
 
 import type { AppRole } from '../connect.ts';

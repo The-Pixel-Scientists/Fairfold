@@ -2,7 +2,7 @@
 //
 // The checks on app.file (migration 0008) copy the file contracts in
 // packages/domain/src/files (S06-05): an upload's type is one of the stored
-// file types (migration 0123). This reads each check back from the
+// file types (migration 0124). This reads each check back from the
 // database and compares it with what it copies, and runs the name patterns
 // over every Unicode code point against fileNameSchema, so neither can change
 // alone.

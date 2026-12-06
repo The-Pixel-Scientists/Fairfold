@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0122, up: a job's output goes when its request expires
+-- Migration 0123, up: a job's output goes when its request expires
 -- (ADR 0009: outputs are kept 7 days), so an export never outlives an
 -- erasure. The approved definer function app.expire_job_request(), on the
 -- pattern of 0042's app.delete_swept_file(), is executable by app_worker

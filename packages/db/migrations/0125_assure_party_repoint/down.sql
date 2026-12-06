@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0124, down: take back app_api's re-point of assure's working
+-- Migration 0125, down: take back app_api's re-point of assure's working
 -- references, and restore migration 0057's denial of an attendee update and
 -- migration 0110's four dismissal reasons. Rows a merge moved stay where
 -- they are. A flag a merge closed would break the restored reasons, so this
@@ -16,7 +16,7 @@ BEGIN
     ADD CONSTRAINT duplicate_flag_dismiss_reason_check CHECK (dismiss_reason IN (
       'different_organisation', 'different_person', 'related_but_separate', 'duplicate_allowed'));
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0124 cannot be rolled back while a merge has closed an assure.duplicate_flag: its reason would break the restored check.'
+  RAISE EXCEPTION 'Migration 0125 cannot be rolled back while a merge has closed an assure.duplicate_flag: its reason would break the restored check.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

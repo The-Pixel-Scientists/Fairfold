@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What a re-point may change in assure (migration 0124, ADR 0025): as
+// What a re-point may change in assure (migration 0125, ADR 0025): as
 // app_api, a visit's organisation and an attendee's person move; a duplicate
 // flag's parties never move, since its id is derived from them, so a merge
 // closes a flag naming the loser as merged, once, and the survivor's pair is

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the re-point tests (migrations 0116, 0117 and 0124): one row
+// Fixtures for the re-point tests (migrations 0116, 0117 and 0125): one row
 // of every grants, forms, privacy and assure party key a merge moves in a
 // tenant, each naming the party a merge would move it from, and a survivor
 // of each kind. Rows are added as migrator, with the tenant set, and

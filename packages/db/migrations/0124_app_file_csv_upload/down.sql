@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0123, down: restore migration 0118's type check on app.file.
+-- Migration 0124, down: restore migration 0118's type check on app.file.
 -- The check is validated against every row, even those row-level security
 -- hides from migrator, so while any CSV upload exists this refuses, changing
 -- nothing, rather than delete a tenant's file. Outside development the
@@ -19,7 +19,7 @@ BEGIN
       'image/jpeg',
       'image/png'));
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0123 cannot be rolled back while app.file holds a CSV upload: migration 0118''s check refuses it.'
+  RAISE EXCEPTION 'Migration 0124 cannot be rolled back while app.file holds a CSV upload: migration 0118''s check refuses it.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

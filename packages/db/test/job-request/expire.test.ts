@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// app.expire_job_request() (migration 0122, ADR 0009): only app_worker may
+// app.expire_job_request() (migration 0123, ADR 0009): only app_worker may
 // call it, in a tenant, and only on a ready request of that tenant past its
 // expiry. The request becomes expired, its job output row goes and its
 // storage key comes back. Anything else is refused and changes nothing; a
