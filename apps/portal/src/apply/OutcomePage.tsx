@@ -86,7 +86,7 @@ function Ways({ more }: { more?: ReactNode }) {
 const awardedSteps = [
   {
     title: 'Read our email',
-    text: 'We email you when a decision is ready. It may tell you more about what to do next.',
+    text: 'We have emailed you about this decision. The email may tell you more about what to do next.',
   },
   {
     title: 'We tell you about your grant',

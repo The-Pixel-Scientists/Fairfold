@@ -374,6 +374,22 @@ describe('insight publication runs', () => {
 });
 
 describe('insight disclosure rule', () => {
+  it('opens on the first screen a member can use when they cannot read reports', async () => {
+    stubApi({
+      'GET /api/console/disclosure-rule': {
+        status: 200,
+        body: { version: null, threshold: 10, minimumGroup: 20, updatedAt: null },
+      },
+    });
+    openInsight('', ['insight.disclosure_rules.manage']);
+
+    expect(await screen.findByRole('button', { name: 'Change threshold' })).toBeTruthy();
+    expect(screen.queryByText('You cannot open this page')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Disclosure rule' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+  });
+
   it('refuses a threshold below the platform floor before sending anything', async () => {
     const sent = stubApi({
       'GET /api/console/disclosure-rule': {

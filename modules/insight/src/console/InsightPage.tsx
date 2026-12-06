@@ -30,6 +30,14 @@ const sections: Record<View, Section> = {
   contract: 'contracts',
 };
 
+/** The screen each section opens on. */
+const landings: Record<Section, View> = {
+  reports: 'reports',
+  publication: 'publication',
+  disclosure: 'disclosure',
+  contracts: 'contracts',
+};
+
 const links: readonly { section: Section; label: string; to: string }[] = [
   { section: 'reports', label: 'Reports', to: insightPath('reports') },
   { section: 'publication', label: 'Publication runs', to: insightPath('publication') },
@@ -80,7 +88,12 @@ export default function InsightPage() {
       </EmptyState>
     );
   }
-  const section = sections[view];
+  // The menu opens the reports. A member who cannot read them starts on the
+  // first screen they can open, instead of a page that turns them away.
+  const first = shown[0]?.section;
+  const opened: View =
+    view === 'reports' && !allowed.reports && first !== undefined ? landings[first] : view;
+  const section = sections[opened];
   return (
     <div className="flex flex-col gap-stack">
       <nav aria-label="Insight">
@@ -100,7 +113,7 @@ export default function InsightPage() {
       </nav>
       {allowed[section] ? (
         <Screen
-          view={view}
+          view={opened}
           {...(id === undefined ? {} : { id })}
           {...(module === undefined ? {} : { module })}
         />
