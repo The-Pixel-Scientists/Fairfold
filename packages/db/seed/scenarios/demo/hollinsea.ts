@@ -36,6 +36,7 @@ import type { Application, Criterion, Round } from '../../scenario.ts';
 import { fictionalPostcode } from '../../synthetic.ts';
 import type { Wave1Tenant } from '../wave1/write.ts';
 import { answersFor, upToSection, type Detail } from './answers.ts';
+import { OFFICER } from './desk.ts';
 import { applicationForm, type Focus } from './form.ts';
 
 const DAY = 86_400_000;
@@ -70,6 +71,16 @@ const stages = [{ name: 'Intake' }, { name: 'Assessment', criteria }, { name: 'P
 const TOM = ['Tom', 'Charlton'] as const;
 const GRACE = ['Grace', 'Milburn'] as const;
 const DEV = ['Dev', 'Ramsay'] as const;
+
+type Score = readonly [score: number, comment: string];
+
+/** A review submitted at Assessment, for an application that has since moved on to Panel. */
+const assessed = (
+  reviewer: readonly [string, string],
+  need: Score,
+  skills: Score,
+  together: Score,
+) => ({ reviewer, scores: [need, skills, together], submitted: true, stage: 'Assessment' });
 
 const towns = [
   'Hollinsea',
@@ -864,6 +875,20 @@ const digitalInclusion: Round = {
       },
       {
         ...sent(-60, 'Panel'),
+        reviews: [
+          assessed(
+            TOM,
+            [5, 'A waiting list of 70 families and both schools behind it.'],
+            [4, 'The first lesson and Saturday help make the laptops useful, not just owned.'],
+            [4, 'Former borrowers now refurbish laptops for the next families.'],
+          ),
+          assessed(
+            DEV,
+            [5, 'Clear, local and evidenced.'],
+            [4, 'Track record of 600 devices; the wiping log is a good sign.'],
+            [3, 'Mixing is a by-product rather than a design aim.'],
+          ),
+        ],
         decision: { outcome: 'accepted', amountMinor: 8_500_00, released: true },
       },
     ),
@@ -911,6 +936,20 @@ const digitalInclusion: Round = {
       },
       {
         ...sent(-48, 'Panel'),
+        reviews: [
+          assessed(
+            GRACE,
+            [2, 'Need is asserted, not shown: no survey, no referral routes.'],
+            [2, 'Unclear what anyone learns beyond playing.'],
+            [3, 'Inter-village teams are a nice idea.'],
+          ),
+          assessed(
+            DEV,
+            [2, 'Two thirds of the budget is gaming PCs for the company’s own room.'],
+            [2, 'No progression or qualification.'],
+            [2, 'Reach depends on social media alone.'],
+          ),
+        ],
         decision: { outcome: 'declined', released: true },
       },
     ),
@@ -986,6 +1025,26 @@ const digitalInclusion: Round = {
       },
       {
         ...sent(-55, 'Panel'),
+        reviews: [
+          assessed(
+            TOM,
+            [5, 'One adult in four with no qualifications: the strongest need in the round.'],
+            [5, 'Real qualifications with a college place at the end.'],
+            [4, 'Parents and grandparents learning side by side.'],
+          ),
+          assessed(
+            GRACE,
+            [5, 'The 2025 results show it works.'],
+            [5, 'Clear route into the business park jobs.'],
+            [3, 'Mostly one community, but it is the one that needs it.'],
+          ),
+          assessed(
+            DEV,
+            [4, 'Good evidence.'],
+            [5, 'The college commitment makes it last.'],
+            [4, 'Learning in the Welfare Hall brings the village in.'],
+          ),
+        ],
         decision: { outcome: 'accepted', amountMinor: 12_000_00 },
       },
     ),
@@ -1038,6 +1097,20 @@ const digitalInclusion: Round = {
       },
       {
         ...sent(-46, 'Panel'),
+        reviews: [
+          assessed(
+            TOM,
+            [3, 'A nice project, but the link to digital exclusion is thin.'],
+            [4, 'Pupils will genuinely learn to work with data.'],
+            [4, 'Plot holders mentoring pupils works well.'],
+          ),
+          assessed(
+            GRACE,
+            [3, 'Better suited to an environment fund.'],
+            [3, 'The dashboard may not outlast the subscription.'],
+            [4, 'Good mix of ages.'],
+          ),
+        ],
         decision: { outcome: 'waitlisted' },
       },
     ),
@@ -1098,6 +1171,20 @@ const digitalInclusion: Round = {
       },
       {
         ...sent(-42, 'Panel'),
+        reviews: [
+          assessed(
+            DEV,
+            [4, 'Clear link to the offshore jobs on the doorstep.'],
+            [5, 'Recognised drone and navigation awards.'],
+            [3, 'Cadets already mix across villages; the project adds little there.'],
+          ),
+          assessed(
+            TOM,
+            [4, 'Free places for cadets on free school meals is the right call.'],
+            [4, 'Good use of the volunteers’ own instructor training.'],
+            [3, 'Limited to existing cadets.'],
+          ),
+        ],
       },
     ),
   ],
@@ -1855,6 +1942,7 @@ export const hollinsea: Wave1Tenant = {
   staff: [
     ['Maeve', 'Robson', 'tenant_admin'],
     ['Callum', 'Armstrong', 'programme_manager'],
+    [...OFFICER, 'programme_manager'],
     ['Hannah', 'Bell', 'due_diligence_officer'],
     ['Sam', 'Teasdale', 'data_protection_lead'],
     ['Imogen', 'Shaw', 'analyst'],
