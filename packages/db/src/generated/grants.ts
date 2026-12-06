@@ -282,6 +282,21 @@ export interface GrantsProgramme {
   updated_by: string | null;
 }
 
+export interface GrantsProgressReport {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  due_on: Timestamp;
+  id: Generated<string>;
+  reviewed_at: Timestamp | null;
+  reviewed_by: string | null;
+  state: Generated<string>;
+  submitted_at: Timestamp | null;
+  submitted_message_id: string | null;
+  tenant_id: string;
+  title: string;
+}
+
 export interface GrantsPublisherSetting {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -451,6 +466,7 @@ export interface DB {
   'grants.monitoring_response': GrantsMonitoringResponse;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
+  'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;

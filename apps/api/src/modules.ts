@@ -36,6 +36,7 @@ import {
   messageRoutes,
   monitoringRoutes,
   financeRoutes,
+  reportRoutes,
   noteRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
@@ -599,6 +600,27 @@ export function composeModules(
           missing(),
       }),
       route(messageRoutes.markStaffThreadRead, grants.markStaffThreadRead),
+      route(reportRoutes.listReports, grants.listReports),
+      route(reportRoutes.scheduleReport, grants.scheduleReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
+          missing(),
+      }),
+      route(reportRoutes.removeReport, grants.removeReport),
+      route(reportRoutes.acceptReport, grants.acceptReport),
+      route(reportRoutes.returnReport, grants.returnReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
+          missing(),
+      }),
+      route(reportRoutes.getLadder, grants.getLadder),
+      route(reportRoutes.listApplicantReports, grants.listApplicantReports),
+      route(reportRoutes.submitReport, grants.submitReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listApplicantReports({ tx, context, input })).reports.find(
+            (r) => r.id === id,
+          ) ?? missing(),
+      }),
       route(triageRoutes.setOwner, grants.setOwner),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels),

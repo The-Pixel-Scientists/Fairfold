@@ -7,6 +7,7 @@ import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
 import { FinanceTab } from '../finance/FinanceTab.tsx';
+import { ReportsTab } from '../reports/ReportsTab.tsx';
 import { formatMoment } from '../programme/format.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ReminderHistory, loadSubmissionReminders } from '../reminders/ReminderHistory.tsx';
@@ -90,6 +91,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   id: 'finance',
                   label: 'Budget and payments',
                   content: <FinanceTab submissionId={submission.id} />,
+                },
+                {
+                  id: 'reports',
+                  label: 'Progress reports',
+                  content: <ReportsTab submissionId={submission.id} />,
                 },
                 {
                   id: 'notes',

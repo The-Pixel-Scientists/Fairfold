@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { ProblemError } from '@pixel-scientists/domain/api';
+import {
+  asProblem,
+  Button,
+  DateInput,
+  EmptyState,
+  ErrorSummary,
+  FormField,
+  Input,
+  Panel,
+  Tag,
+  Textarea,
+  useCan,
+  useLoad,
+  useSubmit,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { ladderSteps, reportMessages, reportStates } from '../../contracts/index.ts';
+import type { Report } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { naming } from '../programme/problems.ts';
+import { accept, addReport, deleteReport, loadReports, sendBack } from './loaders.ts';
+import { lateness, stepTones } from './words.ts';
+
+type Change = (report: Report | null, removed?: string) => void;
+
+/** The text of a sent report, without the title line the message starts with. */
+const reportText = (body: string) => body.replace(/^Progress report: [^\n]*\n\n/, '');
+
+function ScheduleForm({ submissionId, onDone }: { submissionId: string; onDone: Change }) {
+  const [title, setTitle] = useState('');
+  const [dueOn, setDueOn] = useState('');
+  const form = useSubmit(['title', 'dueOn'], async () => {
+    const problems = [
+      ...(title.trim() === '' ? [{ field: 'title', message: reportMessages.title }] : []),
+      ...(dueOn === '' ? [{ field: 'dueOn', message: reportMessages.dueOn }] : []),
+    ];
+    if (problems.length > 0) throw new ProblemError(400, 'Check the report.', { errors: problems });
+    onDone(await addReport(submissionId, { title, dueOn }));
+    setTitle('');
+    setDueOn('');
+  });
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <FormField
+          id="title"
+          label="Report title"
+          hint="For example, Year 1 report."
+          error={form.errorFor('title')}
+          className="w-72"
+        >
+          <Input
+            name="title"
+            value={title}
+            autoComplete="off"
+            onChange={(event) => {
+              setTitle(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+        <DateInput
+          legend="Due on"
+          id="dueOn"
+          value={dueOn}
+          error={form.errorFor('dueOn')}
+          onChange={(answer) => {
+            setDueOn(answer ?? '');
+          }}
+        />
+      </div>
+      <div>
+        <Button type="submit" aria-disabled={form.pending || undefined}>
+          Add the report
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ReturnForm({
+  submissionId,
+  report,
+  onDone,
+}: {
+  submissionId: string;
+  report: Report;
+  onDone: Change;
+}) {
+  const [reason, setReason] = useState('');
+  const id = `reason-${report.id}`;
+  const form = useSubmit(
+    [id],
+    naming(
+      () => id,
+      async () => {
+        if (reason.trim() === '') {
+          throw new ProblemError(400, 'Check the reason.', {
+            errors: [{ field: id, message: reportMessages.reason }],
+          });
+        }
+        onDone(await sendBack(submissionId, report.id, reason));
+      },
+    ),
+  );
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-3">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <FormField
+        id={id}
+        label={
+          <>
+            Why it goes back<span className="sr-only"> for {report.title}</span>
+          </>
+        }
+        hint="The applicant gets this as a message from you, by email."
+        error={form.errorFor(id)}
+      >
+        <Textarea
+          name={id}
+          rows={3}
+          value={reason}
+          onChange={(event) => {
+            setReason(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+      <div>
+        <Button type="submit" aria-disabled={form.pending || undefined}>
+          Send it back<span className="sr-only"> {report.title}</span>
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ReportItem({
+  submissionId,
+  report,
+  canChange,
+  onChange,
+}: {
+  submissionId: string;
+  report: Report;
+  canChange: boolean;
+  onChange: Change;
+}) {
+  const [problem, setProblem] = useState('');
+  async function run(action: () => Promise<void>) {
+    try {
+      setProblem('');
+      await action();
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+    }
+  }
+  return (
+    <li className="flex flex-col gap-3 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-body font-semibold text-ink">{report.title}</h3>
+        <span className="flex flex-wrap gap-2">
+          <Tag tone={stepTones[report.step]}>{ladderSteps[report.step]}</Tag>
+          <Tag>{reportStates[report.state]}</Tag>
+        </span>
+      </div>
+      <p className="text-body text-muted">
+        Due {formatDate(report.dueOn)}
+        {report.state !== 'accepted' && report.state !== 'submitted'
+          ? `. ${lateness(report.daysLate)}.`
+          : '.'}
+      </p>
+      {report.body !== null && (
+        <blockquote className="whitespace-pre-line border-l-4 border-divider pl-4 text-body text-ink">
+          {reportText(report.body)}
+        </blockquote>
+      )}
+      {problem !== '' && (
+        <p role="alert" className="text-body text-danger">
+          {problem}
+        </p>
+      )}
+      {canChange && report.state === 'due' && (
+        <div>
+          <Button
+            variant="quiet"
+            onClick={() =>
+              void run(async () => {
+                await deleteReport(submissionId, report.id);
+                onChange(null, report.id);
+              })
+            }
+          >
+            Remove<span className="sr-only"> {report.title}</span>
+          </Button>
+        </div>
+      )}
+      {canChange && report.state === 'submitted' && (
+        <div className="flex flex-col gap-4">
+          <div>
+            <Button
+              variant="primary"
+              onClick={() =>
+                void run(async () => {
+                  onChange(await accept(submissionId, report.id));
+                })
+              }
+            >
+              Accept<span className="sr-only"> {report.title}</span>
+            </Button>
+          </div>
+          <ReturnForm submissionId={submissionId} report={report} onDone={onChange} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Reports({ submissionId, loaded }: { submissionId: string; loaded: Report[] }) {
+  const [reports, setReports] = useState(loaded);
+  const [notice, setNotice] = useState('');
+  const canChange = useCan('grants.decisions.record');
+
+  const change: Change = (report, removed) => {
+    if (removed !== undefined) {
+      setReports((current) => current.filter((other) => other.id !== removed));
+      setNotice('Report removed.');
+      return;
+    }
+    if (report === null) return;
+    setReports((current) => {
+      const others = current.filter((other) => other.id !== report.id);
+      return [...others, report].sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+    });
+    setNotice(
+      report.state === 'accepted'
+        ? `${report.title} accepted.`
+        : report.state === 'returned'
+          ? `${report.title} sent back to the applicant.`
+          : `${report.title} added.`,
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
+      <Panel title="Progress reports">
+        {reports.length === 0 ? (
+          <EmptyState title="No reports scheduled" headingLevel="h3">
+            <p>Add the reports this award owes, each with the date it is due.</p>
+          </EmptyState>
+        ) : (
+          <ol role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
+            {reports.map((report) => (
+              <ReportItem
+                key={report.id}
+                submissionId={submissionId}
+                report={report}
+                canChange={canChange}
+                onChange={change}
+              />
+            ))}
+          </ol>
+        )}
+      </Panel>
+      {canChange && (
+        <Panel title="Add a report">
+          <ScheduleForm submissionId={submissionId} onDone={change} />
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+/** The progress reports a submission's award owes: schedule, read, accept or send back. */
+export function ReportsTab({ submissionId }: { submissionId: string }) {
+  const { state, retry } = useLoad(loadReports, submissionId);
+  return (
+    <WhenLoaded state={state} label="Loading the progress reports" retry={retry}>
+      {({ reports }) => <Reports submissionId={submissionId} loaded={reports} />}
+    </WhenLoaded>
+  );
+}

@@ -165,6 +165,13 @@ than 10 MB.
   Payments are a schedule, not a payment run: nothing is paid from Fairfold,
   and neither the budget nor the payments reach the warehouse snapshot or a
   programme's set-up file yet.
+- Progress reports. A report is written text of up to 1,800 characters,
+  sent as a message on the application, with no form of its own questions
+  and no attachments. The overdue ladder's steps are fixed at 14 days before
+  and 28 days after the due date for every funder. Fairfold does not yet
+  email the applicant when a report is due soon or late, or the grants team
+  when one reaches the escalate step: staff work the ladder from the
+  Progress reports page, and only a report sent back is emailed.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

@@ -78,6 +78,16 @@ such as an accepted progress report. Payments never add up to more than the
 award. The Commitments page adds up, month by month, every payment not yet
 made, liabilities and contingent payments apart, for the finance team.
 
+**Progress reports.** Once a submission has an award, staff who record
+decisions schedule the progress reports it owes, each with a title and a due
+date. The applicant writes and sends each one from the portal, where it also
+appears among their messages. Staff accept a report, or send it back with a
+reason, which reaches the applicant as a message and by email; the applicant
+then sends it again. The Progress reports page is the overdue ladder: every
+report not yet accepted, by how late it is. A report is due soon in the 14
+days before its due date, overdue once it is late, and to escalate once it
+is 28 days late; a sent report waits for review.
+
 **Take the data out.** An administrator saves the funder's 360Giving publisher
 details and downloads a 360Giving file of a programme's or round's released
 awards. The module also feeds the warehouse snapshot with rounds, applications

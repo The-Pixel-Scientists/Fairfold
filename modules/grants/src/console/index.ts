@@ -13,6 +13,7 @@ import { lazy } from 'react';
 
 import { REVIEWS_PATH } from './assessment/paths.ts';
 import { COMMITMENTS_PATH } from './finance/paths.ts';
+import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
@@ -119,6 +120,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./finance/CommitmentsPage.tsx'),
   },
   {
+    path: PROGRESS_REPORTS_PATH,
+    title: 'Progress reports',
+    load: () => import('./reports/ProgressReportsPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -166,6 +172,7 @@ export const grantsNavigation = [
   { to: PROGRAMMES_PATH, label: 'Programmes', permission: 'grants.programmes.manage' },
   { to: SUBMISSIONS_PATH, label: 'Submissions', permission: 'grants.applications.read' },
   { to: COMMITMENTS_PATH, label: 'Commitments', permission: 'grants.applications.read' },
+  { to: PROGRESS_REPORTS_PATH, label: 'Progress reports', permission: 'grants.applications.read' },
   { to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
 ] as const satisfies readonly { to: string; label: string; permission: Permission }[];
 

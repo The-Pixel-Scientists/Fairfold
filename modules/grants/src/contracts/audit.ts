@@ -80,6 +80,13 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // A budget or payment schedule replaced whole (v0.3.0), with no amounts.
   'grants.application.budget_changed',
   'grants.application.payments_changed',
+  // A progress report scheduled, removed, sent by the applicant, accepted or
+  // sent back (v0.3.0). The report id goes in the changes; its text is a message.
+  'grants.application.progress_report_scheduled',
+  'grants.application.progress_report_removed',
+  'grants.application.progress_report_submitted',
+  'grants.application.progress_report_accepted',
+  'grants.application.progress_report_returned',
   'grants.application.message_sent',
   'grants.application.messages_viewed',
   // Triage, saved views, exports and test sends (S12-07). A bulk change

@@ -124,6 +124,7 @@ assure.monitoring_visit | assure | grant_monitoring | legitimate_interests | per
 assure.visit_attendee | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_attendee.person_id
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
+grants.progress_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.progress_report.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.learning_note | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
