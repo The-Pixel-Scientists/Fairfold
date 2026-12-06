@@ -122,7 +122,11 @@ const screens: Screen[] = [
         },
       });
       await page.goto('/northfield/sign-up');
-      await page.getByRole('textbox', { name: 'Email address' }).fill('new@example.org');
+      // Typing before the page has started can be lost; wait for it, as the case above does.
+      await expect(h1(page, 'Create your account')).toBeVisible();
+      const email = page.getByRole('textbox', { name: 'Email address' });
+      await email.fill('new@example.org');
+      await expect(email).toHaveValue('new@example.org');
       await page.getByRole('button', { name: 'Email me a link' }).click();
       await expect(summary(page)).toContainText('Wait 60 minutes');
     },
