@@ -123,6 +123,21 @@ export interface GrantsAssignment {
   updated_by: string | null;
 }
 
+export interface GrantsBudgetLine {
+  actual_minor: Int8 | null;
+  application_id: string;
+  category: string;
+  contracted_minor: Int8 | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  planned_minor: Int8;
+  position: number;
+  quarter: number | null;
+  tenant_id: string;
+  year: number;
+}
+
 export interface GrantsConflictDeclaration {
   assignment_id: string;
   declared_at: Generated<Timestamp>;
@@ -237,6 +252,20 @@ export interface GrantsMonitoringResponse {
   id: Generated<string>;
   privacy_notice_version: string;
   round_id: string;
+  tenant_id: string;
+}
+
+export interface GrantsPayment {
+  amount_minor: Int8;
+  application_id: string;
+  basis: string;
+  condition: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  due_on: Timestamp;
+  id: Generated<string>;
+  paid_on: Timestamp | null;
+  position: number;
   tenant_id: string;
 }
 
@@ -410,6 +439,7 @@ export interface DB {
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
   'grants.assignment': GrantsAssignment;
+  'grants.budget_line': GrantsBudgetLine;
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
   'grants.decision_email': GrantsDecisionEmail;
@@ -419,6 +449,7 @@ export interface DB {
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
+  'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;

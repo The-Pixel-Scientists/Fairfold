@@ -20,6 +20,7 @@ import type { GrantsDependencies } from './programme/context.ts';
 import { messageHandlers } from './messages/handlers.ts';
 import type { MessageDependencies } from './messages/context.ts';
 import { monitoringHandlers } from './monitoring/handlers.ts';
+import { financeHandlers } from './finance/handlers.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
@@ -63,6 +64,7 @@ export function grantsHandlers(
     ...submissionHandlers(deps),
     ...monitoringHandlers(deps),
     ...noteHandlers(deps),
+    ...financeHandlers(deps),
     ...messageHandlers(deps),
     ...triageHandlers(deps),
     ...viewHandlers(deps),

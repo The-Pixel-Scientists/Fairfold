@@ -77,6 +77,9 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // each staff read of a thread, a sensitive read; the applicant's reads of
   // their own are not.
   'grants.application.note_added',
+  // A budget or payment schedule replaced whole (v0.3.0), with no amounts.
+  'grants.application.budget_changed',
+  'grants.application.payments_changed',
   'grants.application.message_sent',
   'grants.application.messages_viewed',
   // Triage, saved views, exports and test sends (S12-07). A bulk change

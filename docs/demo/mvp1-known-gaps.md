@@ -158,6 +158,13 @@ than 10 MB.
   one stage after another, not side by side at the same stage. Every kind is
   scored against weighted criteria; questions answered only in words, and
   reminders to reviewers who are past the due date, are still to build.
+- Budgets and payments. Staff enter a submission's budget and payment
+  schedule in the console; applicants cannot yet give a budget in their
+  application or report spending through the portal. Budget categories are
+  each funder's own words, not a fixed list. Amounts are in pounds only.
+  Payments are a schedule, not a payment run: nothing is paid from Fairfold,
+  and neither the budget nor the payments reach the warehouse snapshot or a
+  programme's set-up file yet.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

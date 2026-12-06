@@ -68,6 +68,16 @@ decision is private: the applicant sees nothing, and no email goes. Releasing
 them is a separate step that needs the manager to confirm it is them again, and
 it emails the applicants. Emails that fail can be sent again.
 
+**Budget and payments.** Each submission has a project budget: lines of a
+category, such as Staff or Equipment, in a year or a quarter of it, with the
+amount planned and, later, the amounts contracted and spent. The page adds
+them up and shows the underspend. Once a submission has an award, staff who
+record decisions schedule its payments: each due on a date, and either a
+liability the funder is bound to pay or contingent on a condition it states,
+such as an accepted progress report. Payments never add up to more than the
+award. The Commitments page adds up, month by month, every payment not yet
+made, liabilities and contingent payments apart, for the finance team.
+
 **Take the data out.** An administrator saves the funder's 360Giving publisher
 details and downloads a 360Giving file of a programme's or round's released
 awards. The module also feeds the warehouse snapshot with rounds, applications

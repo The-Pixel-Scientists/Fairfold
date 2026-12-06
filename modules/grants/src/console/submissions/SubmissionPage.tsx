@@ -6,6 +6,7 @@ import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
+import { FinanceTab } from '../finance/FinanceTab.tsx';
 import { formatMoment } from '../programme/format.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ReminderHistory, loadSubmissionReminders } from '../reminders/ReminderHistory.tsx';
@@ -84,6 +85,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   id: 'eligibility',
                   label: 'Eligibility',
                   content: <EligibilityTab submission={submission} />,
+                },
+                {
+                  id: 'finance',
+                  label: 'Budget and payments',
+                  content: <FinanceTab submissionId={submission.id} />,
                 },
                 {
                   id: 'notes',

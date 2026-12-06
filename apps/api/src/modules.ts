@@ -35,6 +35,7 @@ import {
   formRoutes,
   messageRoutes,
   monitoringRoutes,
+  financeRoutes,
   noteRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
@@ -571,6 +572,11 @@ export function composeModules(
       route(assistedRoutes.saveAssistedAnswers, grants.saveAssistedAnswers),
       route(assistedRoutes.checkAssistedEligibility, grants.checkAssistedEligibility),
       route(assistedRoutes.submitAssistedApplication, grants.submitAssistedApplication),
+      route(financeRoutes.getBudget, grants.getBudget),
+      route(financeRoutes.setBudget, grants.setBudget),
+      route(financeRoutes.getPayments, grants.getPayments),
+      route(financeRoutes.setPayments, grants.setPayments),
+      route(financeRoutes.getCommitments, grants.getCommitments),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>
