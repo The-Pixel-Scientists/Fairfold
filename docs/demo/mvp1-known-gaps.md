@@ -147,6 +147,12 @@ than 10 MB.
 - A programme's set-up file holds its texts, emails, rounds, stages, rubrics
   and forms. Labels, saved views, reminders and reviewer assignments are not
   in it and are set up again by hand.
+- Grants outside the UK. An organisation can now have an address in any
+  country, with no postcode where the country has none, and a number from any
+  register on the [org-id.guide](https://org-id.guide/) lists. Fairfold checks
+  a UK register's numbers in full but only the shape of anyone else's. The
+  countries where the work happens or that benefit, and amounts in any
+  currency but pounds, are still to build.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

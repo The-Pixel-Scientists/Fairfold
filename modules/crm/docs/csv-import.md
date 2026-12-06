@@ -60,12 +60,12 @@ you. Keep the template's names so the mapping is easy to read.
 | `legal_form` | Yes | A code or its words, in any case. See the list below. |
 | `address_line1` | Yes | Up to 100 characters. |
 | `town` | Yes | Town or city. Up to 60 characters. |
-| `postcode` | Yes | A UK postcode, such as `SW1A 1AA`. Spaces and case do not matter. |
+| `postcode` | Yes, in the UK | A UK postcode, such as `SW1A 1AA`. Spaces and case do not matter. Outside the UK it may be blank. |
 | `address_line2` | No | Up to 100 characters. |
 | `country_code` | No | Two letters, such as `GB`. Blank means `GB`. A postcode outside the UK is checked more loosely. |
 | `website` | No | A link that starts with `https://` and has no user name or password. |
-| `identifier_scheme` | No | One of `GB-CHC`, `GB-SC`, `GB-NIC`, `GB-COH` or `GB-MPR`, in any case. |
-| `identifier` | No | The number, in the format of its register. Needs a scheme. |
+| `identifier_scheme` | No | One of `GB-CHC`, `GB-SC`, `GB-NIC`, `GB-COH` or `GB-MPR`, or the code of a register outside the UK from the [org-id.guide](https://org-id.guide/) lists, such as `US-EIN`. Any case. |
+| `identifier` | No | The number, in the format of its register. Needs a scheme. A number on a register outside the UK has up to 40 letters, digits, dots, slashes, brackets, underscores and hyphens. |
 
 Legal forms:
 

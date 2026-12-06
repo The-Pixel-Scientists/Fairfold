@@ -211,6 +211,8 @@ describe('party.organisation', { timeout: 30_000 }, () => {
       { address_postcode: 'D02 X285', address_country_code: 'IE' },
       'ok',
     ],
+    ['accepts no postcode abroad', { address_postcode: '', address_country_code: 'AE' }, 'ok'],
+    ['refuses no postcode in the UK', { address_postcode: '' }, '23514'],
     ['refuses a blank name', { name: ' ' }, '23514'],
     ['refuses an untrimmed name', { name: ' Northfield' }, '23514'],
     ['refuses a name with a line break', { name: 'North\nfield' }, '23514'],

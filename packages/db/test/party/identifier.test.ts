@@ -154,7 +154,11 @@ describe('party.organisation_identifier', { timeout: 30_000 }, () => {
   it.each([
     ['accepts a Scottish charity number', { scheme: 'GB-SC', identifier: 'SC012345' }, 'ok'],
     ['accepts a society number', { scheme: 'GB-MPR', identifier: '2468R(S)' }, 'ok'],
-    ['refuses an unknown scheme', { scheme: 'GB-EDU' }, '23514'],
+    ['accepts a register outside the UK', { scheme: 'US-EIN', identifier: '12-3456789' }, 'ok'],
+    ['accepts a register code with an underscore', { scheme: 'XI-PB', identifier: 'NI123' }, 'ok'],
+    ['refuses a scheme that is not a register code', { scheme: 'GBXX' }, '23514'],
+    ['refuses a scheme in lower case', { scheme: 'us-ein' }, '23514'],
+    ['refuses an identifier with a bad character', { identifier: '123#4567' }, '23514'],
     ['refuses an identifier with a space', { identifier: '123 4567' }, '23514'],
     ['refuses an identifier in lower case', { scheme: 'GB-SC', identifier: 'sc012345' }, '23514'],
     ['refuses an empty identifier', { identifier: '' }, '23514'],

@@ -15460,56 +15460,16 @@
                     ]
                   },
                   "identifiers": {
-                    "maxItems": 5,
+                    "maxItems": 10,
                     "type": "array",
                     "items": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-CHC"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-SC"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-NIC"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-COH"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-MPR"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        }
-                      ]
+                      "type": "object",
+                      "properties": {
+                        "scheme": { "type": "string" },
+                        "identifier": { "type": "string", "maxLength": 40 }
+                      },
+                      "required": ["scheme", "identifier"],
+                      "additionalProperties": false
                     }
                   },
                   "registeredAddress": {
@@ -15576,10 +15536,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "scheme": {
-                            "type": "string",
-                            "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                          },
+                          "scheme": { "type": "string" },
                           "identifier": { "type": "string" }
                         },
                         "required": ["scheme", "identifier"],
@@ -15884,10 +15841,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "scheme": {
-                            "type": "string",
-                            "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                          },
+                          "scheme": { "type": "string" },
                           "identifier": { "type": "string" }
                         },
                         "required": ["scheme", "identifier"],
@@ -16124,56 +16078,16 @@
                     ]
                   },
                   "identifiers": {
-                    "maxItems": 5,
+                    "maxItems": 10,
                     "type": "array",
                     "items": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-CHC"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-SC"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-NIC"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-COH"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "scheme": { "type": "string", "enum": ["GB-MPR"] },
-                            "identifier": { "type": "string", "maxLength": 30 }
-                          },
-                          "required": ["scheme", "identifier"],
-                          "additionalProperties": false
-                        }
-                      ]
+                      "type": "object",
+                      "properties": {
+                        "scheme": { "type": "string" },
+                        "identifier": { "type": "string", "maxLength": 40 }
+                      },
+                      "required": ["scheme", "identifier"],
+                      "additionalProperties": false
                     }
                   },
                   "registeredAddress": {
@@ -16240,10 +16154,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "scheme": {
-                            "type": "string",
-                            "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                          },
+                          "scheme": { "type": "string" },
                           "identifier": { "type": "string" }
                         },
                         "required": ["scheme", "identifier"],
@@ -16511,10 +16422,7 @@
                             "items": {
                               "type": "object",
                               "properties": {
-                                "scheme": {
-                                  "type": "string",
-                                  "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                                },
+                                "scheme": { "type": "string" },
                                 "identifier": { "type": "string" },
                                 "verified": { "type": "boolean" }
                               },
@@ -16767,10 +16675,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "scheme": {
-                            "type": "string",
-                            "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                          },
+                          "scheme": { "type": "string" },
                           "identifier": { "type": "string" },
                           "verified": { "type": "boolean" },
                           "id": {
@@ -17113,10 +17018,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
-                          "scheme": {
-                            "type": "string",
-                            "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                          },
+                          "scheme": { "type": "string" },
                           "identifier": { "type": "string" },
                           "verification": {
                             "anyOf": [
@@ -17982,53 +17884,13 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "scheme": { "type": "string", "enum": ["GB-CHC"] },
-                      "identifier": { "type": "string", "maxLength": 30 }
-                    },
-                    "required": ["scheme", "identifier"],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "scheme": { "type": "string", "enum": ["GB-SC"] },
-                      "identifier": { "type": "string", "maxLength": 30 }
-                    },
-                    "required": ["scheme", "identifier"],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "scheme": { "type": "string", "enum": ["GB-NIC"] },
-                      "identifier": { "type": "string", "maxLength": 30 }
-                    },
-                    "required": ["scheme", "identifier"],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "scheme": { "type": "string", "enum": ["GB-COH"] },
-                      "identifier": { "type": "string", "maxLength": 30 }
-                    },
-                    "required": ["scheme", "identifier"],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "scheme": { "type": "string", "enum": ["GB-MPR"] },
-                      "identifier": { "type": "string", "maxLength": 30 }
-                    },
-                    "required": ["scheme", "identifier"],
-                    "additionalProperties": false
-                  }
-                ]
+                "type": "object",
+                "properties": {
+                  "scheme": { "type": "string" },
+                  "identifier": { "type": "string", "maxLength": 40 }
+                },
+                "required": ["scheme", "identifier"],
+                "additionalProperties": false
               }
             }
           }
@@ -18068,10 +17930,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
-                    "scheme": {
-                      "type": "string",
-                      "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                    },
+                    "scheme": { "type": "string" },
                     "identifier": { "type": "string" },
                     "verification": {
                       "anyOf": [
@@ -18572,10 +18431,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
-                    "scheme": {
-                      "type": "string",
-                      "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                    },
+                    "scheme": { "type": "string" },
                     "identifier": { "type": "string" },
                     "verification": {
                       "anyOf": [
@@ -62393,10 +62249,7 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
-                                  "scheme": {
-                                    "type": "string",
-                                    "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                                  },
+                                  "scheme": { "type": "string" },
                                   "identifier": { "type": "string" },
                                   "verifiedAt": {
                                     "anyOf": [
@@ -62475,10 +62328,7 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "scheme": {
-                                "type": "string",
-                                "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                              },
+                              "scheme": { "type": "string" },
                               "identifier": { "type": "string" },
                               "verifiedAt": {
                                 "anyOf": [
@@ -72551,10 +72401,7 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
-                                  "scheme": {
-                                    "type": "string",
-                                    "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                                  },
+                                  "scheme": { "type": "string" },
                                   "identifier": { "type": "string" },
                                   "verifiedAt": {
                                     "anyOf": [
@@ -72633,10 +72480,7 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "scheme": {
-                                "type": "string",
-                                "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                              },
+                              "scheme": { "type": "string" },
                               "identifier": { "type": "string" },
                               "verifiedAt": {
                                 "anyOf": [
@@ -98907,10 +98751,7 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
-                                  "scheme": {
-                                    "type": "string",
-                                    "enum": ["GB-CHC", "GB-SC", "GB-NIC", "GB-COH", "GB-MPR"]
-                                  },
+                                  "scheme": { "type": "string" },
                                   "identifier": { "type": "string" },
                                   "verified": { "type": "boolean" },
                                   "id": {

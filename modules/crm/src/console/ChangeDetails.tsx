@@ -10,6 +10,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   addIdentifier,
+  countryChoices,
   identifierSchemeIds,
   identifierSchemes,
   legalForms,
@@ -33,14 +34,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
-/** Where an organisation can be registered: as the portal offers, plus the record's own. */
-const COUNTRIES = ['GB', 'IE', 'IM', 'JE', 'GG'];
-const regionNames = new Intl.DisplayNames('en-GB', { type: 'region' });
-
-function countryOptions(current: string): { code: string; name: string }[] {
-  const codes = COUNTRIES.includes(current) ? COUNTRIES : [...COUNTRIES, current];
-  return codes.map((code) => ({ code, name: regionNames.of(code) ?? code }));
-}
+const countryOptions = countryChoices;
 
 /** WebKit lets the chosen option's text run past a narrow select and widen the page; paint containment stops that. */
 const CLIP = 'contain-paint';
@@ -242,6 +236,9 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
 
 const identifierIds = { scheme: 'scheme', identifier: 'identifier' } as const;
 
+/** The select's value for a register outside the UK, whose code is typed. */
+const OTHER = 'other';
+
 /** One more identifier for an organisation, unverified until someone checks it. */
 export function AddIdentifierForm({
   organisationId,
@@ -256,15 +253,17 @@ export function AddIdentifierForm({
   onCancel: () => void;
 }) {
   const free = identifierSchemeIds.filter((scheme) => !taken.includes(scheme));
-  const [scheme, setScheme] = useState<string>(free[0] ?? '');
+  const [scheme, setScheme] = useState<string>(free[0] ?? OTHER);
+  const [code, setCode] = useState('');
   const [identifier, setIdentifier] = useState('');
+  const other = scheme === OTHER;
   const key = useRef(crypto.randomUUID());
   const form = useSubmit(Object.values(identifierIds), async () => {
     await call(
       addIdentifier,
       {
         params: { organisationId },
-        body: { scheme: scheme as IdentifierScheme, identifier },
+        body: { scheme: other ? code : scheme, identifier },
       },
       { idempotencyKey: key.current },
     );
@@ -275,10 +274,14 @@ export function AddIdentifierForm({
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <FormField id={identifierIds.scheme} label="Register" error={form.errorFor('scheme')}>
+      <FormField
+        id={other ? 'scheme-type' : identifierIds.scheme}
+        label="Register"
+        error={other ? undefined : form.errorFor('scheme')}
+      >
         <Select
           className={CLIP}
-          name="scheme"
+          name="scheme-type"
           value={scheme}
           onChange={(event) => {
             setScheme(event.currentTarget.value);
@@ -289,8 +292,29 @@ export function AddIdentifierForm({
               {identifierSchemes[id].label}
             </option>
           ))}
+          <option value={OTHER}>A register outside the UK</option>
         </Select>
       </FormField>
+      {other && (
+        <FormField
+          id={identifierIds.scheme}
+          label="Register code"
+          hint="The register's code on org-id.guide, such as US-EIN for a US tax number."
+          error={form.errorFor('scheme')}
+        >
+          <Input
+            name="scheme"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            className="max-w-xs"
+            value={code}
+            onChange={(event) => {
+              setCode(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+      )}
       <FormField
         id={identifierIds.identifier}
         label="Number"

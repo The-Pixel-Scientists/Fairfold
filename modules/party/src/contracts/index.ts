@@ -40,18 +40,25 @@ export {
   type PartyContact,
   type SuppressionInput,
 } from './contact.ts';
+export { countryChoices, countryCodes, isCountryCode, type CountryCode } from './countries.ts';
 export {
   identifierInputSchema,
   identifierSchemeIds,
   identifierSchemeSchema,
   identifierSchemes,
+  isKnownScheme,
   normaliseIdentifier,
+  ORG_ID_LIST,
+  OTHER_IDENTIFIER,
+  schemeLabel,
   type IdentifierInput,
   type IdentifierScheme,
+  type KnownScheme,
 } from './identifiers.ts';
 export {
   addressInputSchema,
   consentChangeSchema,
+  MAX_IDENTIFIERS,
   organisationInputSchema,
   organisationQuerySchema,
   partyCursorSchema,
