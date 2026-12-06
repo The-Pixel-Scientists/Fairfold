@@ -12,6 +12,7 @@
 // pair, "Larkspur Community Hall" and "The Larkspur Community Hall", from a CSV, so
 // it also runs once on a fresh stack.
 
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import type { Api } from '../support/api.ts';
@@ -283,13 +284,14 @@ test.describe('crm: find, compare and merge two organisations', () => {
     )?.[0];
     test.skip(uploadPath === undefined, NO_UPLOAD);
 
+    // The upload and the start both need a recent sign-in.
+    await confirmAgain(manager, slug, 'programme_manager');
     const upload = await manager.send('POST', uploadPath ?? '', {
       file: { name: 'larkspur-groups.csv', bytes: Buffer.from(CSV, 'utf8') },
+      idempotencyKey: randomUUID(),
     });
     expect(upload.status, upload.text.slice(0, 200)).toBeLessThan(300);
     const { id: fileId } = upload.json as { id: string };
-
-    await confirmAgain(manager, slug, 'programme_manager');
     const started = await jsonOf<{ id: string }>(
       keyed(manager, 'POST', '/console/crm/imports', {
         fileId,

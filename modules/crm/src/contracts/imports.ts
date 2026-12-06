@@ -4,6 +4,8 @@
 // under `crm.imports.run` with step-up, since it creates party records in
 // bulk.
 //
+// 0. Upload: the CSV file's bytes, scanned and stored as an import file
+//    (text/csv only, never an attachment), answering the stored file.
 // 1. Start: an uploaded file's `app.file` id, the kind of record and which
 //    column holds which field. A worker job reads and checks the file; the
 //    route answers 202 with the job.
@@ -20,7 +22,8 @@
 // every cell as well. Cell values never reach a problem, log or audit value.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { defineRoute } from '@pixel-scientists/domain/api';
+import { defineRoute, rawUploadContentType } from '@pixel-scientists/domain/api';
+import { fileViewSchema } from '@pixel-scientists/domain/files';
 import { emailSchema } from '@pixel-scientists/domain/auth';
 import {
   duplicateCandidateSchema,
@@ -323,6 +326,17 @@ const run = {
 
 const job = { params: z.strictObject({ importId: idSchema }) } as const;
 
+export const uploadImportFile = defineRoute({
+  ...run,
+  stepUp: true,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/crm/import-files',
+  summary: 'Upload a CSV file to import records from, scanned before it is stored',
+  body: { raw: [rawUploadContentType], maxBytes: IMPORT_MAX_BYTES },
+  responses: { 201: fileViewSchema },
+});
+
 export const startImport = defineRoute({
   ...run,
   stepUp: true,
@@ -365,4 +379,10 @@ export const confirmImport = defineRoute({
   responses: { 200: importResultSchema },
 });
 
-export const importRoutes = { startImport, getImport, listImportRows, confirmImport } as const;
+export const importRoutes = {
+  uploadImportFile,
+  startImport,
+  getImport,
+  listImportRows,
+  confirmImport,
+} as const;

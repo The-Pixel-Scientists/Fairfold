@@ -48,17 +48,14 @@ CRM, Due Diligence, Forms, Data Protection and Reporting are served by the API
 and open on a funder that has switched them on (see
 [the demo guide](mvp1-demo.md#the-wave-1-tools)). They are not finished:
 
-- **CRM.** A member cannot import contacts from a CSV file: no route takes the
-  upload. The file service can store a CSV for the import purpose, and the
-  import's parse job and tests are built, but the four import routes are in
-  `crmWithImportRoutes`, which is not in the module list yet. A merge cannot be
-  reversed: the schema keeps no record of the rows a merge moved.
+- **CRM.** A merge cannot be reversed: the schema keeps no record of the rows
+  a merge moved. Importing organisations or people from a CSV file works, from
+  **Import records** in the CRM section.
 - **Due Diligence.** Screening has no sanctions list to compare against. The
   list is not downloaded and nothing loads it, so every run records "no list".
   Do not rely on screening to clear anyone. Registry lookups work only for a
   register whose key the operator has set.
-- **Forms.** Nothing from a form reaches the warehouse yet. Expired responses
-  are not deleted automatically.
+- **Forms.** Nothing from a form reaches the warehouse yet.
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to. Exports now expire after 7 days (see below).
 - **Reporting.** The snapshot and the prepared files for regulators work. A
@@ -127,8 +124,7 @@ Still to do:
 ### Data protection
 
 - **Retention.** A nightly job (about 03:30 UK time) deletes or anonymises
-  data past its period and records what it did. Forms responses are not
-  covered yet: an operator must delete expired ones.
+  data past its period, form responses included, and records what it did.
 - **Subject access and erasure.** A named person can export and erase one
   person's data (see [retention and subject access](../admin/retention-and-subject-access.md)).
   An export file is deleted when its request expires, 7 days after it is made.
