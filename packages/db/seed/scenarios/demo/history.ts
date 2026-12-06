@@ -71,7 +71,8 @@ interface Visit {
   readonly days: number;
   readonly type: 'in_person' | 'video_call' | 'phone_call';
   readonly findings: string;
-  readonly followUps: readonly (readonly [action: string, done: boolean])[];
+  /** Each with whether it is done and when it is due, in days from seeding, if it has a date. */
+  readonly followUps: readonly (readonly [action: string, done: boolean, due: number | null])[];
 }
 
 const visits: readonly Visit[] = [
@@ -82,12 +83,13 @@ const visits: readonly Visit[] = [
     findings:
       'Forty laptops refurbished and twenty-six lent so far. The waiting list has grown since the award. Wiping log seen and in order.',
     followUps: [
-      ['Send the device wiping policy', true],
+      ['Send the device wiping policy', true, -14],
       [
         'Send the first quarterly progress report, with numbers lent and lessons given (overdue)',
         false,
+        -14,
       ],
-      ['Agree a date for the end-of-year visit', false],
+      ['Agree a date for the end-of-year visit', false, null],
     ],
   },
   {
@@ -97,8 +99,8 @@ const visits: readonly Visit[] = [
     findings:
       'Met the trustees and the college lead. Accounts and safeguarding policy seen. Room bookings confirmed for the first term.',
     followUps: [
-      ['Send the signed partnership agreement with the college', false],
-      ['Confirm the bank account is in the partnership’s name', true],
+      ['Send the signed partnership agreement with the college', false, 7],
+      ['Confirm the bank account is in the partnership’s name', true, -26],
     ],
   },
   {
@@ -107,7 +109,7 @@ const visits: readonly Visit[] = [
     type: 'video_call',
     findings:
       'Walked through the workshop on video. Insurance covers the new machines once installed.',
-    followUps: [['Send the updated risk assessment for the laser cutter', true]],
+    followUps: [['Send the updated risk assessment for the laser cutter', true, -5]],
   },
 ];
 
@@ -119,22 +121,27 @@ export async function writeHistory(writer: PartWriter): Promise<void> {
   const { rows: applications } = await client.query<{
     id: string;
     organisation_id: string;
+    applicant_person_id: string;
     name: string;
     submitted_at: Date;
     decision_id: string | null;
     released_at: Date | null;
   }>(
-    `SELECT a.id, a.organisation_id, o.name, a.submitted_at, d.id AS decision_id, d.released_at
+    `SELECT a.id, a.organisation_id, a.applicant_person_id, o.name, a.submitted_at, d.id AS decision_id, d.released_at
        FROM grants.application a
        JOIN party.organisation o ON o.id = a.organisation_id
        LEFT JOIN grants.decision d ON d.application_id = a.id
       WHERE a.status <> 'draft'`,
   );
-  const groups = new Map<string, { organisation: string; application: string }>();
+  const groups = new Map<
+    string,
+    { organisation: string; application: string; applicant: string }
+  >();
   for (const application of applications) {
     groups.set(application.name, {
       organisation: application.organisation_id,
       application: application.id,
+      applicant: application.applicant_person_id,
     });
     await insert('crm.interaction', {
       tenant_id: tenantId,
@@ -178,17 +185,29 @@ export async function writeHistory(writer: PartWriter): Promise<void> {
   }
 
   for (const visit of visits) {
-    const { organisation, application } = group(visit.group);
-    await insert('assure.monitoring_visit', {
+    const { organisation, application, applicant } = group(visit.group);
+    const visitId = await insert('assure.monitoring_visit', {
       tenant_id: tenantId,
       organisation_id: organisation,
       application_id: application,
       visited_on: dateFromNow(visit.days),
       visit_type: visit.type,
       findings: visit.findings,
-      follow_ups: JSON.stringify(visit.followUps.map(([action, done]) => ({ action, done }))),
+      follow_ups: JSON.stringify(
+        visit.followUps.map(([action, done, due]) => ({
+          action,
+          dueOn: due === null ? null : dateFromNow(due),
+          done,
+        })),
+      ),
       recorded_by: officer,
       updated_by: officer,
+    });
+    // The applicant met the officer, as the visit's attendee.
+    await insert('assure.visit_attendee', {
+      tenant_id: tenantId,
+      visit_id: visitId,
+      person_id: applicant,
     });
   }
 }
