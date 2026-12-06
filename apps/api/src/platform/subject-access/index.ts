@@ -14,3 +14,9 @@ export type { SubjectAuditEvent } from './platform-data.ts';
 export { collectModuleData } from './registry.ts';
 export type { Contribution, ModuleData } from './registry.ts';
 export { subjectAccessJob, subjectAccessQueue, type SubjectAccessDependencies } from './job.ts';
+export {
+  readSubjectAccessRequestHandler,
+  replaySubjectAccessRequest,
+  requestSubjectAccessHandler,
+  SUBJECT_EXPORT_FIELD_IDS,
+} from './request.ts';

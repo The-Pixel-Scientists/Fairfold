@@ -7,9 +7,7 @@
 // alone: another member of the same funder cannot download it (404).
 //
 // The export waits for the identity check to pass, and the worker's subject access
-// job makes the file. The API has no staff download route for a job's file yet
-// (/console/files/:fileId, see docs/demo/mvp1-known-gaps.md), so the file test is
-// marked to fix until it does.
+// job makes the file, which only the requester downloads from /console/files/:fileId.
 
 import { randomUUID } from 'node:crypto';
 
@@ -215,7 +213,7 @@ test.describe('privacy: a rights request, its clock, its tasks and its export', 
     expect((await read()).exportRequestId).not.toBeNull();
   });
 
-  test.fixme('the export file reaches the requester only', async () => {
+  test('the export file reaches the requester only', async () => {
     const fileId = await readyFile(admin, route('/export'));
     expect((await admin.send('GET', `/console/files/${fileId}`)).status).toBe(200);
     const other = await call(manager, 'GET', `/console/files/${fileId}`);

@@ -16,17 +16,7 @@ import { createJobRequest } from '../audit/job-request.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { subjectAccessQueue } from '../platform/subject-access/job.ts';
-
-/**
- * The file holds every module's rows about the person, so it is classed by the
- * most sensitive column any of them can hold: an application's answers.
- */
-const EXPORT_FIELD_IDS = [
-  'party.person.given_name',
-  'party.person.family_name',
-  'party.person.email',
-  'grants.application.answers',
-];
+import { SUBJECT_EXPORT_FIELD_IDS } from '../platform/subject-access/request.ts';
 
 type Tables = {
   'app.job_request': {
@@ -50,7 +40,7 @@ export const startSubjectExport =
         kind: 'subject_access',
         permission: 'privacy.requests.export',
         filters: { partyId: personId },
-        fieldIds: EXPORT_FIELD_IDS,
+        fieldIds: SUBJECT_EXPORT_FIELD_IDS,
       },
       'platform.subject_access.requested',
     );

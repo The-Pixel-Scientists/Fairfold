@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { listAuditEvents, searchAuditEvents } from '@pixel-scientists/domain/platform/audit-log';
+import { downloadJobFile } from '@pixel-scientists/domain/files';
+import {
+  exportAuditEvents,
+  listAuditEvents,
+  readAuditExport,
+  searchAuditEvents,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
   readErasureRequest,
+  readSubjectAccessRequest,
   requestErasure,
+  requestSubjectAccess,
 } from '@pixel-scientists/domain/platform/subject-access';
 import {
   addEmbedOrigin,
@@ -115,6 +123,11 @@ describe('composeModules', () => {
     ).toEqual([
       listAuditEvents,
       searchAuditEvents,
+      exportAuditEvents,
+      readAuditExport,
+      requestSubjectAccess,
+      readSubjectAccessRequest,
+      downloadJobFile,
       searchTerm,
       ...Object.values(approvalRoutes),
       ...Object.values(teamRoutes),

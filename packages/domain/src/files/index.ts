@@ -41,13 +41,16 @@ export {
   fileTypeLabels,
   fileTypes,
   importFileTypes,
+  jobOutputTypes,
   MAX_FILE_BYTES,
   MAX_FILES_PER_FIELD,
   storedFileTypes,
   type FileType,
   type ImportFileType,
+  type JobOutputType,
   type StoredFileType,
 } from './types.ts';
+export { downloadJobFile, fileRoutes } from './routes.ts';
 export {
   fileViewSchema,
   isDownloadable,

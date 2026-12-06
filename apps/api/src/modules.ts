@@ -8,7 +8,17 @@
 import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
-import { listAuditEvents, searchAuditEvents } from '@pixel-scientists/domain/platform/audit-log';
+import { downloadJobFile } from '@pixel-scientists/domain/files';
+import {
+  exportAuditEvents,
+  listAuditEvents,
+  readAuditExport,
+  searchAuditEvents,
+} from '@pixel-scientists/domain/platform/audit-log';
+import {
+  readSubjectAccessRequest,
+  requestSubjectAccess,
+} from '@pixel-scientists/domain/platform/subject-access';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
 import {
@@ -62,12 +72,28 @@ import { queueReleaseEmail } from './decision-emails.ts';
 import { publishGrantsEvent } from './grant-events.ts';
 import { queueMessageNotification } from './message-notifications.ts';
 import { inboxRoutes } from './platform/approvals/index.ts';
-import { listAuditEventsHandler, searchAuditEventsHandler } from './platform/audit-log/index.ts';
+import {
+  listAuditEventsHandler,
+  readAuditExportHandler,
+  replayAuditExportRequest,
+  requestAuditExportHandler,
+  searchAuditEventsHandler,
+} from './platform/audit-log/index.ts';
+import {
+  readSubjectAccessRequestHandler,
+  replaySubjectAccessRequest,
+  requestSubjectAccessHandler,
+} from './platform/subject-access/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
 import { erasureRoutes } from './platform/erasure/index.ts';
-import type { FileService, JobFiles, JobOutputs } from './platform/files/index.ts';
+import {
+  downloadJobFileHandler,
+  type FileService,
+  type JobFiles,
+  type JobOutputs,
+} from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
@@ -381,6 +407,15 @@ export function composeModules(
     routes: [
       route(listAuditEvents, listAuditEventsHandler),
       route(searchAuditEvents, searchAuditEventsHandler),
+      route(exportAuditEvents, requestAuditExportHandler(deps.jobs), {
+        replay: replayAuditExportRequest,
+      }),
+      route(readAuditExport, readAuditExportHandler),
+      route(requestSubjectAccess, requestSubjectAccessHandler(deps.jobs), {
+        replay: replaySubjectAccessRequest,
+      }),
+      route(readSubjectAccessRequest, readSubjectAccessRequestHandler),
+      route(downloadJobFile, downloadJobFileHandler),
       route(searchTerm, searchHandler()),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),

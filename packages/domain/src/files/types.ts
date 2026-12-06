@@ -31,6 +31,11 @@ export const importFileTypes = ['text/csv'] as const;
 
 export type ImportFileType = (typeof importFileTypes)[number];
 
+/** What a job's output file may be (migration 0118): never an upload's type. */
+export const jobOutputTypes = ['application/json', 'text/plain'] as const;
+
+export type JobOutputType = (typeof jobOutputTypes)[number];
+
 /** Every type the file service stores, whatever the upload's purpose. */
 export const storedFileTypes = [...fileTypes, ...importFileTypes] as const;
 

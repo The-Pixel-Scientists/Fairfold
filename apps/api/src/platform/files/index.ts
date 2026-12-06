@@ -8,7 +8,7 @@ import { cachedVersion, scan, signatureVersion } from './clamd.ts';
 import { jobOutputs, type JobOutputs } from './job-output.ts';
 import { jobFiles, type JobFiles } from './job-read.ts';
 import type { FileSettings } from './settings.ts';
-import { sendStoredFile } from './send.ts';
+import { sendJobOutput, sendStoredFile } from './send.ts';
 import { createSlots } from './slots.ts';
 import { createStore } from './store.ts';
 import {
@@ -47,6 +47,7 @@ export function createFileService(
   return (request) => ({
     store: (input) => store(request, input),
     send: (fileId, options) => sendStoredFile(sending, request, fileId, options),
+    sendOutput: (fileId) => sendJobOutput(sending, request, fileId),
     deleteWithheld: (fileId) => deleteWithheld(request, fileId),
   });
 }
@@ -57,6 +58,7 @@ export {
   type JobOutputDependencies,
   type JobOutputs,
 } from './job-output.ts';
+export { downloadJobFileHandler } from './download.ts';
 export { jobFiles, type JobFileDependencies, type JobFiles } from './job-read.ts';
 export { recheckTenant, type RecheckCounts, type RecheckDependencies } from './recheck.ts';
 export { sweepTenant, type SweepCounts, type SweepStorage } from './sweep.ts';
