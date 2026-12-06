@@ -79,9 +79,16 @@ describe('SqlFolderMigrationProvider', () => {
   });
 
   it("accepts a folder for each later module's schema", async () => {
-    const names = ['crm', 'assure', 'forms', 'privacy', 'insight', 'impact', 'finance', 'governance'].map(
-      (schema, index) => `000${String(index + 1)}_${schema}_schema`,
-    );
+    const names = [
+      'crm',
+      'assure',
+      'forms',
+      'privacy',
+      'insight',
+      'impact',
+      'finance',
+      'governance',
+    ].map((schema, index) => `000${String(index + 1)}_${schema}_schema`);
     for (const name of names) {
       await addMigration(name, { 'up.sql': 'SELECT 1;', 'down.sql': 'SELECT 2;' });
     }
