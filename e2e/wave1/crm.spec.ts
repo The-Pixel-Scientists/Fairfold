@@ -7,9 +7,12 @@
 // `party.party.merged` event with the member as actor and ids only, and the list
 // membership moves to the survivor. Searching never puts the term in a URL.
 //
-// The import wizard, and a pair made by it, wait for routes the API has not
-// wired (see the fixme below). The pair here is the seed's own ("Brinkholt Arts
-// Trust" and "The Brinkholt Arts Trust"), so the spec runs once on a fresh stack.
+// The merge pair is the seed's own ("Brinkholt Arts Trust" and "The Brinkholt Arts
+// Trust"), so the spec runs once on a fresh stack. The import journey makes its own
+// pair, "Larkspur Community Hall" and "The Larkspur Community Hall", from a CSV, so
+// it also runs once on a fresh stack.
+
+import { readFileSync } from 'node:fs';
 
 import type { Api } from '../support/api.ts';
 import { axePages } from '../support/axe.ts';
@@ -50,7 +53,16 @@ let listId = '';
 let missing: string | undefined;
 
 const NOT_WIRED =
-  'The stack answers 404 to the merge routes, which the API registers only with TPS_CRM_PREVIEW_SECRET; the stack settings (scripts/stack.ts, infra) do not set it. Owner: lead.';
+  'The stack cannot merge: the merge routes answer 404 (the API registers them only with TPS_CRM_PREVIEW_SECRET) or the preview refuses with module_unregistered. Owner: lead.';
+const NO_UPLOAD =
+  'The API publishes no CRM route that takes a CSV upload (POST under /console/crm/ with an application/octet-stream body), so no import can start. Owner: api-builder.';
+const COLUMNS = ['name', 'legal_form', 'address_line1', 'town', 'postcode'] as const;
+const CSV = [
+  COLUMNS.join(','),
+  'Larkspur Community Hall,unincorporated_group,4 Mill Lane,Northfield,NF1 3QR',
+  'The Larkspur Community Hall,unincorporated_group,4 Mill Lane,Northfield,NF1 3QR',
+  'Larkspur Hall Annexe,unincorporated_group,6 Mill Lane,Northfield,',
+].join('\n');
 const UNREGISTERED =
   'Every merge is refused as module_unregistered: grants, assure, forms and privacy hold party keys with no re-point, as app_api has no write on their party columns (apps/api/src/modules/crm.ts). Owner: db-security.';
 const skipUnlessMerging = () => {
@@ -111,8 +123,8 @@ test.describe('crm: find, compare and merge two organisations', () => {
     if (preview.status === 404) missing = NOT_WIRED;
     else {
       expect(preview.status, preview.text.slice(0, 200)).toBe(200);
-      const { conflicts } = preview.json as { conflicts: string[] };
-      if (conflicts.includes('module_unregistered')) missing = UNREGISTERED;
+      const { conflicts } = preview.json as { conflicts: unknown[] };
+      if (JSON.stringify(conflicts).includes('module_unregistered')) missing = UNREGISTERED;
     }
 
     const page = await pages.staff(staffName(slug, 'programme_manager'), asSlug(slug));
@@ -200,7 +212,9 @@ test.describe('crm: find, compare and merge two organisations', () => {
     skipUnlessMerging();
     const name = staffName(slug, 'programme_manager');
     const page = await pages.staff(name, asSlug(slug));
-    await page.goto(`/${slug}/crm/duplicates/organisation/${pair[0]}/${pair[1]}`);
+    // The page keeps the first record by default, so the list member (pair[0]) goes second:
+    // it is merged away, and its list membership moves.
+    await page.goto(`/${slug}/crm/duplicates/organisation/${pair[1]}/${pair[0]}`);
     await confirmIfAsked(
       page,
       name,
@@ -210,10 +224,11 @@ test.describe('crm: find, compare and merge two organisations', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Merge organisations' });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('moves');
+    await expect(dialog).toContainText('1 list membership');
+    await expect(dialog).toContainText('will move to');
     await dialog.getByRole('button', { name: 'Merge organisations' }).dblclick();
-    await confirmIfAsked(page, name, page.getByRole('heading', { name: 'The records are merged' }));
-    await expect(page.getByRole('heading', { name: 'The records are merged' })).toBeVisible();
+    await confirmIfAsked(page, name, page.getByRole('group', { name: 'The records are merged' }));
+    await expect(page.getByRole('group', { name: 'The records are merged' })).toBeVisible();
 
     const records = [...(await mergesOf(pair[0])), ...(await mergesOf(pair[1]))];
     expect(new Set(records.map(({ id }) => id)).size).toBe(1);
@@ -255,9 +270,94 @@ test.describe('crm: find, compare and merge two organisations', () => {
     }
   });
 
-  // The import wizard, and the pair it would create, wait for routes the API has not wired:
-  // crm.ts registers no import route and no staff route creates a party. Owner: api-builder.
-  test.fixme('a member imports a small CSV: the preview shows a row error that says how to fix it, and confirming creates two near-duplicate organisations', () => {
-    // Upload the CSV, start the import, read the preview rows, confirm, then read each created party back through the audit log.
+  test('a member imports a small CSV: the preview shows a row error that says how to fix it, and confirming creates two near-duplicate organisations', async ({
+    pages,
+  }) => {
+    const document = JSON.parse(readFileSync('apps/api/openapi.json', 'utf8')) as {
+      paths: Record<string, { post?: { requestBody?: { content?: Record<string, unknown> } } }>;
+    };
+    const uploadPath = Object.entries(document.paths).find(
+      ([path, { post }]) =>
+        path.startsWith('/console/crm/') &&
+        post?.requestBody?.content?.['application/octet-stream'] !== undefined,
+    )?.[0];
+    test.skip(uploadPath === undefined, NO_UPLOAD);
+
+    const upload = await manager.send('POST', uploadPath ?? '', {
+      file: { name: 'larkspur-groups.csv', bytes: Buffer.from(CSV, 'utf8') },
+    });
+    expect(upload.status, upload.text.slice(0, 200)).toBeLessThan(300);
+    const { id: fileId } = upload.json as { id: string };
+
+    await confirmAgain(manager, slug, 'programme_manager');
+    const started = await jsonOf<{ id: string }>(
+      keyed(manager, 'POST', '/console/crm/imports', {
+        fileId,
+        target: 'organisation',
+        headerRow: true,
+        mapping: COLUMNS.map((field, index) => ({ column: index + 1, field })),
+      }),
+      202,
+    );
+    const importPath = `/console/crm/imports/${started.id}`;
+    await expect
+      .poll(async () => (await jsonOf<{ state: string }>(call(manager, 'GET', importPath))).state, {
+        timeout: 60_000,
+      })
+      .toBe('ready');
+    const job = await jsonOf<{ rows: { total: number; valid: number; withErrors: number } }>(
+      call(manager, 'GET', importPath),
+    );
+    expect(job.rows).toMatchObject({ total: 3, valid: 2, withErrors: 1 });
+
+    const { rows } = await jsonOf<{
+      rows: { row: number; status: string; errors: { field: string; code: string }[] }[];
+    }>(call(manager, 'GET', `${importPath}/rows`));
+    expect(rows.find(({ status }) => status === 'error')?.errors).toEqual([
+      { field: 'postcode', code: 'required' },
+    ]);
+
+    const page = await pages.staff(staffName(slug, 'programme_manager'), asSlug(slug));
+    await page.goto(`/${slug}${importPath.replace('/console', '')}`);
+    await confirmIfAsked(
+      page,
+      staffName(slug, 'programme_manager'),
+      page.getByRole('heading', { level: 1, name: 'Import organisations' }),
+    );
+    await expect(page.getByText('Row 3, postcode: Fill in this field in the file.')).toBeVisible();
+    await expect(
+      page.getByText('Skip 1 row with errors. Correct them in the file and upload it again'),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Import 2 organisations' }).click();
+    await confirmIfAsked(
+      page,
+      staffName(slug, 'programme_manager'),
+      page.getByRole('heading', { name: 'Imported 2 organisations' }),
+    );
+    await expect(page.getByRole('heading', { name: 'Imported 2 organisations' })).toBeVisible();
+
+    const found = (
+      await jsonOf<{ results: { id: string; label: string; status: string }[] }>(
+        call(manager, 'POST', '/console/crm/search', { term: 'Larkspur', kinds: ['organisation'] }),
+      )
+    ).results.filter(({ status }) => status === 'active');
+    expect(found.map(({ label }) => label).sort()).toEqual([
+      'Larkspur Community Hall',
+      'The Larkspur Community Hall',
+    ]);
+    const { pairs } = await jsonOf<{ pairs: { partyId: string; otherPartyId: string }[] }>(
+      call(manager, 'POST', '/console/crm/duplicates/query', { kind: 'organisation' }),
+    );
+    const created = found.map(({ id }) => id).sort();
+    expect(
+      pairs.some(
+        ({ partyId, otherPartyId }) => [partyId, otherPartyId].sort().join() === created.join(),
+      ),
+    ).toBe(true);
+
+    const confirmed = await eventsAbout(reader, slug, 'crm.import.confirmed', started.id);
+    expect(confirmed).toHaveLength(1);
+    expect(JSON.stringify(confirmed)).not.toMatch(/larkspur|@/i);
   });
 });

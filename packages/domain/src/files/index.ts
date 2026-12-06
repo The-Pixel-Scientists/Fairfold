@@ -35,14 +35,18 @@ export {
   SIGNATURE_VERSION_TTL_SECONDS,
   signatureVersionSchema,
 } from './scan.ts';
-export { sniffFileType } from './sniff.ts';
+export { sniffFileType, sniffStoredFileType } from './sniff.ts';
 export {
   fileTypeExtensions,
   fileTypeLabels,
   fileTypes,
+  importFileTypes,
   MAX_FILE_BYTES,
   MAX_FILES_PER_FIELD,
+  storedFileTypes,
   type FileType,
+  type ImportFileType,
+  type StoredFileType,
 } from './types.ts';
 export {
   fileViewSchema,

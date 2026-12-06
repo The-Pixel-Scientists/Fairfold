@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The catalogue test's allowlists for the assure schema (migrations 0053 to
-// 0058 and 0110), and every right an app role holds in it
+// 0058, 0110 and 0125), and every right an app role holds in it
 // (test/assure/catalogue.test.ts).
 
 import type { AppRole } from '../connect.ts';
@@ -159,6 +159,7 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'updated_by',
     ]),
     ...columns('UPDATE', 'monitoring_visit', [
+      'organisation_id',
       'visited_on',
       'visit_type',
       'findings',
@@ -167,6 +168,7 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
     ]),
     'DELETE on assure.visit_attendee',
     ...columns('INSERT', 'visit_attendee', ['tenant_id', 'visit_id', 'person_id']),
+    ...columns('UPDATE', 'visit_attendee', ['person_id']),
     'DELETE on assure.visit_evidence',
     ...columns('INSERT', 'visit_evidence', [
       'tenant_id',

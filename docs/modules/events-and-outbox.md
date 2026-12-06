@@ -18,8 +18,7 @@ jobs underneath are in [ADR 0009](../adr/0009-background-jobs.md).
   `grants.decision_released.v1`. The approval service publishes
   `platform.approval_decided.v1`.
 - Assure subscribes and handles `grants.application_submitted.v1`.
-- Crm declares subscriptions and has timeline handlers. They are not wired
-  into the worker yet.
+- Crm declares subscriptions, and its timeline handler runs in the worker.
 - The outbox relay moves events to consumers in order, and keeps a cursor per
   consumer. The only consumer is `probe`, which does nothing. Webhooks will
   be a consumer when the connect module arrives. They do not exist yet.

@@ -97,7 +97,7 @@ describe('a raw upload route', () => {
     const document = (await app.inject({ url: '/openapi.json' })).json<{
       paths: Record<string, { post: { requestBody: unknown } }>;
     }>();
-    expect(document.paths['/api/console/upload-check']?.post.requestBody).toMatchObject({
+    expect(document.paths['/console/upload-check']?.post.requestBody).toMatchObject({
       required: true,
       content: { 'application/octet-stream': { schema: { 'x-max-bytes': 1000 } } },
     });

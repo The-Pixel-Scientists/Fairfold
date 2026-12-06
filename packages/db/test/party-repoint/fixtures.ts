@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the re-point tests (migrations 0116 and 0117): one row of
-// every grants, forms and privacy party key in a tenant, each naming the
-// party a merge would move it from, and a survivor of each kind. Rows are
-// added as migrator, with the tenant set, and committed.
+// Fixtures for the re-point tests (migrations 0116, 0117 and 0125): one row
+// of every grants, forms, privacy and assure party key a merge moves in a
+// tenant, each naming the party a merge would move it from, and a survivor
+// of each kind. Rows are added as migrator, with the tenant set, and
+// committed.
 
 import type pg from 'pg';
 
+import { visitRow } from '../assure/fixtures.ts';
 import { addFormsParts, responseRow } from '../forms/fixtures.ts';
 import { addReleased, emailRow } from '../grants/decision-fixtures.ts';
 import { adjustmentRow } from '../grants-adjustments/fixtures.ts';
@@ -40,6 +42,17 @@ export const REPOINT_COLUMNS = [
   'grants.reminder_email.recipient_person_id',
   'forms.response.respondent_person_id',
   'privacy.rights_request.subject_person_id',
+  'assure.monitoring_visit.organisation_id',
+  'assure.visit_attendee.person_id',
+] as const;
+
+/**
+ * Party keys of assure records that app_api sets once, from none, when a
+ * member links an officer to a person; a merge never moves them (ADR 0025).
+ */
+export const SET_ONCE_COLUMNS = [
+  'assure.lookup_officer.person_id',
+  'assure.screening_match.subject_party_id',
 ] as const;
 
 /** A row for each of REPOINT_COLUMNS in `tenant`, and a survivor of each kind. */
@@ -52,6 +65,10 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
     const message = await insert('app.message', staffMessage(tenant, thread, released.manager));
     const { draftTemplate } = await addReminderTemplates(client, tenant, released.programme);
     const forms = await addFormsParts(client, tenant);
+    const visit = await insert(
+      'assure.monitoring_visit',
+      visitRow(tenant, organisation, released.manager),
+    );
     const key = (table: string, column: string, id: string, loser = person): PartyKey => ({
       table,
       column,
@@ -102,6 +119,16 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
           'privacy.rights_request',
           'subject_person_id',
           await insert('privacy.rights_request', requestRow(tenant, person, released.manager)),
+        ),
+        key('assure.monitoring_visit', 'organisation_id', visit, organisation),
+        key(
+          'assure.visit_attendee',
+          'person_id',
+          await insert('assure.visit_attendee', {
+            tenant_id: tenant.id,
+            visit_id: visit,
+            person_id: person,
+          }),
         ),
       ],
       survivor: {

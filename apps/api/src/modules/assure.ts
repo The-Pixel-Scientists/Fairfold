@@ -25,6 +25,7 @@ import {
 } from '@pixel-scientists/assure/contracts';
 import {
   assureErasure,
+  assureRepoint,
   assureSubjectData,
   createRegistryAdapters,
   duplicateHandlers,
@@ -234,5 +235,6 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     jobs: moduleJobs,
     erasure: [assureErasure],
     subjectData: [assureSubjectData],
+    repoints: [assureRepoint],
   };
 };

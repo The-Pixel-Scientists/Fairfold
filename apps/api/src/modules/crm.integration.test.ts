@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
-import { asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
+import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../test/settings-api.ts';
@@ -319,42 +319,100 @@ describe('duplicates', () => {
 });
 
 describe('merge', () => {
-  it('needs a recent sign-in, previews with a signed token, audits the preview, and refuses a confirm while a module has no re-point', async () => {
-    const [loser, survivor] = [
+  /** An open duplicate flag between two parties of the tenant, as migrator. */
+  const flag = (tenant: Tenant, member: Member, party: string, other: string) =>
+    asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'assure.duplicate_flag', {
+        tenant_id: tenant.id,
+        id: randomUUID(),
+        party_id: party,
+        other_party_id: other,
+        signal: 'similar_name',
+        created_by: member.membershipId,
+        updated_by: member.membershipId,
+      }),
+    );
+  const flagsOf = (tenant: Tenant, ids: string[]) =>
+    rowsOf<{ id: string; dismiss_reason: string | null; dismissed_by: string | null }>(
+      tenant,
+      'SELECT id, dismiss_reason, dismissed_by FROM assure.duplicate_flag WHERE id = ANY($1) ORDER BY id',
+      [ids],
+    );
+
+  it('needs a recent sign-in, previews with a signed token, audits the preview, and confirms a merge that closes assure’s open flags as the member', async () => {
+    const [loser, survivor, third] = [
       await org(tenantA, 'Mergewell One'),
       await org(tenantA, 'Mergewell Two'),
+      await org(tenantA, 'Mergewell Three'),
     ];
+    const flags = [
+      await flag(tenantA, managerA, loser, survivor),
+      await flag(tenantA, managerA, third, loser),
+    ];
+    const [otherA, otherB] = [
+      await org(tenantB, 'Mergewell Four'),
+      await org(tenantB, 'Mergewell Five'),
+    ];
+    const theirFlag = await flag(tenantB, managerB, otherA, otherB);
     const choice = { loserId: loser, survivorId: survivor, kind: 'organisation' };
 
     expect((await send(managerA, 'POST', '/console/crm/merges/preview', choice)).statusCode).toBe(
       403,
     );
-    const preview = await answer<{ token: string; conflicts: string[] }>(
-      send(managerA, 'POST', '/console/crm/merges/preview', choice, { recent: true }),
-    );
+    const preview = await answer<{
+      token: string;
+      conflicts: string[];
+      counts: Record<string, Record<string, number>>;
+    }>(send(managerA, 'POST', '/console/crm/merges/preview', choice, { recent: true }));
     expect(preview.token).toMatch(/^\d+\./);
     expect((await events(tenantA, 'crm.merge.previewed')).map((e) => e.entity_id)).toEqual(
       expect.arrayContaining([loser, survivor]),
     );
-
-    // Grants, assure, forms and privacy hold party keys and register no re-point yet, so the
-    // executor refuses every merge before it writes.
-    expect(preview.conflicts).toEqual(['module_unregistered']);
-    const confirmed = await send(
-      managerA,
-      'POST',
-      '/console/crm/merges',
-      { ...choice, token: preview.token },
-      { recent: true },
-    );
-    expect(confirmed.statusCode).toBe(409);
+    expect(preview.conflicts).toEqual([]);
+    expect(preview.counts['assure']).toMatchObject({ 'assure.duplicate_flag': 2 });
+    // The preview rehearses the merge and changes nothing.
+    expect((await flagsOf(tenantA, flags)).map((row) => row.dismiss_reason)).toEqual([null, null]);
     expect(await count(tenantA, 'crm.merge_record')).toBe(0);
-    const [held] = await rowsOf<{ status: string }>(
+
+    const record = await answer<{ id: string; counts: Record<string, unknown> }>(
+      send(
+        managerA,
+        'POST',
+        '/console/crm/merges',
+        { ...choice, token: preview.token },
+        { recent: true },
+      ),
+      201,
+    );
+    expect(record.counts['assure']).toMatchObject({ 'assure.duplicate_flag': 2 });
+    const [stored] = await rowsOf<{ repointed_counts: Record<string, unknown> }>(
       tenantA,
-      'SELECT status FROM party.party WHERE id = $1',
+      'SELECT repointed_counts FROM crm.merge_record WHERE loser_id = $1',
       [loser],
     );
-    expect(held?.status).toBe('active');
+    expect(stored?.repointed_counts['assure']).toMatchObject({ 'assure.duplicate_flag': 2 });
+    expect(await count(tenantA, 'crm.merge_record')).toBe(1);
+    const [merged] = await rowsOf<{ status: string; merged_into: string }>(
+      tenantA,
+      'SELECT status, merged_into FROM party.party WHERE id = $1',
+      [loser],
+    );
+    expect(merged).toEqual({ status: 'merged', merged_into: survivor });
+    const confirmed = (await events(tenantA, 'crm.merge.confirmed')).find(
+      (event) => event.entity_id === record.id,
+    );
+    expect(confirmed?.actor_id).toBe(managerA.membershipId);
+    expect(confirmed?.changes['crm.merge_record.repointed_counts']?.after).toContain(
+      'assure.duplicate_flag:2',
+    );
+    expect(await flagsOf(tenantA, flags)).toEqual(
+      flags
+        .sort()
+        .map((id) => ({ id, dismiss_reason: 'merged', dismissed_by: managerA.membershipId })),
+    );
+    expect(await flagsOf(tenantB, [theirFlag])).toEqual([
+      { id: theirFlag, dismiss_reason: null, dismissed_by: null },
+    ]);
   });
 
   it('answers another tenant’s parties as missing', async () => {

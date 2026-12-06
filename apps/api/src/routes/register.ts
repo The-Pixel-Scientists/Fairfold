@@ -9,6 +9,7 @@
 // request's tenant transaction. It never checks access itself.
 
 import {
+  apiBasePath,
   checkRoute,
   idempotencyHeadersSchema,
   idempotencyKeyHeader,
@@ -35,6 +36,7 @@ import type {
   RouteGenericInterface,
   RouteOptions,
 } from 'fastify';
+import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import type { AuditFor, MemberContext, RequestContext, SessionRead } from '../context.ts';
@@ -241,6 +243,30 @@ export function documentRawUploads(document: object): object {
   }
   return openapi;
 }
+
+/**
+ * The document's `transform`: Zod's, then two changes.
+ * A response with no content becomes a null response: Fastify's serializer needs the empty
+ * `content` map, but swagger reads the first media type of it and throws on a map with none.
+ * A path loses the API's base path, which the document's server carries; a route outside the
+ * base path, such as a probe, names the root as its own server.
+ */
+export const documentRoute: typeof jsonSchemaTransform = (input) => {
+  const { schema, url } = jsonSchemaTransform(input);
+  const responses = (
+    schema as { response?: Record<string, { content?: object; type?: string }> } | undefined
+  )?.response;
+  if (responses !== undefined) {
+    for (const [status, { content, ...response }] of Object.entries(responses)) {
+      responses[status] =
+        content !== undefined && Object.keys(content).length === 0
+          ? { ...response, type: 'null' }
+          : { ...response, content };
+    }
+  }
+  if (url.startsWith(`${apiBasePath}/`)) return { schema, url: url.slice(apiBasePath.length) };
+  return { schema: { ...schema, servers: [{ url: '/' }] }, url };
+};
 
 const idempotent = (contract: RouteContract): boolean =>
   (contract as { idempotent?: true }).idempotent === true;

@@ -43,7 +43,11 @@ describe('the idempotency purge', () => {
       expect.objectContaining({
         queue: fanOutQueue,
         cron: '0 * * * *',
-        data: { target: idempotencyPurgeQueue.name, also: 'grants.reminder_scan' },
+        data: {
+          target: idempotencyPurgeQueue.name,
+          also: 'platform.job_request_expiry',
+          andAlso: 'grants.reminder_scan',
+        },
       }),
     );
   });

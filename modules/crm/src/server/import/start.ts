@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Starting an import and reading its state (ADR 0025, ADR 0030). Starting
-// links an uploaded file that has passed its virus scan and was never used,
-// records who asked, queues the parse job in the same transaction and writes
-// `crm.import.started` with ids only: no file name, header or cell. A file
-// that is not clean, is another tenant's or is already in use is refused the
-// same way, and nothing is written.
+// links a CSV the caller uploaded that has passed its virus scan and was
+// never used, records who asked, queues the parse job in the same
+// transaction and writes `crm.import.started` with ids only: no file name,
+// header or cell. Any other file is refused the same way, and nothing is
+// written: one that is not clean, is already in use, is another tenant's or
+// another member's, is not a CSV, or is a job's output, such as an export.
 
 import type { PartyKind } from '@pixel-scientists/party/contracts';
 
@@ -66,23 +67,33 @@ export function startHandlers(deps: CrmDependencies, imports: ImportDependencies
   }: Args<{ body: ImportStart }>): Promise<ImportJob> {
     const { fileId, target, headerRow, mapping } = input.body;
     const columns = Object.fromEntries(mapping.map(({ column, field }) => [String(column), field]));
+    const upload = await importDb(tx)
+      .selectFrom('app.file')
+      .select('id')
+      .where('id', '=', fileId)
+      .where('content_type', '=', 'text/csv')
+      .where('job_output', '=', false)
+      .where('created_by', '=', context.membership.id)
+      .executeTakeFirst();
     let id: string | undefined;
-    const added = await deps.attempt(tx, async () => {
-      id = (
-        await importDb(tx)
-          .insertInto('crm.import_job')
-          .values((eb) => ({
-            tenant_id: eb.fn<string>('app.current_tenant_id', []),
-            file_id: fileId,
-            target_kind: target as PartyKind,
-            header_row: headerRow,
-            column_mapping: JSON.stringify(columns),
-            requested_by: context.membership.id,
-          }))
-          .returning('id')
-          .executeTakeFirstOrThrow()
-      ).id;
-    });
+    const added =
+      upload !== undefined &&
+      (await deps.attempt(tx, async () => {
+        id = (
+          await importDb(tx)
+            .insertInto('crm.import_job')
+            .values((eb) => ({
+              tenant_id: eb.fn<string>('app.current_tenant_id', []),
+              file_id: fileId,
+              target_kind: target as PartyKind,
+              header_row: headerRow,
+              column_mapping: JSON.stringify(columns),
+              requested_by: context.membership.id,
+            }))
+            .returning('id')
+            .executeTakeFirstOrThrow()
+        ).id;
+      }));
     if (!added || id === undefined) {
       throw deps.refuse(
         409,

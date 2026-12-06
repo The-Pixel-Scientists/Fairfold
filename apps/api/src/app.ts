@@ -10,7 +10,6 @@
 import { apiBasePath } from '@pixel-scientists/domain/api';
 import swagger from '@fastify/swagger';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
-import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { suiteName } from '@pixel-scientists/domain/platform';
 
 import manifest from '../package.json' with { type: 'json' };
@@ -25,6 +24,7 @@ import { createReadinessCheck, healthRoutes } from './routes/health.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 import {
   documentRawUploads,
+  documentRoute,
   isRegisteredFromContract,
   registerRoutes,
   type Route,
@@ -105,9 +105,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         version: manifest.version,
         license: { name: 'AGPL-3.0-or-later', identifier: 'AGPL-3.0-or-later' },
       },
+      servers: [{ url: apiBasePath }],
       tags: [{ name: 'Health', description: 'Probes for the platform that runs the API.' }],
     },
-    transform: jsonSchemaTransform,
+    transform: documentRoute,
     transformObject: documentRawUploads,
   });
 

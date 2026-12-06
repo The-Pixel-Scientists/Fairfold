@@ -4,7 +4,12 @@
 
 import type { Readable } from 'node:stream';
 
-import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
+import type {
+  FileRefusal,
+  FileType,
+  FileView,
+  StoredFileType,
+} from '@pixel-scientists/domain/files';
 
 import type { RequestAudit } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
@@ -13,8 +18,11 @@ export interface StoreInput {
   /** The name the person chose, from the `File-Name` header. Checked again here. */
   readonly name: string;
   readonly bytes: Uint8Array;
-  /** The types this record takes. A file of another type is refused. */
-  readonly allowedTypes: readonly FileType[];
+  /**
+   * The types this record takes. A file of another type is refused, so text/csv is stored only
+   * for a caller that names it: an import, never an attachment.
+   */
+  readonly allowedTypes: readonly StoredFileType[];
   /** At most the platform's 10 MiB. */
   readonly maxBytes: number;
 }

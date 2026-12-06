@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { format, resolveConfig } from 'prettier';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apiBasePath } from '@pixel-scientists/domain/api';
 import { suiteName } from '@pixel-scientists/domain/platform';
 
 import { buildApp } from './app.ts';
 import { createLogger } from './logger.ts';
+import { composeModules } from './modules.ts';
 
 // Building the application loads Fastify and its plugins, which is slow on a cold start.
 vi.setConfig({ testTimeout: 15_000 });
@@ -22,13 +24,25 @@ afterEach(async () => {
   app = undefined;
 });
 
+const publicTenants = {
+  tenant: () => Promise.resolve(undefined),
+  logo: () => Promise.resolve(undefined),
+  rounds: () => Promise.resolve([]),
+  embedOrigins: () => Promise.resolve([]),
+};
+
+/** The application as the API starts it: every module's routes, with no database behind them. */
 async function startApp(): Promise<FastifyInstance> {
   app = await buildApp({
     logger: createLogger({ level: 'silent' }),
     checkDatabase: () => Promise.resolve(),
+    ...composeModules({ publicTenants }),
   });
   return app;
 }
+
+/** The OpenAPI path of a route's `:name` path. */
+const documented = (path: string): string => path.replace(/:(\w+)/g, '{$1}');
 
 /** The document as the repository formats JSON, so the committed file passes `pnpm format:check`. */
 async function formatted(json: string): Promise<string> {
@@ -37,21 +51,48 @@ async function formatted(json: string): Promise<string> {
 }
 
 describe('GET /openapi.json', () => {
-  it('serves an OpenAPI 3.1 document built from the route schemas', async () => {
+  it('serves an OpenAPI 3.1 document that lists every route of every module', async () => {
     const server = await startApp();
     const response = await server.inject({ url: '/openapi.json' });
     const document = response.json<{
       openapi: string;
       info: { title: string; version: string };
-      paths: Record<string, Record<string, unknown>>;
+      servers: { url: string }[];
+      paths: Record<string, Record<string, { servers?: unknown; tags?: string[] }>>;
     }>();
 
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
     expect(document.openapi).toBe('3.1.0');
     expect(document.info.title).toBe(`${suiteName} API`);
-    expect(Object.keys(document.paths).sort()).toEqual(['/health', '/health/ready']);
-    expect(Object.keys(document.paths['/health/ready'] ?? {})).toEqual(['get']);
+    expect(document.servers).toEqual([{ url: apiBasePath }]);
+
+    const { routes } = composeModules({ publicTenants });
+    expect(routes.length).toBeGreaterThan(200);
+    const missing = routes
+      .filter(
+        ({ contract }) =>
+          document.paths[documented(contract.path)]?.[contract.method.toLowerCase()]?.tags?.[0] ===
+          undefined,
+      )
+      .map(({ contract }) => `${contract.method} ${contract.path}`);
+    expect(missing).toEqual([]);
+    expect(Object.keys(document.paths)).toContain('/console/programmes');
+    // A probe is at the root, not under the API's base path.
+    expect(document.paths['/health/ready']?.['get']?.servers).toEqual([{ url: '/' }]);
+    expect(document.paths['/console/programmes']?.['get']?.servers).toBeUndefined();
+  });
+
+  it('documents a response with no content without a body', async () => {
+    const server = await startApp();
+    const response = await server.inject({ url: '/openapi.json' });
+    const document = response.json<{
+      paths: Record<string, Record<string, { responses: Record<string, object> }>>;
+    }>();
+
+    expect(
+      document.paths['/console/team/invitations/{invitationId}']?.['delete']?.responses['204'],
+    ).toEqual({ description: 'No content.' });
   });
 
   it('matches apps/api/openapi.json, so a change to the API shows in review', async () => {

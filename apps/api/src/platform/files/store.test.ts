@@ -108,6 +108,26 @@ describe('store', () => {
     expect(t.events).toEqual([]);
   });
 
+  it('takes a CSV only from a caller that names text/csv, and stores a formula cell as sent', async () => {
+    const t = setup();
+    const bytes = Buffer.from('given_name,email\r\n=1+1,ada@example.test\r\n');
+    const csv: Partial<StoreInput> = { name: 'People.csv', bytes };
+
+    expect(await t.run(csv)).toEqual({ refusal: 'type_not_allowed' });
+    expect(await t.run({ ...csv, allowedTypes: ['application/pdf', 'image/png'] })).toEqual({
+      refusal: 'type_not_allowed',
+    });
+    expect(await t.run({ ...csv, name: 'People.xlsx', allowedTypes: ['text/csv'] })).toEqual({
+      refusal: 'wrong_extension',
+    });
+    expect(t.rows).toEqual([]);
+
+    const result = await t.run({ ...csv, allowedTypes: ['text/csv'] });
+    expect(result).toMatchObject({ file: { type: 'text/csv', name: 'People.csv' } });
+    expect(t.rows[0]?.[1]).toMatchObject({ content_type: 'text/csv', name: 'People.csv' });
+    expect(Buffer.from(t.puts[0]?.bytes ?? []).equals(bytes)).toBe(true);
+  });
+
   it('never takes more than the platform limit, whatever the caller allows', async () => {
     const t = setup();
     const big = Buffer.concat([pdf, Buffer.alloc(10 * 1024 * 1024)]);

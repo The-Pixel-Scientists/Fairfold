@@ -79,6 +79,8 @@ describe('the app schema', () => {
         // The file sweep and file erasure functions, migration 0042.
         'owner_app_delete_swept_file USAGE',
         'owner_app_erase_file USAGE',
+        // The job request expiry function, migration 0123.
+        'owner_app_expire_job_request USAGE',
         // Re-applying the erasure ledger after a restore, migration 0049.
         'owner_app_reapply_erasure_ledger USAGE',
         // Erasing a subject's notes and messages, migration 0052.
@@ -143,6 +145,8 @@ describe('app.current_tenant_id()', () => {
         // The file sweep and file erasure functions, migration 0042.
         'owner_app_delete_swept_file',
         'owner_app_erase_file',
+        // The job request expiry function, migration 0123.
+        'owner_app_expire_job_request',
         // Re-applying the erasure ledger after a restore, migration 0049.
         'owner_app_reapply_erasure_ledger',
         // Erasing a subject's notes and messages, migration 0052.

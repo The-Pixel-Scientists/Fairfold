@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A merge's re-point stays in its tenant (migrations 0116 and 0117,
+// A merge's re-point stays in its tenant (migrations 0116, 0117 and 0125,
 // architecture rule 2). As app_api with tenant A set, a re-point of every
-// grants, forms and privacy party key moves A's row to A's survivor, finds
-// none of tenant B's rows by party or by id, and cannot point A's row at B's
-// party; with no tenant set it moves nothing; app_worker may move none.
-// Tenant B's rows keep their parties.
+// grants, forms, privacy and assure party key moves A's row to A's
+// survivor, finds none of tenant B's rows by party or by id, and cannot
+// point A's row at B's party; with no tenant set it moves nothing;
+// app_worker may move none. Tenant B's rows keep their parties.
 
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';

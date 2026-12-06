@@ -3,7 +3,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { fileRefusalMessages, fileRefusals } from './messages.ts';
-import { fileTypeExtensions, fileTypeLabels, fileTypes, MAX_FILE_BYTES } from './types.ts';
+import {
+  fileTypeExtensions,
+  fileTypeLabels,
+  fileTypes,
+  importFileTypes,
+  MAX_FILE_BYTES,
+  storedFileTypes,
+} from './types.ts';
 import { fileViewSchema, isDownloadable, scanStateLabels, scanStates } from './view.ts';
 
 const view = {
@@ -15,10 +22,12 @@ const view = {
 };
 
 describe('file types', () => {
-  it("are ADR 0047's seven, each with words and extensions", () => {
+  it("are ADR 0047's seven for attachments and CSV for imports, each with words and extensions", () => {
     expect(fileTypes).toHaveLength(7);
-    expect(Object.keys(fileTypeLabels)).toEqual([...fileTypes]);
-    expect(Object.keys(fileTypeExtensions)).toEqual([...fileTypes]);
+    expect(importFileTypes).toEqual(['text/csv']);
+    expect(storedFileTypes).toEqual([...fileTypes, ...importFileTypes]);
+    expect(Object.keys(fileTypeLabels)).toEqual([...storedFileTypes]);
+    expect(Object.keys(fileTypeExtensions)).toEqual([...storedFileTypes]);
     expect(Object.values(fileTypeLabels)).toEqual([
       'PDF',
       'Word document',
@@ -27,6 +36,7 @@ describe('file types', () => {
       'OpenDocument spreadsheet',
       'JPEG image',
       'PNG image',
+      'CSV file',
     ]);
     for (const extensions of Object.values(fileTypeExtensions)) {
       for (const extension of extensions) expect(extension).toMatch(/^\.[a-z]+$/);
@@ -38,6 +48,8 @@ describe('file types', () => {
 describe('fileViewSchema', () => {
   it('takes a stored file as the console and portal see it', () => {
     expect(fileViewSchema.parse(view)).toEqual(view);
+    const csv = { ...view, name: 'People.csv', type: 'text/csv' };
+    expect(fileViewSchema.parse(csv)).toEqual(csv);
   });
 
   it('is strict: no storage key, hash, uploader, tenant or scan detail', () => {

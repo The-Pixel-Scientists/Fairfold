@@ -136,14 +136,16 @@ const rejection = async (work: Promise<unknown>) => {
   throw new Error('Expected the call to fail.');
 };
 
-/** A clean file holding `text`, as the upload would leave it. */
+/** A CSV file holding `text`, clean unless `state` says otherwise, as the upload would leave it. */
 async function upload(
   tenant: TestTenant,
   member: string,
   content: string | Uint8Array,
   state: 'pending' | 'clean' | 'infected' | 'error' = 'clean',
 ) {
-  const id = await asMigratorIn(tenant.id, (client) => addFile(client, tenant, member, state));
+  const id = await asMigratorIn(tenant.id, (client) =>
+    addFile(client, tenant, member, state, true),
+  );
   contents.set(id, typeof content === 'string' ? new TextEncoder().encode(content) : content);
   return id;
 }

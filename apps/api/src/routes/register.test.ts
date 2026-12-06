@@ -302,10 +302,10 @@ describe('registered routes', () => {
       Object.keys(paths[path]?.get.responses ?? {})
         .filter((status) => status !== '200')
         .sort();
-    expect(problemsOf('/api/public/ping')).toEqual(['400', '404']);
-    expect(problemsOf('/api/console/settings')).toEqual(['400', '401', '403', '404']);
+    expect(problemsOf('/public/ping')).toEqual(['400', '404']);
+    expect(problemsOf('/console/settings')).toEqual(['400', '401', '403', '404']);
     expect(
-      paths['/api/console/settings']?.get.responses['403']?.content?.['application/problem+json'],
+      paths['/console/settings']?.get.responses['403']?.content?.['application/problem+json'],
     ).toMatchObject({
       schema: { properties: { requestId: { type: 'string' }, errors: { type: 'array' } } },
     });
@@ -373,9 +373,7 @@ describe('raw responses', () => {
     }>();
 
     expect(
-      Object.keys(
-        paths['/api/public/tenants/{slug}/theme.css']?.get.responses['200']?.content ?? {},
-      ),
+      Object.keys(paths['/public/tenants/{slug}/theme.css']?.get.responses['200']?.content ?? {}),
     ).toEqual(['text/css']);
   });
 });
