@@ -85,9 +85,22 @@ const screens: Screen[] = [
   {
     name: 'create an account with an error',
     open: async (page) => {
-      await visitor(page);
+      // The API's answer is stubbed too, so the screen is the same whichever side refuses the
+      // address. Unstubbed, a request that slipped past the browser's check got a 404 with no
+      // field, and the summary had no link (Firefox at 200% zoom, now and then).
+      await visitor(page, {
+        'POST /auth/tenants/northfield/sign-up': problem(400, 'Some fields are not valid.', [
+          {
+            field: 'body.email',
+            message: 'Enter an email address in the correct format, like name@example.com.',
+          },
+        ]),
+      });
       await page.goto('/northfield/sign-up');
-      await page.getByRole('textbox', { name: 'Email address' }).fill('not an address');
+      await expect(h1(page, 'Create your account')).toBeVisible();
+      const email = page.getByRole('textbox', { name: 'Email address' });
+      await email.fill('not an address');
+      await expect(email).toHaveValue('not an address');
       await page.getByRole('button', { name: 'Email me a link' }).click();
       await expect(summary(page).getByRole('link')).toHaveCount(1);
     },
