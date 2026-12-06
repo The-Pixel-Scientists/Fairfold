@@ -45,7 +45,7 @@ import {
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
-import { approvalRoutes } from '@pixel-scientists/domain/workflow';
+import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
   adjustmentRoutes,
   applicationRoutes,
@@ -81,6 +81,8 @@ import {
   publicFormRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
+import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
+import { financeSubjectRules } from '@pixel-scientists/finance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
   partyPreferenceRoutes,
@@ -147,6 +149,7 @@ describe('composeModules', () => {
       downloadJobFile,
       searchTerm,
       ...Object.values(approvalRoutes),
+      ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),
       listTeams,
       readTeam,
@@ -219,6 +222,7 @@ describe('composeModules', () => {
       ...formsResponseRoutes,
       ...Object.values(portalFormRoutes),
       ...Object.values(partyPreferenceRoutes),
+      ...Object.values(paymentsRoutes),
     ]);
   });
 
@@ -310,10 +314,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module', () => {
+  it('has one composition per wave 1 module, and one for Payments', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(6);
+    expect(compositions).toHaveLength(7);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -497,7 +501,10 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
     ]);
-    expect(Object.keys(composed.subjectRules)).toEqual(Object.keys(privacySubjectRules));
+    expect(Object.keys(composed.subjectRules)).toEqual([
+      ...Object.keys(privacySubjectRules),
+      ...Object.keys(financeSubjectRules),
+    ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });
 });

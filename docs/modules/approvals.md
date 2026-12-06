@@ -50,6 +50,7 @@ An approval step has these fields:
 | `approveLabel`, `rejectLabel`     | The button text, such as "Approve payment"                                     |
 | `permission`                      | A console permission of your module that each approver also holds              |
 | `approvers`                       | How many different people must approve, 1 to 5                                 |
+| `minApprovers`                    | Optional. The fewest an organisation may set; left out, it is `approvers`      |
 | `movesMoney`                      | Marks a step where money moves                                                 |
 | `remindAfterDays`, `dueAfterDays` | Optional. They remind, or flag a request as overdue. The request stays pending |
 
@@ -129,13 +130,13 @@ children. Do not build a second approval screen.
 
 ## What it protects
 
-| Rule    | How                                                                                                                                                              |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rule 3  | The link table uses composite foreign keys. The request holds no subject column                                                                                  |
-| Rule 4  | The service writes `platform.approval.requested`, `.approved`, `.rejected`, `.withdrawn` and, where `sensitiveRead` is true, `.viewed`. Values are ids and codes |
-| Rule 6  | The actor is the session's membership. A trigger refuses any other                                                                                               |
-| Rule 9  | Nothing closes a request on a timer. A rejection closes its request in the same transaction. Reminder and due days only remind and flag                          |
-| Rule 10 | A tenant stores numbered versions of a definition. A version may only raise approver counts and change reminder days. `tenantVersionProblems()` checks this      |
+| Rule    | How                                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rule 3  | The link table uses composite foreign keys. The request holds no subject column                                                                                                      |
+| Rule 4  | The service writes `platform.approval.requested`, `.approved`, `.rejected`, `.withdrawn` and, where `sensitiveRead` is true, `.viewed`. Values are ids and codes                     |
+| Rule 6  | The actor is the session's membership. A trigger refuses any other                                                                                                                   |
+| Rule 9  | Nothing closes a request on a timer. A rejection closes its request in the same transaction. Reminder and due days only remind and flag                                              |
+| Rule 10 | A tenant stores numbered versions of a definition. A version may only change approver counts, never below the step's floor, and reminder days. `tenantVersionProblems()` checks this |
 
 Separation of duties is enforced twice, in `checkApprovalDecision()` and by
 triggers in migration 0095:

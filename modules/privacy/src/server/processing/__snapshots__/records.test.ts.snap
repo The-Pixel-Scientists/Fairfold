@@ -149,5 +149,12 @@ privacy.processing_activity_processor | privacy | data_protection | legal_obliga
 privacy.processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.request_clock_event | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | other | privacy.request_clock_event.request_id
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_lifetime - | other | privacy.request_task.request_id
-privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id"
+privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id
+finance.bank_account_verification | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_verification.version_id
+finance.bank_account_version | finance | payments | contract | personal | tenant_lifetime - | identity,financial | finance.bank_account_version.payee_party_id
+finance.bank_account_version_approval | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_version_approval.version_id
+finance.payment_request | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_request.payee_party_id
+finance.payment_run | finance | payments | contract | internal | tenant_lifetime - | - | -
+finance.payment_run_approval | finance | payments | contract | internal | tenant_lifetime - | - | -
+finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id"
 `;

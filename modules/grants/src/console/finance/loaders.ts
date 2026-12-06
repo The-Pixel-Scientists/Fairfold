@@ -6,8 +6,10 @@ import {
   getBudget,
   getCommitments,
   getPayments,
+  sendPayment,
   setBudget,
   setPayments,
+  takeBackPayment,
 } from '../../contracts/index.ts';
 import type { BudgetInput, CommitmentQuery, PaymentsInput } from '../../contracts/index.ts';
 
@@ -21,5 +23,11 @@ export const loadPayments = (submissionId: string) =>
 
 export const savePayments = (submissionId: string, body: PaymentsInput) =>
   call(setPayments, { params: { submissionId }, body });
+
+export const sendToPayments = (submissionId: string, paymentId: string) =>
+  call(sendPayment, { params: { submissionId, paymentId } });
+
+export const takeBackFromPayments = (submissionId: string, paymentId: string) =>
+  call(takeBackPayment, { params: { submissionId, paymentId } });
 
 export const loadCommitments = (query: CommitmentQuery = {}) => call(getCommitments, { query });

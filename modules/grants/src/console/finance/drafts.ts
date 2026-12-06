@@ -113,6 +113,10 @@ export function budgetBody(drafts: readonly LineDraft[]): BudgetInput {
 
 export interface PaymentDraft {
   key: string;
+  /** The instalment this draft already is; a new one has none. */
+  id?: string;
+  /** With Payments, so it cannot change here. */
+  sent?: boolean;
   dueOn: string | null;
   amountMinor: unknown;
   basis: PaymentBasis;
@@ -127,6 +131,8 @@ export const paymentBox = (index: number, box: string) => `payment-${String(inde
 export const paymentDraftsOf = (payments: readonly Payment[]): PaymentDraft[] =>
   payments.map((payment) => ({
     key: payment.id,
+    id: payment.id,
+    sent: payment.sent !== null,
     dueOn: payment.dueOn,
     amountMinor: moneyOf(payment.amountMinor),
     basis: payment.basis,
@@ -152,11 +158,13 @@ export function paymentsBody(drafts: readonly PaymentDraft[]): PaymentsInput {
     const at = (box: string) => `body.payments.${String(index)}.${box}`;
     if (draft.dueOn === null) problems.push({ field: at('dueOn'), message: financeMessages.dueOn });
     return {
+      ...(draft.id === undefined ? {} : { id: draft.id }),
       dueOn: draft.dueOn ?? '',
       amountMinor: amountOf(draft.amountMinor, at('amountMinor'), false, problems) ?? 0,
       basis: draft.basis,
       condition: draft.basis === 'liability' ? '' : draft.condition,
-      paidOn: draft.paidOn,
+      // Payments holds the paid date of a payment sent to it.
+      paidOn: draft.sent === true ? null : draft.paidOn,
     };
   });
   const body = { payments };

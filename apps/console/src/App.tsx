@@ -3,6 +3,7 @@
 import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
+import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
@@ -70,6 +71,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...assureConsoleRoutes,
     ...toolRoutes('forms', formsRoutes),
     ...impactConsoleRoutes,
+    ...toolRoutes('finance', financeConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',
@@ -165,6 +167,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     path: '/settings/modules',
     title: 'Modules',
     load: () => import('./platform/settings/ModulesPage.tsx'),
+  },
+  {
+    path: '/settings/approvals',
+    title: 'Approvals',
+    load: () => import('./platform/settings/ApprovalsPage.tsx'),
   },
   { path: '/sign-in', title: 'Sign in', component: SignInPage },
   { path: SSO_SIGNING_IN_PATH, title: 'Signing you in', component: SsoSigningInPage },

@@ -433,8 +433,11 @@ export {
   paymentBasisSchema,
   paymentScheduleSchema,
   paymentsInputSchema,
+  sendPayment,
+  sentStatuses,
   setBudget,
   setPayments,
+  takeBackPayment,
   type Budget,
   type BudgetInput,
   type BudgetLine,
@@ -444,6 +447,7 @@ export {
   type PaymentBasis,
   type PaymentSchedule,
   type PaymentsInput,
+  type SentStatus,
 } from './finance/routes.ts';
 export { financeMessages, type FinanceMessage } from './finance/messages.ts';
 export {

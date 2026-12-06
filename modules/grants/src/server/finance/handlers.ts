@@ -2,9 +2,16 @@
 //
 // A submitted application's project budget and payment schedule, and the
 // funder's commitment schedule (v0.3.0), matched with their contracts in
-// apps/api/src/modules.ts. A budget or schedule is replaced whole, in one
-// transaction with the application row locked, so two saves run one after
-// the other. The audit records which changed, never the amounts.
+// apps/api/src/modules.ts. A budget is replaced whole and a schedule is given
+// whole, in one transaction with the application row locked, so two saves
+// run one after the other. The audit records which changed, never the
+// amounts.
+//
+// An instalment keeps its id from one save to the next (migration 0146), so
+// it can be sent to Payments to be paid (ADR 0052). Grants reaches Payments
+// only through the contract the platform passes in: it asks, cancels and
+// reads where its requests stand, and never reads a finance table. A sent
+// instalment's paid date is the one Payments recorded.
 
 import type {
   Budget,
@@ -13,14 +20,16 @@ import type {
   CommitmentSchedule,
   PaymentSchedule,
   PaymentsInput,
+  SentStatus,
 } from '../../contracts/index.ts';
 import { financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
 import { submittedApplication } from '../notes/application.ts';
-import type { Args, GrantsDependencies } from '../programme/context.ts';
+import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { financeDb, minor } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
+type Instalment = { params: { submissionId: string; paymentId: string } };
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
@@ -35,7 +44,17 @@ function nextMonth(month: string): string {
     : `${String(year)}-${String(number + 1).padStart(2, '0')}`;
 }
 
-export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'refuse'>) {
+export function financeHandlers(
+  deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
+) {
+  /** Where the sent instalments among `ids` stand in Payments; none where the server has no Payments. */
+  const sentStatus = (state: SentPaymentState | undefined): SentStatus =>
+    state?.status ?? (deps.payments === undefined ? 'waiting' : 'cancelled');
+  const statesOf = async (tx: Tx, ids: readonly string[]) =>
+    ids.length === 0 || deps.payments === undefined
+      ? new Map<string, SentPaymentState>()
+      : deps.payments.states(tx, ids);
+
   async function readBudget(tx: Tx, applicationId: string): Promise<Budget> {
     const rows = await financeDb(tx)
       .selectFrom('grants.budget_line')
@@ -96,23 +115,40 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         'basis',
         'condition',
         eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+        'requested_at',
       ])
       .where('application_id', '=', applicationId)
       .orderBy('position')
       .execute();
-    const payments = rows.map((row) => ({
-      id: row.id,
-      dueOn: row.due_on,
-      amountMinor: Number(row.amount_minor),
-      basis: row.basis,
-      condition: row.condition,
-      paidOn: row.paid_on,
-    }));
+    const states = await statesOf(
+      tx,
+      rows.filter((row) => row.requested_at !== null).map((row) => row.id),
+    );
+    const payments = rows.map((row) => {
+      const state = states.get(row.id);
+      return {
+        id: row.id,
+        dueOn: row.due_on,
+        amountMinor: Number(row.amount_minor),
+        basis: row.basis,
+        condition: row.condition,
+        paidOn: row.requested_at === null ? row.paid_on : (state?.paidOn ?? null),
+        sent:
+          row.requested_at === null
+            ? null
+            : {
+                // No request left in Payments means Payments cancelled it.
+                status: sentStatus(state),
+                at: row.requested_at.toISOString(),
+              },
+      };
+    });
     const awardMinor = await award(tx, applicationId);
     const scheduledMinor = sum(payments.map((payment) => payment.amountMinor));
     return {
       currency: 'GBP',
       awardMinor,
+      paymentsOn: (await deps.payments?.on(tx)) ?? false,
       payments,
       totals: {
         scheduledMinor,
@@ -203,12 +239,68 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     }
     const db = financeDb(tx);
     const before = await readPayments(tx, submissionId);
-    await db.deleteFrom('grants.payment').where('application_id', '=', submissionId).execute();
-    if (payments.length > 0) {
+    const current = new Map(before.payments.map((payment) => [payment.id, payment]));
+    const kept = new Set<string>();
+    for (const payment of payments) {
+      if (payment.id === undefined) continue;
+      const was = current.get(payment.id);
+      if (was === undefined || kept.has(payment.id)) {
+        throw deps.refuse(409, financeMessages.instalmentGone);
+      }
+      kept.add(payment.id);
+      const same =
+        was.dueOn === payment.dueOn &&
+        was.amountMinor === payment.amountMinor &&
+        was.basis === payment.basis &&
+        was.condition === payment.condition;
+      // A sent instalment's paid date is Payments' to give, so the one sent back is not read.
+      if (was.sent !== null && !same) throw deps.refuse(409, financeMessages.sentFixed);
+    }
+    const removed = before.payments.filter((payment) => !kept.has(payment.id));
+    if (removed.some((payment) => payment.sent !== null)) {
+      throw deps.refuse(409, financeMessages.sentFixed);
+    }
+    if (removed.length > 0) {
+      await db
+        .deleteFrom('grants.payment')
+        .where('application_id', '=', submissionId)
+        .where(
+          'id',
+          'in',
+          removed.map((payment) => payment.id),
+        )
+        .execute();
+    }
+    // The order is checked when the transaction ends, so instalments may swap places.
+    for (const [index, payment] of payments.entries()) {
+      if (payment.id === undefined) continue;
+      const sent = current.get(payment.id)?.sent !== null;
+      await db
+        .updateTable('grants.payment')
+        .set(
+          sent
+            ? { position: index + 1 }
+            : {
+                due_on: payment.dueOn,
+                amount_minor: payment.amountMinor,
+                basis: payment.basis,
+                condition: payment.condition,
+                paid_on: payment.paidOn,
+                position: index + 1,
+              },
+        )
+        .where('id', '=', payment.id)
+        .where('application_id', '=', submissionId)
+        .execute();
+    }
+    const added = payments
+      .map((payment, index) => ({ payment, position: index + 1 }))
+      .filter(({ payment }) => payment.id === undefined);
+    if (added.length > 0) {
       await db
         .insertInto('grants.payment')
         .values((eb) =>
-          payments.map((payment, index) => ({
+          added.map(({ payment, position }) => ({
             tenant_id: eb.fn<string>('app.current_tenant_id', []),
             application_id: submissionId,
             due_on: payment.dueOn,
@@ -216,7 +308,7 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
             basis: payment.basis,
             condition: payment.condition,
             paid_on: payment.paidOn,
-            position: index + 1,
+            position,
             created_by: context.membership.id,
           })),
         )
@@ -225,7 +317,7 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     const after = await readPayments(tx, submissionId);
     const shape = (schedule: PaymentSchedule) =>
       JSON.stringify(schedule.payments, (key, value: unknown) =>
-        key === 'id' ? undefined : value,
+        key === 'id' || key === 'sent' ? undefined : value,
       );
     if (shape(before) !== shape(after)) {
       await context.audit.record({
@@ -237,6 +329,90 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       });
     }
     return after;
+  }
+
+  /** The instalment of the locked application, or a failure that reads as a missing record. */
+  async function instalmentOf(tx: Tx, { submissionId, paymentId }: Instalment['params']) {
+    if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
+      throw deps.notFound();
+    }
+    const row = await financeDb(tx)
+      .selectFrom('grants.payment as p')
+      .innerJoin('grants.application as a', 'a.id', 'p.application_id')
+      .select((eb) => [
+        'p.id',
+        eb.cast<string>('p.due_on', 'text').as('due_on'),
+        'p.amount_minor',
+        eb.cast<string | null>('p.paid_on', 'text').as('paid_on'),
+        'p.requested_at',
+        'a.organisation_id',
+      ])
+      .where('p.id', '=', paymentId)
+      .where('p.application_id', '=', submissionId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return row;
+  }
+
+  /**
+   * Sends an instalment to Payments, as the session's member. Payments pays
+   * the organisation that applied. Sending one already sent changes nothing
+   * and asks Payments again, which answers with the request it has.
+   */
+  async function sendPayment({ tx, context, input }: Args<Instalment>): Promise<PaymentSchedule> {
+    const { submissionId } = input.params;
+    const row = await instalmentOf(tx, input.params);
+    if (deps.payments === undefined || !(await deps.payments.on(tx))) {
+      throw deps.refuse(409, financeMessages.paymentsOff);
+    }
+    if ((await award(tx, submissionId)) === null) {
+      throw deps.refuse(409, financeMessages.notAwarded);
+    }
+    if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
+    if (row.requested_at === null) {
+      await financeDb(tx)
+        .updateTable('grants.payment')
+        .set({ requested_at: new Date(), requested_by: context.membership.id })
+        .where('id', '=', row.id)
+        .execute();
+      await context.audit.record({
+        action: 'grants.application.payment_sent',
+        entityId: submissionId,
+        changes: { 'grants.payment.id': { after: row.id } },
+      });
+    }
+    await deps.payments.request(tx, context, {
+      paymentId: row.id,
+      payeePartyId: row.organisation_id,
+      amountMinor: Number(row.amount_minor),
+      dueOn: row.due_on,
+    });
+    return readPayments(tx, submissionId);
+  }
+
+  /** Takes an instalment back from Payments, while its request there still waits. */
+  async function takeBackPayment({
+    tx,
+    context,
+    input,
+  }: Args<Instalment>): Promise<PaymentSchedule> {
+    const { submissionId } = input.params;
+    const row = await instalmentOf(tx, input.params);
+    if (row.requested_at === null) throw deps.refuse(409, financeMessages.notSent);
+    const answer = (await deps.payments?.cancel(tx, context, row.id)) ?? 'none';
+    if (answer === 'in_run') throw deps.refuse(409, financeMessages.inRun);
+    if (answer === 'paid') throw deps.refuse(409, financeMessages.paidInPayments);
+    await financeDb(tx)
+      .updateTable('grants.payment')
+      .set({ requested_at: null, requested_by: null })
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.payment_taken_back',
+      entityId: submissionId,
+      changes: { 'grants.payment.id': { before: row.id } },
+    });
+    return readPayments(tx, submissionId);
   }
 
   async function getCommitments({
@@ -260,17 +436,25 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     while (months.length < count) months.push(nextMonth(months.at(-1) ?? first));
     const last = months.at(-1) ?? first;
 
-    const rows = await db
+    const unpaid = await db
       .selectFrom('grants.payment as p')
       .innerJoin('grants.decision as d', 'd.application_id', 'p.application_id')
       .select((eb) => [
+        'p.id',
         eb.cast<string>('p.due_on', 'text').as('due_on'),
         'p.amount_minor',
         'p.basis',
+        'p.requested_at',
       ])
       .where('p.paid_on', 'is', null)
       .where('d.outcome', '=', 'accepted')
       .execute();
+    // A payment sent to Payments is made once Payments says it is paid.
+    const states = await statesOf(
+      tx,
+      unpaid.filter((row) => row.requested_at !== null).map((row) => row.id),
+    );
+    const rows = unpaid.filter((row) => states.get(row.id)?.status !== 'paid');
 
     const empty = () => ({ liabilityMinor: 0, contingentMinor: 0, payments: 0 });
     const byMonth = new Map(months.map((month) => [month, empty()]));
@@ -290,5 +474,13 @@ export function financeHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     };
   }
 
-  return { getBudget, setBudget, getPayments, setPayments, getCommitments };
+  return {
+    getBudget,
+    setBudget,
+    getPayments,
+    setPayments,
+    sendPayment,
+    takeBackPayment,
+    getCommitments,
+  };
 }

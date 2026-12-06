@@ -168,7 +168,7 @@ describe('logoUploadSchema', () => {
 describe('moduleStateSchema', () => {
   it('switches only a switchable module', () => {
     expect(moduleStateSchema.safeParse({ module: 'grants', enabled: false }).success).toBe(true);
-    for (const module of ['platform', 'party', 'finance']) {
+    for (const module of ['platform', 'party', 'billing']) {
       expect(moduleStateSchema.safeParse({ module, enabled: false }).success).toBe(false);
     }
   });

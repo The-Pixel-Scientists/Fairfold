@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the budget and payment handlers use (migration 0132, and the
-// decision of migration 0013). Inserts take `tenant_id` from
+// The tables the budget and payment handlers use (migrations 0132 and 0146,
+// the decision of migration 0013 and the application's organisation). Inserts take `tenant_id` from
 // `app.current_tenant_id()`, never from a value. Dates are read cast to
 // text, `YYYY-MM-DD`.
 
@@ -53,6 +53,12 @@ type FinanceTables = {
     paid_on: string | null;
     position: number;
     created_by: string;
+    requested_at: Date | null;
+    requested_by: string | null;
+  };
+  'grants.application': {
+    id: string;
+    organisation_id: string;
   };
   'grants.decision': {
     application_id: string;

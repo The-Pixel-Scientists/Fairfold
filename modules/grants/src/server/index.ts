@@ -14,6 +14,7 @@ export {
   type DecisionDependencies,
   type GrantsContext,
   type GrantsDependencies,
+  type GrantsPayments,
   type MailSender,
   type MessageDependencies,
   type NoteDependencies,

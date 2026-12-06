@@ -27,6 +27,9 @@ describe('team schemas', () => {
       'due_diligence_officer',
       'data_protection_lead',
       'analyst',
+      'payments_preparer',
+      'payments_approver',
+      'payments_releaser',
     ]);
   });
 

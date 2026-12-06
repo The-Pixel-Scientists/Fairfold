@@ -32,4 +32,5 @@ export const consoleModules: readonly ConsoleModule[] = [
   { id: 'privacy', path: '/privacy', load: () => import('@pixel-scientists/privacy/console') },
   { id: 'insight', path: '/insight', load: () => import('@pixel-scientists/insight/console') },
   { id: 'impact', path: '/impact', load: () => import('@pixel-scientists/impact/console') },
+  { id: 'finance', path: '/payments', load: () => import('@pixel-scientists/finance/console') },
 ];

@@ -80,6 +80,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // A budget or payment schedule replaced whole (v0.3.0), with no amounts.
   'grants.application.budget_changed',
   'grants.application.payments_changed',
+  // An instalment sent to Payments to be paid, or taken back (ADR 0052). The
+  // instalment's id goes in the changes, never its amount.
+  'grants.application.payment_sent',
+  'grants.application.payment_taken_back',
   // A progress report scheduled, removed, sent by the applicant, accepted or
   // sent back (v0.3.0). The report id goes in the changes; its text is a message.
   'grants.application.progress_report_scheduled',

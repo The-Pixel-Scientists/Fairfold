@@ -11,8 +11,14 @@
 // - A payment schedule is instalments of the award, each due on a date and
 //   either a liability, which the funder is bound to pay, or contingent on a
 //   condition it states. Only an application with an accepted decision has
-//   one, and it never adds up to more than the award. A request replaces the
-//   whole schedule and records `grants.application.payments_changed`.
+//   one, and it never adds up to more than the award. A request gives the
+//   whole schedule and records `grants.application.payments_changed`. An
+//   instalment sent with its id keeps it; one sent without is new; one left
+//   out is removed.
+// - With Payments switched on, staff with `grants.payments.request` send an
+//   instalment to Payments to be paid, and may take it back until it is in
+//   a payment run (ADR 0052). A sent instalment cannot be changed, and its
+//   paid date is the date Payments recorded.
 // - The commitment schedule adds up, month by month, the payments not yet
 //   made: liabilities and contingent payments apart. A payment past due and
 //   not made counts in the first month.
@@ -140,8 +146,21 @@ export const budgetSchema = z.object({
 
 export type Budget = z.infer<typeof budgetSchema>;
 
+/** Where a payment sent to Payments stands there, with the words the console shows. */
+export const sentStatuses = {
+  waiting: 'Waiting to be paid',
+  in_run: 'In a payment run',
+  paid: 'Paid',
+  /** Payments cancelled its request; take the payment back, then send it again if it is still due. */
+  cancelled: 'Cancelled in Payments',
+} as const;
+
+export type SentStatus = keyof typeof sentStatuses;
+
 const paymentInputSchema = z
   .strictObject({
+    /** The instalment this row already is. Left out, the row is a new instalment. */
+    id: idSchema.optional(),
     dueOn: z.iso.date(says(financeMessages.dueOn)),
     amountMinor: pence(1, financeMessages.paymentAmount),
     basis: paymentBasisSchema,
@@ -180,7 +199,15 @@ export const paymentSchema = z.object({
   amountMinor: z.int(),
   basis: paymentBasisSchema,
   condition: z.string(),
+  /** The date staff recorded, or the date Payments recorded for a payment sent to it. */
   paidOn: z.iso.date().nullable(),
+  /** Set while the payment is with Payments. */
+  sent: z
+    .object({
+      status: z.enum(Object.keys(sentStatuses) as [SentStatus, ...SentStatus[]]),
+      at: z.iso.datetime(),
+    })
+    .nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;
@@ -189,6 +216,8 @@ export type Payment = z.infer<typeof paymentSchema>;
 export const paymentScheduleSchema = z.object({
   currency: z.literal('GBP'),
   awardMinor: z.int().nullable(),
+  /** Whether Payments is switched on, so a payment can be sent to it. */
+  paymentsOn: z.boolean(),
   payments: z.array(paymentSchema),
   totals: z.object({
     scheduledMinor: z.int(),
@@ -279,6 +308,27 @@ export const setPayments = defineRoute({
   responses: { 200: paymentScheduleSchema },
 });
 
+const request = { ...read, permission: 'grants.payments.request' } as const;
+const instalment = z.strictObject({ submissionId: idSchema, paymentId: idSchema });
+
+export const sendPayment = defineRoute({
+  ...request,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/payments/:paymentId/send',
+  summary: 'Send an instalment of an award to Payments to be paid',
+  params: instalment,
+  responses: { 200: paymentScheduleSchema },
+});
+
+export const takeBackPayment = defineRoute({
+  ...request,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/payments/:paymentId/take-back',
+  summary: 'Take back an instalment sent to Payments, before it is in a payment run',
+  params: instalment,
+  responses: { 200: paymentScheduleSchema },
+});
+
 export const getCommitments = defineRoute({
   ...read,
   method: 'GET',
@@ -293,5 +343,7 @@ export const financeRoutes = {
   setBudget,
   getPayments,
   setPayments,
+  sendPayment,
+  takeBackPayment,
   getCommitments,
 } as const;

@@ -10,6 +10,7 @@ import { app } from './app.ts';
 import { assure } from './assure.ts';
 import { auth } from './auth.ts';
 import { crm } from './crm.ts';
+import { finance } from './finance.ts';
 import { forms } from './forms.ts';
 import { grants } from './grants.ts';
 import { migrations } from './migrations.ts';
@@ -64,6 +65,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   assure,
   forms,
   privacy,
+  finance,
 };
 
 /** Every schema's entries for `key`, checking that each names only its own schema. */

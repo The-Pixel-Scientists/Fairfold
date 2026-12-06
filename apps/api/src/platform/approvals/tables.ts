@@ -19,9 +19,15 @@ export type ApprovalTables = {
     id: Generated<string>;
     definition_id: string;
     version: number;
-    document: unknown;
+    document: { __select__: unknown; __insert__: string; __update__: never };
+    created_by: string;
   };
-  'app.workflow_definition': { tenant_id: string; id: Generated<string>; key: string };
+  'app.workflow_definition': {
+    tenant_id: string;
+    id: Generated<string>;
+    key: string;
+    created_by: string;
+  };
   'app.approval_request': {
     tenant_id: string;
     id: Generated<string>;

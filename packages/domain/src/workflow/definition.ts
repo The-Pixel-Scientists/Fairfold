@@ -4,7 +4,9 @@
 // transitions between them and the approval steps a transition may need
 // first. Modules ship them in their contracts; each tenant stores numbered
 // versions of them as configuration (rule 10), and a tenant's version may
-// only raise approver counts and change reminder days. A definition holds no
+// only change approver counts, never below the step's floor, and reminder
+// days. A step's floor is its shipped count unless the module states a lower
+// one. A definition holds no
 // tenant, actor, membership or free text, and nothing in it can act on a
 // timer: reminder and due days only remind and flag (rule 9).
 
@@ -66,6 +68,12 @@ const approvalStepSchema = z.strictObject({
   permission: permissionSchema,
   /** How many distinct members must approve. */
   approvers: z.int().min(1).max(MAX_APPROVERS),
+  /**
+   * The fewest approvers an organisation may set in its own version, where
+   * the module lets it go below the shipped count. Left out, the shipped
+   * count is the floor. Only the module sets it.
+   */
+  minApprovers: z.int().min(1).max(MAX_APPROVERS).optional(),
   /** Marks a step where money moves (ADR 0041). Every decision needs step-up regardless. */
   movesMoney: z.boolean(),
   /** Remind those who may decide once a request has waited this long. */
@@ -165,6 +173,11 @@ export function workflowDefinitionProblems(definition: WorkflowDefinition): stri
         `Approval step ${step.id} is needed by more than one transition; give each transition its own step.`,
       );
     }
+    if (step.minApprovers !== undefined && step.minApprovers > step.approvers) {
+      problems.push(
+        `Approval step ${step.id} needs fewer approvers than its floor; raise the count or lower the floor.`,
+      );
+    }
     problems.push(...permissionProblems(module, step.permission, `Approval step ${step.id}`));
   }
   const reached = reachable(definition);
@@ -210,11 +223,15 @@ function fixedParts(definition: WorkflowDefinition): string {
   });
 }
 
+/** The fewest approvers an organisation may set for a shipped step. */
+export const approverFloor = (step: ApprovalStep): number => step.minApprovers ?? step.approvers;
+
 /**
  * What is wrong with a tenant's version of a shipped definition, both
- * parsed. A version may raise approver counts and change reminder and due
- * days, and nothing else, so a tenant can tighten a control but never
- * remove or weaken one.
+ * parsed. A version may change approver counts, down to the shipped step's
+ * floor and no further, and reminder and due days, and nothing else. So a
+ * tenant can tighten a control, or loosen it as far as the module allows,
+ * but never remove one.
  */
 export function tenantVersionProblems(
   shipped: WorkflowDefinition,
@@ -222,10 +239,11 @@ export function tenantVersionProblems(
 ): string[] {
   const problems: string[] = [];
   for (const step of version.approvalSteps) {
-    const minimum = shipped.approvalSteps.find(({ id }) => id === step.id)?.approvers ?? 1;
+    const from = shipped.approvalSteps.find(({ id }) => id === step.id);
+    const minimum = from === undefined ? 1 : approverFloor(from);
     if (step.approvers < minimum) {
       problems.push(
-        `Approval step ${step.id} needs at least ${minimum} approvers; raise the count.`,
+        `Approval step ${step.id} needs at least ${minimum} ${minimum === 1 ? 'approver' : 'approvers'}; raise the count.`,
       );
     }
   }

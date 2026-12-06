@@ -26,6 +26,7 @@ grants.reviews.assign (console; tenant)
 grants.reviews.score (console; assigned_review)
 grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
+grants.payments.request (console; tenant)
 grants.data.export (console; tenant)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
@@ -69,6 +70,14 @@ insight.disclosure_rules.manage (console; tenant)
 impact.frameworks.read (console; tenant)
 impact.frameworks.manage (console; tenant)
 impact.results.manage (console; tenant)
+finance.payees.read (console; tenant)
+finance.bank_details.propose (console; tenant, step-up for changes)
+finance.bank_details.approve (console; tenant)
+finance.bank_details.reveal (console; tenant, step-up for changes)
+finance.payments.read (console; tenant)
+finance.payment_runs.prepare (console; tenant)
+finance.payment_runs.approve (console; tenant)
+finance.payment_runs.release (console; tenant, step-up for changes)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -105,6 +114,7 @@ programme_manager (console, "Programme manager"):
   grants.reviews.assign
   grants.decisions.record
   grants.decisions.release
+  grants.payments.request
   platform.search.use
   platform.approvals.read
   platform.approvals.decide
@@ -161,6 +171,33 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+
+payments_preparer (console, "Prepare payments"):
+  platform.search.use
+  party.records.read
+  platform.approvals.read
+  finance.payees.read
+  finance.bank_details.propose
+  finance.payments.read
+  finance.payment_runs.prepare
+
+payments_approver (console, "Approve payments"):
+  platform.search.use
+  party.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  finance.payees.read
+  finance.bank_details.approve
+  finance.bank_details.reveal
+  finance.payments.read
+  finance.payment_runs.approve
+
+payments_releaser (console, "Release payments"):
+  platform.search.use
+  party.records.read
+  finance.payees.read
+  finance.payments.read
+  finance.payment_runs.release
 
 applicant (portal, "Applicant"):
   party.profile.manage
