@@ -15,14 +15,17 @@
 // those applications are cleared through app.erase_subject_notes(), which keeps
 // their ids, sides and times, and the notifications to the person are failed
 // and lose their recipient. Reminders to the person, whether as applicant or
-// as reviewer, lose their recipient through grants.erase_reminders(). It runs
-// whether or not the tenant has the module switched on.
+// as reviewer, lose their recipient through grants.erase_reminders(). Their
+// equality monitoring answers are deleted last, after the steps that refuse
+// until the applicant is erased, and only the count is returned (ADR 0032).
+// It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
 import { partyErasureTarget, runningErasureRequest } from '@pixel-scientists/party/server';
 
+import { eraseMonitoringAnswers } from './monitoring/erase.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
@@ -67,7 +70,14 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       )
       .orderBy('id')
       .execute();
-    if (applications.length === 0) return { 'grants.application': 0, 'app.file': 0, ...reminders };
+    if (applications.length === 0) {
+      return {
+        'grants.application': 0,
+        'app.file': 0,
+        'grants.monitoring_response': 0,
+        ...reminders,
+      };
+    }
     const ids = applications.map((row) => String(row['id']));
     const definitions = await pinnedDefinitions(tx, ids);
     let changed = 0;
@@ -122,6 +132,13 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         .executeTakeFirstOrThrow();
       for (const [table, n] of Object.entries(counts)) notes[table] = (notes[table] ?? 0) + n;
     }
-    return { 'grants.application': changed, 'app.file': files, ...notes, ...reminders };
+    const monitoring = await eraseMonitoringAnswers(tx, ids);
+    return {
+      'grants.application': changed,
+      'app.file': files,
+      'grants.monitoring_response': monitoring,
+      ...notes,
+      ...reminders,
+    };
   },
 };

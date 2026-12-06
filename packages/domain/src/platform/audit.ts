@@ -120,6 +120,7 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.retention.applied',
   'platform.subject_access.requested',
   'platform.subject_access.completed',
+  'platform.subject_access.failed',
   'platform.erasure.requested',
   'platform.erasure.completed',
   'platform.erasure.failed',

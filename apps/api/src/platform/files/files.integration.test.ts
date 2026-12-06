@@ -16,6 +16,7 @@ import {
   fileRefusals,
   fileTypes,
   fileViewSchema,
+  importFileTypes,
   MAX_FILE_BYTES,
 } from '@pixel-scientists/domain/files';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
@@ -55,6 +56,12 @@ const putFile = defineRoute({
       refusal: z.enum(fileRefusals).nullable(),
     }),
   },
+});
+
+const putImportFile = defineRoute({
+  ...putFile,
+  path: '/console/files-check/imports',
+  summary: 'Take a file to import from',
 });
 
 const getFile = defineRoute({
@@ -114,6 +121,17 @@ beforeAll(async () => {
           ? { file: result.file, refusal: null }
           : { file: null, refusal: result.refusal };
       }),
+      route(putImportFile, async ({ context, input }) => {
+        const result = await context.files.store({
+          name: input.body.name,
+          bytes: input.body.bytes,
+          allowedTypes: importFileTypes,
+          maxBytes: MAX_FILE_BYTES,
+        });
+        return 'file' in result
+          ? { file: result.file, refusal: null }
+          : { file: null, refusal: result.refusal };
+      }),
       route(getFile, ({ context, input }) =>
         context.files.send(input.params.fileId, { audit: true }),
       ),
@@ -141,10 +159,11 @@ const upload = (
   name: string,
   bytes: Buffer,
   headers: Record<string, string> = {},
+  url = '/api/console/files-check',
 ) =>
   api.inject({
     method: 'POST',
-    url: '/api/console/files-check',
+    url,
     headers: {
       'content-type': 'application/octet-stream',
       'file-name': encodeFileNameHeader(name),
@@ -289,6 +308,32 @@ describe('an upload', () => {
       413,
     );
     expect(await fileRows(tenantA)).toHaveLength(before);
+  });
+
+  it('takes a CSV only where the caller names it, keeps a formula cell as the text it is, and never sends it back', async () => {
+    const importUrl = '/api/console/files-check/imports';
+    const csv = Buffer.from('given_name,email\r\n=1+1,ada.formula@example.test\r\n');
+    const before = (await fileRows(tenantA)).length;
+
+    expect(stored(await upload(adminA, 'People.csv', csv)).refusal).toBe('type_not_allowed');
+    expect(stored(await upload(adminA, 'Accounts.pdf', pdf(), {}, importUrl)).refusal).toBe(
+      'type_not_allowed',
+    );
+    expect(stored(await upload(adminA, 'People.xlsx', csv, {}, importUrl)).refusal).toBe(
+      'wrong_extension',
+    );
+    expect((await upload(reviewerA, 'People.csv', csv, {}, importUrl)).statusCode).toBe(403);
+    expect(await fileRows(tenantA)).toHaveLength(before);
+
+    const { file } = stored(await upload(adminA, 'People.csv', csv, {}, importUrl));
+    expect(file).toMatchObject({ name: 'People.csv', type: 'text/csv', bytes: csv.length });
+    const [row] = (await fileRows(tenantA)).filter(({ id }) => id === file?.id);
+    expect(row).toMatchObject({
+      scan_state: 'clean',
+      sha256: createHash('sha256').update(csv).digest(),
+    });
+    expect((await download(adminA, file?.id ?? '')).statusCode).toBe(404);
+    expect((await download(adminB, file?.id ?? '')).statusCode).toBe(404);
   });
 
   it('ends infected for the EICAR test string, with nothing stored', async () => {

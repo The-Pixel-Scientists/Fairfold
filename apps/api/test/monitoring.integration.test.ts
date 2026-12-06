@@ -4,8 +4,8 @@
 // tenants: the applicant's own read and withdrawal through their routes, who
 // may call them, that the audit log hides their events (ADR 0032), that
 // nothing else in grants shows an answer or that anyone answered, and the
-// counts insight reads. The responses are seeded as the migrator, since
-// answering needs the round's monitoring form (S12-15).
+// counts insight reads. The responses are seeded as the migrator; answering
+// is in monitoring-form.integration.test.ts.
 
 import { randomUUID } from 'node:crypto';
 
@@ -93,7 +93,11 @@ const responses = (applicationId: string) =>
 
 describe('the applicant’s own answers', () => {
   /** The handlers the routes will call, as `app_api` in a tenant, with the audit calls kept. */
-  const handlers = monitoringHandlers({ notFound: () => new Error('not found') });
+  const handlers = monitoringHandlers({
+    notFound: () => new Error('not found'),
+    refuse: (_status, detail) => new Error(detail),
+    recordConfig: () => Promise.resolve(),
+  });
   const audited: { action: string; entityId: string; changes?: object }[] = [];
   const context = {
     audit: {
@@ -155,15 +159,6 @@ describe('the applicant’s own answers', () => {
     expect(await responses(applicationId)).toHaveLength(0);
     expect((await t.send(t.ann, 'DELETE', url)).statusCode).toBe(404);
     expect(await answer(t.send(t.ann, 'GET', url))).toEqual({ response: null });
-  });
-
-  it('leaves the four routes that need the round form unregistered', async () => {
-    const { applicationId, roundId } = await answered();
-    const form = `/portal/applications/${applicationId}/monitoring-form`;
-    expect((await t.send(t.ann, 'GET', form)).statusCode).toBe(404);
-    expect((await t.send(t.ann, 'PUT', monitoringPath(applicationId), {})).statusCode).toBe(404);
-    const round = `/console/rounds/${roundId}/monitoring-form`;
-    expect((await t.send(t.managerA, 'GET', round)).statusCode).toBe(404);
   });
 
   it('reads them, and shows another tenant nothing', async () => {

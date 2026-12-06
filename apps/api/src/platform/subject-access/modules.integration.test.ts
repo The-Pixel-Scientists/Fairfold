@@ -95,6 +95,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'crm',
       'assure',
       'forms',
+      'privacy',
     ]);
   });
 
@@ -108,6 +109,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'grants',
       'party',
       'platform',
+      'privacy',
     ]);
     expect(ids(data.assure?.['assure.screening_run'], 'assure.screening_run.id')).toEqual([a.run]);
     expect(ids(data.crm?.['crm.interaction'], 'crm.interaction.id')).toEqual([a.note]);
@@ -136,6 +138,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'grants',
       'party',
       'platform',
+      'privacy',
     ]);
   });
 

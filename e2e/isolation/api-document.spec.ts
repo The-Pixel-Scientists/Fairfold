@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The API describes its routes at /openapi.json, on its own port. Today it
-// answers 500 once the modules' routes are registered: @fastify/swagger throws
-// a TypeError while resolving one route's responses. The test is marked as
-// expected to fail, so the suite stays green; it fails the day the document
-// works, and the mark comes off then.
+// The API describes its routes at /openapi.json. On the stack only the proxy
+// publishes ports, and it never passes /openapi.json (ADR 0030): it closes the
+// connection without an answer. The document itself is committed as
+// apps/api/openapi.json, and apps/api/src/openapi.test.ts checks that the API
+// serves exactly that file.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { request } from '@playwright/test';
 
@@ -16,13 +19,16 @@ const { ports } = currentDevNames();
 test.describe('the API’s description of itself', () => {
   test.skip(process.env['TPS_E2E_STACK'] !== '1', 'Runs against the stack: pnpm stack.');
 
-  test('lists the console routes', async () => {
-    test.fail(true, 'GET /openapi.json answers 500 once the modules’ routes are registered.');
+  test('is never served through the proxy', async () => {
     const api = await request.newContext({ baseURL: `http://127.0.0.1:${String(ports.stackApi)}` });
-    const response = await api.get('/openapi.json');
-    expect(response.status()).toBe(200);
-    const { paths } = (await response.json()) as { paths: Record<string, unknown> };
-    expect(Object.keys(paths)).toContain('/console/programmes');
+    await expect(api.get('/openapi.json')).rejects.toThrow(/socket hang up/);
     await api.dispose();
+  });
+
+  test('lists the console routes in the committed document', () => {
+    const { paths } = JSON.parse(
+      readFileSync(join(process.cwd(), 'apps/api/openapi.json'), 'utf8'),
+    ) as { paths: Record<string, unknown> };
+    expect(Object.keys(paths)).toContain('/console/programmes');
   });
 });

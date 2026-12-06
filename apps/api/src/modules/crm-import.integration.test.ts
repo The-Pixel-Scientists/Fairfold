@@ -30,7 +30,12 @@ import {
 } from '../../../../packages/db/test/grants/decision-fixtures.ts';
 import { jobRows } from '../../../../packages/db/test/jobs/helpers.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
-import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
+import {
+  asMigratorIn,
+  committedIn,
+  createTestTenant,
+  insertRow,
+} from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, type Member } from '../../test/settings-api.ts';
@@ -127,23 +132,20 @@ const csv = (rows: readonly string[]) =>
 
 const objects = new Map<string, Buffer>();
 
-// The file service accepts no CSV type yet, and the parse job reads the bytes and never the type, so
-// the files carry a type app.file accepts. Replace it with text/csv when the service takes it.
-const FILE_TYPE = 'application/vnd.oasis.opendocument.spreadsheet';
-
 /** A file of `tenant` in `state`, with its bytes in the object store when it has any. */
 async function file(
   tenant: Tenant,
   member: Member,
   text: string,
   state: 'pending' | 'clean' | 'infected' = 'clean',
+  contentType = 'text/csv',
 ): Promise<string> {
   const bytes = Buffer.from(text);
   const id = await asMigratorIn(tenant.id, async (client) => {
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO app.file (tenant_id, name, content_type, size_bytes, created_by)
        VALUES (app.current_tenant_id(), 'People.csv', $3, $1, $2) RETURNING id`,
-      [bytes.length, member.membershipId, FILE_TYPE],
+      [bytes.length, member.membershipId, contentType],
     );
     const created = rows[0]?.id ?? '';
     if (state === 'infected') {
@@ -157,6 +159,29 @@ async function file(
     }
     return created;
   });
+  objects.set(`clean/${tenant.id}/${id}`, bytes);
+  return id;
+}
+
+/** A clean plain text file stored by the worker, as a job's output such as an export is. */
+async function jobOutput(tenant: Tenant, member: Member, text: string): Promise<string> {
+  const bytes = Buffer.from(text);
+  const id = await withClient('app_worker', (client) =>
+    committedIn(client, tenant.id, async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(
+        `INSERT INTO app.file (tenant_id, name, content_type, size_bytes, created_by)
+         VALUES (app.current_tenant_id(), 'audit-log.csv', 'text/plain', $1, $2) RETURNING id`,
+        [bytes.length, member.membershipId],
+      );
+      const created = rows[0]?.id ?? '';
+      await tx.query(
+        `UPDATE app.file SET scan_state = 'clean', sha256 = $2, storage_key = $3, scan_version = 100
+          WHERE id = $1`,
+        [created, createHash('sha256').update(bytes).digest(), `clean/${tenant.id}/${created}`],
+      );
+      return created;
+    }),
+  );
   objects.set(`clean/${tenant.id}/${id}`, bytes);
   return id;
 }
@@ -315,6 +340,43 @@ describe('starting an import', () => {
   });
 });
 
+describe('which files may start an import', () => {
+  const queued = (tenant: Tenant) =>
+    withClient('migrator', async (client) => {
+      const { rows } = await client.query<{ n: string }>(
+        'SELECT count(*) AS n FROM pgboss.job WHERE name = $1 AND data ->> $2 = $3',
+        ['crm.import_parse', 'tenantId', tenant.id],
+      );
+      return Number(rows[0]?.n);
+    });
+
+  it("refuses a job's output, a PDF, a spreadsheet and another member's CSV, and queues nothing", async () => {
+    const text = csv(['Ada,Quillfeather,ada.kind@example.test,']);
+    const jobs = await queued(a);
+    const imports = await count(a, 'crm.import_job');
+    const started = (await auditRows(a, 'crm.import.started')).length;
+    const files = [
+      await jobOutput(a, managerA, text),
+      await file(a, managerA, text, 'clean', 'application/pdf'),
+      await file(a, managerA, text, 'clean', 'application/vnd.oasis.opendocument.spreadsheet'),
+      await file(a, reviewerA, text),
+    ];
+
+    const refused = await Promise.all(files.map((fileId) => start(managerA, fileId)));
+    expect(refused.map(({ statusCode }) => statusCode)).toEqual([409, 409, 409, 409]);
+    expect(new Set(refused.map(({ body }) => withoutRequestId(body))).size).toBe(1);
+    expect(refused[0]?.body).not.toContain('Quillfeather');
+    expect(await count(a, 'crm.import_job')).toBe(imports);
+    expect(await queued(a)).toBe(jobs);
+    expect(await auditRows(a, 'crm.import.started')).toHaveLength(started);
+  });
+
+  it("takes the member's own CSV", async () => {
+    const fileId = await file(a, managerA, csv(['Ada,Quillfeather,ada.own@example.test,']));
+    await answer<ImportJob>(start(managerA, fileId), 202);
+  });
+});
+
 describe('the parse job and the confirmation', () => {
   const rows = (tag: string) => [
     `Ada,Quillfeather,ada.${tag}@example.test,+44 7700 900982`,
@@ -382,6 +444,65 @@ describe('the parse job and the confirmation', () => {
     expect(replayed).toEqual(result);
     expect(await count(a, `party.person WHERE email LIKE '%${tag}@example.test'`)).toBe(3);
     expect((await send(managerA, 'POST', url, { duplicates: 'skip' })).statusCode).toBe(409);
+  });
+
+  it('never stores a cell a spreadsheet would run, and keeps a phone number that starts with a plus', async () => {
+    const tag = randomUUID().slice(0, 8);
+    const started = await answer<ImportJob>(
+      start(
+        managerA,
+        await file(
+          a,
+          managerA,
+          csv([
+            `=1+1,Quillfeather,ada.${tag}@example.test,`,
+            `Bea,@SUM(A1),bea.${tag}@example.test,`,
+            `Cleo,Marsh,cleo.${tag}@example.test,+44 7700 900982`,
+            `Dan,Thornwick,dan.${tag}@example.test,-1+2`,
+          ]),
+        ),
+      ),
+      202,
+    );
+    expect((await parse(a, started.id)).status).toBe('completed');
+
+    const page = await answer<{
+      rows: {
+        row: number;
+        status: string;
+        values: Record<string, string>;
+        errors: { field: string; code: string }[];
+      }[];
+    }>(send(managerA, 'GET', `/console/crm/imports/${started.id}/rows`));
+    expect(page.rows.map(({ row, status }) => [row, status])).toEqual([
+      [2, 'error'],
+      [3, 'error'],
+      [4, 'valid'],
+      [5, 'error'],
+    ]);
+    expect(page.rows.map(({ errors }) => errors)).toEqual([
+      [{ field: 'given_name', code: 'formula' }],
+      [{ field: 'family_name', code: 'formula' }],
+      [],
+      [{ field: 'phone', code: 'formula' }],
+    ]);
+    expect(page.rows[2]?.values['phone']).toBe('+44 7700 900982');
+    const cells = await rowsOf<{ cells: Record<string, string> }>(
+      a,
+      'SELECT cells FROM crm.import_row WHERE job_id = $1',
+      [started.id],
+    );
+    expect(cells.flatMap(({ cells: row }) => Object.values(row))).not.toContainEqual(
+      expect.stringMatching(/^[=@]|^-1/),
+    );
+
+    const url = `/console/crm/imports/${started.id}/confirmation`;
+    expect(await answer(send(managerA, 'POST', url, { duplicates: 'skip' }))).toEqual({
+      created: 1,
+      skippedErrors: 3,
+      skippedDuplicates: 0,
+    });
+    expect(await count(a, `party.person WHERE email LIKE '%.${tag}@example.test'`)).toBe(1);
   });
 
   it('checks an organisation file as the worker, finds the name-and-postcode copy, and creates the others', async () => {

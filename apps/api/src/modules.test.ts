@@ -161,8 +161,7 @@ describe('composeModules', () => {
       triageRoutes.archiveLabel,
       ...Object.values(savedViewRoutes),
       ...Object.values(templateRoutes),
-      monitoringRoutes.getMonitoringResponse,
-      monitoringRoutes.withdrawMonitoringResponse,
+      ...Object.values(monitoringRoutes),
       ...Object.values(assessmentRoutes),
       assignReviewersAutomatically,
       ...Object.values(spreadRoutes),
@@ -178,15 +177,6 @@ describe('composeModules', () => {
       ...Object.values(portalFormRoutes),
       ...Object.values(partyPreferenceRoutes),
     ]);
-  });
-
-  it('registers the monitoring routes whose handlers exist, and leaves the rest off until grants holds the round form version', () => {
-    const registered = composeModules({ publicTenants }).routes.map(({ contract }) => contract);
-    const { getMonitoringResponse, withdrawMonitoringResponse, ...unregistered } = monitoringRoutes;
-    expect(registered).toEqual(
-      expect.arrayContaining([getMonitoringResponse, withdrawMonitoringResponse]),
-    );
-    for (const contract of Object.values(unregistered)) expect(registered).not.toContain(contract);
   });
 
   it('resolves every scope rule the module routes use, and none that is the platform’s', () => {
@@ -341,6 +331,8 @@ describe('the module compositions', () => {
       'grants.reminder_scan',
       'grants.reminder_send',
       'platform.erasure',
+      'platform.subject_access_export',
+      'platform.audit_log_export',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',
@@ -439,7 +431,7 @@ describe('the module compositions', () => {
     ).toThrow('The subject data contribution of party is defined twice.');
   });
 
-  it('composes the modules the export job can read for subject access, and every re-point the merge has, leaving out privacy until app_worker can read its columns', () => {
+  it('composes the modules the export job reads for subject access, and every re-point the merge has', () => {
     const composed = composedFor({});
 
     expect(composed.subjectData.map(({ module }) => module)).toEqual([
@@ -449,11 +441,13 @@ describe('the module compositions', () => {
       'crm',
       'assure',
       'forms',
+      'privacy',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
       'grants',
       'crm',
+      'assure',
       'forms',
       'privacy',
     ]);

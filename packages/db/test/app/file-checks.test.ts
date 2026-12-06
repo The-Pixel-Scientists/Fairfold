@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The checks on app.file (migration 0008) copy the file contracts in
-// packages/domain/src/files (S06-05). This reads each check back from the
+// packages/domain/src/files (S06-05): an upload's type is one of the stored
+// file types (migration 0124). This reads each check back from the
 // database and compares it with what it copies, and runs the name patterns
 // over every Unicode code point against fileNameSchema, so neither can change
 // alone.
 
 import {
   fileNameSchema,
-  fileTypes,
   MAX_FILE_BYTES,
   MAX_FILE_NAME_LENGTH,
   scanStates,
+  storedFileTypes,
 } from '@pixel-scientists/domain/files';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -70,7 +71,7 @@ async function matchedInDatabase(pattern: string, suffix = ''): Promise<number[]
 
 describe('the checks on app.file', { timeout: 60_000 }, () => {
   it.each([
-    ['file types', 'file_content_type_check', fileTypes],
+    ['file types', 'file_content_type_check', storedFileTypes],
     ['scan states', 'file_scan_state_check', scanStates],
   ])('allow exactly the %s in the domain package', (_, name, expected) => {
     expect(literals(name).sort()).toEqual([...expected].sort());

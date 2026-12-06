@@ -2,10 +2,9 @@
 //
 // A party merge over the re-points the compositions supply, against the test
 // database as app_api, each call in its own tenant transaction. The composed
-// list holds party's, grants', crm's, forms' and privacy's. The executor
-// refuses to merge while another module holds party keys with no re-point, so
-// the merges that move rows have stand-ins for assure and insight until assure
-// has its own. A merge moves only the merged party's rows in its tenant.
+// list holds party's, grants', crm's, assure's, forms' and privacy's, which is
+// every module that holds party keys, so a merge is not refused for want of a
+// re-point. A merge moves only the merged party's rows in its tenant.
 
 import { registerRepoints, type RepointParty } from '@pixel-scientists/party/contracts';
 import { createPartyMerges, type PartyRequest } from '@pixel-scientists/party/server';
@@ -31,17 +30,6 @@ import type { TenantTransaction } from '../database.ts';
 import { composedFor } from '../modules.ts';
 
 const notFound = () => new Error('Not found');
-
-type Standing = 'assure' | 'insight';
-
-/** A module's re-point that moves nothing, for a module with no re-point of its own yet. */
-const standIn = (module: Standing): RepointParty<TenantTransaction> => ({
-  module,
-  repoint: () => Promise.resolve({ ok: true, rows: [] }),
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
-});
-
-const standIns = (['assure', 'insight'] as const).map(standIn);
 
 interface Fixture {
   readonly tenant: TestTenant;
@@ -132,29 +120,30 @@ afterAll(async () => {
 describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
   const composed = () => composedFor({}).repoints;
 
-  it('is refused while assure has no re-point, and changes nothing', async () => {
+  it('is not refused for want of a re-point: every module holding party keys has one', () => {
     expect(composed().map(({ module }) => module)).toEqual([
       'party',
       'grants',
       'crm',
+      'assure',
       'forms',
       'privacy',
     ]);
-
-    const { outcome } = await merge(a, composed());
-
-    expect(outcome).toEqual({ merged: false, conflict: 'module_unregistered' });
-    expect(await partyOf(a, key(a, 'grants.application', 'applicant_person_id'))).toBe(a.loser);
-    const [row] = await query<{ party_id: string }>(
-      a,
-      'SELECT party_id FROM crm.interaction WHERE id = $1',
-      [a.note],
-    );
-    expect(row?.party_id).toBe(a.loser);
   });
 
-  it("moves the person's rows in crm, grants and privacy, marks the loser merged, and writes the merge's audit event", async () => {
-    const { outcome, events } = await merge(a, [...composed(), ...standIns]);
+  it("is refused without assure's re-point, and changes nothing", async () => {
+    const { outcome } = await merge(
+      a,
+      composed().filter(({ module }) => module !== 'assure'),
+    );
+
+    expect(outcome).toEqual({ merged: false, conflict: 'module_unregistered' });
+    expect(await partyOf(a, key(a, 'assure.visit_attendee', 'person_id'))).toBe(a.loser);
+    expect(await partyOf(a, key(a, 'grants.application', 'applicant_person_id'))).toBe(a.loser);
+  });
+
+  it("moves the person's rows in crm, grants, assure and privacy, marks the loser merged, and writes the merge's audit event", async () => {
+    const { outcome, events } = await merge(a, composed());
 
     expect(outcome).toEqual({
       merged: true,
@@ -166,6 +155,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
           'grants.reminder_email': 1,
         },
         crm: { 'crm.interaction': 1 },
+        assure: { 'assure.visit_attendee': 1 },
         privacy: { 'privacy.rights_request': 1 },
       },
     });
@@ -174,6 +164,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       key(a, 'grants.decision_email', 'recipient_person_id'),
       key(a, 'grants.message_notification', 'recipient_person_id'),
       key(a, 'grants.reminder_email', 'recipient_person_id'),
+      key(a, 'assure.visit_attendee', 'person_id'),
       key(a, 'privacy.rights_request', 'subject_person_id'),
     ]) {
       expect(await partyOf(a, moved), moved.table).toBe(a.survivor);
@@ -200,20 +191,23 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
 
     expect(await partyOf(a, respondent)).toBe(respondent.loser);
     expect(await partyOf(a, organisation)).toBe(organisation.loser);
+    expect(await partyOf(a, key(a, 'assure.monitoring_visit', 'organisation_id'))).toBe(
+      organisation.loser,
+    );
     expect(await partyOf(a, key(a, 'grants.adjustment', 'organisation_id'))).toBe(
       key(a, 'grants.adjustment', 'organisation_id').loser,
     );
   });
 
-  it("moves a respondent's forms rows and an organisation's grants rows in their own merges", async () => {
+  it("moves a respondent's forms rows and an organisation's grants and assure rows in their own merges", async () => {
     const respondent = key(a, 'forms.response', 'respondent_person_id');
     const organisation = key(a, 'grants.application', 'organisation_id');
 
-    const people = await merge(a, [...composed(), ...standIns], {
+    const people = await merge(a, composed(), {
       loserId: respondent.loser,
       survivorId: a.survivor,
     });
-    const organisations = await merge(a, [...composed(), ...standIns], {
+    const organisations = await merge(a, composed(), {
       loserId: organisation.loser,
       survivorId: a.rows.survivor.organisation,
       kind: 'organisation',
@@ -225,10 +219,16 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
     });
     expect(organisations.outcome).toEqual({
       merged: true,
-      counts: { grants: { 'grants.application': 1, 'grants.adjustment': 1 } },
+      counts: {
+        grants: { 'grants.application': 1, 'grants.adjustment': 1 },
+        assure: { 'assure.monitoring_visit': 1 },
+      },
     });
     expect(await partyOf(a, respondent)).toBe(a.survivor);
     expect(await partyOf(a, organisation)).toBe(a.rows.survivor.organisation);
+    expect(await partyOf(a, key(a, 'assure.monitoring_visit', 'organisation_id'))).toBe(
+      a.rows.survivor.organisation,
+    );
     expect(await partyOf(a, key(a, 'grants.adjustment', 'organisation_id'))).toBe(
       a.rows.survivor.organisation,
     );
@@ -236,7 +236,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
 
   it("cannot reach another tenant's parties, and changes nothing there", async () => {
     await expect(
-      merge(a, [...composed(), ...standIns], { loserId: b.loser, survivorId: b.survivor }),
+      merge(a, composed(), { loserId: b.loser, survivorId: b.survivor }),
     ).rejects.toThrow('Not found');
 
     const [row] = await query<{ party_id: string }>(

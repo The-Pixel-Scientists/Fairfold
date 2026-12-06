@@ -27,11 +27,11 @@ pnpm stack seed base
 `pnpm stack` prints three addresses; keep them open. This script writes them as
 `<console>`, `<portal>` and `<mail>`, with your own port numbers:
 
-| Address | Looks like | What it is |
-| --- | --- | --- |
-| `<console>` | `http://console.localhost:46507` | The staff console |
-| `<portal>` | `http://portal.localhost:46508` | The applicant portal |
-| `<mail>` | `http://127.0.0.1:46509` | Mailpit, where every email lands. Open it in its own tab |
+| Address     | Looks like                       | What it is                                               |
+| ----------- | -------------------------------- | -------------------------------------------------------- |
+| `<console>` | `http://console.localhost:46507` | The staff console                                        |
+| `<portal>`  | `http://portal.localhost:46508`  | The applicant portal                                     |
+| `<mail>`    | `http://127.0.0.1:46509`         | Mailpit, where every email lands. Open it in its own tab |
 
 The funders' pages are at `<console>/northfield` and `<portal>/northfield`.
 
@@ -40,14 +40,14 @@ The funders' pages are at `<console>/northfield` and `<portal>/northfield`.
 The seed made these accounts. They share one password, which is in the file
 the seed named (see the quickstart). Nobody has an authenticator app yet.
 
-| Funder | Name | Email | Role | Used in steps |
-| --- | --- | --- | --- | --- |
-| Northfield Community Trust | Sunita Rao | `sunita.rao@northfield.example` | Administrator | 2, 3, 4, 14, 15 |
-| Northfield Community Trust | Ada Morgan | `ada.morgan@northfield.example` | Programme manager | 5, 6, 9, 10, 12, 13 |
-| Northfield Community Trust | Owen Hughes | `owen.hughes@northfield.example` | Reviewer | 10, 11 |
-| Northfield Community Trust | Priya Shah | `priya.shah@northfield.example` | Reviewer | 10, 11 |
-| Eastmoor Foundation | Mei Lindqvist | `mei.lindqvist@eastmoor.example` | Programme manager | 16 |
-| Eastmoor Foundation | Idris Fenwick | `idris.fenwick@eastmoor.example` | Administrator | 16 |
+| Funder                     | Name          | Email                            | Role              | Used in steps       |
+| -------------------------- | ------------- | -------------------------------- | ----------------- | ------------------- |
+| Northfield Community Trust | Sunita Rao    | `sunita.rao@northfield.example`  | Administrator     | 2, 3, 4, 14, 15     |
+| Northfield Community Trust | Ada Morgan    | `ada.morgan@northfield.example`  | Programme manager | 5, 6, 9, 10, 12, 13 |
+| Northfield Community Trust | Owen Hughes   | `owen.hughes@northfield.example` | Reviewer          | 10, 11              |
+| Northfield Community Trust | Priya Shah    | `priya.shah@northfield.example`  | Reviewer          | 10, 11              |
+| Eastmoor Foundation        | Mei Lindqvist | `mei.lindqvist@eastmoor.example` | Programme manager | 16                  |
+| Eastmoor Foundation        | Idris Fenwick | `idris.fenwick@eastmoor.example` | Administrator     | 16                  |
 
 (The Eastmoor reviewers are Ruth Okonjo and Callum Drayton.) Applicants make
 their own accounts in step 7.
@@ -71,11 +71,27 @@ their own accounts in step 7.
 
   // The standard antivirus test string, built from pieces so that this script is not itself flagged.
   const backslash = String.fromCharCode(92);
-  const test = ['X5O!P%@AP[4', backslash, 'PZX54(P^)7CC)7}$EICAR-STANDARD', '-ANTIVIRUS-TEST-FILE!$H+H*'].join('');
+  const test = [
+    'X5O!P%@AP[4',
+    backslash,
+    'PZX54(P^)7CC)7}$EICAR-STANDARD',
+    '-ANTIVIRUS-TEST-FILE!$H+H*',
+  ].join('');
   const pdf = [
-    '%PDF-1.4', '1 0 obj', '<< /Type /Catalog >>', 'endobj', '2 0 obj',
-    `<< /Length ${test.length} >>`, 'stream', test, 'endstream', 'endobj',
-    'trailer', '<< /Root 1 0 R >>', '%%EOF', '',
+    '%PDF-1.4',
+    '1 0 obj',
+    '<< /Type /Catalog >>',
+    'endobj',
+    '2 0 obj',
+    `<< /Length ${test.length} >>`,
+    'stream',
+    test,
+    'endstream',
+    'endobj',
+    'trailer',
+    '<< /Root 1 0 R >>',
+    '%%EOF',
+    '',
   ].join('\n');
   writeFileSync(process.argv[2] ?? 'invoice-from-ada.pdf', pdf);
   ```
@@ -85,6 +101,7 @@ their own accounts in step 7.
   program treats as a virus. The string is harmless. **Your own antivirus
   may remove the file as soon as it exists.** If it does, exclude the scratch
   folder from scanning for the demo.
+
 - **Two harmless files** for the accounts: any small PDF named
   `accounts-2026.pdf`, and a PNG or WebP image of 200 KB or less, no larger than
   1200 by 400 pixels, for the logo.
@@ -193,7 +210,7 @@ password. Set up her authenticator app as "Ada", as in step 2.
 1. The **Programmes** page says **No programmes yet**. Choose **Create a
    programme**.
 2. Enter **Title** `Community Spaces Fund` and **Summary** `Grants for places
-   where neighbours meet.` Under status, choose **Open**. Choose **Create
+where neighbours meet.` Under status, choose **Open**. Choose **Create
    programme**.
 3. Choose **New round**. Enter **Title** `Autumn 2026`. Under **Opening date**,
    enter day, month and year, and an **Opening time** of 09:00. Do the same for
@@ -203,8 +220,7 @@ password. Set up her authenticator app as "Ada", as in step 2.
    **Stages and rubrics** tab. The stages **Intake**, **Review** and
    **Decision** are already there.
 5. Choose **Add rubric for Review**. Choose **Add criterion** three times and
-   fill them in: `Need` weight 5, `Approach` weight 3, `Value for money` weight
-   2. Each is scored 1 to 5. The total weight shows 10. Choose **Save rubric**.
+   fill them in: `Need` weight 5, `Approach` weight 3, `Value for money` weight 2. Each is scored 1 to 5. The total weight shows 10. Choose **Save rubric**.
    You see "Rubric saved." Choose **Back to round**.
 6. Choose the programme's name in the breadcrumb, then **Edit emails**. In the
    **Accepted email**, click in the text, choose the **Organisation name**
@@ -286,7 +302,7 @@ In a normal window (not Ada's), on the portal:
 5. In **Your project**, paste more than 300 words. The page says "You have 1
    word too many" (or however many). Replace it with a sentence or two.
 6. In **Your budget**, enter `6000` for the amount. In the table, enter `Hall
-   hire`, `2500`, `Staff`, choose **Add another cost**, then `Laptops`, `3500`,
+hire`, `2500`, `Staff`, choose **Add another cost**, then `Laptops`, `3500`,
    `Equipment`. The total reads £6,000.
 7. Choose **Check your answers**. A box says what is missing before you can send:
    **Latest accounts**. There is no **Submit application** button yet. Choose
@@ -429,8 +445,8 @@ and the warehouse snapshot. Both are on the **Data** page.
 ### Step 15: the administrator reads the audit log (Sunita)
 
 Open the log with its filter already in the address:
-`<console>/northfield/audit-log?module=grants`. (Do not open it unfiltered; see
-the note below.)
+`<console>/northfield/audit-log?module=grants`. (The
+unfiltered log opens as well; the filter keeps the page short.)
 
 1. The table lists Grants events, newest first. Check that **Module** says
    **Grants**.
@@ -446,12 +462,9 @@ the note below.)
    are platform events, with the **Module** set to **Platform**. No event holds
    a name, an email address or a file name.
 
-**Keep the filter on Grants.** The stylesheet you saved in step 3 is recorded
-in a way the audit log cannot read back yet, so a page of the log that holds
-it fails to load. With only a few events that is the first page of the
-unfiltered log, and with the **Platform** filter it is too. The Grants filter
-never meets it. This is on the
-[list of what is left out](mvp1-known-gaps.md).
+The filter keeps the table short for the demo. The unfiltered log opens too,
+and shows the stylesheet change from step 3 as one line per changed design
+value.
 
 ### Step 16: the second funder sees nothing of the first (Mei)
 
@@ -482,17 +495,110 @@ never meets it. This is on the
    pnpm test:db
    ```
 
+## The wave 1 tools
+
+The sixteen steps need only Grants. The five other tools, CRM, Due Diligence,
+Forms, Data Protection and Reporting, are served by the API and can be shown
+on their own. They are not finished: read
+[what the release leaves out](mvp1-known-gaps.md) first.
+
+### Start the funders that have them
+
+The base funders have only Grants. For the other tools, seed the `wave1`
+scenario on a fresh stack instead of `base`:
+
+```sh
+pnpm stack down --volumes
+pnpm stack
+pnpm stack seed wave1
+```
+
+It adds three synthetic funders beside Northfield and Eastmoor, with the seed
+list of accounts and the password file as in the
+[quickstart](../self-hosting/quickstart.md):
+
+| Funder                          | Address       | Tools on                                                      | Staff and roles                                                                                                                                                                       |
+| ------------------------------- | ------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linnetford Community Foundation | `/linnetford` | Grants, CRM, Due Diligence, Forms, Data Protection, Reporting | Bethan Nowak (Administrator), Imran Fraser (Programme manager), Lowri Owusu (Due diligence officer), Wiktor Desai (Data protection lead), Hana Reid (Analyst), Joel Mensah (Reviewer) |
+| Crowmere Trust                  | `/crowmere`   | Grants only                                                   | Esther Kowalski (Administrator), Rhys Iqbal (Programme manager)                                                                                                                       |
+| Sedgebrook Partnership          | `/sedgebrook` | CRM, Due Diligence                                            | Farah Lloyd (Administrator), Gethin Sandhu (Programme manager), Uma Walsh (Due diligence officer)                                                                                     |
+
+Linnetford is the one to show. Crowmere and Sedgebrook show that a tool that is
+off is not found.
+
+To switch a tool on or off yourself, sign in as an Administrator and choose
+**Settings**, then **Modules**. See [Modules](../admin/modules.md). To give a
+colleague a role, use **Team** ([Team and roles](../admin/team-and-roles.md)).
+A role gives a right only while its tool is on.
+
+### CRM
+
+- **On for:** a programme manager (Imran), who holds every CRM right. The
+  Administrator switches it on and may export contacts, but cannot search or
+  merge.
+- **Show:** search for "Brinkholt Arts" and open the near-duplicate pair;
+  compare the two records, which changes nothing; merge them, after the prompt
+  to confirm it is you. Open a list and a saved segment.
+- **Avoid:** importing from a CSV file. The screen checks and confirms an
+  import but no route takes the upload yet. Reversing a merge is not built,
+  so merge only the pair you mean to show.
+- Guide: [CRM](../../modules/crm/docs/index.md).
+
+### Due Diligence
+
+- **On for:** a due diligence officer (Lowri) or a programme manager (Imran).
+  Only the officer can record a decision on a possible match.
+- **Show:** the checklists, a registry lookup (only when the operator has set
+  that register's key), the duplicate flags, and monitoring visits.
+- **Avoid:** screening as a result. There is no sanctions list loaded, so
+  every run says so, and nothing can be cleared. Say that the list download is
+  still to be built. The seed's synthetic names are designed for the list and
+  will not match anything.
+- Guide: [Due Diligence](../../modules/assure/docs/README.md).
+
+### Forms
+
+- **On for:** a programme manager (Imran) builds, publishes and reads
+  responses. The Administrator can export responses.
+- **Show:** build a short feedback form from a template, publish it, answer it
+  in the portal, and read the totals. An anonymous form needs the operator's
+  two server keys; without them it is not served.
+- **Avoid:** promising that expired responses are deleted. They are not yet.
+- Guide: [Forms](../../modules/forms/docs/index.md).
+
+### Data Protection
+
+- **On for:** the Administrator (Bethan), who holds the request, export and
+  erase rights. Each asks to confirm it is you.
+- **Show:** log a rights request, check the identity, export one synthetic
+  person's data, and note that the file is removed after 7 days. Show the
+  screens for breaches, DPIAs and processing records.
+- **Avoid:** erasing anyone you want to keep in the demo: erasure is permanent.
+  Keep this tool off for any funder that holds real data until the
+  [gate list](mvp1-known-gaps.md) says it is safe.
+- Guide: [Data Protection](../../modules/privacy/docs/README.md).
+
+### Reporting
+
+- **On for:** an analyst (Hana), who builds and reads reports and prepares
+  files for regulators. A programme manager can read reports.
+- **Show:** the equality figures for the Neighbourhood Fund's rounds, with
+  small numbers hidden; then prepare a 360Giving file and see that it waits for
+  a named person to mark it submitted.
+- **Avoid:** presenting the figures as a regulator's return. A person must
+  check and submit each file.
+- Guide: [Reporting](../../modules/insight/docs/README.md).
+
 ## If something goes wrong
 
-| What you see | What to do |
-| --- | --- |
-| The sign-in page refuses your code | Each code works once. Wait for the next one. Check your phone's clock |
-| The console signs you out | An idle session ends, after a warning. Sign in again |
-| An email does not arrive | Open `<mail>` and look; the message may be there under another address. Reset links and sign-up links work once |
-| The first upload takes a long time, or says "The file could not be checked" | ClamAV is still loading. Run `pnpm stack ps` and wait until `clamav` is healthy |
-| A page says "Something went wrong" after a step | Reload once. If it persists, read `pnpm stack logs api` |
-| The audit log does not load | It holds the stylesheet change from step 3 on that page. Open `<console>/northfield/audit-log?module=grants` |
-| The 360Giving file will not let you choose a round | You need the Programme manager role as well (step 14) |
+| What you see                                                                | What to do                                                                                                      |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| The sign-in page refuses your code                                          | Each code works once. Wait for the next one. Check your phone's clock                                           |
+| The console signs you out                                                   | An idle session ends, after a warning. Sign in again                                                            |
+| An email does not arrive                                                    | Open `<mail>` and look; the message may be there under another address. Reset links and sign-up links work once |
+| The first upload takes a long time, or says "The file could not be checked" | ClamAV is still loading. Run `pnpm stack ps` and wait until `clamav` is healthy                                 |
+| A page says "Something went wrong" after a step                             | Reload once. If it persists, read `pnpm stack logs api`                                                         |
+| The 360Giving file will not let you choose a round                          | You need the Programme manager role as well (step 14)                                                           |
 
 ## Start again
 

@@ -56,9 +56,9 @@ describe('the privacy composition', () => {
     expect(composition.erasure?.map(({ module }) => module)).toEqual(['privacy']);
   });
 
-  it('contributes privacy to the party merge, gives the audit writer its subject rules, and has no subject data yet', () => {
+  it('contributes privacy to the party merge, gives the audit writer its subject rules, and gives subject access its rows', () => {
     expect(composition.subjectRules).toBe(privacySubjectRules);
-    expect(composition.subjectData).toBeUndefined();
+    expect(composition.subjectData?.map(({ module }) => module)).toEqual(['privacy']);
     expect(composition.repoints?.map(({ module }) => module)).toEqual(['privacy']);
   });
 });

@@ -3,12 +3,12 @@
 // grants: equality monitoring answers (ADR 0032), special category data even
 // though synthetic. They go into grants.monitoring_response only, under
 // consent, against the round's monitoring form, and are never printed,
-// logged or copied. No table yet says which form version a round uses for
-// monitoring, so each round's form is published as its version 2, after
-// the application form its applications pinned. A new application pins the
-// round's latest published version, so the application form is published
-// again, unchanged, as version 3: otherwise starting an application in a
-// seeded round opens the monitoring questions.
+// logged or copied. Each round's monitoring form is published as its
+// version 2, after the application form its applications pinned, and is
+// the round's chosen monitoring form (migration 0121). A new application
+// pins the round's latest published version, so the application form is
+// published again, unchanged, as version 3: otherwise starting an
+// application in a seeded round opens the monitoring questions.
 //
 // The counts are designed against the platform floor (a threshold of 10
 // and a minimum group of 20, modules/insight/src/contracts/disclosure.ts),
@@ -203,6 +203,10 @@ async function write(writer: PartWriter): Promise<void> {
       published_at: applicationForm.published_at,
       published_by: writer.member('programme_manager'),
     });
+    await client.query('UPDATE grants.round SET monitoring_form_version_id = $2 WHERE id = $1', [
+      roundId,
+      formVersionId,
+    ]);
     for (const [n, answers] of responses.entries()) {
       if (validateAnswers(parsed.data, answers, 'submit').length > 0) {
         throw new Error(`A designed monitoring response for ${round.title} is not valid.`);

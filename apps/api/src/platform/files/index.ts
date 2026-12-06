@@ -97,3 +97,4 @@ export function createFilesJob(
     version: cachedVersion(() => signatureVersion(settings.clamd)),
   };
 }
+export type { Verdict } from './clamd.ts';
