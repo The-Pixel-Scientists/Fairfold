@@ -97,11 +97,11 @@ built. Still to do:
 Uploads are scanned by ClamAV inside the request and stored only when clean,
 behind the nginx reverse proxy, with upload limits per member and per network address.
 A nightly job removes withdrawn and refused files and objects no row points
-at, and scans withheld files again under newer signatures. Erasure clears a
-file's content. Still to do:
-
-- rescanning files already stored as clean when the virus signatures update;
-- uploads straight to storage for files larger than 10 MB.
+at, and scans withheld files again under newer signatures. A clean file is
+scanned again when someone downloads it under newer signatures than its last
+scan, as ADR 0030 chose; a file nobody opens is not rescanned. Erasure clears
+a file's content. Still to do: uploads straight to storage for files larger
+than 10 MB.
 
 ## Clear before the first compliance gate
 
@@ -134,9 +134,9 @@ file's content. Still to do:
 - **360Giving.** The file is checked against our own description of the
   standard's fields, not the official schema. The grant title is the round's
   title and the description is the programme's summary, so no applicant text is
-  published. Recipient identifiers are the ones applicants typed, and nobody has
-  verified them: the export lists them. Publishing only verified identifiers
-  waits for staff to verify them.
+  published. Only identifiers staff have verified are published. A recipient
+  with none goes out under the funder's own prefix and is listed after the
+  export, so staff can verify its number from the organisation's CRM page.
 - **Exports run inside the request** and are capped. The warehouse snapshot is
   limited to 50 MB. Larger ones need a job.
 - **Board packs, scheduled and incremental feeds, and a live BigQuery feed**
