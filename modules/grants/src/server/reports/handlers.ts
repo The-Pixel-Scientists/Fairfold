@@ -56,7 +56,15 @@ type Row = {
   reviewed_at: Date | null;
   reminders: number;
   reminded_at: Date | null;
+  due_soon_days: number;
+  escalate_after_days: number;
 };
+
+/** The ladder of the round a report's award came through. */
+const ladderOf = (row: { due_soon_days: number; escalate_after_days: number }) => ({
+  dueSoonDays: row.due_soon_days,
+  escalateAfterDays: row.escalate_after_days,
+});
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -80,18 +88,22 @@ async function today(tx: Tx): Promise<string> {
 
 function selectRows(tx: Tx) {
   return reportDb(tx)
-    .selectFrom('grants.progress_report')
+    .selectFrom('grants.progress_report as p')
+    .innerJoin('grants.application as a', 'a.id', 'p.application_id')
+    .innerJoin('grants.round as o', 'o.id', 'a.round_id')
     .select((eb) => [
-      'id',
-      'application_id',
-      'title',
-      eb.cast<string>('due_on', 'text').as('due_on'),
-      'state',
-      'submitted_at',
-      'submitted_message_id',
-      'reviewed_at',
-      'reminders',
-      'reminded_at',
+      'p.id',
+      'p.application_id',
+      'p.title',
+      eb.cast<string>('p.due_on', 'text').as('due_on'),
+      'p.state',
+      'p.submitted_at',
+      'p.submitted_message_id',
+      'p.reviewed_at',
+      'p.reminders',
+      'p.reminded_at',
+      'o.report_due_soon_days as due_soon_days',
+      'o.report_escalate_after_days as escalate_after_days',
     ]);
 }
 
@@ -111,7 +123,7 @@ function applicantView(row: Row, day: string): ApplicantReport {
     title: row.title,
     dueOn: row.due_on,
     state: row.state,
-    step: ladderStep(row.state, daysBetween(row.due_on, day)),
+    step: ladderStep(row.state, daysBetween(row.due_on, day), ladderOf(row)),
     submittedAt: row.submitted_at?.toISOString() ?? null,
   };
 }
@@ -140,16 +152,16 @@ export function reportHandlers(deps: MessageDependencies) {
 
   async function rowsOf(tx: Tx, applicationId: string): Promise<Row[]> {
     return selectRows(tx)
-      .where('application_id', '=', applicationId)
-      .orderBy('due_on')
-      .orderBy('created_at')
+      .where('p.application_id', '=', applicationId)
+      .orderBy('p.due_on')
+      .orderBy('p.created_at')
       .execute();
   }
 
   async function rowOf(tx: Tx, applicationId: string, reportId: string): Promise<Row> {
     const row = await selectRows(tx)
-      .where('application_id', '=', applicationId)
-      .where('id', '=', reportId)
+      .where('p.application_id', '=', applicationId)
+      .where('p.id', '=', reportId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return row;
@@ -379,6 +391,7 @@ export function reportHandlers(deps: MessageDependencies) {
     const rows = await reportDb(tx)
       .selectFrom('grants.progress_report as r')
       .innerJoin('grants.application as a', 'a.id', 'r.application_id')
+      .innerJoin('grants.round as o', 'o.id', 'a.round_id')
       .select((eb) => [
         'r.id',
         'r.application_id',
@@ -388,6 +401,8 @@ export function reportHandlers(deps: MessageDependencies) {
         'r.reminders',
         'r.reminded_at',
         'a.organisation_id',
+        'o.report_due_soon_days as due_soon_days',
+        'o.report_escalate_after_days as escalate_after_days',
       ])
       .where('r.state', '<>', 'accepted')
       .orderBy('r.due_on')
@@ -396,7 +411,7 @@ export function reportHandlers(deps: MessageDependencies) {
     const day = await today(tx);
     const entries = rows.map((row) => {
       const daysLate = daysBetween(row.due_on, day);
-      return { row, daysLate, step: ladderStep(row.state, daysLate) };
+      return { row, daysLate, step: ladderStep(row.state, daysLate, ladderOf(row)) };
     });
     const counts = Object.fromEntries(Object.keys(ladderSteps).map((step) => [step, 0])) as Record<
       LadderStep,

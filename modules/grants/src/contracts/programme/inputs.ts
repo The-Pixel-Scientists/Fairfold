@@ -52,6 +52,17 @@ function across(field: string, other: string, message: ProgrammeMessage) {
   };
 }
 
+/**
+ * Days for the progress report ladder, 1 to 365. A round left without them
+ * keeps what it has, or the defaults when new (14 and 28).
+ */
+const ladderDaysSchema = z
+  .number()
+  .refine((days) => Number.isInteger(days) && days >= 1 && days <= 365, {
+    ...says(programmeMessages.ladderDays),
+    abort: true,
+  });
+
 export const roundInputSchema = z
   .strictObject({
     title: line(120, programmeMessages.roundTitle),
@@ -61,6 +72,8 @@ export const roundInputSchema = z
     awardMinimum: amountSchema,
     awardMaximum: amountSchema,
     latePolicy: latePolicySchema,
+    reportDueSoonDays: ladderDaysSchema.optional(),
+    reportEscalateAfterDays: ladderDaysSchema.optional(),
   })
   .refine(
     (round) => round.closesAt > round.opensAt,

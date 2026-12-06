@@ -184,7 +184,12 @@ describe('grants.stage', { timeout: 30_000 }, () => {
       'ok',
     ],
     ['accepts a closeout review', { review_kind: 'closeout' }, 'ok'],
-    ['refuses an unknown kind of review', { review_kind: 'interview' }, '23514'],
+    ["accepts a funder's own kind of review", { review_kind: 'site_visit_2' }, 'ok'],
+    ['accepts a kind of review of 40 characters', { review_kind: 'k'.repeat(40) }, 'ok'],
+    ['refuses a kind of review of 41 characters', { review_kind: 'k'.repeat(41) }, '23514'],
+    ['refuses a kind of review in capitals', { review_kind: 'Interview' }, '23514'],
+    ['refuses a kind of review starting with a digit', { review_kind: '2nd_look' }, '23514'],
+    ['refuses a kind of review with a space', { review_kind: 'site visit' }, '23514'],
     ["refuses another tenant's round", { round_id: '<strangers round>' }, '23503'],
     ['refuses a creator from another tenant', { created_by: '<stranger>' }, '23503'],
   ])('%s', async (_, change: Row, expected) => {

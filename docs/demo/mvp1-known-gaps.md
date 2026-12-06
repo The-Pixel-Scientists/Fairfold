@@ -155,9 +155,14 @@ than 10 MB.
   currency but pounds, are still to build.
 - Several kinds of review. Each stage holds one kind of review with its own
   criteria and due date, so an application gets different kinds of review
-  one stage after another, not side by side at the same stage. Every kind is
-  scored against weighted criteria; questions answered only in words, and
-  reminders to reviewers who are past the due date, are still to build.
+  one stage after another, not side by side at the same stage. A funder's
+  own kinds of review are taken through the API and the programme set-up
+  file, but the rubric page offers only the five defaults, and names a
+  funder's own kind from its key (`site_visit` shows as "Site visit"),
+  not with words of the funder's choosing. Every
+  kind is scored against weighted criteria; questions answered only in
+  words, and reminders to reviewers who are past the due date, are still to
+  build.
 - Budgets and payments. Staff enter a submission's budget and payment
   schedule in the console; applicants cannot yet give a budget in their
   application or report spending through the portal. Budget categories are
@@ -167,9 +172,10 @@ than 10 MB.
   programme's set-up file yet.
 - Progress reports. A report is written text of up to 1,800 characters,
   sent as a message on the application, with no form of its own questions
-  and no attachments. The overdue ladder's steps are fixed at 14 days before
-  and 28 days after the due date for every funder. Reminders go when a
-  member presses Send a reminder: Fairfold does not yet send them on a
+  and no attachments. Each round sets the overdue ladder's days (14 before
+  and 28 after the due date unless changed), through the API and the
+  programme set-up file; the round form does not show them yet. Reminders
+  go when a member presses Send a reminder: Fairfold does not yet send them on a
   schedule by itself, or tell the grants team when a report reaches the
   escalate step.
 - Per-funder classification of fields.

@@ -35,7 +35,13 @@ type ReportTables = {
   'grants.application': {
     id: string;
     organisation_id: string;
+    round_id: string;
     status: string;
+  };
+  'grants.round': {
+    id: string;
+    report_due_soon_days: number;
+    report_escalate_after_days: number;
   };
   'grants.decision': {
     application_id: string;

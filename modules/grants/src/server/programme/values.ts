@@ -44,6 +44,8 @@ export const roundValues = (round: Omit<Round, 'id' | 'programmeId'>): ConfigObj
   awardMinimum: { amountMinor: round.awardMinimum.amountMinor },
   awardMaximum: { amountMinor: round.awardMaximum.amountMinor },
   latePolicy: round.latePolicy,
+  reportDueSoonDays: round.reportDueSoonDays,
+  reportEscalateAfterDays: round.reportEscalateAfterDays,
 });
 
 /** Stages and criteria by id, as a round's history records them. */
@@ -92,6 +94,8 @@ export const roundColumns = {
   'awardMinimum.amountMinor': 'award_min_minor',
   'awardMaximum.amountMinor': 'award_max_minor',
   latePolicy: 'late_policy',
+  reportDueSoonDays: 'report_due_soon_days',
+  reportEscalateAfterDays: 'report_escalate_after_days',
 } as const;
 
 /** Audit changes with the old and new values of the columns a diff changed. */

@@ -20,6 +20,8 @@ const saved: Round = {
   awardMinimum: pounds(5_000),
   awardMaximum: pounds(25_000),
   latePolicy: 'accept_and_flag',
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
 function problemsOf(draft: RoundDraft): { field: string; message: string }[] {

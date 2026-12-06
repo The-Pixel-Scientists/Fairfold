@@ -45,6 +45,8 @@ export const round: Round = {
   awardMinimum: pounds(5_000),
   awardMaximum: pounds(25_000),
   latePolicy: 'refuse',
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
 const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;

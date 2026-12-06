@@ -20,7 +20,13 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import { MAX_CRITERIA, reviewKinds, reviewKindSchema, setRubric } from '../../contracts/index.ts';
+import {
+  defaultReviewKinds,
+  MAX_CRITERIA,
+  reviewKindLabel,
+  reviewKindSchema,
+  setRubric,
+} from '../../contracts/index.ts';
 import type { Stage } from '../../contracts/index.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { loadRound } from './loaders.ts';
@@ -171,9 +177,12 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
               }
             }}
           >
-            {reviewKindSchema.options.map((kind) => (
+            {[
+              ...defaultReviewKinds,
+              ...(defaultReviewKinds.includes(review.reviewKind) ? [] : [review.reviewKind]),
+            ].map((kind) => (
               <option key={kind} value={kind}>
-                {reviewKinds[kind]}
+                {reviewKindLabel(kind)}
               </option>
             ))}
           </Select>

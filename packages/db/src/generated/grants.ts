@@ -372,6 +372,8 @@ export interface GrantsRound {
   monitoring_form_version_id: string | null;
   opens_at: Timestamp;
   programme_id: string;
+  report_due_soon_days: Generated<number>;
+  report_escalate_after_days: Generated<number>;
   tenant_id: string;
   timezone: string;
   title: string;

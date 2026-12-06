@@ -18,7 +18,7 @@ import {
 import type { Column, ShortcutGroup } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { reviewKinds } from '../../contracts/index.ts';
+import { reviewKindLabel } from '../../contracts/index.ts';
 import type { ReviewSummary } from '../../contracts/index.ts';
 import { FilterTabs } from './FilterTabs.tsx';
 import { loadReviews } from './loaders.ts';
@@ -77,7 +77,7 @@ const columns: readonly Column<ReviewSummary>[] = [
     cell: (review) => (
       <span className="flex flex-col">
         {review.stage.name}
-        <span className="text-sm text-muted">{reviewKinds[review.stage.reviewKind]}</span>
+        <span className="text-sm text-muted">{reviewKindLabel(review.stage.reviewKind)}</span>
       </span>
     ),
   },

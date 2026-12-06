@@ -36,6 +36,10 @@ export const roundSchema = z.object({
   awardMinimum: moneySchema,
   awardMaximum: moneySchema,
   latePolicy: latePolicySchema,
+  /** Days before its due date that a progress report is due soon (migration 0133). */
+  reportDueSoonDays: z.int(),
+  /** Days late that a progress report is escalated. */
+  reportEscalateAfterDays: z.int(),
 });
 
 export type Round = z.infer<typeof roundSchema>;

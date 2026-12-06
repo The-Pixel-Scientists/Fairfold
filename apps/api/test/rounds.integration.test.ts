@@ -57,6 +57,8 @@ describe('creating a round', () => {
       id: expect.any(String) as string,
       programmeId: programme.id,
       ...roundBody(),
+      reportDueSoonDays: 14,
+      reportEscalateAfterDays: 28,
       timeZone: 'Europe/London',
     });
     expect(await answer(t.send(t.managerA, 'GET', `/console/rounds/${round.id}`))).toEqual(round);
@@ -88,6 +90,8 @@ describe('creating a round', () => {
       'awardMinimum.amountMinor',
       'awardMaximum.amountMinor',
       'latePolicy',
+      'reportDueSoonDays',
+      'reportEscalateAfterDays',
       ...stages.flatMap((stage) => [
         `stages.${stage.id}.name`,
         `stages.${stage.id}.position`,
@@ -259,6 +263,32 @@ describe('updating a round', () => {
         'grants.round.late_policy': { before: 'refuse', after: 'accept_and_flag' },
       },
     });
+  });
+
+  it('sets the progress report ladder, and keeps it when a change leaves it out', async () => {
+    const round = await t.aRound((await t.aProgramme()).id);
+    const ladder = { reportDueSoonDays: 30, reportEscalateAfterDays: 60 };
+
+    const set = await answer<Round>(
+      t.send(t.ada, 'PUT', `/console/rounds/${round.id}`, roundBody(ladder)),
+    );
+    expect(set).toEqual({ ...round, ...ladder });
+    const kept = await answer<Round>(
+      t.send(t.ada, 'PUT', `/console/rounds/${round.id}`, roundBody({ title: 'Renamed' })),
+    );
+    expect(kept).toEqual({ ...round, ...ladder, title: 'Renamed' });
+    const versions = await storedVersions(t.tenantA, 'grants.round', round.id);
+    expect(versions[1]?.diff.changes).toEqual([
+      { path: 'reportDueSoonDays', from: 14, to: 30 },
+      { path: 'reportEscalateAfterDays', from: 28, to: 60 },
+    ]);
+    const refused = await t.send(
+      t.ada,
+      'PUT',
+      `/console/rounds/${round.id}`,
+      roundBody({ reportDueSoonDays: 0 }),
+    );
+    expect(refused.statusCode).toBe(400);
   });
 
   it('refuses each check in the contract with its message, and changes nothing', async () => {

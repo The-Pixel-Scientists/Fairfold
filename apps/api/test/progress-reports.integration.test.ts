@@ -284,4 +284,37 @@ describe('the overdue ladder', () => {
       (await t.send(t.managerA, 'GET', '/console/progress-reports?step=late')).statusCode,
     ).toBe(400);
   });
+  it("follows the days the award's round sets", async () => {
+    const { id } = await awarded();
+    const upcoming = await schedule(id, 'Upcoming by default', fromToday(30));
+    const overdue = await schedule(id, 'Overdue by default', fromToday(-5));
+    const [round] = await t.rows<{ round_id: string; due: number; escalate: number }>(
+      `SELECT o.id AS round_id, o.report_due_soon_days AS due,
+              o.report_escalate_after_days AS escalate
+         FROM grants.application a JOIN grants.round o ON o.id = a.round_id
+        WHERE a.id = $1`,
+      [id],
+    );
+    if (round === undefined) throw new Error('The award has no round.');
+    expect([round.due, round.escalate]).toEqual([14, 28]);
+    const setDays = (due: number, escalate: number) =>
+      t.rows(
+        `UPDATE grants.round SET report_due_soon_days = $2, report_escalate_after_days = $3
+          WHERE id = $1`,
+        [round.round_id, due, escalate],
+      );
+    await setDays(45, 3);
+    try {
+      const ladder = await answer<Ladder>(t.send(t.managerA, 'GET', '/console/progress-reports'));
+      const stepOf = (reportId: string) =>
+        ladder.reports.find((entry) => entry.id === reportId)?.step;
+      expect([stepOf(upcoming.id), stepOf(overdue.id)]).toEqual(['due_soon', 'escalate']);
+      const mine = await answer<{ reports: Report[] }>(
+        t.send(t.ann, 'GET', minePath(id), undefined, 'portal'),
+      );
+      expect(mine.reports.map(({ step }) => step)).toEqual(['escalate', 'due_soon']);
+    } finally {
+      await setDays(14, 28);
+    }
+  });
 });

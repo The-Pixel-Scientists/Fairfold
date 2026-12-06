@@ -24,6 +24,8 @@ const round = {
   awardMinimum: { amountMinor: 100_000, currency: 'GBP' as const },
   awardMaximum: { amountMinor: 2_500_000, currency: 'GBP' as const },
   latePolicy: 'refuse' as const,
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
 const stage: Stage = {

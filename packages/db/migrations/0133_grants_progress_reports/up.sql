@@ -14,6 +14,25 @@
 -- of the overdue ladder it is on, comes from its due date when it is read.
 -- Staff chase a report not yet sent with a reminder, also a message; the row
 -- counts them and keeps when the last went.
+--
+-- Each round says when its reports are due soon and when a late one is
+-- escalated, in days, so each funder sets its own ladder. And a stage's
+-- kind of review becomes any key of a fixed shape (migration 0131 allowed
+-- five), so a funder's own kinds of review need no further migration.
+
+ALTER TABLE grants.round
+  ADD COLUMN report_due_soon_days integer NOT NULL DEFAULT 14
+    CONSTRAINT round_report_due_soon_days CHECK (report_due_soon_days BETWEEN 1 AND 365),
+  ADD COLUMN report_escalate_after_days integer NOT NULL DEFAULT 28
+    CONSTRAINT round_report_escalate_after_days
+      CHECK (report_escalate_after_days BETWEEN 1 AND 365);
+GRANT INSERT (report_due_soon_days, report_escalate_after_days),
+      UPDATE (report_due_soon_days, report_escalate_after_days)
+   ON grants.round TO app_api;
+
+ALTER TABLE grants.stage
+  DROP CONSTRAINT stage_review_kind,
+  ADD CONSTRAINT stage_review_kind CHECK (review_kind ~ '^[a-z][a-z0-9_]{0,39}$');
 
 CREATE TABLE grants.progress_report (
   tenant_id uuid NOT NULL,

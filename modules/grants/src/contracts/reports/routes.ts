@@ -30,9 +30,20 @@ import { reportMessages, says } from './messages.ts';
 /** The most reports one award owes. */
 export const MAX_REPORTS = 40;
 
-/** Days before its due date that a report is due soon, and days late that it is escalated. */
+/**
+ * Days before its due date that a report is due soon, and days late that it
+ * is escalated, unless its round sets its own (migration 0133).
+ */
 export const DUE_SOON_DAYS = 14;
 export const ESCALATE_AFTER_DAYS = 28;
+
+/** A round's ladder: when its reports are due soon and when a late one is escalated, in days. */
+export type LadderDays = { dueSoonDays: number; escalateAfterDays: number };
+
+export const defaultLadderDays: LadderDays = {
+  dueSoonDays: DUE_SOON_DAYS,
+  escalateAfterDays: ESCALATE_AFTER_DAYS,
+};
 
 /** A report's state, with the words the console and portal show. */
 export const reportStates = {
@@ -63,15 +74,19 @@ export type LadderStep = keyof typeof ladderSteps;
 export const ladderStepSchema = z.enum(Object.keys(ladderSteps) as [LadderStep, ...LadderStep[]]);
 
 /**
- * The step a report is on, from its state and how many days late it is
- * (negative while it is not yet due).
+ * The step a report is on, from its state, how many days late it is
+ * (negative while it is not yet due) and its round's ladder.
  */
-export function ladderStep(state: ReportState, daysLate: number): LadderStep {
+export function ladderStep(
+  state: ReportState,
+  daysLate: number,
+  days: LadderDays = defaultLadderDays,
+): LadderStep {
   if (state === 'accepted') return 'accepted';
   if (state === 'submitted') return 'to_review';
-  if (daysLate >= ESCALATE_AFTER_DAYS) return 'escalate';
+  if (daysLate >= days.escalateAfterDays) return 'escalate';
   if (daysLate >= 1) return 'overdue';
-  if (daysLate >= -DUE_SOON_DAYS) return 'due_soon';
+  if (daysLate >= -days.dueSoonDays) return 'due_soon';
   return 'upcoming';
 }
 

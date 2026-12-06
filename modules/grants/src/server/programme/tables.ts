@@ -50,6 +50,9 @@ type GrantsTables = {
     award_max_minor: Int8;
     currency: Generated<'GBP'>;
     late_policy: LatePolicy;
+    /** Migration 0133: the progress report ladder's days, 14 and 28 unless set. */
+    report_due_soon_days: Generated<number>;
+    report_escalate_after_days: Generated<number>;
     /** Migration 0121: one of the round's published versions, set by the monitoring routes only. */
     monitoring_form_version_id: Generated<string | null>;
   };

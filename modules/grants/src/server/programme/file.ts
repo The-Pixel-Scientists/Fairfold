@@ -113,6 +113,8 @@ export function programmeFileHandlers(
             awardMinimum: round.awardMinimum,
             awardMaximum: round.awardMaximum,
             latePolicy: round.latePolicy,
+            reportDueSoonDays: round.reportDueSoonDays,
+            reportEscalateAfterDays: round.reportEscalateAfterDays,
           },
           stages: (await readStages(tx, round.id)).map((stage) => ({
             name: stage.name,

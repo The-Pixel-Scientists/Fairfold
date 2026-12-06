@@ -30,6 +30,8 @@ const selectRounds = (db: GrantsDb) =>
       'award_min_minor',
       'award_max_minor',
       'late_policy',
+      'report_due_soon_days',
+      'report_escalate_after_days',
     ]);
 
 type RoundRow = Awaited<ReturnType<ReturnType<typeof selectRounds>['execute']>>[number];
@@ -52,6 +54,8 @@ export function toRound(row: RoundRow): Round {
     awardMinimum: money(row.award_min_minor, row.currency),
     awardMaximum: money(row.award_max_minor, row.currency),
     latePolicy: row.late_policy,
+    reportDueSoonDays: row.report_due_soon_days,
+    reportEscalateAfterDays: row.report_escalate_after_days,
   };
 }
 

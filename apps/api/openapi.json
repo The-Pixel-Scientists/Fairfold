@@ -19900,6 +19900,16 @@
                                 "latePolicy": {
                                   "type": "string",
                                   "enum": ["refuse", "accept_and_flag"]
+                                },
+                                "reportDueSoonDays": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "reportEscalateAfterDays": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 }
                               },
                               "required": [
@@ -19912,7 +19922,9 @@
                                 "budget",
                                 "awardMinimum",
                                 "awardMaximum",
-                                "latePolicy"
+                                "latePolicy",
+                                "reportDueSoonDays",
+                                "reportEscalateAfterDays"
                               ],
                               "additionalProperties": false
                             }
@@ -20931,7 +20943,17 @@
                             "required": ["amountMinor", "currency"],
                             "additionalProperties": false
                           },
-                          "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] }
+                          "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
+                          "reportDueSoonDays": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "reportEscalateAfterDays": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
                         },
                         "required": [
                           "id",
@@ -20943,7 +20965,9 @@
                           "budget",
                           "awardMinimum",
                           "awardMaximum",
-                          "latePolicy"
+                          "latePolicy",
+                          "reportDueSoonDays",
+                          "reportEscalateAfterDays"
                         ],
                         "additionalProperties": false
                       }
@@ -21191,7 +21215,9 @@
                     "required": ["amountMinor", "currency"],
                     "additionalProperties": false
                   },
-                  "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] }
+                  "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
+                  "reportDueSoonDays": { "type": "number" },
+                  "reportEscalateAfterDays": { "type": "number" }
                 },
                 "required": [
                   "title",
@@ -21290,7 +21316,17 @@
                       "required": ["amountMinor", "currency"],
                       "additionalProperties": false
                     },
-                    "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] }
+                    "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
+                    "reportDueSoonDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "reportEscalateAfterDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
                   },
                   "required": [
                     "id",
@@ -21302,7 +21338,9 @@
                     "budget",
                     "awardMinimum",
                     "awardMaximum",
-                    "latePolicy"
+                    "latePolicy",
+                    "reportDueSoonDays",
+                    "reportEscalateAfterDays"
                   ],
                   "additionalProperties": false
                 }
@@ -21609,7 +21647,17 @@
                       "required": ["amountMinor", "currency"],
                       "additionalProperties": false
                     },
-                    "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] }
+                    "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
+                    "reportDueSoonDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "reportEscalateAfterDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
                   },
                   "required": [
                     "id",
@@ -21621,7 +21669,9 @@
                     "budget",
                     "awardMinimum",
                     "awardMaximum",
-                    "latePolicy"
+                    "latePolicy",
+                    "reportDueSoonDays",
+                    "reportEscalateAfterDays"
                   ],
                   "additionalProperties": false
                 }
@@ -21864,7 +21914,9 @@
                     "required": ["amountMinor", "currency"],
                     "additionalProperties": false
                   },
-                  "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] }
+                  "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
+                  "reportDueSoonDays": { "type": "number" },
+                  "reportEscalateAfterDays": { "type": "number" }
                 },
                 "required": [
                   "title",
@@ -21953,7 +22005,17 @@
                       "required": ["amountMinor", "currency"],
                       "additionalProperties": false
                     },
-                    "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] }
+                    "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
+                    "reportDueSoonDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "reportEscalateAfterDays": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
                   },
                   "required": [
                     "id",
@@ -21965,7 +22027,9 @@
                     "budget",
                     "awardMinimum",
                     "awardMaximum",
-                    "latePolicy"
+                    "latePolicy",
+                    "reportDueSoonDays",
+                    "reportEscalateAfterDays"
                   ],
                   "additionalProperties": false
                 }
@@ -22191,16 +22255,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
-                          "reviewKind": {
-                            "type": "string",
-                            "enum": [
-                              "assessment",
-                              "due_diligence",
-                              "peer_review",
-                              "committee_readiness",
-                              "closeout"
-                            ]
-                          },
+                          "reviewKind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                           "reviewsDueOn": {
                             "anyOf": [
                               {
@@ -22518,16 +22573,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
-                          "reviewKind": {
-                            "type": "string",
-                            "enum": [
-                              "assessment",
-                              "due_diligence",
-                              "peer_review",
-                              "committee_readiness",
-                              "closeout"
-                            ]
-                          },
+                          "reviewKind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                           "reviewsDueOn": {
                             "anyOf": [
                               {
@@ -22786,16 +22832,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "reviewKind": {
-                    "type": "string",
-                    "enum": [
-                      "assessment",
-                      "due_diligence",
-                      "peer_review",
-                      "committee_readiness",
-                      "closeout"
-                    ]
-                  },
+                  "reviewKind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                   "reviewsDueOn": {
                     "anyOf": [
                       {
@@ -22865,16 +22902,7 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "reviewKind": {
-                      "type": "string",
-                      "enum": [
-                        "assessment",
-                        "due_diligence",
-                        "peer_review",
-                        "committee_readiness",
-                        "closeout"
-                      ]
-                    },
+                    "reviewKind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                     "reviewsDueOn": {
                       "anyOf": [
                         {
@@ -24312,7 +24340,9 @@
                               "latePolicy": {
                                 "type": "string",
                                 "enum": ["refuse", "accept_and_flag"]
-                              }
+                              },
+                              "reportDueSoonDays": { "type": "number" },
+                              "reportEscalateAfterDays": { "type": "number" }
                             },
                             "required": [
                               "title",
@@ -24336,13 +24366,7 @@
                                 "reviewKind": {
                                   "default": "assessment",
                                   "type": "string",
-                                  "enum": [
-                                    "assessment",
-                                    "due_diligence",
-                                    "peer_review",
-                                    "committee_readiness",
-                                    "closeout"
-                                  ]
+                                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
                                 },
                                 "criteria": {
                                   "maxItems": 20,
@@ -29081,7 +29105,9 @@
                             "latePolicy": {
                               "type": "string",
                               "enum": ["refuse", "accept_and_flag"]
-                            }
+                            },
+                            "reportDueSoonDays": { "type": "number" },
+                            "reportEscalateAfterDays": { "type": "number" }
                           },
                           "required": [
                             "title",
@@ -29105,13 +29131,7 @@
                               "reviewKind": {
                                 "default": "assessment",
                                 "type": "string",
-                                "enum": [
-                                  "assessment",
-                                  "due_diligence",
-                                  "peer_review",
-                                  "committee_readiness",
-                                  "closeout"
-                                ]
+                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
                               },
                               "criteria": {
                                 "maxItems": 20,
@@ -90306,13 +90326,7 @@
                               "name": { "type": "string" },
                               "reviewKind": {
                                 "type": "string",
-                                "enum": [
-                                  "assessment",
-                                  "due_diligence",
-                                  "peer_review",
-                                  "committee_readiness",
-                                  "closeout"
-                                ]
+                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
                               },
                               "reviewsDueOn": {
                                 "anyOf": [
@@ -90631,16 +90645,7 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "name": { "type": "string" },
-                        "reviewKind": {
-                          "type": "string",
-                          "enum": [
-                            "assessment",
-                            "due_diligence",
-                            "peer_review",
-                            "committee_readiness",
-                            "closeout"
-                          ]
-                        },
+                        "reviewKind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                         "reviewsDueOn": {
                           "anyOf": [
                             {
@@ -93608,16 +93613,7 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "name": { "type": "string" },
-                        "reviewKind": {
-                          "type": "string",
-                          "enum": [
-                            "assessment",
-                            "due_diligence",
-                            "peer_review",
-                            "committee_readiness",
-                            "closeout"
-                          ]
-                        },
+                        "reviewKind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                         "reviewsDueOn": {
                           "anyOf": [
                             {
@@ -96053,6 +96049,16 @@
                                 "latePolicy": {
                                   "type": "string",
                                   "enum": ["refuse", "accept_and_flag"]
+                                },
+                                "reportDueSoonDays": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "reportEscalateAfterDays": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 }
                               },
                               "required": [
@@ -96065,7 +96071,9 @@
                                 "budget",
                                 "awardMinimum",
                                 "awardMaximum",
-                                "latePolicy"
+                                "latePolicy",
+                                "reportDueSoonDays",
+                                "reportEscalateAfterDays"
                               ],
                               "additionalProperties": false
                             }
