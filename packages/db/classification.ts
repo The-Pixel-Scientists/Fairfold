@@ -137,6 +137,7 @@ export const PROCESSING_PURPOSES = [
   'grant_monitoring',
   'form_responses',
   'data_protection',
+  'communications',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -270,6 +271,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   crm: crmFile.crmSubjects,
   privacy: privacyFile.privacySubjects,
   impact: impactFile.impactSubjects,
+  engage: engageFile.engageSubjects,
   forms: formsFile.formsSubjects,
 });
 

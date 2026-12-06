@@ -164,6 +164,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0173's down refuses while an engage table holds a row, which
+      // the engage tests leave behind.
+      await sql`TRUNCATE engage.mailing, engage.delivery`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
       await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,

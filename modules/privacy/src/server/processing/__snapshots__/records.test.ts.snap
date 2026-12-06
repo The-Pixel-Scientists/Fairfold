@@ -145,5 +145,7 @@ privacy.processing_activity_processor | privacy | data_protection | legal_obliga
 privacy.processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.request_clock_event | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | other | privacy.request_clock_event.request_id
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_lifetime - | other | privacy.request_task.request_id
-privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id"
+privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id
+engage.delivery | engage | communications | consent | internal | tenant_lifetime - | other | engage.delivery.person_id
+engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -"
 `;
