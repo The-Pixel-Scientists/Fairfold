@@ -41,3 +41,35 @@ Its entry points, `@pixel-scientists/engage/contracts`, `/server`, `/console`
 and `/portal`, follow the same import rules as every module's (see the
 [party module](../party/README.md#entry-points)), and `pnpm check` enforces
 them.
+
+## What is built
+
+- **Mailings.** Staff write a draft, choose who it goes to and what those
+  people agreed to hear about, and see who it would reach before sending.
+  The audience is everyone who agreed, a CRM list or a CRM segment; an
+  organisation there gives its current contacts.
+- **Sending with the consent check.** Sending adds one delivery for each
+  person in the audience. The worker takes them a few at a time and asks the
+  shared record about each person at that moment, so someone who withdraws
+  after the mailing was queued is not written to. A mailing can be stopped
+  while it waits.
+- **What happened.** Each delivery keeps how it ended: sent, left out with
+  the reason, or failed. The mailing's page counts them by reason and names
+  no one. Deliveries hold a person's id and never an address.
+- **Data protection.** A person's deliveries are in their subject access
+  export, and move with them when two records are merged.
+
+A server sends mailings only when the unsubscribe and suppression secrets are
+set (`TPS_UNSUBSCRIBE_SECRET` and `TPS_SUPPRESSION_SECRET`). Without them the
+screens work and the send button says why it cannot send.
+
+## Not built yet
+
+- A visible unsubscribe link in the message. Each email carries the
+  one-click unsubscribe headers mail programs show as a button, and the link
+  in the words themselves comes before any real mailing is sent.
+- Purposes a funder defines for itself. Today a mailing uses the shared
+  record's own list of purposes.
+- A second try for an email that failed.
+- The names of the people behind each delivery on the mailing's page.
+- Stories, and the public page of what a funder funds.
