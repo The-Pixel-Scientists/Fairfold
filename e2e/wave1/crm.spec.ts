@@ -326,7 +326,8 @@ test.describe('crm: find, compare and merge two organisations', () => {
       staffName(slug, 'programme_manager'),
       page.getByRole('heading', { level: 1, name: 'Import organisations' }),
     );
-    await expect(page.getByText('Row 3, postcode: Fill in this field in the file.')).toBeVisible();
+    // Rows are numbered as a spreadsheet numbers them, header included.
+    await expect(page.getByText('Row 4, postcode: Fill in this field in the file.')).toBeVisible();
     await expect(
       page.getByText('Skip 1 row with errors. Correct them in the file and upload it again'),
     ).toBeVisible();
