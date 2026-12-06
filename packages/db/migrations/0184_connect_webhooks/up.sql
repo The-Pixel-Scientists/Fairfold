@@ -140,7 +140,7 @@ CREATE TABLE connect.webhook_delivery (
   resent_from uuid,
   state text NOT NULL DEFAULT 'pending'
     CHECK (state IN ('pending', 'delivered', 'failed', 'skipped')),
-  code text CONSTRAINT webhook_delivery_code_check CHECK (code IN ('timeout', 'connection_failed', 'address_refused', 'tls_failed', 'redirect', 'http_error', 'permission_lost', 'record_unreachable', 'event_gone')),
+  code text CONSTRAINT webhook_delivery_code_check CHECK (code IN ('timeout', 'connection_failed', 'address_refused', 'tls_failed', 'redirect', 'http_error', 'permission_lost', 'record_unreachable', 'event_gone', 'webhook_stopped')),
   next_attempt_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -182,7 +182,7 @@ CREATE TABLE connect.webhook_attempt (
   number smallint NOT NULL CHECK (number BETWEEN 1 AND 8),
   http_status smallint CHECK (http_status BETWEEN 100 AND 599),
   duration_ms integer NOT NULL CHECK (duration_ms >= 0),
-  code text CONSTRAINT webhook_attempt_code_check CHECK (code IN ('timeout', 'connection_failed', 'address_refused', 'tls_failed', 'redirect', 'http_error', 'permission_lost', 'record_unreachable', 'event_gone')),
+  code text CONSTRAINT webhook_attempt_code_check CHECK (code IN ('timeout', 'connection_failed', 'address_refused', 'tls_failed', 'redirect', 'http_error', 'permission_lost', 'record_unreachable', 'event_gone', 'webhook_stopped')),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, delivery_id, number),

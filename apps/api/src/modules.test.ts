@@ -364,6 +364,9 @@ describe('the module compositions', () => {
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'outbox.webhooks',
+      'connect.webhook_send',
+      'connect.sweep',
     ]);
   });
 

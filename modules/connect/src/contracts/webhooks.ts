@@ -127,7 +127,11 @@ export const webhookSecretSchema = z.object({ secret: z.string(), rotatedAt: tim
 
 export type WebhookSecret = z.infer<typeof webhookSecretSchema>;
 
-/** `skipped` was never sent: the client may no longer read the event, or its record is restricted. */
+/**
+ * `skipped` was never sent, or stopped being sent: the client may no longer
+ * read the event, the webhook was paused, switched off or removed, or the
+ * event passed its retention.
+ */
 export const deliveryStates = ['pending', 'delivered', 'failed', 'skipped'] as const;
 
 export type DeliveryState = (typeof deliveryStates)[number];
@@ -143,6 +147,7 @@ export const deliveryCodes = [
   'permission_lost',
   'record_unreachable',
   'event_gone',
+  'webhook_stopped',
 ] as const;
 
 export type DeliveryCode = (typeof deliveryCodes)[number];

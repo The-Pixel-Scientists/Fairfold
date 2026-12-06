@@ -13,9 +13,18 @@ import type { ConnectAuditAction } from '../contracts/index.ts';
 /** The caller's transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
 
-/** connect's tables, and the one column of the outbox a re-send looks for. */
+/** connect's tables, what a delivery reads of an event, and the tenant's module switch. */
 // A mapped type, not the interface itself, so that it has the index signature Kysely asks for.
-type ConnectTables = { [Table in keyof DB]: DB[Table] } & { 'app.event_outbox': { id: string } };
+type ConnectTables = { [Table in keyof DB]: DB[Table] } & {
+  'app.event_outbox': {
+    id: string;
+    type: string;
+    sequence: string;
+    payload: unknown;
+    occurred_at: Date;
+  };
+  'app.tenant_module': { module: string; enabled: boolean };
+};
 
 /** The transaction typed to connect's tables. */
 export function connectDb(tx: Tx) {

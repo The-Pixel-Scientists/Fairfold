@@ -14,4 +14,12 @@ export function connectHandlers(deps: ConnectDependencies) {
 }
 
 export { connectSubjectRules } from './audit.ts';
+export {
+  deliveryJobs,
+  nextAttemptAt,
+  type DeliveryDependencies,
+  type PostFailure,
+  type PostResult,
+  type SignRequest,
+} from './delivery.ts';
 export type { ConnectContext, ConnectDependencies, ListedEvent, Tx } from './context.ts';

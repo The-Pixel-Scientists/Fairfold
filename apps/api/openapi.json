@@ -150807,7 +150807,8 @@
                                   "http_error",
                                   "permission_lost",
                                   "record_unreachable",
-                                  "event_gone"
+                                  "event_gone",
+                                  "webhook_stopped"
                                 ]
                               },
                               { "type": "null" }
@@ -150863,7 +150864,8 @@
                                         "http_error",
                                         "permission_lost",
                                         "record_unreachable",
-                                        "event_gone"
+                                        "event_gone",
+                                        "webhook_stopped"
                                       ]
                                     },
                                     { "type": "null" }
@@ -151148,7 +151150,8 @@
                             "http_error",
                             "permission_lost",
                             "record_unreachable",
-                            "event_gone"
+                            "event_gone",
+                            "webhook_stopped"
                           ]
                         },
                         { "type": "null" }
@@ -151204,7 +151207,8 @@
                                   "http_error",
                                   "permission_lost",
                                   "record_unreachable",
-                                  "event_gone"
+                                  "event_gone",
+                                  "webhook_stopped"
                                 ]
                               },
                               { "type": "null" }
