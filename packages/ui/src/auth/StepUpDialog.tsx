@@ -35,11 +35,7 @@ const FIELDS = ['password', 'code'] as const;
 /** The dialog opens over any page, so its field ids must not match the page's own. */
 const fieldId = (field: string) => `step-up-${field}`;
 
-function StepUpForm({
-  onOpenChange,
-  onConfirm,
-  withCode = true,
-}: Omit<StepUpDialogProps, 'open'>) {
+function StepUpForm({ onOpenChange, onConfirm, withCode = true }: Omit<StepUpDialogProps, 'open'>) {
   const form = useSubmit(withCode ? FIELDS : (['password'] as const), async (data) => {
     await onConfirm({ password: formText(data, 'password'), code: formText(data, 'code') });
     onOpenChange(false);
