@@ -82,6 +82,7 @@ describe('modules and scope rules', () => {
       'privacy',
       'insight',
       'impact',
+      'engage',
     ]);
     const schemas = moduleIds.flatMap((id) => modules[id].schemas);
     expect(new Set(schemas).size).toBe(schemas.length);

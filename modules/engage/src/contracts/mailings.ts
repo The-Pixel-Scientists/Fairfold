@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Mailings: a message a funder's staff write once and send to everyone in
+// an audience who has agreed to hear about its purpose (ADR 0033). A
+// mailing is whatever the funder calls it: a newsletter, an announcement or
+// an invitation. Every mailing is marketing, so it names one consent
+// purpose from party's checked list, and the send path asks party about
+// each person at the moment of sending.
+//
+// The audience is everyone who agreed to the purpose, or the people on a
+// crm list or in a crm segment; an organisation there gives its current
+// contacts. A draft may leave the subject, message, audience and purpose
+// for later, and all four are there before it is sent. Once sent, a
+// mailing never changes: what went out stays on record.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { consentPurposeSchema } from '@pixel-scientists/party/contracts';
+import { z } from 'zod';
+
+import { engageMessages, says } from './messages.ts';
+import {
+  choice,
+  countSchema,
+  cursorSchema,
+  line,
+  optionalLine,
+  paragraphs,
+  timestampSchema,
+} from './schemas.ts';
+
+/** The limit of a message's words, under the sender's own limit. */
+export const MAX_BODY = 20_000;
+
+export const audienceKinds = ['everyone', 'list', 'segment'] as const;
+
+export type AudienceKind = (typeof audienceKinds)[number];
+
+/** Who a mailing goes to, before the consent check leaves anyone out. */
+export const audienceSchema = z.discriminatedUnion(
+  'kind',
+  [
+    z.strictObject({ kind: z.literal('everyone') }),
+    z.strictObject({ kind: z.literal('list'), id: idSchema }),
+    z.strictObject({ kind: z.literal('segment'), id: idSchema }),
+  ],
+  says(engageMessages.audience),
+);
+
+export type Audience = z.infer<typeof audienceSchema>;
+
+/**
+ * A draft is written and changed. Queued, it waits for the worker; sending,
+ * its deliveries are going out; sent, every delivery has an outcome. A
+ * cancelled mailing sends nothing more.
+ */
+export const mailingStates = ['draft', 'queued', 'sending', 'sent', 'cancelled'] as const;
+
+export type MailingState = (typeof mailingStates)[number];
+
+export const mailingInputSchema = z.strictObject({
+  /** For staff only; never sent. */
+  name: line(200, engageMessages.mailingName),
+  subject: optionalLine(200),
+  body: paragraphs(MAX_BODY),
+  audience: audienceSchema.nullable(),
+  purpose: consentPurposeSchema.nullable(),
+});
+
+export type MailingInput = z.infer<typeof mailingInputSchema>;
+
+/** What became of each delivery: waiting, sent, not allowed, or failed. */
+export const deliveryStates = ['pending', 'sent', 'skipped', 'failed'] as const;
+
+export type DeliveryState = (typeof deliveryStates)[number];
+
+export const deliveryCountsSchema = z.object({
+  pending: countSchema,
+  sent: countSchema,
+  skipped: countSchema,
+  failed: countSchema,
+});
+
+export type DeliveryCounts = z.infer<typeof deliveryCountsSchema>;
+
+const mailingShape = {
+  id: idSchema,
+  name: z.string(),
+  subject: z.string(),
+  audience: audienceSchema.nullable(),
+  purpose: consentPurposeSchema.nullable(),
+  state: z.enum(mailingStates),
+  deliveries: deliveryCountsSchema,
+  queuedAt: timestampSchema.nullable(),
+  completedAt: timestampSchema.nullable(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+};
+
+/** A mailing in a list, without its message. */
+export const mailingSummarySchema = z.object(mailingShape);
+
+export type MailingSummary = z.infer<typeof mailingSummarySchema>;
+
+export const mailingSchema = z.object({ ...mailingShape, body: z.string() });
+
+export type Mailing = z.infer<typeof mailingSchema>;
+
+/** Newest first. */
+export const mailingListSchema = z.object({ mailings: z.array(mailingSummarySchema) });
+
+export type MailingList = z.infer<typeof mailingListSchema>;
+
+const namedSchema = z.object({ id: idSchema, name: z.string() });
+
+/** The crm lists and segments a mailing can go to, by name; neither has archived ones. */
+export const audienceOptionsSchema = z.object({
+  lists: z.array(namedSchema),
+  segments: z.array(namedSchema),
+});
+
+export type AudienceOptions = z.infer<typeof audienceOptionsSchema>;
+
+/**
+ * Why a person was left out or a send failed: party's skip code, the
+ * sender's failure code, or `cancelled`. A code, never a sentence.
+ */
+export const outcomeCodeSchema = z.string().regex(/^[a-z][a-z_]{0,39}$/);
+
+/**
+ * An estimate of who a mailing would reach if it were sent now. Only the
+ * send path decides (ADR 0033): a person may agree or withdraw before then.
+ */
+export const audienceEstimateSchema = z.object({
+  people: countSchema,
+  allowed: countSchema,
+  skipped: z.array(z.object({ code: outcomeCodeSchema, people: countSchema })),
+});
+
+export type AudienceEstimate = z.infer<typeof audienceEstimateSchema>;
+
+export const deliverySchema = z.object({
+  id: idSchema,
+  /** The person in the shared record; the address is never copied here. */
+  personId: idSchema,
+  state: z.enum(deliveryStates),
+  code: outcomeCodeSchema.nullable(),
+  attemptedAt: timestampSchema.nullable(),
+});
+
+export type Delivery = z.infer<typeof deliverySchema>;
+
+export const deliveryQuerySchema = z.strictObject({
+  state: choice(deliveryStates, engageMessages.deliveryState).optional(),
+  cursor: cursorSchema.optional(),
+});
+
+export const deliveryPageSchema = z.object({
+  deliveries: z.array(deliverySchema),
+  nextCursor: cursorSchema.nullable(),
+});
+
+export type DeliveryPage = z.infer<typeof deliveryPageSchema>;

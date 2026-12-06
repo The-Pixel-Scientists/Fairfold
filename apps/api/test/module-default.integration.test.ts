@@ -27,6 +27,7 @@ const permissions = {
   privacy: 'privacy.requests.manage',
   insight: 'insight.reports.read',
   impact: 'impact.frameworks.read',
+  engage: 'engage.mailings.read',
 } as const;
 
 const contracts = switchableModuleIds.map((module) =>

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { isAuditAction } from '@pixel-scientists/domain/platform';
+import { expect, it } from 'vitest';
+
+import { engageAuditActions } from './audit.ts';
+
+it('defines engage’s audit actions, every one engage.*', () => {
+  expect(engageAuditActions).toEqual([
+    'engage.mailing.created',
+    'engage.mailing.changed',
+    'engage.mailing.removed',
+    'engage.mailing.queued',
+    'engage.mailing.cancelled',
+  ]);
+  for (const action of engageAuditActions) expect(isAuditAction(action)).toBe(true);
+});
