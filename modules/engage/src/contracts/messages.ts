@@ -40,4 +40,7 @@ export const engageRefusals = {
   notSetUp:
     "This server is not set up to send marketing email, so the mailing can't be sent. Ask whoever runs it to set the unsubscribe and suppression secrets.",
   notSending: "This mailing isn't waiting to send, so there is nothing to cancel.",
+  noAudience:
+    'Choose who the mailing goes to and what they agreed to hear about, then check who it would reach.',
+  noOne: 'No one is in this audience yet, so there is no one to send the mailing to.',
 } as const;
