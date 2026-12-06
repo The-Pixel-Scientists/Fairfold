@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@pixel-scientists/assure": "workspace:*",
+    "@pixel-scientists/connect": "workspace:*",
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",

@@ -39,6 +39,9 @@
     },
     {
       "path": "../../modules/impact/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/connect/tsconfig.web.json"
     }
   ]
 }
