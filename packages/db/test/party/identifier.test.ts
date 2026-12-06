@@ -3,7 +3,8 @@
 // party.organisation_identifier (migration 0005): isolation, what app_api
 // may write, and verification: unverified claims may repeat, a verified
 // identifier is unique in its tenant, and changing one clears its
-// verification.
+// verification. Only app_api removes one, and only while it is unverified
+// (migration 0127).
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -180,6 +181,32 @@ describe('party.organisation_identifier', { timeout: 30_000 }, () => {
         identifier(first, { ...change, ...(verifier ? { verified_by: verifier } : {}) }),
       );
       expect(await outcome(client, text, values)).toBe(expected);
+    });
+  });
+
+  it('lets app_api remove an unverified identifier, never a verified one', async () => {
+    const [claim, checked] = await asMigratorIn(tenant.id, async (client) => {
+      const organisation = await addOrganisation(client, tenant);
+      return [
+        await insertRow(client, 'party.organisation_identifier', identifier(organisation)),
+        await insertRow(
+          client,
+          'party.organisation_identifier',
+          identifier(organisation, { scheme: 'GB-COH', identifier: '01234567', ...verified() }),
+        ),
+      ];
+    });
+    const remove = 'DELETE FROM party.organisation_identifier WHERE id = $1';
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect((await client.query(remove, [claim])).rowCount).toBe(1);
+      expect((await client.query(remove, [checked])).rowCount).toBe(0);
+    });
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(await outcome(client, remove, [claim])).toBe('42501');
+    });
+    const elsewhere = await createTestTenant();
+    await asRoleIn('app_api', elsewhere.id, async (client) => {
+      expect((await client.query(remove, [claim])).rowCount).toBe(0);
     });
   });
 

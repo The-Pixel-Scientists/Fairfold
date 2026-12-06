@@ -44,13 +44,13 @@ repository, working on synthetic data and switched off until a tenant
 administrator switches it on
 ([ADR 0024](adr/0024-no-tool-on-by-default.md)):
 
-| Tool                                           | What its first version does                                                                                                                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Fairfold CRM](../modules/crm)                 | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses. Staff can change a record's details and import records from a CSV file |
-| [Fairfold Due Diligence](../modules/assure)    | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening is built but has no list loaded yet. It advises; a named person decides                        |
-| [Fairfold Forms](../modules/forms)             | Feedback forms, surveys and check-ins on the same form engine as grant applications                                                                                                        |
-| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing                                                                                                            |
-| [Fairfold Reporting](../modules/insight)       | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending                                                                      |
+| Tool                                           | What its first version does                                                                                                                                                                                       |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Fairfold CRM](../modules/crm)                 | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses. Staff can change a record's details, check its identifiers and import records from a CSV file |
+| [Fairfold Due Diligence](../modules/assure)    | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening is built but has no list loaded yet. It advises; a named person decides                                               |
+| [Fairfold Forms](../modules/forms)             | Feedback forms, surveys and check-ins on the same form engine as grant applications                                                                                                                               |
+| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing                                                                                                                                   |
+| [Fairfold Reporting](../modules/insight)       | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending                                                                                             |
 
 Grants keeps growing alongside them. Its submissions list now has saved
 views the whole team shares, and a view exports as a CSV file made by a

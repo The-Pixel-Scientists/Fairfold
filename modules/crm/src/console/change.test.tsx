@@ -153,6 +153,98 @@ describe('changing an organisation', () => {
   });
 });
 
+describe("an organisation's identifiers", () => {
+  const withIdentifiers = () => {
+    const record = organisationRecord('Riverside Trust');
+    return {
+      ...record,
+      organisation: {
+        ...record.organisation,
+        identifiers: [
+          { id: id(60), scheme: 'GB-CHC', identifier: '1234567', verified: true },
+          { id: id(61), scheme: 'GB-COH', identifier: '01234567', verified: false },
+        ],
+      },
+    };
+  };
+  const api = {
+    ...organisationApi(),
+    [`GET /console/crm/organisations/${ORG}`]: { status: 200, body: withIdentifiers() },
+  };
+
+  it('offers nothing on a verified number, and nothing to a member who only reads', async () => {
+    stubFetch(api);
+    open(`/crm/organisations/${ORG}`, manager);
+    expect(await screen.findByRole('button', { name: 'Remove 01234567' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove 1234567' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Verify 1234567' })).toBeNull();
+  });
+
+  it('shows a reader no actions', async () => {
+    stubFetch(api);
+    open(`/crm/organisations/${ORG}`, reader);
+    expect(
+      await screen.findByRole('table', { name: 'Identifiers of this organisation' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove 01234567' })).toBeNull();
+  });
+
+  it('removes an unverified number after asking', async () => {
+    const sent = stubFetch({
+      ...api,
+      [`DELETE /console/organisations/${ORG}/identifiers/${id(61)}`]: { status: 204 },
+    });
+    const user = userEvent.setup();
+    open(`/crm/organisations/${ORG}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Remove 01234567' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove this number' });
+    expect(within(dialog).getByText(/stays in its history/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Remove it' }));
+
+    expect(await screen.findByText('Identifier removed.')).toBeTruthy();
+    expect(sent.map(({ key }) => key)).toContain(
+      `DELETE /console/organisations/${ORG}/identifiers/${id(61)}`,
+    );
+  });
+
+  it('verifies an unverified number after asking, and shows a refusal in the dialog', async () => {
+    let answer: { status: number; body?: unknown } = problem(
+      409,
+      'This number is already verified on another organisation. Check the possible duplicates and merge them.',
+    );
+    stubFetch({
+      ...api,
+      [`PUT /console/organisations/${ORG}/identifiers/${id(61)}/verification`]: () => answer,
+    });
+    const user = userEvent.setup();
+    open(`/crm/organisations/${ORG}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Verify 01234567' }));
+    const dialog = screen.getByRole('dialog', { name: 'Verify this number' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, I checked it' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain(
+      'already verified on another organisation',
+    );
+
+    answer = {
+      status: 200,
+      body: {
+        id: id(61),
+        scheme: 'GB-COH',
+        identifier: '01234567',
+        verification: {
+          verifiedAt: '2026-12-06T10:00:00.000Z',
+          verifiedBy: id(900),
+          verifiedByName: null,
+        },
+      },
+    };
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, I checked it' }));
+    expect(await screen.findByText('Identifier verified.')).toBeTruthy();
+  });
+});
+
 describe('changing a person', () => {
   it('sends the name and phone number, never the email address', async () => {
     const sent = stubFetch({

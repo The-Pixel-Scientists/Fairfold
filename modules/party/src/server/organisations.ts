@@ -296,7 +296,12 @@ export async function consoleOrganisation(
     .where('id', '=', organisationId)
     .executeTakeFirst();
   if (row === undefined) return null;
-  const [summary] = await withIdentifiers(db, [row]);
+  const identifiers = await db
+    .selectFrom('party.organisation_identifier')
+    .select(['id', 'scheme', 'identifier', 'verified_at'])
+    .where('organisation_id', '=', organisationId)
+    .orderBy('scheme')
+    .execute();
   const contacts = await db
     .selectFrom('party.relationship')
     .innerJoin('party.person', 'party.person.id', 'party.relationship.subject_id')
@@ -315,7 +320,12 @@ export async function consoleOrganisation(
     id: row.id,
     name: row.name,
     legalForm: row.legal_form,
-    identifiers: summary?.identifiers ?? [],
+    identifiers: identifiers.map((item) => ({
+      id: item.id,
+      scheme: item.scheme,
+      identifier: item.identifier,
+      verified: item.verified_at !== null,
+    })),
     registeredAddress: address(row),
     website: row.website,
     contacts: contacts.map((contact) => ({

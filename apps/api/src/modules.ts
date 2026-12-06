@@ -473,6 +473,7 @@ export function composeModules(
         replay: ({ tx, context, input, id }) =>
           records.replayIdentifier({ tx, context, input, id: created(id) }),
       }),
+      route(partyRecordRoutes.removeIdentifier, records.removeIdentifier),
       route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier),
       route(partyRecordRoutes.addRelationship, records.addRelationship, {
         replay: ({ tx, id }) => records.replayRelationship({ tx, id: created(id) }),

@@ -479,6 +479,105 @@ describe('identifiers', () => {
   });
 });
 
+describe('removeIdentifier', () => {
+  const claimOn = (staff: Staff, organisation: string, scheme: string, identifier: string) =>
+    asMigratorIn(staff.tenant.id, (client) =>
+      insertRow(client, 'party.organisation_identifier', {
+        tenant_id: staff.tenant.id,
+        organisation_id: organisation,
+        scheme,
+        identifier,
+      }),
+    );
+  const remove = (
+    staff: Staff,
+    context: PartyContext,
+    organisationId: string,
+    identifierId: string,
+  ) =>
+    inTenant(staff, (tx) =>
+      handlers.removeIdentifier({
+        tx,
+        context,
+        input: { params: { organisationId, identifierId } },
+      }),
+    );
+
+  it('removes an unverified identifier, records it in the history, and audits it without the value', async () => {
+    const organisation = await asMigratorIn(a.tenant.id, (client) =>
+      addOrganisation(client, a.tenant),
+    );
+    const claim = await claimOn(a, organisation, 'GB-COH', 'SC654321');
+    const { events, context } = request(a);
+
+    await remove(a, context, organisation, claim);
+
+    const rows = await asMigrator(a, 'SELECT id FROM party.organisation_identifier WHERE id = $1', [
+      claim,
+    ]);
+    expect(rows).toEqual([]);
+    expect(await history(a, organisation)).toMatchObject([
+      { field_id: 'organisation.identifier', old_value: 'GB-COH-SC654321', new_value: null },
+    ]);
+    expect(events).toEqual([
+      {
+        read: false,
+        action: 'party.identifier.removed',
+        entityId: organisation,
+        changes: {
+          'party.organisation_identifier.scheme': {},
+          'party.organisation_identifier.identifier': {},
+        },
+      },
+    ]);
+    expect(JSON.stringify(events)).not.toContain('SC654321');
+    await expect(remove(a, context, organisation, claim)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('keeps a verified identifier and says how to correct it', async () => {
+    const organisation = await asMigratorIn(a.tenant.id, (client) =>
+      addOrganisation(client, a.tenant),
+    );
+    const claim = await claimOn(a, organisation, 'GB-CHC', '1000011');
+    await asMigrator(a, 'UPDATE party.organisation_identifier SET verified_by = $1 WHERE id = $2', [
+      a.member,
+      claim,
+    ]);
+    const { events, context } = request(a);
+
+    await expect(remove(a, context, organisation, claim)).rejects.toMatchObject({
+      status: 409,
+      detail: partyMessages.identifierVerifiedStays,
+    });
+    expect(events).toEqual([]);
+    const rows = await asMigrator(a, 'SELECT id FROM party.organisation_identifier WHERE id = $1', [
+      claim,
+    ]);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("answers 404 for another organisation's identifier or another tenant's, and removes nothing", async () => {
+    const mine = await claimOn(a, a.organisation, 'GB-NIC', 'NIC100777');
+    const foreign = await claimOn(b, b.organisation, 'GB-NIC', 'NIC100778');
+    const elsewhere = await asMigratorIn(a.tenant.id, (client) =>
+      addOrganisation(client, a.tenant),
+    );
+    const { events, context } = request(a);
+
+    await expect(remove(a, context, elsewhere, mine)).rejects.toMatchObject({ status: 404 });
+    await expect(remove(a, context, b.organisation, foreign)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(events).toEqual([]);
+    expect(
+      await asMigrator(a, 'SELECT id FROM party.organisation_identifier WHERE id = $1', [mine]),
+    ).toHaveLength(1);
+    expect(
+      await asMigrator(b, 'SELECT id FROM party.organisation_identifier WHERE id = $1', [foreign]),
+    ).toHaveLength(1);
+  });
+});
+
 describe('relationships', () => {
   it('adds a contact once, answers the current link on a repeat, and ends it without deleting it', async () => {
     const { events, context } = request(a);

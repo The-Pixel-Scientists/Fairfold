@@ -63,7 +63,7 @@ describe('the party schema', { timeout: 30_000 }, () => {
     expect(rows).toEqual([{ owner: 'migrator', users: ['app_api', 'app_worker'] }]);
   });
 
-  it('lets no app role delete a row from any party table', async () => {
+  it('lets no app role delete a row from any party table but an unverified identifier', async () => {
     const { rows } = await withClient('app_api', (client) =>
       client.query<{ right: string }>(
         `SELECT r.role || ' ' || t.name AS right
@@ -78,10 +78,12 @@ describe('the party schema', { timeout: 30_000 }, () => {
         [APP_ROLES, PARTY_TABLES],
       ),
     );
-    expect(rows).toEqual([]);
+    // Migration 0127: app_api removes an unverified identifier, under its own
+    // restrictive policy; the identifier test covers it.
+    expect(rows).toEqual([{ right: 'app_api party.organisation_identifier' }]);
 
     await asRoleIn('app_api', tenant.id, async (client) => {
-      for (const table of PARTY_TABLES) {
+      for (const table of PARTY_TABLES.filter((name) => name !== 'party.organisation_identifier')) {
         expect(await outcome(client, `DELETE FROM ${table}`), table).toBe('42501');
       }
     });

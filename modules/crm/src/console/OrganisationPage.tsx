@@ -20,6 +20,7 @@ import { useState } from 'react';
 
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
 import { Gate, useParam } from './Gate.tsx';
+import { IdentifierActions } from './IdentifierActions.tsx';
 import { loadOrganisation } from './loaders.ts';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
@@ -188,9 +189,26 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 <DataTable
                   caption="Identifiers of this organisation"
                   captionHidden
-                  columns={identifierColumns}
+                  columns={
+                    may && editing === null
+                      ? [
+                          ...identifierColumns,
+                          {
+                            key: 'actions',
+                            header: <span className="sr-only">Actions</span>,
+                            cell: (row) => (
+                              <IdentifierActions
+                                organisationId={organisation.id}
+                                row={row}
+                                onDone={changing.saved}
+                              />
+                            ),
+                          },
+                        ]
+                      : identifierColumns
+                  }
                   rows={organisation.identifiers}
-                  rowKey={(row) => `${row.scheme}:${row.identifier}`}
+                  rowKey={(row) => row.id}
                   empty={<p className="text-muted">This organisation has no identifiers yet.</p>}
                 />
                 {editing === 'identifier' && (

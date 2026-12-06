@@ -31,6 +31,8 @@ export const partyMessages = {
   relationshipDates: 'Enter an end date that is the same as or after the start date.',
   identifierAlreadyVerified:
     'This number is already verified on another organisation. Check the possible duplicates and merge them.',
+  identifierVerifiedStays:
+    'This number was checked against its register, so it stays. Change the number if it is wrong.',
   suppressionReason:
     'Choose a reason: unsubscribed, bounced, complained, Fundraising Preference Service request or staff entry.',
   skipCode:

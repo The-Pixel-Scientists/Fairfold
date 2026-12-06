@@ -176,8 +176,7 @@ describe('composeModules', () => {
       getPublicRound,
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
-      // Every record route but removing an identifier, which has no handler yet.
-      ...Object.values(partyRecordRoutes).filter((route) => route.method !== 'DELETE'),
+      ...Object.values(partyRecordRoutes),
       ...Object.values(programmeRoutes),
       ...Object.values(formRoutes),
       ...Object.values(applicationRoutes),

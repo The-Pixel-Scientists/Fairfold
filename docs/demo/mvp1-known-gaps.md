@@ -37,8 +37,9 @@ and open on a funder that has switched them on (see
 - **CRM.** A merge cannot be reversed: the schema keeps no record of the rows
   a merge moved. Importing organisations or people from a CSV file works, from
   **Import records** in the CRM section, and so does changing a record's
-  details or adding an identifier from its page. Removing an identifier does
-  not work yet.
+  details, or adding, verifying or removing an identifier, from its page. A
+  verified identifier cannot be removed; changing its number clears the
+  verification first.
 - **Due Diligence.** Screening has no sanctions list to compare against. The
   list is not downloaded and nothing loads it, so every run records "no list".
   Do not rely on screening to clear anyone. Registry lookups work only for a
@@ -144,7 +145,6 @@ Still to do:
 ### Grants features
 
 - Exporting and importing a programme's configuration as a file.
-- Browsing programmes before signing in. Applicants must have an account first.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).
