@@ -26,7 +26,7 @@ independent testing below.
 | --- | --- | --- |
 | October 2026 | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done |
 | November to December 2026 | The shared platform, and wave 1's first versions on synthetic data | Under way |
-| December 2026 | v0.3.0: six things a funder moving from another grants system needs, brought forward from later waves | Under way |
+| December 2026 | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves | Under way |
 | January 2027 | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit | Planned |
 | March 2027 | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting | Planned |
 | June 2027 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations | Scoped |
@@ -64,7 +64,7 @@ lists every gap we know about, in plain words.
 ## December 2026: v0.3.0, for funders moving from another system
 
 We checked Fairfold against the grants and CRM system a working funder runs
-today, looking for anything they rely on that Fairfold has no plan for. Six
+today, looking for anything they rely on that Fairfold has no plan for. Five
 things would stop a funder moving across, so they come forward into v0.3.0
 instead of waiting for their wave:
 
@@ -84,10 +84,6 @@ instead of waiting for their wave:
 - **More than one kind of review.** A round can ask for assessment, due
   diligence, peer review, committee readiness and closeout reviews, each
   with its own questions and deadline, alongside scored criteria.
-- **Importing from Salesforce.** An importer for Salesforce Nonprofit Cloud
-  that brings across applications, reviews, awards, reports, payments and
-  budgets as well as contacts, driven by a mapping file, with a dry run
-  first. Historic applications keep the questions they were asked.
 
 Like everything else here, these run on synthetic data until the
 independent testing below is done.
