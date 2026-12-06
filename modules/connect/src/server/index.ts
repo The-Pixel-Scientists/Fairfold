@@ -22,4 +22,5 @@ export {
   type PostResult,
   type SignRequest,
 } from './delivery.ts';
+export { tokenHandlers, type TokenDependencies } from './tokens.ts';
 export type { ConnectContext, ConnectDependencies, ListedEvent, Tx } from './context.ts';

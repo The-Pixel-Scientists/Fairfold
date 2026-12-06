@@ -21,6 +21,7 @@ import {
   connectHandlers,
   connectSubjectRules,
   deliveryJobs,
+  tokenHandlers,
   type ListedEvent,
 } from '@pixel-scientists/connect/server';
 import { defineQueue, JobError, sendJob, type JobContext } from '@pixel-scientists/db/jobs';
@@ -30,7 +31,9 @@ import { clientGrantable } from '@pixel-scientists/domain/platform';
 
 import { z } from 'zod';
 
+import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { recordAudit } from '../audit/writer.ts';
+import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { webhooksQueue } from '../worker/outbox/consumers.ts';
 import type { ModuleJob } from '../worker/registry.ts';
@@ -39,6 +42,7 @@ import {
   makeCredential,
   makeSigningSecret,
   openSigningSecret,
+  readCredential,
   signMessage,
   signingKeys,
 } from './connect-secrets.ts';
@@ -64,7 +68,13 @@ interface Running {
   readonly context: JobContext;
 }
 
-export const connectComposition: ModuleFactory = ({ platform, jobs, outbound, settings }) => {
+export const connectComposition: ModuleFactory = ({
+  database,
+  platform,
+  jobs,
+  outbound,
+  settings,
+}) => {
   const signing = settings.connect === undefined ? undefined : signingKeys(settings.connect.secret);
   // Only the events an API client could ever be sent: those whose read permission a client may hold.
   const events = (): ListedEvent[] =>
@@ -86,6 +96,15 @@ export const connectComposition: ModuleFactory = ({ platform, jobs, outbound, se
         { sender: jobs, requestId: context.requestId, causingUserId: null },
       );
     },
+  });
+
+  const tokens = tokenHandlers({
+    readClientSecret: (value) => readCredential('secret', value),
+    newToken: (tenantId) => makeCredential('token', tenantId),
+    // The secret names its tenant; the transaction there only looks the secret's own hash up.
+    inTenant: (tenantId, work) => database.inTenant(trustedTenantId(tenantId), work),
+    refuse: () => new ApiError(401, undefined, { reason: 'bad_client_credentials' }),
+    now: () => new Date(),
   });
 
   const delivery = deliveryJobs<Running>({
@@ -152,6 +171,7 @@ export const connectComposition: ModuleFactory = ({ platform, jobs, outbound, se
       route(routes.rotateWebhookSecret, handlers.rotateWebhookSecret),
       route(routes.listDeliveries, handlers.listDeliveries),
       route(routes.resendDelivery, handlers.resendDelivery),
+      route(routes.issueClientToken, tokens.issueClientToken),
     ],
     jobs: moduleJobs,
     subjectRules: connectSubjectRules,

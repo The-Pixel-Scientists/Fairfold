@@ -15,8 +15,10 @@ declare const trusted: unique symbol;
 /**
  * A tenant id from a trusted source: the active tenant of a verified
  * session, the tenant of a job that the database checked when it was sent,
- * or an entry from the app.tenant_ids() fan-out. Never a bare uuid from a
- * request body, a URL or a caller's argument.
+ * an entry from the app.tenant_ids() fan-out, or the tenant an API client's
+ * secret or token names (ADR 0055), which opens a transaction only to look
+ * that credential's own hash up there. Never a bare uuid from a request
+ * body, a URL or a caller's argument.
  */
 export type TenantId = string & { readonly [trusted]: true };
 

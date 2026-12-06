@@ -12,9 +12,18 @@
 //
 // None of these routes is marked `outside`: an API client never manages
 // clients or webhooks, its own included.
+//
+// One route is for the clients themselves: the token route, which needs no
+// session. A client sends its id and secret as an OAuth client credentials
+// form and gets a token that works for 15 minutes, on the routes other
+// modules mark `outside` and under the permissions its administrator chose.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  clientTokenBodySchema,
+  clientTokenSchema,
+  defineRoute,
+} from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
 import {
@@ -192,6 +201,19 @@ export const resendDelivery = defineRoute({
   responses: { 200: deliverySchema },
 });
 
+export const issueClientToken = defineRoute({
+  audience: 'public',
+  module: 'connect',
+  permission: null,
+  scope: null,
+  method: 'POST',
+  path: '/public/oauth/token',
+  summary: "Exchange an API client's id and secret for an access token that works for 15 minutes",
+  body: clientTokenBodySchema,
+  clientToken: true,
+  responses: { 200: clientTokenSchema },
+});
+
 export const connectRoutes = {
   listClients,
   getClient,
@@ -209,4 +231,5 @@ export const connectRoutes = {
   rotateWebhookSecret,
   listDeliveries,
   resendDelivery,
+  issueClientToken,
 } as const;

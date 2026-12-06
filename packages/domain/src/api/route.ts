@@ -165,6 +165,14 @@ interface PublicRoute extends RouteBase {
    * among auth routes.
    */
   readonly oneClickUnsubscribe?: true;
+  /**
+   * The token route of an API client (ADR 0044, ADR 0055): the OAuth
+   * client credentials grant, whose body is exactly clientTokenBodySchema
+   * as a urlencoded form. A server sends it with no `Origin`, so the
+   * route is exempt from the Origin check; the client's secret is its only
+   * authority.
+   */
+  readonly clientToken?: true;
 }
 
 export type RouteContract = MemberRoute | AuthRoute | PublicRoute;
@@ -177,6 +185,27 @@ export type SsoCompletion = (typeof ssoCompletions)[number];
 export const oneClickUnsubscribeBodySchema = z.strictObject({
   'List-Unsubscribe': z.literal('One-Click'),
 });
+
+/**
+ * The one body the client token route takes (RFC 6749, section 4.4, with
+ * the client's credentials in the body), and only that route takes it. The
+ * names are OAuth's, not ours.
+ */
+export const clientTokenBodySchema = z.strictObject({
+  grant_type: z.literal('client_credentials'),
+  client_id: z.uuid(),
+  client_secret: z.string().min(1).max(200),
+});
+
+/** What the client token route answers (RFC 6749, section 5.1). The names are OAuth's. */
+export const clientTokenSchema = z.object({
+  access_token: z.string(),
+  token_type: z.literal('Bearer'),
+  /** Seconds until the token stops working. */
+  expires_in: z.int().positive(),
+});
+
+export type ClientToken = z.infer<typeof clientTokenSchema>;
 
 /** The SAML ACS form fields, sorted: the IdP's response and our own opaque value. */
 const SAML_FORM = 'RelayState,SAMLResponse';
@@ -220,6 +249,7 @@ export function checkRoute(route: RouteContract): string[] {
     ...markerProblems(route),
     ...redirectProblems(route),
     ...oneClickProblems(route),
+    ...clientTokenProblems(route),
   );
 
   const pathParams = rest.filter((segment) => segment.startsWith(':')).map((s) => s.slice(1));
@@ -236,8 +266,9 @@ export function checkRoute(route: RouteContract): string[] {
     if (route.method !== 'POST' || !isMember(route.audience)) {
       problems.push('Only a console or portal POST route takes a raw upload body.');
     }
-  } else if (body !== undefined && !isOneClickBody(route)) {
-    // The one-click body's key is RFC 8058's, not a plain name; oneClickProblems() checks it.
+  } else if (body !== undefined && !isOneClickBody(route) && !isClientTokenRoute(route)) {
+    // The one-click body's key is RFC 8058's and the token body's are OAuth's, not plain names;
+    // oneClickProblems() and clientTokenProblems() check them.
     problems.push(...requestProblems(route.path, 'body', body), ...keyNameProblems('body', body));
   }
 
@@ -246,6 +277,8 @@ export function checkRoute(route: RouteContract): string[] {
   for (const [status, body] of responses) {
     // A redirect is checked by redirectProblems(); anywhere else it is refused below.
     if (status === '303' && Object.hasOwn(route, 'ssoCompletion')) continue;
+    // The token answer's names are OAuth's; clientTokenProblems() checks it is exactly that.
+    if (isClientTokenRoute(route) && body === clientTokenSchema) continue;
     if (!isRawBody(body)) {
       problems.push(...responseProblems(status, body));
       continue;
@@ -323,6 +356,31 @@ function oneClickProblems(route: RouteContract): string[] {
   }
   if (idempotent !== undefined) {
     problems.push('A one-click unsubscribe is never idempotent: a mail client sends no key.');
+  }
+  return problems;
+}
+
+function isClientTokenRoute(route: RouteContract): boolean {
+  return Object.hasOwn(route, 'clientToken') && route.body === clientTokenBodySchema;
+}
+
+/** The client token route is a public POST taking exactly the OAuth form and answering exactly the token. */
+function clientTokenProblems(route: RouteContract): string[] {
+  if (!Object.hasOwn(route, 'clientToken')) return [];
+  const { clientToken, idempotent } = route as { clientToken: unknown; idempotent?: unknown };
+  const problems: string[] = [];
+  if (clientToken !== true) problems.push('clientToken is true or left out.');
+  if (route.audience !== 'public' || route.method !== 'POST') {
+    problems.push('Only a public POST route is the client token route.');
+  }
+  if (route.body !== clientTokenBodySchema) {
+    problems.push('The client token route takes exactly the client credentials form.');
+  }
+  if (Object.keys(route.responses).join() !== '200' || route.responses[200] !== clientTokenSchema) {
+    problems.push('The client token route answers 200 with the token, and nothing else.');
+  }
+  if (idempotent !== undefined) {
+    problems.push('The client token route is never idempotent: every call makes a new token.');
   }
   return problems;
 }

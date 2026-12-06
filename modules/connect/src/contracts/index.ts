@@ -32,6 +32,7 @@ export {
   createWebhook,
   getClient,
   getWebhook,
+  issueClientToken,
   listClients,
   listDeliveries,
   listEventTypes,

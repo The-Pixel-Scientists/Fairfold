@@ -7,6 +7,13 @@
 // stages, all or none, each moved one recording a stage change and
 // `grants.application.stage_changed`. Drafts never appear: a draft's id
 // answers 404, as if it did not exist.
+//
+// The two reads are marked `outside` (ADR 0044, ADR 0055): an API client
+// that holds `grants.applications.read` may call them. The list carries
+// ids, titles, organisation names and states, which are internal. One
+// submission carries its contact's name and email address and its answers
+// as staff see them, which are personal and never special category:
+// monitoring answers are aggregate only and are not in it (ADR 0032).
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -26,6 +33,7 @@ export const listSubmissions = defineRoute({
   summary: 'List submissions, filtered, the latest submitted first, a page at a time',
   query: submissionQuerySchema,
   responses: { 200: submissionPageSchema },
+  outside: { carries: 'internal' },
 });
 
 export const getSubmission = defineRoute({
@@ -35,6 +43,7 @@ export const getSubmission = defineRoute({
   summary: 'Read a submission with its answers, organisation, eligibility checks and history',
   params: z.strictObject({ submissionId: idSchema }),
   responses: { 200: submissionSchema },
+  outside: { carries: 'personal' },
 });
 
 export const moveSubmissionsToStage = defineRoute({

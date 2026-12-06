@@ -12,7 +12,9 @@ import { z } from 'zod';
 
 import * as routes from './routes.ts';
 
-const connectRoutes: RouteContract[] = Object.values(routes.connectRoutes);
+const allRoutes: RouteContract[] = Object.values(routes.connectRoutes);
+/** The routes an administrator uses: every one but the token route, which a client calls with no session. */
+const connectRoutes = allRoutes.filter((route) => route !== routes.issueClientToken);
 
 /** Every property name anywhere in a schema, on both sides. */
 function keysIn(schema: z.ZodType): string[] {
@@ -35,8 +37,42 @@ describe('connect routes', () => {
     const exported = Object.values(routes).filter(
       (value) => typeof value === 'object' && 'audience' in value,
     );
-    expect(new Set(exported)).toEqual(new Set(connectRoutes));
-    for (const route of connectRoutes) expect(checkRoute(route), route.path).toEqual([]);
+    expect(new Set(exported)).toEqual(new Set(allRoutes));
+    for (const route of allRoutes) expect(checkRoute(route), route.path).toEqual([]);
+  });
+
+  it('have one route with no session: the token route, which takes the OAuth form and nothing else', () => {
+    expect(allRoutes.filter((route) => route.audience !== 'console')).toEqual([
+      routes.issueClientToken,
+    ]);
+    const token = routes.issueClientToken;
+    expect(token).toMatchObject({
+      audience: 'public',
+      method: 'POST',
+      path: '/public/oauth/token',
+      clientToken: true,
+    });
+    expect(token).not.toHaveProperty('idempotent');
+    const form = {
+      grant_type: 'client_credentials',
+      client_id: '3f2b8c1e-5a47-4d0b-9c36-7e1f0a2b4c5d',
+      client_secret: 'fcs_synthetic',
+    };
+    expect(token.body.safeParse(form).success).toBe(true);
+    for (const bad of [
+      { ...form, grant_type: 'password' },
+      { ...form, scope: 'everything' },
+      { ...form, client_id: 'not-an-id' },
+      { ...form, client_secret: '' },
+      { grant_type: form.grant_type },
+    ]) {
+      expect(token.body.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    // The mark is refused anywhere it could open a session route to a request with no Origin.
+    expect(checkRoute({ ...routes.listClients, clientToken: true } as RouteContract)).not.toEqual(
+      [],
+    );
+    expect(checkRoute({ ...token, body: z.strictObject({ note: z.string() }) })).not.toEqual([]);
   });
 
   it('are console routes over the whole tenant, under connect permissions only', () => {
