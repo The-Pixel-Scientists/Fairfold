@@ -2198,7 +2198,7 @@ export const hollinsea: Wave1Tenant = {
   slug: 'hollinsea',
   name: 'Hollinsea Community Foundation',
   theme: { brandColour: '#1d4e89', preset: 'rounded' },
-  tools: ['grants', 'crm', 'assure', 'forms', 'privacy', 'insight'],
+  tools: ['grants', 'crm', 'assure', 'forms', 'privacy', 'insight', 'impact'],
   staff: [
     ['Maeve', 'Robson', 'tenant_admin'],
     ['Callum', 'Armstrong', 'programme_manager'],

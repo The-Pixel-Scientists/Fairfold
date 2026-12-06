@@ -188,8 +188,8 @@ then need their own history.
     or a contract), `payment` and `date`. "Fund" is left for restricted,
     unrestricted and endowment funds in the charity SORP sense, which
     finance will bring into the same warehouse;
-  - module tables named `<module>_<subject>`, such as `grants_application`
-    and `grants_score`.
+  - module tables named `<module>_<subject>`, such as `grants_application`,
+    `grants_score` and `impact_result`.
 - `organisation` and `person` come only from the party module, so every
   module's rows join to the same organisations and people. Other shared
   tables take rows from any module, with a `source_module` column, keyed by

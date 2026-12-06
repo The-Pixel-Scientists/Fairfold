@@ -9,14 +9,14 @@ import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
-import { frameworkId, stubImpact } from './impact-api.ts';
+import { frameworkId, managerWithGrants, programme, stubImpact } from './impact-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
 
 /** A framework with one indicator, made through the screens as a member would. */
-async function withFramework(page: Page) {
-  await stubImpact(page);
+async function withFramework(page: Page, permissions?: string[]) {
+  await stubImpact(page, permissions === undefined ? {} : { permissions });
   await page.goto('/northfield/impact/new');
   await page.getByLabel('Name', { exact: true }).fill('Wellbeing');
   await page.getByLabel('Outcome 1 name').fill('Less isolation');
@@ -59,6 +59,32 @@ const states = [
       await withFramework(page);
       await page.getByRole('button', { name: 'Record a result' }).click();
       await expect(page.getByRole('dialog', { name: 'Record a result' })).toBeVisible();
+    },
+  },
+  {
+    name: "a result from a grantee's report, in the dialog and then in the table",
+    open: async (page: Page) => {
+      await withFramework(page, managerWithGrants);
+      await page.getByRole('button', { name: 'Record a result' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Record a result' });
+      await dialog.getByLabel('Indicator').selectOption({ label: 'Walks led' });
+      await dialog.getByLabel('Programme').selectOption({ label: programme.title });
+      await dialog
+        .getByLabel('Where the figure came from')
+        .selectOption({ label: "A grantee's report" });
+      await dialog
+        .getByLabel('Application the report is for')
+        .selectOption({ label: 'Westgate Village Hall, Spring 2026' });
+      await dialog.getByLabel('Period starts').fill('2026-04-01');
+      await dialog.getByLabel('Period ends').fill('2026-06-30');
+      await dialog.getByLabel('Result', { exact: true }).fill('30');
+      await dialog.getByRole('button', { name: 'Record result' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(
+        page
+          .getByRole('table', { name: 'Results by indicator' })
+          .getByRole('link', { name: /A grantee's report/ }),
+      ).toBeVisible();
     },
   },
   {

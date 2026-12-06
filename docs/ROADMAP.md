@@ -139,7 +139,12 @@ scoped, and the decisions it rests on are written up as proposals:
 - **More programme types:** prizes, staged challenges and fellowships, with
   outside panels and participatory voting.
 - **Impact:** one outcomes framework that grants and, later, activities and
-  casework report against. Its first screens are already in the repository.
+  casework report against. Its first version is built: a funder writes its
+  outcomes and indicators in its own words, sets targets for the whole funder
+  or one programme, records its own results and the figures grantees report,
+  and sees progress on one page. The figures reach the warehouse and
+  Reporting. Still to come: grantees entering their own figures in the
+  portal, and evidence uploads.
 - **Governance:** boards, committees, board packs from live data, a conflicts
   of interest register and a delegated authority matrix.
 - **Communications:** newsletters sent only to people who agreed to hear from

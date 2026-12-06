@@ -11,6 +11,7 @@ export { MAX_FIGURE, figureProblem, figureSchema } from './figures.ts';
 export {
   MAX_INDICATORS,
   MAX_OUTCOMES,
+  MAX_UNIT_LABEL,
   frameworkDiff,
   frameworkInputSchema,
   frameworkListSchema,
@@ -18,6 +19,7 @@ export {
   indicatorAggregations,
   indicatorDirections,
   indicatorUnits,
+  labelledUnits,
   type Framework,
   type FrameworkChange,
   type FrameworkInput,
@@ -35,6 +37,7 @@ export {
   type LearningNoteInput,
   type LearningNoteList,
 } from './notes.ts';
+export { programmeChoiceListSchema, type ProgrammeChoiceList } from './programmes.ts';
 export {
   MAX_EVIDENCE,
   resultInputSchema,
@@ -62,6 +65,7 @@ export {
   impactRoutes,
   listFrameworks,
   listLearningNotes,
+  listProgrammeChoices,
   listResults,
   listTargets,
   removeLearningNote,

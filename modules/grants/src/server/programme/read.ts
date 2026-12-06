@@ -77,6 +77,16 @@ export async function programmeExists(tx: Tx, programmeId: string, lock = false)
   return (await (lock ? query.forUpdate() : query).executeTakeFirst()) !== undefined;
 }
 
+/** Every programme the caller's tenant has, by title: for a module that lets a member choose one, such as impact. */
+export async function programmeTitles(tx: Tx): Promise<{ id: string; title: string }[]> {
+  return grantsDb(tx)
+    .selectFrom('grants.programme')
+    .select(['id', 'title'])
+    .orderBy((eb) => eb.fn('lower', ['title']))
+    .orderBy('id')
+    .execute();
+}
+
 export async function readRound(tx: Tx, roundId: string, lock = false): Promise<Round | undefined> {
   const query = selectRounds(grantsDb(tx)).where('id', '=', roundId);
   const row = await (lock ? query.forUpdate() : query).executeTakeFirst();

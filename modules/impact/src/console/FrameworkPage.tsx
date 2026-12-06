@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, Notice, PageHeader, Tag, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  Button,
+  FormField,
+  Notice,
+  PageHeader,
+  Select,
+  Tag,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { archiveFramework } from '../contracts/index.ts';
@@ -17,18 +26,20 @@ import { TargetsSection } from './TargetsSection.tsx';
 function FrameworkView({ initial }: { initial: FrameworkPageData }) {
   const [data, setData] = useState(initial);
   const [archiving, setArchiving] = useState(false);
-  const { framework } = data;
+  const [programmeId, setProgrammeId] = useState('');
+  const { framework, programmes } = data;
   const archived = framework.archivedAt !== null;
   const canSetUp = useCanChange('impact.frameworks.manage', archived);
   const canRecord = useCanChange('impact.results.manage', archived);
 
   const reload = async () => {
-    setData(await loadFrameworkPage(framework.id));
+    setData(await loadFrameworkPage(framework.id, programmeId));
   };
-  const reloadSummary = async () => {
-    const summary = await loadSummary(framework.id);
+  const reloadSummary = async (scope = programmeId) => {
+    const summary = await loadSummary(framework.id, scope);
     setData((before) => ({ ...before, summary }));
   };
+  const scope = programmes.find(({ id }) => id === programmeId)?.title;
 
   return (
     <>
@@ -57,14 +68,50 @@ function FrameworkView({ initial }: { initial: FrameworkPageData }) {
           It takes no changes, targets or results. Make a new framework to start again.
         </Notice>
       )}
-      <ProgressSection framework={framework} summary={data.summary} />
+      {programmes.length > 0 && (
+        <div className="max-w-sm">
+          <FormField
+            id="framework-programme"
+            label="Show progress and results for"
+            hint="Targets below are always listed for every programme."
+          >
+            <Select
+              value={programmeId}
+              onChange={(event) => {
+                const next = event.currentTarget.value;
+                setProgrammeId(next);
+                void reloadSummary(next);
+              }}
+            >
+              <option value="">All programmes</option>
+              {programmes.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+      )}
+      <ProgressSection
+        framework={framework}
+        summary={data.summary}
+        {...(scope === undefined ? {} : { scope })}
+      />
       <TargetsSection
         framework={framework}
+        programmes={programmes}
         targets={data.targets}
         canChange={canSetUp}
         reload={reload}
       />
-      <ResultsSection framework={framework} canChange={canRecord} changed={reloadSummary} />
+      <ResultsSection
+        framework={framework}
+        programmes={programmes}
+        programmeId={programmeId}
+        canChange={canRecord}
+        changed={() => reloadSummary()}
+      />
       <NotesSection
         framework={framework}
         notes={data.notes}

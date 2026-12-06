@@ -36,16 +36,16 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Three tools fill their contract today: the people and organisations tool
-(`party`), the grants tool (`grants`) and Fairfold Forms (`forms`). Other
-tools join as their contributions are built.
+Four tools fill their contract today: the people and organisations tool
+(`party`), the grants tool (`grants`), Fairfold Forms (`forms`) and the
+outcomes tool (`impact`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
-| Table | One row for | Columns |
-| --- | --- | --- |
-| `organisation` | Every organisation | `id`, `status`, `name`, `legal_form`, `website`, `org_id`, `org_id_verified`, `created_at` |
-| `person` | Every person, with no names or contact details | `id`, `status`, `created_at` |
+| Table          | One row for                                    | Columns                                                                                    |
+| -------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `organisation` | Every organisation                             | `id`, `status`, `name`, `legal_form`, `website`, `org_id`, `org_id_verified`, `created_at` |
+| `person`       | Every person, with no names or contact details | `id`, `status`, `created_at`                                                               |
 
 `org_id` is the organisation's first identifier as org-id.guide writes it,
 such as `GB-CHC-0000001`, or empty if it has none. `org_id_verified` says
@@ -54,13 +54,13 @@ identifier. All of these columns are internal.
 
 ### `grants`, version 1
 
-| Table | One row for | Columns |
-| --- | --- | --- |
-| `programme` | Every programme, whatever its status | `id`, `source_module`, `title`, `summary`, `status`, `created_at` |
-| `commitment` | Every released award | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on` |
-| `grants_round` | Every round | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at` |
-| `grants_application` | Every submitted or withdrawn application, without its answers | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
-| `grants_score` | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at` |
+| Table                | One row for                                                                  | Columns                                                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `programme`          | Every programme, whatever its status                                         | `id`, `source_module`, `title`, `summary`, `status`, `created_at`                                                                                                |
+| `commitment`         | Every released award                                                         | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`                                                             |
+| `grants_round`       | Every round                                                                  | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at`                           |
+| `grants_application` | Every submitted or withdrawn application, without its answers                | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
+| `grants_score`       | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at`                                  |
 
 What the less obvious columns mean:
 
@@ -79,9 +79,9 @@ What the less obvious columns mean:
 
 ### `forms`, version 1
 
-| Table | One row for | Columns |
-| --- | --- | --- |
-| `forms_form` | Every form, archived ones included | `id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`, `created_at` |
+| Table            | One row for                                                      | Columns                                                                             |
+| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `forms_form`     | Every form, archived ones included                               | `id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`, `created_at`  |
 | `forms_response` | Every submitted response not marked as spam, without its answers | `id`, `form_id`, `form_version_id`, `route`, `respondent_person_id`, `submitted_at` |
 
 - `respondents` says who may answer a form: `signed_in`, `anonymous` or
@@ -93,6 +93,38 @@ What the less obvious columns mean:
   sending only the public and internal ones is still to build.
 - Every column is internal. A funder with Forms switched off gets both tables
   empty.
+
+### `impact`, version 1
+
+| Table              | One row for                                                                                    | Columns                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_framework` | Every outcomes framework, archived ones included                                               | `id`, `name`, `version`, `archived_at`, `created_at`                                                                                   |
+| `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                               |
+| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                               |
+| `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                               |
+| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
+
+What the less obvious columns mean:
+
+- `unit` is what the indicator measures: `count`, `people`, `percentage`,
+  `money`, `hours` or `number`. `unit_label` is your own word for what a count
+  or a number counts, such as "home visits", and is empty if you gave none.
+- `direction` says whether a higher or a lower figure is better, and
+  `aggregation` says how an indicator's results combine: `sum`, `average` or
+  `latest`.
+- `value`, `target` and `baseline` are numbers with up to 2 decimal places.
+  For the unit `money` they are whole minor units, as in every other
+  contract.
+- `programme_id` joins to `programme`. It is empty for a target or a result
+  about your work as a whole.
+- `source` is `manual` for your own measurement and `monitoring_report` for a
+  figure from a grantee's report. `application_id` then joins to
+  `grants_application`, and is empty otherwise.
+
+All of these columns are internal. A result goes as you recorded it, small
+figures included: it is your own total about your work, not a count the
+platform makes from people's answers, and it would no longer add up if part of
+it were withheld. The tables are empty if you do not use Fairfold Impact.
 
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and

@@ -2,13 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { IndicatorUnit } from '../contracts/index.ts';
 import {
+  figureLabel,
   figureText,
   formatDay,
   formatFigure,
   formatPeriod,
   parseFigure,
   progressPercent,
+  scopeWords,
 } from './words.ts';
 
 const summary = (value: number | null, target: number | null, baseline: number | null = null) => ({
@@ -22,12 +25,30 @@ const summary = (value: number | null, target: number | null, baseline: number |
 
 describe('figures', () => {
   it('shows money in pounds, percentages with a sign and other numbers with separators', () => {
-    expect(formatFigure('money', 2_500_000)).toBe('£25,000');
-    expect(formatFigure('money', 1250)).toBe('£12.50');
-    expect(formatFigure('percentage', 62.5)).toBe('62.5%');
-    expect(formatFigure('count', 12_345)).toBe('12,345');
-    expect(formatFigure('hours', 1)).toBe('1 hour');
-    expect(formatFigure('hours', 7.5)).toBe('7.5 hours');
+    const of = (unit: IndicatorUnit, unitLabel = '') => ({ unit, unitLabel });
+    expect(formatFigure(of('money'), 2_500_000)).toBe('£25,000');
+    expect(formatFigure(of('money'), 1250)).toBe('£12.50');
+    expect(formatFigure(of('percentage'), 62.5)).toBe('62.5%');
+    expect(formatFigure(of('count'), 12_345)).toBe('12,345');
+    expect(formatFigure(of('hours'), 1)).toBe('1 hour');
+    expect(formatFigure(of('hours'), 7.5)).toBe('7.5 hours');
+  });
+
+  it("shows a count with the funder's own word for it, and names it on the figure's box", () => {
+    const sessions = { unit: 'count', unitLabel: 'sessions' } as const;
+    expect(formatFigure(sessions, 1200)).toBe('1,200 sessions');
+    expect(formatFigure({ unit: 'number', unitLabel: 'tonnes' }, 2.5)).toBe('2.5 tonnes');
+    expect(figureLabel('Result', sessions)).toBe('Result (sessions)');
+    expect(figureLabel('Target', { unit: 'money', unitLabel: '' })).toBe('Target (£)');
+    expect(figureLabel('Target', { unit: 'people', unitLabel: '' })).toBe('Target');
+    expect(figureLabel('Target', undefined)).toBe('Target');
+  });
+
+  it("says whose work a target or result is about by the programme's title", () => {
+    const programmes = [{ id: 'a', title: 'Digital Inclusion' }];
+    expect(scopeWords(null, programmes)).toBe('All programmes');
+    expect(scopeWords('a', programmes)).toBe('Digital Inclusion');
+    expect(scopeWords('b', programmes)).toBe('One programme');
   });
 
   it('types money in pounds and everything else as stored', () => {

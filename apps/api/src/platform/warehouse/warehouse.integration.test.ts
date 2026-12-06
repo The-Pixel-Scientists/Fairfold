@@ -26,6 +26,7 @@ import { formsWarehouse } from '../../modules/forms-warehouse.ts';
 import { countField } from './handler.ts';
 import { buildSnapshot } from './snapshot.ts';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
+import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -322,7 +323,7 @@ describe('the classification map', () => {
         const { script: text } = await buildSnapshot(tx, {
           tenantId: t.tenantA.id,
           tenant: { timezone: 'Europe/London', fiscalYearStartMonth: 4 },
-          contributions: [partyWarehouse, grantsWarehouse, formsWarehouse],
+          contributions: [partyWarehouse, grantsWarehouse, formsWarehouse, impactWarehouse],
           classification: map,
           at: new Date(),
           maxBytes: 5 * 1024 * 1024,
@@ -351,7 +352,7 @@ describe('the classification map', () => {
 
     const withoutName = await built(reclassify('party.organisation.name', 'personal'));
     expect(withoutName).not.toContain(ORGANISATION);
-    expect(withoutName).not.toContain('"name"');
+    expect(withoutName).not.toMatch(/^CREATE TABLE "organisation" \([^;]*"name"/m);
     expect(table(withoutName, 'organisation')[0]).not.toHaveProperty('name');
 
     const withoutAmount = await built(

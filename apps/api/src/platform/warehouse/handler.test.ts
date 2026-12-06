@@ -76,6 +76,18 @@ describe('warehouseSnapshotHandler', () => {
       module: 'forms',
       tables: { forms_form: formsRead, forms_response: () => Promise.resolve([]) },
     },
+    {
+      module: 'impact',
+      tables: Object.fromEntries(
+        [
+          'impact_framework',
+          'impact_outcome',
+          'impact_indicator',
+          'impact_target',
+          'impact_result',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

@@ -37,6 +37,7 @@ const COLUMNS: Readonly<Record<string, string>> = {
   'indicators.outcome': 'impact.indicator.outcome_id',
   'indicators.name': 'impact.indicator.name',
   'indicators.unit': 'impact.indicator.unit',
+  'indicators.unitLabel': 'impact.indicator.unit_label',
   'indicators.direction': 'impact.indicator.direction',
   'indicators.aggregation': 'impact.indicator.aggregation',
 };
@@ -117,23 +118,24 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         await db
           .insertInto('impact.indicator')
           .values((eb) =>
-            newIndicators.map(({ id, position, outcomeId, ...indicator }) => ({
+            newIndicators.map(({ id, position, outcomeId, unitLabel, ...indicator }) => ({
               tenant_id: eb.fn<string>('app.current_tenant_id', []),
               id,
               framework_id: frameworkId,
               outcome_id: outcomeId,
               ...indicator,
+              unit_label: unitLabel,
               position,
             })),
           )
           .execute();
       }
     });
-    for (const [position, [id, { outcomeId, ...indicator }]] of indicators.entries()) {
+    for (const [position, [id, { outcomeId, unitLabel, ...indicator }]] of indicators.entries()) {
       if (!Object.hasOwn(before.indicators, id)) continue;
       await db
         .updateTable('impact.indicator')
-        .set({ outcome_id: outcomeId, ...indicator, position })
+        .set({ outcome_id: outcomeId, ...indicator, unit_label: unitLabel, position })
         .where('framework_id', '=', frameworkId)
         .where('id', '=', id)
         .execute();

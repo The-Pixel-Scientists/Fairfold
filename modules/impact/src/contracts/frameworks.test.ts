@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_INDICATORS,
   MAX_OUTCOMES,
+  MAX_UNIT_LABEL,
   frameworkDiff,
   frameworkInputSchema,
   type FrameworkInput,
@@ -33,6 +34,7 @@ const framework = {
       outcomeId: OUTCOME,
       name: 'People at a lunch club each week',
       unit: 'people',
+      unitLabel: '',
       direction: 'increase',
       aggregation: 'latest',
     },
@@ -167,5 +169,85 @@ describe('frameworkDiff', () => {
     const removed = frameworkDiff(framework, { ...framework, indicators: {} });
     expect(removed).toHaveLength(5);
     for (const change of removed) expect(change.to).toBeNull();
+  });
+
+  it("names a unit's label only where one is set", () => {
+    const counted = (unitLabel: string): FrameworkInput => ({
+      ...framework,
+      indicators: {
+        [INDICATOR]: { ...framework.indicators[INDICATOR], unit: 'count', unitLabel },
+      },
+    });
+    const path = `indicators.${INDICATOR}.unitLabel`;
+    expect(frameworkDiff(counted(''), counted('sessions'))).toEqual([
+      { path, from: null, to: 'sessions' },
+    ]);
+    expect(frameworkDiff(counted('sessions'), counted('visits'))).toEqual([
+      { path, from: 'sessions', to: 'visits' },
+    ]);
+    const added = frameworkDiff(null, counted('sessions'));
+    expect(added.map((change) => change.path)).toContain(path);
+    expect(configDiffSchemas['impact.framework'].parse(added)).toEqual(added);
+  });
+});
+
+describe("a unit's label", () => {
+  const labelled = (unit: string, unitLabel: unknown) =>
+    frameworkInputSchema.safeParse({
+      ...framework,
+      indicators: { [INDICATOR]: { ...framework.indicators[INDICATOR], unit, unitLabel } },
+    });
+
+  it('is optional, trimmed, and only for a count or another number', () => {
+    const unlabelled = Object.fromEntries(
+      Object.entries(framework.indicators[INDICATOR]).filter(([key]) => key !== 'unitLabel'),
+    );
+    const parsed = frameworkInputSchema.parse({
+      ...framework,
+      indicators: { [INDICATOR]: unlabelled },
+    });
+    expect(parsed.indicators[INDICATOR]?.unitLabel).toBe('');
+    expect(labelled('count', '  sessions ').data?.indicators[INDICATOR]?.unitLabel).toBe(
+      'sessions',
+    );
+    expect(labelled('number', 'tonnes').success).toBe(true);
+    for (const unit of ['people', 'percentage', 'money', 'hours']) {
+      expect(firstMessage(labelled(unit, 'sessions')), unit).toBe(impactMessages.unitLabel);
+    }
+  });
+
+  it('is one short line', () => {
+    expect(labelled('count', 'x'.repeat(MAX_UNIT_LABEL)).success).toBe(true);
+    expect(labelled('count', 'x'.repeat(MAX_UNIT_LABEL + 1)).success).toBe(false);
+    expect(firstMessage(labelled('count', 'ses\nsions'))).toBe(impactMessages.hiddenCharacters);
+  });
+
+  it('lets the largest framework, every indicator labelled, fit one config version', () => {
+    const full = frameworkInputSchema.parse({
+      name: 'Full',
+      description: 'Everything',
+      outcomes: Object.fromEntries(
+        Array.from({ length: MAX_OUTCOMES }, (_unused, n) => [
+          id(n),
+          { name: `Outcome ${String(n)}`, description: 'About it' },
+        ]),
+      ),
+      indicators: Object.fromEntries(
+        Array.from({ length: MAX_INDICATORS }, (_unused, n) => [
+          id(1000 + n),
+          {
+            outcomeId: id(0),
+            name: `Indicator ${String(n)}`,
+            unit: 'count',
+            unitLabel: 'sessions',
+            direction: 'increase',
+            aggregation: 'sum',
+          },
+        ]),
+      ),
+    });
+    const diff = frameworkDiff(null, full);
+    expect(diff).toHaveLength(2 + MAX_OUTCOMES * 2 + MAX_INDICATORS * 6);
+    expect(configDiffSchemas['impact.framework'].safeParse(diff).success).toBe(true);
   });
 });
