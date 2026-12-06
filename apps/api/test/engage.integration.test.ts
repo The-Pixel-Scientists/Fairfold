@@ -52,6 +52,7 @@ interface Mailing {
   purpose: string | null;
   state: string;
   deliveries: { pending: number; sent: number; skipped: number; failed: number };
+  outcomes: { state: string; code: string | null; people: number }[];
   queuedAt: string | null;
   completedAt: string | null;
 }
@@ -488,7 +489,14 @@ describe('sending', () => {
       state: 'sent',
       deliveries: { pending: 0, sent: 2, skipped: 2, failed: 0 },
     });
-    expect((await read(id)).completedAt).not.toBeNull();
+    const finished = await read(id);
+    expect(finished.completedAt).not.toBeNull();
+    // Counts by reason, most people first, with no one named.
+    expect(finished.outcomes).toEqual([
+      { state: 'sent', code: null, people: 2 },
+      { state: 'skipped', code: 'consent_withdrawn', people: 1 },
+      { state: 'skipped', code: 'no_consent', people: 1 },
+    ]);
     const page = await deliveries(id);
     expect(page.nextCursor).toBeNull();
     const outcome = (person: { id: string }) => {

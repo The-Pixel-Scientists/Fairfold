@@ -82,6 +82,12 @@ export const deliveryCountsSchema = z.object({
 
 export type DeliveryCounts = z.infer<typeof deliveryCountsSchema>;
 
+/**
+ * Why a person was left out or a send failed: party's skip code, the
+ * sender's failure code, or `cancelled`. A code, never a sentence.
+ */
+export const outcomeCodeSchema = z.string().regex(/^[a-z][a-z_]{0,39}$/);
+
 const mailingShape = {
   id: idSchema,
   name: z.string(),
@@ -101,7 +107,25 @@ export const mailingSummarySchema = z.object(mailingShape);
 
 export type MailingSummary = z.infer<typeof mailingSummarySchema>;
 
-export const mailingSchema = z.object({ ...mailingShape, body: z.string() });
+/**
+ * How many deliveries ended each way, and why: `code` is null for one that
+ * was sent or is waiting. Counts only, so a page can say why people were
+ * left out without naming anyone.
+ */
+export const deliveryOutcomeSchema = z.object({
+  state: z.enum(deliveryStates),
+  code: outcomeCodeSchema.nullable(),
+  people: countSchema,
+});
+
+export type DeliveryOutcome = z.infer<typeof deliveryOutcomeSchema>;
+
+export const mailingSchema = z.object({
+  ...mailingShape,
+  body: z.string(),
+  /** Most people first. */
+  outcomes: z.array(deliveryOutcomeSchema),
+});
 
 export type Mailing = z.infer<typeof mailingSchema>;
 
@@ -119,12 +143,6 @@ export const audienceOptionsSchema = z.object({
 });
 
 export type AudienceOptions = z.infer<typeof audienceOptionsSchema>;
-
-/**
- * Why a person was left out or a send failed: party's skip code, the
- * sender's failure code, or `cancelled`. A code, never a sentence.
- */
-export const outcomeCodeSchema = z.string().regex(/^[a-z][a-z_]{0,39}$/);
 
 /**
  * An estimate of who a mailing would reach if it were sent now. Only the

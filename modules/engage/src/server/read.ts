@@ -69,7 +69,8 @@ export function audienceOf(
     : null;
 }
 
-const noDeliveries = (): DeliveryCounts => ({ pending: 0, sent: 0, skipped: 0, failed: 0 });
+const noDeliveries = () =>
+  ({ pending: 0, sent: 0, skipped: 0, failed: 0 }) satisfies DeliveryCounts;
 
 /** Each mailing's deliveries counted by state; a mailing with none is left out. */
 export async function countDeliveries(
@@ -107,7 +108,26 @@ export function toSummary(row: MailingRow, deliveries?: DeliveryCounts): Mailing
   };
 }
 
+/** A mailing with its message, and its deliveries counted by how each ended and why. */
 export async function toMailing(tx: Tx, row: MailingRow): Promise<Mailing> {
-  const counts = await countDeliveries(tx, [row.id]);
-  return { ...toSummary(row, counts.get(row.id)), body: row.body };
+  const rows = await engageDb(tx)
+    .selectFrom('engage.delivery')
+    .select((eb) => ['state', 'code', eb.fn.countAll<string>().as('deliveries')])
+    .where('mailing_id', '=', row.id)
+    .groupBy(['state', 'code'])
+    .execute();
+  const counts = noDeliveries();
+  const outcomes = rows.map((found) => {
+    const state = found.state as DeliveryState;
+    const people = Number(found.deliveries);
+    counts[state] += people;
+    return { state, code: found.code, people };
+  });
+  outcomes.sort(
+    (a, b) =>
+      b.people - a.people ||
+      a.state.localeCompare(b.state) ||
+      (a.code ?? '').localeCompare(b.code ?? ''),
+  );
+  return { ...toSummary(row, counts), body: row.body, outcomes };
 }
