@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Cross-tenant denial for every governance table (architecture rule 2), and
-// each composite foreign key refusing another tenant's membership, board or
-// meeting.
+// each composite foreign key refusing another tenant's membership, board,
+// meeting, decision or person.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
+import { addPerson } from '../party/fixtures.ts';
 import {
   addMember,
   asMigratorIn,
@@ -21,8 +22,11 @@ import {
   boardRow,
   decisionRow,
   insertOutcome,
+  interestRow,
   meetingRow,
   ruleRow,
+  seatRow,
+  voteRow,
   type GovernanceParts,
 } from './fixtures.ts';
 
@@ -39,6 +43,19 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     decisionRow(tenant, await addGovernanceParts(client, tenant)),
   'governance.delegation_rule': async (client, tenant) =>
     ruleRow(tenant, await addMember(client, tenant)),
+  'governance.board_member': async (client, tenant) =>
+    seatRow(tenant, await addGovernanceParts(client, tenant), await addPerson(client, tenant)),
+  'governance.declared_interest': async (client, tenant) =>
+    interestRow(tenant, await addMember(client, tenant), await addPerson(client, tenant)),
+  'governance.vote': async (client, tenant) => {
+    const parts = await addGovernanceParts(client, tenant);
+    const decision = await insertRow(
+      client,
+      'governance.decision_record',
+      decisionRow(tenant, parts),
+    );
+    return voteRow(tenant, decision, await addPerson(client, tenant));
+  },
 };
 
 describe('governance cross-tenant denial', { timeout: 120_000 }, () => {
@@ -51,13 +68,30 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
   let a: TestTenant;
   let own: GovernanceParts;
   let other: GovernanceParts;
+  let ownPerson: string;
+  let otherPerson: string;
+  let ownDecision: string;
+  let otherDecision: string;
 
   beforeAll(async () => {
     const add = (tenant: TestTenant) =>
-      asMigratorIn(tenant.id, (client) => addGovernanceParts(client, tenant));
+      asMigratorIn(tenant.id, async (client) => {
+        const parts = await addGovernanceParts(client, tenant);
+        const person = await addPerson(client, tenant);
+        const decision = await insertRow(
+          client,
+          'governance.decision_record',
+          decisionRow(tenant, parts),
+        );
+        return { parts, person, decision };
+      });
     a = await createTestTenant();
-    own = await add(a);
-    other = await add(await createTestTenant());
+    ({ parts: own, person: ownPerson, decision: ownDecision } = await add(a));
+    ({
+      parts: other,
+      person: otherPerson,
+      decision: otherDecision,
+    } = await add(await createTestTenant()));
   });
 
   const cases = (): [string, string, Row][] => [
@@ -75,6 +109,11 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
         holder_board_id: other.board,
       }),
     ],
+    ['board', 'governance.board_member', seatRow(a, { ...own, board: other.board }, ownPerson)],
+    ['person', 'governance.board_member', seatRow(a, own, otherPerson)],
+    ['person', 'governance.declared_interest', interestRow(a, own.member, otherPerson)],
+    ['decision', 'governance.vote', voteRow(a, otherDecision, ownPerson)],
+    ['person', 'governance.vote', voteRow(a, ownDecision, otherPerson)],
   ];
 
   it('refuse each reference to another tenant', async () => {

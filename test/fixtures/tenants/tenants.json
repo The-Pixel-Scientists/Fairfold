@@ -62,7 +62,13 @@
     "taskId": "@absent",
     "teamId": "@absent",
     "templateId": "@absent",
-    "visitId": "@absent"
+    "visitId": "@absent",
+    "boardId": "@absent",
+    "meetingId": "@absent",
+    "decisionId": "@absent",
+    "ruleId": "@absent",
+    "memberId": "@absent",
+    "interestId": "@absent"
   },
   "console": {
     "teamPath": "/team",
