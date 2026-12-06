@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The governance screens in a real browser, with the API's answers stubbed
-// (governance-api.ts): a funder that keeps the group, meeting, decision and
+// (governance-tool-api.ts): a funder that keeps the group, meeting, decision and
 // rule a member makes. Every spec also fails on a Content Security Policy
 // violation, so the screens are checked under the production policy in
 // console-production.
 
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 
-import { boardId, meetingId, stubGovernance } from './governance-api.ts';
+import { boardId, meetingId, stubGovernance } from './governance-tool-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });

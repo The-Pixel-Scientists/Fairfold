@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Stands in for the API for the Governance tool's specs (governance-api.ts
+// is the stub for the data protection screens): a funder with the tool on
+// and a member who sets up a group, runs a meeting and writes a delegation
+// rule. It keeps what the specs change (one group, one meeting, its
+// decisions and the rules). Answers are plain JSON in the shape of the
+// contracts in modules/governance/src/contracts.
+
+import type { Page } from '@playwright/test';
+
+import { consoleSession, stubApi } from './auth-api.ts';
+import type { Reply, SentRequest } from './auth-api.ts';
+
+const ok = (body: unknown): Reply => ({ status: 200, body });
+const created = (body: unknown): Reply => ({ status: 201, body });
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+export const boardId = uuid(1);
+export const meetingId = uuid(2);
+const teamId = uuid(3);
+const STAMP = '2026-12-01T09:00:00.000Z';
+
+const admin = [
+  'governance.records.read',
+  'governance.boards.manage',
+  'governance.meetings.manage',
+  'governance.delegations.manage',
+];
+
+type Row = Record<string, unknown>;
+
+export interface GovernanceStub {
+  sent: SentRequest[];
+}
+
+/** A funder with no groups or rules yet, which keeps what the member makes. */
+export async function stubGovernance(
+  page: Page,
+  { permissions = admin }: { permissions?: string[] } = {},
+): Promise<GovernanceStub> {
+  let board: Row | null = null;
+  let meeting: Row | null = null;
+  const decisions: Row[] = [];
+  const rules: Row[] = [];
+
+  const meetingRows = () =>
+    meeting === null
+      ? []
+      : [
+          {
+            id: meetingId,
+            boardId,
+            title: meeting.title,
+            heldOn: meeting.heldOn,
+            location: meeting.location,
+            status: meeting.status,
+            minutesApprovedAt: meeting.minutesApprovedAt,
+            decisionCount: decisions.length,
+          },
+        ];
+
+  const sent = await stubApi(page, {
+    'GET /auth/session': ok(consoleSession({ permissions, modules: ['grants', 'governance'] })),
+    'GET /console/boards': () => ok({ boards: board === null ? [] : [board] }),
+    'POST /console/boards': (body) => {
+      board = {
+        ...(body as Row),
+        id: boardId,
+        archivedAt: null,
+        createdAt: STAMP,
+        updatedAt: STAMP,
+      };
+      return created(board);
+    },
+    [`GET /console/boards/${boardId}`]: () => ok(board),
+    [`GET /console/boards/${boardId}/meetings`]: () => ok({ meetings: meetingRows() }),
+    [`GET /console/boards/${boardId}/decisions`]: () => ok({ decisions }),
+    'POST /console/board-meetings': (body) => {
+      const { agenda, ...rest } = body as Row & { agenda: Row[] };
+      meeting = {
+        ...rest,
+        id: meetingId,
+        status: 'planned',
+        minutes: '',
+        minutesApprovedAt: null,
+        agenda: agenda.map((item, index) => ({ ...item, id: uuid(20 + index) })),
+        createdAt: STAMP,
+        updatedAt: STAMP,
+      };
+      return created(meeting);
+    },
+    [`GET /console/board-meetings/${meetingId}`]: () => ok(meeting),
+    [`PUT /console/board-meetings/${meetingId}`]: (body) => {
+      const { agenda, ...rest } = body as Row & { agenda: Row[] };
+      meeting = {
+        ...meeting,
+        ...rest,
+        agenda: agenda.map((item, index) => ({ ...item, id: uuid(20 + index) })),
+      };
+      return ok(meeting);
+    },
+    [`POST /console/board-meetings/${meetingId}/approve-minutes`]: () => {
+      meeting = { ...meeting, minutesApprovedAt: STAMP };
+      return ok(meeting);
+    },
+    'POST /console/board-decisions': (body) => {
+      const decision = {
+        ...(body as Row),
+        id: uuid(40 + decisions.length),
+        createdAt: STAMP,
+        updatedAt: STAMP,
+      };
+      decisions.unshift(decision);
+      return created(decision);
+    },
+    'GET /console/delegation-rules': () => ok({ rules }),
+    'GET /console/delegation-holders': ok({
+      roles: [
+        { id: 'tenant_admin', name: 'Administrator' },
+        { id: 'programme_manager', name: 'Programme manager' },
+      ],
+      teams: [{ id: teamId, name: 'Finance team' }],
+      boards: [],
+    }),
+    'POST /console/delegation-rules': (body) => {
+      const rule = {
+        ...(body as Row),
+        id: uuid(60 + rules.length),
+        currency: 'GBP',
+        holderName: 'Finance team',
+        createdAt: STAMP,
+        updatedAt: STAMP,
+      };
+      rules.push(rule);
+      return created(rule);
+    },
+  });
+  return { sent };
+}

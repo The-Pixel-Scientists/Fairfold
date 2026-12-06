@@ -2,14 +2,14 @@
 //
 // Axe checks for the governance screens and dialogs, at desktop width, at
 // 320 px wide and at 200% zoom (ADR 0006), and at desktop width in the dark
-// scheme, with the API's answers stubbed (governance-api.ts). In
+// scheme, with the API's answers stubbed (governance-tool-api.ts). In
 // console-production they run under the production content security policy.
 
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
-import { stubGovernance } from './governance-api.ts';
+import { stubGovernance } from './governance-tool-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
