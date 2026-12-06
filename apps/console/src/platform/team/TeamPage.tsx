@@ -20,10 +20,10 @@ import { callApi } from '../../api.ts';
 import { loadTimeZone } from '../audit-log/loaders.ts';
 import { ConfirmDialog, InviteDialog, RolesDialog } from './ChangeDialogs.tsx';
 import type { DialogProps } from './ChangeDialogs.tsx';
-import { displayName, perform, roleLabel } from './change.ts';
+import { displayName, perform } from './change.ts';
 import type { Change } from './change.ts';
 import { InvitationsTable, MembersTable } from './MembersTable.tsx';
-import { consoleRoles, roleDescription } from './roleChoices.tsx';
+import { consoleRoles, roleDescription, useRoleLabel } from './roleChoices.tsx';
 import { useStepUp } from './useStepUp.tsx';
 
 const shortcuts: readonly ShortcutGroup[] = [
@@ -79,8 +79,10 @@ function TeamView() {
     };
   }, [message.count]);
 
+  const roleLabel = useRoleLabel();
+
   async function run(change: Change): Promise<void> {
-    const outcome = await stepUp.run(() => perform(change));
+    const outcome = await stepUp.run(() => perform(change, roleLabel));
     if (outcome === null || team === null) return;
     setChanged(outcome.team(team));
     setMessage(({ count }) => ({ text: outcome.message, count: count + 1 }));

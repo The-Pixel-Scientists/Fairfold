@@ -34,7 +34,7 @@ describe('get ready to apply', () => {
 
     expect(await tasks()).toEqual([
       'Your detailsYour name and phone number.Not started',
-      'Your organisationsThe charity or group you apply for.Not started',
+      'Your organisationsThe organisation you apply for.Not started',
       'Future fundingOptional. Choose whether we can email you about new grants.Not started',
     ]);
     expect(screen.getByRole('link', { name: 'Your details' }).getAttribute('href')).toBe(

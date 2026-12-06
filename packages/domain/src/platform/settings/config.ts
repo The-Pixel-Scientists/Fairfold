@@ -4,7 +4,9 @@
 // 10). The entity type names what changed and the entity id is the id of the
 // row changed: `app.tenant`, `app.tenant_theme`, `app.tenant_module`,
 // `app.retention_policy` or `app.embed_origin`. The diff lists each changed
-// field with its old and new values; the logo is recorded by its type and
+// field with its old and new values; a tenant's own word is recorded by its
+// key, with null for the shipped default, and its default stages as the
+// whole list of names; the logo is recorded by its type and
 // SHA-256 digest, never its bytes. A retention period is recorded in days
 // only. A funder's own
 // tokens are diffed by token, with null where none was set (ADR 0046).
@@ -27,6 +29,7 @@ import { projectionAudiences } from '../../forms/audience.ts';
 import { fieldIdSchema } from '../../forms/definition.ts';
 import { logoTypes, presets } from '../theme.ts';
 import { fonts, tokenPaths } from '../theme-tokens.ts';
+import { MAX_WORD_LENGTH, wordingKeys } from '../wording.ts';
 import { embedOriginSchema } from './embed-origins.ts';
 
 export const configEntityTypes = [
@@ -75,6 +78,13 @@ const tokenChange = z.strictObject({
   from: z.union([hexColour, z.number(), z.enum(Object.keys(fonts))]).nullable(),
   to: z.union([hexColour, z.number(), z.enum(Object.keys(fonts))]).nullable(),
 });
+/** One of a tenant's own words set, changed or, with `to` null, put back to its default. */
+const wordChange = z.strictObject({
+  field: z.literal('wording'),
+  key: z.enum(wordingKeys),
+  from: z.string().max(MAX_WORD_LENGTH).nullable(),
+  to: z.string().max(MAX_WORD_LENGTH).nullable(),
+});
 const logo = z
   .strictObject({ type: z.enum(logoTypes), sha256: z.string().regex(/^[0-9a-f]{64}$/) })
   .nullable();
@@ -86,6 +96,8 @@ export const configDiffSchemas = {
         change('name', z.string()),
         change('timeZone', z.string()),
         change('fiscalYearStartMonth', z.int().min(1).max(12)),
+        wordChange,
+        change('defaultStages', z.array(z.string().max(MAX_WORD_LENGTH)).max(10)),
       ]),
     )
     .min(1),

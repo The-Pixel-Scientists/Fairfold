@@ -79,12 +79,29 @@ export function keptChanges(changes: AuditChanges): Record<string, FieldChange> 
 /**
  * Structured columns recorded by a derived value, never their own: a logo by
  * its SHA-256 digest, and theme tokens by the changed token paths and their
- * values, or by the marker for stored tokens that no longer pass.
+ * values, or by the marker for stored tokens that no longer pass. A tenant's
+ * own words are recorded as a short list of `key: word`, and its default
+ * stages as the list of their names: both are set-up, never about a person.
  */
 const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
   'app.tenant_theme.logo': (value) => typeof value === 'string' && SHA256_HEX.test(value),
   'app.tenant_theme.tokens': (value) => value === 'unusable' || isTokenMap(value),
+  'app.tenant.wording': (value) => isShortList(value, WORDING_ENTRY),
+  'app.tenant.default_stages': (value) => isShortList(value, STAGE_NAME),
 };
+
+/** `role.reviewer: Assessor`: a wording key, then the word, of 60 characters at most. */
+const WORDING_ENTRY = /^[a-z][a-z0-9_.]{0,163}: .{1,60}$/u;
+const STAGE_NAME = /^.{1,60}$/u;
+
+/** A list of at most MAX_LIST_ITEMS strings, each of the shape given. */
+function isShortList(value: unknown, shape: RegExp): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_LIST_ITEMS &&
+    value.every((item) => typeof item === 'string' && shape.test(item))
+  );
+}
 
 /** The check a field's values must pass to be kept, or null if they never are. */
 function keptValueCheck(field: string): ((value: unknown) => boolean) | null {

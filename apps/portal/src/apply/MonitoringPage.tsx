@@ -134,8 +134,9 @@ function Answered({ application, form, response, notice, onWithdrawn }: Answered
       >
         {notice !== null && <p role="status">{notice}</p>}
         <p>
-          You agreed to these answers being used on {ukTimeOf(response.consentGivenAt)}. If you
-          withdraw them, we delete them. Your application does not change.
+          You agreed to these answers being used on{' '}
+          {ukTimeOf(response.consentGivenAt, application.round.timeZone)}. If you withdraw them, we
+          delete them. Your application does not change.
         </p>
       </PageIntro>
       <AnswerView

@@ -10,6 +10,7 @@ import {
   SummaryList,
   Tag,
   useLoad,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
@@ -80,6 +81,7 @@ function Content({ initial }: { initial: PublicationRun }) {
   const who = useWho();
   const stepUp = useStepUp();
   const [confirming, setConfirming] = useState(false);
+  const timeZone = useTenantTimeZone();
   const [error, setError] = useState<string | null>(null);
   const sending = useRef(false);
   const draft = run.kind !== 'three_sixty_giving';
@@ -174,7 +176,7 @@ function Content({ initial }: { initial: PublicationRun }) {
           { term: 'Period', value: period(run) },
           { term: 'State', value: stateWords(run, who) },
           { term: 'Prepared by', value: who(run.preparedByMembershipId) },
-          { term: 'Prepared on', value: formatDate(run.createdAt) },
+          { term: 'Prepared on', value: formatDate(run.createdAt, timeZone) },
         ]}
       />
       <Dialog

@@ -11,6 +11,7 @@ import { permissions, type App, type Permission } from '../platform/access.ts';
 import { messages } from '../platform/messages.ts';
 import { switchableModuleIds } from '../platform/modules.ts';
 import { roles, type Role } from '../platform/roles.ts';
+import { wordingKeySchema } from '../platform/wording.ts';
 
 /**
  * Trimmed and lower-cased before it is checked, so one address is always one
@@ -124,12 +125,23 @@ function signedIn<A extends App, const M extends readonly [SettledMfa, ...Settle
        * the server reports it (S11-69).
        */
       modules: z.array(z.enum(switchableModuleIds)).optional(),
+      /**
+       * The active tenant's time zone, for showing times on its wall clock.
+       * Left out by a server that does not report it.
+       */
+      timeZone: z.string().optional(),
+      /**
+       * The words the active tenant uses in place of the shipped ones
+       * (wording.ts); a key not listed shows its default.
+       */
+      wording: z.array(z.object({ key: wordingKeySchema, text: z.string() })).optional(),
     }),
     z.object({
       ...session,
       activeMembership: z.null(),
       permissions: z.tuple([]),
       modules: z.tuple([]).optional(),
+      wording: z.tuple([]).optional(),
     }),
   ] as const;
 }

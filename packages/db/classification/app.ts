@@ -68,6 +68,8 @@ const erasureLedger: FieldClassification = {
  * sensitivity (D12). The other schemas' maps have no such marker yet (S11-84).
  */
 export const notKept: ReadonlySet<string> = new Set([
+  'app.tenant.wording',
+  'app.tenant.default_stages',
   'app.tenant_theme.logo',
   'app.tenant_theme.tokens',
   'app.config_version.diff',
@@ -105,6 +107,9 @@ export const app = {
     fiscal_year_start_month: internal,
     created_at: internal,
     updated_at: internal,
+    // The tenant's own words for roles, statuses and the like, shown to its applicants too.
+    wording: publicField,
+    default_stages: internal,
   },
   'app.membership': {
     tenant_id: internal,

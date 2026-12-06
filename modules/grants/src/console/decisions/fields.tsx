@@ -6,15 +6,10 @@
 import { CurrencyInput, FormField, RadioGroup } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
-import { outcomeIds, outcomes } from '../../contracts/index.ts';
+import { outcomeIds } from '../../contracts/index.ts';
 import type { Outcome } from '../../contracts/index.ts';
+import { useOutcomeWord } from '../wording.ts';
 import { isOutcome } from './draft.ts';
-
-const options = outcomeIds.map((value) => ({
-  value,
-  label: outcomes[value],
-  ...(value === 'accepted' && { hint: 'Offers a grant. You enter the amount next.' }),
-}));
 
 export interface OutcomeFieldProps {
   id: string;
@@ -24,6 +19,12 @@ export interface OutcomeFieldProps {
 }
 
 export function OutcomeField({ id, value, onChange, error }: OutcomeFieldProps) {
+  const outcomeWord = useOutcomeWord();
+  const options = outcomeIds.map((outcome) => ({
+    value: outcome,
+    label: outcomeWord(outcome),
+    ...(outcome === 'accepted' && { hint: 'Offers a grant. You enter the amount next.' }),
+  }));
   return (
     <RadioGroup
       id={id}

@@ -16,12 +16,15 @@ import {
   moduleOn,
   moduleSchema,
   permissionsFor,
+  readWording,
   roles,
   switchableModuleIds,
+  wordingEntries,
   type App,
   type Permission,
   type Role,
   type SwitchableModuleId,
+  type WordingEntry,
 } from '@pixel-scientists/domain/platform';
 
 import type { MfaState, RequestContext, RequestSession } from '../context.ts';
@@ -71,6 +74,8 @@ interface Active {
   >;
   readonly permissions: Permission[];
   readonly modules: SwitchableModuleId[];
+  readonly timeZone: string;
+  readonly wording: WordingEntry[];
 }
 
 /** The roles in `names` that belong to `app`. */
@@ -119,7 +124,7 @@ async function activeMembership(
     const row = await db
       .selectFrom('app.membership as m')
       .innerJoin('app.tenant as t', 't.id', 'm.tenant_id')
-      .select(['m.id', 'm.roles', 't.slug', 't.name'])
+      .select(['m.id', 'm.roles', 't.slug', 't.name', 't.timezone', 't.wording'])
       .where('m.user_id', '=', userId)
       .where('m.status', '=', 'active')
       .where('t.status', '=', 'active')
@@ -136,6 +141,8 @@ async function activeMembership(
       membership: { id: row.id, tenant: { slug: row.slug, name: row.name }, roles: held },
       permissions: onModulePermissions(permissionsFor(held, app), stored),
       modules: onModules(stored),
+      timeZone: row.timezone,
+      wording: wordingEntries(readWording(row.wording)),
     };
   });
 }
@@ -202,6 +209,7 @@ export async function sessionBody(api: Kysely<unknown>, view: SessionView): Prom
     memberships,
     permissions: active?.permissions ?? [],
     modules: active?.modules ?? [],
+    ...(active && { timeZone: active.timeZone, wording: active.wording }),
   } as Session;
 }
 

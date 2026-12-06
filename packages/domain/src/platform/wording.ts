@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The words a funder can make its own. Fairfold is one tool for many
+// funders, so the names of roles, of what an applicant is told about their
+// application, of a decision's outcomes and of the organisations that apply
+// are shipped as defaults here and never fixed in a page. A tenant stores
+// only the words it has replaced (`app.tenant.wording`, migration 0190); a
+// key it has not replaced shows its default, so a new default reaches every
+// tenant that kept the old one.
+//
+// Keys are stable ids, never shown. A key is added here with the page that
+// uses it; removing one leaves any stored word for it unread. The words a
+// tenant sets are configuration, shown to its staff and applicants: they
+// must not name a person.
+
+import { z } from 'zod';
+
+import { messages } from './messages.ts';
+import { roles, type Role } from './roles.ts';
+
+/** The headings the settings page lists words under, in order. */
+export const wordingGroups = {
+  roles: {
+    title: 'Roles',
+    hint: 'What you call the people who use Fairfold. A role keeps its permissions whatever it is called.',
+  },
+  outcomes: {
+    title: 'Decisions',
+    hint: 'What your team calls the outcome of an application.',
+  },
+  statuses: {
+    title: 'What applicants are told',
+    hint: 'The status an applicant sees beside their application.',
+  },
+  applicants: {
+    title: 'Who applies',
+    hint: 'How applicants are asked about the organisation they apply for. Write these in lower case, as they appear inside a sentence.',
+  },
+} as const;
+
+export type WordingGroup = keyof typeof wordingGroups;
+
+interface Word {
+  readonly group: WordingGroup;
+  /** The word shown until a tenant sets its own. */
+  readonly default: string;
+  /** What the word names, for the settings page, where the default alone does not say. */
+  readonly label?: string;
+}
+
+/**
+ * A word for every role (roles.ts), so a role added there can be renamed
+ * with no change here. The Team page says what each role may do.
+ */
+const roleWords = Object.fromEntries(
+  (Object.keys(roles) as Role[]).map((role) => [
+    `role.${role}`,
+    { group: 'roles', default: roles[role].label },
+  ]),
+) as { readonly [R in Role as `role.${R}`]: Word };
+
+export const wordingCatalogue = {
+  ...roleWords,
+  'outcome.accepted': {
+    group: 'outcomes',
+    label: 'The application is funded',
+    default: 'Accepted',
+  },
+  'outcome.waitlisted': {
+    group: 'outcomes',
+    label: 'The application may be funded later',
+    default: 'Waitlisted',
+  },
+  'outcome.declined': {
+    group: 'outcomes',
+    label: 'The application is not funded',
+    default: 'Declined',
+  },
+  'status.in_progress': { group: 'statuses', label: 'Not yet submitted', default: 'In progress' },
+  'status.submitted': {
+    group: 'statuses',
+    label: 'Submitted, still in the first stage',
+    default: 'Submitted',
+  },
+  'status.under_review': {
+    group: 'statuses',
+    label: 'Past the first stage, no decision released',
+    default: 'Under review',
+  },
+  'status.awarded': { group: 'statuses', label: 'Funded', default: 'Awarded' },
+  'status.waitlisted': {
+    group: 'statuses',
+    label: 'May be funded later',
+    default: 'On the waiting list',
+  },
+  'status.not_funded': { group: 'statuses', label: 'Not funded', default: 'Not funded' },
+  'status.withdrawn': {
+    group: 'statuses',
+    label: 'Withdrawn by the applicant',
+    default: 'Withdrawn',
+  },
+  'applicant.organisation': {
+    group: 'applicants',
+    label: 'One organisation that applies',
+    default: 'organisation',
+  },
+  'applicant.organisations': {
+    group: 'applicants',
+    label: 'Several of them',
+    default: 'organisations',
+  },
+  'applicant.registration_number': {
+    group: 'applicants',
+    label: 'The number a register gave it',
+    default: 'registration number',
+  },
+} as const satisfies Record<string, Word>;
+
+/** What the word for `key` names, for the settings page; nothing where its default says enough. */
+export function wordingLabel(key: WordingKey): string | undefined {
+  return wordingCatalogue[key].label;
+}
+
+export type WordingKey = keyof typeof wordingCatalogue;
+
+export const wordingKeys = Object.keys(wordingCatalogue) as [WordingKey, ...WordingKey[]];
+
+export const wordingKeySchema = z.enum(wordingKeys);
+
+/** The longest word or stage name, in characters. The database checks the same bound. */
+export const MAX_WORD_LENGTH = 60;
+
+/** The most stages a tenant's new rounds start with: a round's own limit. */
+export const MAX_DEFAULT_STAGES = 10;
+
+/**
+ * One line a tenant writes for its own pages: trimmed, with something to
+ * read, and no control, format or separator character that could hide or
+ * reorder text.
+ */
+export const wordSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_WORD_LENGTH)
+  .regex(/^[^\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]*$/u, { error: messages.wordHidden })
+  .refine((word) => /[\p{L}\p{N}]/u.test(word), { error: messages.wordVisible });
+
+/** A word a tenant uses in place of a default. */
+export const wordingEntrySchema = z.strictObject({ key: wordingKeySchema, text: wordSchema });
+
+export type WordingEntry = z.infer<typeof wordingEntrySchema>;
+
+function once<T>(items: readonly T[], key: (item: T) => string): boolean {
+  return new Set(items.map(key)).size === items.length;
+}
+
+/**
+ * A tenant's own words and default stages, as the settings page sends them
+ * whole. A key left out goes back to its default; no stages means new rounds
+ * start with the shipped ones.
+ */
+export const wordingSettingsSchema = z.strictObject({
+  words: z
+    .array(wordingEntrySchema)
+    .max(wordingKeys.length)
+    .refine((words) => once(words, (word) => word.key), { error: messages.wordOnce }),
+  defaultStages: z
+    .array(wordSchema)
+    .max(MAX_DEFAULT_STAGES)
+    .refine((stages) => once(stages, (stage) => stage.toLocaleLowerCase('en')), {
+      error: messages.stageOnce,
+    }),
+});
+
+export type WordingSettings = z.infer<typeof wordingSettingsSchema>;
+
+/** What the API answers: the stored words the catalogue still has, in catalogue order. */
+export const wordingSettingsResponseSchema = z.object({
+  words: z.array(z.object({ key: wordingKeySchema, text: z.string() })),
+  defaultStages: z.array(z.string()),
+});
+
+/** A tenant's own words by key; a key it has not set is absent. */
+export type Wording = Readonly<Partial<Record<WordingKey, string>>>;
+
+/** The word for `key`: the tenant's own, or the default. */
+export function wordFor(wording: Wording | undefined, key: WordingKey): string {
+  return wording?.[key] ?? wordingCatalogue[key].default;
+}
+
+/** `word` with its first letter in upper case, for the start of a sentence or a heading. */
+export function capitalised(word: string): string {
+  const [first = ''] = Array.from(word);
+  return first.toLocaleUpperCase('en') + word.slice(first.length);
+}
+
+/**
+ * The words stored for a tenant, read from `app.tenant.wording`. Anything
+ * that is not a word for a key the catalogue has is left out, so a stored
+ * value never reaches a page unchecked.
+ */
+export function readWording(stored: unknown): Wording {
+  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return {};
+  const wording: Partial<Record<WordingKey, string>> = {};
+  for (const key of wordingKeys) {
+    if (!Object.hasOwn(stored, key)) continue;
+    const word = wordSchema.safeParse((stored as Record<string, unknown>)[key]);
+    if (word.success) wording[key] = word.data;
+  }
+  return wording;
+}
+
+/** The stage names stored for a tenant, read from `app.tenant.default_stages`; none for anything else. */
+export function readDefaultStages(stored: unknown): string[] {
+  const stages = z.array(wordSchema).max(MAX_DEFAULT_STAGES).safeParse(stored);
+  return stages.success ? stages.data : [];
+}
+
+/** A tenant's words as a list in catalogue order, as the API and the session send them. */
+export function wordingEntries(wording: Wording): WordingEntry[] {
+  return wordingKeys.flatMap((key) => {
+    const text = wording[key];
+    return text === undefined ? [] : [{ key, text }];
+  });
+}
+
+/** The list form back to words by key. A later entry for a key replaces an earlier one. */
+export function wordingOf(entries: readonly WordingEntry[] | undefined): Wording {
+  return Object.fromEntries((entries ?? []).map(({ key, text }) => [key, text]));
+}

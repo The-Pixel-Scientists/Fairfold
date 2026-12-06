@@ -177,11 +177,28 @@ describe('reading a session', { timeout: 30_000 }, () => {
       },
       memberships: [{ id: member.membershipId }],
       modules: ['grants'],
+      timeZone: 'Europe/London',
+      wording: [],
     });
     expect(body['permissions']).toEqual(
       permissionsFor(['tenant_admin'], 'console').filter((permission) => !WAVE_1.test(permission)),
     );
     expect(body['recentAuthUntil']).not.toBeNull();
+  });
+
+  it("carries the tenant's time zone and the words it has made its own", async () => {
+    const renamed = await addMember(await createTestTenant());
+    await asMigratorIn(renamed.tenant.id, (client) =>
+      client.query(
+        `UPDATE app.tenant SET timezone = 'Europe/Dublin',
+                wording = '{"status.awarded": "Funded", "role.retired_key": "Gone"}'`,
+      ),
+    );
+    const body = (await readSession(await addSession(renamed))).json<Record<string, unknown>>();
+    expect(body).toMatchObject({
+      timeZone: 'Europe/Dublin',
+      wording: [{ key: 'status.awarded', text: 'Funded' }],
+    });
   });
 
   it('gives an administrator of a tenant with no module rows only what moduleOn() leaves on', async () => {

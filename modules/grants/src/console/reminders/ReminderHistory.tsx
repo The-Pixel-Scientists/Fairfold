@@ -6,7 +6,14 @@
 // (rule 9). The list is read only when the section is opened.
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, Panel, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  Button,
+  Panel,
+  useCan,
+  useLoad,
+  useTenantTimeZone,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
@@ -18,9 +25,6 @@ import {
 } from '../../contracts/index.ts';
 import type { ReminderHistory as History } from '../../contracts/index.ts';
 import { formatMoment } from '../programme/format.ts';
-
-/** The tenant's reminders are timed in UK time. */
-const ZONE = 'Europe/London';
 
 /** What the history of a submission or an assignment reads, defined once so a section reads only when opened. */
 export const loadSubmissionReminders = (submissionId: string): Promise<History> =>
@@ -36,6 +40,8 @@ interface Source {
 
 function Entries({ load, id }: Source) {
   const { state, retry } = useLoad(load, id);
+  // Shown on the funder's own wall clock.
+  const timeZone = useTenantTimeZone();
   return (
     <WhenLoaded state={state} label="Loading reminders" retry={retry}>
       {({ reminders }) =>
@@ -47,7 +53,7 @@ function Entries({ load, id }: Source) {
               <li key={`${entry.kind}-${entry.at}`} className="flex flex-col text-body text-ink">
                 <span className="font-medium">{reminderKinds[entry.kind]}</span>
                 <span className="text-muted">
-                  {formatMoment(entry.at, ZONE)}. {reminderOutcomes[entry.outcome]}
+                  {formatMoment(entry.at, timeZone)}. {reminderOutcomes[entry.outcome]}
                   {entry.reason !== null && `: ${reminderReasons[entry.reason].toLowerCase()}`}.
                 </span>
               </li>

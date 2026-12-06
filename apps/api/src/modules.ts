@@ -118,6 +118,7 @@ import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
+import { tenantWording } from './platform/settings/wording.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { listTeamNames } from './platform/teams/read.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
@@ -213,6 +214,9 @@ export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Pro
       .where('id', '=', tenant)
       .executeTakeFirstOrThrow()
   ).timezone;
+
+const tenantDefaultStages = async (tx: TenantTransaction, tenant: string): Promise<string[]> =>
+  (await tenantWording(tx, tenant)).defaultStages;
 
 /** For callers that send no email: every send fails with a code, and nothing leaves the process. */
 const noMail: Mail = {
@@ -422,6 +426,7 @@ export function composeModules(
     forbidden,
     slowDown,
     tenantTimeZone,
+    tenantDefaultStages,
     recordConfig: insertConfigVersion,
     configHistory: readConfigHistory,
     membersWith,

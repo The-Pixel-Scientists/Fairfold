@@ -116,6 +116,13 @@ export async function stubSettings(
         funder.hasLogo = false;
         return ok(tokens(funder));
       },
+      // A funder with one word and two stages of its own; a save is answered with what was sent.
+      'GET /console/settings/wording': () =>
+        ok({
+          words: [{ key: 'role.programme_manager', text: 'Grants officer' }],
+          defaultStages: ['Sift', 'Panel'],
+        }),
+      'PUT /console/settings/wording': (body) => ok(body),
       'GET /console/settings/modules': () =>
         ok({ modules: [{ module: 'grants', enabled: funder.grants }] }),
       'PATCH /console/settings/modules': (body) => {

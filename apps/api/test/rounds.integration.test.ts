@@ -184,6 +184,35 @@ describe('local times', () => {
     ).toEqual({ rounds: [] });
   });
 
+  it('start a new round with the tenant’s own default stages once it has set some', async () => {
+    const tenant = await createGrantsTenant();
+    const owner = await addMember(tenant, 'console', 'programme_manager');
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    const programme = await answer<Programme>(
+      t.send(owner, 'POST', '/console/programmes', programmeBody()),
+      201,
+    );
+    await answer(
+      t.send(admin, 'PUT', '/console/settings/wording', {
+        words: [],
+        defaultStages: ['Sift', 'Panel', 'Board', 'Offer'],
+      }),
+    );
+    const round = await answer<Round>(
+      t.send(owner, 'POST', `/console/programmes/${programme.id}/rounds`, roundBody()),
+      201,
+    );
+    const { stages } = await answer<{ stages: { name: string; position: number }[] }>(
+      t.send(owner, 'GET', `/console/rounds/${round.id}/stages`),
+    );
+    expect(stages.map(({ name, position }) => [name, position])).toEqual([
+      ['Sift', 1],
+      ['Panel', 2],
+      ['Board', 3],
+      ['Offer', 4],
+    ]);
+  });
+
   it('are read in the zone the round was saved in, and saved again in the tenant’s zone of the day', async () => {
     const tenant = await createGrantsTenant();
     const owner = await addMember(tenant, 'console', 'programme_manager');

@@ -6,6 +6,7 @@
 import {
   getSettings,
   getTheme,
+  getWording,
   listModules,
   removeLogo,
   removeThemeTokens,
@@ -13,6 +14,7 @@ import {
   updateSettings,
   updateTheme,
   updateThemeTokens,
+  updateWording,
   uploadLogo,
 } from '@pixel-scientists/domain/platform/settings';
 
@@ -23,10 +25,13 @@ import { listModulesHandler, switchModuleHandler } from './modules.ts';
 import { getSettingsHandler, updateSettingsHandler } from './tenant.ts';
 import { getThemeHandler, updateThemeHandler } from './theme.ts';
 import { removeThemeTokensHandler, updateThemeTokensHandler } from './tokens.ts';
+import { getWordingHandler, updateWordingHandler } from './wording.ts';
 
 export const settingsRoutes: readonly Route[] = [
   route(getSettings, getSettingsHandler),
   route(updateSettings, updateSettingsHandler),
+  route(getWording, getWordingHandler),
+  route(updateWording, updateWordingHandler),
   route(getTheme, getThemeHandler),
   route(updateTheme, updateThemeHandler),
   route(updateThemeTokens, updateThemeTokensHandler),

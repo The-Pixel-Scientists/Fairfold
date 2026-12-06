@@ -24,6 +24,7 @@ import {
   getSettings,
   getTheme,
   getThemeCss,
+  getWording,
   listEmbedOrigins,
   listModules,
   removeEmbedOrigin,
@@ -33,6 +34,7 @@ import {
   updateSettings,
   updateTheme,
   updateThemeTokens,
+  updateWording,
   uploadLogo,
 } from '@pixel-scientists/domain/platform/settings';
 import {
@@ -166,6 +168,8 @@ describe('composeModules', () => {
       removeTeamMember,
       getSettings,
       updateSettings,
+      getWording,
+      updateWording,
       getTheme,
       updateTheme,
       updateThemeTokens,

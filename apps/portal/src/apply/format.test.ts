@@ -102,6 +102,12 @@ describe('ukTimeOf', () => {
     expect(ukTimeOf('2027-07-01T14:14:00Z')).toBe('1 July 2027 at 3:14pm, UK time');
   });
 
+  it('writes the time in the zone given, and names it', () => {
+    expect(ukTimeOf('2027-01-14T14:14:00Z', 'America/New_York')).toBe(
+      '14 January 2027 at 9:14am, America/New York time',
+    );
+  });
+
   it('is the same on a device set to another time zone', () => {
     vi.stubEnv('TZ', 'Pacific/Auckland');
     try {

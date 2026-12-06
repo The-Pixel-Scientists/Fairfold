@@ -6,8 +6,9 @@
 import { Tag } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 
-import { decisionEmailStatuses, outcomes } from '../../contracts/index.ts';
+import { decisionEmailStatuses } from '../../contracts/index.ts';
 import type { DecisionRow, Outcome } from '../../contracts/index.ts';
+import { useOutcomeWord } from '../wording.ts';
 
 const outcomeTones: Readonly<Record<Outcome, TagTone>> = {
   accepted: 'success',
@@ -16,10 +17,11 @@ const outcomeTones: Readonly<Record<Outcome, TagTone>> = {
 };
 
 export function OutcomeTag({ decision }: { decision: DecisionRow['decision'] }) {
+  const outcomeWord = useOutcomeWord();
   return decision === null ? (
     <span className="text-muted">No decision yet</span>
   ) : (
-    <Tag tone={outcomeTones[decision.outcome]}>{outcomes[decision.outcome]}</Tag>
+    <Tag tone={outcomeTones[decision.outcome]}>{outcomeWord(decision.outcome)}</Tag>
   );
 }
 

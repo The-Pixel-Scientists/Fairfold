@@ -28,6 +28,15 @@ describe('ukMoment', () => {
     );
   });
 
+  it('words the time in the zone given, and names it', () => {
+    expect(ukMoment('2027-01-14T17:00:00Z', 'Europe/Dublin')).toBe(
+      '5pm on 14 January 2027 (Europe/Dublin time)',
+    );
+    expect(ukMoment('2027-01-14T17:00:00Z', 'Asia/Kolkata')).toBe(
+      '10:30pm on 14 January 2027 (Asia/Kolkata time)',
+    );
+  });
+
   it('says midday', () => {
     expect(ukMoment('2027-01-14T12:00:00Z')).toBe('midday on 14 January 2027 (UK time)');
   });

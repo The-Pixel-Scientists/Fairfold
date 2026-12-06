@@ -10,6 +10,8 @@ import {
   Notice,
   PageHeader,
   buttonClassName,
+  useTenantTimeZone,
+  zoneWords,
 } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -36,6 +38,7 @@ function FindAgain() {
 }
 
 function Status({ request }: { request: JobRequest }) {
+  const timeZone = useTenantTimeZone();
   switch (request.status) {
     case 'queued':
       return (
@@ -61,9 +64,9 @@ function Status({ request }: { request: JobRequest }) {
           }
         >
           <p>
-            You can download it until {formatWhen(request.expiresAt, 'Europe/London')} UK time, then
-            it is deleted. It may hold sensitive and special category data, so keep it secure. Only
-            you can download it.
+            You can download it until {formatWhen(request.expiresAt, timeZone)}{' '}
+            {zoneWords(timeZone)}, then it is deleted. It may hold sensitive and special category
+            data, so keep it secure. Only you can download it.
           </p>
         </Notice>
       );

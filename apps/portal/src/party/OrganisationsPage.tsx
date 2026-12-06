@@ -2,7 +2,7 @@
 
 import { legalForms, listMyOrganisations } from '@pixel-scientists/party/contracts';
 import type { PortalOrganisationList } from '@pixel-scientists/party/contracts';
-import { EmptyState, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonClassName, useWording } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { Screen } from '../auth/Screen.tsx';
@@ -17,6 +17,7 @@ const breadcrumbs = [homeCrumb, { label: TITLE }];
 const readOrganisations = () => callApi(listMyOrganisations, {});
 
 function Organisations({ organisations }: PortalOrganisationList) {
+  const word = useWording();
   if (organisations.length === 0) {
     return (
       <EmptyState
@@ -28,8 +29,8 @@ function Organisations({ organisations }: PortalOrganisationList) {
         }
       >
         <p>
-          Add the organisation you want to apply for. You will need its address, and its charity
-          number if it has one.
+          Add the {word('applicant.organisation')} you want to apply for. You will need its address,
+          and its {word('applicant.registration_number')} if it has one.
         </p>
       </EmptyState>
     );
@@ -71,6 +72,7 @@ function Organisations({ organisations }: PortalOrganisationList) {
 
 function List() {
   const { read, retry } = useRead(readOrganisations);
+  const word = useWording();
   return (
     <ReadPage
       title={TITLE}
@@ -78,7 +80,7 @@ function List() {
       intro={
         <>
           <SavedNotice />
-          <p>These are the charities and groups you can apply for.</p>
+          <p>These are the {word('applicant.organisations')} you can apply for.</p>
         </>
       }
       read={read}

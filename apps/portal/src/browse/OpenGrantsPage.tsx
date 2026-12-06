@@ -34,7 +34,7 @@ function Round({ round }: { round: PublicRound }) {
         <div className="flex flex-col gap-0.5">
           <dt className="text-sm font-medium text-muted">Closes</dt>
           <dd className="text-body text-ink">
-            <time dateTime={round.closesAt}>{ukMoment(round.closesAt)}</time>
+            <time dateTime={round.closesAt}>{ukMoment(round.closesAt, round.timeZone)}</time>
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">

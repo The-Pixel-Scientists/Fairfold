@@ -3,7 +3,13 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { consentStateSchema, getProfile, recordConsent } from '@pixel-scientists/party/contracts';
 import type { Consent, Profile } from '@pixel-scientists/party/contracts';
-import { ErrorSummary, RadioGroup, useNavigate, useSubmit } from '@pixel-scientists/ui';
+import {
+  ErrorSummary,
+  RadioGroup,
+  useNavigate,
+  useSubmit,
+  useTenantTimeZone,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -29,19 +35,25 @@ const options = [
 
 const readProfile = () => callApi(getProfile, {});
 
-const day = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Europe/London',
-});
+/** The day in words, on the funder's calendar. A zone this browser does not know is read as UK time. */
+function dayIn(timeZone: string, moment: Date): string {
+  const options = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+  try {
+    return new Intl.DateTimeFormat('en-GB', { ...options, timeZone }).format(moment);
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'Europe/London' }).format(
+      moment,
+    );
+  }
+}
 
 function Current({ consent }: { consent: Consent | undefined }) {
+  const timeZone = useTenantTimeZone();
   return (
     <p className="max-w-prose text-lg text-ink">
       {consent === undefined
         ? 'You have not chosen yet.'
-        : `Your choice now: ${consent.state === 'given' ? 'yes' : 'no'}. You made it on ${day.format(new Date(consent.recordedAt))}.`}
+        : `Your choice now: ${consent.state === 'given' ? 'yes' : 'no'}. You made it on ${dayIn(timeZone, new Date(consent.recordedAt))}.`}
     </p>
   );
 }

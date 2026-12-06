@@ -2,7 +2,9 @@
 
 import { roles } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
+import { useWording } from '@pixel-scientists/ui';
 import type { CheckboxOption } from '@pixel-scientists/ui';
+import { useCallback, useMemo } from 'react';
 
 /** What each console role lets a person do, in a sentence. The permissions behind them stay in the domain package. */
 const can: Partial<Record<Role, string>> = {
@@ -30,13 +32,26 @@ export const consoleRoles = (Object.keys(roles) as Role[]).filter(
 
 export const roleDescription = (role: Role): string => can[role] ?? '';
 
-/** Checkboxes for choosing roles, each with what it allows. */
-export const roleChoices: readonly CheckboxOption[] = consoleRoles.map((role) => ({
-  value: role,
-  label: (
-    <>
-      {roles[role].label}
-      <span className="block text-sm text-muted">{roleDescription(role)}</span>
-    </>
-  ),
-}));
+/** The funder's own name for each role, or the shipped one (the Wording settings). */
+export function useRoleLabel(): (role: Role) => string {
+  const word = useWording();
+  return useCallback((role: Role) => word(`role.${role}`), [word]);
+}
+
+/** Checkboxes for choosing roles, each with the funder's name for it and what it allows. */
+export function useRoleChoices(): readonly CheckboxOption[] {
+  const roleLabel = useRoleLabel();
+  return useMemo(
+    () =>
+      consoleRoles.map((role) => ({
+        value: role,
+        label: (
+          <>
+            {roleLabel(role)}
+            <span className="block text-sm text-muted">{roleDescription(role)}</span>
+          </>
+        ),
+      })),
+    [roleLabel],
+  );
+}

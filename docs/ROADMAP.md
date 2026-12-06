@@ -108,6 +108,22 @@ and different kinds of review side by side on the same stage. The
 Like everything else here, these run on synthetic data until the
 independent testing below is done.
 
+## One tool for any funder
+
+Fairfold is not built around one organisation. Stages, scoring criteria,
+forms, labels, email templates, reminders, checklists and retention periods
+were already each funder's own to set. Now the words are too: an
+administrator can rename every role, decision and applicant status, choose
+how applicants are asked about their organisation, and set the stages every
+new round starts with. Everyday defaults ship for all of them. Times on
+screen and in reminder emails follow the funder's own time zone and say
+which one it is, not UK time.
+
+Some things are still fixed, and are planned rather than done: roles a
+funder defines for itself, amounts in currencies other than pounds, number
+and date formats other than British ones, and data protection rules and
+registers outside the UK.
+
 ## January to March 2027: testing, then the first live round
 
 The rest of wave 1 is finished in January. Then an independent penetration

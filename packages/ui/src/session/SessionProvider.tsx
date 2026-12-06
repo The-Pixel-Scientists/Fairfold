@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { wordFor, wordingOf, type WordingKey } from '@pixel-scientists/domain/platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -175,4 +176,26 @@ export function useSession(): SessionContextValue {
 export function useCan(permission: string): boolean {
   const { state } = useSession();
   return state.status === 'ready' && hasPermission(state.session, permission);
+}
+
+/**
+ * The funder's word for a key of the wording catalogue: its own where it has
+ * set one, or the shipped default. Outside a session, and before one is
+ * read, every key gives its default.
+ */
+export function useWording(): (key: WordingKey) => string {
+  const value = useContext(SessionContext);
+  const entries = value?.state.status === 'ready' ? value.state.session.wording : undefined;
+  return useMemo(() => {
+    // The API sends only keys the catalogue has; wordFor() ignores any other.
+    const wording = wordingOf(entries as Parameters<typeof wordingOf>[0]);
+    return (key: WordingKey) => wordFor(wording, key);
+  }, [entries]);
+}
+
+/** The active funder's time zone, or `fallback` where the session does not say. */
+export function useTenantTimeZone(fallback = 'Europe/London'): string {
+  const value = useContext(SessionContext);
+  const zone = value?.state.status === 'ready' ? value.state.session.timeZone : undefined;
+  return zone ?? fallback;
 }

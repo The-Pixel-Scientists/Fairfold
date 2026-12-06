@@ -2,8 +2,9 @@
 
 Use **Settings** to set your funder's name, time zone, logo and colours. You
 need the **Administrator** role. Choose **Settings** in the main navigation.
-The page has these sections: **General**, **Look**, **Modules** and, for
-administrators, **Single sign-on**. Modules have their [own page](modules.md).
+The page has these sections: **General**, **Look**, **Wording**, **Modules**
+and, for administrators, **Single sign-on**. Modules have their
+[own page](modules.md).
 
 ## Change your funder's details
 
@@ -18,6 +19,40 @@ administrators, **Single sign-on**. Modules have their [own page](modules.md).
 
 A name must contain at least one letter or number, and at most 100 characters.
 It cannot contain line breaks or hidden characters.
+
+## Use your own words
+
+Fairfold ships with everyday words for roles, decisions and statuses. Every
+organisation names these differently, so you can replace any of them.
+
+1. Choose **Settings**, then **Wording**.
+2. Type your own word in any box. The box shows the shipped word until you
+   do. Leave a box empty to keep the shipped word.
+   - **Roles**: what you call the people who use Fairfold, such as "Grants
+     officer" in place of "Programme manager". A role keeps its permissions
+     whatever you call it.
+   - **Decisions**: what your team calls each outcome of an application.
+   - **What applicants are told**: the status an applicant sees beside their
+     application, such as "Funded" in place of "Awarded".
+   - **Who applies**: how applicants are asked about their organisation.
+     Write these in lower case, because they appear inside sentences. A funder
+     of UK charities might use "charity or group" and "charity or company
+     number".
+3. Under **Stages for new rounds**, list the stages every new round starts
+   with, one on each line, in order. You can list up to 10. Leave the box
+   empty to start rounds with Intake, Review and Decision. You can still
+   change the stages of any round, and rounds you have already made keep
+   theirs.
+4. Choose **Save wording**. The page says "Wording saved."
+
+A word has at most 60 characters and must contain a letter or number. Do not
+put a person's name in a word. Each change is kept in the settings history
+and the audit log.
+
+Your words appear on the team page, the decisions pages and the applicant
+portal. Decision emails use each programme's email templates, which you word
+yourself. Files made for download, such as the board pack, use the shipped
+words.
 
 ## Add or remove a logo
 

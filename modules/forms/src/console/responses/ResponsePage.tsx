@@ -20,6 +20,7 @@ import {
   Tag,
   useLoad,
   useCan,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { AnswerHelpers } from '@pixel-scientists/ui';
@@ -116,6 +117,7 @@ function Response({ loaded }: { loaded: FormResponse }) {
   const [announcement, setAnnouncement] = useState('');
   const [problem, setProblem] = useState('');
   const canManage = useCan('forms.responses.manage');
+  const zone = useTenantTimeZone();
   const { definition, answers } = response;
   const visible = visibleFields(definition, answers).filter((field) => canSee(field, 'staff'));
 
@@ -140,7 +142,7 @@ function Response({ loaded }: { loaded: FormResponse }) {
           { label: 'Response' },
         ]}
         title="Response"
-        description={`Received ${formatMoment(response.submittedAt)}, on version ${String(response.version)} of the form.`}
+        description={`Received ${formatMoment(response.submittedAt, zone)}, on version ${String(response.version)} of the form.`}
         actions={
           canManage &&
           (response.spamReason === null ? (
