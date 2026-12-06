@@ -192,7 +192,12 @@ export const permissions = {
     label: 'Apply for funding',
     scopes: ['own_application', 'open_round'],
   },
-  'grants.applications.read': { app: 'console', label: 'View applications', scopes: ['tenant'], client: true },
+  'grants.applications.read': {
+    app: 'console',
+    label: 'View applications',
+    scopes: ['tenant'],
+    client: true,
+  },
   'grants.applications.triage': {
     app: 'console',
     label: 'Move applications between stages',
@@ -460,7 +465,8 @@ export const clientPermissions = (Object.keys(permissions) as Permission[]).filt
  * neither needs step-up nor is in the rule-9 set.
  */
 export function clientGrantable(permission: Permission): boolean {
-  const entry = permissions[permission];
+  // Read as a plain entry: the marked entries are all console ones today, which the rule must not rely on.
+  const entry: { readonly app: string } = permissions[permission];
   return (
     'client' in entry && entry.app === 'console' && !('stepUp' in entry) && !decides(permission)
   );

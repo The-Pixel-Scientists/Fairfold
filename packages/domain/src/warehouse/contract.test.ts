@@ -193,7 +193,15 @@ describe('the data contract registry', () => {
       'grants_application',
       'grants_score',
     ]);
-    for (const module of ['crm', 'assure', 'forms', 'privacy', 'insight', 'impact', 'connect'] as const) {
+    for (const module of [
+      'crm',
+      'assure',
+      'forms',
+      'privacy',
+      'insight',
+      'impact',
+      'connect',
+    ] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });

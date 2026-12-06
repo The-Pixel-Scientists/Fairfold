@@ -186,9 +186,7 @@ describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
         permission,
       ).not.toEqual([]);
     }
-    expect(
-      problemsWith({ ...read, stepUp: true, outside: { carries: 'internal' } }),
-    ).toContain(
+    expect(problemsWith({ ...read, stepUp: true, outside: { carries: 'internal' } })).toContain(
       'A route that needs step-up is never marked outside: no client or agent can step up.',
     );
   });

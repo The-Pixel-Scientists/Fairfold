@@ -143,10 +143,14 @@ function outsideProblems(route: AccessFields, permission: Permission): string[] 
     problems.push('Only a console GET route is marked for API clients or agent tools.');
   }
   if (decides(permission)) {
-    problems.push(`${permission} decides or changes access, so its routes are never marked outside.`);
+    problems.push(
+      `${permission} decides or changes access, so its routes are never marked outside.`,
+    );
   }
   if ('stepUp' in permissions[permission] || route.stepUp === true) {
-    problems.push('A route that needs step-up is never marked outside: no client or agent can step up.');
+    problems.push(
+      'A route that needs step-up is never marked outside: no client or agent can step up.',
+    );
   }
   if (route.record !== undefined) {
     problems.push('A route on a restrictable record is never marked outside.');

@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The connect module's published contracts (ADR 0016, ADR 0044): API
+// clients, webhooks with their delivery log, and audit action codes, safe
+// for the browser.
+
+import '@pixel-scientists/domain/jitless';
+
+export { connectAuditActions, type ConnectAuditAction } from './audit.ts';
+export {
+  MAX_CLIENTS,
+  MAX_LIVE_SECRETS,
+  SECRET_DAYS,
+  TOKEN_SECONDS,
+  clientChanges,
+  clientInputSchema,
+  clientListSchema,
+  clientSchema,
+  clientSecretSchema,
+  newClientSecretSchema,
+  type Client,
+  type ClientInput,
+  type ClientList,
+  type ClientSecret,
+  type NewClientSecret,
+} from './clients.ts';
+export { connectMessages, connectRefusals, type ConnectMessage } from './messages.ts';
+export {
+  connectRoutes,
+  createClient,
+  createClientSecret,
+  createWebhook,
+  getClient,
+  getWebhook,
+  listClients,
+  listDeliveries,
+  listEventTypes,
+  listWebhooks,
+  removeWebhook,
+  resendDelivery,
+  revokeClient,
+  revokeClientSecret,
+  rotateWebhookSecret,
+  updateClient,
+  updateWebhook,
+} from './routes.ts';
+export {
+  DELIVERY_LOG_DAYS,
+  DELIVERY_TIMEOUT_MS,
+  DISABLE_AFTER_DAYS,
+  MAX_ATTEMPTS,
+  MAX_EVENT_TYPES,
+  MAX_URL_LENGTH,
+  MAX_WEBHOOKS_PER_CLIENT,
+  RETRY_WAITS_SECONDS,
+  SECRET_OVERLAP_HOURS,
+  SIGNATURE_TOLERANCE_SECONDS,
+  deliveryAttemptSchema,
+  deliveryCodes,
+  deliveryPageSchema,
+  deliveryQuerySchema,
+  deliverySchema,
+  deliveryStates,
+  eventTypeListSchema,
+  isWebhookUrl,
+  webhookInputSchema,
+  webhookListSchema,
+  webhookSchema,
+  webhookSecretSchema,
+  webhookStatuses,
+  webhookUpdateSchema,
+  type Delivery,
+  type DeliveryAttempt,
+  type DeliveryCode,
+  type DeliveryPage,
+  type DeliveryQuery,
+  type DeliveryState,
+  type EventTypeList,
+  type Webhook,
+  type WebhookEnvelope,
+  type WebhookInput,
+  type WebhookList,
+  type WebhookSecret,
+  type WebhookStatus,
+  type WebhookUpdate,
+} from './webhooks.ts';
