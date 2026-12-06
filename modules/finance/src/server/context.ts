@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What Payments' handlers read from the platform (ADR 0016). The module
+// never imports from the API: the API passes in what a handler needs from
+// the request and from other modules. Payments reads no other module's
+// tables: a payee's name comes through the party module's own server.
+
+import type { AuditChanges, Generated, Transaction } from '@pixel-scientists/db';
+import type { DB } from '@pixel-scientists/db/generated/finance';
+import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
+
+import type { FinanceAuditAction } from '../contracts/index.ts';
+
+/** The caller's request transaction, which already has its tenant set. */
+export type Tx = Transaction<unknown>;
+
+/** The approval tables Payments reads through its own link tables (ADR 0038). */
+type ApprovalTables = {
+  'app.approval_request': {
+    tenant_id: string;
+    id: string;
+    status: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+    requested_by: string;
+    required_approvals: number;
+  };
+  'app.approval_decision': {
+    tenant_id: string;
+    request_id: string;
+    decided_by: string;
+    outcome: 'approve' | 'reject';
+  };
+};
+
+/** A run's item as the server adds it: the database copies the rest from the request (migration 0144). */
+type RunItem = DB['finance.payment_run_item'];
+type FinanceTables = Omit<DB, 'finance.payment_run_item'> & {
+  'finance.payment_run_item': Omit<
+    RunItem,
+    'payee_party_id' | 'amount_minor' | 'currency' | 'bank_account_version_id'
+  > & {
+    payee_party_id: Generated<string>;
+    amount_minor: Generated<string>;
+    currency: Generated<string>;
+    bank_account_version_id: Generated<string>;
+  };
+} & ApprovalTables;
+
+/** The transaction typed to the finance tables. */
+export function financeDb(tx: Tx) {
+  return tx.$extendTables<FinanceTables>();
+}
+
+export type FinanceDb = ReturnType<typeof financeDb>;
+
+/** What a handler reads from the request context. */
+export interface FinanceContext {
+  readonly audit: {
+    record(event: {
+      readonly action: FinanceAuditAction;
+      readonly entityId: string;
+      readonly changes?: AuditChanges;
+      readonly subjectPartyId?: string;
+    }): Promise<void>;
+    read(entity: {
+      readonly action: FinanceAuditAction;
+      readonly entityId: string;
+      readonly subjectPartyId?: string;
+    }): Promise<void>;
+  };
+  readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
+  /** The platform's approval service, bound to this request (ADR 0038). */
+  readonly workflow: {
+    request(input: {
+      definitionKey: string;
+      stepId: string;
+      subjectPartyId?: string;
+    }): Promise<string>;
+    decide(
+      requestId: string,
+      decision:
+        | { readonly outcome: 'approve' }
+        | {
+            readonly outcome: 'reject';
+            readonly reasonCode:
+              'incorrect_details' | 'missing_evidence' | 'outside_policy' | 'duplicate' | 'other';
+          },
+    ): Promise<ApprovalRequestDetail>;
+    withdraw(
+      requestId: string,
+      reasonCode: 'no_longer_needed' | 'made_in_error' | 'changes_needed',
+    ): Promise<ApprovalRequestDetail>;
+  };
+}
+
+export type SealedColumn = 'account_name' | 'sort_code' | 'account_number' | 'roll_number';
+
+/** Where a sealed value lives, which it is bound to: one that is copied anywhere else fails to open. */
+export interface SealedPlace {
+  readonly column: SealedColumn;
+  readonly versionId: string;
+  readonly tenantId: string;
+}
+
+/**
+ * The platform's cryptography for bank details (ADR 0043). The handlers hold
+ * no key: they hand over a value and where it will live, and get back what
+ * to store.
+ */
+export interface BankDetailsVault {
+  /** The key version that seals new values, which the row records. */
+  readonly current: number;
+  seal(place: SealedPlace, value: string): Buffer;
+  /** Throws if the value was sealed for another place or under another key version. */
+  open(place: SealedPlace, sealed: Buffer, keyVersion: number): string;
+  /** The same for the same account in one tenant, and never the same across tenants. */
+  fingerprint(
+    tenantId: string,
+    account: {
+      readonly sortCode: string;
+      readonly accountNumber: string;
+      readonly rollNumber: string;
+    },
+  ): Buffer;
+}
+
+/** What the platform passes in. */
+export interface FinanceDependencies {
+  /** A failure that reads exactly as a missing record does. */
+  readonly notFound: () => Error;
+  /** A failure the caller can fix, in plain words. */
+  readonly refuse: (status: 400 | 409, detail: string) => Error;
+  /** Seals and opens bank details, or undefined where the server has no key: they then cannot be entered, shown or paid. */
+  readonly vault: BankDetailsVault | undefined;
+  /** The SHA-256 of a payment file's bytes. */
+  readonly sha256: (text: string) => Buffer;
+  /** A new random id, for a row whose sealed values are bound to it before it is stored. */
+  readonly newId: () => string;
+  /** The name of each of `partyIds` that is a party of the tenant, through the party module's own server. */
+  readonly payeeNames: (
+    tx: Tx,
+    partyIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
+}
+
+export interface Args<I> {
+  readonly tx: Tx;
+  readonly context: FinanceContext;
+  readonly input: I;
+}
+
+export const iso = (time: Date): string => time.toISOString();
+
+/** The transaction's tenant, which the sealed values are bound to. */
+export async function tenantOf(tx: Tx): Promise<string> {
+  const { tenant } = await financeDb(tx)
+    .selectNoFrom((eb) => eb.fn<string>('app.current_tenant_id', []).as('tenant'))
+    .executeTakeFirstOrThrow();
+  return tenant;
+}
+
+/** The name of a database refusal: its constraint, where the error carries one. */
+export function constraintOf(error: unknown): string | undefined {
+  const { constraint } = error as { constraint?: unknown };
+  return typeof constraint === 'string' ? constraint : undefined;
+}

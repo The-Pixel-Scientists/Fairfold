@@ -111,6 +111,7 @@ import { settingsTables } from './platform/settings/tables.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
+import { financeComposition } from './modules/finance.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { formsComposition } from './modules/forms.ts';
@@ -300,6 +301,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   privacyComposition,
   insightComposition,
   consentComposition,
+  financeComposition,
 ];
 
 /** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */

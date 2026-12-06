@@ -1,5 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The finance module's server entry point (ADR 0016). Nothing is registered yet.
+// Payments' server entry point (ADR 0016, ADR 0052). `financeHandlers` is
+// for apps/api/src/modules/finance.ts alone, which registers the routes.
+// `financeApprovalKinds` is for the platform's list of approval kinds, and
+// `financeSubjectRules` for its audit writer. `financePayments` is the
+// contract other tools call to ask for a payment and to read where it
+// stands, in their own request's transaction.
 
-export {};
+import { bankDetailsHandlers } from './bank-details.ts';
+import type { FinanceDependencies } from './context.ts';
+import { requestHandlers } from './requests.ts';
+import { runHandlers } from './runs.ts';
+
+export { financeApprovalKinds } from './approvals.ts';
+export { financeSubjectRules } from './audit.ts';
+export type {
+  BankDetailsVault,
+  FinanceContext,
+  FinanceDependencies,
+  SealedPlace,
+} from './context.ts';
+export {
+  financePayments,
+  type FinancePayments,
+  type PaymentAsk,
+  type PaymentState,
+} from './requests.ts';
+
+export function financeHandlers(deps: FinanceDependencies) {
+  return {
+    ...bankDetailsHandlers(deps),
+    ...requestHandlers(deps),
+    ...runHandlers(deps),
+  };
+}
