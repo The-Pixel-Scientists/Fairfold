@@ -8,7 +8,6 @@
 import { randomUUID } from 'node:crypto';
 
 import type { JobSender } from '@pixel-scientists/db/jobs';
-import { exportAuditEvents, readAuditExport } from '@pixel-scientists/domain/platform/audit-log';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -27,13 +26,7 @@ import { loadConfig } from '../../config.ts';
 import { openDatabase, type ApiDatabase } from '../../database.ts';
 import { createLogger } from '../../logger.ts';
 import { composeModules } from '../../modules.ts';
-import { route } from '../../routes/register.ts';
 import { AUDIT_EXPORT_FIELD_IDS } from './rows.ts';
-import {
-  readAuditExportHandler,
-  replayAuditExportRequest,
-  requestAuditExportHandler,
-} from './export.ts';
 
 interface Member {
   readonly userId: string;
@@ -88,13 +81,6 @@ beforeAll(async () => {
     inTenant: database.inTenant,
     auth: auth.module,
     ...composed,
-    routes: [
-      ...composed.routes,
-      route(exportAuditEvents, requestAuditExportHandler(jobs), {
-        replay: replayAuditExportRequest,
-      }),
-      route(readAuditExport, readAuditExportHandler),
-    ],
   });
 }, 60_000);
 

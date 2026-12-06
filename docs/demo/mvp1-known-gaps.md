@@ -22,11 +22,11 @@ fix.
   Administrator role, and the seeded administrator has only the first. The
   route itself needs only the export permission. The demo gets round it by
   inviting a colleague who has both roles.
-- **Staff cannot download a file a job made.** The console's download links
-  for a subject access export, and the CSV and board pack exports, point at
-  `/console/files/:fileId`, which the API does not register. The job finishes
-  and the file is stored, but the link answers "not found". The privacy
-  journey's file check is marked to fix until the route exists.
+- **The CSV export and board packs cannot be asked for.** Their routes are
+  described but the API does not register them, and the board pack job does
+  not run in the worker yet. Subject access and audit log exports work, and
+  their files download from `/console/files/:fileId` for the member who asked,
+  while the request is unexpired and they still hold the permission.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.

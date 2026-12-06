@@ -6,13 +6,21 @@
 // (10 MiB at most) and must match the row's SHA-256 before anything is sent.
 // If clamd's signatures are newer than the file's last scan, the bytes are
 // scanned again first: a clean result is recorded, a match withholds the
-// file, and a scanner that cannot answer is a 503 that sends nothing.
+// file, and a scanner that cannot answer is a 503 that sends nothing. A job's
+// output (migration 0118) is sent only when the caller asks for one, and an
+// upload only when it does not, so neither route can send the other's file.
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
 
 import { idSchema } from '@pixel-scientists/domain';
-import { fileTypes, needsRescan } from '@pixel-scientists/domain/files';
+import {
+  fileTypes,
+  jobOutputTypes,
+  needsRescan,
+  type FileType,
+  type JobOutputType,
+} from '@pixel-scientists/domain/files';
 
 import { ApiError } from '../../problems.ts';
 import type { Verdict } from './clamd.ts';
@@ -56,13 +64,32 @@ const sameHash = (bytes: Uint8Array, hash: Buffer): boolean =>
 const unavailable = (reason: string): ApiError =>
   new ApiError(503, undefined, { reason, headers: { 'retry-after': '5' } });
 
-export async function sendStoredFile(
+export function sendStoredFile(
   deps: SendDependencies,
   request: FileRequest,
   fileId: string,
   options: { readonly audit: boolean },
 ): Promise<FileReply> {
+  return sendFile(deps, request, fileId, { ...options, types: fileTypes, output: false });
+}
+
+/** A job's output, never an upload: the caller has checked it was made for the member. */
+export function sendJobOutput(
+  deps: SendDependencies,
+  request: FileRequest,
+  fileId: string,
+): Promise<FileReply<JobOutputType>> {
+  return sendFile(deps, request, fileId, { audit: true, types: jobOutputTypes, output: true });
+}
+
+async function sendFile<T extends FileType | JobOutputType>(
+  deps: SendDependencies,
+  request: FileRequest,
+  fileId: string,
+  options: { readonly audit: boolean; readonly types: readonly T[]; readonly output: boolean },
+): Promise<FileReply<T>> {
   if (!idSchema.safeParse(fileId).success) throw notFound('file_not_found');
+  const { output, types } = options;
   const db = request.tx.$extendTables<FileTables>();
   const row = await db
     .selectFrom('app.file')
@@ -70,8 +97,9 @@ export async function sendStoredFile(
     .where('id', '=', fileId)
     .where('scan_state', '=', 'clean')
     .where('erased_at', 'is', null)
+    .where('job_output', '=', output)
     .executeTakeFirst();
-  const type = fileTypes.find((candidate) => candidate === row?.content_type);
+  const type = types.find((candidate) => candidate === row?.content_type);
   if (row === undefined || row.storage_key === null || row.sha256 === null || type === undefined) {
     throw notFound('file_not_found');
   }

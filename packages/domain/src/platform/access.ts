@@ -105,6 +105,12 @@ export const permissions = {
     stepUp: true,
   },
   'platform.search.use': { app: 'console', label: 'Search across tools', scopes: ['tenant'] },
+  /** Only a file a job made for the member who asks, under a permission they still hold (ADR 0009). */
+  'platform.files.download': {
+    app: 'console',
+    label: 'Download files made for you',
+    scopes: ['tenant'],
+  },
   'platform.retention.manage': {
     app: 'console',
     label: 'Change how long data is kept',

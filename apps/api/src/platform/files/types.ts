@@ -8,6 +8,7 @@ import type {
   FileRefusal,
   FileType,
   FileView,
+  JobOutputType,
   StoredFileType,
 } from '@pixel-scientists/domain/files';
 
@@ -31,8 +32,8 @@ export interface StoreInput {
 export type StoreResult = { readonly file: FileView } | { readonly refusal: FileRefusal };
 
 /** A raw route's answer: the file's bytes, streamed, with the headers that stop a browser running it. */
-export interface FileReply {
-  readonly type: FileType;
+export interface FileReply<T extends FileType | JobOutputType = FileType> {
+  readonly type: T;
   readonly body: Readable;
   readonly headers: Readonly<Record<string, string>>;
 }
@@ -45,6 +46,12 @@ export interface RequestFiles {
    * or other tenant's file is a 404. With `audit`, writes the staff download event.
    */
   send(fileId: string, options: { readonly audit: boolean }): Promise<FileReply>;
+  /**
+   * A clean job output (JSON or plain text, migration 0118) of the caller's
+   * tenant, as a raw answer, never an upload. Writes the staff download
+   * event. The caller checks the file is one made for them first.
+   */
+  sendOutput(fileId: string): Promise<FileReply<JobOutputType>>;
   /**
    * A staff member's deletion of a withheld file (ADR 0030): the file becomes
    * infected with no hash or key, its link stays, and the sweep removes the
@@ -82,6 +89,7 @@ export type FileTables = {
     scan_state: Column<string, undefined>;
     scan_version: number | null;
     erased_at: Date | null;
+    job_output: Column<boolean, undefined>;
     updated_by: string | null;
     created_by: string;
     created_at: Column<Date, undefined>;

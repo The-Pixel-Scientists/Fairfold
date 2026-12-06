@@ -191,6 +191,7 @@ const UPLOAD_CONTENT_TYPE =
 const noFiles: FileService = () => ({
   store: () => Promise.reject(new Error('The API was built without file storage.')),
   send: () => Promise.reject(new Error('The API was built without file storage.')),
+  sendOutput: () => Promise.reject(new Error('The API was built without file storage.')),
   deleteWithheld: () => Promise.reject(new Error('The API was built without file storage.')),
 });
 

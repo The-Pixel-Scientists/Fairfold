@@ -14,6 +14,7 @@ export const roles = {
     label: 'Administrator',
     app: 'console',
     permissions: [
+      'platform.files.download',
       'platform.settings.manage',
       'platform.members.manage',
       'platform.audit.read',
@@ -43,6 +44,7 @@ export const roles = {
     label: 'Programme manager',
     app: 'console',
     permissions: [
+      'platform.files.download',
       'party.records.read',
       'grants.programmes.manage',
       'grants.applications.read',
@@ -79,12 +81,13 @@ export const roles = {
   reviewer: {
     label: 'Reviewer',
     app: 'console',
-    permissions: ['grants.reviews.score', 'platform.search.use'],
+    permissions: ['platform.files.download', 'grants.reviews.score', 'platform.search.use'],
   },
   due_diligence_officer: {
     label: 'Due diligence officer',
     app: 'console',
     permissions: [
+      'platform.files.download',
       'platform.search.use',
       'party.records.read',
       'assure.lookup.read',
@@ -109,6 +112,7 @@ export const roles = {
     label: 'Analyst',
     app: 'console',
     permissions: [
+      'platform.files.download',
       'platform.search.use',
       'insight.reports.read',
       'insight.reports.manage',
