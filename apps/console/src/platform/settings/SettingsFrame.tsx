@@ -15,6 +15,7 @@ const base = [
   { to: '/settings', label: 'General' },
   { to: '/settings/look', label: 'Look' },
   { to: '/settings/modules', label: 'Modules' },
+  { to: '/settings/approvals', label: 'Approvals' },
 ] as const;
 
 /** The pages of the settings section. Single sign-on shows only to those who can manage it. */
