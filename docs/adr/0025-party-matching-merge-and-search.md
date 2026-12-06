@@ -1,6 +1,6 @@
 # ADR 0025: Party matching, merge and search
 
-- **Status:** proposed
+- **Status:** accepted (6 December 2026)
 - **Date:** 2026-10-04
 - **Deciders:** Aaron Gardner
 
