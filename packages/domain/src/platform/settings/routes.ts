@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
+import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
 import {
   logoUploadSchema,
   moduleListSchema,
@@ -44,6 +45,23 @@ export const updateSettings = defineRoute({
   summary: "Change the tenant's name, time zone and fiscal year",
   body: settingsSchema,
   responses: { 200: settingsResponseSchema },
+});
+
+export const getWording = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/settings/wording',
+  summary: "Read the tenant's own words and the stages its new rounds start with",
+  responses: { 200: wordingSettingsResponseSchema },
+});
+
+export const updateWording = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/settings/wording',
+  summary: "Save the tenant's own words and the stages its new rounds start with",
+  body: wordingSettingsSchema,
+  responses: { 200: wordingSettingsResponseSchema },
 });
 
 export const getTheme = defineRoute({
@@ -147,6 +165,8 @@ export const getLogo = defineRoute({
 export const settingsRoutes = {
   getSettings,
   updateSettings,
+  getWording,
+  updateWording,
   getTheme,
   updateTheme,
   updateThemeTokens,

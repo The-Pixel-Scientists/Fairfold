@@ -14,6 +14,7 @@ import type { Loaded } from './useLoad.ts';
 const base = [
   { to: '/settings', label: 'General' },
   { to: '/settings/look', label: 'Look' },
+  { to: '/settings/wording', label: 'Wording' },
   { to: '/settings/modules', label: 'Modules' },
 ] as const;
 

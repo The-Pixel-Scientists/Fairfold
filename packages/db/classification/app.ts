@@ -105,6 +105,9 @@ export const app = {
     fiscal_year_start_month: internal,
     created_at: internal,
     updated_at: internal,
+    // The tenant's own words for roles, statuses and the like, shown to its applicants too.
+    wording: publicField,
+    default_stages: internal,
   },
   'app.membership': {
     tenant_id: internal,

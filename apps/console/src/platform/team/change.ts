@@ -30,9 +30,8 @@ export const STEP_UP_NEEDED = 'Confirm it is you again, then try again.';
 export const needsStepUp = (error: unknown): boolean =>
   error instanceof ProblemError && error.status === 403 && error.detail === STEP_UP_NEEDED;
 
-export const roleLabel = (role: Role): string => roles[role].label;
-
-export const roleLabels = (list: readonly Role[]): string => list.map(roleLabel).join(', ');
+/** The shipped name of a role, for where the funder's own words are not to hand. */
+const shippedLabel = (role: Role): string => roles[role].label;
 
 /** The person's name, or their address until they have one. */
 export const displayName = (member: Pick<Member, 'name' | 'email'>): string =>
@@ -50,8 +49,14 @@ const replaceMember = (updated: Member) => (current: Team) => ({
   members: current.members.map((member) => (member.id === updated.id ? updated : member)),
 });
 
-/** Makes the change. Throws the API's problem when it is refused. */
-export async function perform(change: Change): Promise<Outcome> {
+/**
+ * Makes the change. Throws the API's problem when it is refused. `roleLabel`
+ * gives the funder's name for a role, for the words that confirm it.
+ */
+export async function perform(
+  change: Change,
+  roleLabel: (role: Role) => string = shippedLabel,
+): Promise<Outcome> {
   switch (change.kind) {
     case 'invite': {
       const invitation = await callApi(inviteMember, {
@@ -77,7 +82,7 @@ export async function perform(change: Change): Promise<Outcome> {
         body: { roles: [...change.roles] },
       });
       return {
-        message: `Roles changed for ${displayName(updated)}: ${roleLabels(updated.roles)}.`,
+        message: `Roles changed for ${displayName(updated)}: ${updated.roles.map(roleLabel).join(', ')}.`,
         team: replaceMember(updated),
       };
     }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// app.tenant (migration 0002): isolation, what app_api may change, and the
-// checks on each column.
+// app.tenant (migrations 0002 and 0190): isolation, what app_api may change,
+// and the checks on each column.
 
 import { randomUUID } from 'node:crypto';
 
@@ -38,12 +38,13 @@ describe('app.tenant', { timeout: 30_000 }, () => {
     ]);
   });
 
-  it('lets app_api change only the name, time zone and financial year', async () => {
+  it('lets app_api change only the name, time zone, financial year, wording and default stages', async () => {
     const tenant = await createTestTenant();
     await asRoleIn('app_api', tenant.id, async (client) => {
       const changed = await client.query(
         `UPDATE app.tenant SET name = 'Northfield Trust', timezone = 'Europe/Dublin',
-                fiscal_year_start_month = 1
+                fiscal_year_start_month = 1,
+                wording = '{"role.reviewer": "Assessor"}', default_stages = '["Sift", "Panel"]'
           RETURNING name, updated_at > created_at AS touched`,
       );
       expect(changed.rows).toEqual([{ name: 'Northfield Trust', touched: true }]);
@@ -85,6 +86,29 @@ describe('app.tenant', { timeout: 30_000 }, () => {
     ['refuses a time zone with a space', { timezone: 'Europe/London; x' }, '23514'],
     ['refuses month 0', { fiscal_year_start_month: 0 }, '23514'],
     ['refuses month 13', { fiscal_year_start_month: 13 }, '23514'],
+    ['accepts a word for a key', { wording: '{"role.reviewer": "Assessor"}' }, 'ok'],
+    ['refuses wording that is not an object', { wording: '["Assessor"]' }, '23514'],
+    ['refuses a wording key with no dot', { wording: '{"reviewer": "Assessor"}' }, '23514'],
+    ['refuses a wording key in capitals', { wording: '{"Role.Reviewer": "Assessor"}' }, '23514'],
+    ['refuses an empty word', { wording: '{"role.reviewer": ""}' }, '23514'],
+    [
+      'refuses a word of 61 characters',
+      { wording: `{"role.reviewer": "${'w'.repeat(61)}"}` },
+      '23514',
+    ],
+    ['refuses a word of two lines', { wording: '{"role.reviewer": "a\\nb"}' }, '23514'],
+    ['refuses a word that is not text', { wording: '{"role.reviewer": 3}' }, '23514'],
+    ['accepts default stages', { default_stages: '["Sift", "Panel"]' }, 'ok'],
+    ['refuses default stages that are not a list', { default_stages: '{"1": "Sift"}' }, '23514'],
+    [
+      'refuses 11 default stages',
+      {
+        default_stages: JSON.stringify(Array.from({ length: 11 }, (_, n) => `Stage ${String(n)}`)),
+      },
+      '23514',
+    ],
+    ['refuses an empty stage name', { default_stages: '["Sift", ""]' }, '23514'],
+    ['refuses a stage name that is not text', { default_stages: '["Sift", 2]' }, '23514'],
   ])('%s', async (_, change, expected) => {
     const id = randomUUID();
     const values = { id, slug: testSlug(), name: 'Test tenant', ...change };

@@ -21,11 +21,12 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import { outcomeIds, outcomes } from '../../contracts/index.ts';
+import { outcomeIds } from '../../contracts/index.ts';
 import type { DecisionList } from '../../contracts/index.ts';
 import { useParam } from '../assessment/Page.tsx';
 import { problemLines } from '../assessment/problems.ts';
 import { PROGRAMMES_PATH, programmePath, roundPath } from '../programme/paths.ts';
+import { useOutcomeWord } from '../wording.ts';
 import { EmailPreview } from './EmailDialog.tsx';
 import { Failure } from './Failure.tsx';
 import { loadDecisionPage, loadDecisions, releaseChecked } from './loaders.ts';
@@ -53,6 +54,7 @@ function Review({
   onReleased: (done: Done, unsent: number) => void;
 }) {
   const stepUp = useStepUp();
+  const outcomeWord = useOutcomeWord();
   const [confirmed, setConfirmed] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [failure, setFailure] = useState<readonly string[]>([]);
@@ -68,7 +70,7 @@ function Review({
   const examples = outcomeIds.flatMap((outcome) => {
     const row = waiting.find((item) => item.decision?.outcome === outcome);
     return row
-      ? [{ id: row.submissionId, label: `${outcomes[outcome]}: ${row.organisation.name}` }]
+      ? [{ id: row.submissionId, label: `${outcomeWord(outcome)}: ${row.organisation.name}` }]
       : [];
   });
   const previewId = examples.find(({ id }) => id === choice)?.id ?? examples[0]?.id ?? '';

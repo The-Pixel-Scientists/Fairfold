@@ -16,7 +16,16 @@ type Generated<T> = {
 };
 
 type SettingsTables = {
-  'app.tenant': { id: string; name: string; timezone: string; fiscal_year_start_month: number };
+  'app.tenant': {
+    id: string;
+    name: string;
+    timezone: string;
+    fiscal_year_start_month: number;
+    /** Unchecked jsonb: read it with readWording() before use. Written as JSON text. */
+    wording: { __select__: unknown; __insert__: never; __update__: string };
+    /** Unchecked jsonb: read it with readDefaultStages() before use. Written as JSON text. */
+    default_stages: { __select__: unknown; __insert__: never; __update__: string };
+  };
   'app.tenant_theme': {
     tenant_id: string;
     id: Generated<string>;

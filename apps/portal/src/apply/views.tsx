@@ -4,7 +4,6 @@
 // what to say when it is not there, its place in the breadcrumbs, and the
 // pages that show where it stands.
 
-import { applicantStatuses } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, buttonClassName } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
@@ -13,7 +12,7 @@ import { APPLICATIONS_PATH, applicationPath, outcomePath, submittedPath } from '
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
-import { StatusTag } from './status.tsx';
+import { StatusTag, StatusWord } from './status.tsx';
 
 export const loadingApplication: Heading = {
   title: 'Your application',
@@ -104,7 +103,7 @@ export function statusView(application: Application): View {
       breadcrumbs: crumbs(application),
       intro: (
         <p>
-          {nameOf(application)}: {applicantStatuses[application.status]}.
+          {nameOf(application)}: <StatusWord status={application.status} />.
         </p>
       ),
     },

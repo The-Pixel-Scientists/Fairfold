@@ -16,7 +16,7 @@ import type { ReactNode } from 'react';
 
 import { displayName } from './change.ts';
 import type { Change } from './change.ts';
-import { roleChoices } from './roleChoices.tsx';
+import { useRoleChoices } from './roleChoices.tsx';
 
 /** What every dialog is given by the page. */
 export interface DialogProps {
@@ -96,6 +96,7 @@ function Frame({
 export function InviteDialog(props: DialogProps) {
   const [email, setEmail] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
+  const roleChoices = useRoleChoices();
   return (
     <Frame
       {...props}
@@ -138,6 +139,7 @@ export function InviteDialog(props: DialogProps) {
 }
 
 export function RolesDialog({ member, ...props }: DialogProps & { member: Member }) {
+  const roleChoices = useRoleChoices();
   const [chosen, setChosen] = useState<string[]>([...member.roles]);
   return (
     <Frame

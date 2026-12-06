@@ -88,6 +88,10 @@ export const messages = {
   slugReserved: 'This address is reserved. Choose another.',
   tenantNameHidden: 'Remove line breaks and hidden characters from the name.',
   tenantNameVisible: 'Enter a name that includes at least one letter or number.',
+  wordHidden: 'Remove line breaks and hidden characters.',
+  wordVisible: 'Enter words that include at least one letter or number.',
+  wordOnce: 'Send each word once.',
+  stageOnce: 'Give each stage a different name.',
   brandColourFormat: 'Enter the colour as a hex code, like #1f4bb8.',
   brandColourContrast: (suggestion: string) =>
     `This colour is too light to read on the page or behind white text. Use ${suggestion} or a darker colour.`,

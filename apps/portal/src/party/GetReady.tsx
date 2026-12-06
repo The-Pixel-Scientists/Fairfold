@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { getProfile, listMyOrganisations } from '@pixel-scientists/party/contracts';
-import { Link, LoadingState, TaskList } from '@pixel-scientists/ui';
+import { Link, LoadingState, TaskList, useWording } from '@pixel-scientists/ui';
 import type { TaskItem } from '@pixel-scientists/ui';
 import { useId } from 'react';
 
@@ -16,7 +16,7 @@ const tasks = [
   {
     label: 'Your organisations',
     to: ORGANISATIONS_PATH,
-    hint: 'The charity or group you apply for.',
+    hint: null,
   },
   {
     label: 'Future funding',
@@ -31,6 +31,7 @@ const readProgress = () => Promise.all([callApi(getProfile, {}), callApi(listMyO
 export function GetReady() {
   const { read } = useRead(readProgress);
   const titleId = useId();
+  const word = useWording();
 
   let list;
   if (read.status === 'ready') {
@@ -42,6 +43,8 @@ export function GetReady() {
     ];
     const items: TaskItem[] = tasks.map((task, index) => ({
       ...task,
+      // The funder's own word for who applies, such as "charity or group".
+      hint: task.hint ?? `The ${word('applicant.organisation')} you apply for.`,
       status: done[index] === true ? 'completed' : 'not-started',
     }));
     list = <TaskList label="Get ready to apply" items={items} />;

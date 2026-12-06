@@ -33,7 +33,10 @@ If the person is already on the team, the page tells you so.
 ## What each role can do
 
 A person can hold more than one role. Their permissions are the roles added
-together.
+together. The table uses the shipped names. An administrator can rename any
+role under **Settings**, then
+[**Wording**](settings-and-theme.md#use-your-own-words); a role keeps its
+permissions whatever it is called.
 
 | Role | What it lets someone do |
 | --- | --- |
