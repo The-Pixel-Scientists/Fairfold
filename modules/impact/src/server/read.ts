@@ -67,7 +67,7 @@ export async function readItems(
     .execute();
   const indicators = await db
     .selectFrom('impact.indicator')
-    .select(['id', 'outcome_id', 'name', 'unit', 'direction', 'aggregation'])
+    .select(['id', 'outcome_id', 'name', 'unit', 'unit_label', 'direction', 'aggregation'])
     .where('framework_id', '=', frameworkId)
     .orderBy('position')
     .orderBy('id')
@@ -83,6 +83,7 @@ export async function readItems(
           outcomeId: indicator.outcome_id,
           name: indicator.name,
           unit: indicator.unit as IndicatorUnit,
+          unitLabel: indicator.unit_label,
           direction: indicator.direction as IndicatorDirection,
           aggregation: indicator.aggregation as IndicatorAggregation,
         },
@@ -153,7 +154,25 @@ export function writeChecks(deps: ImpactDependencies) {
     }
   }
 
-  return { field, openFramework, indicatorUnit, checkFigures, checkProgramme };
+  /**
+   * Refuses an application the tenant has not received, and one made to
+   * another programme than the result names. A result for all programmes
+   * may still name the grant it was reported for.
+   */
+  async function checkApplication(
+    tx: Tx,
+    applicationId: string | null,
+    programmeId: string | null,
+  ): Promise<void> {
+    if (applicationId === null) return;
+    const programme = await deps.submissionProgramme(tx, applicationId);
+    if (programme === null) throw field('applicationId', impactMessages.application);
+    if (programmeId !== null && programme !== programmeId) {
+      throw field('programmeId', impactMessages.applicationProgramme);
+    }
+  }
+
+  return { field, openFramework, indicatorUnit, checkFigures, checkProgramme, checkApplication };
 }
 
 export type WriteChecks = ReturnType<typeof writeChecks>;
