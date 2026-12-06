@@ -137,6 +137,7 @@ export const PROCESSING_PURPOSES = [
   'grant_monitoring',
   'form_responses',
   'data_protection',
+  'payments',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -190,7 +191,13 @@ export const DATA_SUBJECTS = [
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
-export const DATA_CATEGORIES = ['identity', 'contact', 'online_identifiers', 'other'] as const;
+export const DATA_CATEGORIES = [
+  'identity',
+  'contact',
+  'online_identifiers',
+  'financial',
+  'other',
+] as const;
 export type DataCategory = (typeof DATA_CATEGORIES)[number];
 
 /**
@@ -270,6 +277,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   crm: crmFile.crmSubjects,
   privacy: privacyFile.privacySubjects,
   impact: impactFile.impactSubjects,
+  finance: financeFile.financeSubjects,
   forms: formsFile.formsSubjects,
 });
 
