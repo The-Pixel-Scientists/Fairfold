@@ -150,6 +150,26 @@ describe('round input', () => {
       latePolicy: messages.chooseAllowedValue,
     });
   });
+
+  it('takes the progress report ladder in whole days from 1 to 365, or leaves it out', () => {
+    expect(roundInputSchema.safeParse(round).success).toBe(true);
+    for (const days of [1, 365]) {
+      const ladder = { reportDueSoonDays: days, reportEscalateAfterDays: days };
+      expect(roundInputSchema.safeParse({ ...round, ...ladder }).success).toBe(true);
+    }
+    for (const days of [0, 366, 1.5]) {
+      expect(
+        problems(roundInputSchema, {
+          ...round,
+          reportDueSoonDays: days,
+          reportEscalateAfterDays: days,
+        }),
+      ).toEqual({
+        reportDueSoonDays: programmeMessages.ladderDays,
+        reportEscalateAfterDays: programmeMessages.ladderDays,
+      });
+    }
+  });
 });
 
 describe('stages input', () => {

@@ -16,6 +16,7 @@ export const FORGOT_PASSWORD_PATH = '/forgot-password';
 export const PASSWORD_RESET_SENT_PATH = '/forgot-password/sent';
 export const RESET_PASSWORD_PATH = '/reset-password';
 export const SIGNED_OUT_PATH = '/signed-out';
+export const ENTER_CODE_PATH = '/enter-code';
 
 export const ACCOUNT_PATH = '/account';
 export const EMAIL_CHANGE_PATH = '/email-change';
@@ -43,6 +44,7 @@ export const OUTCOME_PATH = '/applications/:applicationId/outcome';
 export const SENT_PATH = '/applications/:applicationId/sent';
 export const MONITORING_PATH = '/applications/:applicationId/monitoring';
 export const MESSAGES_PATH = '/applications/:applicationId/messages';
+export const REPORTS_PATH = '/applications/:applicationId/progress-reports';
 
 /** The path of one organisation's page, from its id. */
 export function organisationPath(organisationId: string): string {
@@ -104,4 +106,9 @@ export function monitoringPath(applicationId: string): string {
 /** The messages between the applicant and the funder about one application. */
 export function messagesPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/messages`;
+}
+
+/** The progress reports a grant owes the funder. */
+export function reportsPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/progress-reports`;
 }

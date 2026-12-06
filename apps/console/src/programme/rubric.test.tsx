@@ -145,6 +145,8 @@ describe('the rubric of a stage', () => {
 
     expect(await screen.findByText('Rubric saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key === api.setRubric)?.body).toEqual({
+      reviewKind: 'assessment',
+      reviewsDueOn: null,
       criteria: [
         {
           id: ids.need,
@@ -168,6 +170,29 @@ describe('the rubric of a stage', () => {
     });
     await user.click(screen.getByRole('link', { name: 'Back to round' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('saves the kind of review and the date reviews are due', async () => {
+    const user = userEvent.setup();
+    const sent = await open(ids.review, {
+      [api.setRubric]: (body) => ok({ ...stages[1], ...(body as object) }),
+    });
+    await screen.findByDisplayValue('Need');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'What reviewers do at this stage' }),
+      'Due diligence',
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Day' }), '26');
+    await user.type(screen.getByRole('textbox', { name: 'Month' }), '2');
+    await user.type(screen.getByRole('textbox', { name: 'Year' }), '2027');
+
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.setRubric)?.body).toMatchObject({
+      reviewKind: 'due_diligence',
+      reviewsDueOn: '2027-02-26',
+    });
   });
 
   it('says what is wrong beside each box and in a summary, and sends nothing', async () => {

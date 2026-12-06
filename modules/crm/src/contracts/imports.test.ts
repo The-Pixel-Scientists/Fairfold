@@ -78,7 +78,7 @@ describe('import row errors', () => {
       legal_form: 'Trust',
       address_line1: '1 High\u202eStreet',
       postcode: 'NOTPC',
-      identifier_scheme: 'GB-XX',
+      identifier_scheme: 'GBXX',
       identifier: '1',
       website: 'http://example.org',
     });
@@ -86,12 +86,12 @@ describe('import row errors', () => {
       { field: 'name', code: 'formula' },
       { field: 'town', code: 'required' },
       { field: 'legal_form', code: 'not_in_list' },
-      { field: 'identifier_scheme', code: 'not_in_list' },
+      { field: 'identifier_scheme', code: 'not_valid' },
       { field: 'address_line1', code: 'hidden_characters' },
       { field: 'postcode', code: 'not_valid' },
       { field: 'website', code: 'not_valid' },
     ]);
-    expect(JSON.stringify(errors)).not.toMatch(/HYPERLINK|Trust|NOTPC|GB-XX/);
+    expect(JSON.stringify(errors)).not.toMatch(/HYPERLINK|Trust|NOTPC|GBXX/);
   });
 
   it("check a long name, an email address and an identifier with party's rules", () => {

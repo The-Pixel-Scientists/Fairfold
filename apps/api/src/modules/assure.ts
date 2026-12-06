@@ -11,10 +11,9 @@
 // hold ids only (ADR 0009). Nothing here rejects, holds or decides anything
 // about an application or a party: a match waits for a named member (rule 9).
 //
-// Not yet wired, for want of a piece another owner holds: the sanctions list
-// download (the platform has no scheduled module job, and the database has no
-// `assure.load_reference_list()` loader yet). A person's own record and an
-// organisation's contacts are screened through party's name read.
+// The daily sanctions list download is a platform job, wired in
+// worker/jobs/sanctions-list.ts. A person's own record and an organisation's
+// contacts are screened through party's name read.
 
 import { createHash } from 'node:crypto';
 

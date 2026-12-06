@@ -82,7 +82,7 @@ export const summary = (n: number, change: Partial<ReviewSummary> = {}): ReviewS
   applicationId: `3f2a9c1b-0000-4000-8000-${String(n).padStart(12, '0')}`,
   programme: { id: ids.programme, title: 'Community Spaces Fund' },
   round: { id: ids.round, title: 'Autumn 2026' },
-  stage: { id: ids.review, name: 'Review' },
+  stage: { id: ids.review, name: 'Review', reviewKind: 'assessment', reviewsDueOn: null },
   status: 'assigned',
   progress: { scored: 0, total: criteria.length },
   assignedAt: '2026-10-22T09:00:00.000Z',

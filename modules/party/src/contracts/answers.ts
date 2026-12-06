@@ -95,7 +95,9 @@ const contactSchema = z.object({
   email: z.string(),
 });
 
+/** One organisation on its staff page: its identifiers carry their ids, to verify or remove one. */
 export const consoleOrganisationSchema = organisationSummarySchema.extend({
+  identifiers: z.array(verifiedIdentifierSchema.extend({ id: idSchema })),
   registeredAddress: addressSchema,
   website: z.string().nullable(),
   contacts: z.array(contactSchema),

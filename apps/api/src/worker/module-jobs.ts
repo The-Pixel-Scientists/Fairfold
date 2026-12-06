@@ -6,6 +6,7 @@
 
 import { partyErasureTarget, partyMergeSet } from '@pixel-scientists/party/server';
 
+import { csvExportJob } from '../csv-exports.ts';
 import { releaseEmailJob } from '../decision-emails.ts';
 import { messageNotificationJob } from '../message-notifications.ts';
 import { reminderScanJob, reminderSendJob } from '../reminders.ts';
@@ -18,6 +19,7 @@ import {
   moduleDependencies,
   type Mail,
   type ModuleInputs,
+  tenantTimeZone,
 } from '../modules.ts';
 import type { ModuleJob } from './registry.ts';
 
@@ -34,6 +36,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         erasureJob({ contributions: composed.erasure, target: partyErasureTarget }),
         subjectAccessJob({ contributions: composed.subjectData, mergeSet: partyMergeSet, outputs }),
         auditLogExportJob(outputs),
+        csvExportJob({ outputs, tenantTimeZone }),
       ],
     },
     composed,

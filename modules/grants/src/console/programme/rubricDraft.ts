@@ -9,7 +9,7 @@
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import { rubricInputSchema } from '../../contracts/index.ts';
-import type { Criterion } from '../../contracts/index.ts';
+import type { Criterion, ReviewKind } from '../../contracts/index.ts';
 import { refuseUnless } from './problems.ts';
 
 export interface Item {
@@ -25,6 +25,16 @@ export interface Item {
 }
 
 export const BOXES = ['label', 'weight', 'scaleMin', 'scaleMax', 'guidance'] as const;
+
+/** The kind of review a stage holds and the date its reviews are due, as the form holds them. */
+export interface ReviewSettings {
+  reviewKind: ReviewKind;
+  /** `YYYY-MM-DD`, what was typed when it is not a real date, or null for no date. */
+  reviewsDueOn: string | null;
+}
+
+/** The ids of the boxes for the kind of review and its due date. */
+export const REVIEW_BOXES = ['reviewKind', 'reviewsDueOn'] as const;
 
 export const itemsOf = (criteria: readonly Criterion[]): Item[] =>
   criteria.map(({ id, label, guidance, weight, scaleMin, scaleMax }) => ({
@@ -57,6 +67,8 @@ export const boxId = (index: number, box: string) => `criterion-${String(index)}
 
 /** `body.criteria.1.weight` is the box for the second criterion's weight. */
 export function boxFor(field: string): string {
+  const own = REVIEW_BOXES.find((box) => field === `body.${box}`);
+  if (own !== undefined) return own;
   const [, index, box = ''] = /^body\.criteria\.(\d+)\.(\w+)/.exec(field) ?? [];
   if (index === undefined) return 'add-criterion';
   return boxId(Number(index), box === 'id' ? 'label' : box);
@@ -64,6 +76,8 @@ export function boxFor(field: string): string {
 
 /** The place of a field in the form: criterion by criterion, box by box. */
 function rank(field: string): number {
+  const own = REVIEW_BOXES.findIndex((box) => field === `body.${box}`);
+  if (own !== -1) return own - REVIEW_BOXES.length;
   const [, index = '0', box = ''] = /^body\.criteria\.(\d+)\.(\w+)/.exec(field) ?? [];
   return Number(index) * 10 + Math.max(BOXES.indexOf(box === 'id' ? 'label' : (box as 'label')), 0);
 }
@@ -74,7 +88,7 @@ function whole(text: string, field: string, message: string, problems: FieldProb
 }
 
 /** The request for a rubric, or a refusal naming everything wrong with it. */
-export function rubricBody(items: readonly Item[]) {
+export function rubricBody(items: readonly Item[], review: ReviewSettings) {
   const problems: FieldProblem[] = [];
   const criteria = items.map((item, index) => {
     const at = (box: string) => `body.criteria.${String(index)}.${box}`;
@@ -92,7 +106,7 @@ export function rubricBody(items: readonly Item[]) {
       ),
     };
   });
-  const body = { criteria };
+  const body = { reviewKind: review.reviewKind, reviewsDueOn: review.reviewsDueOn, criteria };
   refuseUnless(rubricInputSchema, body, problems, rank);
   return body;
 }

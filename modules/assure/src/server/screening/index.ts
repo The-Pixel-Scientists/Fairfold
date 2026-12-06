@@ -17,6 +17,7 @@ export {
   type IngestDependencies,
   type IngestFailureCode,
   type IngestJob,
+  type InTransaction,
 } from './ingest.ts';
 export {
   SCREENING_QUEUE,

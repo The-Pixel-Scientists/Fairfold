@@ -144,6 +144,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         grants_score: [],
       }),
     },
+    { module: 'forms', tables: fed({ forms_form: [], forms_response: [] }) },
   ];
   const { script } = await buildSnapshot(await offlineTransaction(), {
     tenantId,

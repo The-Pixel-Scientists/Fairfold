@@ -108,6 +108,10 @@ function RoundDetails({ round }: { round: Round }) {
               </span>
             ),
           },
+          {
+            term: 'Progress reports',
+            value: `Due soon ${String(round.reportDueSoonDays)} days before the due date; escalated ${String(round.reportEscalateAfterDays)} days late`,
+          },
         ]}
       />
       <RoundWork round={round} />

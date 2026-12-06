@@ -6,7 +6,13 @@
 // party through `PartyReads` and changes a party only through party's merge
 // contract.
 
-import type { PartyAuditAction, PartyKind, PartyMerges } from '@pixel-scientists/party/contracts';
+import type { ModuleId } from '@pixel-scientists/domain/platform';
+import type {
+  PartyAuditAction,
+  PartyKind,
+  PartyMerges,
+  RepointChange,
+} from '@pixel-scientists/party/contracts';
 import type { PartyRequest } from '@pixel-scientists/party/server';
 
 import type { CrmAuditAction, SegmentChange } from '../contracts/index.ts';
@@ -88,13 +94,24 @@ type Tables = {
     tenant_id: string;
     id: Generated<string>;
     kind: PartyKind;
-    action: 'merge';
+    action: 'merge' | 'unmerge';
     loser_id: string;
     survivor_id: string;
     repointed_counts: unknown;
-    preview_hash: string;
+    preview_hash: string | null;
+    loser_prior_status: 'active' | 'archived' | null;
+    reverses_id: string | null;
     merged_by: string;
     merged_at: Generated<Date>;
+  };
+  'crm.merge_record_row': {
+    tenant_id: string;
+    id: Generated<string>;
+    merge_record_id: string;
+    module: ModuleId;
+    table_name: string;
+    row_id: string;
+    change: RepointChange;
   };
 };
 

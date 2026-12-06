@@ -18,6 +18,7 @@ import type {
   RepointParty,
   RepointResult,
   RepointRow,
+  RestoreInput,
 } from '../contracts/index.ts';
 import { writeHistory } from './history.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
@@ -263,14 +264,217 @@ export async function repointParty(
   return { ok: true, rows };
 }
 
+const changed: RepointResult = { ok: false, conflict: 'rows_changed' };
+
+const idsOf = (rows: readonly RepointRow[], table: string, change: RepointRow['change']) =>
+  rows.filter((item) => item.table === table && item.change === change).map((item) => item.rowId);
+
+/** The parties merged into the loser go back to it, which the executor has made active again. */
+async function restoreFollowers(
+  db: PartyDb,
+  ids: readonly string[],
+  loserId: string,
+  survivorId: string,
+) {
+  if (ids.length === 0) return true;
+  const moved = await db
+    .updateTable('party.party')
+    .set({ merged_into: loserId })
+    .where('id', 'in', ids)
+    .where('merged_into', '=', survivorId)
+    .where('status', '=', 'merged')
+    .returning('id')
+    .execute();
+  return moved.length === ids.length;
+}
+
+/** The links the merge added end, and those it ended are current again. */
+async function restoreLinks(db: PartyDb, added: readonly string[], ended: readonly string[]) {
+  if (added.length > 0) {
+    await db
+      .updateTable('party.relationship')
+      .set((eb) => ({
+        ends_on: eb.fn<string>('greatest', [
+          eb.cast(eb.fn('now', []), 'date'),
+          eb.ref('starts_on'),
+        ]),
+      }))
+      .where('id', 'in', added)
+      .where('ends_on', 'is', null)
+      .execute();
+  }
+  if (ended.length === 0) return true;
+  const links = await db
+    .selectFrom('party.relationship as mine')
+    .select(['mine.id', 'mine.ends_on'])
+    .select((eb) =>
+      eb
+        .exists(
+          eb
+            .selectFrom('party.relationship as now')
+            .select('now.id')
+            .whereRef('now.type', '=', 'mine.type')
+            .whereRef('now.subject_id', '=', 'mine.subject_id')
+            .whereRef('now.object_id', '=', 'mine.object_id')
+            .where('now.ends_on', 'is', null),
+        )
+        .as('current'),
+    )
+    .where('mine.id', 'in', ended)
+    .execute();
+  // Each must still be ended, with no current link of its own kind since.
+  if (
+    links.length !== ended.length ||
+    links.some((link) => link.ends_on === null || link.current)
+  ) {
+    return false;
+  }
+  await db
+    .updateTable('party.relationship')
+    .set({ ends_on: null })
+    .where('id', 'in', ended)
+    .execute();
+  return true;
+}
+
+/**
+ * Verifications go back to the loser's own rows, cleared on the survivor's
+ * first, and the identifiers the merge added to the survivor are removed,
+ * each with its value history. A verifier who is no longer active staff
+ * cannot verify again, so that refuses.
+ */
+async function restoreIdentifiers(
+  db: PartyDb,
+  rows: readonly RepointRow[],
+  loserId: string,
+  survivorId: string,
+  decidedBy: string,
+): Promise<RepointResult | null> {
+  const table = 'party.organisation_identifier';
+  const added = idsOf(rows, table, 'link_added');
+  const verified = idsOf(rows, table, 'verification_moved');
+  if (added.length + verified.length === 0) return null;
+  const held = await db
+    .selectFrom(table)
+    .select(['id', 'organisation_id', 'scheme', 'identifier', 'verified_by'])
+    .where('organisation_id', 'in', [loserId, survivorId])
+    .execute();
+  const loserRow = (target: (typeof held)[number]) =>
+    held.find(
+      (item) =>
+        item.organisation_id === loserId &&
+        item.scheme === target.scheme &&
+        item.identifier === target.identifier,
+    );
+
+  const moves: { from: string; to: string; by: string }[] = [];
+  for (const id of verified) {
+    const target = held.find((item) => item.id === id && item.organisation_id === survivorId);
+    const mine = target && loserRow(target);
+    if (!target?.verified_by || mine === undefined || mine.verified_by !== null) return changed;
+    moves.push({ from: target.id, to: mine.id, by: target.verified_by });
+  }
+  const removals: (typeof held)[number][] = [];
+  for (const id of added) {
+    const target = held.find((item) => item.id === id && item.organisation_id === survivorId);
+    if (target === undefined || loserRow(target) === undefined) return changed;
+    if (target.verified_by !== null && !verified.includes(id)) return changed;
+    removals.push(target);
+  }
+  if (moves.length > 0) {
+    const members = await db
+      .selectFrom('app.membership')
+      .select(['id', 'status', 'roles'])
+      .where(
+        'id',
+        'in',
+        moves.map(({ by }) => by),
+      )
+      .execute();
+    const active = members.filter(
+      (member) => member.status === 'active' && permissionsFor(member.roles, 'console').length > 0,
+    );
+    if (!moves.every(({ by }) => active.some((member) => member.id === by))) {
+      return { ok: false, conflict: 'module_refused' };
+    }
+  }
+  for (const { from, to, by } of moves) {
+    await db
+      .updateTable(table)
+      .set({ verified_by: null, updated_by: decidedBy })
+      .where('id', '=', from)
+      .execute();
+    await db
+      .updateTable(table)
+      .set({ verified_by: by, updated_by: decidedBy })
+      .where('id', '=', to)
+      .execute();
+  }
+  if (removals.length > 0) {
+    await db
+      .deleteFrom(table)
+      .where(
+        'id',
+        'in',
+        removals.map(({ id }) => id),
+      )
+      .execute();
+    await writeHistory(
+      db,
+      { id: survivorId, kind: 'organisation' },
+      decidedBy,
+      removals.map(({ scheme, identifier }) => ({
+        field: 'organisation.identifier',
+        before: `${scheme}-${identifier}`,
+        after: null,
+      })),
+    );
+  }
+  return null;
+}
+
+/**
+ * Party's side of an unmerge, decided by the member `decidedBy`, after the
+ * executor has made the loser active again: the rows the merge recorded go
+ * back, or nothing does.
+ */
+export async function restoreParty(
+  tx: Tx,
+  { loserId, survivorId, rows }: RestoreInput,
+  decidedBy: string,
+): Promise<RepointResult> {
+  const db = partyDb(tx);
+  const known = new Set([
+    'party.party:merged_into_moved',
+    'party.relationship:link_added',
+    'party.relationship:link_ended',
+    'party.organisation_identifier:link_added',
+    'party.organisation_identifier:verification_moved',
+  ]);
+  if (!rows.every(({ table, change }) => known.has(`${table}:${change}`))) {
+    return { ok: false, conflict: 'module_refused' };
+  }
+  const followers = idsOf(rows, 'party.party', 'merged_into_moved');
+  if (!(await restoreFollowers(db, followers, loserId, survivorId))) return changed;
+  const links = await restoreLinks(
+    db,
+    idsOf(rows, 'party.relationship', 'link_added'),
+    idsOf(rows, 'party.relationship', 'link_ended'),
+  );
+  if (!links) return changed;
+  const identifiers = await restoreIdentifiers(db, rows, loserId, survivorId, decidedBy);
+  return identifiers ?? { ok: true, rows };
+}
+
 /**
  * Party's entry in the registry. The executor runs party's side through
- * `repointParty`, which names the deciding member, so this one refuses a call
- * without it. An unmerge is not built yet, so a restore always refuses.
+ * `repointParty` and `restoreParty`, which name the deciding member, so this
+ * one refuses a call without it.
  */
 export const partyRepoint: RepointParty<Tx> = {
   module: 'party',
   repoint: () =>
     Promise.reject(new Error("Party's re-point runs in the merge, which names the member.")),
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: () =>
+    Promise.reject(new Error("Party's restore runs in the unmerge, which names the member.")),
 };
