@@ -23,6 +23,12 @@ import { searchHandlers } from './search.ts';
 import { segmentHandlers } from './segments.ts';
 import { timelineHandlers } from './timeline/read.ts';
 
+export {
+  crmAudiences,
+  type AudienceMember,
+  type AudienceSource,
+  type CrmAudiences,
+} from './audience.ts';
 export type { CrmContext, CrmDependencies } from './context.ts';
 export { crmErasure } from './erasure.ts';
 export { crmRepoint } from './repoint.ts';

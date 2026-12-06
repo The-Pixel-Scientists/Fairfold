@@ -33,8 +33,9 @@ import {
   type Args,
   type CrmDb,
   type CrmDependencies,
+  type Tx,
 } from './context.ts';
-import { isPartyFilter } from './parties.ts';
+import { isPartyFilter, type PartyReads } from './parties.ts';
 
 const nameTaken = 'A segment with this name already exists. Choose a different name.';
 const changed = 'This segment was changed by someone else. Reload it and try again.';
@@ -95,6 +96,40 @@ async function crmMatches(
       throw new Error('A filter on a party field is answered by party.');
   }
 }
+
+/**
+ * The parties that match every filter, in id order from `after`, read in
+ * batches until at least `enough` are found or none are left. It may answer
+ * more than `enough`.
+ */
+export async function matchingParties(
+  tx: Tx,
+  parties: PartyReads,
+  filters: readonly SegmentFilter[],
+  enough: number,
+  after?: string,
+): Promise<{ id: string; kind: PartyKind }[]> {
+  const db = crmDb(tx);
+  const [mine, theirs] = [filters.filter(isPartyFilter), filters.filter((f) => !isPartyFilter(f))];
+  const found: { id: string; kind: PartyKind }[] = [];
+  for (let more = true; more && found.length < enough;) {
+    const batch = await parties.scan(tx, { filters: mine, afterId: after, limit: BATCH });
+    more = batch.length === BATCH;
+    after = batch.at(-1)?.id;
+    let keep: ReadonlySet<string> = new Set(batch.map(({ id }) => id));
+    for (const filter of theirs) {
+      if (keep.size === 0) break;
+      const matched = await crmMatches(db, [...keep], filter);
+      keep = new Set([...keep].filter((id) => matched.has(id)));
+    }
+    found.push(...batch.filter(({ id }) => keep.has(id)));
+  }
+  return found;
+}
+
+/** A stored segment definition's filters. */
+export const storedFilters = (definition: unknown): SegmentFilter[] =>
+  Object.values(filtersSchema.parse(definition));
 
 /** The audit event's changes: each field id the diff touched, with no value. */
 function auditChanges(diff: readonly { path: string }[]) {
@@ -263,22 +298,13 @@ export function segmentHandlers(deps: CrmDependencies) {
   }: Args<{ params: { segmentId: string }; query: { cursor?: string | undefined } }>) {
     const db = crmDb(tx);
     const { filters } = toSegment(await readSegment(db, input.params.segmentId));
-    const all = Object.values(filters);
-    const [mine, theirs] = [all.filter(isPartyFilter), all.filter((f) => !isPartyFilter(f))];
-    let after = readIdCursor(input.query.cursor, deps);
-    const found: { id: string; kind: PartyKind }[] = [];
-    for (let more = true; more && found.length <= PAGE;) {
-      const batch = await deps.parties.scan(tx, { filters: mine, afterId: after, limit: BATCH });
-      more = batch.length === BATCH;
-      after = batch.at(-1)?.id;
-      let keep: ReadonlySet<string> = new Set(batch.map(({ id }) => id));
-      for (const filter of theirs) {
-        if (keep.size === 0) break;
-        const matched = await crmMatches(db, [...keep], filter);
-        keep = new Set([...keep].filter((id) => matched.has(id)));
-      }
-      found.push(...batch.filter(({ id }) => keep.has(id)));
-    }
+    const found = await matchingParties(
+      tx,
+      deps.parties,
+      Object.values(filters),
+      PAGE + 1,
+      readIdCursor(input.query.cursor, deps),
+    );
     const page = found.slice(0, PAGE);
     const last = page.at(-1);
     for (const { id } of page.filter(({ kind }) => kind === 'person')) {
