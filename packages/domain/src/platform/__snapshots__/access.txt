@@ -69,6 +69,14 @@ insight.disclosure_rules.manage (console; tenant)
 impact.frameworks.read (console; tenant)
 impact.frameworks.manage (console; tenant)
 impact.results.manage (console; tenant)
+finance.payees.read (console; tenant)
+finance.bank_details.propose (console; tenant, step-up for changes)
+finance.bank_details.approve (console; tenant)
+finance.bank_details.reveal (console; tenant, step-up for changes)
+finance.payments.read (console; tenant)
+finance.payment_runs.prepare (console; tenant)
+finance.payment_runs.approve (console; tenant)
+finance.payment_runs.release (console; tenant, step-up for changes)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -161,6 +169,33 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+
+payments_preparer (console, "Prepare payments"):
+  platform.search.use
+  party.records.read
+  platform.approvals.read
+  finance.payees.read
+  finance.bank_details.propose
+  finance.payments.read
+  finance.payment_runs.prepare
+
+payments_approver (console, "Approve payments"):
+  platform.search.use
+  party.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  finance.payees.read
+  finance.bank_details.approve
+  finance.bank_details.reveal
+  finance.payments.read
+  finance.payment_runs.approve
+
+payments_releaser (console, "Release payments"):
+  platform.search.use
+  party.records.read
+  finance.payees.read
+  finance.payments.read
+  finance.payment_runs.release
 
 applicant (portal, "Applicant"):
   party.profile.manage

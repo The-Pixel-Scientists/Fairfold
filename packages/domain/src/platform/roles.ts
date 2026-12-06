@@ -121,6 +121,48 @@ export const roles = {
       'impact.frameworks.read',
     ],
   },
+  // The three payments roles are templates named for a duty, not a job (ADR
+  // 0052). A member may hold any mix of them; separation of duties compares
+  // people, never these names.
+  payments_preparer: {
+    label: 'Prepare payments',
+    app: 'console',
+    permissions: [
+      'platform.search.use',
+      'party.records.read',
+      'platform.approvals.read',
+      'finance.payees.read',
+      'finance.bank_details.propose',
+      'finance.payments.read',
+      'finance.payment_runs.prepare',
+    ],
+  },
+  payments_approver: {
+    label: 'Approve payments',
+    app: 'console',
+    permissions: [
+      'platform.search.use',
+      'party.records.read',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'finance.payees.read',
+      'finance.bank_details.approve',
+      'finance.bank_details.reveal',
+      'finance.payments.read',
+      'finance.payment_runs.approve',
+    ],
+  },
+  payments_releaser: {
+    label: 'Release payments',
+    app: 'console',
+    permissions: [
+      'platform.search.use',
+      'party.records.read',
+      'finance.payees.read',
+      'finance.payments.read',
+      'finance.payment_runs.release',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.

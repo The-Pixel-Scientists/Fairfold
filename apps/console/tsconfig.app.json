@@ -39,6 +39,9 @@
     },
     {
       "path": "../../modules/impact/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/finance/tsconfig.web.json"
     }
   ]
 }

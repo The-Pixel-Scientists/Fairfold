@@ -104,7 +104,8 @@
                 "forms",
                 "privacy",
                 "insight",
-                "impact"
+                "impact",
+                "finance"
               ]
             },
             "in": "query",
@@ -509,7 +510,8 @@
                       "forms",
                       "privacy",
                       "insight",
-                      "impact"
+                      "impact",
+                      "finance"
                     ]
                   },
                   "action": {
@@ -900,7 +902,8 @@
                       "forms",
                       "privacy",
                       "insight",
-                      "impact"
+                      "impact",
+                      "finance"
                     ]
                   },
                   "action": {
@@ -2239,7 +2242,7 @@
                   "term": { "type": "string", "minLength": 2, "maxLength": 100 },
                   "modules": {
                     "minItems": 1,
-                    "maxItems": 9,
+                    "maxItems": 10,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -2252,7 +2255,8 @@
                         "forms",
                         "privacy",
                         "insight",
-                        "impact"
+                        "impact",
+                        "finance"
                       ]
                     }
                   }
@@ -2275,7 +2279,7 @@
                       "properties": {
                         "audience": { "type": "string", "enum": ["staff"] },
                         "groups": {
-                          "maxItems": 9,
+                          "maxItems": 10,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -2291,7 +2295,8 @@
                                   "forms",
                                   "privacy",
                                   "insight",
-                                  "impact"
+                                  "impact",
+                                  "finance"
                                 ]
                               },
                               "results": {
@@ -2330,7 +2335,7 @@
                       "properties": {
                         "audience": { "type": "string", "enum": ["reviewer"] },
                         "groups": {
-                          "maxItems": 9,
+                          "maxItems": 10,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -2369,7 +2374,7 @@
                       "properties": {
                         "audience": { "type": "string", "enum": ["blind_reviewer"] },
                         "groups": {
-                          "maxItems": 9,
+                          "maxItems": 10,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -4426,7 +4431,10 @@
                                 "reviewer",
                                 "due_diligence_officer",
                                 "data_protection_lead",
-                                "analyst"
+                                "analyst",
+                                "payments_preparer",
+                                "payments_approver",
+                                "payments_releaser"
                               ]
                             }
                           },
@@ -4457,7 +4465,10 @@
                                 "reviewer",
                                 "due_diligence_officer",
                                 "data_protection_lead",
-                                "analyst"
+                                "analyst",
+                                "payments_preparer",
+                                "payments_approver",
+                                "payments_releaser"
                               ]
                             }
                           },
@@ -4671,7 +4682,7 @@
                   "email": { "format": "email", "type": "string" },
                   "roles": {
                     "minItems": 1,
-                    "maxItems": 6,
+                    "maxItems": 9,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -4681,7 +4692,10 @@
                         "reviewer",
                         "due_diligence_officer",
                         "data_protection_lead",
-                        "analyst"
+                        "analyst",
+                        "payments_preparer",
+                        "payments_approver",
+                        "payments_releaser"
                       ]
                     }
                   }
@@ -4728,7 +4742,10 @@
                           "reviewer",
                           "due_diligence_officer",
                           "data_protection_lead",
-                          "analyst"
+                          "analyst",
+                          "payments_preparer",
+                          "payments_approver",
+                          "payments_releaser"
                         ]
                       }
                     },
@@ -5177,7 +5194,7 @@
                 "properties": {
                   "roles": {
                     "minItems": 1,
-                    "maxItems": 6,
+                    "maxItems": 9,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -5187,7 +5204,10 @@
                         "reviewer",
                         "due_diligence_officer",
                         "data_protection_lead",
-                        "analyst"
+                        "analyst",
+                        "payments_preparer",
+                        "payments_approver",
+                        "payments_releaser"
                       ]
                     }
                   }
@@ -5235,7 +5255,10 @@
                           "reviewer",
                           "due_diligence_officer",
                           "data_protection_lead",
-                          "analyst"
+                          "analyst",
+                          "payments_preparer",
+                          "payments_approver",
+                          "payments_releaser"
                         ]
                       }
                     },
@@ -5467,7 +5490,10 @@
                           "reviewer",
                           "due_diligence_officer",
                           "data_protection_lead",
-                          "analyst"
+                          "analyst",
+                          "payments_preparer",
+                          "payments_approver",
+                          "payments_releaser"
                         ]
                       }
                     },
@@ -5699,7 +5725,10 @@
                           "reviewer",
                           "due_diligence_officer",
                           "data_protection_lead",
-                          "analyst"
+                          "analyst",
+                          "payments_preparer",
+                          "payments_approver",
+                          "payments_releaser"
                         ]
                       }
                     },
@@ -11225,7 +11254,8 @@
                               "forms",
                               "privacy",
                               "insight",
-                              "impact"
+                              "impact",
+                              "finance"
                             ]
                           },
                           "enabled": { "type": "boolean" }
@@ -11431,7 +11461,16 @@
                 "properties": {
                   "module": {
                     "type": "string",
-                    "enum": ["grants", "crm", "assure", "forms", "privacy", "insight", "impact"]
+                    "enum": [
+                      "grants",
+                      "crm",
+                      "assure",
+                      "forms",
+                      "privacy",
+                      "insight",
+                      "impact",
+                      "finance"
+                    ]
                   },
                   "enabled": { "type": "boolean" }
                 },
@@ -11463,7 +11502,8 @@
                               "forms",
                               "privacy",
                               "insight",
-                              "impact"
+                              "impact",
+                              "finance"
                             ]
                           },
                           "enabled": { "type": "boolean" }
@@ -104052,7 +104092,8 @@
                               "forms",
                               "privacy",
                               "insight",
-                              "impact"
+                              "impact",
+                              "finance"
                             ]
                           },
                           "source": {
@@ -104071,7 +104112,8 @@
                                       "forms",
                                       "privacy",
                                       "insight",
-                                      "impact"
+                                      "impact",
+                                      "finance"
                                     ]
                                   },
                                   "entityType": {
@@ -104398,7 +104440,8 @@
                         "forms",
                         "privacy",
                         "insight",
-                        "impact"
+                        "impact",
+                        "finance"
                       ]
                     },
                     "source": {
@@ -104417,7 +104460,8 @@
                                 "forms",
                                 "privacy",
                                 "insight",
-                                "impact"
+                                "impact",
+                                "finance"
                               ]
                             },
                             "entityType": {
@@ -105599,7 +105643,8 @@
                           "forms",
                           "privacy",
                           "insight",
-                          "impact"
+                          "impact",
+                          "finance"
                         ]
                       },
                       "additionalProperties": {
@@ -105890,7 +105935,8 @@
                                 "forms",
                                 "privacy",
                                 "insight",
-                                "impact"
+                                "impact",
+                                "finance"
                               ]
                             },
                             "additionalProperties": {
@@ -150403,7 +150449,8 @@
                                   "forms",
                                   "privacy",
                                   "insight",
-                                  "impact"
+                                  "impact",
+                                  "finance"
                                 ]
                               },
                               { "type": "null" }
@@ -150667,7 +150714,8 @@
                           "forms",
                           "privacy",
                           "insight",
-                          "impact"
+                          "impact",
+                          "finance"
                         ]
                       },
                       { "type": "null" }
@@ -150754,7 +150802,8 @@
                             "forms",
                             "privacy",
                             "insight",
-                            "impact"
+                            "impact",
+                            "finance"
                           ]
                         },
                         { "type": "null" }
@@ -151059,7 +151108,8 @@
                           "forms",
                           "privacy",
                           "insight",
-                          "impact"
+                          "impact",
+                          "finance"
                         ]
                       },
                       { "type": "null" }
@@ -151146,7 +151196,8 @@
                             "forms",
                             "privacy",
                             "insight",
-                            "impact"
+                            "impact",
+                            "finance"
                           ]
                         },
                         { "type": "null" }
@@ -151450,7 +151501,8 @@
                             "forms",
                             "privacy",
                             "insight",
-                            "impact"
+                            "impact",
+                            "finance"
                           ]
                         },
                         { "type": "null" }
@@ -157872,7 +157924,8 @@
                               "forms",
                               "privacy",
                               "insight",
-                              "impact"
+                              "impact",
+                              "finance"
                             ]
                           },
                           "dataCategories": {
@@ -166017,7 +166070,8 @@
                               "forms",
                               "privacy",
                               "insight",
-                              "impact"
+                              "impact",
+                              "finance"
                             ]
                           },
                           "version": {

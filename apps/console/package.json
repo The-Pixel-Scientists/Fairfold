@@ -14,6 +14,7 @@
     "@pixel-scientists/assure": "workspace:*",
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
+    "@pixel-scientists/finance": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
     "@pixel-scientists/grants": "workspace:*",
     "@pixel-scientists/impact": "workspace:*",

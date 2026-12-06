@@ -397,6 +397,49 @@ export const permissions = {
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
   },
+  'finance.payees.read': {
+    app: 'console',
+    label: 'View payees and the last four digits of their bank accounts',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.propose': {
+    app: 'console',
+    label: "Enter or change a payee's bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.bank_details.approve': {
+    app: 'console',
+    label: 'Approve changes to bank details',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.reveal': {
+    app: 'console',
+    label: "See a payee's full bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.payments.read': {
+    app: 'console',
+    label: 'View payment requests and payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.prepare': {
+    app: 'console',
+    label: 'Make payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.approve': {
+    app: 'console',
+    label: 'Approve payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.release': {
+    app: 'console',
+    label: "Release an approved run's payment file and record it paid",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true }
