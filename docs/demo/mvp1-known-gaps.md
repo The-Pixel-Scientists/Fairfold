@@ -40,10 +40,13 @@ and open on a funder that has switched them on (see
   details, or adding, verifying or removing an identifier, from its page. A
   verified identifier cannot be removed; changing its number clears the
   verification first.
-- **Due Diligence.** Screening has no sanctions list to compare against. The
-  list is not downloaded and nothing loads it, so every run records "no list".
-  Do not rely on screening to clear anyone. Registry lookups work only for a
-  register whose key the operator has set.
+- **Due Diligence.** The worker now downloads the sanctions list each morning
+  and loads it as a new version, but only where `TPS_SANCTIONS_LIST_URL` is
+  set, and the demo sets none, so every run there still records "no list".
+  The file must be the JSON shape the module reads; checking the official
+  list's address and format against that reader is still to do. Do not rely
+  on screening to clear anyone. Registry lookups work only for a register
+  whose key the operator has set.
 - **Forms.** Nothing from a form reaches the warehouse yet.
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to. Exports now expire after 7 days (see below).

@@ -17,6 +17,7 @@ import type { EsignJobDependencies } from '../platform/documents/esign/index.ts'
 import type { FilesJobDependencies } from '../platform/files/index.ts';
 import type { RunLogger } from './job-logger.ts';
 import { platformHandlers } from './jobs/index.ts';
+import type { SanctionsListDependencies } from './jobs/sanctions-list.ts';
 
 /** A module's tenant handler, which checks its module is on inside the transaction. */
 export interface ModuleJob<S extends z.ZodObject = z.ZodObject> {
@@ -29,9 +30,10 @@ export function handlerRegistry(
   modules: readonly ModuleJob[],
   files?: FilesJobDependencies,
   esign?: EsignJobDependencies,
+  sanctions?: SanctionsListDependencies,
 ): readonly JobHandler<unknown>[] {
   return [
-    ...platformHandlers(logger, files, esign),
+    ...platformHandlers(logger, files, esign, sanctions),
     ...modules.map(({ queue, handler }) =>
       defineHandler<unknown, z.ZodObject, 'tenant'>(queue, handler),
     ),
