@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { call } from '@pixel-scientists/domain/api';
+import {
+  Button,
+  EmptyState,
+  FormField,
+  Notice,
+  PageHeader,
+  Tag,
+  Textarea,
+  useCan,
+  useLoad,
+  useSubmit,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { approveMinutes, updateMeeting } from '../contracts/index.ts';
+import type { Meeting } from '../contracts/index.ts';
+import { DecisionsSection } from './DecisionsSection.tsx';
+import { loadMeetingPage } from './loaders.ts';
+import type { MeetingPageData } from './loaders.ts';
+import { MeetingDialog } from './MeetingDialog.tsx';
+import { FormDialog, Gate, RemoveDialog, Section, useParam } from './Page.tsx';
+import { boardPath, GOVERNANCE_PATH } from './paths.ts';
+import { naming, topField } from './problems.ts';
+import { formatDay, statusWords } from './words.ts';
+
+const statusTones = { planned: 'info', held: 'success', cancelled: 'neutral' } as const;
+
+/** Writes or changes the minutes, and marks a planned meeting as held when they are first written. */
+function MinutesDialog({
+  meeting,
+  onClose,
+  onSaved,
+}: {
+  meeting: Meeting;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [minutes, setMinutes] = useState(meeting.minutes);
+  const form = useSubmit(
+    ['minutes'],
+    naming(topField, async () => {
+      await call(updateMeeting, {
+        params: { meetingId: meeting.id },
+        body: {
+          title: meeting.title,
+          heldOn: meeting.heldOn,
+          location: meeting.location,
+          agenda: meeting.agenda.map(({ title, notes }) => ({ title, notes })),
+          status: meeting.status === 'planned' && minutes.trim() !== '' ? 'held' : meeting.status,
+          minutes,
+        },
+      });
+      onSaved();
+    }),
+  );
+  return (
+    <FormDialog
+      title="Minutes"
+      description="Saving minutes for a planned meeting marks it as held."
+      submit="Save minutes"
+      form={form}
+      onClose={onClose}
+    >
+      <FormField
+        id="minutes"
+        label="Minutes"
+        hint="Record who attended and what was agreed. Leave out personal details that are not needed."
+        error={form.errorFor('minutes')}
+      >
+        <Textarea
+          rows={16}
+          value={minutes}
+          onChange={(event) => {
+            setMinutes(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+    </FormDialog>
+  );
+}
+
+function MeetingView({ initial }: { initial: MeetingPageData }) {
+  const [data, setData] = useState(initial);
+  const [open, setOpen] = useState<'edit' | 'minutes' | 'approve' | null>(null);
+  const { meeting, board, decisions } = data;
+  const approved = meeting.minutesApprovedAt !== null;
+  const canRun = useCan('governance.meetings.manage') && board.archivedAt === null && !approved;
+
+  const close = () => {
+    setOpen(null);
+  };
+  const reload = async () => {
+    setData(await loadMeetingPage(meeting.id));
+  };
+  const saved = () => {
+    close();
+    void reload();
+  };
+
+  return (
+    <>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Governance', to: GOVERNANCE_PATH },
+          { label: board.name, to: boardPath(board.id) },
+          { label: meeting.title },
+        ]}
+        title={meeting.title}
+        description={
+          meeting.location === ''
+            ? formatDay(meeting.heldOn)
+            : `${formatDay(meeting.heldOn)}, ${meeting.location}`
+        }
+        eyebrow={<Tag tone={statusTones[meeting.status]}>{statusWords[meeting.status]}</Tag>}
+        actions={
+          canRun && (
+            <Button
+              onClick={() => {
+                setOpen('edit');
+              }}
+            >
+              Change this meeting
+            </Button>
+          )
+        }
+      />
+      {approved && (
+        <Notice tone="success" title="The minutes are approved">
+          Approved on {formatDay(meeting.minutesApprovedAt ?? '')}. The meeting, its agenda and its
+          decisions can no longer change.
+        </Notice>
+      )}
+      <Section title="Agenda">
+        {meeting.agenda.length === 0 ? (
+          <EmptyState title="No agenda yet">
+            <p>
+              {canRun
+                ? 'Change this meeting to add the items it will cover.'
+                : 'This meeting has no agenda items.'}
+            </p>
+          </EmptyState>
+        ) : (
+          <ol className="flex list-decimal flex-col gap-2 pl-6 text-body text-ink">
+            {meeting.agenda.map((item) => (
+              <li key={item.id}>
+                <span className="font-semibold">{item.title}</span>
+                {item.notes !== '' && (
+                  <p className="whitespace-pre-line text-muted">{item.notes}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </Section>
+      <Section
+        title="Minutes"
+        action={
+          canRun && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setOpen('minutes');
+                }}
+              >
+                {meeting.minutes === '' ? 'Write the minutes' : 'Change the minutes'}
+              </Button>
+              {meeting.status === 'held' && meeting.minutes !== '' && (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setOpen('approve');
+                  }}
+                >
+                  Approve the minutes
+                </Button>
+              )}
+            </div>
+          )
+        }
+      >
+        {meeting.minutes === '' ? (
+          <EmptyState title="No minutes yet">
+            <p>
+              {canRun
+                ? 'Write the minutes after the meeting. Once the group agrees them, approve them here.'
+                : 'Minutes appear here once someone who runs meetings writes them.'}
+            </p>
+          </EmptyState>
+        ) : (
+          <p className="whitespace-pre-line rounded-lg border border-divider bg-surface p-4 text-body text-ink">
+            {meeting.minutes}
+          </p>
+        )}
+      </Section>
+      <DecisionsSection
+        boardId={board.id}
+        decisions={decisions}
+        meetings={[]}
+        fixedMeeting={{
+          id: meeting.id,
+          title: meeting.title,
+          heldOn: meeting.heldOn,
+          closed: approved,
+        }}
+        canChange={canRun}
+        reload={reload}
+      />
+      {open === 'edit' && (
+        <MeetingDialog boardId={board.id} meeting={meeting} onClose={close} onSaved={saved} />
+      )}
+      {open === 'minutes' && <MinutesDialog meeting={meeting} onClose={close} onSaved={saved} />}
+      {open === 'approve' && (
+        <RemoveDialog
+          title="Approve these minutes?"
+          description="Approve them once the group has agreed they are right. After that the meeting, its agenda and its decisions cannot change. You cannot undo this."
+          submit="Approve minutes"
+          onClose={close}
+          action={async () => {
+            await call(approveMinutes, { params: { meetingId: meeting.id } });
+            close();
+            await reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function LoadedMeeting({ meetingId }: { meetingId: string }) {
+  const { state, retry } = useLoad(loadMeetingPage, meetingId);
+  return (
+    <WhenLoaded state={state} label="Loading the meeting" retry={retry}>
+      {(loaded) => <MeetingView key={loaded.meeting.id} initial={loaded} />}
+    </WhenLoaded>
+  );
+}
+
+/** One meeting: its agenda, minutes and the decisions made at it. */
+export default function MeetingPage() {
+  return (
+    <Gate permission="governance.records.read" title="Meeting">
+      <LoadedMeeting meetingId={useParam('meetingId')} />
+    </Gate>
+  );
+}

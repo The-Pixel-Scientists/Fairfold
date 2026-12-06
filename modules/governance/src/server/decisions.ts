@@ -96,7 +96,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     await openBoard(deps, tx, row.board_id);
     if (row.meeting_id !== null) {
       const meeting = await lockMeeting(tx, row.meeting_id, 'share');
-      if (meeting?.minutes_approved_at != null) {
+      if (meeting !== undefined && meeting.minutes_approved_at !== null) {
         throw deps.refuse(409, governanceRefusals.approved);
       }
     }

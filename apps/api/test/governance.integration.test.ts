@@ -92,15 +92,19 @@ const meetingBody = (boardId: string, change: object = {}) => ({
   ...change,
 });
 
-const decisionBody = (boardId: string, meetingId: string | null, change: object = {}) => ({
-  boardId,
-  meetingId,
+const wording = (change: object = {}) => ({
   title: 'Award to a synthetic applicant',
   text: 'The board approved the award as recommended.',
   outcome: 'Approved',
   decidedOn: '2026-12-01',
   votes: { for: 6, against: 1, abstained: 0 },
   ...change,
+});
+
+const decisionBody = (boardId: string, meetingId: string | null, change: object = {}) => ({
+  boardId,
+  meetingId,
+  ...wording(change),
 });
 
 const ruleBody = (change: object = {}) => ({
@@ -277,12 +281,7 @@ describe('meetings and decisions', () => {
 
     const refusals = [
       send('PUT', url, held(meeting, { minutes: 'Different minutes.' })),
-      send('PUT', `${DECISIONS}/${decision.id}`, {
-        ...decisionBody('', null),
-        boardId: undefined,
-        meetingId: undefined,
-        outcome: 'Deferred',
-      }),
+      send('PUT', `${DECISIONS}/${decision.id}`, wording({ outcome: 'Deferred' })),
       send('DELETE', `${DECISIONS}/${decision.id}`),
     ];
     for (const refusal of refusals) {
@@ -307,14 +306,14 @@ describe('meetings and decisions', () => {
       { field: 'body.meetingId', message: governanceMessages.meeting },
     ]);
 
-    const body = decisionBody(board.id, null, { outcome: 'Carried', votes: null });
+    const carried = { outcome: 'Carried', votes: null };
+    const body = decisionBody(board.id, null, carried);
     const made = await answer<Decision>(send('POST', DECISIONS, body, t.managerA), 201);
     expect(made).toMatchObject({ meetingId: null, outcome: 'Carried', votes: null });
 
-    const { boardId: _board, meetingId: _meeting, ...wording } = body;
     const url = `${DECISIONS}/${made.id}`;
     const corrected = await answer<Decision>(
-      send('PUT', url, { ...wording, outcome: 'Carried as amended' }),
+      send('PUT', url, wording({ ...carried, outcome: 'Carried as amended' })),
     );
     expect(corrected.outcome).toBe('Carried as amended');
     const [event] = (await events(t.tenantA, 'governance.decision_record.corrected')).filter(

@@ -103,8 +103,9 @@ describe('governance.meeting', { timeout: 60_000 }, () => {
           WHERE id = $1`,
         [meeting, parts.member],
       );
-      const refused = async (text: string, values: unknown[]) =>
+      const refused = async (text: string, values: unknown[]) => {
         expect(await outcome(client, text, values), text).toBe('55000');
+      };
       await refused(`UPDATE governance.meeting SET title = 'Synthetic change' WHERE id = $1`, [
         meeting,
       ]);
