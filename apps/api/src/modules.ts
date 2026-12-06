@@ -55,10 +55,11 @@ import {
 } from '@pixel-scientists/grants/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers } from '@pixel-scientists/impact/server';
-import { partyRoutes } from '@pixel-scientists/party/contracts';
+import { partyRecordRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import {
   partyErasure,
   partyHandlers,
+  partyRecordHandlers,
   partyRepoint,
   partyResolvers,
   partySubjectData,
@@ -388,6 +389,7 @@ export function composeModules(
   const deps = moduleDependencies(inputs);
   const composed = composedFor(inputs, factories);
   const party = partyHandlers({ notFound });
+  const records = partyRecordHandlers({ notFound, refuse });
   const grants = grantsHandlers({
     notFound,
     refuse,
@@ -455,6 +457,19 @@ export function composeModules(
       route(partyRoutes.listOrganisations, party.listOrganisations),
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
+      route(partyRecordRoutes.updateOrganisation, records.updateOrganisation),
+      route(partyRecordRoutes.updatePerson, records.updatePerson),
+      route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
+        replay: ({ tx, context, input, id }) =>
+          records.replayIdentifier({ tx, context, input, id: created(id) }),
+      }),
+      route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier),
+      route(partyRecordRoutes.addRelationship, records.addRelationship, {
+        replay: ({ tx, id }) => records.replayRelationship({ tx, id: created(id) }),
+      }),
+      route(partyRecordRoutes.endRelationship, records.endRelationship),
+      route(partyRecordRoutes.getOrganisationHistory, records.getOrganisationHistory),
+      route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
       route(programmeRoutes.listProgrammes, grants.listProgrammes),
       route(programmeRoutes.createProgramme, grants.createProgramme, {
         replay: ({ tx, context, id }) =>

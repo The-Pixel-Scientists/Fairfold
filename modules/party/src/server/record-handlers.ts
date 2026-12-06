@@ -236,5 +236,15 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
       history(args, args.input.params.organisationId, 'organisation'),
     getPersonHistory: (args: Args<{ params: { personId: Id }; query: HistoryQuery }>) =>
       history(args, args.input.params.personId, 'person'),
+    /** A retried add answers the identifier it made, as it reads now. */
+    replayIdentifier: async ({
+      tx,
+      input,
+      id,
+    }: Args<{ params: { organisationId: string } }> & { id: string }) =>
+      found(await consoleIdentifier(tx, input.params.organisationId, id)),
+    /** A retried add answers the relationship it made, as it reads now. */
+    replayRelationship: async ({ tx, id }: { tx: Tx; id: string }) =>
+      found((await consoleRelationships(partyDb(tx), { id }))[0]),
   };
 }
