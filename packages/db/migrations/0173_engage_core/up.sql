@@ -232,6 +232,10 @@ CREATE TRIGGER check_delivery_mailing BEFORE INSERT ON engage.delivery
   FOR EACH ROW EXECUTE FUNCTION engage.check_delivery_mailing();
 CREATE TRIGGER check_delivery_change BEFORE UPDATE ON engage.delivery
   FOR EACH ROW EXECUTE FUNCTION engage.check_delivery_change();
+-- Nothing new is written about an erased person (ADR 0027, "erased is
+-- final"): no delivery is added for one, and none is moved to one.
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id ON engage.delivery
+  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('person_id');
 -- The API adds the waiting rows when a member queues the mailing, skips
 -- them when one cancels it, and moves a merged person's rows.
 GRANT SELECT, INSERT (tenant_id, mailing_id, person_id), UPDATE (state, code, person_id)

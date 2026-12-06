@@ -7,7 +7,8 @@
 // Queueing works out the audience once, in the request, and adds one waiting
 // delivery for each person, whether or not they have agreed: the consent
 // check is the sender's, at the moment of sending, and its answer is kept on
-// the delivery. So a person left out is on record with the reason, and a
+// the delivery. An erased person is the one exception: nothing new is
+// written about them, so they get no delivery. So a person left out is on record with the reason, and a
 // person who withdraws between queueing and sending is not written to.
 
 import { idSchema } from '@pixel-scientists/domain';
@@ -87,8 +88,18 @@ export function sendingHandlers(deps: EngageDependencies) {
     if (row === undefined) throw deps.notFound();
     if (row.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
     if (row.subject === '' || row.body === '') throw deps.refuse(409, engageRefusals.incomplete);
-    const { people } = await audiencePeople(tx, row, engageRefusals.incomplete);
+    const { people: found, purpose } = await audiencePeople(tx, row, engageRefusals.incomplete);
     if (!deps.canSend) throw deps.refuse(409, engageRefusals.notSetUp);
+    // Nothing new is written about an erased person, so none gets a delivery (ADR 0027).
+    const answers = await deps.mayContactEach(tx, {
+      personIds: found,
+      channel: 'email',
+      message: { kind: 'marketing', purpose },
+    });
+    const people = found.filter((personId) => {
+      const answer = answers.get(personId);
+      return answer !== undefined && (answer.allowed || answer.code !== 'person_erased');
+    });
     if (people.length === 0) throw deps.refuse(409, engageRefusals.noOne);
 
     const db = engageDb(tx);

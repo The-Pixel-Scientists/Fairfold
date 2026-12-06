@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { listRow } from '../../../packages/db/test/crm/fixtures.ts';
+import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -616,6 +617,33 @@ describe('sending', () => {
     const page = await deliveries(id);
     expect(new Set(page.deliveries.map(({ code }) => code))).toEqual(new Set(['cancelled']));
     expect(JSON.stringify(await events(t.tenantA, 'engage.mailing.cancelled'))).toContain(id);
+  });
+
+  it('adds no delivery for a person whose data has been erased', async () => {
+    const [kept, erased] = await Promise.all([
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+    ]);
+    const list = await aList(t.tenantA, t.managerA, [kept.id, erased.id]);
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, t.adminA.membershipId, erased.id),
+    );
+    expect((await erase(t.tenantA, erased.id, request)).code).toBeUndefined();
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+
+    const estimate = await answer<Estimate>(send('GET', `${MAILINGS}/${id}/audience`));
+    expect(estimate).toEqual({
+      people: 2,
+      allowed: 1,
+      skipped: [{ code: 'person_erased', people: 1 }],
+    });
+    const queued = await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`));
+    expect(queued.deliveries.pending).toBe(1);
+    await runSend(t.tenantA, id);
+
+    expect(emailsTo(kept.email)).toHaveLength(1);
+    expect(emailsTo(erased.email)).toEqual([]);
+    expect((await deliveries(id)).deliveries.map(({ personId }) => personId)).toEqual([kept.id]);
   });
 
   it('keeps a mailing to no more people than the limit', () => {
