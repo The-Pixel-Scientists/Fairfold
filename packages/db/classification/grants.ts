@@ -396,6 +396,8 @@ export const grants = {
     position: internal,
     created_at: internal,
     created_by: internal,
+    requested_at: internal,
+    requested_by: internal,
   },
   // The report's text and the reason it was sent back are messages (app.message).
   'grants.progress_report': {

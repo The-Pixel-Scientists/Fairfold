@@ -132,15 +132,69 @@ describe('grants.payment', { timeout: 30_000 }, () => {
     });
   });
 
-  it('lets app_api insert and delete payments, never change one', async () => {
+  it('lets app_api change a payment that has not been sent, and never whose it is', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const id = await insertRow(client, 'grants.payment', paymentRow(tenant, application, member));
-      expect(
-        await outcome(client, "UPDATE grants.payment SET paid_on = '2027-04-16' WHERE id = $1", [
-          id,
-        ]),
-      ).toBe('42501');
+      const change = (set: string, values: unknown[] = []) =>
+        outcome(client, `UPDATE grants.payment SET ${set} WHERE id = $1`, [id, ...values]);
+      expect(await change("paid_on = '2027-04-16', amount_minor = 5")).toBe('ok');
+      expect(await change('created_by = $2', [member])).toBe('42501');
+      expect(await change('application_id = $2', [application])).toBe('42501');
       expect(await outcome(client, 'DELETE FROM grants.payment WHERE id = $1', [id])).toBe('ok');
+    });
+  });
+
+  it('fixes a payment sent to Payments until it is taken back', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const id = await insertRow(client, 'grants.payment', paymentRow(tenant, application, member));
+      const set = (columns: string, values: unknown[] = []): [string, unknown[]] => [
+        `UPDATE grants.payment SET ${columns} WHERE id = $1`,
+        [id, ...values],
+      ];
+      const remove: [string, unknown[]] = ['DELETE FROM grants.payment WHERE id = $1', [id]];
+      expect(await outcome(client, ...set('requested_at = now()'))).toBe('23514');
+      // Sent: the database sets the time, whatever the statement says.
+      await client.query(...set("requested_at = '2020-01-01', requested_by = $2", [member]));
+      const { rows } = await client.query<{ recent: boolean }>(
+        "SELECT requested_at > now() - interval '1 minute' AS recent FROM grants.payment WHERE id = $1",
+        [id],
+      );
+      expect(rows[0]?.recent).toBe(true);
+      for (const columns of [
+        'amount_minor = 5',
+        "due_on = '2028-01-01'",
+        "basis = 'contingent', condition = 'Report accepted'",
+        "paid_on = '2027-04-16'",
+      ]) {
+        expect(await outcome(client, ...set(columns)), columns).toBe('23514');
+      }
+      expect(await outcome(client, ...set('position = 7'))).toBe('ok');
+      expect(await outcome(client, ...remove)).toBe('23514');
+      // Taken back: it can change and go again.
+      await client.query(...set('requested_at = NULL, requested_by = NULL'));
+      expect(await outcome(client, ...set('amount_minor = 5'))).toBe('ok');
+      expect(await outcome(client, ...remove)).toBe('ok');
+    });
+  });
+
+  it('lets two payments swap places in one transaction, and checks the order at its end', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const one = await insertRow(
+        client,
+        'grants.payment',
+        paymentRow(tenant, application, member, { position: 11 }),
+      );
+      const two = await insertRow(
+        client,
+        'grants.payment',
+        paymentRow(tenant, application, member, { position: 12 }),
+      );
+      const place = 'UPDATE grants.payment SET position = $2 WHERE id = $1';
+      const check = 'SET CONSTRAINTS grants.payment_position_once IMMEDIATE';
+      await client.query(place, [one, 12]);
+      expect(await outcome(client, check)).toBe('23505');
+      await client.query(place, [two, 11]);
+      expect(await outcome(client, check)).toBe('ok');
     });
   });
 

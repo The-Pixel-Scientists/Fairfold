@@ -208,6 +208,11 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'grants.payments.request': {
+    app: 'console',
+    label: 'Send award payments to be paid',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',

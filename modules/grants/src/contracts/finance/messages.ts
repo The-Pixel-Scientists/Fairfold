@@ -22,6 +22,17 @@ export const financeMessages = {
   notAwarded:
     'This application has no award, so it has no payments. Record an award in its decision first.',
   overAward: 'These payments add up to more than the award. Lower them, or change the award.',
+  instalmentGone:
+    'One of these payments is no longer on the schedule. Reload the page, then make your changes again.',
+  sentFixed:
+    'A payment sent to Payments cannot be changed or removed. Take it back from Payments first.',
+  paymentsOff:
+    'Payments is not switched on for your organisation. Ask an administrator to switch it on.',
+  alreadyPaid: 'This payment is recorded as paid, so it cannot be sent to Payments.',
+  notSent: 'This payment has not been sent to Payments.',
+  inRun:
+    'This payment is in a payment run. Ask whoever made the run to cancel it, then take the payment back.',
+  paidInPayments: 'This payment has been paid, so it cannot be taken back.',
   months: 'Choose from 1 to 36 months.',
   from: 'Enter the first month as a year and month, such as 2027-04.',
 } as const;

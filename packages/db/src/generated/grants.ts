@@ -266,6 +266,8 @@ export interface GrantsPayment {
   id: Generated<string>;
   paid_on: Timestamp | null;
   position: number;
+  requested_at: Timestamp | null;
+  requested_by: string | null;
   tenant_id: string;
 }
 

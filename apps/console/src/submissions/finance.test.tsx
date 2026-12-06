@@ -48,6 +48,7 @@ const budget = {
 const schedule = {
   currency: 'GBP',
   awardMinor: 1_000_000,
+  paymentsOn: false,
   payments: [
     {
       id: uuid(911),
@@ -56,6 +57,7 @@ const schedule = {
       basis: 'liability',
       condition: '',
       paidOn: '2027-04-14',
+      sent: null,
     },
     {
       id: uuid(912),
@@ -64,6 +66,7 @@ const schedule = {
       basis: 'contingent',
       condition: 'Progress report accepted',
       paidOn: null,
+      sent: null,
     },
   ],
   totals: { scheduledMinor: 1_000_000, paidMinor: 600_000, unscheduledMinor: 0 },
@@ -160,6 +163,52 @@ describe('a submission’s budget and payments', () => {
     const summaryBox = await screen.findByRole('alert', { name: 'There is a problem' });
     expect(summaryBox.textContent).toContain('Say what this payment depends on');
     expect(sent.map(({ key }) => key)).not.toContain(`PUT ${PAYMENTS}`);
+  });
+
+  it('sends a payment to Payments where it is switched on, and keeps its id on a save', async () => {
+    const [paid, due] = schedule.payments;
+    const sentTo = { ...due, sent: { status: 'waiting', at: '2027-10-01T09:00:00.000Z' } };
+    const sent = reads({
+      [`GET ${PAYMENTS}`]: ok({ ...schedule, paymentsOn: true }),
+      [`POST ${PAYMENTS}/${uuid(912)}/send`]: ok({
+        ...schedule,
+        paymentsOn: true,
+        payments: [paid, sentTo],
+      }),
+      [`PUT ${PAYMENTS}`]: ok({ ...schedule, paymentsOn: true, payments: [paid, sentTo] }),
+    });
+    const { user, panel } = await openTab();
+    const table = await panel.findByRole('table', { name: 'Payments' });
+    // Only the payment not yet made can be sent.
+    expect(within(table).getAllByRole('button')).toHaveLength(1);
+    await user.click(
+      within(table).getByRole('button', {
+        name: 'Send to Payments: the payment due 15 October 2027',
+      }),
+    );
+
+    // A contingent payment asks about its condition first.
+    expect(panel.getByText(/This payment depends on: Progress report accepted/)).toBeDefined();
+    expect(sent.map(({ key }) => key)).not.toContain(`POST ${PAYMENTS}/${uuid(912)}/send`);
+    await user.click(panel.getByRole('button', { name: /^Condition met, send/ }));
+
+    await panel.findByText('Sent to Payments.');
+    expect(rowsOf(panel.getByRole('table', { name: 'Payments' }))[1]).toContain(
+      'Not yetWaiting to be paid',
+    );
+    expect(
+      panel.getByRole('button', { name: 'Take back: the payment due 15 October 2027' }),
+    ).toBeDefined();
+
+    await user.click(panel.getByRole('button', { name: 'Change the payments' }));
+    expect(panel.getByText(/This payment is with Payments/)).toBeDefined();
+    await user.click(panel.getByRole('button', { name: 'Save payments' }));
+    await panel.findByText('Payments saved.');
+    const saved = sent.find(({ key }) => key === `PUT ${PAYMENTS}`);
+    expect((saved?.body as { payments: { id: string }[] }).payments.map(({ id }) => id)).toEqual([
+      uuid(911),
+      uuid(912),
+    ]);
   });
 
   it('says there is no award yet, and offers no payments to schedule', async () => {

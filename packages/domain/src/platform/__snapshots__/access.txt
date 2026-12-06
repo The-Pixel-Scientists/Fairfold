@@ -26,6 +26,7 @@ grants.reviews.assign (console; tenant)
 grants.reviews.score (console; assigned_review)
 grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
+grants.payments.request (console; tenant)
 grants.data.export (console; tenant)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
@@ -113,6 +114,7 @@ programme_manager (console, "Programme manager"):
   grants.reviews.assign
   grants.decisions.record
   grants.decisions.release
+  grants.payments.request
   platform.search.use
   platform.approvals.read
   platform.approvals.decide

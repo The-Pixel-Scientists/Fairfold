@@ -52,6 +52,7 @@ export const roles = {
       'grants.reviews.assign',
       'grants.decisions.record',
       'grants.decisions.release',
+      'grants.payments.request',
       'platform.search.use',
       'platform.approvals.read',
       'platform.approvals.decide',

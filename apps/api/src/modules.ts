@@ -112,6 +112,7 @@ import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
+import { grantsPayments } from './modules/grants-payments.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { formsComposition } from './modules/forms.ts';
@@ -413,6 +414,7 @@ export function composeModules(
     queueNotification: queueMessageNotification(deps.jobs),
     notes: notesPlatform,
     publish: publishGrantsEvent(deps.jobs),
+    payments: grantsPayments,
     ...deps.mail,
   });
   const impact = impactHandlers({ notFound, refuse, programmeExists });
@@ -579,6 +581,8 @@ export function composeModules(
       route(financeRoutes.setBudget, grants.setBudget),
       route(financeRoutes.getPayments, grants.getPayments),
       route(financeRoutes.setPayments, grants.setPayments),
+      route(financeRoutes.sendPayment, grants.sendPayment),
+      route(financeRoutes.takeBackPayment, grants.takeBackPayment),
       route(financeRoutes.getCommitments, grants.getCommitments),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {

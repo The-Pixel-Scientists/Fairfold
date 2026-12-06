@@ -6,17 +6,22 @@
 // row-level security, the triggers of migrations 0143 and 0144, and the
 // audit log, for two organisations. The last part lowers both approvals to
 // one approver through the settings route (migration 0145) and pays a run.
+// Before that, grants sends an instalment of an award to Payments (migration
+// 0146) and reads back that it was paid.
 
 import { createHash, randomUUID } from 'node:crypto';
 
 import { financeRefusals } from '@pixel-scientists/finance/contracts';
+import { financeMessages as grantsMessages } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
+import { addSubmission, decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../packages/db/test/tenants.ts';
 import { buildApp } from '../src/app.ts';
@@ -489,6 +494,230 @@ describe('payment runs', () => {
     expect((await ok<{ runs: unknown[] }>(call(clerkB, 'GET', '/runs'))).runs).toEqual([]);
     expect((await ok<{ requests: unknown[] }>(call(clerkB, 'GET', '/requests'))).requests).toEqual(
       [],
+    );
+  });
+});
+
+describe('an instalment of an award', () => {
+  interface Schedule {
+    paymentsOn: boolean;
+    payments: {
+      id: string;
+      dueOn: string;
+      amountMinor: number;
+      basis: string;
+      condition: string;
+      paidOn: string | null;
+      sent: { status: string; at: string } | null;
+    }[];
+    totals: { paidMinor: number };
+    detail?: string;
+  }
+  interface Requests {
+    requests: {
+      id: string;
+      status: string;
+      source: { module: string; kind: string; id: string };
+    }[];
+  }
+
+  let lead: Actor;
+  let leadOff: Actor;
+  let submission: string;
+  let submissionOff: string;
+  let first: Schedule['payments'][number];
+  let second: Schedule['payments'][number];
+
+  /** An awarded submission from `organisation`, or from a new one. */
+  const awarded = (tenant: TestTenant, organisation?: string) =>
+    asMigratorIn(tenant.id, async (client) => {
+      const made = await addSubmission(client, tenant);
+      await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      if (organisation !== undefined) {
+        await client.query('UPDATE grants.application SET organisation_id = $2 WHERE id = $1', [
+          made.application,
+          organisation,
+        ]);
+      }
+      return made.application;
+    });
+  const schedule = (
+    actor: Actor,
+    method: 'GET' | 'POST' | 'PUT',
+    path = '',
+    payload?: object,
+    id = submission,
+  ) =>
+    call<Schedule>(
+      actor,
+      method,
+      `/submissions/${id}/payments${path}`,
+      payload,
+      false,
+      '/api/console',
+    );
+  const row = ({
+    id,
+    dueOn,
+    amountMinor,
+    basis,
+    condition,
+    paidOn,
+  }: Schedule['payments'][number]) => ({
+    id,
+    dueOn,
+    amountMinor,
+    basis,
+    condition,
+    paidOn,
+  });
+  const fresh = (dueOn: string, amountMinor: number, change: object = {}) => ({
+    dueOn,
+    amountMinor,
+    basis: 'liability',
+    condition: '',
+    paidOn: null,
+    ...change,
+  });
+  const says = async (answer: Promise<Answer<Schedule>>, message: string) => {
+    const { status, body } = await answer;
+    expect(status, JSON.stringify(body)).toBe(409);
+    expect(body.detail).toBe(message);
+  };
+  /** Payments' requests for the first instalment in `status`. */
+  const requested = async (status: string) =>
+    (await ok<Requests>(call(clerk, 'GET', `/requests?status=${status}`))).requests.filter(
+      ({ source }) => source.id === first.id,
+    );
+
+  beforeAll(async () => {
+    await Promise.all([switchModule(tenantA, 'grants'), switchModule(tenantOff, 'grants')]);
+    [lead, leadOff] = await Promise.all([
+      addActor(tenantA, ['programme_manager']),
+      addActor(tenantOff, ['programme_manager']),
+    ]);
+    [submission, submissionOff] = await Promise.all([awarded(tenantA, trust), awarded(tenantOff)]);
+  });
+
+  it('keeps its id from one save of the schedule to the next', async () => {
+    const saved = await ok(
+      schedule(lead, 'PUT', '', {
+        payments: [
+          fresh('2027-05-01', 500_000),
+          fresh('2027-11-01', 250_000, { basis: 'contingent', condition: 'Report accepted' }),
+        ],
+      }),
+    );
+    expect(saved.paymentsOn).toBe(true);
+    expect(saved.payments.map(({ sent }) => sent)).toEqual([null, null]);
+    const [a, b] = saved.payments;
+    if (a === undefined || b === undefined) throw new Error('The schedule was not saved.');
+
+    const swapped = await ok(
+      schedule(lead, 'PUT', '', {
+        payments: [{ ...row(b), amountMinor: 300_000 }, row(a), fresh('2028-05-01', 100_000)],
+      }),
+    );
+    expect(swapped.payments.map(({ id, amountMinor }) => [id, amountMinor])).toEqual([
+      [b.id, 300_000],
+      [a.id, 500_000],
+      [expect.any(String), 100_000],
+    ]);
+    await says(
+      schedule(lead, 'PUT', '', { payments: [{ ...row(a), id: randomUUID() }] }),
+      grantsMessages.instalmentGone,
+    );
+    const back = await ok(schedule(lead, 'PUT', '', { payments: [row(a), row(b)] }));
+    expect(back.payments.map(({ id }) => id)).toEqual([a.id, b.id]);
+    [first, second] = [a, b];
+  });
+
+  it('is sent to Payments once, by a member with that duty, and then cannot change', async () => {
+    expect((await schedule(clerk, 'POST', `/${first.id}/send`)).status).toBe(403);
+    const sent = await ok(schedule(lead, 'POST', `/${first.id}/send`));
+    expect(sent.payments[0]?.sent).toMatchObject({ status: 'waiting' });
+    expect(sent.payments[1]?.sent).toBeNull();
+    await ok(schedule(lead, 'POST', `/${first.id}/send`));
+    expect(await requested('waiting')).toMatchObject([
+      { source: { module: 'grants', kind: 'award_payment', id: first.id } },
+    ]);
+    expect(await events(tenantA, 'grants.application.payment_sent')).toMatchObject([
+      { entity_id: submission, actor_id: lead.id },
+    ]);
+
+    await says(
+      schedule(lead, 'PUT', '', { payments: [{ ...row(first), amountMinor: 1 }, row(second)] }),
+      grantsMessages.sentFixed,
+    );
+    await says(schedule(lead, 'PUT', '', { payments: [row(second)] }), grantsMessages.sentFixed);
+    const moved = await ok(
+      schedule(lead, 'PUT', '', {
+        payments: [{ ...row(second), dueOn: '2027-12-01' }, row(first)],
+      }),
+    );
+    expect(moved.payments.map(({ id, dueOn }) => [id, dueOn])).toEqual([
+      [second.id, '2027-12-01'],
+      [first.id, '2027-05-01'],
+    ]);
+  });
+
+  it('can be taken back while it waits, and not once it is in a payment run', async () => {
+    const taken = await ok(schedule(lead, 'POST', `/${first.id}/take-back`));
+    expect(taken.payments.find(({ id }) => id === first.id)?.sent).toBeNull();
+    expect(await requested('waiting')).toEqual([]);
+    expect(await requested('cancelled')).toHaveLength(1);
+    await says(schedule(lead, 'POST', `/${first.id}/take-back`), grantsMessages.notSent);
+
+    await ok(schedule(lead, 'POST', `/${first.id}/send`));
+    const run = await ok<Run>(call(clerk, 'POST', '/runs', {}), 201);
+    expect(run).toMatchObject({ itemCount: 1, totalMinor: 500_000 });
+    await says(schedule(lead, 'POST', `/${first.id}/take-back`), grantsMessages.inRun);
+
+    await ok(call(clerk, 'POST', `/runs/${run.id}/submit`));
+    await ok(call(checkerA, 'POST', `/runs/${run.id}/approve`));
+    await ok(call(signer, 'POST', `/runs/${run.id}/approve`));
+    await ok(call(releaser, 'POST', `/runs/${run.id}/release`));
+    const today = new Date().toISOString().slice(0, 10);
+    await ok(call(releaser, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
+
+    const paid = await ok(schedule(lead, 'GET'));
+    expect(paid.payments.find(({ id }) => id === first.id)).toMatchObject({
+      paidOn: today,
+      sent: { status: 'paid' },
+    });
+    expect(paid.totals.paidMinor).toBe(500_000);
+    await says(schedule(lead, 'POST', `/${first.id}/take-back`), grantsMessages.paidInPayments);
+
+    const { months } = await ok<{ months: { liabilityMinor: number; contingentMinor: number }[] }>(
+      call(lead, 'GET', '/commitments?from=2027-05&months=8', undefined, false, '/api/console'),
+    );
+    expect(months.reduce((total, month) => total + month.liabilityMinor, 0)).toBe(0);
+    expect(months.at(-1)?.contingentMinor).toBe(250_000);
+  });
+
+  it('shows a request that Payments cancelled, to be taken back', async () => {
+    await ok(schedule(lead, 'POST', `/${second.id}/send`));
+    const { requests } = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+    const asked = requests.find(({ source }) => source.id === second.id);
+    await ok(call(clerk, 'POST', `/requests/${asked?.id ?? ''}/cancel`));
+
+    const seen = await ok(schedule(lead, 'GET'));
+    expect(seen.payments.find(({ id }) => id === second.id)?.sent).toMatchObject({
+      status: 'cancelled',
+    });
+    const taken = await ok(schedule(lead, 'POST', `/${second.id}/take-back`));
+    expect(taken.payments.find(({ id }) => id === second.id)?.sent).toBeNull();
+    expect(await events(tenantA, 'grants.application.payment_taken_back')).toHaveLength(2);
+  });
+
+  it('stays with grants where Payments is switched off', async () => {
+    const saved = await ok(
+      schedule(leadOff, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, submissionOff),
+    );
+    expect(saved.paymentsOn).toBe(false);
+    await says(
+      schedule(leadOff, 'POST', `/${saved.payments[0]?.id ?? ''}/send`, undefined, submissionOff),
+      grantsMessages.paymentsOff,
     );
   });
 });

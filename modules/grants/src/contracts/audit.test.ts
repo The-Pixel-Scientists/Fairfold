@@ -80,6 +80,8 @@ describe('grants audit actions', () => {
       'Application note added',
       'Application budget changed',
       'Application payments changed',
+      'Application payment sent',
+      'Application payment taken back',
       'Application progress report scheduled',
       'Application progress report removed',
       'Application progress report submitted',

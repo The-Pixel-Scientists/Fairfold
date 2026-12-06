@@ -41,7 +41,12 @@ export type { ReminderDependencies } from './reminders/handlers.ts';
 export type { TemplateDependencies } from './templates/test-send.ts';
 export type { ViewDependencies } from './views/context.ts';
 export type { FormDependencies } from './forms/context.ts';
-export type { ConfigHistoryRow, GrantsContext, GrantsDependencies } from './programme/context.ts';
+export type {
+  ConfigHistoryRow,
+  GrantsContext,
+  GrantsDependencies,
+  GrantsPayments,
+} from './programme/context.ts';
 
 /** The scope rules the module resolves. */
 export const grantsResolvers = { ...applicationResolvers, ...assessmentResolvers };

@@ -74,8 +74,9 @@ Options 2, 4 and 6.
   bank details, payment requests, payment runs, the payment file, and later
   ledger postings and money owed back.
 - Neither reads the other's tables. `grants` calls `finance`'s published
-  server contract, passed in by the API as every cross-module call is, and
-  keeps only the id it gets back.
+  server contract, passed in by the API as every cross-module call is. The
+  instalment's own id is the request's source, so `grants` keeps only a
+  mark on the instalment: who sent it and when.
 - With Payments off, v0.3.0 works as it does today: staff type in the date
   an instalment was paid. With Payments on, a named member sends an
   instalment to Payments, and its paid date then comes from the run that
@@ -86,9 +87,15 @@ Options 2, 4 and 6.
 - The award stays the application's accepted decision, and its instalments
   stay `grants.payment`. No second award record is added until variations
   need one.
+- An instalment keeps its id for as long as it is on the schedule
+  (migration 0146). v0.3.0 replaced every row on each save; a save now
+  changes the instalments it changes and leaves the rest, so a request in
+  Payments can name one.
 - An instalment that has been sent to Payments is fixed: the schedule can
-  still be replaced around it, but that row cannot change or go until its
-  request is cancelled. The database refuses its deletion.
+  still change around it, but its date, amount, basis and condition cannot
+  change, and it cannot go, until it is taken back. The database refuses
+  both. Its paid date is the one Payments recorded, read through the
+  contract, and the commitment schedule leaves it out once it is paid.
 
 ### Payment requests
 
@@ -98,8 +105,10 @@ Options 2, 4 and 6.
 - A request is made once for each source: asking again for the same source
   returns the same request ([ADR 0028](0028-idempotency-keys.md)).
 - A request is `requested`, then `in_run` while a run holds it, then `paid`
-  or `cancelled`. Only the asking module cancels it, and only while no run
-  holds it.
+  or `cancelled`. The asking module cancels it, or a member who prepares
+  payments does, and only while no run holds it. `grants` shows an
+  instalment whose request was cancelled in Payments as cancelled there,
+  for staff to take back or send again.
 - Sending an instalment to Payments is a named action by a member who holds
   `grants.payments.request` (rule 9). A contingent instalment asks the
   member to confirm that its condition is met; nothing checks it for them.

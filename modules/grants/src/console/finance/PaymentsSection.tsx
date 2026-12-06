@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  asProblem,
   Button,
   CurrencyInput,
   DataTable,
@@ -21,7 +22,12 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
-import { MAX_PAYMENTS, paymentBases, paymentBasisSchema } from '../../contracts/index.ts';
+import {
+  MAX_PAYMENTS,
+  paymentBases,
+  paymentBasisSchema,
+  sentStatuses,
+} from '../../contracts/index.ts';
 import type { Payment, PaymentSchedule } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { naming } from '../programme/problems.ts';
@@ -34,7 +40,7 @@ import {
   pounds,
 } from './drafts.ts';
 import type { PaymentDraft } from './drafts.ts';
-import { loadPayments, savePayments } from './loaders.ts';
+import { loadPayments, savePayments, sendToPayments, takeBackFromPayments } from './loaders.ts';
 
 const columns: readonly Column<Payment>[] = [
   { key: 'due', header: 'Due', rowHeader: true, cell: (payment) => formatDate(payment.dueOn) },
@@ -56,7 +62,16 @@ const columns: readonly Column<Payment>[] = [
   {
     key: 'paid',
     header: 'Paid',
-    cell: (payment) => (payment.paidOn === null ? 'Not yet' : formatDate(payment.paidOn)),
+    cell: (payment) => (
+      <span className="flex flex-col items-start gap-1">
+        {payment.paidOn === null ? 'Not yet' : formatDate(payment.paidOn)}
+        {payment.sent !== null && payment.sent.status !== 'paid' && (
+          <Tag tone={payment.sent.status === 'cancelled' ? 'warning' : 'info'}>
+            {sentStatuses[payment.sent.status]}
+          </Tag>
+        )}
+      </span>
+    ),
   },
 ];
 
@@ -112,6 +127,21 @@ function PaymentsEditor({
         <ol role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
           {drafts.map((payment, index) => {
             const which = `payment ${String(index + 1)}`;
+            const sent = schedule.payments.find((other) => other.id === payment.id);
+            if (payment.sent === true && sent !== undefined) {
+              return (
+                <li key={payment.key} className="flex flex-col gap-1 py-4">
+                  <h3 className="text-body font-semibold text-ink">Payment {index + 1}</h3>
+                  <p className="text-body text-ink">
+                    {pounds(sent.amountMinor)} due {formatDate(sent.dueOn)}
+                  </p>
+                  <p className="text-sm text-muted">
+                    This payment is with Payments, so it cannot be changed or removed here. Take it
+                    back first.
+                  </p>
+                </li>
+              );
+            }
             return (
               <li key={payment.key} className="flex flex-col gap-3 py-4">
                 <h3 className="text-body font-semibold text-ink">Payment {index + 1}</h3>
@@ -248,7 +278,84 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
   const [schedule, setSchedule] = useState(loaded);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
+  /** The contingent payment whose condition the member is being asked about. */
+  const [confirming, setConfirming] = useState<string | null>(null);
   const canChange = useCan('grants.decisions.record');
+  const canSend = useCan('grants.payments.request') && schedule.paymentsOn;
+
+  async function run(action: () => Promise<PaymentSchedule>, done: string) {
+    try {
+      setProblem('');
+      setNotice('');
+      setSchedule(await action());
+      setNotice(done);
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+    }
+  }
+
+  const withPayments: Column<Payment> = {
+    key: 'payments',
+    header: 'Payments',
+    cell: (payment) => {
+      const due = `the payment due ${formatDate(payment.dueOn)}`;
+      const send = () =>
+        void run(() => sendToPayments(submissionId, payment.id), 'Sent to Payments.').then(() => {
+          setConfirming(null);
+        });
+      if (payment.sent === null) {
+        if (payment.paidOn !== null) return null;
+        if (confirming === payment.id) {
+          return (
+            <span className="flex flex-col items-start gap-2">
+              <span className="text-sm text-ink">
+                This payment depends on: {payment.condition}. Send it only if that has happened.
+              </span>
+              <span className="flex flex-wrap gap-2">
+                <Button variant="primary" onClick={send}>
+                  Condition met, send<span className="sr-only">: {due}</span>
+                </Button>
+                <Button
+                  onClick={() => {
+                    setConfirming(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </span>
+            </span>
+          );
+        }
+        return (
+          <Button
+            onClick={
+              payment.basis === 'contingent'
+                ? () => {
+                    setConfirming(payment.id);
+                  }
+                : send
+            }
+          >
+            Send to Payments<span className="sr-only">: {due}</span>
+          </Button>
+        );
+      }
+      return payment.sent.status === 'waiting' || payment.sent.status === 'cancelled' ? (
+        <Button
+          variant="quiet"
+          onClick={() =>
+            void run(
+              () => takeBackFromPayments(submissionId, payment.id),
+              'Taken back from Payments.',
+            )
+          }
+        >
+          Take back<span className="sr-only">: {due}</span>
+        </Button>
+      ) : null;
+    },
+  };
 
   if (editing) {
     return (
@@ -277,6 +384,11 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
       <p role="status" className="text-body text-ink empty:hidden">
         {notice}
       </p>
+      {problem !== '' && (
+        <p role="alert" className="text-body text-danger">
+          {problem}
+        </p>
+      )}
       <Stats
         label="Payment totals"
         items={[
@@ -292,7 +404,7 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
         <DataTable
           caption="Payments"
           captionHidden
-          columns={columns}
+          columns={canSend ? [...columns, withPayments] : columns}
           rows={schedule.payments}
           rowKey={(payment) => payment.id}
         />
@@ -302,6 +414,7 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
           <Button
             onClick={() => {
               setNotice('');
+              setProblem('');
               setEditing(true);
             }}
           >
@@ -320,7 +433,8 @@ export function PaymentsSection({ submissionId }: { submissionId: string }) {
     <Panel title="Payments">
       <p className="-mt-2 text-sm text-muted">
         A liability is a payment you are bound to make. A contingent payment depends on a condition,
-        such as an accepted progress report. Both count towards your commitments.
+        such as an accepted progress report. Both count towards your commitments. Where your
+        organisation uses Payments, send a payment there when it is ready to be paid.
       </p>
       <WhenLoaded state={state} label="Loading the payments" retry={retry}>
         {(schedule) => <PaymentsView submissionId={submissionId} loaded={schedule} />}
