@@ -1,0 +1,111 @@
+# Roadmap
+
+Where Fairfold is today and where it is going next. These are plans, and
+dates can move. When one does, this page changes first.
+
+Last updated 5 December 2026.
+
+## In one minute
+
+- **Done:** Fairfold Grants runs a whole funding round on synthetic data
+  ([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.1.0),
+  October 2026).
+- **Now:** the shared platform, and the first versions of five more tools on
+  synthetic data: CRM, Due Diligence, Forms, Data Protection and Reporting.
+- **Early 2027:** independent security and accessibility testing, then the
+  first live funding round in March.
+- **Through 2027:** three more waves of tools, until every tool in the suite
+  has launched by the end of the year.
+
+Nothing here is ready for real personal data yet. Real data waits for the
+independent testing below.
+
+## Timeline
+
+| When | What | Status |
+| --- | --- | --- |
+| October 2026 | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done |
+| November to December 2026 | The shared platform, and wave 1's first versions on synthetic data | Under way |
+| January 2027 | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit | Planned |
+| March 2027 | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting | Planned |
+| June 2027 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations | Scoped |
+| September 2027 | Wave 3: Activities, Fund Accounting, Recruitment, Volunteers, the Field App and the Bid Manager | Planned |
+| December 2027 | Wave 4: Fundraising, Case Management, Membership, the Assistant, the Funding Map and the Organisation Profile | Planned |
+
+## Now: the platform and wave 1
+
+Fairfold Grants reached its first milestone at the end of October 2026: a
+complete funding round on synthetic data, run on one machine with
+`pnpm stack`. The [demo guide](demo/mvp1-demo.md) walks through it.
+
+Since then the work has gone into the platform every tool shares, and into
+the first wave of tools. Each of these has a first version in this
+repository, working on synthetic data and switched off until a tenant
+administrator switches it on
+([ADR 0024](adr/0024-no-tool-on-by-default.md)):
+
+| Tool | What its first version does |
+| --- | --- |
+| [Fairfold CRM](../modules/crm) | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses |
+| [Fairfold Due Diligence](../modules/assure) | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening is built but has no list loaded yet. It advises; a named person decides |
+| [Fairfold Forms](../modules/forms) | Feedback forms, surveys and check-ins on the same form engine as grant applications |
+| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing |
+| [Fairfold Reporting](../modules/insight) | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending |
+
+None of them is finished. [What the first release leaves out](demo/mvp1-known-gaps.md)
+lists every gap we know about, in plain words.
+
+## January to March 2027: testing, then the first live round
+
+The rest of wave 1 is finished in January. Then an independent penetration
+test, a Cyber Essentials Plus assessment and an accessibility audit look at
+what has merged, along with a data protection impact assessment and data
+processing agreements. Their fixes come first.
+
+Only after that does Fairfold hold real data. The first live funding round is
+planned for March 2027, with Grants and the five wave 1 tools.
+
+## June 2027: wave 2, running the money
+
+Wave 2 is built in the first quarter of 2027 and launches in June. It is
+scoped, and the decisions it rests on are written up as proposals:
+
+- **Payments,** with what happens after an award: agreements sent for
+  signature, instalments released when their conditions are met, monitoring
+  reports, variations and closeout. Payments go out through regulated
+  providers and into the funder's accounting system. Fairfold never holds the
+  money ([ADR 0041](adr/0041-money-and-the-finance-boundary.md)), and changes
+  to bank details need two people
+  ([ADR 0043](adr/0043-payee-bank-details-and-payment-controls.md)).
+- **More programme types:** prizes, staged challenges and fellowships, with
+  outside panels and participatory voting.
+- **Impact:** one outcomes framework that grants and, later, activities and
+  casework report against. Its first screens are already in the repository.
+- **Governance:** boards, committees, board packs from live data, a conflicts
+  of interest register and a delegated authority matrix.
+- **Communications:** newsletters sent only to people who agreed to hear from
+  you ([ADR 0033](adr/0033-consent-and-communications.md)), and stories
+  published with consent that can be withdrawn.
+- **Integrations:** a REST API, signed webhooks, and controlled access for a
+  funder's own AI agents through an MCP server
+  ([ADR 0048](adr/0048-agent-access-through-mcp.md)). Agents can find,
+  summarise and draft. They cannot award, reject, release or pay anything:
+  a named person does that, in Fairfold.
+
+## September and December 2027: beyond grants
+
+Waves 3 and 4 take Fairfold beyond grant-making, to charities that run
+services, raise money and manage members. Each tool's folder in
+[`modules/`](../modules) says what it will do. By the end of 2027 every tool
+in the suite is planned to have launched.
+
+## What does not change
+
+Whatever moves on this page, these hold:
+
+- People decide. Fairfold never rejects an application, awards a grant or
+  makes a payment on its own.
+- No real data before independent testing.
+- Every feature is released to everyone, under the same licence. Nothing is
+  held back for paying customers.
+- We say what works and what does not yet.
