@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { PersonDetailsForm } from './ChangeDetails.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadPerson } from './loaders.ts';
+import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { Timeline } from './Timeline.tsx';
@@ -134,6 +135,14 @@ function Loaded({ personId }: { personId: string }) {
                   </ul>
                 </Panel>
               )}
+              <Merges
+                kind="person"
+                id={person.id}
+                onUndone={(words) => {
+                  setSaid(words);
+                  retry();
+                }}
+              />
               <ValueHistory kind="person" id={person.id} />
               <Timeline partyId={person.id} />
             </>

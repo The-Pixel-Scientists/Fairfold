@@ -8,11 +8,11 @@
 //
 // The merge runs over every module's re-point, read from the composed list
 // when a merge runs. The import's parse job and the timeline's event handler
-// run in the worker, which is the only process given the job file reader. Not
-// yet wired: the merge reversal (party's merge contract has no unmerge, and
-// the schema has no record of the rows a merge moved). Assure's re-point is
-// wired, so a merge is no longer refused for want of it; a merge also closes
-// assure's open duplicate flags naming the loser, as the member merging.
+// run in the worker, which is the only process given the job file reader.
+// Assure's re-point is wired, so a merge is no longer refused for want of it;
+// a merge also closes assure's open duplicate flags naming the loser, as the
+// member merging, and an unmerge leaves them closed. A merge records the rows
+// it changed, and its reversal moves exactly those back.
 // An import starts from a CSV file uploaded to its own route, which stores
 // only text/csv (the import purpose, migration 0124), never an attachment's
 // types; the parse job reads it back in the worker.
@@ -152,8 +152,9 @@ export const crmComposition: ModuleFactory = ({
         const closed = await closeMergedFlags(request.tx, input.loserId, request.membership.id);
         if (closed.length === 0) return outcome;
         const assure = { ...outcome.counts.assure, 'assure.duplicate_flag': closed.length };
-        return { merged: true, counts: { ...outcome.counts, assure } };
+        return { ...outcome, counts: { ...outcome.counts, assure } };
       },
+      unmergeParties: (request, input) => merges().unmergeParties(request, input),
       duplicateCandidates: (request, partyId) => merges().duplicateCandidates(request, partyId),
       resolveParty: (request, partyId) => merges().resolveParty(request, partyId),
     },
@@ -288,6 +289,14 @@ export const crmComposition: ModuleFactory = ({
     routes.push(
       route(crmRoutes.previewMerge, handlers.previewMerge),
       route(crmRoutes.confirmMerge, handlers.confirmMerge, {
+        replay: ({ tx, context, id }) =>
+          handlers.getMergeRecord({
+            tx,
+            context,
+            input: { params: { mergeRecordId: platform.created(id) } },
+          }),
+      }),
+      route(crmRoutes.reverseMerge, handlers.reverseMerge, {
         replay: ({ tx, context, id }) =>
           handlers.getMergeRecord({
             tx,

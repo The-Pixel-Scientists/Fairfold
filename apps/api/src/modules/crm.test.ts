@@ -16,8 +16,8 @@ const withSecret = moduleDependencies({
   },
 });
 
-/** Routes held back: party's unmerge, which the schema cannot undo yet. */
-const unregistered = ['reverseMerge'] as const;
+/** Routes held back: none since the unmerge was built. */
+const unregistered = [] as const;
 
 const names = (composition: ReturnType<typeof crmComposition>) =>
   (composition.routes ?? []).map(({ contract }) => `${contract.method} ${contract.path}`).sort();

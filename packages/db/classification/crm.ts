@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the crm schema (migrations 0063 and 0109, ADR
+// Field classification for the crm schema (migrations 0063, 0109 and 0129, ADR
 // 0016, ADR 0025). crm holds party ids, never a copy of a party's name, email,
 // address or identifier. Ids, codes, counts, hashes and times are internal.
 // Staff's interaction summaries, import cells and external ids and URLs are
@@ -98,8 +98,18 @@ export const crm = {
     survivor_id: internal,
     repointed_counts: internal,
     preview_hash: internal,
+    loser_prior_status: internal,
+    reverses_id: internal,
     merged_by: internal,
     merged_at: internal,
+  },
+  'crm.merge_record_row': {
+    ...key,
+    merge_record_id: internal,
+    module: internal,
+    table_name: internal,
+    row_id: internal,
+    change: internal,
   },
   'crm.import_job': {
     tenant_id: importJob,
@@ -163,6 +173,7 @@ export const crmSubjects: SubjectPathRegistry = {
   'crm.list_member': { kind: 'party', column: 'party_id' },
   'crm.interaction': { kind: 'party', column: 'party_id' },
   'crm.merge_record': { kind: 'parties', columns: ['loser_id', 'survivor_id'] },
+  'crm.merge_record_row': { kind: 'join', column: 'merge_record_id', table: 'crm.merge_record' },
   'crm.import_row': { kind: 'parties', columns: ['created_party_id', 'duplicate_party_id'] },
   'crm.duplicate_dismissal': { kind: 'parties', columns: ['party_id', 'other_party_id'] },
   'crm.external_reference': { kind: 'party', column: 'party_id' },
@@ -188,6 +199,7 @@ export const crmProcessing: ProcessingRegistry<typeof crm> = {
   'crm.segment': records([], []),
   'crm.interaction': records(parties, ['other']),
   'crm.merge_record': records(parties, ['other']),
+  'crm.merge_record_row': records(parties, ['other']),
   'crm.import_job': records([], []),
   'crm.import_row': records(parties, ['identity', 'contact']),
   'crm.duplicate_dismissal': records(parties, ['other']),

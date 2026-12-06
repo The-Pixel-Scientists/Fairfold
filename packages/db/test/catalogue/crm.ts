@@ -109,6 +109,8 @@ export const CRM_WORKER_RIGHTS: readonly string[] = [
     'survivor_id',
     'repointed_counts',
     'preview_hash',
+    'loser_prior_status',
+    'reverses_id',
     'merged_by',
     'merged_at',
   ]),

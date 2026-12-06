@@ -19,7 +19,7 @@ import { subjectTables } from './subject-data.ts';
 const handlers = server.crmHandlers({} as server.CrmDependencies);
 
 /** Routes another task owns, or that wait for a schema or a decision. */
-const notBuilt = ['reverseMerge', ...Object.keys(importRoutes)];
+const notBuilt = Object.keys(importRoutes);
 
 describe('crm routes', () => {
   const built = Object.entries(crmRoutes).filter(([name]) => !notBuilt.includes(name));
@@ -38,7 +38,7 @@ describe('crm routes', () => {
 
   it('asks for step-up on the merge routes and on no other', () => {
     const stepUp = built.filter(([, route]) => 'stepUp' in route).map(([name]) => name);
-    expect(stepUp.sort()).toEqual(['confirmMerge', 'previewMerge']);
+    expect(stepUp.sort()).toEqual(['confirmMerge', 'previewMerge', 'reverseMerge']);
   });
 
   it('has no timer for a merge to hide in, and only the import and the two events as jobs', () => {

@@ -156531,7 +156531,9 @@
                           "date",
                           "grants_round",
                           "grants_application",
-                          "grants_score"
+                          "grants_score",
+                          "forms_form",
+                          "forms_response"
                         ]
                       },
                       "measures": {
@@ -156710,7 +156712,9 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "forms_form",
+                            "forms_response"
                           ]
                         },
                         "measures": {
@@ -157194,7 +157198,9 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "forms_form",
+                            "forms_response"
                           ]
                         },
                         "measures": {
@@ -157619,7 +157625,9 @@
                           "date",
                           "grants_round",
                           "grants_application",
-                          "grants_score"
+                          "grants_score",
+                          "forms_form",
+                          "forms_response"
                         ]
                       },
                       "measures": {
@@ -157798,7 +157806,9 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "forms_form",
+                            "forms_response"
                           ]
                         },
                         "measures": {
@@ -158238,7 +158248,9 @@
                             "date",
                             "grants_round",
                             "grants_application",
-                            "grants_score"
+                            "grants_score",
+                            "forms_form",
+                            "forms_response"
                           ]
                         },
                         "measures": {

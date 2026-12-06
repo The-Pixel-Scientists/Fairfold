@@ -7,7 +7,13 @@
 // stay, so no deadline moves. Only a person is the subject of a request, so an
 // organisation merge moves nothing. The tenant is the transaction's.
 
-import type { RepointInput, RepointParty, RepointResult } from '@pixel-scientists/party/contracts';
+import {
+  restoreIds,
+  restoreResult,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+} from '@pixel-scientists/party/contracts';
 
 import { privacyDb, type Tx } from './context.ts';
 
@@ -32,9 +38,20 @@ async function repoint(
   };
 }
 
-/** privacy's entry in the registry the merge executor runs. An unmerge is not built, so a restore always refuses. */
+/** privacy's entry in the registry the merge executor runs. An unmerge moves the requests back. */
 export const privacyRepoint: RepointParty<Tx> = {
   module: 'privacy',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  async restore(tx, { loserId, survivorId, rows }) {
+    const ids = restoreIds(rows, ['privacy.rights_request']);
+    if (ids === null) return { ok: false, conflict: 'module_refused' };
+    const back = await privacyDb(tx)
+      .updateTable('privacy.rights_request')
+      .set({ subject_person_id: loserId })
+      .where('id', 'in', ids['privacy.rights_request'])
+      .where('subject_person_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    return restoreResult(rows, back.length);
+  },
 };

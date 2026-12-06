@@ -22,6 +22,7 @@ import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx'
 import { Gate, useParam } from './Gate.tsx';
 import { IdentifierActions } from './IdentifierActions.tsx';
 import { loadOrganisation } from './loaders.ts';
+import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { Timeline } from './Timeline.tsx';
@@ -243,6 +244,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   </ul>
                 </Panel>
               )}
+              <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
               <ValueHistory kind="organisation" id={organisation.id} />
               <Timeline partyId={organisation.id} />
             </>

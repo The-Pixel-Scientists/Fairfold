@@ -157,7 +157,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0063's and 0109's downs refuse while a crm table holds a row,
       // which the crm tests leave behind.
       await sql`TRUNCATE crm.list, crm.list_member, crm.segment, crm.interaction,
-                         crm.merge_record, crm.import_job, crm.import_row,
+                         crm.merge_record_row, crm.merge_record, crm.import_job, crm.import_row,
                          crm.external_reference, crm.duplicate_dismissal`.execute(trx);
       // And 0067's down refuses while any impact table holds a row, which
       // the impact tests leave behind.

@@ -106,10 +106,14 @@ export {
   mergeInputSchema,
   registerRepoints,
   repointChanges,
+  restoreIds,
+  restoreResult,
   type DuplicateCandidate,
   type DuplicateSignal,
   type MergeConflict,
   type MergeCounts,
+  type LoserStatus,
+  type MergedRow,
   type MergeInput,
   type MergeOutcome,
   type PartyMerges,
@@ -120,6 +124,8 @@ export {
   type RepointRow,
   type ResolvedParty,
   type RestoreInput,
+  type UnmergeInput,
+  type UnmergeOutcome,
 } from './merge.ts';
 export { partyMessages, type PartyMessage } from './messages.ts';
 export {
