@@ -35,6 +35,7 @@ import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
+import { writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
@@ -66,6 +67,7 @@ export async function writeDemo(client: pg.ClientBase, password: string): Promis
     await writePrivacy(writer);
     await writeChecks(writer);
     await writeAwards(writer);
+    await writePaymentRoles(writer);
     await writeSurvey(writer);
     await writeImpact(writer);
     await client.query('COMMIT');
