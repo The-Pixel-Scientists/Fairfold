@@ -62,6 +62,8 @@ export interface Review {
   readonly reviewer: readonly [givenName: string, familyName: string];
   readonly scores: readonly (readonly [score: number, comment: string])[];
   readonly submitted?: boolean;
+  /** An earlier stage the review was for, by name; without one, the stage the application reached. */
+  readonly stage?: string;
 }
 
 export interface Organisation {
@@ -561,12 +563,20 @@ async function writeApplications(
     }
     const dayAfter = new Date(closes.getTime() + (reached + 1) * DAY);
     for (const review of application.reviews ?? []) {
+      const at =
+        review.stage === undefined
+          ? reached
+          : round.stages.findIndex(({ name }) => name === review.stage);
+      const reviewStage = written.stages[at];
+      if (reviewStage === undefined || at > reached) {
+        throw new Error(`A review in ${round.title} is for a stage the application never reached.`);
+      }
       await writeReview(writer, review, {
         round: written.id,
         application: applicationId,
-        stage: stageId,
-        criteria: written.criteria[reached] ?? [],
-        assignedAt: dayAfter,
+        stage: reviewStage,
+        criteria: written.criteria[at] ?? [],
+        assignedAt: new Date(closes.getTime() + (at + 1) * DAY),
       });
     }
     const { decision } = application;

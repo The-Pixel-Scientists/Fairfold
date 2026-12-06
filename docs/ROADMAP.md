@@ -26,6 +26,7 @@ independent testing below.
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
 | October 2026              | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done      |
 | November to December 2026 | The shared platform, and wave 1's first versions on synthetic data                                                          | Under way |
+| December 2026             | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves                      | Under way |
 | January 2027              | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit                                  | Planned   |
 | March 2027                | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting                                  | Planned   |
 | June 2027                 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations                                 | Scoped    |
@@ -37,6 +38,11 @@ independent testing below.
 Fairfold Grants reached its first milestone at the end of October 2026: a
 complete funding round on synthetic data, run on one machine with
 `pnpm stack`. The [demo guide](demo/mvp1-demo.md) walks through it.
+
+You can try it without installing anything at
+[demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
+invented funder, where you sign in with one click as one of five people.
+Everything in it is made up, and it is wiped every night.
 
 Since then the work has gone into the platform every tool shares, and into
 the first wave of tools. Each of these has a first version in this
@@ -60,6 +66,33 @@ and imports as a new draft programme, at the same funder or another.
 
 None of them is finished. [What the first release leaves out](demo/mvp1-known-gaps.md)
 lists every gap we know about, in plain words.
+
+## December 2026: v0.3.0, for funders moving from another system
+
+We checked Fairfold against the grants and CRM system a working funder runs
+today, looking for anything they rely on that Fairfold has no plan for. Five
+things would stop a funder moving across, so they come forward into v0.3.0
+instead of waiting for their wave:
+
+- **Grants anywhere in the world.** Organisations and addresses outside the
+  UK, identifiers from any [org-id.guide](https://org-id.guide/) list,
+  the countries where the work happens and the countries that benefit, and
+  amounts in any currency.
+- **Project budgets.** A budget on each application and award, by category
+  and by year or quarter, with planned, contracted and actual amounts and
+  any underspend.
+- **Commitments for the accounts.** Each payment due marked as a liability
+  or a contingent commitment, with a commitment schedule the finance team
+  can read month by month.
+- **Monitoring that chases itself.** Reports due on a schedule, a ladder of
+  reminders for overdue ones, and sending a report back to the grantee for
+  changes.
+- **More than one kind of review.** A round can ask for assessment, due
+  diligence, peer review, committee readiness and closeout reviews, each
+  with its own questions and deadline, alongside scored criteria.
+
+Like everything else here, these run on synthetic data until the
+independent testing below is done.
 
 ## January to March 2027: testing, then the first live round
 

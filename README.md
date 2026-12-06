@@ -22,6 +22,12 @@ has run since the end of October 2026
 ([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.1.0)),
 and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
+**Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
+demo at an invented funder, the Hollinsea Community Foundation. Sign in with
+one click as an applicant, a grant manager, an assessor, a funder
+administrator or a due diligence officer. Everything in it is made up, and it
+is wiped every night.
+
 **Wave 1** comes next: Fairfold CRM, Due Diligence, Forms, Data Protection
 and Reporting. Each has a first version here, on synthetic data, and is being
 finished for the first live round, planned for March 2027 after independent

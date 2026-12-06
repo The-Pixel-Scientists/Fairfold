@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { demoPersonas } from '@pixel-scientists/domain/auth';
+import {
+  checkEligibility,
+  parseDefinition,
+  tableTotals,
+  validateAnswers,
+} from '@pixel-scientists/domain/forms';
 import { roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
@@ -32,5 +38,63 @@ describe('the demo personas', () => {
 
   it('have different ids', () => {
     expect(new Set(demoPersonas.map(({ id }) => id)).size).toBe(demoPersonas.length);
+  });
+});
+
+/** Every demo application with the form its round publishes, named by applicant and round. */
+const applications = (hollinsea.programmes ?? []).flatMap((programme) =>
+  programme.rounds.flatMap((round) => {
+    const form = parseDefinition(round.form);
+    return form.success
+      ? (round.applications ?? []).map((application) => ({
+          name: `${application.applicant.join(' ')}, ${round.title}`,
+          form: form.data,
+          application,
+        }))
+      : [];
+  }),
+);
+
+describe('the demo applications', () => {
+  it('answer forms that publish', () => {
+    for (const programme of hollinsea.programmes ?? []) {
+      for (const round of programme.rounds) {
+        if (round.form !== undefined) expect(parseDefinition(round.form).success).toBe(true);
+      }
+    }
+    expect(applications.length).toBeGreaterThan(20);
+  });
+
+  it.each(applications)('$name answers its form as the API would take it', (each) => {
+    const mode = each.application.submittedAt === undefined ? 'draft' : 'submit';
+    expect(validateAnswers(each.form, each.application.answers, mode)).toEqual([]);
+  });
+
+  it.each(applications.filter(({ application }) => application.submittedAt !== undefined))(
+    '$name was eligible when sent, with a budget that adds up to what it asks for',
+    ({ form, application }) => {
+      expect(checkEligibility(form, application.answers).status).toBe('eligible');
+      const asked = application.answers.f_amount as { amountMinor: number };
+      const budget = form.sections
+        .flatMap((section) => section.fields)
+        .find((field) => field.id === 'f_budget');
+      if (budget?.type !== 'table') throw new Error('The demo form has no budget table.');
+      const rows = application.answers.f_budget as Record<string, unknown>[];
+      expect(tableTotals(budget, rows)).toEqual({
+        c_cost: { amountMinor: asked.amountMinor, currency: 'GBP' },
+      });
+      const { decision } = application;
+      if (decision?.outcome === 'accepted') {
+        expect(decision.amountMinor).toBeLessThanOrEqual(asked.amountMinor);
+      }
+    },
+  );
+
+  it('include a draft the eligibility questions stopped, and no other', () => {
+    const stopped = applications.filter(
+      ({ form, application }) => checkEligibility(form, application.answers).status === 'stopped',
+    );
+    expect(stopped.map(({ name }) => name)).toEqual(['Craig Middleton, Winter 2026']);
+    expect(stopped[0]?.application.submittedAt).toBeUndefined();
   });
 });

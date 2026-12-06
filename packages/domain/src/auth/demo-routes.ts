@@ -43,6 +43,17 @@ export const demoPersonas = [
       'Runs a laptop refurbishing charity in Brantmoor. Their Digital Inclusion award has come through, and a new application is half written.',
   },
   {
+    id: 'declined-applicant',
+    path: '/applications',
+    app: 'portal',
+    tenant: 'hollinsea',
+    email: 'mark.hedley@applicants.hollinsea.example',
+    name: 'Mark Hedley',
+    title: 'Applicant who was turned down',
+    summary:
+      'Runs a gaming collective in Coldwell Staithes. Their Digital Inclusion application was declined, with feedback, and there is another fund open.',
+  },
+  {
     id: 'programme-manager',
     path: '/submissions',
     app: 'console',
