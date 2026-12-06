@@ -3,7 +3,7 @@
 Where Fairfold is today and where it is going next. These are plans, and
 dates can move. When one does, this page changes first.
 
-Last updated 5 December 2026.
+Last updated 6 December 2026.
 
 ## In one minute
 
@@ -37,6 +37,11 @@ independent testing below.
 Fairfold Grants reached its first milestone at the end of October 2026: a
 complete funding round on synthetic data, run on one machine with
 `pnpm stack`. The [demo guide](demo/mvp1-demo.md) walks through it.
+
+You can try it without installing anything at
+[demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
+invented funder, where you sign in with one click as one of five people.
+Everything in it is made up, and it is wiped every night.
 
 Since then the work has gone into the platform every tool shares, and into
 the first wave of tools. Each of these has a first version in this
