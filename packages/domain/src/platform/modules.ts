@@ -18,6 +18,7 @@ export const moduleIds = [
   'privacy',
   'insight',
   'impact',
+  'engage',
 ] as const;
 
 export type ModuleId = (typeof moduleIds)[number];
@@ -34,6 +35,7 @@ export const modules = {
   privacy: { label: toolNames.privacy, schemas: ['privacy'], switchable: true },
   insight: { label: toolNames.insight, schemas: ['insight'], switchable: true },
   impact: { label: toolNames.impact, schemas: ['impact'], switchable: true },
+  engage: { label: toolNames.engage, schemas: ['engage'], switchable: true },
 } as const satisfies Record<
   ModuleId,
   { label: string; schemas: readonly string[]; switchable: boolean }

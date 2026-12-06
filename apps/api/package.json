@@ -23,6 +23,7 @@
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/db": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
+    "@pixel-scientists/engage": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
     "@pixel-scientists/grants": "workspace:*",
     "@pixel-scientists/impact": "workspace:*",

@@ -76,6 +76,10 @@ export const roles = {
       'impact.frameworks.read',
       'impact.frameworks.manage',
       'impact.results.manage',
+      'engage.mailings.read',
+      'engage.mailings.manage',
+      'engage.mailings.send',
+      'engage.stories.manage',
     ],
   },
   reviewer: {
@@ -119,6 +123,7 @@ export const roles = {
       'insight.publications.manage',
       'insight.monitoring.report',
       'impact.frameworks.read',
+      'engage.mailings.read',
     ],
   },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding

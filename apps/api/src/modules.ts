@@ -105,6 +105,7 @@ import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
+import { engageComposition } from './modules/engage.ts';
 import { formsComposition } from './modules/forms.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -282,7 +283,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
   };
 }
 
-/** The wave 1 modules, each composed from a file of its own. */
+/** The modules after grants, each composed from a file of its own. */
 export const moduleCompositions: readonly ModuleFactory[] = [
   crmComposition,
   assureComposition,
@@ -290,6 +291,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   privacyComposition,
   insightComposition,
   consentComposition,
+  engageComposition,
 ];
 
 /** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */

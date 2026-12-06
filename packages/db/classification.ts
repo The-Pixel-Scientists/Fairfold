@@ -14,6 +14,7 @@ import * as appFile from './classification/app.ts';
 import * as assureFile from './classification/assure.ts';
 import * as authFile from './classification/auth.ts';
 import * as crmFile from './classification/crm.ts';
+import * as engageFile from './classification/engage.ts';
 import * as formsFile from './classification/forms.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as impactFile from './classification/impact.ts';
@@ -136,6 +137,7 @@ export const PROCESSING_PURPOSES = [
   'grant_monitoring',
   'form_responses',
   'data_protection',
+  'communications',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -257,6 +259,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   privacy: privacyFile.privacy,
   insight: insightFile.insight,
   impact: impactFile.impact,
+  engage: engageFile.engage,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -268,6 +271,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   crm: crmFile.crmSubjects,
   privacy: privacyFile.privacySubjects,
   impact: impactFile.impactSubjects,
+  engage: engageFile.engageSubjects,
   forms: formsFile.formsSubjects,
 });
 
@@ -291,6 +295,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   privacy: privacyFile,
   insight: insightFile,
   impact: impactFile,
+  engage: engageFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

@@ -397,6 +397,26 @@ export const permissions = {
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
   },
+  'engage.mailings.read': {
+    app: 'console',
+    label: 'View mailings, who they went to and stories',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.manage': {
+    app: 'console',
+    label: 'Write and change mailings',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.send': {
+    app: 'console',
+    label: 'Send a mailing to the people who agreed to it',
+    scopes: ['tenant'],
+  },
+  'engage.stories.manage': {
+    app: 'console',
+    label: 'Write stories, record consent and publish them',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true }

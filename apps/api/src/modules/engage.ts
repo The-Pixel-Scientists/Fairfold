@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The engage module's composition (ADR 0016, ADR 0033): its routes, the
+// worker's send job, and its subject access and merge contributions. Every
+// handler runs in the request's transaction, so row-level security keeps
+// each answer in the caller's tenant, and the platform has checked the
+// module switch and the permission before it runs.
+//
+// An audience is read through party's and crm's servers: everyone who agreed
+// to the purpose, or the people on a list or in a segment with the current
+// contacts of its organisations. The send job goes through the platform's
+// consent-checked sender, the only way a module's email reaches a person:
+// it asks party at the moment of sending and reads the address itself. That
+// sender needs the unsubscribe and suppression secrets, so a server without
+// them queues nothing (the send route refuses) and its worker fails each
+// delivery with `not_set_up` instead of sending.
+
+import { crmAudiences } from '@pixel-scientists/crm/server';
+import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
+import { idSchema } from '@pixel-scientists/domain';
+import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import {
+  engageHandlers,
+  engageRepoint,
+  engageSubjectData,
+  engageSubjectRules,
+  mailingSender,
+  type Audiences,
+  type SendChecked,
+} from '@pixel-scientists/engage/server';
+import {
+  consentedPeople,
+  currentContacts,
+  emailRecipient,
+  mayContact,
+  mayContactEach,
+  partyReadsForCrm,
+} from '@pixel-scientists/party/server';
+import { z } from 'zod';
+
+import { createCheckedSender } from '../email/checked.ts';
+import { suppressionKeys } from '../email/suppression-hash.ts';
+import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
+import { route } from '../routes/register.ts';
+import type { ModuleJob } from '../worker/registry.ts';
+import type { ModuleDependencies, ModuleFactory } from './types.ts';
+
+/** The send queue (migration 0174): a mailing's id and nothing else. */
+export const mailingSendQueue = defineQueue(
+  'engage.mailing_send',
+  'tenant',
+  z.strictObject({ mailingId: idSchema }),
+);
+
+/** Organisations whose contacts are read in one go. */
+const BATCH = 500;
+
+const crm = crmAudiences(partyReadsForCrm);
+
+const audiences: Audiences = {
+  options: (tx) => crm.options(tx),
+  async people(tx, audience, purpose, enough) {
+    if (audience.kind === 'everyone') {
+      return consentedPeople(tx, { purpose, channel: 'email' }, enough);
+    }
+    const members = await crm.members(tx, audience, enough);
+    if (members === null) return null;
+    const people = new Set(members.flatMap(({ id, kind }) => (kind === 'person' ? [id] : [])));
+    const organisations = members.flatMap(({ id, kind }) => (kind === 'organisation' ? [id] : []));
+    for (let start = 0; start < organisations.length && people.size < enough; start += BATCH) {
+      const contacts = await currentContacts(tx, organisations.slice(start, start + BATCH), enough);
+      for (const id of contacts) people.add(id);
+    }
+    return [...people];
+  },
+};
+
+/** The code on a log line's object, which holds a code and a request id and nothing else. */
+const codeOf = (found: unknown): string =>
+  typeof found === 'object' && found !== null && 'code' in found && typeof found.code === 'string'
+    ? found.code
+    : 'failed';
+
+/** The consent-checked sender over this process's mail server, or one that sends nothing. */
+function checkedSender({ settings, mail, log }: ModuleDependencies): SendChecked {
+  const { marketing } = settings;
+  if (marketing === undefined) {
+    return () => Promise.resolve({ sent: false, skipped: false, code: 'not_set_up' });
+  }
+  const reveal = ({ versions }: typeof marketing.unsubscribe) =>
+    new Map([...versions].map(([version, secret]) => [version, secret.reveal()]));
+  return createCheckedSender({
+    sender: {
+      // The module mail sender has one code more than the platform's: no address to send to.
+      send: async (email) => {
+        const result = await mail.sender.send(email);
+        if (result.sent) return { sent: true };
+        return { sent: false, code: result.code === 'no_address' ? 'failed' : result.code };
+      },
+    },
+    logger: {
+      info: () => undefined,
+      warn: (found: unknown) => {
+        log?.warn({ code: codeOf(found) }, 'An email was not sent');
+      },
+    },
+    keys: unsubscribeKeys(reveal(marketing.unsubscribe), marketing.unsubscribe.current),
+    suppressionKeys: suppressionKeys(reveal(marketing.suppression), marketing.suppression.current),
+    portalOrigin: mail.portalOrigin,
+    contact: { mayContact, emailRecipient },
+  });
+}
+
+export const engageComposition: ModuleFactory = (deps) => {
+  const { platform, settings, jobs } = deps;
+  const handlers = engageHandlers({
+    notFound: platform.notFound,
+    refuse: platform.refuse,
+    audiences,
+    mayContactEach,
+    canSend: settings.marketing !== undefined,
+    queueSend: async (tx, mailingId, by) => {
+      await sendJob(
+        tx,
+        mailingSendQueue,
+        { mailingId },
+        { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+      );
+    },
+  });
+
+  const send = mailingSender(checkedSender(deps));
+  const sendJobHandler: ModuleJob = {
+    queue: mailingSendQueue,
+    handler: async (trx, job) => {
+      const payload = mailingSendQueue.data.safeParse(job.data);
+      if (!payload.success) throw new JobError('invalid_payload');
+      const { mailingId } = payload.data;
+      const outcome = await send(trx, { mailingId, requestId: job.context.requestId });
+      if (outcome === 'missing') throw new JobError('not_found');
+      // The next batch is a job of its own, sent with this one's work.
+      if (outcome === 'more') await sendJob(trx, mailingSendQueue, { mailingId }, job.context);
+    },
+  };
+
+  return {
+    routes: [
+      route(engageRoutes.listMailings, handlers.listMailings),
+      route(engageRoutes.listAudienceOptions, handlers.listAudienceOptions),
+      route(engageRoutes.getMailing, handlers.getMailing),
+      route(engageRoutes.estimateAudience, handlers.estimateAudience),
+      route(engageRoutes.listDeliveries, handlers.listDeliveries),
+      route(engageRoutes.createMailing, handlers.createMailing, {
+        replay: ({ tx, context, id }) =>
+          handlers.getMailing({
+            tx,
+            context,
+            input: { params: { mailingId: platform.created(id) } },
+          }),
+      }),
+      route(engageRoutes.updateMailing, handlers.updateMailing),
+      route(engageRoutes.removeMailing, handlers.removeMailing),
+      route(engageRoutes.sendMailing, handlers.sendMailing),
+      route(engageRoutes.cancelMailing, handlers.cancelMailing),
+    ],
+    jobs: [sendJobHandler],
+    subjectData: [engageSubjectData],
+    repoints: [engageRepoint],
+    subjectRules: engageSubjectRules,
+  };
+};

@@ -16,6 +16,7 @@ describe('the data contracts', () => {
       ['privacy', null],
       ['insight', null],
       ['impact', null],
+      ['engage', null],
     ]);
     const grants = list.contracts.find(({ module }) => module === 'grants');
     const programme = grants?.tables.find(({ name }) => name === 'programme');

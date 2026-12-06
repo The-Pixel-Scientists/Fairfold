@@ -68,6 +68,8 @@ import {
   publicFormRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
+import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import { engageSubjectRules } from '@pixel-scientists/engage/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { partyPreferenceRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
@@ -189,6 +191,7 @@ describe('composeModules', () => {
       ...formsResponseRoutes,
       ...Object.values(portalFormRoutes),
       ...Object.values(partyPreferenceRoutes),
+      ...Object.values(engageRoutes),
     ]);
   });
 
@@ -278,10 +281,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module', () => {
+  it('has one composition per module after grants', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(6);
+    expect(compositions).toHaveLength(7);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -352,6 +355,7 @@ describe('the module compositions', () => {
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'engage.mailing_send',
     ]);
   });
 
@@ -455,6 +459,7 @@ describe('the module compositions', () => {
       'assure',
       'forms',
       'privacy',
+      'engage',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -463,8 +468,12 @@ describe('the module compositions', () => {
       'assure',
       'forms',
       'privacy',
+      'engage',
     ]);
-    expect(Object.keys(composed.subjectRules)).toEqual(Object.keys(privacySubjectRules));
+    expect(Object.keys(composed.subjectRules)).toEqual([
+      ...Object.keys(privacySubjectRules),
+      ...Object.keys(engageSubjectRules),
+    ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });
 });

@@ -118,7 +118,9 @@ scoped, and the decisions it rests on are written up as proposals:
   of interest register and a delegated authority matrix.
 - **Communications:** newsletters sent only to people who agreed to hear from
   you ([ADR 0033](adr/0033-consent-and-communications.md)), and stories
-  published with consent that can be withdrawn.
+  published with consent that can be withdrawn. Its first screens are already
+  in the repository: writing a mailing, checking who it would reach, sending
+  it with the consent check, and seeing why anyone was left out.
 - **Integrations:** a REST API, signed webhooks, and controlled access for a
   funder's own AI agents through an MCP server
   ([ADR 0048](adr/0048-agent-access-through-mcp.md)). Agents can find,

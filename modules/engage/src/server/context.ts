@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What the engage handlers read from the platform (ADR 0016). The module
+// never imports from the API: the API passes in what a handler needs from
+// the request and from other modules.
+
+import type { AuditChanges, Transaction } from '@pixel-scientists/db';
+import type { DB } from '@pixel-scientists/db/generated/engage';
+import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { ConsentPurpose, MayContact, MessageKind } from '@pixel-scientists/party/contracts';
+
+import type { Audience, AudienceOptions, EngageAuditAction } from '../contracts/index.ts';
+
+/** The caller's request transaction, which already has its tenant set. */
+export type Tx = Transaction<unknown>;
+
+type Tables = Omit<DB, never> & { 'app.tenant_module': { module: string; enabled: boolean } };
+
+/** The transaction typed to the engage tables. */
+export function engageDb(tx: Tx) {
+  return tx.$extendTables<Tables>();
+}
+
+export type EngageDb = ReturnType<typeof engageDb>;
+
+/** What a handler reads from the request context. */
+export interface EngageContext {
+  readonly audit: {
+    record(event: {
+      readonly action: EngageAuditAction;
+      readonly entityId: string;
+      readonly changes?: AuditChanges;
+    }): Promise<void>;
+  };
+  readonly membership: { readonly id: string };
+  /** The request's id, which a job it queues carries for tracing. */
+  readonly requestId: string;
+}
+
+/**
+ * Who a mailing could go to, read through party's and crm's servers (ADR
+ * 0016). Neither answer decides who is contacted: the send path asks party
+ * about each person at the moment of sending.
+ */
+export interface Audiences {
+  /** The lists and segments there are to choose from. */
+  options(tx: Tx): Promise<AudienceOptions>;
+  /**
+   * The people in the audience, each once: everyone who agreed to the
+   * purpose, or the people on the list or in the segment with the current
+   * contacts of its organisations. It stops soon after `enough`, so more
+   * than `enough` means too many. Null when the list or segment is gone.
+   */
+  people(
+    tx: Tx,
+    audience: Audience,
+    purpose: ConsentPurpose,
+    enough: number,
+  ): Promise<readonly string[] | null>;
+}
+
+/** What the platform passes in. */
+export interface EngageDependencies {
+  /** A failure that reads exactly as a missing record does. */
+  readonly notFound: () => Error;
+  /** A failure the caller can fix, in plain words, with the fields at fault. */
+  readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
+  readonly audiences: Audiences;
+  /** Party's may-contact check for many people at once, for an estimate (ADR 0033). */
+  readonly mayContactEach: (
+    tx: Tx,
+    input: {
+      readonly personIds: readonly string[];
+      readonly channel: 'email';
+      readonly message: MessageKind;
+    },
+  ) => Promise<ReadonlyMap<string, MayContact>>;
+  /** Whether this server is set up to send marketing email: both secrets are set. */
+  readonly canSend: boolean;
+  /** Queues the worker's send job for the mailing, in the request's transaction. */
+  readonly queueSend: (
+    tx: Tx,
+    mailingId: string,
+    by: { readonly membershipId: string; readonly requestId: string },
+  ) => Promise<void>;
+}
+
+export interface Args<I> {
+  readonly tx: Tx;
+  readonly context: EngageContext;
+  readonly input: I;
+}
+
+export interface MailingParams {
+  readonly params: { readonly mailingId: string };
+}
+
+export const iso = (time: Date): string => time.toISOString();

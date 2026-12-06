@@ -164,6 +164,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0173's down refuses while an engage table holds a row, which
+      // the engage tests leave behind.
+      await sql`TRUNCATE engage.mailing, engage.delivery`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
       await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,
@@ -182,6 +185,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'assure.%'`.execute(trx);
       // And 0063's down refuses while an import waits for its parse job.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'crm.import_parse%'`.execute(trx);
+      // And 0174's down refuses while a mailing waits for its send job.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.mailing_send%'`.execute(trx);
       // And 0021's down refuses while a membership or an invitation holds a
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.
