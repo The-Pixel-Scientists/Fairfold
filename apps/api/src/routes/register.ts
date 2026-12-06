@@ -209,6 +209,8 @@ const noWorkflow: WorkflowService = () => ({
   state: withoutWorkflow,
   read: withoutWorkflow,
   list: withoutWorkflow,
+  settings: withoutWorkflow,
+  setApprovers: withoutWorkflow,
 });
 
 /** Set on a route's config by registerRoutes() alone, so nothing else can pass for a contract route. */

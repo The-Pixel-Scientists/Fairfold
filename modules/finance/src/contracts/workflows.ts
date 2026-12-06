@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The two approvals Payments ships (ADR 0038, ADR 0041, ADR 0043). Each
-// needs two approvers as shipped, and an organisation may raise that number
-// in its own version but never lower it. Who may approve is a permission,
-// which an organisation gives to whichever of its roles it chooses.
+// The two approvals Payments ships (ADR 0038, ADR 0041, ADR 0043, ADR 0052).
+// Each needs two approvers as shipped. An organisation may raise that number
+// in its own version, or lower it to one and no further: whoever asked can
+// never approve their own request, so one approver still means two people.
+// Who may approve is a permission, which an organisation gives to whichever
+// of its roles it chooses.
 
 import { defineWorkflow } from '@pixel-scientists/domain/workflow';
 
@@ -39,6 +41,7 @@ export const bankDetailsWorkflow = defineWorkflow({
       rejectLabel: 'Reject bank details',
       permission: 'finance.bank_details.approve',
       approvers: 2,
+      minApprovers: 1,
       movesMoney: true,
     },
   ],
@@ -71,6 +74,7 @@ export const paymentRunWorkflow = defineWorkflow({
       rejectLabel: 'Reject payment run',
       permission: 'finance.payment_runs.approve',
       approvers: 2,
+      minApprovers: 1,
       movesMoney: true,
     },
   ],

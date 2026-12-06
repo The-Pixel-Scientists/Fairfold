@@ -1,8 +1,9 @@
 # ADR 0052: Post-award, payment requests and the first release of Payments
 
 - **Status:** proposed; builds on [ADR 0041](0041-money-and-the-finance-boundary.md)
-  and [ADR 0043](0043-payee-bank-details-and-payment-controls.md), and
-  amends ADR 0043's payment file
+  and [ADR 0043](0043-payee-bank-details-and-payment-controls.md), amends
+  ADR 0043's payment file and its two-approver rule, and adds a floor to
+  [ADR 0038](0038-workflow-and-approvals.md)'s approver counts
 - **Date:** 2026-12-06
 - **Deciders:** Aaron Gardner
 
@@ -126,59 +127,36 @@ Options 2, 4 and 6.
   `finance.bank_details` and `finance.payment_run`. Each has one approval
   step that needs two approvers by default.
 - An organisation changes the count through its own version of the
-  workflow, as ADR 0038 allows. Whether it may go below two is Aaron's
-  open decision; until he answers, two is the floor, as ADR 0041 and ADR
-  0043 say. Tiers by amount wait for `governance`'s delegated authority
-  matrix, which will only ever narrow who may approve.
-- The approve button lives in the platform's approvals inbox. `finance`
-  checks ADR 0043's separation rules again when a run is released, in the
-  server and in the database, since the release is the action that uses
-  the approval.
-
-### Bank details in the first release
-
-- As ADR 0043 decides: versions that never change, application-level
-  AES-256-GCM under a key from a mounted secret of its own
-  (`TPS_BANK_DETAILS_SECRET`), last four digits and a per-tenant HMAC kept
-  beside the ciphertext, reveal with step-up and an audit event.
-- Without the secret, the bank details routes answer that Payments is not
-  set up, and nothing else in the service changes.
-- **Cooling-off is a time on the row, not a job.** The second approval sets
-  the time the version becomes payable: three working days later, counting
-  Monday to Friday. Bank holidays are not counted yet, so the period is
-  never shorter than ADR 0043's minimum. Whether a version is active is
-  read from that time, so nothing runs on a timer.
-- **Confirmation of Payee** has its result column and codes from the start.
-  Every version reads `not_checked` until a provider is chosen and
-  contracted; the adapter and a fake provider come with that task.
-- Staff enter bank details in the console first. The payee entering their
-  own through the portal follows, under the same approval.
-
-### The payment file (amends ADR 0043)
-
-- A payment file comes first; payment initiation through a regulated
-  provider comes later.
-- The first format is a generic bulk payment file in CSV: sort code,
-  account number, account name, amount in pounds and pence, and a
-  reference. Formats for particular banks are added as templates the
-  organisation chooses, never as code paths for one customer.
-- **The file is made when it is downloaded and is never stored.** ADR 0043
-  kept it for 24 hours for the member who released it. Instead, releasing
-  an approved run, with step-up, returns the file in the response, and the
-  audit event holds its SHA-256. A second download needs a second release,
-  which is audited too. So no copy of the file exists in storage, backups
-  or a queue.
-- Recording a run as paid is a named action by a member who holds the
-  release permission. It sets the paid date on each request, and the asking
-  module reads it back.
-
-### Order of the build
-
-Nothing is cut. The order is: the module, its permissions and roles; bank
-details; payment requests and runs; sending instalments from `grants`; the
-console screens; then agreements and conditions, variations and closeout,
-the ledger connector (Xero first), money owed back on recoverable grants,
-and the portal screens.
+  workflow, on `PUT /console/settings/approvals` under
+  `platform.settings.manage` with step-up. It may raise the count to five
+  or lower it to one, and no further (Aaron, 6 December 2026). Two stays
+  the default because it is what ADR 0041 and ADR 0043 describe and what an
+  auditor expects; one is there for a funder too small to find a third and
+  fourth person.
+- For that, a shipped approval step may state `minApprovers`, a floor
+  below its count. ADR 0038 let a count only rise; migration 0145 lets a
+  later version go down to the floor where the first version states one.
+  Only a module can state a floor: a version cannot add, move or remove it,
+  and the server checks every version against the shipped workflow. A
+  workflow with no floor behaves as before.
+- One approver is still two people. Whoever entered a change to bank
+  details cannot approve it, and whoever made a run cannot approve it. ADR
+  0043's release rules stand at any count: nobody who entered a payee's
+  bank details approves a run that pays them, and at least one approver of
+  the run did not approve those details. So with one approver each, paying
+  an account takes three people: one enters the details, one approves them,
+  and a third approves the run.
+- A request keeps the count it was made under (rule 7), so lowering the
+  count does not settle a request already waiting.
+- Tiers by amount wait for `governance`'s delegated authority matrix, which
+  will only ever narrow who may approve.
+- The approve and reject buttons are on Payments' own screens and routes,
+  not the platform's approvals inbox: approving bank details records how
+  the approver verified them, and both that and the decision must land in
+  one transaction with the change of status. The inbox still lists the
+  requests. `finance` checks ADR 0043's separation rules again when a run
+  is released, in the server and in the database, since the release is the
+  action that uses the approval.
 
 ## Consequences
 

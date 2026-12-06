@@ -45,7 +45,7 @@ import {
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
-import { approvalRoutes } from '@pixel-scientists/domain/workflow';
+import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
   adjustmentRoutes,
   applicationRoutes,
@@ -149,6 +149,7 @@ describe('composeModules', () => {
       downloadJobFile,
       searchTerm,
       ...Object.values(approvalRoutes),
+      ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),
       listTeams,
       readTeam,

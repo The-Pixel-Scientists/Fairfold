@@ -10,7 +10,13 @@ import type { DecisionRefusal } from '@pixel-scientists/domain/workflow';
 import { ApiError } from '../../problems.ts';
 
 export type Refusal =
-  DecisionRefusal | 'step_up' | 'not_requester' | 'not_acting_member' | 'not_found';
+  | DecisionRefusal
+  | 'step_up'
+  | 'not_requester'
+  | 'not_acting_member'
+  | 'not_found'
+  | 'too_few_approvers'
+  | 'version_conflict';
 
 const refusals: Record<Refusal, readonly [status: 403 | 404 | 409, detail: string]> = {
   request_closed: [409, 'This request is closed, so it can no longer be changed.'],
@@ -22,6 +28,8 @@ const refusals: Record<Refusal, readonly [status: 403 | 404 | 409, detail: strin
   not_requester: [403, 'Only the member who made this request can withdraw it.'],
   not_acting_member: [403, 'You do not have permission to do this.'],
   not_found: [404, 'We could not find what you asked for.'],
+  too_few_approvers: [409, 'This step needs more approvers than that. Choose a higher number.'],
+  version_conflict: [409, 'Someone else changed this at the same time. Reload, then try again.'],
 };
 
 export function refusal(code: Refusal, cause?: unknown): ApiError {
@@ -43,6 +51,10 @@ const byConstraint = new Map<string, Refusal>([
   ['approval_decision_actor', 'not_acting_member'],
   ['workflow_definition_actor', 'not_acting_member'],
   ['workflow_definition_version_actor', 'not_acting_member'],
+  ['workflow_definition_version_step_up', 'step_up'],
+  ['workflow_definition_version_weaker', 'too_few_approvers'],
+  ['workflow_definition_version_floor', 'too_few_approvers'],
+  ['workflow_definition_version_sequence', 'version_conflict'],
 ]);
 
 const FOREIGN_KEY_VIOLATION = '23503';

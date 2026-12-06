@@ -15,7 +15,9 @@ import { idSchema } from '@pixel-scientists/domain';
 import { moduleOn, type ModuleId, type Permission } from '@pixel-scientists/domain/platform';
 import {
   approvalsReceived,
+  approverFloor,
   checkApprovalDecision,
+  MAX_APPROVERS,
   stepOutcome,
   tenantVersionProblems,
   workflowConfigEntityType,
@@ -24,6 +26,7 @@ import {
   type ApprovalPage,
   type ApprovalRequest,
   type ApprovalRequestDetail,
+  type ApprovalSettings,
   type ApprovalStep,
   type DecisionState,
   type Member,
@@ -96,6 +99,18 @@ export interface RequestWorkflow {
   read(requestId: string): Promise<ApprovalRequestDetail>;
   /** The pending requests the member may decide, or made, oldest first. */
   list(view: 'to_decide' | 'mine', cursor?: string): Promise<ApprovalPage>;
+  /** Each step of the workflows that are on, with the count the organisation has set. */
+  settings(): Promise<ApprovalSettings>;
+  /**
+   * Sets how many approvers a step needs from now on, as the workflow's next
+   * version. Requests already made keep their count (rule 7). A count the
+   * step already has changes nothing.
+   */
+  setApprovers(input: {
+    key: string;
+    stepId: string;
+    approvers: number;
+  }): Promise<ApprovalSettings>;
 }
 
 export type WorkflowService = (request: WorkflowRequest) => RequestWorkflow;
@@ -310,7 +325,7 @@ export function createWorkflowService(
         .innerJoin('app.workflow_definition as d', (join) =>
           join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
         )
-        .select(['v.id', 'v.document'])
+        .select(['v.id', 'v.document', 'v.definition_id'])
         .where('d.key', '=', key)
         .orderBy('v.version', 'desc')
         .limit(1)
@@ -325,7 +340,9 @@ export function createWorkflowService(
      * requests at once meet the unique key: the later one fails and is
      * asked again.
      */
-    async function storeShipped(kind: ApprovalKind): Promise<{ id: string; document: unknown }> {
+    async function storeShipped(
+      kind: ApprovalKind,
+    ): Promise<{ id: string; document: unknown; definition_id: string }> {
       const document = workflowDefinitionSchema.parse(kind.definition);
       try {
         const definition =
@@ -354,11 +371,11 @@ export function createWorkflowService(
           }))
           .returning('id')
           .executeTakeFirstOrThrow();
-        await insertConfigVersion(tx, membership.id, workflowConfigEntityType, definition.id, {
-          version: { after: 1 },
-          shipped: { after: true },
-        });
-        return { id: version.id, document };
+        await insertConfigVersion(tx, membership.id, workflowConfigEntityType, definition.id, [
+          { field: 'version', from: null, to: 1 },
+          { field: 'shipped', from: null, to: true },
+        ]);
+        return { id: version.id, document, definition_id: definition.id };
       } catch (error) {
         throw databaseRefusal(error) ?? error;
       }
@@ -373,6 +390,31 @@ export function createWorkflowService(
         for (const [id, subjectId] of found ?? []) reached.set(id, subjectId);
       }
       return reached;
+    }
+
+    async function settings(): Promise<ApprovalSettings> {
+      const workflows: ApprovalSettings['workflows'] = [];
+      for (const key of await keysOn()) {
+        const shipped = workflowDefinitionSchema.parse(byKey.get(key)?.definition);
+        const stored = await latestVersion(key);
+        const current =
+          stored === undefined ? shipped : workflowDefinitionSchema.parse(stored.document);
+        workflows.push({
+          key,
+          version: current.version,
+          steps: shipped.approvalSteps.map((step) => ({
+            id: step.id,
+            label: step.label,
+            approvers:
+              current.approvalSteps.find(({ id }) => id === step.id)?.approvers ?? step.approvers,
+            minApprovers: approverFloor(step),
+            maxApprovers: MAX_APPROVERS,
+            shippedApprovers: step.approvers,
+            movesMoney: step.movesMoney,
+          })),
+        });
+      }
+      return { workflows };
     }
 
     return {
@@ -496,6 +538,54 @@ export function createWorkflowService(
           ...(await partyOf(loaded)),
         });
         return detail(await loadOrThrow(id));
+      },
+
+      settings,
+
+      async setApprovers({ key, stepId, approvers }) {
+        const kind = byKey.get(key);
+        if (!kind || !stepOf(key, stepId) || !(await keysOn()).includes(key)) {
+          throw refusal('not_found');
+        }
+        const shipped = workflowDefinitionSchema.parse(kind.definition);
+        const version = (await latestVersion(key)) ?? (await storeShipped(kind));
+        const stored = workflowDefinitionSchema.parse(version.document);
+        const before = stored.approvalSteps.find(({ id }) => id === stepId)?.approvers;
+        if (before === approvers) return settings();
+
+        const next = workflowDefinitionSchema.parse({
+          ...stored,
+          version: stored.version + 1,
+          approvalSteps: stored.approvalSteps.map((step) =>
+            step.id === stepId ? { ...step, approvers } : step,
+          ),
+        });
+        if (tenantVersionProblems(shipped, next).length > 0) throw refusal('too_few_approvers');
+        try {
+          await db
+            .insertInto('app.workflow_definition_version')
+            .values((eb) => ({
+              tenant_id: eb.fn<string>('app.current_tenant_id', []),
+              definition_id: version.definition_id,
+              version: next.version,
+              document: JSON.stringify(next),
+              created_by: membership.id,
+            }))
+            .execute();
+        } catch (error) {
+          throw databaseRefusal(error) ?? error;
+        }
+        await insertConfigVersion(
+          tx,
+          membership.id,
+          workflowConfigEntityType,
+          version.definition_id,
+          [
+            { field: 'version', from: stored.version, to: next.version },
+            { field: `${stepId}.approvers`, from: before, to: approvers },
+          ],
+        );
+        return settings();
       },
 
       state: async (id) => detail(await loadOrThrow(id)),

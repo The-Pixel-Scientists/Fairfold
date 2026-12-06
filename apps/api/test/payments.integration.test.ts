@@ -4,7 +4,8 @@
 // app_api: sessions proved to the database, the policy, the module switch,
 // the approval service with its shipped workflows stored on first use,
 // row-level security, the triggers of migrations 0143 and 0144, and the
-// audit log, for two organisations.
+// audit log, for two organisations. The last part lowers both approvals to
+// one approver through the settings route (migration 0145) and pays a run.
 
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -74,10 +75,11 @@ interface Answer<T> {
 /** A request as `actor`, signed in again just now unless `stale`. */
 async function call<T = Record<string, unknown>>(
   actor: Actor,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   payload?: object,
   stale = false,
+  base = '/api/console/payments',
 ): Promise<Answer<T>> {
   const session = testSession({
     userId: actor.userId,
@@ -86,7 +88,7 @@ async function call<T = Record<string, unknown>>(
   });
   const response = await api.inject({
     method,
-    url: `/api/console/payments${path}`,
+    url: `${base}${path}`,
     headers: {
       ...auth.as({ app: 'console', session }, actor.token),
       ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
@@ -488,5 +490,131 @@ describe('payment runs', () => {
     expect((await ok<{ requests: unknown[] }>(call(clerkB, 'GET', '/requests'))).requests).toEqual(
       [],
     );
+  });
+});
+
+describe('how many approvers a step needs', () => {
+  interface Settings {
+    workflows: {
+      key: string;
+      version: number;
+      steps: { id: string; approvers: number; minApprovers: number; shippedApprovers: number }[];
+    }[];
+  }
+  const setting = (actor: Actor, method: 'GET' | 'PUT', payload?: object, stale = false) =>
+    call<Settings & { detail?: string }>(
+      actor,
+      method,
+      '/approvals',
+      payload,
+      stale,
+      '/api/console/settings',
+    );
+  const stepOf = (settings: Settings, key: string) =>
+    settings.workflows.find((workflow) => workflow.key === key);
+  const RUN = { key: 'finance.payment_run', stepId: 'approve_run' };
+  const DETAILS_STEP = { key: 'finance.bank_details', stepId: 'approve_change' };
+
+  let admin: Actor;
+  let checker: Actor;
+  let signerB: Actor;
+  let releaserB: Actor;
+
+  beforeAll(async () => {
+    [admin, checker, signerB, releaserB] = await Promise.all([
+      addActor(tenantB, ['tenant_admin']),
+      addActor(tenantB, ['payments_approver']),
+      addActor(tenantB, ['payments_approver']),
+      addActor(tenantB, ['payments_releaser']),
+    ]);
+  });
+
+  it('is two as shipped, with a floor of one, for whoever manages settings to read', async () => {
+    expect((await setting(clerkB, 'GET')).status).toBe(403);
+    const settings = await ok(setting(admin, 'GET'));
+    for (const key of [RUN.key, DETAILS_STEP.key]) {
+      expect(stepOf(settings, key), key).toMatchObject({
+        version: 1,
+        steps: [{ approvers: 2, minApprovers: 1, shippedApprovers: 2 }],
+      });
+    }
+  });
+
+  it('changes with a fresh sign-in, as the next version of the workflow', async () => {
+    expect((await setting(clerkB, 'PUT', { ...RUN, approvers: 1 })).status).toBe(403);
+    expect((await setting(admin, 'PUT', { ...RUN, approvers: 1 }, true)).status).toBe(403);
+    expect((await setting(admin, 'PUT', { ...RUN, approvers: 0 })).status).toBe(400);
+    expect(
+      (await setting(admin, 'PUT', { ...RUN, stepId: 'approve_change', approvers: 1 })).status,
+    ).toBe(404);
+
+    const lowered = await ok(setting(admin, 'PUT', { ...RUN, approvers: 1 }));
+    expect(stepOf(lowered, RUN.key)).toMatchObject({ version: 2, steps: [{ approvers: 1 }] });
+    expect(stepOf(lowered, DETAILS_STEP.key)).toMatchObject({ steps: [{ approvers: 2 }] });
+    const same = await ok(setting(admin, 'PUT', { ...RUN, approvers: 1 }));
+    expect(stepOf(same, RUN.key)?.version).toBe(2);
+
+    const raised = await ok(setting(admin, 'PUT', { ...DETAILS_STEP, approvers: 3 }));
+    expect(stepOf(raised, DETAILS_STEP.key)).toMatchObject({
+      version: 2,
+      steps: [{ approvers: 3 }],
+    });
+    const back = await ok(setting(admin, 'PUT', { ...DETAILS_STEP, approvers: 1 }));
+    expect(stepOf(back, DETAILS_STEP.key)).toMatchObject({ version: 3, steps: [{ approvers: 1 }] });
+
+    const history = await versions(tenantB, 'platform.workflow_definition');
+    expect(history).toHaveLength(5);
+    expect(history.at(-1)).toMatchObject({
+      author_id: admin.id,
+      diff: {
+        changes: [
+          { field: 'version', from: 2, to: 3 },
+          { field: 'approve_change.approvers', from: 3, to: 1 },
+        ],
+      },
+    });
+  });
+
+  it('lets one approver settle each step: three people in all, and never whoever asked', async () => {
+    const hall = await organisation(tenantB, 'Canalside Village Hall');
+    const version = await ok<Version>(
+      call(clerkB, 'POST', `/payees/${hall}/bank-details`, DETAILS),
+      201,
+    );
+    expect(version.approval.requiredApprovals).toBe(1);
+    const approve = { method: 'phone_on_record' };
+    expect(
+      (await call(clerkB, 'POST', `/bank-details/${version.id}/approve`, approve)).status,
+    ).toBe(403);
+    expect(
+      await ok<Version>(call(checker, 'POST', `/bank-details/${version.id}/approve`, approve)),
+    ).toMatchObject({ status: 'cooling_off', approval: { approvals: 1, status: 'approved' } });
+    await endCoolingOff(tenantB, version.id);
+
+    await addRequest(tenantB, hall, { id: clerkB.id, token: clerkB.token });
+    const first = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
+    await ok(call(clerkB, 'POST', `/runs/${first.id}/submit`));
+    expect((await call(clerkB, 'POST', `/runs/${first.id}/approve`)).status).toBe(403);
+    // Whoever approved the bank details cannot be the run's only approver.
+    expect(await ok<Run>(call(checker, 'POST', `/runs/${first.id}/approve`))).toMatchObject({
+      status: 'approved',
+      releaseProblem: 'approvers_not_independent',
+    });
+    await refused(
+      call(releaserB, 'POST', `/runs/${first.id}/release`),
+      'runApproversNotIndependent',
+    );
+    await ok(call(clerkB, 'POST', `/runs/${first.id}/cancel`));
+
+    const run = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
+    await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
+    expect(await ok<Run>(call(signerB, 'POST', `/runs/${run.id}/approve`))).toMatchObject({
+      status: 'approved',
+      releaseProblem: null,
+    });
+    const file = await ok<{ releaseCount: number }>(
+      call(releaserB, 'POST', `/runs/${run.id}/release`),
+    );
+    expect(file.releaseCount).toBe(1);
   });
 });
