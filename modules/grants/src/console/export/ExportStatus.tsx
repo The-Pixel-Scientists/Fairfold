@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { apiBasePath } from '@pixel-scientists/domain/api';
-import { buttonClassName, Notice } from '@pixel-scientists/ui';
+import { buttonClassName, Notice, useTenantTimeZone } from '@pixel-scientists/ui';
 
 import { failureText, formatDay, words } from './jobs.ts';
 import type { ExportKind, JobRequest } from './jobs.ts';
@@ -15,6 +15,7 @@ export interface ExportStatusProps {
 /** Where a job is, in words, and the link to its file once it is ready. The file is never fetched here, so the server records each download. */
 export function ExportStatus({ kind, job }: ExportStatusProps) {
   const { started, ready, link, noun } = words[kind];
+  const timeZone = useTenantTimeZone();
   if (job === null || job.status === 'queued') {
     return (
       <Notice tone="info" title={started}>
@@ -43,7 +44,7 @@ export function ExportStatus({ kind, job }: ExportStatusProps) {
             </a>
           }
         >
-          Available until {formatDay(job.expiresAt)}. Only you can download it.
+          Available until {formatDay(job.expiresAt, timeZone)}. Only you can download it.
         </Notice>
       );
     case 'failed':

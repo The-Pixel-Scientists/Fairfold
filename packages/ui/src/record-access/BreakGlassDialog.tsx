@@ -14,7 +14,8 @@ import { Button } from '../Button.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { ErrorSummary } from '../ErrorSummary.tsx';
 import { FormField, Select, Textarea } from '../FormField.tsx';
-import { formatUkTime } from './time.ts';
+import { useTenantTimeZone } from '../session/index.ts';
+import { formatUkTime, zoneWords } from './time.ts';
 
 export const breakGlassReasonLabels: Record<BreakGlassReason, string> = {
   risk_to_life: 'Risk to life',
@@ -66,6 +67,7 @@ export function BreakGlassDialog({
   paused = false,
 }: BreakGlassDialogProps) {
   const formId = useId();
+  const timeZone = useTenantTimeZone();
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const form = useSubmit(FIELDS, async (data) => {
     const reasonCode = formText(data, 'reasonCode');
@@ -91,8 +93,8 @@ export function BreakGlassDialog({
         }
       >
         <p role="status" className="text-body text-ink">
-          You can read this record until {formatUkTime(expiresAt)} UK time. After that, you need to
-          open it again with a new reason.
+          You can read this record until {formatUkTime(expiresAt, timeZone)} {zoneWords(timeZone)}.
+          After that, you need to open it again with a new reason.
         </p>
       </Dialog>
     );

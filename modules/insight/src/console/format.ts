@@ -25,11 +25,11 @@ const MONTHS = [
   'December',
 ] as const;
 
-/** "1 April 2027" for `2027-04-01` or a time on that day (London's, as people read it). */
-export function formatDate(value: string): string {
+/** "1 April 2027" for `2027-04-01` or a time on that day, in the time zone given (London's without one). */
+export function formatDate(value: string, timeZone = 'Europe/London'): string {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? value
-    : new Date(value).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    : new Date(value).toLocaleDateString('en-CA', { timeZone });
   const [year = '', month = '', date = ''] = day.split('-');
   return `${String(Number(date))} ${MONTHS[Number(month) - 1] ?? month} ${year}`;
 }

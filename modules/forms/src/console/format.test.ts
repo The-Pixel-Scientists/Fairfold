@@ -10,6 +10,21 @@ describe('formatMoment', () => {
     expect(formatMoment('2027-07-01T16:30:00Z')).toBe('1 July 2027 at 5:30pm');
     expect(formatMoment('2027-07-01T11:00:00Z')).toBe('1 July 2027 at 12pm');
   });
+
+  it('writes the time in the zone given', () => {
+    expect(formatMoment('2027-02-02T09:00:00Z', 'Asia/Tokyo')).toBe('2 February 2027 at 6pm');
+  });
+});
+
+describe('another time zone', () => {
+  it('reads and shows a time typed in that zone', () => {
+    expect(fromUkInput('2027-02-02T09:00', 'America/New_York')).toBe('2027-02-02T14:00:00Z');
+    expect(toUkInput('2027-02-02T14:00:00.000Z', 'America/New_York')).toBe('2027-02-02T09:00');
+  });
+
+  it('reads a zone it does not know as UK time', () => {
+    expect(fromUkInput('2027-02-02T09:00', 'Not/AZone')).toBe('2027-02-02T09:00:00Z');
+  });
 });
 
 describe('fromUkInput and toUkInput', () => {

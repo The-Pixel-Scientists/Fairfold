@@ -95,7 +95,9 @@ forms, labels, email templates, reminders, checklists and retention periods
 were already each funder's own to set. Now the words are too: an
 administrator can rename every role, decision and applicant status, choose
 how applicants are asked about their organisation, and set the stages every
-new round starts with. Everyday defaults ship for all of them.
+new round starts with. Everyday defaults ship for all of them. Times on
+screen and in reminder emails follow the funder's own time zone and say
+which one it is, not UK time.
 
 Some things are still fixed, and are planned rather than done: roles a
 funder defines for itself, amounts in currencies other than pounds, number

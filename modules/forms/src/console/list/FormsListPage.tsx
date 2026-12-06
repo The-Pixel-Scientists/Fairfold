@@ -11,7 +11,9 @@ import {
   PageHeader,
   Select,
   Tag,
+  useTenantTimeZone,
 } from '@pixel-scientists/ui';
+import { useMemo } from 'react';
 import type { Column } from '@pixel-scientists/ui';
 
 import { listForms } from '../../contracts/index.ts';
@@ -44,7 +46,7 @@ const none = (
   </>
 );
 
-const columns: readonly Column<Row>[] = [
+const columnsIn = (zone: string): readonly Column<Row>[] => [
   {
     key: 'title',
     header: 'Form',
@@ -66,12 +68,12 @@ const columns: readonly Column<Row>[] = [
   {
     key: 'opens',
     header: 'Opens',
-    cell: (row) => (row.opensAt === null ? none : formatMoment(row.opensAt)),
+    cell: (row) => (row.opensAt === null ? none : formatMoment(row.opensAt, zone)),
   },
   {
     key: 'closes',
     header: 'Closes',
-    cell: (row) => (row.closesAt === null ? none : formatMoment(row.closesAt)),
+    cell: (row) => (row.closesAt === null ? none : formatMoment(row.closesAt, zone)),
   },
   {
     key: 'version',
@@ -92,6 +94,8 @@ const create = (
 
 function FormsTable({ status }: { status: Filter }) {
   const { state, retry, more } = usePages(`forms:${status}`, (cursor) => readForms(status, cursor));
+  const zone = useTenantTimeZone();
+  const columns = useMemo(() => columnsIn(zone), [zone]);
 
   if (state.status === 'loading') return <LoadingState label="Loading forms" />;
   if (state.status === 'failed') {

@@ -68,6 +68,8 @@ const erasureLedger: FieldClassification = {
  * sensitivity (D12). The other schemas' maps have no such marker yet (S11-84).
  */
 export const notKept: ReadonlySet<string> = new Set([
+  'app.tenant.wording',
+  'app.tenant.default_stages',
   'app.tenant_theme.logo',
   'app.tenant_theme.tokens',
   'app.config_version.diff',

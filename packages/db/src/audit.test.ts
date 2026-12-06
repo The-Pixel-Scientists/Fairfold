@@ -87,6 +87,20 @@ describe('keptChanges, by column and value shape', () => {
     expect(keptChanges(cleared)).toEqual(cleared);
   });
 
+  it('keeps a tenant’s own words and default stages as short lists, and nothing else', () => {
+    const changes = {
+      'app.tenant.wording': { before: [], after: ['role.reviewer: Assessor'] },
+      'app.tenant.default_stages': { before: [], after: ['Sift', 'Panel'] },
+    };
+    expect(keptChanges(changes)).toEqual(changes);
+    expect(
+      keptChanges({
+        'app.tenant.wording': { after: { 'role.reviewer': 'Assessor' } },
+        'app.tenant.default_stages': { after: ['x'.repeat(61)] },
+      }),
+    ).toEqual({ 'app.tenant.wording': {}, 'app.tenant.default_stages': {} });
+  });
+
   it.each([
     ['an unknown token path', { 'jane.smith': 'x' }],
     ['a nested value', { font: { name: 'system' } }],

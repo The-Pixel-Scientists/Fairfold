@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BreakGlassDialog } from './BreakGlassDialog.tsx';
 import type { BreakGlassDialogProps } from './BreakGlassDialog.tsx';
 import { RecordAccessPanel } from './RecordAccessPanel.tsx';
-import { formatUkTime } from './time.ts';
+import { formatUkTime, zoneWords } from './time.ts';
 
 afterEach(cleanup);
 
@@ -16,6 +16,18 @@ describe('formatUkTime', () => {
   it('shows UK time, in summer and in winter', () => {
     expect(formatUkTime('2027-01-20T15:20:00.000Z')).toBe('20 January 2027, 3:20pm');
     expect(formatUkTime('2027-07-20T15:20:00.000Z')).toBe('20 July 2027, 4:20pm');
+  });
+
+  it('shows the time in the zone given', () => {
+    expect(formatUkTime('2027-01-20T15:20:00.000Z', 'Europe/Paris')).toBe(
+      '20 January 2027, 4:20pm',
+    );
+    expect(formatUkTime('2027-01-20T15:20:00.000Z', 'Not/AZone')).toBe('20 January 2027, 3:20pm');
+  });
+
+  it('names the zone in words', () => {
+    expect(zoneWords()).toBe('UK time');
+    expect(zoneWords('America/New_York')).toBe('America/New York time');
   });
 });
 

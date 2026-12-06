@@ -58,14 +58,14 @@ function useMarkRead(applicationId: string, unread: number): void {
   }, [applicationId, unread]);
 }
 
-function Message({ message }: { message: ApplicantMessage }) {
+function Message({ message, timeZone }: { message: ApplicantMessage; timeZone: string }) {
   const sender = message.side === 'applicant' ? 'You' : 'The funder';
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-divider bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="text-body font-semibold text-ink">{sender}</h3>
         <time dateTime={message.sentAt} className="text-sm text-muted">
-          {ukTimeOf(message.sentAt)}
+          {ukTimeOf(message.sentAt, timeZone)}
         </time>
         {message.unread && <Tag tone="info">New</Tag>}
       </div>
@@ -91,7 +91,7 @@ function Thread({ application, thread }: Loaded) {
         ) : (
           <ol role="list" className="flex flex-col gap-4">
             {messages.map((message) => (
-              <Message key={message.id} message={message} />
+              <Message key={message.id} message={message} timeZone={application.round.timeZone} />
             ))}
           </ol>
         )}

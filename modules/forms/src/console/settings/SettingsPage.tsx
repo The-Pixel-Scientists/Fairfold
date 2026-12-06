@@ -11,8 +11,10 @@ import {
   RadioGroup,
   Textarea,
   useLoad,
+  useTenantTimeZone,
   WhenLoaded,
   NotFoundPage,
+  zoneWords,
 } from '@pixel-scientists/ui';
 import type { ErrorSummaryItem } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -53,18 +55,20 @@ const messageAt = (problems: readonly ErrorSummaryItem[], field: string) =>
   problems.find(({ fieldId }) => fieldId === `settings-${field}`)?.message;
 
 /** The time a box holds, as UTC for the API, or null when it is empty. A box with text that is not a time is a mistake. */
-function momentOf(local: string): string | null | undefined {
+function momentOf(local: string, zone: string): string | null | undefined {
   if (local === '') return null;
-  return fromUkInput(local) ?? undefined;
+  return fromUkInput(local, zone) ?? undefined;
 }
 
 function Settings({ form: loaded }: { form: Form }) {
+  // Opening and closing times are typed and shown on the funder's own wall clock.
+  const zone = useTenantTimeZone();
   const [form, setForm] = useState(loaded);
   const [title, setTitle] = useState(form.title);
   const [description, setDescription] = useState(form.description);
   const [respondents, setRespondents] = useState<Respondents>(form.respondents);
-  const [opens, setOpens] = useState(toUkInput(form.opensAt));
-  const [closes, setCloses] = useState(toUkInput(form.closesAt));
+  const [opens, setOpens] = useState(toUkInput(form.opensAt, zone));
+  const [closes, setCloses] = useState(toUkInput(form.closesAt, zone));
   const [confirmation, setConfirmation] = useState(form.confirmationMessage);
   const [problems, setProblems] = useState<{ items: ErrorSummaryItem[]; count: number }>({
     items: [],
@@ -76,8 +80,8 @@ function Settings({ form: loaded }: { form: Form }) {
   async function save(event: SyntheticEvent) {
     event.preventDefault();
     if (busy) return;
-    const opensAt = momentOf(opens);
-    const closesAt = momentOf(closes);
+    const opensAt = momentOf(opens, zone);
+    const closesAt = momentOf(closes, zone);
     setSaved('');
     if (opensAt === undefined || closesAt === undefined) {
       const field = opensAt === undefined ? 'opensAt' : 'closesAt';
@@ -156,7 +160,7 @@ function Settings({ form: loaded }: { form: Form }) {
       <FormField
         label="Opens"
         optional
-        hint="In UK time. Leave empty to open when you publish."
+        hint={`In ${zoneWords(zone)}. Leave empty to open when you publish.`}
         id="settings-opensAt"
         error={messageAt(problems.items, 'opensAt')}
       >
@@ -171,7 +175,7 @@ function Settings({ form: loaded }: { form: Form }) {
       <FormField
         label="Closes"
         optional
-        hint="In UK time. Leave empty to keep the form open."
+        hint={`In ${zoneWords(zone)}. Leave empty to keep the form open.`}
         id="settings-closesAt"
         error={messageAt(problems.items, 'closesAt')}
       >

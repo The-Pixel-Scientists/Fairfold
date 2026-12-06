@@ -8,17 +8,17 @@ export interface Filters {
   view: (typeof responseViews)[number];
   route: '' | ResponseRoute;
   versionId: string;
-  /** A day in UK time, `2027-02-02`. */
+  /** A day in the organisation's time zone, `2027-02-02`. */
   from: string;
   to: string;
 }
 
 export const noFilters: Filters = { view: 'received', route: '', versionId: '', from: '', to: '' };
 
-/** The filters of a query the API takes, without the view: days become UK-time moments sent as UTC; a day that is not one is dropped. */
-export function queryOf({ route, versionId, from, to }: Filters) {
-  const submittedFrom = from === '' ? null : fromUkInput(`${from}T00:00`);
-  const submittedTo = to === '' ? null : fromUkInput(`${to}T23:59:59`);
+/** The filters of a query the API takes, without the view: days become moments in the time zone given, sent as UTC; a day that is not one is dropped. */
+export function queryOf({ route, versionId, from, to }: Filters, zone?: string) {
+  const submittedFrom = from === '' ? null : fromUkInput(`${from}T00:00`, zone);
+  const submittedTo = to === '' ? null : fromUkInput(`${to}T23:59:59`, zone);
   return {
     ...(route === '' ? {} : { route }),
     ...(versionId === '' ? {} : { formVersionId: versionId }),

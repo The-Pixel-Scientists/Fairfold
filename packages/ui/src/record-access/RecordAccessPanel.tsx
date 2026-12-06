@@ -3,7 +3,8 @@
 import { EmptyState } from '../EmptyState.tsx';
 import { Panel } from '../layout/Panel.tsx';
 import { Tag } from '../layout/Tag.tsx';
-import { formatUkTime } from './time.ts';
+import { useTenantTimeZone } from '../session/index.ts';
+import { formatUkTime, zoneWords } from './time.ts';
 
 export type RecordAccessReason = 'role' | 'team' | 'assigned' | 'break_glass';
 
@@ -30,7 +31,7 @@ export interface RecordAccessPanelProps {
   headingLevel?: 'h2' | 'h3';
 }
 
-function why({ reason, teamName, expiresAt }: RecordAccessEntry): string {
+function why({ reason, teamName, expiresAt }: RecordAccessEntry, timeZone: string): string {
   switch (reason) {
     case 'role':
       return 'Their role gives access to every record of this kind';
@@ -41,7 +42,7 @@ function why({ reason, teamName, expiresAt }: RecordAccessEntry): string {
     case 'break_glass':
       return expiresAt === undefined
         ? 'Emergency access'
-        : `Emergency access until ${formatUkTime(expiresAt)} UK time`;
+        : `Emergency access until ${formatUkTime(expiresAt, timeZone)} ${zoneWords(timeZone)}`;
   }
 }
 
@@ -51,6 +52,7 @@ function why({ reason, teamName, expiresAt }: RecordAccessEntry): string {
  * plain reason. Put it on staff pages only; a reviewer's page gets no panel.
  */
 export function RecordAccessPanel({ access, headingLevel = 'h2' }: RecordAccessPanelProps) {
+  const timeZone = useTenantTimeZone();
   return (
     <Panel title="Who can reach this record" headingLevel={headingLevel}>
       {access.entries.length === 0 ? (
@@ -68,7 +70,7 @@ export function RecordAccessPanel({ access, headingLevel = 'h2' }: RecordAccessP
                 {entry.name ?? <span className="font-normal text-muted">Not named yet</span>}
                 {entry.reason === 'break_glass' && <Tag tone="warning">Emergency</Tag>}
               </span>
-              <span className="text-body text-muted">{why(entry)}</span>
+              <span className="text-body text-muted">{why(entry, timeZone)}</span>
             </li>
           ))}
         </ul>
