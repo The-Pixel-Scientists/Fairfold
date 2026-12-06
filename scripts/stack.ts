@@ -76,6 +76,7 @@ const SECRETS = [
   'TPS_STACK_UNSUBSCRIBE_SECRET',
   'TPS_STACK_FORMS_PROOF_KEY',
   'TPS_STACK_FORMS_HASH_KEY',
+  'TPS_STACK_CONNECT_SECRET',
 ] as const;
 
 /** The bucket compose.stack.yaml creates and the API uses. */

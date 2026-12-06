@@ -38,6 +38,11 @@ spec:
               value: {{ .Values.storage.accessKeyIds.removal | quote }}
             - name: TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY_FILE
               value: /run/secrets/storage_removal_secret_key
+            {{- if .Values.secrets.connectSecret }}
+            # Opens the signing secrets the API sealed, to sign webhooks.
+            - name: TPS_CONNECT_SECRET_FILE
+              value: /run/secrets/connect_secret
+            {{- end }}
           resources:
             {{- toYaml .Values.worker.resources | nindent 12 }}
           volumeMounts:
@@ -54,4 +59,5 @@ spec:
               "storage_scanner_secret_key" "storageScannerSecretKey"
               "storage_removal_secret_key" "storageRemovalSecretKey" }}
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
+        {{- if .Values.secrets.connectSecret }}{{ $_ := set $files "connect_secret" "connectSecret" }}{{ end }}
         {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}

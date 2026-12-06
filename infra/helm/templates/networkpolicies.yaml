@@ -2,7 +2,8 @@
 {{- /*
 Default deny for every pod of the release, in and out, then one allow rule
 per need (ADR 0010: the API and worker reach only the services they name,
-and the API public addresses on 443 for its outbound dispatcher). Pods in
+the API public addresses on 443 for its outbound dispatcher, and the worker
+the same for webhooks while connect's secret is set). Pods in
 this cluster are reached by selectors, an outside service by one address,
 and public addresses through `except` lists that leave out metadata,
 private, shared, loopback and reserved ranges. For IPv6 that means global
@@ -145,6 +146,11 @@ spec:
     {{- include "tps.peerTo" .Values.storage.networkPolicy | nindent 4 }}
     {{- include "tps.peerTo" .Values.smtp.networkPolicy | nindent 4 }}
     {{- include "tps.peerTo" .Values.clamd.networkPolicy | nindent 4 }}
+    {{- if .Values.secrets.connectSecret }}
+    # Webhooks (ADR 0055): HTTPS to public addresses only, and only while
+    # connect's secret is set.
+    {{- include "tps.peerTo" (dict "public" true "port" 443) | nindent 4 }}
+    {{- end }}
 {{- range $app := list "console" "portal" }}
 ---
 # Served to the edge alone; DNS is the only way out.
