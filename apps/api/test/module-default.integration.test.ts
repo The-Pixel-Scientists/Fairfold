@@ -27,6 +27,8 @@ const permissions = {
   privacy: 'privacy.requests.manage',
   insight: 'insight.reports.read',
   impact: 'impact.frameworks.read',
+  finance: 'finance.payments.read',
+  governance: 'governance.records.read',
   engage: 'engage.mailings.read',
 } as const;
 

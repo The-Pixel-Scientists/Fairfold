@@ -4,8 +4,12 @@
 // stored as the register writes it, so `GB-CHC-1234567` is scheme `GB-CHC`
 // and identifier `1234567`. An identifier an applicant types is a claim:
 // it never links them to an organisation, and staff verify it later.
+//
+// The UK registers below have their own names and checks. An organisation
+// registered anywhere else gives its register's org-id.guide list code, such
+// as US-EIN or NL-KVK, and its number, which is checked for shape only.
 
-import { messages } from '@pixel-scientists/domain/platform';
+import { catalogueParams } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { partyMessages, says, type PartyMessage } from './messages.ts';
@@ -58,45 +62,79 @@ export const identifierSchemes = {
   },
 } as const satisfies Record<string, SchemeRule>;
 
-export type IdentifierScheme = keyof typeof identifierSchemes;
+/** A UK register with its own name and checks. */
+export type KnownScheme = keyof typeof identifierSchemes;
 
+/** An org-id.guide list code: a country code or XI or XM, a hyphen, then the register's code. */
+export const ORG_ID_LIST = /^(?:[A-Z]{2}|X[IM])-[A-Z0-9_]{2,20}$/;
+
+/** Any other register's number: letters, digits and ( ) . / _ -, as the register writes it. */
+export const OTHER_IDENTIFIER = /^[A-Z0-9][A-Z0-9()./_-]{0,39}$/;
+
+/** A known UK register, or any other org-id.guide list. */
+export type IdentifierScheme = KnownScheme | `${string}-${string}`;
+
+/** The UK registers, in order of preference. */
 export const identifierSchemeIds = Object.keys(identifierSchemes) as [
-  IdentifierScheme,
-  ...IdentifierScheme[],
+  KnownScheme,
+  ...KnownScheme[],
 ];
 
-export const identifierSchemeSchema = z.enum(identifierSchemeIds);
+export const isKnownScheme = (scheme: string): scheme is KnownScheme =>
+  Object.hasOwn(identifierSchemes, scheme);
+
+/** A scheme as stored and answered: typed as a scheme, checked as an org-id.guide list code. */
+export const identifierSchemeSchema = z
+  .string()
+  .refine((value) => ORG_ID_LIST.test(value), says(partyMessages.scheme)) as unknown as z.ZodType<
+  IdentifierScheme,
+  string
+>;
+
+/** Plain words for a scheme: a UK register's name, or the list code of another. */
+export function schemeLabel(scheme: string): string {
+  return isKnownScheme(scheme)
+    ? identifierSchemes[scheme].label
+    : `Register outside the UK (${scheme})`;
+}
 
 /** The identifier as the scheme's register writes it, or the value as typed when it is no match. */
-export function normaliseIdentifier(scheme: IdentifierScheme, value: string): string {
+export function normaliseIdentifier(scheme: string, value: string): string {
   const compact = value.toUpperCase().replace(/\s+/g, '');
+  if (!isKnownScheme(scheme)) return compact;
   const rule: SchemeRule = identifierSchemes[scheme];
   return rule.normalise?.(compact) ?? compact;
 }
 
-function identifierInput<S extends IdentifierScheme>(scheme: S) {
-  const { pattern, message } = identifierSchemes[scheme];
-  return z.strictObject({
-    scheme: z.literal(scheme),
-    identifier: z
-      .string()
-      .max(30)
-      .overwrite((value) => normaliseIdentifier(scheme, value))
-      .refine((value) => pattern.test(value), says(message)),
-  });
+/** The shape a scheme's numbers must have, and what to say when one does not. */
+function ruleFor(scheme: string): { pattern: RegExp; message: PartyMessage } {
+  return isKnownScheme(scheme)
+    ? identifierSchemes[scheme]
+    : { pattern: OTHER_IDENTIFIER, message: partyMessages.otherIdentifier };
 }
 
 /** One identifier as an applicant enters it, normalised and checked against its scheme. */
-export const identifierInputSchema = z.discriminatedUnion(
-  'scheme',
-  [
-    identifierInput('GB-CHC'),
-    identifierInput('GB-SC'),
-    identifierInput('GB-NIC'),
-    identifierInput('GB-COH'),
-    identifierInput('GB-MPR'),
-  ],
-  { error: messages.chooseAllowedValue },
-);
+export const identifierInputSchema = z
+  .strictObject({
+    scheme: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine(
+        (value) => ORG_ID_LIST.test(value),
+        says(partyMessages.scheme),
+      ) as unknown as z.ZodType<IdentifierScheme, string>,
+    identifier: z.string().max(40),
+  })
+  .overwrite((input) => ({
+    ...input,
+    identifier: normaliseIdentifier(input.scheme, input.identifier),
+  }))
+  .superRefine((input, ctx) => {
+    const { pattern, message } = ruleFor(input.scheme);
+    if (!pattern.test(input.identifier)) {
+      ctx.addIssue({ code: 'custom', path: ['identifier'], message, params: catalogueParams });
+    }
+  });
 
 export type IdentifierInput = z.infer<typeof identifierInputSchema>;

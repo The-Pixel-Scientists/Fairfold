@@ -9,12 +9,14 @@ import {
   archiveLabel,
   changeLabelsInBulk,
   createLabel,
+  createSavedView,
   listLabels,
   listMentionableMembers,
+  listSavedViews,
   setOwners,
   updateLabel,
 } from '../../../contracts/index.ts';
-import type { LabelColour } from '../../../contracts/index.ts';
+import type { LabelColour, ViewInput } from '../../../contracts/index.ts';
 
 export const loadLabels = () => call(listLabels, {});
 
@@ -42,3 +44,8 @@ export const loadOwners = (submissionId: string) =>
 /** `ownerId` null clears the owner. The acting member comes from the session. */
 export const changeOwnerOf = (submissionIds: readonly string[], ownerId: string | null) =>
   call(setOwners, { body: { submissionIds: [...submissionIds], ownerId } });
+
+/** The funder's saved views of the submissions list, by name. */
+export const loadViews = () => call(listSavedViews, {});
+
+export const addView = (view: ViewInput) => call(createSavedView, { body: view });

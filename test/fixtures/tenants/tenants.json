@@ -35,6 +35,7 @@
     "adjustmentId": "@absent",
     "relationshipId": "@absent",
     "identifierId": "@absent",
+    "importId": "@absent",
     "originId": "@absent",
     "activityId": "@absent",
     "breachId": "@absent",
@@ -63,7 +64,13 @@
     "taskId": "@absent",
     "teamId": "@absent",
     "templateId": "@absent",
-    "visitId": "@absent"
+    "visitId": "@absent",
+    "boardId": "@absent",
+    "meetingId": "@absent",
+    "decisionId": "@absent",
+    "ruleId": "@absent",
+    "memberId": "@absent",
+    "interestId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -75,6 +82,8 @@
       "privacy": "/privacy",
       "insight": "/insight",
       "impact": "/impact",
+      "finance": "/payments",
+      "governance": "/governance",
       "engage": "/communications"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

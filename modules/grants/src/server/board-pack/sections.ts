@@ -61,7 +61,8 @@ function labelOf(field: FormField, value: unknown): string {
   return options.find((option) => option.value === value)?.label ?? String(value);
 }
 
-function answerText(field: FormField, value: unknown): string {
+/** An answer as plain text: an option by its label, money and an address written out, files and table rows counted. */
+export function answerText(field: FormField, value: unknown): string {
   if (value === null || value === undefined) return NO_ANSWER;
   if (typeof value === 'string') return plain(labelOf(field, value)) || NO_ANSWER;
   if (typeof value === 'number') return value.toLocaleString('en-GB');

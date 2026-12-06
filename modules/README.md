@@ -14,7 +14,7 @@ modules only through published contracts
 
 Fairfold Grants is the first tool, with the shared record. The wave 1 tools
 (`crm`, `assure`, `forms`, `privacy` and `insight`) have first versions on
-synthetic data, and `impact` and `engage` have started. The other folders are placeholders
-for planned tools. The [project README](../README.md#the-fairfold-suite)
+synthetic data, and so has `impact`; `governance` and `engage` have started. The other
+folders are placeholders for planned tools. The [project README](../README.md#the-fairfold-suite)
 lists them all, and the [roadmap](../docs/ROADMAP.md) says when each is
 planned.

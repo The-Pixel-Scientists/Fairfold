@@ -306,8 +306,9 @@ describe('signed out', () => {
 
     await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' }));
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toBe(
+    // The programme file's own alert region waits empty on this page.
+    const banner = within(screen.getByRole('banner'));
+    expect((await banner.findByRole('alert')).textContent).toBe(
       'We could not sign you out. Check your connection and try again.',
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();

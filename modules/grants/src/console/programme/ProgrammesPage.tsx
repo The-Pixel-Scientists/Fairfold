@@ -14,10 +14,13 @@ import type { Column } from '@pixel-scientists/ui';
 
 import { programmeStatuses } from '../../contracts/index.ts';
 import type { ProgrammeList, Round } from '../../contracts/index.ts';
+import { useState } from 'react';
+
 import { formatLocalDay } from './format.ts';
 import { loadProgrammes } from './loaders.ts';
 import { LinkButton, ManagePage, None, StatusTag } from './Page.tsx';
 import { NEW_PROGRAMME_PATH, programmePath, roundPath } from './paths.ts';
+import { FileProblem, ImportProgramme } from './ProgrammeFile.tsx';
 
 type Row = ProgrammeList['programmes'][number];
 
@@ -108,17 +111,23 @@ function ProgrammeTable({ programmes }: { programmes: ProgrammeList['programmes'
 
 function Programmes() {
   const { state, retry } = useLoad(loadProgrammes);
+  const [problem, setProblem] = useState<string[]>([]);
   return (
     <>
       <PageHeader
         title="Programmes"
         description="Each programme is a grant you run, with its rounds, stages, rubrics and emails. Open one to set up its next round."
         actions={
-          <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">
-            New programme
-          </LinkButton>
+          <>
+            <ImportProgramme onProblem={setProblem} />
+            <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">
+              New programme
+            </LinkButton>
+          </>
         }
-      />
+      >
+        <FileProblem title="We could not import this file" messages={problem} />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading programmes" retry={retry}>
         {({ programmes }) =>
           programmes.length === 0 ? (

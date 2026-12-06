@@ -143,7 +143,7 @@ describe('subject access export', () => {
 
   it('refuses an unknown module, a top-level key it does not define, or another version', () => {
     for (const changed of [
-      { modules: { finance: {} } },
+      { modules: { billing: {} } },
       { version: 2 },
       { requestedBy: 'Grace Hopper' },
     ]) {

@@ -70,6 +70,10 @@ spec:
             - name: TPS_FORMS_NO_PROOF_FALLBACK
               value: {{ ternary "1" "0" $.Values.forms.noProofFallback | quote }}
             {{- end }}
+            {{- if .bankDetailsSecret }}
+            - name: TPS_BANK_DETAILS_SECRET_FILE
+              value: /run/secrets/bank_details_secret
+            {{- end }}
             {{- end }}
           # The image's HEALTHCHECK: /health needs no database, /health/ready does.
           readinessProbe:
@@ -103,7 +107,8 @@ spec:
               "suppression_secret" "suppressionSecret"
               "unsubscribe_secret" "unsubscribeSecret"
               "forms_proof_key" "formsProofKey"
-              "forms_hash_key" "formsHashKey" }}
+              "forms_hash_key" "formsHashKey"
+              "bank_details_secret" "bankDetailsSecret" }}
         {{- range $file, $key := $features }}
         {{- if index $.Values.secrets $key }}{{ $_ := set $files $file $key }}{{ end }}
         {{- end }}

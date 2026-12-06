@@ -2,6 +2,7 @@
 
 import type { ConsolePerson } from '@pixel-scientists/party/contracts';
 import {
+  Button,
   DataTable,
   Link,
   NotFoundPage,
@@ -11,12 +12,16 @@ import {
   SummaryList,
   Tag,
   WhenLoaded,
+  useCan,
   useLoad,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useState } from 'react';
 
+import { PersonDetailsForm } from './ChangeDetails.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadPerson } from './loaders.ts';
+import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { Timeline } from './Timeline.tsx';
@@ -36,69 +41,115 @@ const organisationColumns: readonly Column<Organisation>[] = [
 
 function Loaded({ personId }: { personId: string }) {
   const { state, retry } = useLoad(loadPerson, personId);
+  const may = useCan('party.records.manage');
+  const [editing, setEditing] = useState(false);
+  const [said, setSaid] = useState('');
   return (
-    <WhenLoaded state={state} label="Loading the person" retry={retry}>
-      {(record) => {
-        if (record.state === 'not_found') return <NotFoundPage />;
-        if (record.state === 'merged') return <FollowMerge to={personPath(record.survivorId)} />;
-        if (record.state === 'erased') {
+    <>
+      <p role="status" className="text-body font-medium text-success empty:hidden">
+        {said}
+      </p>
+      <WhenLoaded state={state} label="Loading the person" retry={retry}>
+        {(record) => {
+          if (record.state === 'not_found') return <NotFoundPage />;
+          if (record.state === 'merged') return <FollowMerge to={personPath(record.survivorId)} />;
+          if (record.state === 'erased') {
+            return (
+              <>
+                <PageHeading>Erased person</PageHeading>
+                <p className="max-w-prose text-body text-muted">
+                  This person's details have been erased, so only their status is kept.
+                </p>
+                <Tag tone="neutral">Erased</Tag>
+              </>
+            );
+          }
+          const { person } = record;
+          const name = personName(person);
           return (
             <>
-              <PageHeading>Erased person</PageHeading>
-              <p className="max-w-prose text-body text-muted">
-                This person's details have been erased, so only their status is kept.
-              </p>
-              <Tag tone="neutral">Erased</Tag>
-            </>
-          );
-        }
-        const { person } = record;
-        const name = personName(person);
-        return (
-          <>
-            <PageHeader
-              breadcrumbs={[{ label: 'Organisations and people', to: CRM_PATH }, { label: name }]}
-              title={name}
-              eyebrow={
-                record.status === 'archived' ? <Tag tone="neutral">Archived</Tag> : undefined
-              }
-            />
-            <MergedNotice />
-            <Panel title="Details">
-              <SummaryList
-                items={[
-                  { term: 'Email address', value: person.email },
-                  { term: 'Phone number', value: person.phone ?? 'Not given' },
-                ]}
-              />
-            </Panel>
-            <Panel title="Contact for">
-              <DataTable
-                caption="Organisations this person is a contact for"
-                captionHidden
-                columns={organisationColumns}
-                rows={person.organisations}
-                rowKey={(row) => row.id}
-                empty={
-                  <p className="text-muted">This person is not a contact for any organisation.</p>
+              <PageHeader
+                breadcrumbs={[{ label: 'Organisations and people', to: CRM_PATH }, { label: name }]}
+                title={name}
+                eyebrow={
+                  record.status === 'archived' ? <Tag tone="neutral">Archived</Tag> : undefined
                 }
               />
-            </Panel>
-            {record.lists.length > 0 && (
-              <Panel title="Lists">
-                <ul className="flex flex-col gap-1">
-                  {record.lists.map((list) => (
-                    <li key={list.id}>{list.name}</li>
-                  ))}
-                </ul>
+              <MergedNotice />
+              {editing ? (
+                <Panel title="Change details">
+                  <PersonDetailsForm
+                    record={person}
+                    onSaved={() => {
+                      setEditing(false);
+                      setSaid('Details saved.');
+                      retry();
+                    }}
+                    onCancel={() => {
+                      setEditing(false);
+                    }}
+                  />
+                </Panel>
+              ) : (
+                <Panel
+                  title="Details"
+                  actions={
+                    may ? (
+                      <Button
+                        onClick={() => {
+                          setSaid('');
+                          setEditing(true);
+                        }}
+                      >
+                        Change details
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  <SummaryList
+                    items={[
+                      { term: 'Email address', value: person.email },
+                      { term: 'Phone number', value: person.phone ?? 'Not given' },
+                    ]}
+                  />
+                </Panel>
+              )}
+              <Panel title="Contact for">
+                <DataTable
+                  caption="Organisations this person is a contact for"
+                  captionHidden
+                  columns={organisationColumns}
+                  rows={person.organisations}
+                  rowKey={(row) => row.id}
+                  empty={
+                    <p className="text-muted">This person is not a contact for any organisation.</p>
+                  }
+                />
               </Panel>
-            )}
-            <ValueHistory kind="person" id={person.id} />
-            <Timeline partyId={person.id} />
-          </>
-        );
-      }}
-    </WhenLoaded>
+              {record.lists.length > 0 && (
+                <Panel title="Lists">
+                  <ul className="flex flex-col gap-1">
+                    {record.lists.map((list) => (
+                      <li key={list.id}>{list.name}</li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+              <Merges
+                kind="person"
+                id={person.id}
+                onUndone={(words) => {
+                  setSaid(words);
+                  retry();
+                }}
+              />
+              <ValueHistory kind="person" id={person.id} />
+              <Timeline partyId={person.id} />
+            </>
+          );
+        }}
+      </WhenLoaded>
+    </>
   );
 }
 

@@ -20,8 +20,10 @@ import {
   indicatorAggregations,
   indicatorDirections,
   indicatorUnits,
+  labelledUnits,
   MAX_INDICATORS,
   MAX_OUTCOMES,
+  MAX_UNIT_LABEL,
   updateFramework,
 } from '../contracts/index.ts';
 import type {
@@ -86,6 +88,24 @@ function IndicatorRow({
             ))}
           </Select>
         </FormField>
+        {labelledUnits.includes(indicator.unit) && (
+          <FormField
+            id={box('unitLabel')}
+            label={`${label} unit name`}
+            optional
+            hint="What you are counting, such as sessions or devices."
+            error={error(box('unitLabel'))}
+          >
+            <Input
+              value={indicator.unitLabel}
+              autoComplete="off"
+              maxLength={MAX_UNIT_LABEL}
+              onChange={(event) => {
+                onChange({ ...indicator, unitLabel: event.currentTarget.value });
+              }}
+            />
+          </FormField>
+        )}
         <FormField
           id={box('direction')}
           label={`${label} direction`}

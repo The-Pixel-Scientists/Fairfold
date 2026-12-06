@@ -41,6 +41,11 @@ function readSettings(): WorkerSettings | undefined {
   }
 }
 
+/** The daily list download's address and a client pinned to its host, when one is configured. */
+function sanctionsList(url: URL | undefined) {
+  return url === undefined ? undefined : { url, fetcher: pinnedFetch(url) };
+}
+
 async function main(): Promise<void> {
   const settings = readSettings();
   if (settings === undefined) {
@@ -96,6 +101,8 @@ async function main(): Promise<void> {
           ),
         }),
         createFilesJob(settings.files, pinnedFetch(settings.files.storage.endpoint)),
+        undefined,
+        sanctionsList(settings.modules.assure.sanctionsListUrl),
       ),
       schedules,
       onError,

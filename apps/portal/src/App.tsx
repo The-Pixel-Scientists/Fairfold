@@ -15,6 +15,7 @@ import AccountPage from './account/AccountPage.tsx';
 import EmailChangePage from './account/EmailChangePage.tsx';
 import CheckEmailPage from './auth/CheckEmailPage.tsx';
 import CompleteSignUpPage from './auth/CompleteSignUpPage.tsx';
+import EnterCodePage from './auth/EnterCodePage.tsx';
 import ForgotPasswordPage from './auth/ForgotPasswordPage.tsx';
 import ForgotPasswordSentPage from './auth/ForgotPasswordSentPage.tsx';
 import ResetPasswordPage from './auth/ResetPasswordPage.tsx';
@@ -35,6 +36,7 @@ import OrganisationsPage from './party/OrganisationsPage.tsx';
 import ProfilePage from './party/ProfilePage.tsx';
 import {
   ACCOUNT_PATH,
+  ENTER_CODE_PATH,
   ADD_ORGANISATION_PATH,
   CHECK_EMAIL_PATH,
   COMPLETE_SIGN_UP_PATH,
@@ -111,6 +113,7 @@ const ownRoutes: readonly RouteDefinition[] = [
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
   { path: COMPLETE_SIGN_UP_PATH, title: 'Set your password', component: CompleteSignUpPage },
   { path: SIGN_IN_PATH, title: 'Sign in', component: SignInPage },
+  { path: ENTER_CODE_PATH, title: 'Enter your code', component: EnterCodePage },
   { path: FORGOT_PASSWORD_PATH, title: 'Reset your password', component: ForgotPasswordPage },
   {
     path: PASSWORD_RESET_SENT_PATH,

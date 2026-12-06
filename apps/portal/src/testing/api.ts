@@ -27,6 +27,8 @@ interface SessionOptions {
   modules?: SwitchableModuleId[];
   /** Minutes until the session ends. */
   minutes?: number;
+  /** `complete` once the applicant has an authenticator app; `verify` while sign-in waits for its code. */
+  mfa?: 'not_required' | 'complete' | 'verify';
 }
 
 /** An applicant's session, checked against the contract so a fixture cannot drift from it. */
@@ -36,17 +38,32 @@ export function applicantSession(options: SessionOptions = {}): Session {
     email = 'ada@example.org',
     minutes = 60,
     modules = ['grants'],
+    mfa = 'not_required',
   } = options;
   const roles = ['applicant'] as const;
   const withRoles = (membership: typeof northfield | typeof eastmere) => ({
     ...membership,
     roles,
   });
+  const user = { id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d', email };
+  const expiresAt = new Date(Date.now() + minutes * 60_000).toISOString();
+  if (mfa === 'verify') {
+    return sessionSchema.parse({
+      user,
+      expiresAt,
+      app: 'portal',
+      mfa,
+      recentAuthUntil: null,
+      activeMembership: null,
+      memberships: [],
+      permissions: [],
+    });
+  }
   return sessionSchema.parse({
-    user: { id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d', email },
-    expiresAt: new Date(Date.now() + minutes * 60_000).toISOString(),
+    user,
+    expiresAt,
     app: 'portal',
-    mfa: 'not_required',
+    mfa,
     recentAuthUntil: null,
     activeMembership: active === null ? null : withRoles(active),
     memberships: active === null ? [] : [withRoles(active)],

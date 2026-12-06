@@ -121,6 +121,98 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  forms: {
+    1: {
+      forms_form: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal forms.form.id',
+          title: 'text internal forms.form.title',
+          respondents: 'text internal forms.form.respondents',
+          opens_at: 'timestamptz? internal forms.form.opens_at',
+          closes_at: 'timestamptz? internal forms.form.closes_at',
+          archived_at: 'timestamptz? internal forms.form.archived_at',
+          created_at: 'timestamptz internal forms.form.created_at',
+        },
+      },
+      forms_response: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal forms.response.id',
+          form_id: 'uuid internal forms.response.form_id',
+          form_version_id: 'uuid internal forms.response.form_version_id',
+          route: 'text internal forms.response.route',
+          respondent_person_id: 'uuid? internal forms.response.respondent_person_id',
+          submitted_at: 'timestamptz internal forms.response.submitted_at,forms.response.status',
+        },
+      },
+    },
+  },
+  impact: {
+    1: {
+      impact_framework: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal impact.framework.id',
+          name: 'text internal impact.framework.name',
+          version: 'integer internal impact.framework.version',
+          archived_at: 'timestamptz? internal impact.framework.archived_at',
+          created_at: 'timestamptz internal impact.framework.created_at',
+        },
+      },
+      impact_outcome: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal impact.outcome.id',
+          framework_id: 'uuid internal impact.outcome.framework_id',
+          name: 'text internal impact.outcome.name',
+          position: 'integer internal impact.outcome.position',
+        },
+      },
+      impact_indicator: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal impact.indicator.id',
+          framework_id: 'uuid internal impact.indicator.framework_id',
+          outcome_id: 'uuid internal impact.indicator.outcome_id',
+          name: 'text internal impact.indicator.name',
+          unit: 'text internal impact.indicator.unit',
+          unit_label: 'text? internal impact.indicator.unit_label',
+          direction: 'text internal impact.indicator.direction',
+          aggregation: 'text internal impact.indicator.aggregation',
+          position: 'integer internal impact.indicator.position',
+        },
+      },
+      impact_target: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal impact.target.id',
+          framework_id: 'uuid internal impact.target.framework_id',
+          indicator_id: 'uuid internal impact.target.indicator_id',
+          programme_id: 'uuid? internal impact.target.programme_id',
+          period_start: 'date internal impact.target.period_start',
+          period_end: 'date internal impact.target.period_end',
+          baseline: 'numeric? internal impact.target.baseline',
+          target: 'numeric internal impact.target.target',
+        },
+      },
+      impact_result: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal impact.result.id',
+          framework_id: 'uuid internal impact.result.framework_id',
+          indicator_id: 'uuid internal impact.result.indicator_id',
+          programme_id: 'uuid? internal impact.result.programme_id',
+          application_id: 'uuid? internal impact.result.application_id',
+          period_start: 'date internal impact.result.period_start',
+          period_end: 'date internal impact.result.period_end',
+          value: 'numeric internal impact.result.value',
+          source: 'text internal impact.result.source',
+          recorded_at: 'timestamptz internal impact.result.created_at',
+        },
+      },
+    },
+  },
 };
 
 /** Columns a version took after it was published, by module and version. None so far. */
@@ -174,6 +266,8 @@ describe('the data contract registry', () => {
       'privacy',
       'insight',
       'impact',
+      'finance',
+      'governance',
       'engage',
     ]);
     for (const [module, contract] of Object.entries(dataContracts)) {
@@ -182,9 +276,11 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party and grants at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms and impact at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
+    expect(dataContracts.forms.version).toBe(1);
+    expect(Object.keys(dataContracts.forms.tables)).toEqual(['forms_form', 'forms_response']);
     expect(Object.keys(dataContracts.party.tables)).toEqual(['organisation', 'person']);
     expect(Object.keys(dataContracts.grants.tables)).toEqual([
       'programme',
@@ -193,13 +289,21 @@ describe('the data contract registry', () => {
       'grants_application',
       'grants_score',
     ]);
+    expect(dataContracts.impact.version).toBe(1);
+    expect(Object.keys(dataContracts.impact.tables)).toEqual([
+      'impact_framework',
+      'impact_outcome',
+      'impact_indicator',
+      'impact_target',
+      'impact_result',
+    ]);
     for (const module of [
       'crm',
       'assure',
-      'forms',
       'privacy',
       'insight',
-      'impact',
+      'finance',
+      'governance',
       'engage',
     ] as const) {
       expect(dataContracts[module]).toBeNull();

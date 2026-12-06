@@ -42,6 +42,52 @@ const states: State[] = [
     },
   },
   {
+    name: 'your account setting up an authenticator app',
+    handlers: {
+      'GET /auth/session': signedIn,
+      'GET /auth/passkeys': { status: 200, body: { passkeys: [] } },
+      'POST /auth/account/totp/start': {
+        status: 200,
+        body: {
+          key: 'JBSWY3DPEHPK3PXP',
+          uri: 'otpauth://totp/Fairfold:ada%40example.org?secret=JBSWY3DPEHPK3PXP&issuer=Fairfold',
+        },
+      },
+    },
+    open: async (page) => {
+      await page.goto('/northfield/account');
+      await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Add this account to your app' }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'your account with an authenticator app',
+    handlers: {
+      'GET /auth/session': { status: 200, body: { ...applicantSession(), mfa: 'complete' } },
+      'GET /auth/passkeys': { status: 200, body: { passkeys: [] } },
+      'GET /auth/backup-codes': { status: 200, body: { remaining: 4 } },
+    },
+    open: async (page) => {
+      await page.goto('/northfield/account');
+      await expect(page.getByText('You have 4 backup codes left.')).toBeVisible();
+    },
+  },
+  {
+    name: 'your account asking for the password before a change',
+    handlers: {
+      'GET /auth/session': signedIn,
+      'GET /auth/passkeys': { status: 200, body: { passkeys: [] } },
+      'POST /auth/account/totp/start': problem(403, 'Confirm it is you again, then try again.'),
+    },
+    open: async (page) => {
+      await page.goto('/northfield/account');
+      await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
+      await expect(page.getByRole('dialog', { name: 'Confirm it is you' })).toBeVisible();
+    },
+  },
+  {
     name: 'your account with a long email address',
     handlers: {
       'GET /auth/session': { status: 200, body: applicantSession({ email: LONG_EMAIL }) },

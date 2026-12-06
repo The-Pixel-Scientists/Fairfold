@@ -3,7 +3,7 @@
 // Kinds, statuses, fields and dates in the words the screens use.
 
 import { modules } from '@pixel-scientists/domain/platform';
-import { identifierSchemes } from '@pixel-scientists/party/contracts';
+import { schemeLabel } from '@pixel-scientists/party/contracts';
 import type { IdentifierScheme, ValueHistoryField } from '@pixel-scientists/party/contracts';
 
 import type {
@@ -53,7 +53,7 @@ export const fieldWords = {
   'person.phone': 'Phone number',
 } as const satisfies Record<ValueHistoryField, string>;
 
-export const schemeWords = (scheme: IdentifierScheme): string => identifierSchemes[scheme].label;
+export const schemeWords = (scheme: IdentifierScheme): string => schemeLabel(scheme);
 
 /** The tool's name, such as "Grants". */
 export const moduleWords = (module: SourceReference['module']): string => modules[module].label;

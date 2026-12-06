@@ -54,7 +54,17 @@ afterAll(async () => {
 
 const call = (...args: Parameters<SettingsApi['call']>) => app.call(...args);
 const grants = (member: Member) => app.grants(member);
-const others = ['crm', 'assure', 'forms', 'privacy', 'insight', 'impact', 'engage'];
+const others = [
+  'crm',
+  'assure',
+  'forms',
+  'privacy',
+  'insight',
+  'impact',
+  'finance',
+  'governance',
+  'engage',
+];
 const off = ['grants', ...others].map((module) => ({ module, enabled: false }));
 const grantsOn = [{ module: 'grants', enabled: true }, ...off.slice(1)];
 

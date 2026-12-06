@@ -27,6 +27,16 @@ export function copyValue(value: Value): string {
   return value.replace(/[\\\t\n\r]/g, (character) => ESCAPES[character] ?? character);
 }
 
+/**
+ * The text of a figure for a `numeric` column, which may have decimal
+ * places: digits, a sign, a point and an exponent only, so it needs no
+ * escaping. A whole-number column keeps copyValue()'s rule.
+ */
+export function copyDecimal(value: number): string {
+  if (!Number.isFinite(value)) throw new Error('A warehouse figure is not a number.');
+  return String(value);
+}
+
 /** One row of a block: its values in column order, separated by tabs, and a newline. */
 export const copyRow = (values: readonly Value[]): string =>
   `${values.map(copyValue).join('\t')}\n`;

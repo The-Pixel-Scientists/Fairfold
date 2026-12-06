@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The crm duplicate, merge, list, segment and import screens with the API
-// stubbed and synthetic data only. The wizard's upload and column mapping
-// wait for the upload route; these journeys start at an import's page.
+// stubbed and synthetic data only, from choosing a file to an import's page.
 
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
@@ -424,6 +423,62 @@ test.describe('import', () => {
     expect(posts[0]?.body).toEqual({ duplicates: 'skip' });
   });
 
+  test('uploads a chosen file behind step-up with the columns mapped, then opens the import', async ({
+    page,
+  }) => {
+    let uploads = 0;
+    const sent = await stub(page, {
+      ...importApi,
+      ...stepUp(everything),
+      'POST /console/crm/import-files': () => {
+        uploads += 1;
+        return uploads === 1
+          ? problem(403, STEP_UP_NEEDED)
+          : {
+              status: 201,
+              body: {
+                id: uuid(40),
+                name: 'groups.csv',
+                type: 'text/csv',
+                bytes: 120,
+                uploadedAt: '2026-12-06T10:00:00.000Z',
+              },
+            };
+      },
+      'POST /console/crm/imports': { status: 202, body: { ...importJob, state: 'queued' } },
+    });
+    await page.goto('/northfield/crm/import');
+
+    await page.getByLabel('CSV file').setInputFiles({
+      name: 'groups.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'Organisation name,Legal form,Address,Town,Postcode\nRiverside Trust,registered_charity,1 Quay,Northfield,NF1 1AA\n',
+      ),
+    });
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('1');
+    await expect(page.getByLabel('Postcode')).toHaveValue('5');
+    await page.getByRole('button', { name: 'Upload and check the file' }).click();
+    await confirmItsYou(page);
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Import organisations' }),
+    ).toBeVisible();
+    const start = sent.find(({ key }) => key === 'POST /console/crm/imports');
+    expect(start?.body).toEqual({
+      fileId: uuid(40),
+      target: 'organisation',
+      headerRow: true,
+      mapping: [
+        { column: 1, field: 'name' },
+        { column: 2, field: 'legal_form' },
+        { column: 3, field: 'address_line1' },
+        { column: 4, field: 'town' },
+        { column: 5, field: 'postcode' },
+      ],
+    });
+  });
+
   test('says why a file could not be used', async ({ page }) => {
     await stub(page, {
       [`GET /console/crm/imports/${job}`]: ok({
@@ -452,7 +507,7 @@ test.describe('import', () => {
 
 test('shows the not found page and sends no crm request when crm is off', async ({ page }) => {
   const sent = await stub(page, duplicatesApi, { modules: ['grants'] });
-  for (const path of ['duplicates', 'lists', 'segments', `imports/${job}`]) {
+  for (const path of ['duplicates', 'lists', 'segments', 'import', `imports/${job}`]) {
     await page.goto(`/northfield/crm/${path}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
   }
@@ -502,6 +557,19 @@ const states = [
       });
       await page.goto('/northfield/crm/segments');
       await expect(page.getByRole('button', { name: 'Save segment' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the start of an import',
+    open: async (page: Page) => {
+      await stub(page, {});
+      await page.goto('/northfield/crm/import');
+      await page.getByLabel('CSV file').setInputFiles({
+        name: 'people.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('Name,Town,Postcode\n'),
+      });
+      await expect(page.getByRole('combobox', { name: 'Postcode' })).toBeVisible();
     },
   },
   {

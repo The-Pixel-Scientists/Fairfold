@@ -157,13 +157,19 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0063's and 0109's downs refuse while a crm table holds a row,
       // which the crm tests leave behind.
       await sql`TRUNCATE crm.list, crm.list_member, crm.segment, crm.interaction,
-                         crm.merge_record, crm.import_job, crm.import_row,
+                         crm.merge_record_row, crm.merge_record, crm.import_job, crm.import_row,
                          crm.external_reference, crm.duplicate_dismissal`.execute(trx);
       // And 0067's down refuses while any impact table holds a row, which
       // the impact tests leave behind.
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0163's and 0164's downs refuse while any governance table holds
+      // a row, which the governance tests leave behind.
+      await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
+                         governance.decision_record, governance.delegation_rule,
+                         governance.board_member, governance.declared_interest,
+                         governance.vote`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery`.execute(trx);

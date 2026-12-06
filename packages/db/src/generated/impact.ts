@@ -37,6 +37,7 @@ export interface ImpactIndicator {
   position: number;
   tenant_id: string;
   unit: string;
+  unit_label: Generated<string>;
   updated_at: Generated<Timestamp>;
 }
 
@@ -62,6 +63,7 @@ export interface ImpactOutcome {
 }
 
 export interface ImpactResult {
+  application_id: string | null;
   created_at: Generated<Timestamp>;
   framework_id: string;
   id: Generated<string>;

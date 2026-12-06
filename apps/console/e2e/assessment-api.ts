@@ -185,7 +185,7 @@ export async function stubAssessment(
       (item) =>
         item.reviewer.membershipId === people.priya.membershipId && item.status !== 'conflicted',
     );
-  const stage = { id: ids.review, name: 'Review' };
+  const stage = { id: ids.review, name: 'Review', reviewKind: 'assessment', reviewsDueOn: null };
   const open = (member: Person) =>
     result.assignments.filter((item) => item.reviewer === member && item.status === 'assigned')
       .length;

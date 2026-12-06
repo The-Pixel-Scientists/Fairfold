@@ -12,12 +12,23 @@ describe('the data contracts', () => {
       ['grants', 1],
       ['crm', null],
       ['assure', null],
-      ['forms', null],
+      ['forms', 1],
       ['privacy', null],
       ['insight', null],
-      ['impact', null],
+      ['impact', 1],
+      ['finance', null],
+      ['governance', null],
       ['engage', null],
     ]);
+    const impact = list.contracts.find(({ module }) => module === 'impact');
+    const result = impact?.tables.find(({ name }) => name === 'impact_result');
+    expect(result?.columns.find(({ name }) => name === 'value')).toEqual({
+      name: 'value',
+      type: 'numeric',
+      nullable: false,
+      class: 'internal',
+      sources: ['impact.result.value'],
+    });
     const grants = list.contracts.find(({ module }) => module === 'grants');
     const programme = grants?.tables.find(({ name }) => name === 'programme');
     expect(programme?.columns.slice(0, 3)).toEqual([

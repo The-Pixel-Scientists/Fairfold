@@ -32,7 +32,7 @@ import {
 } from '@pixel-scientists/party/contracts';
 import { createPartyMerges, partyRepoint } from '@pixel-scientists/party/server';
 
-import { segmentFields } from '../contracts/index.ts';
+import { crmMessages, segmentFields } from '../contracts/index.ts';
 import type { CrmContext, CrmDependencies, Tx } from './context.ts';
 import { crmHandlers } from './index.ts';
 import { crmRepoint } from './repoint.ts';
@@ -67,7 +67,8 @@ const refusal = (status: number) => (detail: string) =>
 
 /** A stand-in for another module's re-point. */
 function stub(
-  module: 'grants' | 'assure' | 'forms' | 'privacy' | 'insight' | 'engage',
+  module:
+    'grants' | 'assure' | 'forms' | 'privacy' | 'insight' | 'finance' | 'governance' | 'engage',
   repoint: RepointParty<Tx>['repoint'] = () => Promise.resolve({ ok: true, rows: [] }),
 ): RepointParty<Tx> {
   return {
@@ -79,7 +80,9 @@ function stub(
 
 function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
   const others = extra.map(({ module }) => module);
-  const fillers = (['grants', 'assure', 'forms', 'privacy', 'insight', 'engage'] as const)
+  const fillers = (
+    ['grants', 'assure', 'forms', 'privacy', 'insight', 'finance', 'governance', 'engage'] as const
+  )
     .filter((module) => !others.includes(module as never))
     .map((module) => stub(module));
   const deps: CrmDependencies = {
@@ -447,6 +450,109 @@ describe('merge', () => {
       handlers.getMergeRecord({ tx, context, input: { params: { mergeRecordId: record.id } } }),
     );
     expect(stored).toEqual(record);
+  });
+
+  /** Merges `loser` into `survivor` through the routes' handlers, as previewed. */
+  async function merged(loser: string, survivor: string) {
+    const { preview: shown } = await preview(loser, survivor);
+    return asA(({ tx, context }) =>
+      handlers.confirmMerge({
+        tx,
+        context,
+        input: {
+          body: { ...merge(loser, survivor, 'organisation'), carryOver: [], token: shown.token },
+        },
+      }),
+    );
+  }
+
+  const reverse = (mergeRecordId: string) =>
+    asA(async ({ tx, context, events }) => ({
+      events,
+      record: await handlers.reverseMerge({ tx, context, input: { params: { mergeRecordId } } }),
+    }));
+
+  it("undoes the latest merge once, moving crm's rows back, and refuses an earlier, a repeated or an old one", async () => {
+    const [loser, survivor, third] = [await org(a), await org(a), await org(a)];
+    const note = await insert(a, 'crm.interaction', noteRow(a, loser, memberA));
+    const first = await merged(loser, survivor);
+    expect(
+      await query(
+        a,
+        'SELECT module, table_name, change FROM crm.merge_record_row WHERE merge_record_id = $1',
+        [first.id],
+      ),
+    ).toEqual([{ module: 'crm', table_name: 'crm.interaction', change: 'repointed' }]);
+
+    // A later merge into the survivor must be undone first.
+    const second = await merged(third, survivor);
+    expect(await rejection(reverse(first.id))).toMatchObject({
+      status: 409,
+      message: crmMessages.unmergeNotLatest,
+    });
+    expect((await reverse(second.id)).record).toMatchObject({
+      kind: 'unmerge',
+      reverses: second.id,
+    });
+
+    const { record, events } = await reverse(first.id);
+    expect(record).toMatchObject({
+      kind: 'unmerge',
+      partyKind: 'organisation',
+      loserId: loser,
+      survivorId: survivor,
+      reverses: first.id,
+      decidedBy: memberA,
+      counts: { crm: { 'crm.interaction': 1 } },
+    });
+    expect(await statusOf(a, loser)).toBe('active');
+    expect(await query(a, 'SELECT party_id FROM crm.interaction WHERE id = $1', [note])).toEqual([
+      { party_id: loser },
+    ]);
+    expect(events).toEqual([
+      expect.objectContaining({ action: 'party.party.unmerged', entityId: loser }),
+      expect.objectContaining({
+        action: 'crm.merge.reversed',
+        entityId: record.id,
+        subjectPartyId: loser,
+      }),
+    ]);
+
+    expect(await rejection(reverse(first.id))).toMatchObject({
+      status: 409,
+      message: crmMessages.unmergeDone,
+    });
+    expect(await rejection(reverse(record.id))).toMatchObject({
+      status: 409,
+      message: crmMessages.unmergeNotMerge,
+    });
+    const listed = await asA(({ tx, context }) =>
+      handlers.listPartyMerges({ tx, context, input: { params: { partyId: survivor } } }),
+    );
+    expect(listed.records.map(({ kind }) => kind)).toEqual([
+      'unmerge',
+      'unmerge',
+      'merge',
+      'merge',
+    ]);
+  });
+
+  it('refuses to undo a merge recorded before its rows were kept', async () => {
+    const [loser, survivor] = [await org(a), await org(a)];
+    const old = await insert(a, 'crm.merge_record', {
+      tenant_id: a.id,
+      kind: 'organisation',
+      action: 'merge',
+      loser_id: loser,
+      survivor_id: survivor,
+      repointed_counts: '{}',
+      preview_hash: 'c'.repeat(64),
+      merged_by: memberA,
+    });
+    expect(await rejection(reverse(old))).toMatchObject({
+      status: 409,
+      message: crmMessages.unmergeTooOld,
+    });
   });
 
   it('refuses a token made for other state, an old one, and a made-up one, writing nothing', async () => {

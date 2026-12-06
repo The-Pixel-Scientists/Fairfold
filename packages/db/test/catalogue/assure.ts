@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The catalogue test's allowlists for the assure schema (migrations 0053 to
-// 0058, 0110 and 0125), and every right an app role holds in it
+// 0058, 0110, 0125 and 0128), and every right an app role holds in it
 // (test/assure/catalogue.test.ts).
 
 import type { AppRole } from '../connect.ts';
@@ -19,8 +19,12 @@ const ADDRESS = [
 ];
 
 export const assure: SchemaCatalogue = {
-  // The erasure job, once the party is erased (ADR 0027).
-  executableBy: [['assure.erase_subject(uuid)', ['app_worker']]],
+  executableBy: [
+    // The erasure job, once the party is erased (ADR 0027).
+    ['assure.erase_subject(uuid)', ['app_worker']],
+    // The daily sanctions list download (ADR 0031, migration 0128).
+    ['assure.load_reference_list(text, date, bytea, jsonb)', ['app_worker']],
+  ],
   definerFunctions: [
     [
       'assure.erase_subject(uuid)',
@@ -66,6 +70,43 @@ export const assure: SchemaCatalogue = {
           'DELETE on assure.visit_attendee',
         ],
         policies: [],
+      },
+    ],
+    [
+      'assure.load_reference_list(text, date, bytea, jsonb)',
+      {
+        owner: 'owner_assure_load_reference_list',
+        rights: [
+          'USAGE on schema assure',
+          ...columns('SELECT', 'reference_list', ['id', 'source', 'sha256', 'superseded_at']),
+          ...columns('INSERT', 'reference_list', ['source', 'published_on', 'sha256', 'row_count']),
+          ...columns('UPDATE', 'reference_list', ['last_checked_at', 'superseded_at']),
+          ...columns('SELECT', 'sanctions_entry', ['list_id']),
+          ...columns('INSERT', 'sanctions_entry', [
+            'list_id',
+            'designation_id',
+            'entry_kind',
+            'name_type',
+            'name',
+            'normalised_name',
+            'regime',
+            'designated_on',
+            'dates_of_birth',
+            'nationalities',
+            'country',
+          ]),
+          ...columns('UPDATE', 'sanctions_entry', ['superseded_at']),
+          'DELETE on assure.sanctions_entry',
+        ],
+        policies: [
+          'assure.reference_list policy loader_insert',
+          'assure.reference_list policy loader_select',
+          'assure.reference_list policy loader_update',
+          'assure.sanctions_entry policy loader_delete',
+          'assure.sanctions_entry policy loader_insert',
+          'assure.sanctions_entry policy loader_select',
+          'assure.sanctions_entry policy loader_update',
+        ],
       },
     ],
   ],
@@ -192,6 +233,7 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
   app_worker: [
     'USAGE on schema assure',
     'EXECUTE on function assure.erase_subject(uuid)',
+    'EXECUTE on function assure.load_reference_list(text,date,bytea,jsonb)',
     ...[
       'reference_list',
       'sanctions_entry',

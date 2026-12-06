@@ -43,7 +43,7 @@ export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.t
 export { attempt } from './savepoint.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';
-export { TenantLeakError, withTenant, type TenantId } from './tenant-context.ts';
+export { nameSessionToken, TenantLeakError, withTenant, type TenantId } from './tenant-context.ts';
 export {
   createTenant,
   publicTenant,

@@ -132,7 +132,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
             options={[
               { value: 'count', label: 'Number of rows' },
               ...columns
-                .filter(([, { type }]) => type === 'integer' || type === 'bigint')
+                .filter(([, { type }]) => ['integer', 'bigint', 'numeric'].includes(type))
                 .map(([name]) => ({
                   value: `sum.${name}`,
                   label: `Sum of ${name.replaceAll('_', ' ')}`,

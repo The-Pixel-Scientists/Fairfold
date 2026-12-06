@@ -195,14 +195,23 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
         return rows;
       });
       expect(switches, tenant.slug).toEqual(
-        ['assure', 'crm', 'engage', 'forms', 'grants', 'impact', 'insight', 'privacy'].map(
-          (module) => ({
-            module,
-            enabled: module === 'grants',
-            updated_by_kind: 'user',
-            roles: ['tenant_admin'],
-          }),
-        ),
+        [
+          'assure',
+          'crm',
+          'engage',
+          'finance',
+          'forms',
+          'governance',
+          'grants',
+          'impact',
+          'insight',
+          'privacy',
+        ].map((module) => ({
+          module,
+          enabled: module === 'grants',
+          updated_by_kind: 'user',
+          roles: ['tenant_admin'],
+        })),
       );
     }
   });

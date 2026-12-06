@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// governance's part of a party merge (ADR 0025), run in the merge's own
+// transaction whether or not governance is switched on for the tenant. The
+// seats, declared interests and votes that name the loser now name the
+// survivor, and nothing else about them changes. Only a person sits,
+// declares or votes, so an organisation merge moves nothing.
+//
+// Where the survivor already holds what the loser's row would give them, an
+// open seat on the same board or a vote on the same decision, the loser's
+// row stays where it is: both were recorded, and choosing between them is
+// not the merge's to do. The tenant is the transaction's.
+
+import type {
+  RepointInput,
+  RepointParty,
+  RepointResult,
+  RepointRow,
+} from '@pixel-scientists/party/contracts';
+
+import { governanceDb, type Tx } from './context.ts';
+
+const repointed = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
+  ids.map(({ id }) => ({ table, rowId: id, change: 'repointed' }));
+
+async function repoint(
+  tx: Tx,
+  { loserId, survivorId, kind }: RepointInput,
+): Promise<RepointResult> {
+  if (kind !== 'person') return { ok: true, rows: [] };
+  const db = governanceDb(tx);
+  const seats = await db
+    .updateTable('governance.board_member')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .where((eb) =>
+      eb.or([
+        eb('ended_on', 'is not', null),
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('governance.board_member as kept')
+              .select('kept.id')
+              .whereRef('kept.board_id', '=', 'governance.board_member.board_id')
+              .where('kept.person_id', '=', survivorId)
+              .where('kept.ended_on', 'is', null),
+          ),
+        ),
+      ]),
+    )
+    .returning('id')
+    .execute();
+  const interests = await db
+    .updateTable('governance.declared_interest')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const votes = await db
+    .updateTable('governance.vote')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('governance.vote as kept')
+            .select('kept.id')
+            .whereRef('kept.decision_id', '=', 'governance.vote.decision_id')
+            .where('kept.person_id', '=', survivorId),
+        ),
+      ),
+    )
+    .returning('id')
+    .execute();
+  return {
+    ok: true,
+    rows: [
+      ...repointed('governance.board_member', seats),
+      ...repointed('governance.declared_interest', interests),
+      ...repointed('governance.vote', votes),
+    ],
+  };
+}
+
+/** governance's entry in the registry the merge executor runs. An unmerge is not built here, so a restore always refuses. */
+export const governanceRepoint: RepointParty<Tx> = {
+  module: 'governance',
+  repoint,
+  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+};

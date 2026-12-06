@@ -19,12 +19,15 @@ export {
   contactDetails,
   ensurePersonForUser,
   isCurrentContact,
+  peopleByIds,
   peopleByUserIds,
   personIdForUser,
+  type PersonLabel,
 } from './people.ts';
 export {
   organisationDetails,
   organisationName,
+  organisationNames,
   organisationSummaries,
   type OrganisationDetails,
 } from './organisations.ts';

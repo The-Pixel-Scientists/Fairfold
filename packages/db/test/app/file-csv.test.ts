@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0124: an upload may be a CSV file, a job's output still may not
-// be one, and the rollback restores migration 0118's type check exactly,
+// Migration 0124: an upload may be a CSV file (and, since migration 0126, so
+// may a job's output), and the rollback restores migration 0118's type check exactly,
 // refusing while any CSV upload exists, even one that row-level security
 // hides from migrator.
 
@@ -71,10 +71,16 @@ describe('a CSV file in app.file', { timeout: 30_000 }, () => {
     });
   });
 
-  it("is refused as a job's output, which keeps migration 0118's types", async () => {
+  it("is accepted as a job's output since migration 0126, and a PDF output still is not", async () => {
     const { tenant, member } = await tenantWithMember();
     await asRoleIn('app_worker', tenant.id, async (client) => {
-      expect(await insertOutcome(client, csvRow(tenant, member))).toBe('23514');
+      expect(await insertOutcome(client, csvRow(tenant, member))).toBe('ok');
+      expect(
+        await insertOutcome(
+          client,
+          csvRow(tenant, member, { name: 'pack.pdf', content_type: 'application/pdf' }),
+        ),
+      ).toBe('23514');
       expect(
         await insertOutcome(
           client,

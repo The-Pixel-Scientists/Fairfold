@@ -1,0 +1,14 @@
+# Changelog
+
+## Unreleased
+
+- Registered the module, with four permissions and a switch under Settings,
+  Tools.
+- Boards and groups, meetings with an agenda and minutes, and decisions.
+- Delegation rules held by a role, a team or a board, and the
+  `delegationFor` check for other tools.
+- Staff screens for all of the above.
+- Members of a group with a role and a term, each member's vote on a
+  decision, and the register of interests with two permissions of its own.
+  All three link to the shared record of people, and are covered by subject
+  access, erasure and merging.

@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// How many people must approve each approval step, as the organisation sets
+// it (ADR 0038, ADR 0052). Each tool ships its steps with a number and the
+// fewest it allows; the organisation picks any number from there up. A change
+// is the workflow's next version, needs a recent sign-in, and applies to
+// requests made from then on.
+
+import { messages } from '@pixel-scientists/domain/platform';
+import { readApprovalSettings, setApprovers } from '@pixel-scientists/domain/workflow';
+import type { ApprovalSettings, ApprovalStepSetting } from '@pixel-scientists/domain/workflow';
+import { Button, FormField, Select, asProblem } from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { callApi } from '../../api.ts';
+import { useStepUp } from '../team/useStepUp.tsx';
+import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
+import { useLoad } from './useLoad.ts';
+
+const people = (count: number) => `${String(count)} ${count === 1 ? 'person' : 'people'}`;
+
+/** The numbers a step may take, fewest first. */
+const choices = (step: ApprovalStepSetting): number[] =>
+  Array.from(
+    { length: step.maxApprovers - step.minApprovers + 1 },
+    (_, index) => step.minApprovers + index,
+  );
+
+function StepRow({
+  workflow,
+  step,
+  pending,
+  save,
+}: {
+  workflow: string;
+  step: ApprovalStepSetting;
+  pending: boolean;
+  save: (approvers: number) => void;
+}) {
+  const id = `${workflow}.${step.id}`;
+  const [chosen, setChosen] = useState(step.approvers);
+  return (
+    <li className="py-3">
+      <form
+        noValidate
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(chosen);
+        }}
+      >
+        <FormField
+          id={id}
+          label={step.label}
+          hint={`Needs ${people(step.approvers)} now. It came set to ${String(step.shippedApprovers)}, and the fewest allowed is ${String(step.minApprovers)}.`}
+          className="min-w-64 flex-1"
+        >
+          <Select
+            name={id}
+            value={String(chosen)}
+            onChange={(event) => {
+              setChosen(Number(event.currentTarget.value));
+            }}
+          >
+            {choices(step).map((count) => (
+              <option key={count} value={count}>
+                {people(count)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <Button type="submit" aria-disabled={pending || undefined}>
+          Save{' '}
+          <span className="sr-only">how many people must approve: {step.label.toLowerCase()}</span>
+        </Button>
+      </form>
+    </li>
+  );
+}
+
+function Steps({ initial }: { initial: ApprovalSettings }) {
+  const [settings, setSettings] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState('');
+  const stepUp = useStepUp();
+
+  async function save(key: string, step: ApprovalStepSetting, approvers: number) {
+    if (pending) return;
+    setPending(true);
+    setProblem(null);
+    setDone('');
+    try {
+      const answer = await stepUp.run(() =>
+        callApi(setApprovers, { body: { key, stepId: step.id, approvers } }),
+      );
+      if (answer !== null) {
+        setSettings(answer);
+        setDone(`Saved. “${step.label}” now needs ${people(approvers)}.`);
+      }
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const steps = settings.workflows.flatMap((workflow) =>
+    workflow.steps.map((step) => ({ workflow, step })),
+  );
+
+  return (
+    <SettingsCard title="How many people must approve">
+      <p className="text-body text-muted">
+        Whoever asks for an approval can never give it themselves, so one approver still means two
+        people. A change applies to requests made from now on: anything already waiting keeps the
+        number it was asked under. Who may approve is set by the roles you give each person.
+      </p>
+      {steps.length === 0 ? (
+        <p className="text-body text-ink">
+          None of the tools you have switched on asks for approvals.
+        </p>
+      ) : (
+        <ul role="list" className="flex flex-col divide-y divide-divider">
+          {steps.map(({ workflow, step }) => (
+            <StepRow
+              key={`${workflow.key}.${step.id}.${String(step.approvers)}`}
+              workflow={workflow.key}
+              step={step}
+              pending={pending}
+              save={(approvers) => {
+                void save(workflow.key, step, approvers);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {problem !== null && (
+        <p role="alert" className="text-body font-medium text-danger">
+          {problem}
+        </p>
+      )}
+      <p role="status" className="text-body font-medium text-success">
+        {done}
+      </p>
+      {stepUp.dialog}
+    </SettingsCard>
+  );
+}
+
+const loadSettings = () => callApi(readApprovalSettings, {});
+
+function Approvals() {
+  const { state, retry } = useLoad(loadSettings);
+  return (
+    <WhenLoaded state={state} label="Loading approvals" retry={retry}>
+      {(settings) => <Steps initial={settings} />}
+    </WhenLoaded>
+  );
+}
+
+/** How many approvers each approval step needs at this organisation. */
+export default function ApprovalsPage() {
+  return (
+    <SettingsFrame title="Approvals">
+      <Approvals />
+    </SettingsFrame>
+  );
+}

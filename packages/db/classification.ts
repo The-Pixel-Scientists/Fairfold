@@ -16,7 +16,9 @@ import * as authFile from './classification/auth.ts';
 import * as crmFile from './classification/crm.ts';
 import * as engageFile from './classification/engage.ts';
 import * as formsFile from './classification/forms.ts';
+import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
+import * as financeFile from './classification/finance.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
@@ -137,6 +139,7 @@ export const PROCESSING_PURPOSES = [
   'grant_monitoring',
   'form_responses',
   'data_protection',
+  'payments',
   'communications',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
@@ -191,7 +194,13 @@ export const DATA_SUBJECTS = [
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
-export const DATA_CATEGORIES = ['identity', 'contact', 'online_identifiers', 'other'] as const;
+export const DATA_CATEGORIES = [
+  'identity',
+  'contact',
+  'online_identifiers',
+  'financial',
+  'other',
+] as const;
 export type DataCategory = (typeof DATA_CATEGORIES)[number];
 
 /**
@@ -259,6 +268,8 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   privacy: privacyFile.privacy,
   insight: insightFile.insight,
   impact: impactFile.impact,
+  finance: financeFile.finance,
+  governance: governanceFile.governance,
   engage: engageFile.engage,
 });
 
@@ -271,6 +282,8 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   crm: crmFile.crmSubjects,
   privacy: privacyFile.privacySubjects,
   impact: impactFile.impactSubjects,
+  finance: financeFile.financeSubjects,
+  governance: governanceFile.governanceSubjects,
   engage: engageFile.engageSubjects,
   forms: formsFile.formsSubjects,
 });
@@ -295,6 +308,8 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   privacy: privacyFile,
   insight: insightFile,
   impact: impactFile,
+  finance: financeFile,
+  governance: governanceFile,
   engage: engageFile,
 };
 

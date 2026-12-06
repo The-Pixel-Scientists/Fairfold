@@ -1,14 +1,117 @@
 # Fairfold Governance
 
-**Planned for launch in 2027.** Nothing is built here yet.
+**Planned for launch in June 2027.** A first slice is built: boards and
+groups and who sits on them, their meetings and decisions with each
+member's vote, the register of interests, and who may approve what.
 
 Trustee boards, board packs, decisions, conflicts of interest, risks, policies
 and incidents in one place.
 
 Like every Fairfold tool, Fairfold Governance will work on its own or
-alongside the others. It will run on the shared platform: accounts and
+alongside the others. It runs on the shared platform: accounts and
 permissions, an audit log, the shared record of organisations and people, and
 the data warehouse. See the [project README](../../README.md) for the whole
 suite and what is built today.
 
 Code name: `governance`.
+
+## What is built
+
+- **Boards and groups.** A board, committee, panel or any other group that
+  meets and decides, with the group it reports to and its quorum. The kind of
+  group is the organisation's own word: Fairfold suggests a few and accepts
+  any.
+- **Members.** Who sits on a group, in what role and for what term. The
+  person comes from the shared record, so Governance holds no names of its
+  own. The role is the organisation's own word. A seat that has ended is
+  kept, so past votes still make sense.
+- **Meetings.** A date, a place, an agenda and minutes. Once the minutes are
+  approved, the meeting, its agenda and its decisions take no more changes.
+- **Decisions.** What was decided, the outcome in the organisation's own
+  words, the date and, where a vote was taken, either the count alone or how
+  each member voted: for, against, abstained or took no part. With names
+  recorded, the count is worked out from them. A decision can be recorded
+  outside a meeting.
+- **Register of interests.** What a person has declared, the kind of
+  interest in the organisation's own words, when it was declared and when it
+  ended. It has its own two permissions, and every reading of it is audited.
+- **Delegated authority.** Rules that say who may approve what, up to what
+  amount, and how many approvers it takes. A rule is held by a role, a team
+  or a board, never by a named person, so it survives people moving on
+  ([ADR 0053](../../docs/adr/0053-delegated-authority-rules.md)). With no
+  rule, an approval takes two people. Other tools ask through
+  `delegationFor` in `@pixel-scientists/governance/server`; none does yet.
+
+## What is not built yet
+
+- A check of declared interests against the applications a reviewer or a
+  board member is asked to decide.
+- Board packs. Their PDF output needs a dependency that is not yet approved.
+- A view for trustees in the portal.
+- Risks, policies and incidents.
+- Rows in the data warehouse.
+
+## Switching it on
+
+No tenant has Governance unless a tenant admin switches it on under
+Settings, Tools
+([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)). Switching it off
+keeps its data, which returns when it is switched back on.
+
+## Who can do what
+
+| Permission                      | What it allows                                        | Roles that have it by default            |
+| ------------------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| `governance.records.read`       | Read boards, meetings, decisions and delegation rules | Tenant admin, programme manager, analyst |
+| `governance.meetings.manage`    | Plan meetings, write minutes, record decisions        | Tenant admin, programme manager          |
+| `governance.boards.manage`      | Add, change and archive boards, and who sits on them  | Tenant admin                             |
+| `governance.delegations.manage` | Set, change and remove delegation rules               | Tenant admin                             |
+| `governance.interests.read`     | Read the register of interests                        | Tenant admin, programme manager          |
+| `governance.interests.manage`   | Record, change and remove declared interests          | Tenant admin                             |
+
+## What belongs to this module
+
+| What                             | Where                                                   |
+| -------------------------------- | ------------------------------------------------------- |
+| Database schema                  | `governance`                                            |
+| Migrations                       | `packages/db/migrations/NNNN_governance_<description>/` |
+| Field classification             | `packages/db/classification/governance.ts`              |
+| Generated database types         | `packages/db/src/generated/governance.ts`               |
+| Published contracts              | `modules/governance/src/contracts/`                     |
+| Routes and services              | `modules/governance/src/server/`                        |
+| Staff screens                    | `modules/governance/src/console/`                       |
+| Applicant and respondent screens | `modules/governance/src/portal/`                        |
+| Guides                           | `modules/governance/docs/`                              |
+
+Its entry points, `@pixel-scientists/governance/contracts`, `/server`,
+`/console` and `/portal`, follow the same import rules as every module's (see
+the [party module](../party/README.md#entry-points)), and `pnpm check`
+enforces them.
+
+## People and their rights
+
+Seats, votes and declared interests each point at a person in the shared
+record, and nowhere else. That link is what the privacy tools work from:
+
+- **Subject access.** A person's export includes their seats, their votes
+  and the interests they declared.
+- **Erasure.** When a person is erased, the kind and wording of each interest
+  they declared is replaced with "erased". Their seats and votes stay, since
+  they hold no free text and a decision's count must still add up; the
+  person's name is gone from the shared record, so the screens show "Name
+  not on record". The database refuses a new seat, vote or interest for an
+  erased person.
+- **Merging.** When two records for one person are merged, their seats,
+  votes and interests move to the surviving record. Where both records sat
+  on the same group at once, or voted on the same decision, the second row
+  stays with the old record: both were recorded, and choosing between them
+  is not the merge's to do.
+
+## A note on what goes in the text
+
+Minutes, agenda notes and the wording of decisions are free text, and people
+will be named in them. They are classified as personal data and kept for the
+life of the tenant, but no column links them to a person's record, so a
+subject access request does not find them by itself. Search the minutes by
+hand when answering one. Record who voted and who declared what in the
+members' votes and the register, which a request does find.

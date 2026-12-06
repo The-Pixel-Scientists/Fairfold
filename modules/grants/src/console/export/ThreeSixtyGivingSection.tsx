@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Notice, Panel, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { Notice, Panel, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -48,7 +48,6 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 
 function Content({ initial }: { initial: PublisherSetting | null }) {
   const [saved, setSaved] = useState(initial);
-  const canChoose = useCan('grants.programmes.manage');
   return (
     <>
       <p className="max-w-prose text-body text-ink">
@@ -71,7 +70,7 @@ function Content({ initial }: { initial: PublisherSetting | null }) {
             The file prints them, so it cannot be made until they are saved.
           </Notice>
         ) : (
-          <DownloadFile canChoose={canChoose} />
+          <DownloadFile />
         )}
       </Step>
     </>

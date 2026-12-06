@@ -27,6 +27,8 @@ export const SCHEMAS = [
   'privacy',
   'insight',
   'impact',
+  'finance',
+  'governance',
   'engage',
 ] as const;
 

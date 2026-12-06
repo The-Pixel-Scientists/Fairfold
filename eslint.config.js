@@ -39,6 +39,8 @@ export const MODULES = new Map([
   ['privacy', ['privacy']],
   ['insight', ['insight']],
   ['impact', ['impact']],
+  ['finance', ['finance']],
+  ['governance', ['governance']],
   ['engage', ['engage']],
 ]);
 const ENTRY_POINTS = ['contracts', 'server', 'console', 'portal'];
