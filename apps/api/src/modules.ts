@@ -29,6 +29,7 @@ import {
   assignReviewersAutomatically,
   attachmentRoutes,
   decisionRoutes,
+  exportJobRoutes,
   exportRoutes,
   FORM_DEFINITION_MAX_BYTES,
   formRoutes,
@@ -45,6 +46,7 @@ import {
   triageRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  csvExportHandlers,
   grantsErasure,
   grantsHandlers,
   grantsRepoint,
@@ -119,6 +121,7 @@ import type {
   Outbound,
   PlatformHelpers,
 } from './modules/types.ts';
+import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
 import { ApiError } from './problems.ts';
@@ -182,7 +185,8 @@ const slowDown = (retryAfterSeconds: number): Error =>
     headers: { 'Retry-After': String(retryAfterSeconds) },
   });
 
-const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
+/** A tenant's time zone, for the jobs and handlers that write times in it. */
+export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
   (
     await settingsTables(tx)
       .selectFrom('app.tenant')
@@ -406,6 +410,12 @@ export function composeModules(
     ...deps.mail,
   });
   const impact = impactHandlers({ notFound, refuse, programmeExists });
+  const csvExports = csvExportHandlers({
+    notFound,
+    refuse,
+    forbidden,
+    queueCsvExport: queueCsvExport(deps.jobs),
+  });
   const modules: ComposedModules = {
     routes: [
       route(listAuditEvents, listAuditEventsHandler),
@@ -593,6 +603,10 @@ export function composeModules(
       }),
       route(savedViewRoutes.updateSavedView, grants.updateSavedView),
       route(savedViewRoutes.deleteSavedView, grants.deleteSavedView),
+      route(exportJobRoutes.requestCsvExport, csvExports.requestCsvExport, {
+        replay: csvExports.replayCsvExport,
+      }),
+      route(exportJobRoutes.readCsvExport, csvExports.readCsvExport),
       // A replay sends nothing: the first request already sent the test, and its answer has no body.
       route(templateRoutes.sendTestEmail, grants.sendTestEmail, {
         replay: () => Promise.resolve(undefined),

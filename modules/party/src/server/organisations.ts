@@ -208,6 +208,20 @@ export async function organisationSummaries(
   return [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
 }
 
+/** Organisations' names by id, for a list or a file that shows only the name; an unknown id is left out. */
+export async function organisationNames(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.organisation')
+    .select(['id', 'name'])
+    .where('id', 'in', [...new Set(ids)])
+    .execute();
+  return new Map(rows.map(({ id, name }) => [id, name]));
+}
+
 /** An organisation's name alone, for callers that fill a message with it; null if there is no such organisation. */
 export async function organisationName(tx: Tx, id: string): Promise<string | null> {
   const row = await partyDb(tx)

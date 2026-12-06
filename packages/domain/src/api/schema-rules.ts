@@ -146,10 +146,15 @@ export type RawContentType = (typeof rawContentTypes)[number];
 
 /**
  * The content types of a console route's export download: the warehouse load
- * script (S10-01), and a job's output file (migration 0118), which is JSON or
- * plain text.
+ * script (S10-01), and a job's output file (migrations 0118 and 0126), which is
+ * JSON, plain text or CSV.
  */
-export const exportContentTypes = ['application/sql', 'application/json', 'text/plain'] as const;
+export const exportContentTypes = [
+  'application/sql',
+  'application/json',
+  'text/plain',
+  'text/csv',
+] as const;
 
 export type ExportContentType = (typeof exportContentTypes)[number];
 

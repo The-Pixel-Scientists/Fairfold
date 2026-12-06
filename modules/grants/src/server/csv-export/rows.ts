@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What a saved view's CSV export holds, decided from the view and the data,
+// never from the request (S12-49, rules 6, 7 and 8). The same functions run
+// when the export is requested and again when the job runs, so access
+// removed since the request narrows the file and access added never widens
+// it.
+//
+// The view has already been resolved for the requester (views/resolve.ts):
+// its filters, sort and columns are what staff may use. Each row is a
+// submitted or withdrawn application matching the filters, in the view's
+// order. An answer column passes through the staff projection of each
+// application's own pinned form version, and an answer whose question is
+// special category there, or hidden for these answers, is left empty.
+// Values are plain text; the platform's writer escapes any cell that could
+// start a formula.
+
+import {
+  answerClassifications,
+  canSee,
+  classificationOf,
+  classifications,
+  formDefinitionSchema,
+  projectAnswers,
+  questionsOf,
+  type Answers,
+  type Classification,
+  type FormDefinition,
+  type Question,
+} from '@pixel-scientists/domain/forms';
+import { organisationNames } from '@pixel-scientists/party/server';
+
+import {
+  eligibilityOutcomes,
+  submissionStatuses,
+  viewColumns,
+  type ViewColumn,
+  type ViewColumnId,
+  type ViewFilter,
+  type ViewSort,
+} from '../../contracts/index.ts';
+import { namesOf } from '../assessment/names.ts';
+import { answerText, plain } from '../board-pack/sections.ts';
+import type { Tx } from '../programme/tables.ts';
+import { csvExportDb } from './tables.ts';
+
+/** The most rows one export holds; a larger view fails rather than make a partial file. */
+export const MAX_EXPORT_ROWS = 20_000;
+
+/** Every file starts with the application's id, so a row can be found again. */
+const ID_HEADING = 'Application id';
+const ID_FIELD = 'grants.application.id';
+
+/** The classification map's columns behind each of the list's own columns. */
+const COLUMN_FIELDS: Readonly<Record<ViewColumnId, readonly string[]>> = {
+  organisation: ['party.organisation.name'],
+  programme: ['grants.programme.title'],
+  round: ['grants.round.title'],
+  stage: ['grants.stage.name'],
+  status: ['grants.application.status'],
+  submittedAt: ['grants.application.submitted_at'],
+  late: ['grants.application.submitted_late'],
+  eligibility: ['grants.eligibility_result.outcome'],
+  owner: [
+    'grants.application_owner.membership_id',
+    'party.person.given_name',
+    'party.person.family_name',
+  ],
+  labels: ['grants.application_label.label_id', 'grants.label.name'],
+};
+
+/** The view as the export uses it: already resolved for the requester. */
+export interface ExportView {
+  readonly name: string;
+  readonly filter: ViewFilter;
+  readonly sort: ViewSort;
+  readonly columns: readonly ViewColumn[];
+}
+
+export interface ExportRow {
+  readonly id: string;
+  readonly status: string;
+  readonly submittedAt: Date | null;
+  readonly late: boolean;
+  readonly organisationId: string;
+  readonly answers: Answers;
+  readonly definition: FormDefinition | null;
+  readonly programme: string;
+  readonly round: string;
+  readonly stage: string;
+  readonly eligibility: string | null;
+}
+
+/** The submissions the view's filters match, unsorted, or undefined if there are too many. */
+export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRow[] | undefined> {
+  let query = csvExportDb(tx)
+    .selectFrom('grants.application as a')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+    .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
+    .innerJoin('grants.form_version as f', 'f.id', 'a.form_version_id')
+    .select((eb) => [
+      'a.id',
+      'a.status',
+      'a.submitted_at',
+      'a.submitted_late',
+      'a.organisation_id',
+      'a.answers',
+      'f.definition',
+      'p.title as programme',
+      'r.title as round',
+      's.name as stage',
+      eb
+        .selectFrom('grants.eligibility_result as e')
+        .select('e.outcome')
+        .whereRef('e.application_id', '=', 'a.id')
+        .orderBy('e.checked_at', 'desc')
+        .orderBy('e.id', 'desc')
+        .limit(1)
+        .as('eligibility'),
+    ])
+    .where('a.status', 'in', Object.keys(submissionStatuses));
+  if (filter.programmeId !== undefined) query = query.where('p.id', '=', filter.programmeId);
+  if (filter.roundId !== undefined) query = query.where('r.id', '=', filter.roundId);
+  if (filter.stageId !== undefined) query = query.where('s.id', '=', filter.stageId);
+  if (filter.status !== undefined) query = query.where('a.status', '=', filter.status);
+  if (filter.late !== undefined) query = query.where('a.submitted_late', '=', filter.late);
+  if (filter.eligibility !== undefined) {
+    const outcome = filter.eligibility;
+    query = query.where((eb) =>
+      eb(
+        eb
+          .selectFrom('grants.eligibility_result as e')
+          .select('e.outcome')
+          .whereRef('e.application_id', '=', 'a.id')
+          .orderBy('e.checked_at', 'desc')
+          .orderBy('e.id', 'desc')
+          .limit(1),
+        '=',
+        outcome,
+      ),
+    );
+  }
+  if (filter.ownerId !== undefined) {
+    const ownerId = filter.ownerId;
+    query = query.where((eb) => {
+      const owners = eb
+        .selectFrom('grants.application_owner as o')
+        .select('o.application_id')
+        .whereRef('o.application_id', '=', 'a.id');
+      return ownerId === null
+        ? eb.not(eb.exists(owners))
+        : eb.exists(owners.where('o.membership_id', '=', ownerId));
+    });
+  }
+  if (filter.labelId !== undefined) {
+    const labelId = filter.labelId;
+    query = query.where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom('grants.application_label as l')
+          .select('l.application_id')
+          .whereRef('l.application_id', '=', 'a.id')
+          .where('l.label_id', '=', labelId),
+      ),
+    );
+  }
+  const rows = await query.limit(MAX_EXPORT_ROWS + 1).execute();
+  if (rows.length > MAX_EXPORT_ROWS) return undefined;
+  return rows.map((row) => {
+    // Parsed again, whatever was stored, so the engine's defaults and limits always hold.
+    const definition = formDefinitionSchema.safeParse(row.definition);
+    return {
+      id: row.id,
+      status: row.status,
+      submittedAt: row.submitted_at,
+      late: row.submitted_late,
+      organisationId: row.organisation_id,
+      answers: (row.answers ?? {}) as Answers,
+      definition: definition.success ? definition.data : null,
+      programme: row.programme,
+      round: row.round,
+      stage: row.stage,
+      eligibility: row.eligibility,
+    };
+  });
+}
+
+/** A question of the pinned version that staff may have in a file, or undefined. */
+function exportable(definition: FormDefinition | null, fieldId: string): Question | undefined {
+  const question =
+    definition === null ? undefined : questionsOf(definition).find((field) => field.id === fieldId);
+  if (question === undefined || classificationOf(question) === 'special_category') return undefined;
+  return canSee(question, 'staff') ? question : undefined;
+}
+
+const rank = (classification: Classification): number => classifications.indexOf(classification);
+
+export interface ExportPlan {
+  readonly heading: string[];
+  /** Every column and form field the file can hold: the job request's field list. */
+  readonly fieldIds: string[];
+  /** The highest class each answer column has in any version the rows pinned. */
+  readonly answerClasses: Record<string, Classification>;
+}
+
+/** The file's heading and field list, from the view's columns and the versions the rows pinned. */
+export function exportPlan(view: ExportView, rows: readonly ExportRow[]): ExportPlan {
+  const heading = [ID_HEADING];
+  const fieldIds = new Set<string>([ID_FIELD]);
+  const answerClasses: Record<string, Classification> = {};
+  for (const column of view.columns) {
+    if (column.kind === 'column') {
+      heading.push(viewColumns[column.id]);
+      for (const id of COLUMN_FIELDS[column.id]) fieldIds.add(id);
+      continue;
+    }
+    let label: string | undefined;
+    for (const row of rows) {
+      const question = exportable(row.definition, column.fieldId);
+      if (question === undefined || row.definition === null) continue;
+      label ??= question.label;
+      const next = answerClassifications(row.definition)[column.fieldId];
+      const held = answerClasses[column.fieldId];
+      if (next !== undefined && (held === undefined || rank(next) > rank(held))) {
+        answerClasses[column.fieldId] = next;
+      }
+    }
+    heading.push(plain(label ?? column.fieldId));
+    if (answerClasses[column.fieldId] !== undefined) fieldIds.add(column.fieldId);
+  }
+  return { heading, fieldIds: [...fieldIds], answerClasses };
+}
+
+/** `2026-03-29 01:30` in the zone. */
+function localTime(at: Date, timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(at)
+      .map(({ type, value }) => [type, value]),
+  ) as Record<string, string>;
+  return `${parts['year']}-${parts['month']}-${parts['day']} ${parts['hour']}:${parts['minute']}`;
+}
+
+const label = (labels: Readonly<Record<string, string>>, value: string | null): string =>
+  value !== null && Object.hasOwn(labels, value) ? (labels[value] ?? value) : '';
+
+/** Each application's owner, by membership id, and its labels' names. */
+async function triageOf(tx: Tx, ids: readonly string[]) {
+  const db = csvExportDb(tx);
+  const owners = new Map<string, string>();
+  const labels = new Map<string, string[]>();
+  for (let start = 0; start < ids.length; start += 1000) {
+    const chunk = ids.slice(start, start + 1000);
+    for (const row of await db
+      .selectFrom('grants.application_owner')
+      .select(['application_id', 'membership_id'])
+      .where('application_id', 'in', chunk)
+      .execute()) {
+      owners.set(row.application_id, row.membership_id);
+    }
+    for (const row of await db
+      .selectFrom('grants.application_label as l')
+      .innerJoin('grants.label as n', 'n.id', 'l.label_id')
+      .select(['l.application_id', 'n.name'])
+      .where('l.application_id', 'in', chunk)
+      .orderBy('n.name')
+      .execute()) {
+      labels.set(row.application_id, [...(labels.get(row.application_id) ?? []), row.name]);
+    }
+  }
+  return { owners, labels };
+}
+
+/** The rows as cells, in the view's order, each as wide as the plan's heading. */
+export async function exportCells(
+  tx: Tx,
+  view: ExportView,
+  rows: readonly ExportRow[],
+  timeZone: string,
+): Promise<string[][]> {
+  const ids = rows.map(({ id }) => id);
+  const wants = (id: ViewColumnId) =>
+    view.columns.some((column) => column.kind === 'column' && column.id === id) ||
+    view.sort.by === id;
+  const organisations = await organisationNames(tx, [
+    ...new Set(rows.map(({ organisationId }) => organisationId)),
+  ]);
+  const { owners, labels } =
+    wants('owner') || wants('labels')
+      ? await triageOf(tx, ids)
+      : { owners: new Map<string, string>(), labels: new Map<string, string[]>() };
+  const ownerNames = await namesOf(tx, [...new Set(owners.values())]);
+  const ownerOf = (id: string): string => {
+    const owner = owners.get(id);
+    return owner === undefined ? '' : (ownerNames.get(owner) ?? 'A member with no name');
+  };
+
+  const sorted = [...rows].sort(order(view.sort, (row) => sortKey(view.sort, row)));
+  function sortKey(sort: ViewSort, row: ExportRow): string {
+    switch (sort.by) {
+      case 'organisation':
+        return organisations.get(row.organisationId) ?? '';
+      case 'stage':
+        return row.stage;
+      case 'status':
+        return label(submissionStatuses, row.status);
+      case 'owner':
+        return ownerOf(row.id);
+      case 'submittedAt':
+        return row.submittedAt?.toISOString() ?? '';
+    }
+  }
+
+  return sorted.map((row) => {
+    const projected =
+      row.definition === null ? {} : projectAnswers(row.definition, row.answers, 'staff');
+    const cells = [row.id];
+    for (const column of view.columns) {
+      if (column.kind === 'answer') {
+        const question = exportable(row.definition, column.fieldId);
+        const value = projected[column.fieldId];
+        cells.push(
+          question === undefined || value === undefined || value === null
+            ? ''
+            : answerText(question, value),
+        );
+        continue;
+      }
+      cells.push(cell(column.id, row));
+    }
+    return cells;
+  });
+
+  function cell(id: ViewColumnId, row: ExportRow): string {
+    switch (id) {
+      case 'organisation':
+        return plain(organisations.get(row.organisationId) ?? '');
+      case 'programme':
+        return plain(row.programme);
+      case 'round':
+        return plain(row.round);
+      case 'stage':
+        return plain(row.stage);
+      case 'status':
+        return label(submissionStatuses, row.status);
+      case 'submittedAt':
+        return row.submittedAt === null ? '' : localTime(row.submittedAt, timeZone);
+      case 'late':
+        return row.late ? 'Yes' : 'No';
+      case 'eligibility':
+        return label(eligibilityOutcomes, row.eligibility);
+      case 'owner':
+        return plain(ownerOf(row.id));
+      case 'labels':
+        return plain((labels.get(row.id) ?? []).join('; '));
+    }
+  }
+}
+
+const collator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
+
+/** The view's order, then the latest submitted first, then by id, so equal keys keep one order. */
+function order(sort: ViewSort, key: (row: ExportRow) => string) {
+  const direction = sort.direction === 'asc' ? 1 : -1;
+  return (a: ExportRow, b: ExportRow): number => {
+    const byKey = collator.compare(key(a), key(b)) * direction;
+    if (byKey !== 0) return byKey;
+    const at = (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0);
+    if (at !== 0) return at;
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+  };
+}
