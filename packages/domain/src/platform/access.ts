@@ -216,6 +216,11 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'grants.payments.request': {
+    app: 'console',
+    label: 'Send award payments to be paid',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',
@@ -406,6 +411,99 @@ export const permissions = {
   'impact.results.manage': {
     app: 'console',
     label: 'Record results, evidence and learning notes',
+    scopes: ['tenant'],
+  },
+  'finance.payees.read': {
+    app: 'console',
+    label: 'View payees and the last four digits of their bank accounts',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.propose': {
+    app: 'console',
+    label: "Enter or change a payee's bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.bank_details.approve': {
+    app: 'console',
+    label: 'Approve changes to bank details',
+    scopes: ['tenant'],
+  },
+  'finance.bank_details.reveal': {
+    app: 'console',
+    label: "See a payee's full bank details",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.payments.read': {
+    app: 'console',
+    label: 'View payment requests and payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.prepare': {
+    app: 'console',
+    label: 'Make payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.approve': {
+    app: 'console',
+    label: 'Approve payment runs',
+    scopes: ['tenant'],
+  },
+  'finance.payment_runs.release': {
+    app: 'console',
+    label: "Release an approved run's payment file and record it paid",
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'governance.records.read': {
+    app: 'console',
+    label: 'View boards, meetings, decisions and delegated authority',
+    scopes: ['tenant'],
+  },
+  'governance.boards.manage': {
+    app: 'console',
+    label: 'Set up boards, committees and other groups that decide, and who sits on them',
+    scopes: ['tenant'],
+  },
+  'governance.meetings.manage': {
+    app: 'console',
+    label: 'Plan meetings and record minutes and decisions',
+    scopes: ['tenant'],
+  },
+  'governance.delegations.manage': {
+    app: 'console',
+    label: 'Set who may approve what, and up to how much',
+    scopes: ['tenant'],
+  },
+  'governance.interests.read': {
+    app: 'console',
+    label: 'View the register of interests',
+    scopes: ['tenant'],
+  },
+  'governance.interests.manage': {
+    app: 'console',
+    label: 'Record, change and remove declared interests',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.read': {
+    app: 'console',
+    label: 'View mailings, who they went to and stories',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.manage': {
+    app: 'console',
+    label: 'Write and change mailings',
+    scopes: ['tenant'],
+  },
+  'engage.mailings.send': {
+    app: 'console',
+    label: 'Send a mailing to the people who agreed to it',
+    scopes: ['tenant'],
+  },
+  'engage.stories.manage': {
+    app: 'console',
+    label: 'Write stories, record consent and publish them',
     scopes: ['tenant'],
   },
   'connect.clients.read': {

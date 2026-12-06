@@ -136,49 +136,6 @@ let a: Fixture;
 let b: Fixture;
 let off: Fixture;
 
-/**
- * The reference tables have no writer until ADR 0031's loader exists, so for
- * this file a definer function with its signature loads the rows as their
- * owner, and the file's list versions are superseded after, so no other
- * test sees a current list. Delete this once the migration adds the loader.
- */
-const STAND_IN = `
-  CREATE FUNCTION assure.load_reference_list(source text, published_on date, sha256 bytea, rows jsonb)
-  RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$
-  DECLARE
-    found_id uuid;
-    new_id uuid;
-  BEGIN
-    ALTER TABLE assure.reference_list NO FORCE ROW LEVEL SECURITY;
-    ALTER TABLE assure.sanctions_entry NO FORCE ROW LEVEL SECURITY;
-    SELECT r.id INTO found_id FROM assure.reference_list r
-     WHERE r.source = load_reference_list.source AND r.superseded_at IS NULL
-       AND r.sha256 = load_reference_list.sha256;
-    IF found_id IS NOT NULL THEN
-      UPDATE assure.reference_list SET last_checked_at = pg_catalog.clock_timestamp() WHERE id = found_id;
-      new_id := found_id;
-    ELSE
-      UPDATE assure.reference_list r SET superseded_at = pg_catalog.clock_timestamp()
-       WHERE r.source = load_reference_list.source AND r.superseded_at IS NULL;
-      INSERT INTO assure.reference_list (source, published_on, sha256, row_count)
-        VALUES (load_reference_list.source, load_reference_list.published_on,
-                load_reference_list.sha256, pg_catalog.jsonb_array_length(load_reference_list.rows))
-        RETURNING id INTO new_id;
-      INSERT INTO assure.sanctions_entry (list_id, designation_id, entry_kind, name_type, name,
-                                          normalised_name, regime, designated_on, dates_of_birth,
-                                          nationalities, country)
-        SELECT new_id, x.designation_id, x.entry_kind, x.name_type, x.name, x.normalised_name,
-               x.regime, x.designated_on, x.dates_of_birth, x.nationalities, x.country
-          FROM pg_catalog.jsonb_to_recordset(load_reference_list.rows) AS x(
-            designation_id text, entry_kind text, name_type text, name text, normalised_name text,
-            regime text, designated_on date, dates_of_birth text[], nationalities text[], country text);
-    END IF;
-    ALTER TABLE assure.reference_list FORCE ROW LEVEL SECURITY;
-    ALTER TABLE assure.sanctions_entry FORCE ROW LEVEL SECURITY;
-    RETURN new_id;
-  END $f$;
-  GRANT EXECUTE ON FUNCTION assure.load_reference_list(text, date, bytea, jsonb) TO app_worker;`;
-
 /** Changes the list versions as migrator, with row-level security lifted for the statement alone. */
 const asOwner = (statement: string, values: unknown[] = []) =>
   withClient('migrator', async (client) => {
@@ -194,16 +151,11 @@ const asOwner = (statement: string, values: unknown[] = []) =>
     }
   });
 
+/** Run before and after the file, so no other test sees the current list its loads leave. */
 const SUPERSEDE_CURRENT =
   "UPDATE assure.reference_list SET superseded_at = clock_timestamp() WHERE source = 'uk_sanctions_list' AND superseded_at IS NULL";
 
 beforeAll(async () => {
-  await withClient('migrator', async (client) => {
-    await client.query(
-      'DROP FUNCTION IF EXISTS assure.load_reference_list(text, date, bytea, jsonb)',
-    );
-    await client.query(STAND_IN);
-  });
   await asOwner(SUPERSEDE_CURRENT);
   {
     const { host, port, database, password } = databaseSettings('app_api', 4);
@@ -245,9 +197,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await asOwner(SUPERSEDE_CURRENT);
   await withClient('migrator', async (client) => {
-    await client.query(
-      'DROP FUNCTION IF EXISTS assure.load_reference_list(text, date, bytea, jsonb)',
-    );
     await client.query('DELETE FROM pgboss.job WHERE name = ANY($1) AND data ->> $2 = ANY($3)', [
       [SCREENING_QUEUE],
       'tenantId',
@@ -374,14 +323,12 @@ const ingest = (
   respond: () => Promise<Response>,
   options: { url?: URL | undefined; data?: unknown; minimum?: number } = {},
 ) =>
-  worker.transaction().execute((trx) =>
-    sanctionsListRefresh({
-      url: 'url' in options ? options.url : new URL('https://lists.example.test/list.json'),
-      fetcher: respond,
-      fail: (code) => new JobError(code),
-      minimum: options.minimum ?? 1,
-    })(trx, { id: randomUUID(), data: options.data ?? {} }),
-  );
+  sanctionsListRefresh({
+    url: 'url' in options ? options.url : new URL('https://lists.example.test/list.json'),
+    fetcher: respond,
+    fail: (code) => new JobError(code),
+    minimum: options.minimum ?? 1,
+  })((work) => worker.transaction().execute(work), { id: randomUUID(), data: options.data ?? {} });
 
 const listReply =
   (body: string = LIST) =>

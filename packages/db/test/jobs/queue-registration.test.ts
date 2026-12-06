@@ -43,6 +43,7 @@ const TENANT = [
   'crm.import_parse',
   'privacy.deadline_reminder',
   'insight.publication_prepare',
+  'engage.mailing_send',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',

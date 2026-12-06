@@ -25,6 +25,7 @@ export const partyAuditActions = defineAuditActions('party', [
   'party.identifier.verified',
   'party.relationship.ended',
   'party.party.merged',
+  'party.party.unmerged',
   'party.party.erased',
   'party.suppression.added',
   'party.organisation_snapshot.created',

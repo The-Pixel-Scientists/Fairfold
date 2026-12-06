@@ -28,7 +28,8 @@ type Tx = Transaction<unknown>;
 
 export interface CheckedDependencies {
   readonly sender: Sender;
-  readonly logger: FastifyBaseLogger;
+  /** Codes and the request id only. */
+  readonly logger: Pick<FastifyBaseLogger, 'info' | 'warn'>;
   readonly keys: UnsubscribeKeys;
   /** Hash the recipient's address into the unsubscribe token; the secret is the lead's setting. */
   readonly suppressionKeys: SuppressionKeys;

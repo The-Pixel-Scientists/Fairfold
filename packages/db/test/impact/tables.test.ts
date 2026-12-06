@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Frameworks, outcomes, indicators, targets, results, evidence and learning
-// notes (migration 0067): app_api writes only what its grants allow, the
+// notes (migration 0067), a reported result's application (migration 0150)
+// and an indicator's unit label (migration 0151): app_api writes only what its grants allow, the
 // database sets the times, a framework's version follows its changes (rule
 // 10), an archived framework and everything under it stay as they are, an
 // indicator in use keeps its unit and its place, and evidence links its
@@ -249,6 +250,30 @@ describe('impact.outcome and impact.indicator', { timeout: 60_000 }, () => {
     );
   });
 
+  it("take a count's or a number's own unit label, as one short line, at any time", async () => {
+    const row = (change: Record<string, unknown>) =>
+      insert('indicator', indicatorRow(tenant, parts.framework, parts.outcome, change));
+    expect(await row({ unit: 'count', unit_label: 'sessions' })).toBe('ok');
+    expect(await row({ unit: 'number', unit_label: 'tonnes of carbon' })).toBe('ok');
+    for (const unit of ['people', 'percentage', 'money', 'hours']) {
+      expect(await row({ unit, unit_label: 'sessions' }), unit).toBe('23514');
+      expect(await row({ unit }), unit).toBe('ok');
+    }
+    expect(await row({ unit_label: 'x'.repeat(41) })).toBe('23514');
+    expect(await row({ unit_label: ' sessions' })).toBe('23514');
+    expect(await row({ unit_label: 'ses\nsions' })).toBe('23514');
+    expect(await row({ unit_label: null })).toBe('23502');
+
+    const used = await moreParts();
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'impact.result', resultRow(tenant, used)),
+    );
+    const relabel = (label: string) =>
+      asApi('UPDATE impact.indicator SET unit_label = $2 WHERE id = $1', [used.indicator, label]);
+    expect(await relabel('visits')).toBe('ok');
+    expect(await relabel('')).toBe('ok');
+  });
+
   it('keep an outcome with indicators, and an indicator with figures, in place', async () => {
     const used = await moreParts();
     const remove = (table: string, id: string) =>
@@ -328,8 +353,32 @@ describe('impact.result and its evidence', { timeout: 60_000 }, () => {
     expect(await row({ note: ' padded' })).toBe('23514');
     expect(await row({ note: 'n'.repeat(2001) })).toBe('23514');
     expect(await row({ note: 'Counted at the door.' })).toBe('ok');
-    // The server sets the source of a result it takes from a monitoring report.
-    expect(await row({ source: 'monitoring_report' })).toBe('42501');
+    expect(await row({ source: 'hearsay' })).toBe('23514');
+  });
+
+  it('names an application exactly when it came from a report, and keeps both', async () => {
+    const application = randomUUID();
+    const row = (change: Record<string, unknown>) =>
+      insert('result', resultRow(tenant, parts, change));
+    expect(await row({ source: 'monitoring_report', application_id: application })).toBe('ok');
+    expect(await row({ source: 'manual', application_id: null })).toBe('ok');
+    expect(await row({ source: 'monitoring_report' })).toBe('23514');
+    expect(await row({ source: 'manual', application_id: application })).toBe('23514');
+    expect(await row({ application_id: application })).toBe('23514');
+
+    const reported = await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'impact.result',
+        resultRow(tenant, parts, { source: 'monitoring_report', application_id: application }),
+      ),
+    );
+    expect(
+      await asApi("UPDATE impact.result SET source = 'manual' WHERE id = $1", [reported]),
+    ).toBe('42501');
+    expect(
+      await asApi('UPDATE impact.result SET application_id = NULL WHERE id = $1', [reported]),
+    ).toBe('42501');
   });
 
   it('links a clean file once, and releases it with its row', async () => {

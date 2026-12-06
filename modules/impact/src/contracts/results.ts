@@ -9,9 +9,12 @@
 // person, so it could not answer a subject access request for one.
 //
 // Evidence is `app.file` ids with a caption (ADR 0030); files are uploaded
-// through the platform's file routes first. A result a grantee reports on a
-// monitoring form arrives with the source `monitoring_report` once grants'
-// post-award monitoring exists; a member records the rest by hand.
+// through the platform's file routes first. A figure taken from a grantee's
+// report names the application whose grant it was reported for, and has the
+// source `monitoring_report`; one the funder measured itself names none and
+// is `manual`. The application is grants' record: impact holds its id alone
+// and the server checks it through grants (ADR 0016). Like its indicator,
+// programme and period, a result's application never changes.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
@@ -52,6 +55,8 @@ export const resultInputSchema = z
     frameworkId: idSchema,
     indicatorId: itemIdSchema,
     programmeId: idSchema.nullable(),
+    /** The application whose grant the figure was reported for; null for the funder's own measurement. */
+    applicationId: idSchema.nullable().default(null),
     ...periodShape,
     ...resultShape,
   })
@@ -69,6 +74,7 @@ export const resultSchema = z.object({
   frameworkId: idSchema,
   indicatorId: itemIdSchema,
   programmeId: idSchema.nullable(),
+  applicationId: idSchema.nullable(),
   ...periodShape,
   value: z.number(),
   note: z.string(),
@@ -80,11 +86,12 @@ export const resultSchema = z.object({
 
 export type Result = z.infer<typeof resultSchema>;
 
-/** A framework's results, latest period first, for one indicator or programme or all. */
+/** A framework's results, latest period first, for one indicator, programme or application, or all. */
 export const resultQuerySchema = z.strictObject({
   frameworkId: idSchema,
   indicatorId: itemIdSchema.optional(),
   programmeId: idSchema.optional(),
+  applicationId: idSchema.optional(),
   cursor: cursorSchema.optional(),
 });
 

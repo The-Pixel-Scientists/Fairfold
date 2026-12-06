@@ -271,6 +271,59 @@ describe('a tenant version of a shipped definition', () => {
     ).toEqual(['Approval step payment needs at least 2 approvers; raise the count.']);
   });
 
+  describe('where the module states a floor', () => {
+    const floored = workflowDefinitionSchema.parse({
+      ...payment(),
+      approvalSteps: payment().approvalSteps.map((step) => ({ ...step, minApprovers: 1 })),
+    });
+    const withFloor = (approvers: number, minApprovers: number | undefined) =>
+      workflowDefinitionSchema.safeParse({
+        ...payment(),
+        version: 2,
+        approvalSteps: payment().approvalSteps.map((step) => ({
+          ...step,
+          approvers,
+          ...(minApprovers === undefined ? {} : { minApprovers }),
+        })),
+      });
+
+    it('may lower a count to the floor, and raise it again', () => {
+      for (const approvers of [1, 2, 5]) {
+        const parsed = withFloor(approvers, 1);
+        expect(
+          parsed.success && tenantVersionProblems(floored, parsed.data),
+          String(approvers),
+        ).toEqual([]);
+      }
+    });
+
+    it('may not go below the floor', () => {
+      const shippedAtThree = workflowDefinitionSchema.parse({
+        ...payment(),
+        approvalSteps: payment().approvalSteps.map((step) => ({
+          ...step,
+          approvers: 3,
+          minApprovers: 2,
+        })),
+      });
+      const parsed = withFloor(1, 2);
+      expect(parsed.success).toBe(false);
+      const lowered = withFloor(2, 2);
+      expect(lowered.success && tenantVersionProblems(shippedAtThree, lowered.data)).toEqual([]);
+    });
+
+    it('may not move or drop the floor', () => {
+      for (const floor of [2, undefined]) {
+        const parsed = withFloor(2, floor);
+        expect(parsed.success && tenantVersionProblems(floored, parsed.data)).not.toEqual([]);
+      }
+    });
+
+    it('refuses a shipped count below its own floor', () => {
+      expect(withFloor(1, 2).success).toBe(false);
+    });
+  });
+
   it.each<[string, (draft: Draft) => void]>([
     ['a label', (d) => void (item(d.approvalSteps, 0).label = 'Sign-off')],
     [

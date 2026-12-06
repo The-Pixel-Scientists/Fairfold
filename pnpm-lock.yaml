@@ -297,9 +297,18 @@ importers:
       '@pixel-scientists/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pixel-scientists/engage':
+        specifier: workspace:*
+        version: link:../../modules/engage
+      '@pixel-scientists/finance':
+        specifier: workspace:*
+        version: link:../../modules/finance
       '@pixel-scientists/forms':
         specifier: workspace:*
         version: link:../../modules/forms
+      '@pixel-scientists/governance':
+        specifier: workspace:*
+        version: link:../../modules/governance
       '@pixel-scientists/grants':
         specifier: workspace:*
         version: link:../../modules/grants
@@ -364,9 +373,18 @@ importers:
       '@pixel-scientists/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pixel-scientists/engage':
+        specifier: workspace:*
+        version: link:../../modules/engage
+      '@pixel-scientists/finance':
+        specifier: workspace:*
+        version: link:../../modules/finance
       '@pixel-scientists/forms':
         specifier: workspace:*
         version: link:../../modules/forms
+      '@pixel-scientists/governance':
+        specifier: workspace:*
+        version: link:../../modules/governance
       '@pixel-scientists/grants':
         specifier: workspace:*
         version: link:../../modules/grants
@@ -589,6 +607,68 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
 
+  modules/engage:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../party
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
+  modules/finance:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@testing-library/dom':
+        specifier: 10.4.2
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@testing-library/user-event':
+        specifier: 14.6.13
+        version: 14.6.13(@testing-library/dom@10.4.2)
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+
   modules/forms:
     dependencies:
       '@pixel-scientists/domain':
@@ -626,6 +706,31 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
 
+  modules/governance:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../party
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
   modules/grants:
     dependencies:
       '@pixel-scientists/db':
@@ -659,6 +764,9 @@ importers:
       '@pixel-scientists/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pixel-scientists/grants':
+        specifier: workspace:*
+        version: link:../grants
       zod:
         specifier: 4.6.7
         version: 4.6.7

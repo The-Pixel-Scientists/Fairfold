@@ -4,7 +4,7 @@
 // apps/api/src/modules.ts alone, which registers the routes.
 // `grantsSubjectRules` is for the platform's audit writer alone. `grantsWarehouse`
 // feeds the warehouse snapshot. `grantsSubjectData` serves subject access.
-// `grantsErasure` serves erasure. `grantsRepoint` is grants' entry in the party re-point registry, registered whether or not a tenant has grants on. `readApplicantContact` is for assure's duplicate flags. `grantsTimelineReads` is for crm's timeline. `monitoringCounts` serves insight's reports. `publicationThreeSixtyGiving` and `publicationFigures` serve insight's publication preparation job. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78).
+// `grantsErasure` serves erasure. `grantsRepoint` is grants' entry in the party re-point registry, registered whether or not a tenant has grants on. `readApplicantContact` is for assure's duplicate flags. `grantsTimelineReads` is for crm's timeline. `monitoringCounts` serves insight's reports. `publicationThreeSixtyGiving` and `publicationFigures` serve insight's publication preparation job. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78), and `csvExportHandlers` and `makeCsvExport` the saved view CSV export (S12-49).
 
 export {
   grantsHandlers,
@@ -14,6 +14,7 @@ export {
   type DecisionDependencies,
   type GrantsContext,
   type GrantsDependencies,
+  type GrantsPayments,
   type MailSender,
   type MessageDependencies,
   type NoteDependencies,
@@ -52,8 +53,10 @@ export { readApplicantContact, type ApplicantContact } from './applicant-contact
 export { grantsSubjectRules } from './audit.ts';
 export { grantsTimelineReads } from './timeline-reads.ts';
 export { grantsSearch } from './search/index.ts';
-// For a module that keeps a programme's id, such as impact: whether the tenant has the programme.
-export { programmeExists } from './programme/read.ts';
+// For a module that keeps a programme's id, such as impact: whether the tenant has the programme, and the programmes to choose from.
+export { programmeExists, programmeTitles } from './programme/read.ts';
+// For a module that keeps an application's id, such as impact: the programme of a submission the tenant has.
+export { submissionProgramme } from './submissions/programme.ts';
 export { monitoringCounts, type MonitoringCounts } from './monitoring/aggregate.ts';
 export {
   publicationFigures,
@@ -75,3 +78,10 @@ export type {
   BoardPackRequest,
 } from './board-pack/context.ts';
 export type { BoardPackBlock, BoardPackModel } from './board-pack/sections.ts';
+export { csvExportHandlers, CSV_EXPORT_KIND } from './csv-export/request.ts';
+export { makeCsvExport, type CsvExportJob, type CsvExportOutcome } from './csv-export/job.ts';
+export type {
+  CsvExportDependencies,
+  CsvExportJobDependencies,
+  CsvExportRequest,
+} from './csv-export/context.ts';

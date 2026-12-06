@@ -29,10 +29,12 @@ const NAMES = [
   'Eastgate Music Trust',
 ];
 
+const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;
+
 const stages: Stage[] = [
-  { id: ids.intake, name: 'Intake', position: 1, criteria: [] },
-  { id: ids.review, name: 'Review', position: 2, criteria: [] },
-  { id: ids.decision, name: 'Decision', position: 3, criteria: [] },
+  { id: ids.intake, name: 'Intake', position: 1, ...assessment, criteria: [] },
+  { id: ids.review, name: 'Review', position: 2, ...assessment, criteria: [] },
+  { id: ids.decision, name: 'Decision', position: 3, ...assessment, criteria: [] },
 ];
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -198,6 +200,7 @@ export async function stubSubmissions(
       programmes: [{ ...programme, status: 'open', rounds: [round] }],
     }),
     [`GET /console/rounds/${ids.round}/stages`]: ok({ stages }),
+    'GET /console/saved-views': ok({ views: [] }),
     ...more,
   });
 

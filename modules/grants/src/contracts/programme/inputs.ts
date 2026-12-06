@@ -9,7 +9,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { catalogueParams, messages, moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { latePolicySchema, programmeStatusSchema } from './lists.ts';
+import { latePolicySchema, programmeStatusSchema, reviewKindSchema } from './lists.ts';
 import { programmeMessages, says, type ProgrammeMessage } from './messages.ts';
 import { line, paragraphs } from './text.ts';
 
@@ -52,6 +52,17 @@ function across(field: string, other: string, message: ProgrammeMessage) {
   };
 }
 
+/**
+ * Days for the progress report ladder, 1 to 365. A round left without them
+ * keeps what it has, or the defaults when new (14 and 28).
+ */
+const ladderDaysSchema = z
+  .number()
+  .refine((days) => Number.isInteger(days) && days >= 1 && days <= 365, {
+    ...says(programmeMessages.ladderDays),
+    abort: true,
+  });
+
 export const roundInputSchema = z
   .strictObject({
     title: line(120, programmeMessages.roundTitle),
@@ -61,6 +72,8 @@ export const roundInputSchema = z
     awardMinimum: amountSchema,
     awardMaximum: amountSchema,
     latePolicy: latePolicySchema,
+    reportDueSoonDays: ladderDaysSchema.optional(),
+    reportEscalateAfterDays: ladderDaysSchema.optional(),
   })
   .refine(
     (round) => round.closesAt > round.opensAt,
@@ -132,9 +145,13 @@ export type StagesInput = z.infer<typeof stagesInputSchema>;
 /**
  * A stage's rubric: the criteria reviewers score, in order. A criterion with
  * an id keeps it, and the scores that refer to it. No criteria means the
- * stage has no rubric; a stage with one is a review stage.
+ * stage has no rubric; a stage with one is a review stage. The kind of
+ * review and the date reviews are due are kept as they are when left out;
+ * a null date takes it away.
  */
 export const rubricInputSchema = z.strictObject({
+  reviewKind: reviewKindSchema.optional(),
+  reviewsDueOn: z.iso.date({ error: messages.enterValidDate }).nullable().optional(),
   criteria: z
     .array(
       z

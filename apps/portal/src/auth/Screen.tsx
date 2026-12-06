@@ -67,7 +67,9 @@ export function Screen({ kind, children }: { kind: PageKind; children: ReactNode
     );
   }
   if (destination !== null) return null;
-  if (state.status === 'signed-out') return <PortalShell>{children}</PortalShell>;
+  if (state.status === 'signed-out' || kind === 'verify') {
+    return <PortalShell>{children}</PortalShell>;
+  }
 
   const { session } = state;
   if (session.activeMembership?.tenant.slug !== slug) {

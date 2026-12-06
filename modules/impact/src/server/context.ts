@@ -73,6 +73,13 @@ export interface ImpactDependencies {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** Whether the tenant has the programme, through grants' own server (ADR 0016). */
   readonly programmeExists: (tx: Tx, programmeId: string) => Promise<boolean>;
+  /** Every programme the tenant has, by title, through grants' own server (ADR 0016). */
+  readonly programmeTitles: (tx: Tx) => Promise<{ id: string; title: string }[]>;
+  /**
+   * The programme of a submitted application the tenant has, or null when it
+   * has none with this id, through grants' own server (ADR 0016).
+   */
+  readonly submissionProgramme: (tx: Tx, applicationId: string) => Promise<string | null>;
 }
 
 export interface Args<I> {

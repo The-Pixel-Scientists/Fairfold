@@ -57,6 +57,7 @@ export {
   requiredImportFields,
   rowStatuses,
   startImport,
+  uploadImportFile,
   type ImportField,
   type ImportJob,
   type ImportRowError,

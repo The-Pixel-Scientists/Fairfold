@@ -18,6 +18,9 @@ export const moduleIds = [
   'privacy',
   'insight',
   'impact',
+  'finance',
+  'governance',
+  'engage',
   'connect',
 ] as const;
 
@@ -35,6 +38,9 @@ export const modules = {
   privacy: { label: toolNames.privacy, schemas: ['privacy'], switchable: true },
   insight: { label: toolNames.insight, schemas: ['insight'], switchable: true },
   impact: { label: toolNames.impact, schemas: ['impact'], switchable: true },
+  finance: { label: toolNames.finance, schemas: ['finance'], switchable: true },
+  governance: { label: toolNames.governance, schemas: ['governance'], switchable: true },
+  engage: { label: toolNames.engage, schemas: ['engage'], switchable: true },
   connect: { label: toolNames.connect, schemas: ['connect'], switchable: true },
 } as const satisfies Record<
   ModuleId,

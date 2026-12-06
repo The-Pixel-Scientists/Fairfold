@@ -3,6 +3,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   Button,
+  DateInput,
   EmptyState,
   ErrorSummary,
   FormField,
@@ -10,6 +11,7 @@ import {
   Meter,
   PageHeader,
   Panel,
+  Select,
   Textarea,
   useLeaveGuard,
   useLoad,
@@ -18,15 +20,30 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import { MAX_CRITERIA, setRubric } from '../../contracts/index.ts';
+import {
+  defaultReviewKinds,
+  MAX_CRITERIA,
+  reviewKindLabel,
+  reviewKindSchema,
+  setRubric,
+} from '../../contracts/index.ts';
 import type { Stage } from '../../contracts/index.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { loadRound } from './loaders.ts';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
 import { PROGRAMMES_PATH, programmePath, roundPath } from './paths.ts';
 import { naming } from './problems.ts';
-import { BOXES, boxFor, boxId, contentOf, itemsOf, numberOf, rubricBody } from './rubricDraft.ts';
-import type { Item } from './rubricDraft.ts';
+import {
+  BOXES,
+  boxFor,
+  boxId,
+  contentOf,
+  itemsOf,
+  numberOf,
+  REVIEW_BOXES,
+  rubricBody,
+} from './rubricDraft.ts';
+import type { Item, ReviewSettings } from './rubricDraft.ts';
 
 /** A weight as a percentage of the total, for the bars. */
 const shareOf = (weight: number, total: number) =>
@@ -35,12 +52,22 @@ const shareOf = (weight: number, total: number) =>
 function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
   const [saved, setSaved] = useState(() => itemsOf(stage.criteria));
   const [items, setItems] = useState(saved);
+  const settingsOf = ({ reviewKind, reviewsDueOn }: Stage): ReviewSettings => ({
+    reviewKind,
+    reviewsDueOn,
+  });
+  const [savedReview, setSavedReview] = useState(() => settingsOf(stage));
+  const [review, setReview] = useState(savedReview);
   const [done, setDone] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const nextKey = useRef(0);
   const focusAfter = useRef<string | null>(null);
 
-  useLeaveGuard(contentOf(items) !== contentOf(saved));
+  useLeaveGuard(
+    contentOf(items) !== contentOf(saved) ||
+      review.reviewKind !== savedReview.reviewKind ||
+      review.reviewsDueOn !== savedReview.reviewsDueOn,
+  );
 
   useEffect(() => {
     if (focusAfter.current === null) return;
@@ -49,14 +76,20 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
   }, [items]);
 
   const form = useSubmit(
-    [...items.flatMap((_, index) => BOXES.map((box) => boxId(index, box))), 'add-criterion'],
+    [
+      ...REVIEW_BOXES,
+      ...items.flatMap((_, index) => BOXES.map((box) => boxId(index, box))),
+      'add-criterion',
+    ],
     naming(boxFor, async () => {
       const result = await call(setRubric, {
         params: { stageId: stage.id },
-        body: rubricBody(items),
+        body: rubricBody(items, review),
       });
       setSaved(itemsOf(result.criteria));
       setItems(itemsOf(result.criteria));
+      setSavedReview(settingsOf(result));
+      setReview(settingsOf(result));
       setDone(true);
     }),
   );
@@ -123,6 +156,49 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      <Panel title="Kind of review">
+        <p className="-mt-2 text-sm text-muted">
+          An application can have a different kind of review at each stage it moves through, each
+          with its own criteria, reviewers and due date.
+        </p>
+        <FormField
+          id="reviewKind"
+          label="What reviewers do at this stage"
+          error={form.errorFor('reviewKind')}
+          className="max-w-sm"
+        >
+          <Select
+            value={review.reviewKind}
+            onChange={(event) => {
+              const parsed = reviewKindSchema.safeParse(event.currentTarget.value);
+              if (parsed.success) {
+                setReview((current) => ({ ...current, reviewKind: parsed.data }));
+                setDone(false);
+              }
+            }}
+          >
+            {[
+              ...defaultReviewKinds,
+              ...(defaultReviewKinds.includes(review.reviewKind) ? [] : [review.reviewKind]),
+            ].map((kind) => (
+              <option key={kind} value={kind}>
+                {reviewKindLabel(kind)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <DateInput
+          legend="Reviews due by (optional)"
+          id="reviewsDueOn"
+          hint="Reviewers see this date beside each review. Leave it empty if there is no deadline."
+          value={review.reviewsDueOn ?? ''}
+          error={form.errorFor('reviewsDueOn')}
+          onChange={(answer) => {
+            setReview((current) => ({ ...current, reviewsDueOn: answer || null }));
+            setDone(false);
+          }}
+        />
+      </Panel>
       {items.length > 0 && (
         <Panel
           title="Weights"

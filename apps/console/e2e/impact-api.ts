@@ -17,9 +17,26 @@ const created = (body: unknown): Reply => ({ status: 201, body });
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 export const frameworkId = uuid(1);
+/** The funder's one programme, which a target or a result may be for. */
+export const programme = { id: uuid(2), title: 'Community Spaces Fund' };
 const STAMP = '2026-11-01T09:00:00.000Z';
 
 const manager = ['impact.frameworks.read', 'impact.frameworks.manage', 'impact.results.manage'];
+/** A member who also reads applications, so may record a figure from a grantee's report. */
+export const managerWithGrants = [...manager, 'grants.applications.read'];
+
+/** The one submitted application of the programme, as the submissions list gives it. */
+export const submission = {
+  id: uuid(3),
+  programme,
+  round: { id: uuid(4), title: 'Spring 2026' },
+  stage: { id: uuid(5), name: 'Awarded' },
+  organisation: { id: uuid(6), name: 'Westgate Village Hall' },
+  status: 'submitted',
+  submittedAt: STAMP,
+  late: false,
+  eligibility: null,
+};
 
 interface Body {
   indicatorId: string;
@@ -107,6 +124,8 @@ export async function stubImpact(
     [`GET /console/outcome-frameworks/${frameworkId}/summary`]: () => ok(summary()),
     [`GET /console/outcome-frameworks/${frameworkId}/targets`]: () => ok({ targets }),
     [`GET /console/outcome-frameworks/${frameworkId}/learning-notes`]: ok({ notes: [] }),
+    'GET /console/outcome-programmes': ok({ programmes: [programme] }),
+    'GET /console/submissions': ok({ submissions: [submission], total: 1, nextCursor: null }),
     'POST /console/indicator-targets': (body) => {
       const target = {
         ...(body as Body),
@@ -124,7 +143,10 @@ export async function stubImpact(
       const result = {
         ...rest,
         id: uuid(20 + results.length),
-        source: 'manual',
+        source:
+          rest.applicationId === null || rest.applicationId === undefined
+            ? 'manual'
+            : 'monitoring_report',
         recordedAt: STAMP,
         updatedAt: STAMP,
         evidenceCount: evidence.length,

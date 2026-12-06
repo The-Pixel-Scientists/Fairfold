@@ -65,6 +65,8 @@ export interface Stage {
   id: string;
   name: string;
   position: number;
+  reviewKind: string;
+  reviewsDueOn: string | null;
   criteria: Criterion[];
 }
 

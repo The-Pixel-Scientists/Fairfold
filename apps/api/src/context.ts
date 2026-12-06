@@ -10,6 +10,7 @@ import type { OutsideCeiling } from '@pixel-scientists/domain/api';
 import type { App, Permission } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff, ConfigEntityType } from '@pixel-scientists/domain/platform/settings';
 import { grantsSubjectRules } from '@pixel-scientists/grants/server';
+import { governanceSubjectRules } from '@pixel-scientists/governance/server';
 import { impactSubjectRules } from '@pixel-scientists/impact/server';
 import { partySubjectRules, type SubjectRule } from '@pixel-scientists/party/server';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
@@ -73,7 +74,12 @@ export interface RequestAudit {
 
 /** The built-in modules' rules for the party an event is about (ADR 0027), by action. */
 const builtInRules: ReadonlyMap<string, SubjectRule> = new Map(
-  Object.entries({ ...partySubjectRules, ...grantsSubjectRules, ...impactSubjectRules }),
+  Object.entries({
+    ...partySubjectRules,
+    ...grantsSubjectRules,
+    ...impactSubjectRules,
+    ...governanceSubjectRules,
+  }),
 );
 
 /**
@@ -188,4 +194,9 @@ export interface AuthModule {
   plugin: FastifyPluginAsync;
   /** The app a request is for and its live session, or none. */
   readSession(request: FastifyRequest): Promise<SessionRead>;
+  /**
+   * The hash of the token of a session that readSession() returned, which
+   * proves to the database which session a transaction acts for (ADR 0038).
+   */
+  sessionProof?(session: RequestSession): Buffer | undefined;
 }

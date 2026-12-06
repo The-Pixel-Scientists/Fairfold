@@ -32,6 +32,8 @@ const FIELDS = [
   'awardMinimum',
   'awardMaximum',
   'latePolicy',
+  'reportDueSoonDays',
+  'reportEscalateAfterDays',
 ] as const;
 
 const latePolicyOptions = (Object.keys(latePolicies) as LatePolicy[]).map((value) => ({
@@ -237,6 +239,46 @@ export function RoundForm({
           edit({ latePolicy: latePolicy as LatePolicy });
         }}
       />
+      <fieldset className="flex flex-col gap-3">
+        <legend className="text-body font-medium text-ink">Progress reports</legend>
+        <p className="text-sm text-muted">
+          When the overdue ladder marks a report due soon, and when it marks a late one to escalate.
+        </p>
+        <div className="flex flex-wrap gap-x-8 gap-y-5">
+          <FormField
+            id="reportDueSoonDays"
+            label="Due soon"
+            hint="Days before the due date, from 1 to 365."
+            error={form.errorFor('reportDueSoonDays')}
+          >
+            <Input
+              className="w-24"
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.reportDueSoonDays}
+              onChange={(event) => {
+                edit({ reportDueSoonDays: event.currentTarget.value });
+              }}
+            />
+          </FormField>
+          <FormField
+            id="reportEscalateAfterDays"
+            label="Escalate"
+            hint="Days after the due date, from 1 to 365."
+            error={form.errorFor('reportEscalateAfterDays')}
+          >
+            <Input
+              className="w-24"
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.reportEscalateAfterDays}
+              onChange={(event) => {
+                edit({ reportEscalateAfterDays: event.currentTarget.value });
+              }}
+            />
+          </FormField>
+        </div>
+      </fieldset>
       <FormFooter
         save={saved === undefined ? 'Add round' : 'Save round'}
         pending={form.pending}

@@ -3,9 +3,10 @@
 // A framework's progress: for each indicator, its results combined by the
 // indicator's own rule, beside its target and baseline. The summary reads
 // what members recorded and shows it to members who may already read each
-// result, so nothing is hidden here. Aggregates that leave the console, in
-// the warehouse or a publication, take the small-number rule of ADR 0032
-// when impact's data contract is written.
+// result, so nothing is hidden here. The warehouse takes each result as
+// recorded too (packages/domain/src/warehouse/impact.ts): it is the funder's
+// own figure in the funder's own copy. A publication made from results
+// takes the small-number rule of ADR 0032.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';

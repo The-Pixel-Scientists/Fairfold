@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The data contract registry (ADR 0016): one slot for each module that
-// feeds the warehouse. Party and grants feed it in MVP1; each wave 1
-// module's slot stays empty until its contribution task fills it. Every
+// feeds the warehouse. Party and grants feed it in MVP1, and forms and impact since
+// December 2026; each other module's slot stays empty until its
+// contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
 // which the insight contracts' tests check.
 
@@ -80,16 +81,88 @@ const grantsContract = defineDataContract('grants', 1, {
   },
 });
 
+const formsContract = defineDataContract('forms', 1, {
+  forms_form: {
+    id: 'internal',
+    title: 'internal',
+    respondents: 'internal',
+    opens_at: 'internal',
+    closes_at: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  forms_response: {
+    id: 'internal',
+    form_id: 'internal',
+    form_version_id: 'internal',
+    route: 'internal',
+    respondent_person_id: 'internal',
+    submitted_at: 'internal',
+  },
+});
+
+const impactContract = defineDataContract('impact', 1, {
+  impact_framework: {
+    id: 'internal',
+    name: 'internal',
+    version: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  impact_outcome: {
+    id: 'internal',
+    framework_id: 'internal',
+    name: 'internal',
+    position: 'internal',
+  },
+  impact_indicator: {
+    id: 'internal',
+    framework_id: 'internal',
+    outcome_id: 'internal',
+    name: 'internal',
+    unit: 'internal',
+    unit_label: 'internal',
+    direction: 'internal',
+    aggregation: 'internal',
+    position: 'internal',
+  },
+  impact_target: {
+    id: 'internal',
+    framework_id: 'internal',
+    indicator_id: 'internal',
+    programme_id: 'internal',
+    period_start: 'internal',
+    period_end: 'internal',
+    baseline: 'internal',
+    target: 'internal',
+  },
+  impact_result: {
+    id: 'internal',
+    framework_id: 'internal',
+    indicator_id: 'internal',
+    programme_id: 'internal',
+    application_id: 'internal',
+    period_start: 'internal',
+    period_end: 'internal',
+    value: 'internal',
+    source: 'internal',
+    recorded_at: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
   grants: grantsContract,
   crm: null,
   assure: null,
-  forms: null,
+  forms: formsContract,
   privacy: null,
   insight: null,
-  impact: null,
+  impact: impactContract,
+  finance: null,
+  governance: null,
+  engage: null,
   connect: null,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 

@@ -264,6 +264,7 @@
         "unsubscribeSecret",
         "formsProofKey",
         "formsHashKey",
+        "bankDetailsSecret",
         "connectSecret"
       ],
       "properties": {
@@ -288,6 +289,7 @@
         "unsubscribeSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "formsProofKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "formsHashKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "bankDetailsSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "connectSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
       }
     },

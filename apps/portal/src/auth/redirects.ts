@@ -6,18 +6,25 @@
 import { isAppPath, useSearch } from '@pixel-scientists/ui';
 import type { SearchSchema, SessionState } from '@pixel-scientists/ui';
 
-import { HOME_PATH, SIGNED_OUT_PATH, SIGN_IN_PATH } from '../paths.ts';
+import { ENTER_CODE_PATH, HOME_PATH, SIGNED_OUT_PATH, SIGN_IN_PATH } from '../paths.ts';
 
 /**
  * `account` pages are for people who are not signed in (sign in, sign up,
  * reset). `open` pages are for anyone: the funder's start page, which shows a
  * signed-in applicant their own page instead, and the page not found.
  * `applicant` pages are for signed-in applicants only (details, organisations).
+ * `verify` is the page that asks for a code from an authenticator app, for a
+ * session waiting for one.
  */
-export type PageKind = 'account' | 'open' | 'applicant';
+export type PageKind = 'account' | 'open' | 'applicant' | 'verify';
 
 /** The sentences the sign-in page can open with, by the word in `?notice=`. */
-export const notices = ['timeout', 'account-created', 'password-reset'] as const;
+export const notices = [
+  'timeout',
+  'account-created',
+  'password-reset',
+  'security-changed',
+] as const;
 
 export type Notice = (typeof notices)[number];
 
@@ -74,9 +81,14 @@ export function redirectFor(
 ): string | null {
   if (state.status === 'signed-out') {
     if (kind === 'account' || (kind === 'open' && !signedInHere)) return null;
+    if (kind === 'verify') return withQuery(SIGN_IN_PATH, next);
     if (state.reason === 'signed-out') return SIGNED_OUT_PATH;
     return withQuery(SIGN_IN_PATH, here, signedInHere ? 'timeout' : null);
   }
   if (state.status !== 'ready') return null;
-  return kind === 'account' ? (next ?? HOME_PATH) : null;
+  // A session waiting for a code holds nothing until the code is given.
+  if (state.session.mfa === 'verify') {
+    return kind === 'verify' ? null : withQuery(ENTER_CODE_PATH, kind === 'account' ? next : here);
+  }
+  return kind === 'account' || kind === 'verify' ? (next ?? HOME_PATH) : null;
 }

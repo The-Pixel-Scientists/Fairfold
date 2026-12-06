@@ -68,7 +68,7 @@ import { loadCommonPasswords } from './passwords.ts';
 import { mfaRoutes } from './mfa.ts';
 import { passwordChangeRoute } from './password-change/route.ts';
 import { authRoutes, type RouteDependencies } from './routes.ts';
-import { revokeAll, sessionReader } from './sessions.ts';
+import { proofOf, revokeAll, sessionReader } from './sessions.ts';
 import type { AuthSettings } from './settings.ts';
 import { stepUpRoutes } from './step-up.ts';
 import { switchTenantRoutes } from './switch-tenant.ts';
@@ -377,6 +377,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
   return {
     plugin,
     readSession,
+    sessionProof: proofOf,
     createInvitation: (trx, actor, input) => createInvitation(invitations, trx, actor, input),
     revokeSessionsForMembership: (trx, change) =>
       revokeSessionsForMembership({ api, auth, log: deps.log }, trx, change),

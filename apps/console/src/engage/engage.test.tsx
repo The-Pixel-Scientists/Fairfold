@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { engageRefusals } from '@pixel-scientists/engage/contracts';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { ok } from '../programme/fixtures.ts';
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+
+setUpConsoleTests();
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const MAILING = uuid(1);
+const LIST = uuid(2);
+const SEGMENT = uuid(3);
+const stamp = '2026-11-01T09:00:00.000Z';
+
+const none = { pending: 0, sent: 0, skipped: 0, failed: 0 };
+
+const draft = {
+  id: MAILING,
+  name: 'Spring news',
+  subject: 'News from the fund',
+  body: 'The next round opens in the spring.\n\nWe hope to hear from you.',
+  audience: { kind: 'list', id: LIST },
+  purpose: 'future_funding',
+  state: 'draft',
+  deliveries: none,
+  outcomes: [],
+  queuedAt: null,
+  completedAt: null,
+  createdAt: stamp,
+  updatedAt: stamp,
+};
+
+const sentMailing = {
+  ...draft,
+  state: 'sent',
+  deliveries: { pending: 0, sent: 40, skipped: 3, failed: 1 },
+  outcomes: [
+    { state: 'sent', code: null, people: 40 },
+    { state: 'skipped', code: 'no_consent', people: 2 },
+    { state: 'skipped', code: 'consent_withdrawn', people: 1 },
+    { state: 'failed', code: 'rejected_by_server', people: 1 },
+  ],
+  queuedAt: stamp,
+  completedAt: stamp,
+};
+
+const summary = Object.fromEntries(
+  Object.entries(draft).filter(([key]) => key !== 'body' && key !== 'outcomes'),
+);
+
+const options = {
+  lists: [{ id: LIST, name: 'Newsletter readers' }],
+  segments: [{ id: SEGMENT, name: 'Past applicants' }],
+};
+
+const api = {
+  list: 'GET /console/mailings',
+  options: 'GET /console/mailing-audiences',
+  read: `GET /console/mailings/${MAILING}`,
+  estimate: `GET /console/mailings/${MAILING}/audience`,
+  create: 'POST /console/mailings',
+  update: `PUT /console/mailings/${MAILING}`,
+  send: `POST /console/mailings/${MAILING}/send`,
+  cancel: `POST /console/mailings/${MAILING}/cancel`,
+  remove: `DELETE /console/mailings/${MAILING}`,
+};
+
+const session = (roles: Parameters<typeof consoleSession>[0] = {}) => ({
+  'GET /auth/session': ok(consoleSession({ modules: ['grants', 'engage'], ...roles })),
+});
+
+const estimate = {
+  people: 44,
+  allowed: 40,
+  skipped: [
+    { code: 'no_consent', people: 3 },
+    { code: 'suppressed', people: 1 },
+  ],
+};
+
+const pageReads = (mailing: object = draft) => ({
+  [api.read]: ok(mailing),
+  [api.options]: ok(options),
+  [api.estimate]: ok(estimate),
+});
+
+const page = `/northfield/communications/${MAILING}`;
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+
+describe('the mailings list', () => {
+  it('lists each mailing with its status and a way to write one', async () => {
+    stubApi({
+      ...session(),
+      [api.list]: ok({
+        mailings: [
+          {
+            ...summary,
+            id: uuid(9),
+            name: 'Winter news',
+            state: 'sent',
+            deliveries: sentMailing.deliveries,
+          },
+          summary,
+        ],
+      }),
+    });
+    openConsole('/northfield/communications');
+
+    expect(await heading('Communications')).toBeTruthy();
+    const table = await screen.findByRole('table', { name: 'Mailings' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows[0]?.textContent).toContain('Winter news');
+    expect(rows[0]?.textContent).toContain('Sent');
+    expect(rows[0]?.textContent).toContain('40');
+    expect(rows[1]?.textContent).toContain('Spring news');
+    expect(rows[1]?.textContent).toContain('Draft');
+    expect(screen.getByRole('link', { name: 'New mailing' }).getAttribute('href')).toBe(
+      '/northfield/communications/new',
+    );
+  });
+
+  it('says what to do next when there are none, and hides the controls from a reader', async () => {
+    stubApi({ ...session({ roles: ['analyst'] }), [api.list]: ok({ mailings: [] }) });
+    openConsole('/northfield/communications');
+
+    expect(await screen.findByText('No mailings yet')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /mailing/i })).toBeNull();
+  });
+
+  it('says so, with a way to try again, when the list does not load', async () => {
+    stubApi({ ...session(), [api.list]: problem(500, 'The server could not read mailings.') });
+    openConsole('/northfield/communications');
+
+    expect(await screen.findByText('The server could not read mailings.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('is not shown to someone without access to the tool', async () => {
+    stubApi({ ...session({ roles: ['reviewer'] }) });
+    openConsole('/northfield/communications');
+
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByText('No mailings yet')).toBeNull();
+  });
+});
+
+describe('a draft', () => {
+  it('is saved with a name alone, and the page says where a problem is', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [api.options]: ok(options),
+      [api.create]: {
+        status: 201,
+        body: { ...draft, subject: '', body: '', audience: null, purpose: null },
+      },
+      ...pageReads({ ...draft, subject: '', body: '', audience: null, purpose: null }),
+    });
+    openConsole('/northfield/communications/new');
+
+    await user.click(await screen.findByRole('button', { name: 'Save draft' }));
+    expect(await screen.findAllByText('Enter a name for the mailing.')).not.toHaveLength(0);
+
+    await user.type(screen.getByLabelText(/^Name/), 'Spring news');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(await heading('Spring news')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.create)?.body).toEqual({
+      name: 'Spring news',
+      subject: '',
+      body: '',
+      audience: null,
+      purpose: null,
+    });
+    expect(await screen.findByText('This draft is not ready to send')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send mailing' })).toBeNull();
+  });
+
+  it('is changed: its list or segment and what people agreed to are chosen by name', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.update]: ok({ ...draft, audience: { kind: 'segment', id: SEGMENT } }),
+    });
+    openConsole(`${page}/edit`);
+
+    const audience = await screen.findByLabelText(/^Who it goes to/);
+    expect((audience as HTMLSelectElement).value).toBe(`list:${LIST}`);
+    await user.selectOptions(audience, 'Past applicants');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.update)?.body).toEqual({
+        name: 'Spring news',
+        subject: 'News from the fund',
+        body: draft.body,
+        audience: { kind: 'segment', id: SEGMENT },
+        purpose: 'future_funding',
+      });
+    });
+  });
+
+  it('shows who it would reach and why some would be left out', async () => {
+    stubApi({ ...session(), ...pageReads() });
+    openConsole(page);
+
+    expect(await heading('Spring news')).toBeTruthy();
+    expect(screen.getByText('Newsletter readers (list)')).toBeTruthy();
+    expect(screen.getByText('Future funding opportunities')).toBeTruthy();
+    const reasons = await screen.findByRole('table', { name: 'Why people would be left out' });
+    expect(within(reasons).getByRole('row', { name: /Have not agreed/ }).textContent).toContain(
+      '3',
+    );
+    expect(
+      within(reasons).getByRole('row', { name: /Asked not to be contacted/ }).textContent,
+    ).toContain('1');
+  });
+
+  it('says why when its list has been archived', async () => {
+    stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.options]: ok({ lists: [], segments: [] }),
+      [api.estimate]: problem(409, engageRefusals.audienceGone),
+    });
+    openConsole(page);
+
+    expect(await screen.findByText('A list that is no longer available')).toBeTruthy();
+    expect(await screen.findByText(engageRefusals.audienceGone)).toBeTruthy();
+  });
+
+  it('is sent after a question, and the page then says it is going out', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.send]: ok({
+        ...draft,
+        state: 'queued',
+        queuedAt: stamp,
+        deliveries: { ...none, pending: 44 },
+        outcomes: [{ state: 'pending', code: null, people: 44 }],
+      }),
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
+    expect(dialog.textContent).toContain('Newsletter readers');
+    await user.click(within(dialog).getByRole('button', { name: 'Send mailing' }));
+
+    expect(await screen.findByText('This mailing is going out')).toBeTruthy();
+    expect(sent.some(({ key }) => key === api.send)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Stop sending' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
+  });
+
+  it('says the server’s reason in the dialog when it cannot be sent', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...session(), ...pageReads(), [api.send]: problem(409, engageRefusals.notSetUp) });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Send mailing' }));
+
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect(within(dialog).getByRole('alert').textContent).toBe(engageRefusals.notSetUp);
+  });
+
+  it('gives a reader the words and the estimate, and no way to change or send', async () => {
+    stubApi({ ...session({ roles: ['analyst'] }), ...pageReads() });
+    openConsole(page);
+
+    expect(await heading('Spring news')).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Why people would be left out' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send mailing' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove draft' })).toBeNull();
+  });
+});
+
+describe('a mailing that was sent', () => {
+  it('shows how many it reached and why the rest were not sent it', async () => {
+    stubApi({ ...session(), [api.read]: ok(sentMailing), [api.options]: ok(options) });
+    openConsole(page);
+
+    expect(await heading('Spring news')).toBeTruthy();
+    const reasons = await screen.findByRole('table', { name: 'Why people were not sent it' });
+    const rows = within(reasons).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Have not agreed to hear about this'),
+      expect.stringContaining('Agreed before, then changed their mind'),
+      expect.stringContaining('The email could not be sent'),
+    ]);
+    // A code the page has no words for is never shown raw.
+    expect(reasons.textContent).not.toContain('rejected_by_server');
+    expect(screen.queryByRole('button', { name: /Send|Stop|Remove/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
+  });
+
+  it('cannot be edited by its address', async () => {
+    stubApi({ ...session(), [api.read]: ok(sentMailing), [api.options]: ok(options) });
+    openConsole(`${page}/edit`);
+
+    expect(await screen.findByText('This mailing can no longer be changed')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull();
+  });
+});

@@ -14,9 +14,8 @@ import {
 import { useState } from 'react';
 
 import type { ProgrammeList, ThreeSixtyGivingExport } from '../../contracts/index.ts';
-import { loadProgrammes } from '../programme/loaders.ts';
 import { PROGRAMMES_PATH } from '../programme/paths.ts';
-import { loadExport } from './loaders.ts';
+import { loadExport, loadScopes } from './loaders.ts';
 import { saveText } from './save.ts';
 import { fileName, grantCount, scopesOf } from './scope.ts';
 import type { Scope } from './scope.ts';
@@ -166,7 +165,7 @@ function Programmes({ list }: { list: ProgrammeList }) {
 }
 
 function ChooseFromProgrammes() {
-  const { state, retry } = useLoad(loadProgrammes);
+  const { state, retry } = useLoad(loadScopes);
   return (
     <WhenLoaded state={state} label="Loading programmes" retry={retry}>
       {(list) => <Programmes list={list} />}
@@ -174,20 +173,10 @@ function ChooseFromProgrammes() {
   );
 }
 
-export interface DownloadFileProps {
-  /** Whether the person may list programmes, which choosing one needs. */
-  canChoose: boolean;
-}
-
-/** Chooses a programme or round and saves its 360Giving file, with a summary of what it holds. */
-export function DownloadFile({ canChoose }: DownloadFileProps) {
-  if (!canChoose) {
-    return (
-      <Notice tone="neutral" icon="lock" title="You cannot choose a programme or round">
-        Choosing what to download needs the programme manager role as well. Ask an administrator at
-        your funder to add it.
-      </Notice>
-    );
-  }
+/**
+ * Chooses a programme or round and saves its 360Giving file, with a summary of what it holds. The
+ * choices come from the export's own list, so exporting needs no programme manager role.
+ */
+export function DownloadFile() {
   return <ChooseFromProgrammes />;
 }

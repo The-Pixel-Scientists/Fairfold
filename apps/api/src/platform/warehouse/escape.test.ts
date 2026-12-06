@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { copyRow, copyValue } from './escape.ts';
+import { copyDecimal, copyRow, copyValue } from './escape.ts';
 
 /** What COPY's text format reads back: the escape sequences this module writes. */
 function unescape(text: string): string {
@@ -61,6 +61,21 @@ describe('copyValue', () => {
       ).join('');
       expect(copyValue(value)).not.toMatch(/[\t\n\r]/);
       expect(unescape(copyValue(value))).toBe(value);
+    }
+  });
+});
+
+describe('copyDecimal', () => {
+  it('writes a figure with its decimal places, as a numeric column reads it', () => {
+    expect(copyDecimal(41.75)).toBe('41.75');
+    expect(copyDecimal(-0.01)).toBe('-0.01');
+    expect(copyDecimal(80)).toBe('80');
+    expect(copyDecimal(9_999_999_999_999.99)).toBe('9999999999999.99');
+  });
+
+  it('refuses what is not a number', () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(() => copyDecimal(bad)).toThrow(/not a number/);
     }
   });
 });

@@ -58,7 +58,8 @@ secret_names=(
   app-worker-password app-queue-password backup-reader-password auth-secret
   request-limit-key subject-kek storage-write-secret-key storage-read-secret-key
   storage-scanner-secret-key storage-removal-secret-key crm-preview-secret
-  suppression-secret unsubscribe-secret forms-proof-key forms-hash-key connect-secret
+  suppression-secret unsubscribe-secret forms-proof-key forms-hash-key
+  bank-details-secret connect-secret
 )
 for name in "${secret_names[@]}" storage-admin-secret-key; do
   openssl rand -base64 32 | tr -d '=\n' | tr '+/' '-_' > "$work/secrets/$name"
@@ -136,9 +137,10 @@ helm template tps "$chart" --values "$values" --kube-version "$oldest" > /dev/nu
 without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest" \
   --set secrets.crmPreviewSecret= --set secrets.suppressionSecret= \
   --set secrets.unsubscribeSecret= --set secrets.formsProofKey= --set secrets.formsHashKey= \
+  --set secrets.bankDetailsSecret= \
   --set secrets.connectSecret=) \
   || fail 'The schema refused the module features left off.'
-if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|CONNECT)_|tps-(crm|suppression|unsubscribe|forms|connect)-' <<< "$without"; then
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT)_|tps-(crm|suppression|unsubscribe|forms|bank|connect)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
 
@@ -233,7 +235,7 @@ helm install tps "$chart" --namespace "$namespace" --values "$values" "${digests
 
 echo '--- Check each pod mounts its own secrets alone'
 expected='{
-  "api": ["app_api_password", "app_auth_password", "auth_secret", "connect_secret",
+  "api": ["app_api_password", "app_auth_password", "auth_secret", "bank_details_secret", "connect_secret",
     "crm_preview_secret", "forms_hash_key", "forms_proof_key", "request_limit_key", "storage_read_secret_key",
     "storage_scanner_secret_key", "storage_write_secret_key", "subject_kek",
     "suppression_secret", "unsubscribe_secret"],

@@ -41,6 +41,15 @@
       "path": "../../modules/impact/tsconfig.web.json"
     },
     {
+      "path": "../../modules/finance/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/governance/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/engage/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/connect/tsconfig.web.json"
     }
   ]

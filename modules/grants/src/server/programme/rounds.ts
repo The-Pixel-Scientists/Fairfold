@@ -8,6 +8,7 @@ import { messages } from '@pixel-scientists/domain/platform';
 
 import {
   configDiff,
+  defaultLadderDays,
   defaultStageNames,
   type Round,
   type RoundInput,
@@ -56,6 +57,12 @@ export function roundHandlers(deps: GrantsDependencies) {
     award_min_minor: round.awardMinimum.amountMinor,
     award_max_minor: round.awardMaximum.amountMinor,
     late_policy: round.latePolicy,
+    ...(round.reportDueSoonDays === undefined
+      ? {}
+      : { report_due_soon_days: round.reportDueSoonDays }),
+    ...(round.reportEscalateAfterDays === undefined
+      ? {}
+      : { report_escalate_after_days: round.reportEscalateAfterDays }),
   });
 
   async function listRounds({ tx, input }: Args<ProgrammeParams>): Promise<RoundList> {
@@ -97,12 +104,25 @@ export function roundHandlers(deps: GrantsDependencies) {
           updated_by: actor,
         })),
       )
-      .returning(['id', 'name', 'position'])
+      .returning(['id', 'name', 'position', 'review_kind'])
       .execute();
 
-    const round = { id, programmeId, ...input.body, timeZone: times.zone };
+    const round: Round = {
+      id,
+      programmeId,
+      ...input.body,
+      reportDueSoonDays: input.body.reportDueSoonDays ?? defaultLadderDays.dueSoonDays,
+      reportEscalateAfterDays:
+        input.body.reportEscalateAfterDays ?? defaultLadderDays.escalateAfterDays,
+      timeZone: times.zone,
+    };
     const stages: Stage[] = created
-      .map((stage) => ({ ...stage, criteria: [] }))
+      .map(({ review_kind, ...stage }) => ({
+        ...stage,
+        reviewKind: review_kind,
+        reviewsDueOn: null,
+        criteria: [],
+      }))
       .sort((a, b) => a.position - b.position);
     const diff = configDiff(null, { ...roundValues(round), ...stageValues(stages) });
     await recordConfig(deps, tx, context, 'grants.round', id, diff);
@@ -128,7 +148,13 @@ export function roundHandlers(deps: GrantsDependencies) {
     if (found === undefined) throw deps.notFound();
     const times = await instants(tx, context.session.tenant, input.body);
 
-    const round = { ...found, ...input.body, timeZone: times.zone };
+    const round: Round = {
+      ...found,
+      ...input.body,
+      reportDueSoonDays: input.body.reportDueSoonDays ?? found.reportDueSoonDays,
+      reportEscalateAfterDays: input.body.reportEscalateAfterDays ?? found.reportEscalateAfterDays,
+      timeZone: times.zone,
+    };
     const diff = configDiff(roundValues(found), roundValues(round));
     if (diff.length > 0) {
       await grantsDb(tx)

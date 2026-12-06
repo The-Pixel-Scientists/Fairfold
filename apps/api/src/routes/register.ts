@@ -52,6 +52,7 @@ import {
   checkSession,
   type ScopeInput,
   type ScopeResolvers,
+  type SessionProof,
 } from '../policy/index.ts';
 import { requestHash, withIdempotencyKey } from './idempotency.ts';
 
@@ -169,6 +170,8 @@ export interface RouteDependencies {
   workflow?: WorkflowService;
   /** Counts and limits raw uploads before their bodies are read. Without it, none is limited. */
   uploads?: UploadGate;
+  /** The auth module's proof of a session, set on a member's transaction (ADR 0038). */
+  sessionProof?: SessionProof;
 }
 
 const PROBLEM_STATUSES: Record<RouteContract['audience'], readonly number[]> = {
@@ -207,6 +210,8 @@ const noWorkflow: WorkflowService = () => ({
   state: withoutWorkflow,
   read: withoutWorkflow,
   list: withoutWorkflow,
+  settings: withoutWorkflow,
+  setApprovers: withoutWorkflow,
 });
 
 /** Set on a route's config by registerRoutes() alone, so nothing else can pass for a contract route. */
@@ -431,7 +436,14 @@ export function registerRoutes(
     const input: ScopeInput = { params: params?.data, query: undefined, body: undefined };
     const membershipId = await asMember(
       deps.inTenant,
-      { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
+      {
+        route: contract,
+        context,
+        input,
+        resolvers: deps.resolvers,
+        audit: deps.audit,
+        sessionProof: deps.sessionProof,
+      },
       (_tx, caller) => Promise.resolve(caller.membership.id),
     );
     fileNames.set(request, name);
@@ -528,7 +540,14 @@ export function registerRoutes(
         if (contract.audience === 'console' || contract.audience === 'portal') {
           body = await asMember(
             deps.inTenant,
-            { route: contract, context, input, resolvers: deps.resolvers, audit: deps.audit },
+            {
+              route: contract,
+              context,
+              input,
+              resolvers: deps.resolvers,
+              audit: deps.audit,
+              sessionProof: deps.sessionProof,
+            },
             (tx, caller) => {
               const files = (deps.files ?? noFiles)({
                 tx,

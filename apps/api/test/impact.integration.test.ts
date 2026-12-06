@@ -10,7 +10,8 @@ import { randomUUID } from 'node:crypto';
 import { impactMessages, impactRefusals } from '@pixel-scientists/impact/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { addFile } from '../../../packages/db/test/grants/application-fixtures.ts';
+import { addApplication, addFile } from '../../../packages/db/test/grants/application-fixtures.ts';
+import { addSubmission } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { asMigratorIn, createTestTenant } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
 import {
@@ -33,7 +34,7 @@ interface Framework {
   name: string;
   description: string;
   outcomes: Record<string, { name: string; description: string }>;
-  indicators: Record<string, { outcomeId: string; name: string; unit: string }>;
+  indicators: Record<string, { outcomeId: string; name: string; unit: string; unitLabel: string }>;
   version: number;
   archivedAt: string | null;
 }
@@ -50,6 +51,8 @@ interface Target {
 interface Result {
   id: string;
   indicatorId: string;
+  programmeId: string | null;
+  applicationId: string | null;
   periodEnd: string;
   value: number;
   note: string;
@@ -78,6 +81,7 @@ const FRAMEWORKS = '/console/outcome-frameworks';
 const TARGETS = '/console/indicator-targets';
 const RESULTS = '/console/indicator-results';
 const NOTES = '/console/learning-notes';
+const PROGRAMMES = '/console/outcome-programmes';
 
 /** A framework with two outcomes and three indicators, under new ids. */
 function frameworkBody(change: object = {}) {
@@ -186,6 +190,7 @@ function everyRoute(made: {
     ['POST', FRAMEWORKS, frameworkBody().body, 'manage'],
     ['PUT', `${FRAMEWORKS}/${f}`, frameworkBody().body, 'manage'],
     ['GET', `${FRAMEWORKS}/${f}/summary`, undefined, 'read'],
+    ['GET', PROGRAMMES, undefined, 'read'],
     ['GET', `${FRAMEWORKS}/${f}/targets`, undefined, 'read'],
     ['POST', TARGETS, targetBody(f, indicator, period(2030)), 'manage'],
     ['PUT', `${TARGETS}/${made.target}`, { baseline: 1, target: 2 }, 'manage'],
@@ -237,7 +242,7 @@ describe('who may use the impact routes', () => {
     const { made } = await aFrameworkInUse();
     const before = await counts();
     const routes = everyRoute(made);
-    expect(routes).toHaveLength(18);
+    expect(routes).toHaveLength(19);
     for (const [method, url, body] of routes) {
       const reviewer = await send(method, url, body, t.reviewerA);
       expect(reviewer.statusCode, `${method} ${url}`).toBe(403);
@@ -297,7 +302,11 @@ describe('another tenant’s records', () => {
     const before = await counts();
     const real = everyRoute(made);
     const absent = everyRoute(unknown);
-    const bodies = new Set(['POST /console/outcome-frameworks', 'GET /console/outcome-frameworks']);
+    const bodies = new Set([
+      'POST /console/outcome-frameworks',
+      'GET /console/outcome-frameworks',
+      'GET /console/outcome-programmes',
+    ]);
     let withId = 0;
     for (const [index, [method, url, body]] of real.entries()) {
       if (bodies.has(`${method} ${url}`)) continue;
@@ -353,6 +362,54 @@ describe('a framework', () => {
       outcomeCount: 2,
       indicatorCount: 3,
     });
+  });
+
+  it("keeps a count's own unit name, which changes even once the indicator is in use", async () => {
+    const { ids, body } = frameworkBody();
+    const visits = randomUUID();
+    const withLabel = (unitLabel: string) => ({
+      ...body,
+      indicators: {
+        ...body.indicators,
+        [visits]: {
+          outcomeId: ids.wellbeing,
+          name: 'Home visits',
+          unit: 'count',
+          unitLabel,
+          direction: 'increase',
+          aggregation: 'sum',
+        },
+      },
+    });
+    const made = await answer<Framework>(send('POST', FRAMEWORKS, withLabel(' visits ')), 201);
+    expect(made.indicators[visits]?.unitLabel).toBe('visits');
+    expect(made.indicators[ids.people]?.unitLabel).toBe('');
+    await aResult(made.id, visits);
+
+    const url = `${FRAMEWORKS}/${made.id}`;
+    const renamed = await answer<Framework>(send('PUT', url, withLabel('home visits')));
+    expect(renamed).toMatchObject({ version: 2 });
+    expect(renamed.indicators[visits]?.unitLabel).toBe('home visits');
+    const versions = await storedVersions(t.tenantA, 'impact.framework', made.id);
+    expect(versions[1]?.diff.changes).toEqual([
+      { path: `indicators.${visits}.unitLabel`, from: 'visits', to: 'home visits' },
+    ]);
+    const [event] = (await events(t.tenantA, 'impact.framework.changed')).filter(
+      (row) => row.entity_id === made.id,
+    );
+    expect(event?.changes).toEqual({ 'impact.indicator.unit_label': {} });
+
+    const onPeople = await send('PUT', url, {
+      ...body,
+      indicators: {
+        ...body.indicators,
+        [ids.people]: { ...body.indicators[ids.people], unitLabel: 'visitors' },
+      },
+    });
+    expect(onPeople.statusCode).toBe(400);
+    expect(onPeople.json<Problem>().errors).toEqual([
+      { field: `body.indicators.${ids.people}.unitLabel`, message: impactMessages.unitLabel },
+    ]);
   });
 
   it('takes a change as its next version, and a save that changes nothing as none', async () => {
@@ -522,6 +579,29 @@ describe('a framework', () => {
       expect(response.json<Problem>().detail).toBe(impactRefusals.archived);
     }
     expect((await send('GET', `${RESULTS}/${made.result}`)).statusCode).toBe(200);
+  });
+});
+
+describe('the programmes a target or a result may be for', () => {
+  it("are the funder's own, by title, for anyone who reads outcomes", async () => {
+    const [zebra, apple] = [
+      await t.aProgramme({ title: `Zebra crossing fund ${randomUUID()}` }),
+      await t.aProgramme({ title: `Apple orchard fund ${randomUUID()}` }),
+    ];
+    const listed = await answer<{ programmes: { id: string; title: string }[] }>(
+      send('GET', PROGRAMMES, undefined, analyst),
+    );
+    const ids = listed.programmes.map((programme) => programme.id);
+    expect(ids).toContain(zebra.id);
+    expect(ids.indexOf(apple.id)).toBeLessThan(ids.indexOf(zebra.id));
+    expect(listed.programmes.find((programme) => programme.id === zebra.id)).toEqual({
+      id: zebra.id,
+      title: zebra.title,
+    });
+    const theirs = await answer<{ programmes: { id: string }[] }>(
+      t.send(t.managerB, 'GET', PROGRAMMES),
+    );
+    expect(theirs.programmes.map((programme) => programme.id)).not.toContain(zebra.id);
   });
 });
 
@@ -718,6 +798,71 @@ describe('a result', () => {
     ]);
   });
 
+  it("takes a figure from a grantee's report with its application, and lists results by application", async () => {
+    const { id, ids } = await aFramework();
+    const submission = await asMigratorIn(t.tenantA.id, (client) =>
+      addSubmission(client, t.tenantA),
+    );
+    const { application, programme } = submission;
+
+    const made = await aResult(id, ids.people, {
+      programmeId: programme,
+      applicationId: application,
+    });
+    expect(made).toMatchObject({
+      source: 'monitoring_report',
+      programmeId: programme,
+      applicationId: application,
+    });
+    const overall = await aResult(id, ids.people, { applicationId: application, ...period(2027) });
+    expect(overall).toMatchObject({ source: 'monitoring_report', programmeId: null });
+    const measured = await aResult(id, ids.people, { applicationId: null, ...period(2028) });
+    expect(measured).toMatchObject({ source: 'manual', applicationId: null });
+
+    const [event] = (await events(t.tenantA, 'impact.result.recorded')).filter(
+      (row) => row.entity_id === made.id,
+    );
+    expect(event?.changes['impact.result.application_id']).toEqual({ after: application });
+
+    const listed = await answer<Page>(
+      send('GET', `${RESULTS}?frameworkId=${id}&applicationId=${application}`),
+    );
+    expect(listed.results.map((row) => row.id).sort()).toEqual([made.id, overall.id].sort());
+
+    // A correction keeps where the figure came from.
+    const corrected = await answer<Result>(
+      send('PUT', `${RESULTS}/${made.id}`, { value: 41, note: '', evidence: [] }),
+    );
+    expect(corrected).toMatchObject({ source: 'monitoring_report', applicationId: application });
+    expect((await send('DELETE', `${RESULTS}/${made.id}`)).statusCode).toBe(204);
+  });
+
+  it('refuses an application that is not a submission of the funder, or of another programme', async () => {
+    const { id, ids } = await aFramework();
+    const submission = await asMigratorIn(t.tenantA.id, (client) =>
+      addSubmission(client, t.tenantA),
+    );
+    const draft = await asMigratorIn(t.tenantA.id, (client) => addApplication(client, t.tenantA));
+    const theirs = await asMigratorIn(t.tenantB.id, (client) => addSubmission(client, t.tenantB));
+    const other = await t.aProgramme();
+
+    const refused = async (change: object, field: string, message: string) => {
+      const response = await send('POST', RESULTS, resultBody(id, ids.people, change));
+      expect(response.statusCode, field).toBe(400);
+      expect(response.json<Problem>().errors).toEqual([{ field: `body.${field}`, message }]);
+    };
+    for (const applicationId of [randomUUID(), draft.id, theirs.application]) {
+      await refused({ applicationId }, 'applicationId', impactMessages.application);
+    }
+    await refused(
+      { applicationId: submission.application, programmeId: other.id },
+      'programmeId',
+      impactMessages.applicationProgramme,
+    );
+    const page = await answer<Page>(send('GET', `${RESULTS}?frameworkId=${id}`));
+    expect(page.results).toEqual([]);
+  });
+
   it('lists by framework, indicator and programme, latest period first, a page at a time', async () => {
     const { id, ids } = await aFramework();
     const programme = await t.aProgramme();
@@ -872,5 +1017,132 @@ describe('a framework’s summary', () => {
       `${FRAMEWORKS}/${id}/summary?from=2026-04-01&to=2025-04-01`,
     );
     expect(backwards.statusCode).toBe(400);
+  });
+});
+
+describe('the warehouse snapshot', () => {
+  /** The rows of one table's COPY block, by column name. */
+  function table(text: string, name: string): Record<string, string>[] {
+    const lines = text.split('\n');
+    const start = lines.findIndex((line) => line.startsWith(`COPY "${name}" (`));
+    expect(start, `${name} has no COPY block`).toBeGreaterThanOrEqual(0);
+    const columns = [...(lines[start] ?? '').matchAll(/"(\w+)"/g)]
+      .slice(1)
+      .map((match) => match[1]);
+    const end = lines.indexOf('\\.', start);
+    return lines.slice(start + 1, end).map((line) => {
+      const values = line.split('\t');
+      return Object.fromEntries(
+        columns.map((column, index) => [column ?? '', values[index] ?? '']),
+      );
+    });
+  }
+
+  it("holds a framework's outcomes, indicators, targets and results as recorded, and no note", async () => {
+    const [people, visits] = [randomUUID(), randomUUID()];
+    const outcome = randomUUID();
+    const framework = await answer<Framework>(
+      send('POST', FRAMEWORKS, {
+        name: `Warehouse outcomes ${randomUUID()}`,
+        description: 'Description-kept-back-7c1d',
+        outcomes: { [outcome]: { name: 'Stronger neighbourhoods', description: '' } },
+        indicators: {
+          [people]: {
+            outcomeId: outcome,
+            name: 'People taking part',
+            unit: 'people',
+            direction: 'increase',
+            aggregation: 'sum',
+          },
+          [visits]: {
+            outcomeId: outcome,
+            name: 'Visits made',
+            unit: 'number',
+            unitLabel: 'home visits',
+            direction: 'increase',
+            aggregation: 'sum',
+          },
+        },
+      }),
+      201,
+    );
+    const id = framework.id;
+    const { application, programme } = await asMigratorIn(t.tenantA.id, (client) =>
+      addSubmission(client, t.tenantA),
+    );
+    await answer<Target>(
+      send('POST', TARGETS, targetBody(id, visits, { baseline: 12.5, target: 80 })),
+      201,
+    );
+    const measured = await aResult(id, people, { value: 3, note: 'Note-kept-back-91ab' });
+    const reported = await aResult(id, visits, {
+      value: 41.75,
+      programmeId: programme,
+      applicationId: application,
+      ...period(2027),
+    });
+    const theirs = await answer<Framework>(
+      t.send(t.managerB, 'POST', FRAMEWORKS, frameworkBody().body),
+      201,
+    );
+
+    const response = await t.send(t.adminA, 'GET', '/console/warehouse/snapshot');
+    expect(response.statusCode, response.body).toBe(200);
+    const text = response.body;
+
+    const row = <T extends { id?: string }>(rows: T[], wanted: string) =>
+      rows.find((candidate) => candidate.id === wanted);
+    expect(row(table(text, 'impact_framework'), id)).toMatchObject({
+      name: framework.name,
+      version: '1',
+      archived_at: '\\N',
+    });
+    expect(row(table(text, 'impact_outcome'), outcome)).toMatchObject({
+      framework_id: id,
+      name: 'Stronger neighbourhoods',
+      position: '0',
+    });
+    expect(row(table(text, 'impact_indicator'), people)).toMatchObject({
+      outcome_id: outcome,
+      unit: 'people',
+      unit_label: '\\N',
+      aggregation: 'sum',
+    });
+    expect(row(table(text, 'impact_indicator'), visits)).toMatchObject({
+      unit: 'number',
+      unit_label: 'home visits',
+    });
+    expect(table(text, 'impact_target').filter((target) => target['framework_id'] === id)).toEqual([
+      expect.objectContaining({
+        indicator_id: visits,
+        programme_id: '\\N',
+        period_start: '2026-04-01',
+        period_end: '2027-03-31',
+        baseline: '12.5',
+        target: '80',
+      }),
+    ]);
+    // A small figure goes as recorded: it is the funder's own total, not a count made from people's answers.
+    expect(row(table(text, 'impact_result'), measured.id)).toMatchObject({
+      indicator_id: people,
+      programme_id: '\\N',
+      application_id: '\\N',
+      value: '3',
+      source: 'manual',
+    });
+    expect(row(table(text, 'impact_result'), reported.id)).toMatchObject({
+      indicator_id: visits,
+      programme_id: programme,
+      application_id: application,
+      period_start: '2027-04-01',
+      period_end: '2028-03-31',
+      value: '41.75',
+      source: 'monitoring_report',
+    });
+
+    expect(text).not.toContain('Note-kept-back-91ab');
+    expect(text).not.toContain('Description-kept-back-7c1d');
+    expect(text).not.toContain(theirs.id);
+    expect(text).not.toContain(theirs.name);
   });
 });

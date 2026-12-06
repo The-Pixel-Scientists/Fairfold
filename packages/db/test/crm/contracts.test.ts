@@ -120,12 +120,13 @@ describe('the crm checks in migration 0063', () => {
   });
 
   it('copy the merge record kinds and party kinds', () => {
-    // ADR 0025 is proposed, so the database allows merge alone until the
-    // reversal and the rows it needs are added.
-    expect(literals('merge_record_action_check')).toEqual(['merge']);
-    expect(crm.mergeRecordKinds).toContain('merge');
+    expect(literals('merge_record_action_check')).toEqual([...crm.mergeRecordKinds]);
     expect(literals('merge_record_kind_check')).toEqual(['organisation', 'person']);
     expect(alternations('merge_record_counts')[0]).toEqual([...moduleIds]);
+    // Platform holds no party keys, so it never changes a row in a merge.
+    expect(literals('merge_record_row_module_check')).toEqual(
+      moduleIds.filter((module) => module !== 'platform'),
+    );
   });
 
   it('copy the segment fields and operators', () => {

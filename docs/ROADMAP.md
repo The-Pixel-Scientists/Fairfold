@@ -22,16 +22,16 @@ independent testing below.
 
 ## Timeline
 
-| When | What | Status |
-| --- | --- | --- |
-| October 2026 | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done |
-| November to December 2026 | The shared platform, and wave 1's first versions on synthetic data | Under way |
-| December 2026 | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves | Under way |
-| January 2027 | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit | Planned |
-| March 2027 | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting | Planned |
-| June 2027 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations | Scoped |
-| September 2027 | Wave 3: Activities, Fund Accounting, Recruitment, Volunteers, the Field App and the Bid Manager | Planned |
-| December 2027 | Wave 4: Fundraising, Case Management, Membership, the Assistant, the Funding Map and the Organisation Profile | Planned |
+| When                      | What                                                                                                                        | Status    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
+| October 2026              | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done      |
+| November to December 2026 | The shared platform, and wave 1's first versions on synthetic data                                                          | Under way |
+| December 2026             | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves                      | Under way |
+| January 2027              | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit                                  | Planned   |
+| March 2027                | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting                                  | Planned   |
+| June 2027                 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations                                 | Scoped    |
+| September 2027            | Wave 3: Activities, Fund Accounting, Recruitment, Volunteers, the Field App and the Bid Manager                             | Planned   |
+| December 2027             | Wave 4: Fundraising, Case Management, Membership, the Assistant, the Funding Map and the Organisation Profile               | Planned   |
 
 ## Now: the platform and wave 1
 
@@ -50,13 +50,19 @@ repository, working on synthetic data and switched off until a tenant
 administrator switches it on
 ([ADR 0024](adr/0024-no-tool-on-by-default.md)):
 
-| Tool | What its first version does |
-| --- | --- |
-| [Fairfold CRM](../modules/crm) | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses |
-| [Fairfold Due Diligence](../modules/assure) | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening is built but has no list loaded yet. It advises; a named person decides |
-| [Fairfold Forms](../modules/forms) | Feedback forms, surveys and check-ins on the same form engine as grant applications |
-| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing |
-| [Fairfold Reporting](../modules/insight) | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending |
+| Tool                                           | What its first version does                                                                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Fairfold CRM](../modules/crm)                 | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses. Staff can change a record's details, check its identifiers, import records from a CSV file and undo a merge |
+| [Fairfold Due Diligence](../modules/assure)    | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening downloads and loads its list each day once an operator sets its address. It advises; a named person decides                         |
+| [Fairfold Forms](../modules/forms)             | Feedback forms, surveys and check-ins on the same form engine as grant applications. Forms and responses reach the warehouse snapshot                                                                                           |
+| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing                                                                                                                                                 |
+| [Fairfold Reporting](../modules/insight)       | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending                                                                                                           |
+
+Grants keeps growing alongside them. Its submissions list now has saved
+views the whole team shares, and a view exports as a CSV file made by a
+background job, for the member who asked and nobody else. A programme's
+set-up (its rounds, stages, rubrics, forms and emails) downloads as a file
+and imports as a new draft programme, at the same funder or another.
 
 None of them is finished. [What the first release leaves out](demo/mvp1-known-gaps.md)
 lists every gap we know about, in plain words.
@@ -68,22 +74,36 @@ today, looking for anything they rely on that Fairfold has no plan for. Five
 things would stop a funder moving across, so they come forward into v0.3.0
 instead of waiting for their wave:
 
-- **Grants anywhere in the world.** Organisations and addresses outside the
-  UK, identifiers from any [org-id.guide](https://org-id.guide/) list,
+- **Grants beyond the UK.** Organisations and addresses outside the UK, and
+  identifiers from any [org-id.guide](https://org-id.guide/) list. Recording
   the countries where the work happens and the countries that benefit, and
-  amounts in any currency.
+  amounts in other currencies, come later.
 - **Project budgets.** A budget on each application and award, by category
   and by year or quarter, with planned, contracted and actual amounts and
   any underspend.
 - **Commitments for the accounts.** Each payment due marked as a liability
   or a contingent commitment, with a commitment schedule the finance team
   can read month by month.
-- **Monitoring that chases itself.** Reports due on a schedule, a ladder of
-  reminders for overdue ones, and sending a report back to the grantee for
-  changes.
-- **More than one kind of review.** A round can ask for assessment, due
-  diligence, peer review, committee readiness and closeout reviews, each
-  with its own questions and deadline, alongside scored criteria.
+- **Monitoring that keeps track.** Progress reports with due dates, a fixed
+  ladder for late ones (due soon, overdue, then escalated at 28 days),
+  reminders sent by message and email in one click, and sending a report back
+  to the grantee for changes. Reminders are not yet sent on a schedule by
+  themselves: a person sends them.
+- **More than one kind of review.** Each stage of a round holds one kind of
+  review: assessment, due diligence, peer review, committee readiness or
+  closeout, with its own criteria and due date, and every kind is scored. The
+  kinds run one stage after another, not side by side.
+
+Where it stands on 6 December: organisations and addresses anywhere, with
+any org-id.guide identifier; project budgets by category and by year or
+quarter; liable and contingent payments with a monthly commitment schedule;
+progress reports with an overdue ladder whose days each round sets, sending
+a report back, and reminders staff send from the ladder; and a kind of review
+on each stage, from five defaults or the funder's own. Still to come: the
+countries a grant's work happens in and benefits, amounts in currencies other
+than pounds, reminders sent on a schedule without a person pressing a button,
+and different kinds of review side by side on the same stage. The
+[known gaps](demo/mvp1-known-gaps.md) say more.
 
 Like everything else here, these run on synthetic data until the
 independent testing below is done.
@@ -109,16 +129,33 @@ scoped, and the decisions it rests on are written up as proposals:
   providers and into the funder's accounting system. Fairfold never holds the
   money ([ADR 0041](adr/0041-money-and-the-finance-boundary.md)), and changes
   to bank details need two people
-  ([ADR 0043](adr/0043-payee-bank-details-and-payment-controls.md)).
+  ([ADR 0043](adr/0043-payee-bank-details-and-payment-controls.md)). Its first
+  version is already in the repository
+  ([ADR 0052](adr/0052-post-award-and-payment-requests.md)): payee bank
+  details entered by one person and approved by another, payment runs with
+  approval, a payment file for the funder's bank, and instalments of an award
+  sent to be paid. Each organisation chooses how many approvers it needs and
+  which of its roles hold each duty.
 - **More programme types:** prizes, staged challenges and fellowships, with
   outside panels and participatory voting.
 - **Impact:** one outcomes framework that grants and, later, activities and
-  casework report against. Its first screens are already in the repository.
+  casework report against. Its first version is built: a funder writes its
+  outcomes and indicators in its own words, sets targets for the whole funder
+  or one programme, records its own results and the figures grantees report,
+  and sees progress on one page. The figures reach the warehouse and
+  Reporting. Still to come: grantees entering their own figures in the
+  portal, and evidence uploads.
 - **Governance:** boards, committees, board packs from live data, a conflicts
-  of interest register and a delegated authority matrix.
+  of interest register and a delegated authority matrix. A first slice is in
+  the repository: boards and groups with their members, meetings with
+  minutes, decisions with each member's vote, the register of interests, and
+  delegation rules an organisation writes for itself
+  ([ADR 0053](adr/0053-delegated-authority-rules.md)).
 - **Communications:** newsletters sent only to people who agreed to hear from
   you ([ADR 0033](adr/0033-consent-and-communications.md)), and stories
-  published with consent that can be withdrawn.
+  published with consent that can be withdrawn. Its first screens are already
+  in the repository: writing a mailing, checking who it would reach, sending
+  it with the consent check, and seeing why anyone was left out.
 - **Integrations:** a REST API, signed webhooks, and controlled access for a
   funder's own AI agents through an MCP server
   ([ADR 0048](adr/0048-agent-access-through-mcp.md)). Agents can find,

@@ -12,11 +12,11 @@ you.
 The screen shows the check and the confirm steps. It does not yet show the
 upload step.
 
-| Step | Screen | API route |
-| --- | --- | --- |
-| 1. Upload the file and say which column holds which field | No | Yes |
-| 2. Wait for the check, then read each row's errors | Yes | Yes |
-| 3. Confirm | Yes | Yes |
+| Step                                                      | Screen | API route |
+| --------------------------------------------------------- | ------ | --------- |
+| 1. Upload the file and say which column holds which field | No     | Yes       |
+| 2. Wait for the check, then read each row's errors        | Yes    | Yes       |
+| 3. Confirm                                                | Yes    | Yes       |
 
 To start an import, your operator or developer sends the file to the platform's
 file service and waits for its virus check to pass. They then start the import
@@ -54,43 +54,43 @@ you. Keep the template's names so the mapping is easy to read.
 
 ### Columns for organisations
 
-| Column | Required | What to enter |
-| --- | --- | --- |
-| `name` | Yes | The organisation's name. Up to 200 characters. |
-| `legal_form` | Yes | A code or its words, in any case. See the list below. |
-| `address_line1` | Yes | Up to 100 characters. |
-| `town` | Yes | Town or city. Up to 60 characters. |
-| `postcode` | Yes | A UK postcode, such as `SW1A 1AA`. Spaces and case do not matter. |
-| `address_line2` | No | Up to 100 characters. |
-| `country_code` | No | Two letters, such as `GB`. Blank means `GB`. A postcode outside the UK is checked more loosely. |
-| `website` | No | A link that starts with `https://` and has no user name or password. |
-| `identifier_scheme` | No | One of `GB-CHC`, `GB-SC`, `GB-NIC`, `GB-COH` or `GB-MPR`, in any case. |
-| `identifier` | No | The number, in the format of its register. Needs a scheme. |
+| Column              | Required       | What to enter                                                                                                                                                                        |
+| ------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`              | Yes            | The organisation's name. Up to 200 characters.                                                                                                                                       |
+| `legal_form`        | Yes            | A code or its words, in any case. See the list below.                                                                                                                                |
+| `address_line1`     | Yes            | Up to 100 characters.                                                                                                                                                                |
+| `town`              | Yes            | Town or city. Up to 60 characters.                                                                                                                                                   |
+| `postcode`          | Yes, in the UK | A UK postcode, such as `SW1A 1AA`. Spaces and case do not matter. Outside the UK it may be blank.                                                                                    |
+| `address_line2`     | No             | Up to 100 characters.                                                                                                                                                                |
+| `country_code`      | No             | Two letters, such as `GB`. Blank means `GB`. A postcode outside the UK is checked more loosely.                                                                                      |
+| `website`           | No             | A link that starts with `https://` and has no user name or password.                                                                                                                 |
+| `identifier_scheme` | No             | One of `GB-CHC`, `GB-SC`, `GB-NIC`, `GB-COH` or `GB-MPR`, or the code of a register outside the UK from the [org-id.guide](https://org-id.guide/) lists, such as `US-EIN`. Any case. |
+| `identifier`        | No             | The number, in the format of its register. Needs a scheme. A number on a register outside the UK has up to 40 letters, digits, dots, slashes, brackets, underscores and hyphens.     |
 
 Legal forms:
 
-| Code | Words |
-| --- | --- |
-| `registered_charity` | Registered charity |
+| Code                                   | Words                                      |
+| -------------------------------------- | ------------------------------------------ |
+| `registered_charity`                   | Registered charity                         |
 | `charitable_incorporated_organisation` | Charitable incorporated organisation (CIO) |
-| `company_limited_by_guarantee` | Company limited by guarantee |
-| `community_interest_company` | Community interest company (CIC) |
-| `community_benefit_society` | Community benefit society |
-| `unincorporated_group` | Unincorporated group or club |
-| `public_body` | Public body |
-| `other` | Other |
+| `company_limited_by_guarantee`         | Company limited by guarantee               |
+| `community_interest_company`           | Community interest company (CIC)           |
+| `community_benefit_society`            | Community benefit society                  |
+| `unincorporated_group`                 | Unincorporated group or club               |
+| `public_body`                          | Public body                                |
+| `other`                                | Other                                      |
 
 An import carries at most one identifier for each organisation. Add more to the
 record afterwards.
 
 ### Columns for people
 
-| Column | Required | What to enter |
-| --- | --- | --- |
-| `given_name` | Yes | Up to 100 characters. |
-| `family_name` | Yes | Up to 100 characters. |
-| `email` | Yes | A valid email address. |
-| `phone` | No | Digits, spaces, brackets and hyphens, with an optional leading `+`, holding 10 to 15 digits. |
+| Column        | Required | What to enter                                                                                |
+| ------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `given_name`  | Yes      | Up to 100 characters.                                                                        |
+| `family_name` | Yes      | Up to 100 characters.                                                                        |
+| `email`       | Yes      | A valid email address.                                                                       |
+| `phone`       | No       | Digits, spaces, brackets and hyphens, with an optional leading `+`, holding 10 to 15 digits. |
 
 ## Check the file
 
@@ -118,15 +118,15 @@ Opening the rows is a sensitive read. It writes the audit event
 
 ### Row errors
 
-| Message | What it means and how to fix it |
-| --- | --- |
-| Fill in this field in the file. | A required column is empty. Fill it in. |
-| Shorten this value in the file. | The value is longer than the field allows. |
-| Correct this value in the file so it is in the expected format. | The value is not valid, such as a postcode, email address, website, phone number or identifier that fails its register's format. |
-| Change this value in the file to one from the list of allowed values. | A legal form, identifier register or country is not one the import knows. |
-| Remove line breaks and hidden characters from this value in the file. | The cell holds a line break or an invisible character. |
-| Remove the =, +, -, @ or tab at the start of this value in the file. | The cell starts like a spreadsheet formula. See below. |
-| Remove the repeated row from the file. | An earlier row has the same email address (people) or the same name and postcode (organisations). |
+| Message                                                               | What it means and how to fix it                                                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Fill in this field in the file.                                       | A required column is empty. Fill it in.                                                                                          |
+| Shorten this value in the file.                                       | The value is longer than the field allows.                                                                                       |
+| Correct this value in the file so it is in the expected format.       | The value is not valid, such as a postcode, email address, website, phone number or identifier that fails its register's format. |
+| Change this value in the file to one from the list of allowed values. | A legal form, identifier register or country is not one the import knows.                                                        |
+| Remove line breaks and hidden characters from this value in the file. | The cell holds a line break or an invisible character.                                                                           |
+| Remove the =, +, -, @ or tab at the start of this value in the file.  | The cell starts like a spreadsheet formula. See below.                                                                           |
+| Remove the repeated row from the file.                                | An earlier row has the same email address (people) or the same name and postcode (organisations).                                |
 
 A row shows at most one error for each field.
 
@@ -146,14 +146,14 @@ character and upload the file again.
 The page says "The file could not be used" and why. Fix the file and start a
 new import.
 
-| Message | What to do |
-| --- | --- |
-| The file could not be read. Check that it opens in a spreadsheet, then upload it again. | Open it, save it again as CSV, and retry. |
-| The file is not a CSV file. Save it as CSV from your spreadsheet, then upload it again. | Save as CSV in UTF-8. A file that is not UTF-8, or has a stray quote, fails here. |
-| The file is larger than 5 MB. Split it into smaller files and upload each one. | Split the file. |
-| The file has more than 5000 rows. Split it into smaller files and upload each one. | Split the file. |
-| The file has more than 50 columns. Remove the columns you do not need, then upload it again. | Delete columns you do not import. |
-| The file has no rows to import. Add the records below the header row, then upload it again. | Add rows. |
+| Message                                                                                      | What to do                                                                        |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| The file could not be read. Check that it opens in a spreadsheet, then upload it again.      | Open it, save it again as CSV, and retry.                                         |
+| The file is not a CSV file. Save it as CSV from your spreadsheet, then upload it again.      | Save as CSV in UTF-8. A file that is not UTF-8, or has a stray quote, fails here. |
+| The file is larger than 5 MB. Split it into smaller files and upload each one.               | Split the file.                                                                   |
+| The file has more than 5000 rows. Split it into smaller files and upload each one.           | Split the file.                                                                   |
+| The file has more than 50 columns. Remove the columns you do not need, then upload it again. | Delete columns you do not import.                                                 |
+| The file has no rows to import. Add the records below the header row, then upload it again.  | Add rows.                                                                         |
 
 ## Confirm the import
 

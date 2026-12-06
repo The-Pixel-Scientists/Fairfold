@@ -35,9 +35,18 @@ import {
   updateThemeTokens,
   uploadLogo,
 } from '@pixel-scientists/domain/platform/settings';
-import { teamRoutes } from '@pixel-scientists/domain/platform/team';
+import {
+  addTeamMember,
+  archiveTeam,
+  createTeam,
+  listTeams,
+  readTeam,
+  removeTeamMember,
+  renameTeam,
+  teamRoutes,
+} from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
-import { approvalRoutes } from '@pixel-scientists/domain/workflow';
+import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
   adjustmentRoutes,
   applicationRoutes,
@@ -46,13 +55,17 @@ import {
   assignReviewersAutomatically,
   attachmentRoutes,
   decisionRoutes,
+  exportJobRoutes,
   exportRoutes,
   formRoutes,
   getPublicRound,
   listPublicRounds,
   messageRoutes,
   monitoringRoutes,
+  financeRoutes,
   noteRoutes,
+  reportRoutes,
+  programmeFileRoutes,
   programmeRoutes,
   reminderRoutes,
   reviewRoutes,
@@ -69,8 +82,17 @@ import {
   publicFormRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
+import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import { engageSubjectRules } from '@pixel-scientists/engage/server';
+import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
+import { financeSubjectRules } from '@pixel-scientists/finance/server';
+import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
-import { partyPreferenceRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
+import {
+  partyPreferenceRoutes,
+  partyRecordRoutes,
+  partyRoutes,
+} from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
@@ -109,7 +131,7 @@ const formsResponseRoutes = Object.values(consoleResponseRoutes).filter(
 const repointed = () => Promise.resolve({ ok: true as const, rows: [] });
 
 describe('composeModules', () => {
-  it('registers a handler for every platform, party, grants and impact route contract, once', () => {
+  it('registers a handler for every platform, party, grants, impact and governance route contract, once', () => {
     const { routes } = composeModules({ publicTenants });
 
     // The wave 1 modules' routes are checked beside each module's composition.
@@ -133,7 +155,15 @@ describe('composeModules', () => {
       downloadJobFile,
       searchTerm,
       ...Object.values(approvalRoutes),
+      ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),
+      listTeams,
+      readTeam,
+      createTeam,
+      renameTeam,
+      archiveTeam,
+      addTeamMember,
+      removeTeamMember,
       getSettings,
       updateSettings,
       getTheme,
@@ -158,15 +188,19 @@ describe('composeModules', () => {
       getPublicRound,
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
+      ...Object.values(partyRecordRoutes),
       ...Object.values(programmeRoutes),
+      ...Object.values(programmeFileRoutes),
       ...Object.values(formRoutes),
       ...Object.values(applicationRoutes),
       ...Object.values(attachmentRoutes),
       ...Object.values(submissionRoutes),
       ...Object.values(adjustmentRoutes),
       ...Object.values(assistedRoutes),
+      ...Object.values(financeRoutes),
       ...Object.values(noteRoutes),
       ...Object.values(messageRoutes),
+      ...Object.values(reportRoutes),
       triageRoutes.setOwner,
       triageRoutes.setOwners,
       triageRoutes.changeLabels,
@@ -176,6 +210,8 @@ describe('composeModules', () => {
       triageRoutes.updateLabel,
       triageRoutes.archiveLabel,
       ...Object.values(savedViewRoutes),
+      exportJobRoutes.requestCsvExport,
+      exportJobRoutes.readCsvExport,
       ...Object.values(templateRoutes),
       ...Object.values(monitoringRoutes),
       ...Object.values(assessmentRoutes),
@@ -186,12 +222,15 @@ describe('composeModules', () => {
       ...Object.values(exportRoutes),
       ...Object.values(reminderRoutes),
       ...Object.values(impactRoutes),
+      ...Object.values(governanceRoutes),
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsTemplateRoutes),
       ...formsResponseRoutes,
       ...Object.values(portalFormRoutes),
       ...Object.values(partyPreferenceRoutes),
+      ...Object.values(paymentsRoutes),
+      ...Object.values(engageRoutes),
     ]);
   });
 
@@ -207,8 +246,10 @@ describe('composeModules', () => {
         ...Object.values(submissionRoutes),
         ...Object.values(adjustmentRoutes),
         ...Object.values(assistedRoutes),
+        ...Object.values(financeRoutes),
         ...Object.values(noteRoutes),
         ...Object.values(messageRoutes),
+        ...Object.values(reportRoutes),
         ...Object.values(assessmentRoutes),
         assignReviewersAutomatically,
         ...Object.values(spreadRoutes),
@@ -281,10 +322,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and connect', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications and Integrations', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(7);
+    expect(compositions).toHaveLength(9);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -345,6 +386,7 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
       'assure',
       'forms',
@@ -358,12 +400,14 @@ describe('the module compositions', () => {
       'platform.erasure',
       'platform.subject_access_export',
       'platform.audit_log_export',
+      'platform.view_csv_export',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'engage.mailing_send',
       'outbox.webhooks',
       'connect.webhook_send',
       'connect.sweep',
@@ -382,6 +426,7 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
     ]);
   });
@@ -432,9 +477,15 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
     ]);
-    expect(merged.repoints.map(({ module }) => module)).toEqual(['party', 'grants', 'crm']);
+    expect(merged.repoints.map(({ module }) => module)).toEqual([
+      'party',
+      'grants',
+      'governance',
+      'crm',
+    ]);
   });
 
   it('stops start-up on an audit subject rule, subject data or re-point two compositions both define, naming it', () => {
@@ -466,21 +517,28 @@ describe('the module compositions', () => {
       'party',
       'grants',
       'platform',
+      'governance',
       'crm',
       'assure',
       'forms',
       'privacy',
+      'engage',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
       'grants',
+      'governance',
       'crm',
       'assure',
       'forms',
       'privacy',
+      'finance',
+      'engage',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
+      ...Object.keys(financeSubjectRules),
+      ...Object.keys(engageSubjectRules),
       ...connectAuditActions,
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);

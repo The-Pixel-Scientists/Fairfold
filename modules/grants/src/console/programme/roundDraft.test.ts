@@ -20,6 +20,8 @@ const saved: Round = {
   awardMinimum: pounds(5_000),
   awardMaximum: pounds(25_000),
   latePolicy: 'accept_and_flag',
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
 function problemsOf(draft: RoundDraft): { field: string; message: string }[] {
@@ -42,6 +44,8 @@ describe('roundDraft', () => {
       awardMinimum: null,
       awardMaximum: null,
       latePolicy: 'refuse',
+      reportDueSoonDays: '14',
+      reportEscalateAfterDays: '28',
     });
   });
 
@@ -66,6 +70,32 @@ describe('roundBody', () => {
       awardMinimum: pounds(5_000),
       awardMaximum: pounds(25_000),
       latePolicy: 'accept_and_flag',
+      reportDueSoonDays: 14,
+      reportEscalateAfterDays: 28,
+    });
+  });
+
+  it('takes the progress report ladder in whole days, and names a box that is not', () => {
+    const draft = {
+      ...roundDraft(saved),
+      reportDueSoonDays: ' 30 ',
+      reportEscalateAfterDays: '2.5',
+    };
+    expect(problemsOf(draft)).toEqual([
+      {
+        field: 'body.reportEscalateAfterDays',
+        message: 'Enter a whole number of days from 1 to 365.',
+      },
+    ]);
+    expect(problemsOf({ ...draft, reportEscalateAfterDays: '400' })).toEqual([
+      {
+        field: 'body.reportEscalateAfterDays',
+        message: 'Enter a whole number of days from 1 to 365.',
+      },
+    ]);
+    expect(roundBody({ ...draft, reportEscalateAfterDays: '60' })).toMatchObject({
+      reportDueSoonDays: 30,
+      reportEscalateAfterDays: 60,
     });
   });
 
