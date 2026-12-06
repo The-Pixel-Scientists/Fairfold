@@ -115,7 +115,10 @@ scoped, and the decisions it rests on are written up as proposals:
 - **Impact:** one outcomes framework that grants and, later, activities and
   casework report against. Its first screens are already in the repository.
 - **Governance:** boards, committees, board packs from live data, a conflicts
-  of interest register and a delegated authority matrix.
+  of interest register and a delegated authority matrix. A first slice is in
+  the repository: boards and groups, meetings with minutes, decisions, and
+  delegation rules an organisation writes for itself
+  ([ADR 0053](adr/0053-delegated-authority-rules.md)).
 - **Communications:** newsletters sent only to people who agreed to hear from
   you ([ADR 0033](adr/0033-consent-and-communications.md)), and stories
   published with consent that can be withdrawn.
