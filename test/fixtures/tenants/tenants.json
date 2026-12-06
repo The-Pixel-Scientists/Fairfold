@@ -40,6 +40,8 @@
     "activityId": "@absent",
     "breachId": "@absent",
     "checklistId": "@absent",
+    "clientId": "@absent",
+    "deliveryId": "@absent",
     "dpiaId": "@absent",
     "flagId": "@absent",
     "formId": "@absent",
@@ -59,6 +61,7 @@
     "responseId": "@absent",
     "resultId": "@absent",
     "runId": "@absent",
+    "secretId": "@absent",
     "segmentId": "@absent",
     "snapshotId": "@absent",
     "targetId": "@absent",
@@ -66,6 +69,7 @@
     "teamId": "@absent",
     "templateId": "@absent",
     "versionId": "@absent",
+    "webhookId": "@absent",
     "visitId": "@absent",
     "boardId": "@absent",
     "meetingId": "@absent",
@@ -86,7 +90,8 @@
       "impact": "/impact",
       "finance": "/payments",
       "governance": "/governance",
-      "engage": "/communications"
+      "engage": "/communications",
+      "connect": "/integrations"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
