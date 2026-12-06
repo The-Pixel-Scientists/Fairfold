@@ -28,6 +28,10 @@ one click as an applicant, a grant manager, an assessor, a funder
 administrator or a due diligence officer. Everything in it is made up, and it
 is wiped every night.
 
+The latest release is
+[v0.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.2.0),
+a pre-release: the code the demo runs, for synthetic data only.
+
 **Wave 1** comes next: Fairfold CRM, Due Diligence, Forms, Data Protection
 and Reporting. Each has a first version here, on synthetic data, and is being
 finished for the first live round, planned for March 2027 after independent
