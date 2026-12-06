@@ -88,7 +88,11 @@ describe('creating a round', () => {
       'awardMinimum.amountMinor',
       'awardMaximum.amountMinor',
       'latePolicy',
-      ...stages.flatMap((stage) => [`stages.${stage.id}.name`, `stages.${stage.id}.position`]),
+      ...stages.flatMap((stage) => [
+        `stages.${stage.id}.name`,
+        `stages.${stage.id}.position`,
+        `stages.${stage.id}.reviewKind`,
+      ]),
     ]);
     expect(versions[0]?.diff.changes.slice(1, 4)).toEqual([
       { path: 'opensAt', from: null, to: '2026-10-20T09:00' },

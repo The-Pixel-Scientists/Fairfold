@@ -336,9 +336,9 @@ test.describe('crm: find, compare and merge two organisations', () => {
     await confirmIfAsked(
       page,
       staffName(slug, 'programme_manager'),
-      page.getByRole('heading', { name: 'Imported 2 organisations' }),
+      page.getByRole('group', { name: 'Imported 2 organisations' }),
     );
-    await expect(page.getByRole('heading', { name: 'Imported 2 organisations' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Imported 2 organisations' })).toBeVisible();
 
     const found = (
       await jsonOf<{ results: { id: string; label: string; status: string }[] }>(
