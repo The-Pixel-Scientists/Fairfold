@@ -213,6 +213,29 @@ describe('writeScript', () => {
     ).toThrow(/no value for name/);
   });
 
+  it('writes decimal places for a figure, and refuses them in a whole-number column', () => {
+    const target = (overrides: Record<string, unknown> = {}) => ({
+      id: randomUUID(),
+      framework_id: randomUUID(),
+      indicator_id: randomUUID(),
+      programme_id: null,
+      period_start: '2026-04-01',
+      period_end: '2027-03-31',
+      baseline: null,
+      target: 120.5,
+      ...overrides,
+    });
+    const { script: text } = script([{ name: 'impact_target', rows: [target()] }]);
+    expect(text).toContain('  "baseline" numeric,\n  "target" numeric NOT NULL,\n');
+    expect(text).toMatch(/\t2026-04-01\t2027-03-31\t\\N\t120\.5\n/);
+    expect(() =>
+      script([{ name: 'impact_target', rows: [target({ target: Number.NaN })] }]),
+    ).toThrow(/not a number/);
+
+    const outcome = { id: randomUUID(), framework_id: randomUUID(), name: 'Skills', position: 1.5 };
+    expect(() => script([{ name: 'impact_outcome', rows: [outcome] }])).toThrow(/whole number/);
+  });
+
   it('refuses a tenant id that is not an id, so the header cannot carry SQL', () => {
     expect(() =>
       writeScript({

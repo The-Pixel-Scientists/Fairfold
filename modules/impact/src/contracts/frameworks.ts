@@ -6,18 +6,29 @@
 // `impact.framework` config version whose diff lists each changed value by
 // path: `name`, `description`, `outcomes.<id>.name`,
 // `outcomes.<id>.description`, and `indicators.<id>.outcome`, `.name`,
-// `.unit`, `.direction` or `.aggregation`.
+// `.unit`, `.unitLabel`, `.direction` or `.aggregation`.
 //
 // Outcomes and indicators are keyed by ids the console makes, so a rename
 // keeps the results and targets recorded against an indicator. An
 // indicator's unit is fixed once it has results or targets, and an indicator
-// that has them cannot be removed; the server refuses both.
+// that has them cannot be removed; the server refuses both. A count or
+// another number may carry the funder's own word for what it counts, such
+// as sessions or devices: the unit label, which is only words and may change
+// at any time.
 
 import { idSchema } from '@pixel-scientists/domain';
+import { catalogueParams } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { impactMessages, says } from './messages.ts';
-import { choice, itemIdSchema, line, paragraphs, timestampSchema } from './schemas.ts';
+import {
+  choice,
+  itemIdSchema,
+  line,
+  optionalLine,
+  paragraphs,
+  timestampSchema,
+} from './schemas.ts';
 
 /**
  * What an indicator's figures measure. `count`, `people` and `money` are
@@ -45,8 +56,13 @@ export const indicatorAggregations = ['sum', 'average', 'latest'] as const;
 
 export type IndicatorAggregation = (typeof indicatorAggregations)[number];
 
+/** The units that take the funder's own word for what is counted. */
+export const labelledUnits: readonly IndicatorUnit[] = ['count', 'number'];
+
+export const MAX_UNIT_LABEL = 40;
+
 export const MAX_OUTCOMES = 50;
-/** With MAX_OUTCOMES, few enough that a new framework's diff fits a config version's 1,000 changes. */
+/** With MAX_OUTCOMES, few enough that a new framework's diff fits the 1,002 changes its config version takes. */
 export const MAX_INDICATORS = 150;
 
 const outcomeSchema = z.strictObject({
@@ -58,6 +74,8 @@ const indicatorSchema = z.strictObject({
   outcomeId: itemIdSchema,
   name: z.string(),
   unit: z.enum(indicatorUnits),
+  /** What a count or another number counts, in the funder's words; empty for none. */
+  unitLabel: z.string(),
   direction: z.enum(indicatorDirections),
   aggregation: z.enum(indicatorAggregations),
 });
@@ -87,6 +105,7 @@ export const frameworkInputSchema = z
         indicatorSchema.extend({
           name: line(200, impactMessages.indicatorName),
           unit: choice(indicatorUnits, impactMessages.unit),
+          unitLabel: optionalLine(MAX_UNIT_LABEL).default(''),
           direction: choice(indicatorDirections, impactMessages.direction),
           aggregation: choice(indicatorAggregations, impactMessages.aggregation),
         }),
@@ -97,7 +116,19 @@ export const frameworkInputSchema = z
     ({ outcomes, indicators }) =>
       Object.values(indicators).every(({ outcomeId }) => Object.hasOwn(outcomes, outcomeId)),
     { ...says(impactMessages.indicatorOutcome), path: ['indicators'] },
-  );
+  )
+  .superRefine(({ indicators }, context) => {
+    for (const [id, { unit, unitLabel }] of Object.entries(indicators)) {
+      if (unitLabel !== '' && !labelledUnits.includes(unit)) {
+        context.addIssue({
+          code: 'custom',
+          message: impactMessages.unitLabel,
+          params: catalogueParams,
+          path: ['indicators', id, 'unitLabel'],
+        });
+      }
+    }
+  });
 
 export type FrameworkInput = z.infer<typeof frameworkInputSchema>;
 
@@ -155,6 +186,8 @@ function paths(framework: FrameworkInput | null): Map<string, string | null> {
       .set(`indicators.${id}.unit`, indicator.unit)
       .set(`indicators.${id}.direction`, indicator.direction)
       .set(`indicators.${id}.aggregation`, indicator.aggregation);
+    // No label is no value, so a diff names a label only where one is set.
+    if (indicator.unitLabel !== '') values.set(`indicators.${id}.unitLabel`, indicator.unitLabel);
   }
   return values;
 }

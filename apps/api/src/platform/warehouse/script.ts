@@ -19,7 +19,7 @@ import {
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 
-import { copyRow } from './escape.ts';
+import { copyDecimal, copyRow } from './escape.ts';
 
 type Value = string | number | boolean | null;
 
@@ -105,11 +105,12 @@ export function writeScript(input: {
     for (const row of rows) {
       add(
         copyRow(
-          columns.map(([column, { from, nullable }]) => {
+          columns.map(([column, { from, nullable, type }]) => {
             if (from === 'module') return model.module;
             const value = valueOf(row, name, column);
             if (value === null && !nullable) throw new Error(`${name}.${column} must not be null.`);
-            return value;
+            // Only a numeric column takes decimal places; any other number must be whole.
+            return type === 'numeric' && typeof value === 'number' ? copyDecimal(value) : value;
           }),
         ),
       );

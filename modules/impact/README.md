@@ -1,26 +1,57 @@
 # Fairfold Impact
 
-**Planned for launch in 2027.** The database schema and the API routes are built; the staff screens are not.
+Fairfold Impact lets a funder say what its money is for and see whether it is
+working: outcomes, the indicators that measure them, the targets set for a
+year or a programme, and the results recorded against them. Trustees see
+progress on one page.
 
-Outcomes, indicators and evidence from grants and activities, so trustees can
-see what difference the money makes.
+It is a first version on synthetic data, planned to launch with wave 2 in
+June 2027.
 
-Like every Fairfold tool, Fairfold Impact will work on its own or alongside
-the others. It will run on the shared platform: accounts and permissions, an
-audit log, the shared record of organisations and people, and the data
-warehouse. See the [project README](../../README.md) for the whole suite and
-what is built today.
+## What this version includes
 
-Code name: `impact`.
+- Outcomes frameworks: outcomes and their indicators, each with a unit, the
+  direction that is better and how its results combine. Every change is kept
+  as a version.
+- A funder's own words. An indicator that counts something takes the
+  funder's name for it, such as "home visits" or "devices".
+- Targets for the funder as a whole or for one programme, over any period,
+  with a baseline.
+- Results recorded by staff, either the funder's own measurement or a figure
+  from a grantee's report, which links to the application it was reported
+  for.
+- Progress for each indicator against its target, for every programme or
+  one.
+- Learning notes on a framework or one of its outcomes.
+- Five tables in the [warehouse](../insight/docs/data-contracts.md), so
+  results can be reported on with everything else.
+
+## What comes later
+
+- Grantees entering their own figures in the applicant portal, as part of a
+  monitoring report.
+- A link from a result to the monitoring report it came from, and not only
+  to the application.
+- Uploading evidence files from the staff console. The record of evidence is
+  built; the upload is not.
+- Indicators as a question type in Fairfold Forms.
+- Activities and casework reporting against the same framework.
 
 ## Switching it on
 
-The module is registered with the platform and its routes answer for a
-tenant that has it on, but it has no screens yet, and tenants can't switch
-it on until the platform's module switch supports it. Once it can, no tenant has it unless a
-tenant admin switches it on
-([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)). Switching it off
-keeps its data, which returns when it is switched back on.
+No tenant has this tool until a tenant admin or the operator switches it on
+([ADR 0024](../../docs/adr/0024-no-tool-on-by-default.md)), under
+**Settings**, **Modules**. Switching it off keeps its data, which returns
+when it is switched back on. The [guides](docs/README.md) say who can do
+what.
+
+Like every Fairfold tool, it works on its own or alongside the others, on
+the shared platform: accounts and permissions, an audit log, the shared
+record of organisations and people, and the data warehouse. A funder that
+also uses Fairfold Grants can set targets and record results for each
+programme. See the [project README](../../README.md) for the whole suite.
+
+Code name: `impact`.
 
 ## What belongs to this module
 
@@ -34,9 +65,12 @@ keeps its data, which returns when it is switched back on.
 | Routes and services              | `modules/impact/src/server/`                        |
 | Staff screens                    | `modules/impact/src/console/`                       |
 | Applicant and respondent screens | `modules/impact/src/portal/`                        |
+| Warehouse tables                 | `packages/domain/src/warehouse/impact.ts`           |
 | Guides                           | `modules/impact/docs/`                              |
 
 Its entry points, `@pixel-scientists/impact/contracts`, `/server`, `/console`
 and `/portal`, follow the same import rules as every module's (see the
 [party module](../party/README.md#entry-points)), and `pnpm check` enforces
-them.
+them. It holds a programme's or an application's id without a foreign key,
+and checks each through the grants module's server contract
+([ADR 0016](../../docs/adr/0016-modular-suite-and-shared-warehouse.md)).

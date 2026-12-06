@@ -5,7 +5,8 @@
 // the session.
 //
 // - Members who view outcomes read frameworks, targets, results, learning
-//   notes and a framework's progress.
+//   notes and a framework's progress, and the programmes a target or a
+//   result may be for.
 // - Members who set up outcomes make, change and archive frameworks, and
 //   set, change and remove targets. Each framework change records a config
 //   version.
@@ -17,6 +18,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
 import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './frameworks.ts';
+import { programmeChoiceListSchema } from './programmes.ts';
 import { learningNoteInputSchema, learningNoteListSchema, learningNoteSchema } from './notes.ts';
 import {
   resultInputSchema,
@@ -97,6 +99,14 @@ export const getFrameworkSummary = defineRoute({
   summary: "Read each indicator's combined results beside its target and baseline",
   query: summaryQuerySchema,
   responses: { 200: frameworkSummarySchema },
+});
+
+export const listProgrammeChoices = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/outcome-programmes',
+  summary: 'List the programmes a target or a result may be for, by title',
+  responses: { 200: programmeChoiceListSchema },
 });
 
 export const listTargets = defineRoute({
@@ -219,6 +229,7 @@ export const impactRoutes = {
   updateFramework,
   archiveFramework,
   getFrameworkSummary,
+  listProgrammeChoices,
   listTargets,
   createTarget,
   updateTarget,

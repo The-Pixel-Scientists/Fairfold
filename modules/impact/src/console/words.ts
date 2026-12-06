@@ -34,14 +34,23 @@ export const aggregationWords = {
 } as const satisfies Record<IndicatorAggregation, string>;
 
 export const sourceWords = {
-  manual: 'Entered by hand',
-  monitoring_report: 'Monitoring report',
+  manual: 'Our own measurement',
+  monitoring_report: "A grantee's report",
 } as const satisfies Record<ResultSource, string>;
+
+/** What a figure is of: its indicator's unit and, for a count or another number, the funder's word for it. */
+export interface Measure {
+  readonly unit: IndicatorUnit;
+  readonly unitLabel: string;
+}
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 
-/** A stored figure as people read it: money in pounds, a percentage with its sign. */
-export function formatFigure(unit: IndicatorUnit, value: number): string {
+/**
+ * A stored figure as people read it: money in pounds, a percentage with its
+ * sign, and a count with the funder's own word for it where it has one.
+ */
+export function formatFigure({ unit, unitLabel }: Measure, value: number): string {
   switch (unit) {
     case 'money':
       return formatMoney({ amountMinor: value, currency: 'GBP' });
@@ -50,7 +59,7 @@ export function formatFigure(unit: IndicatorUnit, value: number): string {
     case 'hours':
       return `${numbers.format(value)} ${value === 1 ? 'hour' : 'hours'}`;
     default:
-      return numbers.format(value);
+      return unitLabel === '' ? numbers.format(value) : `${numbers.format(value)} ${unitLabel}`;
   }
 }
 
@@ -80,10 +89,21 @@ export function parseFigure(unit: IndicatorUnit, text: string): Figure {
 }
 
 /** What a figure's box is called, with its unit where that helps. */
-export function figureLabel(name: string, unit: IndicatorUnit | undefined): string {
-  if (unit === 'money') return `${name} (£)`;
-  if (unit === 'percentage') return `${name} (%)`;
+export function figureLabel(name: string, measure: Measure | undefined): string {
+  if (measure?.unit === 'money') return `${name} (£)`;
+  if (measure?.unit === 'percentage') return `${name} (%)`;
+  if (measure?.unit === 'hours') return `${name} (hours)`;
+  if (measure !== undefined && measure.unitLabel !== '') return `${name} (${measure.unitLabel})`;
   return name;
+}
+
+/** Whose work a target or result is about, by the programme's title. */
+export function scopeWords(
+  programmeId: string | null,
+  programmes: readonly { readonly id: string; readonly title: string }[],
+): string {
+  if (programmeId === null) return 'All programmes';
+  return programmes.find(({ id }) => id === programmeId)?.title ?? 'One programme';
 }
 
 /**

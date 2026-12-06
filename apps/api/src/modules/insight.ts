@@ -45,6 +45,7 @@ import {
   publicationFigures,
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
+import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
 import { z } from 'zod';
@@ -58,7 +59,7 @@ import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
 
-const contributions: readonly Contribution[] = [partyWarehouse, grantsWarehouse];
+const contributions: readonly Contribution[] = [partyWarehouse, grantsWarehouse, impactWarehouse];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */
 export const publicationQueue = defineQueue(
