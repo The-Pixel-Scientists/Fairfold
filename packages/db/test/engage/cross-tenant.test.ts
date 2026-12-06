@@ -56,7 +56,9 @@ describe('engage foreign keys across tenants', { timeout: 60_000 }, () => {
       ['mailing', 'engage.delivery', deliveryRow(a, other.mailing, own.person)],
     ];
     for (const [kind, table, row] of cases) {
-      expect(await insertOutcome('app_api', a, table, row), `${table} with B's ${kind}`).toBe('23503');
+      expect(await insertOutcome('app_api', a, table, row), `${table} with B's ${kind}`).toBe(
+        '23503',
+      );
     }
   });
 });
