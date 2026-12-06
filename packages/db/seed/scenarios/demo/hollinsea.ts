@@ -121,12 +121,31 @@ function applyTo(form: unknown) {
   };
 }
 
+/** When people start and send applications: evenings and lunch breaks, mostly, and one small hour. */
+const times = [
+  ['19:10', '21:45'],
+  ['10:05', '12:40'],
+  ['20:30', '23:12'],
+  ['07:50', '13:05'],
+  ['14:20', '16:58'],
+  ['18:45', '22:30'],
+  ['09:15', '11:27'],
+  ['21:40', '00:35'],
+  ['12:10', '17:20'],
+] as const;
+
+let sending = 0;
+
 /** Sent `days` from seeding, started a week before. */
-const sent = (days: number, stage = 'Intake') => ({
-  startedAt: fromSeeding(days - 7, '19:10'),
-  submittedAt: fromSeeding(days, '21:45'),
-  stage,
-});
+function sent(days: number, stage = 'Intake') {
+  const [started, submitted] = times[sending % times.length] ?? ['19:10', '21:45'];
+  sending += 1;
+  return {
+    startedAt: fromSeeding(days - 7, started),
+    submittedAt: fromSeeding(days, submitted),
+    stage,
+  };
+}
 
 const roundForm = (focus: Focus, minMinor: number, maxMinor: number) =>
   applicationForm(focus, {
