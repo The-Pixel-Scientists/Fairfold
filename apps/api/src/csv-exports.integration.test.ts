@@ -317,7 +317,10 @@ describe('the export job', () => {
     expect(file.by).toBe(a.member);
     expect(file.name).toMatch(/^saved-view-\d{4}-\d{2}-\d{2}\.csv$/);
 
-    const lines = file.text.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+    const lines = file.text
+      .replace(/^\uFEFF/, '')
+      .trimEnd()
+      .split('\r\n');
     // The special category question's column is left out, not left empty.
     expect(lines[0]).toBe('Application id,Organisation,Stage,Status,Project name,Owner');
     expect(lines).toHaveLength(3);

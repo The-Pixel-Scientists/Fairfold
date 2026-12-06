@@ -17,11 +17,6 @@ were cut or left to make that date.
 These work wrongly today. Each has a way round for the demo, and each needs a
 fix.
 
-- **An administrator cannot choose a round for the 360Giving file.** Choosing
-  what to download needs the Programme manager role as well as the
-  Administrator role, and the seeded administrator has only the first. The
-  route itself needs only the export permission. The demo gets round it by
-  inviting a colleague who has both roles.
 - **Board packs cannot be asked for.** Their routes are described but the API
   does not register them, and there is no PDF renderer for the job to use.
   The CSV export of a saved view, subject access and audit log exports work,
@@ -30,13 +25,6 @@ fix.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.
-- **A new application in a round with a monitoring form can pin the wrong
-  form.** A round's equality monitoring questions are a second published form
-  version. The programme pages that start a new application, and the public
-  list of open rounds, still pick a round's latest published version, so they
-  can pick the monitoring form. The `wave1` scenario sets one on
-  Linnetford's closed rounds, which take no new applications, so the demo is
-  not affected. Do not set one on a round that is open.
 - **Setting up an authenticator app has no QR code.** The set-up key is shown
   as text to type in, and a link opens the app on the same device.
 - **Only one machine type has been tried.** Every command in the quickstart and

@@ -642,6 +642,8 @@ export function composeModules(
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
       route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
+      // The same list as the programme pages, for a member who exports but does not manage programmes.
+      route(exportRoutes.list360GivingScopes, grants.listProgrammes),
       route(exportRoutes.get360GivingExport, grants.get360GivingExport),
       route(reminderRoutes.getReminderSetting, grants.getReminderSetting),
       route(reminderRoutes.saveReminderSetting, grants.saveReminderSetting),

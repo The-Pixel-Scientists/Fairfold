@@ -362,6 +362,7 @@ export {
 export {
   exportRoutes,
   get360GivingExport,
+  list360GivingScopes,
   getPublisherSetting,
   savePublisherSetting,
 } from './export/routes.ts';
