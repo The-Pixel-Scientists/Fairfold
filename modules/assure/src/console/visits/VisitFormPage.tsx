@@ -27,7 +27,7 @@ import type { Visit } from '../../contracts/index.ts';
 import { Gate, useParam } from '../Gate.tsx';
 import { changeVisit, loadVisit, recordVisit } from '../loaders.ts';
 import { VISITS_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
-import { visitTypeWords } from '../words.ts';
+import { formatDay, visitTypeWords } from '../words.ts';
 import { RecordPicker } from './RecordPicker.tsx';
 import type { Found } from './RecordPicker.tsx';
 
@@ -154,8 +154,10 @@ function Form({ visit }: { visit: Visit | null }) {
           </>
         ) : (
           <p>
-            <Link to={organisationLookupsPath(visit.organisationId)}>Registry details</Link> for the
-            organisation visited.
+            This visit was to <strong className="font-medium">{visit.organisationName}</strong>.{' '}
+            <Link to={organisationLookupsPath(visit.organisationId)}>
+              Registry details <span className="sr-only">for {visit.organisationName}</span>
+            </Link>
           </p>
         )}
         <DateInput
@@ -253,6 +255,7 @@ function Form({ visit }: { visit: Visit | null }) {
                     />
                   </FormField>
                   <Checkbox
+                    className="self-start"
                     label="Done"
                     checked={entry.done}
                     onCheckedChange={(checked) => {
@@ -308,9 +311,12 @@ function Edit() {
         ) : (
           <>
             <PageHeader
-              breadcrumbs={[{ label: 'Visits', to: VISITS_PATH }, { label: 'Visit' }]}
-              title="Monitoring visit"
-              description={`Recorded ${visit.recordedAt.slice(0, 10)}. Changes are saved under your name.`}
+              breadcrumbs={[
+                { label: 'Visits', to: VISITS_PATH },
+                { label: visit.organisationName },
+              ]}
+              title={`Visit to ${visit.organisationName}`}
+              description={`Recorded on ${formatDay(visit.recordedAt.slice(0, 10))}. Changes are saved under your name.`}
             />
             <Form visit={visit} />
           </>

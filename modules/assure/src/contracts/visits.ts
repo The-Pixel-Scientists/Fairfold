@@ -66,6 +66,8 @@ export type VisitUpdate = z.infer<typeof visitUpdateSchema>;
 export const visitSchema = z.strictObject({
   id: idSchema,
   organisationId: idSchema,
+  /** The organisation's name as it reads now, so a list of visits says whom each was to. */
+  organisationName: z.string(),
   applicationId: idSchema.nullable(),
   visitedOn: dateSchema,
   type: z.enum(visitTypes),
@@ -89,7 +91,14 @@ export const visitQuerySchema = z.strictObject({
 export const visitPageSchema = z.strictObject({
   visits: z.array(
     visitSchema
-      .pick({ id: true, organisationId: true, applicationId: true, visitedOn: true, type: true })
+      .pick({
+        id: true,
+        organisationId: true,
+        organisationName: true,
+        applicationId: true,
+        visitedOn: true,
+        type: true,
+      })
       .extend({ openFollowUps: z.int().min(0) }),
   ),
   nextCursor: cursorSchema.nullable(),

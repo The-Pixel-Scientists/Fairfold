@@ -900,7 +900,7 @@ describe('monitoring visits', () => {
   let other: Awaited<ReturnType<typeof addSubmitted>>;
   let attendee: string;
   let spare: string;
-  let visit: { id: string };
+  let visit: { id: string; organisationName: string };
 
   const body = (change: object = {}) => ({
     organisationId: applied.organisation,
@@ -977,8 +977,12 @@ describe('monitoring visits', () => {
 
   it('audits a read of a visit with its findings, and answers another tenant as missing', async () => {
     const url = `/console/visits/${visit.id}`;
-    const read = await answer<{ findings: string }>(send(a.officer, 'GET', url));
+    const read = await answer<{ findings: string; organisationName: string }>(
+      send(a.officer, 'GET', url),
+    );
     expect(read.findings).toContain('trustees');
+    expect(read.organisationName).toBe(visit.organisationName);
+    expect(read.organisationName).not.toBe('');
     expect(await auditRows(a.tenant, 'assure.visit.viewed')).toEqual([
       expect.objectContaining({ entity_id: visit.id, subject_party_id: applied.organisation }),
     ]);
@@ -1029,10 +1033,12 @@ describe('monitoring visits', () => {
 
   it('lists visits newest first a page at a time, counts open follow-ups and keeps other tenants out', async () => {
     const only = await answer<{
-      visits: { id: string; openFollowUps: number }[];
+      visits: { id: string; organisationName: string; openFollowUps: number }[];
       nextCursor: null;
     }>(send(a.officer, 'GET', `/console/visits?applicationId=${applied.application}`));
     expect(only.visits).toEqual([expect.objectContaining({ id: visit.id, openFollowUps: 0 })]);
+    // Each visit says whom it was to, so the list can be read without opening one.
+    expect(only.visits[0]?.organisationName).toBe(visit.organisationName);
 
     await asMigratorIn(a.tenant.id, (client) =>
       client.query(

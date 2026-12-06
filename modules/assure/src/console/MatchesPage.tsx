@@ -22,6 +22,7 @@ import type { MatchQuery } from '../contracts/index.ts';
 import { Gate } from './Gate.tsx';
 import { loadMatches } from './loaders.ts';
 import { matchPath } from './paths.ts';
+import { SectionNav } from './SectionNav.tsx';
 import { age, entryKindWords, formatDay, nameSourceWords, percent, statusLabel } from './words.ts';
 
 type Page = Awaited<ReturnType<typeof loadMatches>>;
@@ -146,6 +147,7 @@ function Queue() {
   const [status, setStatus] = useState<MatchQuery['status']>(remembered);
   return (
     <>
+      <SectionNav current="matches" />
       <PageHeader
         title="Possible matches"
         description="Names that look like a listed name. Each is advisory: a member reviews it and decides."

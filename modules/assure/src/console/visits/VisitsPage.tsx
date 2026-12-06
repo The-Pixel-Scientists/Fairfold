@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { Gate } from '../Gate.tsx';
 import { loadVisits } from '../loaders.ts';
 import { NEW_VISIT_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
+import { SectionNav } from '../SectionNav.tsx';
 import { formatDay, visitTypeWords } from '../words.ts';
 
 type Page = Awaited<ReturnType<typeof loadVisits>>;
@@ -66,12 +67,15 @@ function List({ first: page }: { first: Page }) {
             className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-divider p-3"
           >
             <div className="flex min-w-0 flex-col gap-1.5">
-              <Link to={visitPath(visit.id)} className="font-medium">
-                {`${formatDay(visit.visitedOn)}, ${visitTypeWords[visit.type].toLowerCase()}`}
+              <Link to={visitPath(visit.id)} className="font-medium break-words">
+                {`${visit.organisationName}, ${formatDay(visit.visitedOn)}`}
               </Link>
-              <Link to={organisationLookupsPath(visit.organisationId)} className="text-sm">
-                Registry details for the organisation
-              </Link>
+              <p className="text-sm text-muted">
+                {`${visitTypeWords[visit.type]}. `}
+                <Link to={organisationLookupsPath(visit.organisationId)}>
+                  Registry details <span className="sr-only">for {visit.organisationName}</span>
+                </Link>
+              </p>
             </div>
             <span className="text-muted">
               {visit.openFollowUps === 0
@@ -102,6 +106,7 @@ function Screen() {
   const { state, retry } = useLoad(first);
   return (
     <>
+      <SectionNav current="visits" />
       <PageHeader
         title="Visits"
         description="Monitoring visits, newest first."

@@ -9,7 +9,7 @@
 // findings. A replay of a recording answers as the first answer did.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { organisationSummaries } from '@pixel-scientists/party/server';
+import { organisationName, organisationSummaries } from '@pixel-scientists/party/server';
 
 import {
   visitInputSchema,
@@ -31,6 +31,8 @@ import { lockVisit, readVisit, visitPage } from './store.ts';
 
 const CHECK_VISIT = 'Check the visit and try again.';
 const BAD_PAGE = 'That page link is not valid. Start again from the first page.';
+/** What a visit shows for an organisation the party module no longer names. */
+const NO_NAME = 'Organisation with no name on record';
 const ERASED = "This organisation has been erased, so its visits can't be changed.";
 
 const encodeCursor = (visitedOn: string, id: string): string =>
@@ -56,7 +58,10 @@ export function visitHandlers(deps: ChecklistDependencies) {
   const found = async (tx: Tx, visitId: string) => {
     const visit = await readVisit(tx, visitId);
     if (visit === null) throw deps.notFound();
-    return visit;
+    return {
+      ...visit,
+      organisationName: (await organisationName(tx, visit.organisationId)) ?? NO_NAME,
+    };
   };
 
   /** Turns the failures a request can foresee but not rule out into plain refusals. */
@@ -176,8 +181,19 @@ export function visitHandlers(deps: ChecklistDependencies) {
     const after = query.data.cursor === undefined ? null : decodeCursor(query.data.cursor);
     if (query.data.cursor !== undefined && after === null) throw deps.refuse(400, BAD_PAGE);
     const { visits, next } = await visitPage(tx, query.data, after);
+    const names = new Map(
+      (
+        await organisationSummaries(
+          tx,
+          visits.map(({ organisationId }) => organisationId),
+        )
+      ).map(({ id, name }) => [id, name]),
+    );
     return {
-      visits,
+      visits: visits.map((visit) => ({
+        ...visit,
+        organisationName: names.get(visit.organisationId) ?? NO_NAME,
+      })),
       nextCursor: next === null ? null : encodeCursor(next.visitedOn, next.id),
     };
   }

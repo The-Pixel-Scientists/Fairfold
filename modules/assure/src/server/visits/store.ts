@@ -70,8 +70,11 @@ export async function visitPage(
   };
 }
 
+/** A visit as its own tables hold it: the organisation's name is the party module's to give. */
+export type StoredVisit = Omit<Visit, 'organisationName'>;
+
 /** A visit with its attendees and evidence, or null when this tenant has none. */
-export async function readVisit(tx: Tx, visitId: string): Promise<Visit | null> {
+export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | null> {
   const db = assureDb(tx);
   const row = await db
     .selectFrom('assure.monitoring_visit as v')

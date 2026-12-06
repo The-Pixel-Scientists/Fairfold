@@ -15,6 +15,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { Gate } from '../Gate.tsx';
 import { loadChecklists } from '../loaders.ts';
 import { NEW_CHECKLIST_PATH, checklistPath } from '../paths.ts';
+import { SectionNav } from '../SectionNav.tsx';
 import { formatMoment } from '../words.ts';
 
 type Rows = Awaited<ReturnType<typeof loadChecklists>>['checklists'];
@@ -70,6 +71,7 @@ function Screen() {
   const { state, retry } = useLoad(loadChecklists);
   return (
     <>
+      <SectionNav current="checklists" />
       <PageHeader
         title="Checklists"
         description="Due diligence checks, versioned. Publishing a change makes a new version and keeps every earlier answer."
