@@ -123,11 +123,23 @@ export interface CrmMergeRecord {
   id: Generated<string>;
   kind: string;
   loser_id: string;
+  loser_prior_status: string | null;
   merged_at: Generated<Timestamp>;
   merged_by: string;
-  preview_hash: string;
+  preview_hash: string | null;
   repointed_counts: Json;
+  reverses_id: string | null;
   survivor_id: string;
+  tenant_id: string;
+}
+
+export interface CrmMergeRecordRow {
+  change: string;
+  id: Generated<string>;
+  merge_record_id: string;
+  module: string;
+  row_id: string;
+  table_name: string;
   tenant_id: string;
 }
 
@@ -154,5 +166,6 @@ export interface DB {
   'crm.list': CrmList;
   'crm.list_member': CrmListMember;
   'crm.merge_record': CrmMergeRecord;
+  'crm.merge_record_row': CrmMergeRecordRow;
   'crm.segment': CrmSegment;
 }

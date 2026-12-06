@@ -44,8 +44,7 @@ import { buildApp } from '../app.ts';
 import { loadConfig, Secret } from '../config.ts';
 import { openDatabase } from '../database.ts';
 import { createLogger } from '../logger.ts';
-import { composeModules, moduleCompositions } from '../modules.ts';
-import { crmComposition, crmWithImportRoutes } from './crm.ts';
+import { composeModules } from '../modules.ts';
 import { jobFiles } from '../platform/files/index.ts';
 import { workerModuleJobs } from '../worker/module-jobs.ts';
 
@@ -73,10 +72,7 @@ const api = await buildApp({
   checkDatabase: () => database.check(),
   inTenant: database.inTenant,
   auth: auth.module,
-  ...composeModules({ publicTenants: database.publicTenants, jobs, settings }, [
-    crmWithImportRoutes,
-    ...moduleCompositions.filter((factory) => factory !== crmComposition),
-  ]),
+  ...composeModules({ publicTenants: database.publicTenants, jobs, settings }),
 });
 
 const { host, port, database: name, password } = databaseSettings('app_worker', 4);

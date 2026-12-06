@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+  Button,
+  CurrencyInput,
+  DataTable,
+  DateInput,
+  EmptyState,
+  ErrorSummary,
+  FormField,
+  Input,
+  Panel,
+  Select,
+  Stats,
+  Tag,
+  useCan,
+  useLoad,
+  useSubmit,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+import { useRef, useState } from 'react';
+
+import { MAX_PAYMENTS, paymentBases, paymentBasisSchema } from '../../contracts/index.ts';
+import type { Payment, PaymentSchedule } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { naming } from '../programme/problems.ts';
+import {
+  PAYMENT_BOXES,
+  paymentBox,
+  paymentBoxFor,
+  paymentDraftsOf,
+  paymentsBody,
+  pounds,
+} from './drafts.ts';
+import type { PaymentDraft } from './drafts.ts';
+import { loadPayments, savePayments } from './loaders.ts';
+
+const columns: readonly Column<Payment>[] = [
+  { key: 'due', header: 'Due', rowHeader: true, cell: (payment) => formatDate(payment.dueOn) },
+  { key: 'amount', header: 'Amount', align: 'end', cell: (payment) => pounds(payment.amountMinor) },
+  {
+    key: 'basis',
+    header: 'Basis',
+    cell: (payment) => (
+      <span className="flex flex-col items-start gap-1">
+        <Tag tone={payment.basis === 'liability' ? 'info' : 'warning'}>
+          {paymentBases[payment.basis]}
+        </Tag>
+        {payment.condition !== '' && (
+          <span className="text-sm text-muted">{payment.condition}</span>
+        )}
+      </span>
+    ),
+  },
+  {
+    key: 'paid',
+    header: 'Paid',
+    cell: (payment) => (payment.paidOn === null ? 'Not yet' : formatDate(payment.paidOn)),
+  },
+];
+
+function PaymentsEditor({
+  submissionId,
+  schedule,
+  onDone,
+}: {
+  submissionId: string;
+  schedule: PaymentSchedule;
+  onDone: (saved: PaymentSchedule | null) => void;
+}) {
+  const [drafts, setDrafts] = useState(() => paymentDraftsOf(schedule.payments));
+  const nextKey = useRef(0);
+  const form = useSubmit(
+    [
+      ...drafts.flatMap((_, index) => PAYMENT_BOXES.map((box) => paymentBox(index, box))),
+      'add-payment',
+    ],
+    naming(paymentBoxFor, async () => {
+      onDone(await savePayments(submissionId, paymentsBody(drafts)));
+    }),
+  );
+
+  function edit(key: string, patch: Partial<PaymentDraft>) {
+    setDrafts((current) =>
+      current.map((payment) => (payment.key === key ? { ...payment, ...patch } : payment)),
+    );
+  }
+
+  function add() {
+    if (drafts.length >= MAX_PAYMENTS) return;
+    nextKey.current += 1;
+    setDrafts([
+      ...drafts,
+      {
+        key: `new-${String(nextKey.current)}`,
+        dueOn: null,
+        amountMinor: null,
+        basis: 'liability',
+        condition: '',
+        paidOn: null,
+      },
+    ]);
+  }
+
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      {drafts.length === 0 ? (
+        <p className="text-body text-muted">No payments yet. Add one for each instalment.</p>
+      ) : (
+        <ol role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
+          {drafts.map((payment, index) => {
+            const which = `payment ${String(index + 1)}`;
+            return (
+              <li key={payment.key} className="flex flex-col gap-3 py-4">
+                <h3 className="text-body font-semibold text-ink">Payment {index + 1}</h3>
+                <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                  <DateInput
+                    legend={
+                      <>
+                        Due on<span className="sr-only"> for {which}</span>
+                      </>
+                    }
+                    id={paymentBox(index, 'dueOn')}
+                    value={payment.dueOn ?? ''}
+                    error={form.errorFor(paymentBox(index, 'dueOn'))}
+                    onChange={(answer) => {
+                      edit(payment.key, { dueOn: answer || null });
+                    }}
+                  />
+                  <FormField
+                    id={paymentBox(index, 'amountMinor')}
+                    label={
+                      <>
+                        Amount<span className="sr-only"> for {which}</span>
+                      </>
+                    }
+                    error={form.errorFor(paymentBox(index, 'amountMinor'))}
+                    className="w-44"
+                  >
+                    <CurrencyInput
+                      value={payment.amountMinor}
+                      onChange={(answer) => {
+                        edit(payment.key, { amountMinor: answer });
+                      }}
+                    />
+                  </FormField>
+                  <FormField
+                    id={paymentBox(index, 'basis')}
+                    label={
+                      <>
+                        Basis<span className="sr-only"> for {which}</span>
+                      </>
+                    }
+                    error={form.errorFor(paymentBox(index, 'basis'))}
+                    className="w-44"
+                  >
+                    <Select
+                      value={payment.basis}
+                      onChange={(event) => {
+                        const basis = paymentBasisSchema.safeParse(event.currentTarget.value);
+                        if (basis.success) edit(payment.key, { basis: basis.data });
+                      }}
+                    >
+                      {paymentBasisSchema.options.map((basis) => (
+                        <option key={basis} value={basis}>
+                          {paymentBases[basis]}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                </div>
+                {payment.basis === 'contingent' && (
+                  <FormField
+                    id={paymentBox(index, 'condition')}
+                    label={
+                      <>
+                        What it depends on<span className="sr-only"> for {which}</span>
+                      </>
+                    }
+                    hint="For example, an accepted progress report."
+                    error={form.errorFor(paymentBox(index, 'condition'))}
+                  >
+                    <Input
+                      value={payment.condition}
+                      autoComplete="off"
+                      onChange={(event) => {
+                        edit(payment.key, { condition: event.currentTarget.value });
+                      }}
+                    />
+                  </FormField>
+                )}
+                <DateInput
+                  legend={
+                    <>
+                      Paid on (optional)<span className="sr-only"> for {which}</span>
+                    </>
+                  }
+                  id={paymentBox(index, 'paidOn')}
+                  value={payment.paidOn ?? ''}
+                  error={form.errorFor(paymentBox(index, 'paidOn'))}
+                  onChange={(answer) => {
+                    edit(payment.key, { paidOn: answer || null });
+                  }}
+                />
+                <div>
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      setDrafts(drafts.filter((other) => other.key !== payment.key));
+                    }}
+                  >
+                    Remove<span className="sr-only"> {which}</span>
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <div>
+        <Button
+          id="add-payment"
+          aria-disabled={drafts.length >= MAX_PAYMENTS || undefined}
+          onClick={add}
+        >
+          Add a payment
+        </Button>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          onClick={() => {
+            onDone(null);
+          }}
+        >
+          Cancel
+        </Button>
+        <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+          Save payments
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: PaymentSchedule }) {
+  const [schedule, setSchedule] = useState(loaded);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState('');
+  const canChange = useCan('grants.decisions.record');
+
+  if (editing) {
+    return (
+      <PaymentsEditor
+        submissionId={submissionId}
+        schedule={schedule}
+        onDone={(saved) => {
+          if (saved !== null) {
+            setSchedule(saved);
+            setNotice('Payments saved.');
+          }
+          setEditing(false);
+        }}
+      />
+    );
+  }
+  if (schedule.awardMinor === null && schedule.payments.length === 0) {
+    return (
+      <EmptyState title="No award yet" headingLevel="h3">
+        <p>Payments are scheduled once the application has an award in its decision.</p>
+      </EmptyState>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
+      <Stats
+        label="Payment totals"
+        items={[
+          { label: 'Award', value: pounds(schedule.awardMinor) },
+          { label: 'Scheduled', value: pounds(schedule.totals.scheduledMinor) },
+          { label: 'Paid', value: pounds(schedule.totals.paidMinor) },
+          { label: 'Not yet scheduled', value: pounds(schedule.totals.unscheduledMinor) },
+        ]}
+      />
+      {schedule.payments.length === 0 ? (
+        <p className="text-body text-muted">No payments are scheduled yet.</p>
+      ) : (
+        <DataTable
+          caption="Payments"
+          captionHidden
+          columns={columns}
+          rows={schedule.payments}
+          rowKey={(payment) => payment.id}
+        />
+      )}
+      {canChange && schedule.awardMinor !== null && (
+        <div>
+          <Button
+            onClick={() => {
+              setNotice('');
+              setEditing(true);
+            }}
+          >
+            {schedule.payments.length === 0 ? 'Schedule payments' : 'Change the payments'}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A submission's payment schedule, against its award: liabilities and contingent payments. */
+export function PaymentsSection({ submissionId }: { submissionId: string }) {
+  const { state, retry } = useLoad(loadPayments, submissionId);
+  return (
+    <Panel title="Payments">
+      <p className="-mt-2 text-sm text-muted">
+        A liability is a payment you are bound to make. A contingent payment depends on a condition,
+        such as an accepted progress report. Both count towards your commitments.
+      </p>
+      <WhenLoaded state={state} label="Loading the payments" retry={retry}>
+        {(schedule) => <PaymentsView submissionId={submissionId} loaded={schedule} />}
+      </WhenLoaded>
+    </Panel>
+  );
+}

@@ -12,7 +12,7 @@ describe('the data contracts', () => {
       ['grants', 1],
       ['crm', null],
       ['assure', null],
-      ['forms', null],
+      ['forms', 1],
       ['privacy', null],
       ['insight', null],
       ['impact', null],

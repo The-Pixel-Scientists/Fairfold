@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 
 import type { Transaction } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
-import { fileNameSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import { fileNameSchema, MAX_FILE_BYTES, type JobOutputType } from '@pixel-scientists/domain/files';
 
 import { SafeError } from '../../serialize-error.ts';
 import type { Verdict } from './clamd.ts';
@@ -29,7 +29,7 @@ export interface JobOutputDependencies {
 
 export interface JobOutput {
   readonly name: string;
-  readonly contentType: 'application/json' | 'text/plain';
+  readonly contentType: JobOutputType;
   readonly bytes: Uint8Array;
   /** The member whose request the job is doing. */
   readonly createdBy: string;

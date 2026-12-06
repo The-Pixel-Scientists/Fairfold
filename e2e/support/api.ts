@@ -29,6 +29,8 @@ export interface Call {
   json?: unknown;
   /** A raw body, with the `File-Name` header that a raw upload names its file in. */
   file?: { name: string; bytes: Buffer };
+  /** Sent as the `Idempotency-Key` header, for a route that takes one. */
+  idempotencyKey?: string;
 }
 
 export class Api {
@@ -59,15 +61,16 @@ export class Api {
     const response = await this.context.fetch(`/api${path}`, {
       method,
       params: call.query,
-      ...(call.file === undefined
-        ? { data: call.json }
-        : {
-            data: call.file.bytes,
-            headers: {
+      ...(call.file === undefined ? { data: call.json } : { data: call.file.bytes }),
+      headers: {
+        ...(call.file === undefined
+          ? {}
+          : {
               'content-type': 'application/octet-stream',
               'file-name': encodeFileNameHeader(call.file.name),
-            },
-          }),
+            }),
+        ...(call.idempotencyKey === undefined ? {} : { 'idempotency-key': call.idempotencyKey }),
+      },
       failOnStatusCode: false,
       maxRedirects: 0,
     });

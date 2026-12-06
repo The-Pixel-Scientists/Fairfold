@@ -148,17 +148,22 @@ describe('adding an organisation', () => {
     expect(screen.getByRole('button', { name: 'Add another number' })).toBeTruthy();
   });
 
-  it('offers each type once, and no more numbers when every type is used', async () => {
+  it('offers each UK type once, then a register outside the UK by its code', async () => {
     const user = userEvent.setup();
     await open();
 
-    for (let count = 0; count < identifierSchemeIds.length; count += 1) {
+    for (let count = 0; count <= identifierSchemeIds.length; count += 1) {
       await user.click(
         screen.getByRole('button', { name: /^Add (a charity or company|another) number$/ }),
       );
     }
 
-    expect(screen.queryByRole('button', { name: /^Add (a charity|another)/ })).toBeNull();
+    const sixth = within(screen.getByRole('group', { name: 'Number 6' }));
+    expect(sixth.getByRole<HTMLSelectElement>('combobox').value).toBe('other');
+    await user.type(sixth.getByRole('textbox', { name: 'Register code' }), 'US-EIN');
+    expect(sixth.getByRole<HTMLInputElement>('textbox', { name: 'Register code' }).value).toBe(
+      'US-EIN',
+    );
     const second = within(screen.getByRole('group', { name: 'Number 2' })).getByRole('combobox');
     expect((second as HTMLSelectElement).value).toBe('GB-SC');
     expect(

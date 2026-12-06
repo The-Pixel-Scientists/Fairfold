@@ -105,3 +105,27 @@ describe('redirectFor: still working it out', () => {
     }
   });
 });
+
+describe('redirectFor: a session waiting for its code', () => {
+  const waiting = { status: 'ready', session: applicantSession({ mfa: 'verify' }) } as const;
+
+  it('stays on the code page, and sends every other page there, keeping where it was going', () => {
+    expect(redirectFor('verify', waiting, '/enter-code', '/profile', false)).toBeNull();
+    expect(redirectFor('account', waiting, '/sign-in', '/profile', false)).toBe(
+      '/enter-code?next=%2Fprofile',
+    );
+    expect(redirectFor('applicant', waiting, '/organisations', null, false)).toBe(
+      '/enter-code?next=%2Forganisations',
+    );
+    expect(redirectFor('open', waiting, '/', null, false)).toBe('/enter-code');
+  });
+
+  it('leaves the code page once the code is given, or for sign in once the session ends', () => {
+    expect(redirectFor('verify', ready, '/enter-code', '/profile', false)).toBe('/profile');
+    expect(redirectFor('verify', ready, '/enter-code', null, false)).toBe('/');
+    const ended = { status: 'signed-out', reason: 'timeout' } as const;
+    expect(redirectFor('verify', ended, '/enter-code', '/profile', true)).toBe(
+      '/sign-in?next=%2Fprofile',
+    );
+  });
+});

@@ -27,7 +27,7 @@ load it.
 
 ## What the snapshot holds
 
-Eight tables, for the one funder whose administrator downloaded it:
+Ten tables, for the one funder whose administrator downloaded it:
 
 | Table | One row for | Useful columns |
 | --- | --- | --- |
@@ -39,6 +39,8 @@ Eight tables, for the one funder whose administrator downloaded it:
 | `grants_round` | Every round | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency` |
 | `grants_application` | Every submitted or withdrawn application, without its answers | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
 | `grants_score` | Each criterion's score in a submitted review | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at` |
+| `forms_form` | Every form in Fairfold Forms | `title`, `respondents`, `opens_at`, `closes_at`, `archived_at` |
+| `forms_response` | Every submitted response not marked as spam, without its answers | `form_id`, `route`, `respondent_person_id`, `submitted_at` |
 
 Things to know when you query it:
 
@@ -51,6 +53,7 @@ Things to know when you query it:
 - **`date` follows the funder's financial year.** The funder sets the month
   its year starts in **Settings**, **General**; it starts as April. So an award
   made in October is in `fiscal_year` 2026, `fiscal_quarter` 3.
+- **The forms tables are empty if Forms is switched off** for the funder.
 - **`source_module`** says which part of the platform fed a row. Grants is
   `grants`. It lets later modules add rows to `programme` and `commitment`.
 - **The top of the file says what it is.** The header holds the
@@ -103,13 +106,13 @@ docker exec -i warehouse-db psql -U postgres -d warehouse -v ON_ERROR_STOP=1 -f 
   < northfield-warehouse-snapshot.sql
 ```
 
-You should see `BEGIN`, a `CREATE TABLE` for each of the eight tables, a `COPY`
+You should see `BEGIN`, a `CREATE TABLE` for each of the ten tables, a `COPY`
 with a row count for each, and `COMMIT`:
 
 ```
 SET
 BEGIN
-CREATE TABLE   (eight times)
+CREATE TABLE   (ten times)
 COPY 8
 COPY 13
 COPY 2
@@ -118,6 +121,8 @@ COPY 1
 COPY 4
 COPY 8
 COPY 27
+COPY 0
+COPY 0
 COMMIT
 ```
 

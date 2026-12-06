@@ -288,6 +288,58 @@ describe('rubrics', () => {
     expect(JSON.stringify(audit)).not.toContain('Value for money');
   });
 
+  it('sets the kind of review and its due date, keeps them when left out, and records each', async () => {
+    const round = await t.aRound((await t.aProgramme()).id);
+    const [, review] = await t.stagesOf(round.id);
+    expect(review).toMatchObject({ reviewKind: 'assessment', reviewsDueOn: null });
+
+    const set = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), {
+        reviewKind: 'due_diligence',
+        reviewsDueOn: '2027-02-26',
+        criteria: [criterionBody('Accounts seen')],
+      }),
+    );
+    expect(set).toMatchObject({ reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' });
+    const changes = (await storedVersions(t.tenantA, 'grants.round', round.id))[1]?.diff.changes;
+    expect(changes).toContainEqual({
+      path: `stages.${review?.id}.reviewKind`,
+      from: 'assessment',
+      to: 'due_diligence',
+    });
+    expect(changes).toContainEqual({
+      path: `stages.${review?.id}.reviewsDueOn`,
+      from: null,
+      to: '2027-02-26',
+    });
+
+    const kept = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), { criteria: set.criteria }),
+    );
+    expect(kept).toMatchObject({ reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' });
+    expect(await storedVersions(t.tenantA, 'grants.round', round.id)).toHaveLength(2);
+
+    const cleared = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), { reviewsDueOn: null, criteria: set.criteria }),
+    );
+    expect(cleared).toMatchObject({ reviewKind: 'due_diligence', reviewsDueOn: null });
+    expect((await t.stagesOf(round.id))[1]).toEqual(cleared);
+    const audit = (await events(t.tenantA, 'grants.stage.rubric_changed')).filter(
+      (row) => row.entity_id === review?.id,
+    );
+    expect(audit[0]?.changes).toMatchObject({
+      'grants.stage.review_kind': {},
+      'grants.stage.reviews_due_on': {},
+    });
+
+    const refused = await t.send(t.managerA, 'PUT', rubricUrl(review), {
+      reviewKind: 'interview',
+      reviewsDueOn: '2027-02-31',
+      criteria: [],
+    });
+    expect(refused.statusCode).toBe(400);
+  });
+
   it('writes nothing for the rubric as it is, and removes every criterion with an empty list', async () => {
     const round = await t.aRound((await t.aProgramme()).id);
     const [, review] = await t.stagesOf(round.id);

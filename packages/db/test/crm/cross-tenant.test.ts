@@ -49,6 +49,23 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     const { member, person } = await addCrmParts(client, tenant);
     return mergeRow(tenant, await addParty(client, tenant, 'person'), person, member);
   },
+  'crm.merge_record_row': async (client, tenant) => {
+    const { member, person } = await addCrmParts(client, tenant);
+    const loser = await addParty(client, tenant, 'person');
+    const merge = await insertRow(
+      client,
+      'crm.merge_record',
+      mergeRow(tenant, loser, person, member),
+    );
+    return {
+      tenant_id: tenant.id,
+      merge_record_id: merge,
+      module: 'crm',
+      table_name: 'crm.interaction',
+      row_id: loser,
+      change: 'repointed',
+    };
+  },
   'crm.import_job': async (client, tenant) => {
     const { member } = await addCrmParts(client, tenant);
     return importJobRow(tenant, await addFile(client, tenant, member), member);

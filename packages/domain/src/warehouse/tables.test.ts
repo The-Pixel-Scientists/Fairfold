@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants tables, and no payment table yet', () => {
+  it('has the shared tables, then the grants and forms tables, and no payment table yet', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'person',
@@ -46,6 +46,8 @@ describe('the warehouse model', () => {
       'grants_round',
       'grants_application',
       'grants_score',
+      'forms_form',
+      'forms_response',
     ]);
   });
 
@@ -65,7 +67,7 @@ describe('the warehouse model', () => {
         if (from === 'module') continue;
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
-          expect(source).toMatch(/^(?:app|party|grants)\.[a-z_]+\.[a-z_]+$/);
+          expect(source).toMatch(/^(?:app|party|grants|forms)\.[a-z_]+\.[a-z_]+$/);
       }
     }
   });

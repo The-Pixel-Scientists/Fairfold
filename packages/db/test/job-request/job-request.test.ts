@@ -99,7 +99,11 @@ describe('app.job_request', { timeout: 30_000 }, () => {
   it('lists the kinds, statuses and failure codes the code uses', async () => {
     expect(await checkedValues('kind')).toEqual([...JOB_REQUEST_KINDS]);
     expect(await checkedValues('status')).toEqual([...jobRequestStatuses]);
-    expect(await checkedValues('failure_code')).toEqual([...JOB_ERROR_CODES]);
+    // Migration 0126 adds the CSV export's own code to the job error codes.
+    expect(await checkedValues('failure_code')).toEqual([
+      ...JOB_ERROR_CODES,
+      'requester_cannot_read',
+    ]);
   });
 
   it.each([

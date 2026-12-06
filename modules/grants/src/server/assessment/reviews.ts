@@ -56,6 +56,8 @@ function reviewRows(tx: Tx, membershipId: string) {
       'r.id as round_id',
       'r.title as round_title',
       's.name as stage_name',
+      's.review_kind',
+      (eb) => eb.cast<string | null>('s.reviews_due_on', 'text').as('reviews_due_on'),
     ])
     .where('a.reviewer_membership_id', '=', membershipId)
     .where('a.status', '<>', 'conflicted')
@@ -84,7 +86,12 @@ async function summaries(tx: Tx, rows: readonly ReviewRow[]): Promise<ReviewSumm
     applicationId: row.application_id,
     programme: { id: row.programme_id, title: row.programme_title },
     round: { id: row.round_id, title: row.round_title },
-    stage: { id: row.stage_id, name: row.stage_name },
+    stage: {
+      id: row.stage_id,
+      name: row.stage_name,
+      reviewKind: row.review_kind,
+      reviewsDueOn: row.reviews_due_on,
+    },
     // The query leaves out conflicted assignments.
     status: row.status as ReviewStatus,
     progress: { scored: scoredBy.get(row.id) ?? 0, total: criteria.get(row.stage_id)?.length ?? 0 },

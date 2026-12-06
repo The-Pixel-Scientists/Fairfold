@@ -9,7 +9,7 @@
 
 import type { FieldProblem, Money } from '@pixel-scientists/domain/platform';
 
-import { roundInputSchema } from '../../contracts/index.ts';
+import { defaultLadderDays, roundInputSchema } from '../../contracts/index.ts';
 import type { LatePolicy, Round } from '../../contracts/index.ts';
 import { splitLocal } from './format.ts';
 import { refuseUnless, topField } from './problems.ts';
@@ -29,6 +29,9 @@ export interface RoundDraft {
   awardMinimum: unknown;
   awardMaximum: unknown;
   latePolicy: LatePolicy;
+  /** The progress report ladder's days, as typed. */
+  reportDueSoonDays: string;
+  reportEscalateAfterDays: string;
 }
 
 const emptyMoment: Moment = { date: null, time: '' };
@@ -47,6 +50,10 @@ export function roundDraft(round?: Round): RoundDraft {
     awardMinimum: round?.awardMinimum ?? null,
     awardMaximum: round?.awardMaximum ?? null,
     latePolicy: round?.latePolicy ?? 'refuse',
+    reportDueSoonDays: String(round?.reportDueSoonDays ?? defaultLadderDays.dueSoonDays),
+    reportEscalateAfterDays: String(
+      round?.reportEscalateAfterDays ?? defaultLadderDays.escalateAfterDays,
+    ),
   };
 }
 
@@ -84,6 +91,18 @@ function amount(
   return { amountMinor: 0, currency: 'GBP' };
 }
 
+/** A number of days as typed, or a problem for its box. */
+function days(
+  field: 'reportDueSoonDays' | 'reportEscalateAfterDays',
+  typed: string,
+  problems: FieldProblem[],
+): number {
+  const text = typed.trim();
+  if (/^\d{1,3}$/.test(text)) return Number(text);
+  problems.push({ field: `body.${field}`, message: 'Enter a whole number of days from 1 to 365.' });
+  return 0;
+}
+
 /** The boxes in the order they appear, which is the order problems are listed in. */
 const ORDER = [
   'title',
@@ -95,6 +114,8 @@ const ORDER = [
   'awardMinimum',
   'awardMaximum',
   'latePolicy',
+  'reportDueSoonDays',
+  'reportEscalateAfterDays',
 ];
 
 /**
@@ -112,6 +133,12 @@ export function roundBody(draft: RoundDraft) {
     awardMinimum: amount('awardMinimum', 'smallest award', '£5,000', draft.awardMinimum, problems),
     awardMaximum: amount('awardMaximum', 'largest award', '£25,000', draft.awardMaximum, problems),
     latePolicy: draft.latePolicy,
+    reportDueSoonDays: days('reportDueSoonDays', draft.reportDueSoonDays, problems),
+    reportEscalateAfterDays: days(
+      'reportEscalateAfterDays',
+      draft.reportEscalateAfterDays,
+      problems,
+    ),
   };
   // A time that cannot be read leaves its moment unchecked, as a date that cannot be read does.
   const covered = problems.map(({ field }) => field.replace(/Time$/, ''));

@@ -20,7 +20,10 @@ import type { GrantsDependencies } from './programme/context.ts';
 import { messageHandlers } from './messages/handlers.ts';
 import type { MessageDependencies } from './messages/context.ts';
 import { monitoringHandlers } from './monitoring/handlers.ts';
+import { financeHandlers } from './finance/handlers.ts';
 import { noteHandlers } from './notes/handlers.ts';
+import { reportHandlers } from './reports/handlers.ts';
+import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
 import { reminderHandlers, type ReminderDependencies } from './reminders/handlers.ts';
 import { submissionHandlers } from './submissions/handlers.ts';
@@ -54,7 +57,7 @@ export function grantsHandlers(
     TemplateDependencies &
     ReminderDependencies,
 ) {
-  return {
+  const handlers = {
     ...programmeSetUpHandlers(deps),
     ...formHandlers(deps),
     ...applicationHandlers(deps),
@@ -62,7 +65,9 @@ export function grantsHandlers(
     ...submissionHandlers(deps),
     ...monitoringHandlers(deps),
     ...noteHandlers(deps),
+    ...financeHandlers(deps),
     ...messageHandlers(deps),
+    ...reportHandlers(deps),
     ...triageHandlers(deps),
     ...viewHandlers(deps),
     ...templateHandlers(deps),
@@ -71,4 +76,5 @@ export function grantsHandlers(
     ...exportHandlers(deps),
     ...reminderHandlers(deps),
   };
+  return { ...handlers, ...programmeFileHandlers(deps, handlers) };
 }

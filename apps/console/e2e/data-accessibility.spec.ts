@@ -165,11 +165,11 @@ const states: State[] = [
     },
   },
   {
-    name: 'the Data page for an administrator who cannot choose a programme',
+    name: 'the Data page for an administrator who does not manage programmes',
     options: { permissions: ['platform.warehouse.export', 'grants.data.export'] },
     open: async (page) => {
       await page.goto('/northfield/data');
-      await expect(page.getByText('You cannot choose a programme or round')).toBeVisible();
+      await expect(downloadFile(page)).toBeVisible();
     },
   },
   {

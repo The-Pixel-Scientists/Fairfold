@@ -4,7 +4,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { describe, expect, it } from 'vitest';
 
 import { boxFor, contentOf, itemsOf, rubricBody } from './rubricDraft.ts';
-import type { Item } from './rubricDraft.ts';
+import type { Item, ReviewSettings } from './rubricDraft.ts';
 
 const NEED = 'f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a2';
 
@@ -21,9 +21,14 @@ const fresh: Item = {
   scaleMax: '5',
 };
 
-function problemsOf(items: readonly Item[]): { field: string; message: string }[] {
+const assessment: ReviewSettings = { reviewKind: 'assessment', reviewsDueOn: null };
+
+function problemsOf(
+  items: readonly Item[],
+  review = assessment,
+): { field: string; message: string }[] {
   try {
-    rubricBody(items);
+    rubricBody(items, review);
   } catch (error) {
     if (error instanceof ProblemError) return [...error.errors];
     throw error;
@@ -33,7 +38,9 @@ function problemsOf(items: readonly Item[]): { field: string; message: string }[
 
 describe('rubricBody', () => {
   it('keeps the id of a criterion that exists and leaves the id out of one that does not', () => {
-    expect(rubricBody([...saved, fresh])).toEqual({
+    expect(rubricBody([...saved, fresh], assessment)).toEqual({
+      reviewKind: 'assessment',
+      reviewsDueOn: null,
       criteria: [
         {
           id: NEED,
@@ -49,7 +56,26 @@ describe('rubricBody', () => {
   });
 
   it('allows no criteria, which is a stage with no rubric', () => {
-    expect(rubricBody([])).toEqual({ criteria: [] });
+    expect(rubricBody([], assessment)).toEqual({
+      reviewKind: 'assessment',
+      reviewsDueOn: null,
+      criteria: [],
+    });
+  });
+
+  it('sends the kind of review and the date its reviews are due', () => {
+    expect(
+      rubricBody(saved, { reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' }),
+    ).toMatchObject({ reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' });
+  });
+
+  it('refuses a due date that is not a real date, before the criteria', () => {
+    expect(
+      problemsOf([{ ...fresh, weight: '' }], {
+        reviewKind: 'peer_review',
+        reviewsDueOn: '2027-02-31',
+      }).map(({ field }) => field),
+    ).toEqual(['body.reviewsDueOn', 'body.criteria.0.weight']);
   });
 
   it('names each number that is empty or not a whole number, beside its box', () => {
@@ -100,5 +126,7 @@ describe('the rows of a rubric', () => {
     expect(boxFor('body.criteria.2.weight')).toBe('criterion-2-weight');
     expect(boxFor('body.criteria.2.id')).toBe('criterion-2-label');
     expect(boxFor('body.criteria')).toBe('add-criterion');
+    expect(boxFor('body.reviewsDueOn')).toBe('reviewsDueOn');
+    expect(boxFor('body.reviewKind')).toBe('reviewKind');
   });
 });

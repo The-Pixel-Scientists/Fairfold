@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A submitted application's project budget and payment schedule, and the
+// funder's commitment schedule built from every schedule (v0.3.0). Staff who
+// can view applications read them; staff who record decisions change them.
+//
+// - A budget is lines of a category in a year, or a quarter of it, each
+//   with the amount planned and, later, the amounts contracted and spent.
+//   A request replaces the whole budget, and records
+//   `grants.application.budget_changed` with no amounts.
+// - A payment schedule is instalments of the award, each due on a date and
+//   either a liability, which the funder is bound to pay, or contingent on a
+//   condition it states. Only an application with an accepted decision has
+//   one, and it never adds up to more than the award. A request replaces the
+//   whole schedule and records `grants.application.payments_changed`.
+// - The commitment schedule adds up, month by month, the payments not yet
+//   made: liabilities and contingent payments apart. A payment past due and
+//   not made counts in the first month.
+//
+// Amounts are in pence, in pounds as every award is.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { defineRoute } from '@pixel-scientists/domain/api';
+import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { z } from 'zod';
+
+import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
+import { financeMessages, says, type FinanceMessage } from './messages.ts';
+
+/** The most lines one budget holds, and the most payments one schedule holds. */
+export const MAX_BUDGET_LINES = 200;
+export const MAX_PAYMENTS = 60;
+
+/** Whether a payment is one the funder is bound to make, with the words the console shows. */
+export const paymentBases = {
+  liability: 'Liability',
+  contingent: 'Contingent',
+} as const;
+
+export type PaymentBasis = keyof typeof paymentBases;
+
+export const paymentBasisSchema = z.enum(
+  Object.keys(paymentBases) as [PaymentBasis, ...PaymentBasis[]],
+);
+
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+
+/** One line of text up to `max` characters, trimmed, free of hidden characters. */
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((value) => !HIDDEN.test(value), says(financeMessages.hiddenCharacters));
+
+/** A whole number of pence from `min` up to the largest amount Fairfold holds. */
+const pence = (min: number, below: FinanceMessage) =>
+  z
+    .int(says(financeMessages.amount))
+    .refine((value) => value >= min, { ...says(below), abort: true })
+    .refine((value) => value <= MAX_AMOUNT_MINOR, says(financeMessages.amountTooLarge));
+
+const amount = pence(0, financeMessages.amount);
+
+const year = z
+  .int(says(financeMessages.year))
+  .refine((value) => value >= 2000 && value <= 2100, says(financeMessages.year));
+
+const budgetLineInputSchema = z.strictObject({
+  category: text(60).refine((value) => value !== '', says(financeMessages.category)),
+  year,
+  quarter: z
+    .int(says(financeMessages.quarter))
+    .refine((value) => value >= 1 && value <= 4, says(financeMessages.quarter))
+    .nullable(),
+  plannedMinor: amount,
+  contractedMinor: amount.nullable(),
+  actualMinor: amount.nullable(),
+});
+
+/**
+ * A whole budget, its lines in the order staff see them. A category appears
+ * once for each year or quarter, in any case.
+ */
+export const budgetInputSchema = z.strictObject({
+  lines: z
+    .array(budgetLineInputSchema)
+    .max(MAX_BUDGET_LINES)
+    .superRefine((lines, context) => {
+      const seen = new Set<string>();
+      lines.forEach((budgetLine, index) => {
+        const key = [
+          budgetLine.category.toLocaleLowerCase('en-GB'),
+          budgetLine.year,
+          budgetLine.quarter ?? 0,
+        ].join('|');
+        if (seen.has(key)) {
+          context.addIssue({
+            code: 'custom',
+            path: [index, 'category'],
+            message: financeMessages.lineOnce,
+            params: catalogueParams,
+          });
+        }
+        seen.add(key);
+      });
+    }),
+});
+
+export type BudgetInput = z.infer<typeof budgetInputSchema>;
+
+export const budgetLineSchema = z.object({
+  id: idSchema,
+  category: z.string(),
+  year: z.int(),
+  quarter: z.int().nullable(),
+  plannedMinor: z.int(),
+  contractedMinor: z.int().nullable(),
+  actualMinor: z.int().nullable(),
+});
+
+export type BudgetLine = z.infer<typeof budgetLineSchema>;
+
+/**
+ * An application's budget in pounds, with its totals. The committed amount
+ * of a line is what was contracted, or what was planned while nothing is;
+ * the underspend is the committed amount of the lines with spending recorded
+ * less what was spent on them, and never below nothing.
+ */
+export const budgetSchema = z.object({
+  currency: z.literal('GBP'),
+  lines: z.array(budgetLineSchema),
+  totals: z.object({
+    plannedMinor: z.int(),
+    contractedMinor: z.int(),
+    actualMinor: z.int(),
+    underspendMinor: z.int(),
+  }),
+});
+
+export type Budget = z.infer<typeof budgetSchema>;
+
+const paymentInputSchema = z
+  .strictObject({
+    dueOn: z.iso.date(says(financeMessages.dueOn)),
+    amountMinor: pence(1, financeMessages.paymentAmount),
+    basis: paymentBasisSchema,
+    condition: text(200).default(''),
+    paidOn: z.iso.date(says(financeMessages.paidOn)).nullable(),
+  })
+  .superRefine((payment, context) => {
+    if (payment.basis === 'contingent' && payment.condition === '') {
+      context.addIssue({
+        code: 'custom',
+        path: ['condition'],
+        message: financeMessages.condition,
+        params: catalogueParams,
+      });
+    }
+    if (payment.basis === 'liability' && payment.condition !== '') {
+      context.addIssue({
+        code: 'custom',
+        path: ['condition'],
+        message: financeMessages.noCondition,
+        params: catalogueParams,
+      });
+    }
+  });
+
+/** A whole payment schedule, in the order staff see it. */
+export const paymentsInputSchema = z.strictObject({
+  payments: z.array(paymentInputSchema).max(MAX_PAYMENTS),
+});
+
+export type PaymentsInput = z.input<typeof paymentsInputSchema>;
+
+export const paymentSchema = z.object({
+  id: idSchema,
+  dueOn: z.iso.date(),
+  amountMinor: z.int(),
+  basis: paymentBasisSchema,
+  condition: z.string(),
+  paidOn: z.iso.date().nullable(),
+});
+
+export type Payment = z.infer<typeof paymentSchema>;
+
+/** An application's payment schedule, with its award, if it has one, and what is left of it. */
+export const paymentScheduleSchema = z.object({
+  currency: z.literal('GBP'),
+  awardMinor: z.int().nullable(),
+  payments: z.array(paymentSchema),
+  totals: z.object({
+    scheduledMinor: z.int(),
+    paidMinor: z.int(),
+    unscheduledMinor: z.int().nullable(),
+  }),
+});
+
+export type PaymentSchedule = z.infer<typeof paymentScheduleSchema>;
+
+/** The month to start from, `2027-04`, and how many months to show, from 1 to 36; the current month and 12 when left out. */
+export const commitmentQuerySchema = z.strictObject({
+  from: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, says(financeMessages.from))
+    .optional(),
+  months: z
+    .string()
+    .regex(/^([1-9]|[12][0-9]|3[0-6])$/, says(financeMessages.months))
+    .optional(),
+});
+
+export type CommitmentQuery = z.infer<typeof commitmentQuerySchema>;
+
+/** Payments not yet made, month by month: liabilities and contingent payments apart. */
+export const commitmentScheduleSchema = z.object({
+  currency: z.literal('GBP'),
+  months: z.array(
+    z.object({
+      month: z.string(),
+      liabilityMinor: z.int(),
+      contingentMinor: z.int(),
+      payments: z.int(),
+    }),
+  ),
+  /** Payments due after the last month shown. */
+  later: z.object({ liabilityMinor: z.int(), contingentMinor: z.int(), payments: z.int() }),
+});
+
+export type CommitmentSchedule = z.infer<typeof commitmentScheduleSchema>;
+
+const read = {
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+} as const;
+
+const change = { ...read, permission: 'grants.decisions.record' } as const;
+
+const submission = z.strictObject({ submissionId: idSchema });
+
+export const getBudget = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/budget',
+  summary: "Read a submission's project budget and its totals",
+  params: submission,
+  responses: { 200: budgetSchema },
+});
+
+export const setBudget = defineRoute({
+  ...change,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/budget',
+  summary: "Replace a submission's project budget",
+  params: submission,
+  body: budgetInputSchema,
+  responses: { 200: budgetSchema },
+});
+
+export const getPayments = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/payments',
+  summary: "Read a submission's payment schedule and its award",
+  params: submission,
+  responses: { 200: paymentScheduleSchema },
+});
+
+export const setPayments = defineRoute({
+  ...change,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/payments',
+  summary: "Replace an award's payment schedule",
+  params: submission,
+  body: paymentsInputSchema,
+  responses: { 200: paymentScheduleSchema },
+});
+
+export const getCommitments = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/commitments',
+  summary: 'Add up the payments not yet made, month by month',
+  query: commitmentQuerySchema,
+  responses: { 200: commitmentScheduleSchema },
+});
+
+export const financeRoutes = {
+  getBudget,
+  setBudget,
+  getPayments,
+  setPayments,
+  getCommitments,
+} as const;

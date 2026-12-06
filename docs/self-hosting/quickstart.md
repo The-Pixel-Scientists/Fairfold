@@ -170,9 +170,9 @@ they sign in.
    name on the end: `http://console.localhost:46507/northfield`.
 2. Enter `sunita.rao@northfield.example` and the seed password, then choose
    **Sign in**.
-3. The next page is **Set up your authenticator app**. It shows a **Set-up
-   key** in groups of four letters and digits. In your authenticator app, add
-   an account and type in that key. (There is no QR code yet.)
+3. The next page is **Set up your authenticator app**. It shows a QR code and
+   a **Set-up key** in groups of four letters and digits. In your
+   authenticator app, add an account and scan the code, or type in the key.
 4. Enter the 6-digit code the app shows under **Code from your app**, then
    choose **Finish set-up**. You are in the console.
 

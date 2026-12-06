@@ -48,6 +48,7 @@ export {
   type IngestDependencies,
   type IngestFailureCode,
   type IngestJob,
+  type InTransaction,
   type MatchFound,
   type PartyName,
   type PartyReader,
