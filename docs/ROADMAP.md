@@ -3,7 +3,7 @@
 Where Fairfold is today and where it is going next. These are plans, and
 dates can move. When one does, this page changes first.
 
-Last updated 5 December 2026.
+Last updated 6 December 2026.
 
 ## In one minute
 
@@ -22,15 +22,15 @@ independent testing below.
 
 ## Timeline
 
-| When | What | Status |
-| --- | --- | --- |
-| October 2026 | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done |
-| November to December 2026 | The shared platform, and wave 1's first versions on synthetic data | Under way |
-| January 2027 | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit | Planned |
-| March 2027 | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting | Planned |
-| June 2027 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations | Scoped |
-| September 2027 | Wave 3: Activities, Fund Accounting, Recruitment, Volunteers, the Field App and the Bid Manager | Planned |
-| December 2027 | Wave 4: Fundraising, Case Management, Membership, the Assistant, the Funding Map and the Organisation Profile | Planned |
+| When                      | What                                                                                                                        | Status    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
+| October 2026              | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done      |
+| November to December 2026 | The shared platform, and wave 1's first versions on synthetic data                                                          | Under way |
+| January 2027              | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit                                  | Planned   |
+| March 2027                | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting                                  | Planned   |
+| June 2027                 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations                                 | Scoped    |
+| September 2027            | Wave 3: Activities, Fund Accounting, Recruitment, Volunteers, the Field App and the Bid Manager                             | Planned   |
+| December 2027             | Wave 4: Fundraising, Case Management, Membership, the Assistant, the Funding Map and the Organisation Profile               | Planned   |
 
 ## Now: the platform and wave 1
 
@@ -44,13 +44,17 @@ repository, working on synthetic data and switched off until a tenant
 administrator switches it on
 ([ADR 0024](adr/0024-no-tool-on-by-default.md)):
 
-| Tool | What its first version does |
-| --- | --- |
-| [Fairfold CRM](../modules/crm) | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses |
-| [Fairfold Due Diligence](../modules/assure) | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening is built but has no list loaded yet. It advises; a named person decides |
-| [Fairfold Forms](../modules/forms) | Feedback forms, surveys and check-ins on the same form engine as grant applications |
-| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing |
-| [Fairfold Reporting](../modules/insight) | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending |
+| Tool                                           | What its first version does                                                                                                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Fairfold CRM](../modules/crm)                 | Finds, tidies and organises the organisations and people a funder works with, on the shared record every tool uses. Staff can change a record's details and import records from a CSV file |
+| [Fairfold Due Diligence](../modules/assure)    | Registry lookups, look-alike records, checklists and monitoring visits. Sanctions screening is built but has no list loaded yet. It advises; a named person decides                        |
+| [Fairfold Forms](../modules/forms)             | Feedback forms, surveys and check-ins on the same form engine as grant applications                                                                                                        |
+| [Fairfold Data Protection](../modules/privacy) | Subject access requests, breaches, impact assessments and records of processing                                                                                                            |
+| [Fairfold Reporting](../modules/insight)       | Reports, fair-funding figures with small numbers hidden, and files for regulators that a person checks before sending                                                                      |
+
+Grants keeps growing alongside them. Its submissions list now has saved
+views the whole team shares, and a view exports as a CSV file made by a
+background job, for the member who asked and nobody else.
 
 None of them is finished. [What the first release leaves out](demo/mvp1-known-gaps.md)
 lists every gap we know about, in plain words.

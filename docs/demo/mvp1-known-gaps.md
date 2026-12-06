@@ -22,11 +22,11 @@ fix.
   Administrator role, and the seeded administrator has only the first. The
   route itself needs only the export permission. The demo gets round it by
   inviting a colleague who has both roles.
-- **The CSV export and board packs cannot be asked for.** Their routes are
-  described but the API does not register them, and the board pack job does
-  not run in the worker yet. Subject access and audit log exports work, and
-  their files download from `/console/files/:fileId` for the member who asked,
-  while the request is unexpired and they still hold the permission.
+- **Board packs cannot be asked for.** Their routes are described but the API
+  does not register them, and there is no PDF renderer for the job to use.
+  The CSV export of a saved view, subject access and audit log exports work,
+  and their files download from `/console/files/:fileId` for the member who
+  asked, while the request is unexpired and they still hold the permission.
 - **`pnpm tenant:create` does not reach the stack.** It works on the database
   that `pnpm dev` uses. The stack's database is on a network only its
   containers can reach, so a funder in the stack comes from `pnpm stack seed`.
@@ -50,7 +50,9 @@ and open on a funder that has switched them on (see
 
 - **CRM.** A merge cannot be reversed: the schema keeps no record of the rows
   a merge moved. Importing organisations or people from a CSV file works, from
-  **Import records** in the CRM section.
+  **Import records** in the CRM section, and so does changing a record's
+  details or adding an identifier from its page. Removing an identifier does
+  not work yet.
 - **Due Diligence.** Screening has no sanctions list to compare against. The
   list is not downloaded and nothing loads it, so every run records "no list".
   Do not rely on screening to clear anyone. Registry lookups work only for a
@@ -155,17 +157,14 @@ Still to do:
   waits for staff to verify them.
 - **Exports run inside the request** and are capped. The warehouse snapshot is
   limited to 50 MB. Larger ones need a job.
-- **CSV export, board packs, scheduled and incremental feeds, and a live
-  BigQuery feed** are not built. The snapshot is the only way to the warehouse.
+- **Board packs, scheduled and incremental feeds, and a live BigQuery feed**
+  are not built. The snapshot is the only way to the warehouse. A saved view
+  exports as CSV through a job, with its own 20,000-row limit.
 
 ### Grants features
 
-- Messaging between funder and applicant, notes, saved views, owners and
-  labels on applications.
-- Reminders, and a test send of the outcome emails.
 - Exporting and importing a programme's configuration as a file.
 - Browsing programmes before signing in. Applicants must have an account first.
-- Audit log search, and export of the log.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

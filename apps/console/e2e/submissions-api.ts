@@ -198,6 +198,7 @@ export async function stubSubmissions(
       programmes: [{ ...programme, status: 'open', rounds: [round] }],
     }),
     [`GET /console/rounds/${ids.round}/stages`]: ok({ stages }),
+    'GET /console/saved-views': ok({ views: [] }),
     ...more,
   });
 
