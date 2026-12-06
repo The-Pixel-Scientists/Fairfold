@@ -38,6 +38,12 @@ export const roles = {
       'privacy.dpias.manage',
       'privacy.processing.manage',
       'insight.disclosure_rules.manage',
+      'governance.records.read',
+      'governance.boards.manage',
+      'governance.meetings.manage',
+      'governance.delegations.manage',
+      'governance.interests.read',
+      'governance.interests.manage',
     ],
   },
   programme_manager: {
@@ -76,6 +82,9 @@ export const roles = {
       'impact.frameworks.read',
       'impact.frameworks.manage',
       'impact.results.manage',
+      'governance.records.read',
+      'governance.meetings.manage',
+      'governance.interests.read',
     ],
   },
   reviewer: {
@@ -119,6 +128,7 @@ export const roles = {
       'insight.publications.manage',
       'insight.monitoring.report',
       'impact.frameworks.read',
+      'governance.records.read',
     ],
   },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding

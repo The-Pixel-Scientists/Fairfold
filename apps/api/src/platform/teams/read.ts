@@ -93,3 +93,16 @@ export async function readTeamDetail(
     }),
   };
 }
+
+/** Every team's name, archived ones included, for a module whose records name a team (ADR 0016). */
+export async function listTeamNames(
+  tx: TenantTransaction,
+): Promise<{ id: string; name: string; archived: boolean }[]> {
+  const teams = await teamTables(tx)
+    .selectFrom('app.team')
+    .select(['id', 'name', 'archived_at'])
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+  return teams.map(({ id, name, archived_at }) => ({ id, name, archived: archived_at !== null }));
+}

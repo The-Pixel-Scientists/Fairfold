@@ -18,6 +18,7 @@ import {
   type AuditAction,
 } from '@pixel-scientists/domain/platform';
 import { grantsSubjectRules } from '@pixel-scientists/grants/server';
+import { governanceSubjectRules } from '@pixel-scientists/governance/server';
 import { impactSubjectRules } from '@pixel-scientists/impact/server';
 import { partySubjectRules, type SubjectRule } from '@pixel-scientists/party/server';
 
@@ -75,6 +76,7 @@ const builtInRules: SubjectRules = {
   ...partySubjectRules,
   ...grantsSubjectRules,
   ...impactSubjectRules,
+  ...governanceSubjectRules,
 };
 
 /**

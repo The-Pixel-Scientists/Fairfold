@@ -34,7 +34,7 @@ import { onModulePermissions, onModules } from './routes.ts';
 import { issueSession } from './sessions.ts';
 
 /** The tools after grants, off for a tenant without their row (ADR 0024). */
-const WAVE_1 = /^(crm|assure|forms|privacy|insight|impact)\./;
+const WAVE_1 = /^(crm|assure|forms|privacy|insight|impact|governance)\./;
 
 const CONSOLE = 'https://console.example.org';
 const PORTAL = 'https://apply.example.org';

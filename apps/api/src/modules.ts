@@ -53,6 +53,13 @@ import {
   grantsWarehouse,
   programmeExists,
 } from '@pixel-scientists/grants/server';
+import { governanceRoutes } from '@pixel-scientists/governance/contracts';
+import {
+  governanceErasure,
+  governanceHandlers,
+  governanceRepoint,
+  governanceSubjectData,
+} from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers } from '@pixel-scientists/impact/server';
 import { partyRoutes } from '@pixel-scientists/party/contracts';
@@ -63,6 +70,7 @@ import {
   partyResolvers,
   partySubjectData,
   partyWarehouse,
+  peopleByIds,
 } from '@pixel-scientists/party/server';
 
 import type { SubjectRules } from './audit/writer.ts';
@@ -101,6 +109,7 @@ import { searchHandler } from './platform/search/index.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
+import { listTeamNames } from './platform/teams/read.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { consentComposition } from './modules/consent.ts';
@@ -292,13 +301,13 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   consentComposition,
 ];
 
-/** What party, grants and the platform's documents contribute (grants' re-point included), in the order the erasure runs them. */
+/** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
-  erasure: [partyErasure, grantsErasure, documentsErasure],
+  erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
   warehouse: [partyWarehouse, grantsWarehouse],
-  subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData],
-  repoints: [partyRepoint, grantsRepoint],
+  subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
+  repoints: [partyRepoint, grantsRepoint, governanceRepoint],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -403,6 +412,12 @@ export function composeModules(
     ...deps.mail,
   });
   const impact = impactHandlers({ notFound, refuse, programmeExists });
+  const governance = governanceHandlers({
+    notFound,
+    refuse,
+    teams: listTeamNames,
+    people: peopleByIds,
+  });
   const modules: ComposedModules = {
     routes: [
       route(listAuditEvents, listAuditEventsHandler),
@@ -647,6 +662,54 @@ export function composeModules(
           impact.getLearningNote({ tx, context, input: { params: { noteId: created(id) } } }),
       }),
       route(impactRoutes.removeLearningNote, impact.removeLearningNote),
+      route(governanceRoutes.listBoards, governance.listBoards),
+      route(governanceRoutes.getBoard, governance.getBoard),
+      route(governanceRoutes.createBoard, governance.createBoard, {
+        replay: ({ tx, context, id }) =>
+          governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateBoard, governance.updateBoard),
+      // Archiving twice answers the archived group, so the route needs no key.
+      route(governanceRoutes.archiveBoard, governance.archiveBoard),
+      route(governanceRoutes.listMeetings, governance.listMeetings),
+      route(governanceRoutes.getMeeting, governance.getMeeting),
+      route(governanceRoutes.createMeeting, governance.createMeeting, {
+        replay: ({ tx, context, id }) =>
+          governance.getMeeting({ tx, context, input: { params: { meetingId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateMeeting, governance.updateMeeting),
+      // Approving twice answers the approved meeting, so the route needs no key.
+      route(governanceRoutes.approveMinutes, governance.approveMinutes),
+      route(governanceRoutes.listDecisions, governance.listDecisions),
+      route(governanceRoutes.createDecision, governance.createDecision, {
+        replay: ({ tx, context, id }) =>
+          governance.getDecision({ tx, context, input: { params: { decisionId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateDecision, governance.updateDecision),
+      route(governanceRoutes.removeDecision, governance.removeDecision),
+      route(governanceRoutes.listDelegationRules, governance.listDelegationRules),
+      route(governanceRoutes.listDelegationHolders, governance.listDelegationHolders),
+      route(governanceRoutes.createDelegationRule, governance.createDelegationRule, {
+        replay: ({ tx, context, id }) =>
+          governance.getDelegationRule({ tx, context, input: { params: { ruleId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateDelegationRule, governance.updateDelegationRule),
+      route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
+      route(governanceRoutes.checkDelegation, governance.checkDelegation),
+      route(governanceRoutes.listMembers, governance.listMembers),
+      route(governanceRoutes.addMember, governance.addMember, {
+        replay: ({ tx, context, id }) =>
+          governance.getMember({ tx, context, input: { params: { memberId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateMember, governance.updateMember),
+      route(governanceRoutes.removeMember, governance.removeMember),
+      route(governanceRoutes.listInterests, governance.listInterests),
+      route(governanceRoutes.createInterest, governance.createInterest, {
+        replay: ({ tx, context, id }) =>
+          governance.getInterest({ tx, context, input: { params: { interestId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateInterest, governance.updateInterest),
+      route(governanceRoutes.removeInterest, governance.removeInterest),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,
