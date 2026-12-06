@@ -172,10 +172,9 @@ than 10 MB.
   programme's set-up file yet.
 - Progress reports. A report is written text of up to 1,800 characters,
   sent as a message on the application, with no form of its own questions
-  and no attachments. Each round sets the overdue ladder's days (14 before
-  and 28 after the due date unless changed), through the API and the
-  programme set-up file; the round form does not show them yet. Reminders
-  go when a member presses Send a reminder: Fairfold does not yet send them on a
+  and no attachments. Each round sets the overdue ladder's days on its form
+  (14 before and 28 after the due date unless changed). Reminders go when a
+  member presses Send a reminder: Fairfold does not yet send them on a
   schedule by itself, or tell the grants team when a report reaches the
   escalate step.
 - Per-funder classification of fields.
