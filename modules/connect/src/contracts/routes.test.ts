@@ -116,12 +116,15 @@ describe('connect routes', () => {
     for (const route of connectRoutes) {
       if (route.method !== 'GET') expect(route, route.path).toMatchObject({ stepUp: true });
     }
-    for (const [name, role] of Object.entries(roles)) {
-      const held = (role.permissions as readonly string[]).filter((p) => p.startsWith('connect.'));
-      expect(held, name).toEqual(
-        name === 'tenant_admin' ? ['connect.clients.read', 'connect.clients.manage'] : [],
-      );
-    }
+    const held = Object.fromEntries(
+      Object.entries(roles)
+        .map(([name, role]) => [
+          name,
+          (role.permissions as readonly string[]).filter((p) => p.startsWith('connect.')),
+        ])
+        .filter(([, list]) => list.length > 0),
+    );
+    expect(held).toEqual({ tenant_admin: ['connect.clients.read', 'connect.clients.manage'] });
   });
 
   it('are reachable by no API client and no agent tool: nothing outside manages what leaves', () => {
