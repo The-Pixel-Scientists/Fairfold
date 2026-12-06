@@ -36,6 +36,8 @@ import {
   messageRoutes,
   monitoringRoutes,
   noteRoutes,
+  PROGRAMME_FILE_MAX_BYTES,
+  programmeFileRoutes,
   programmeRoutes,
   reminderRoutes,
   reviewRoutes,
@@ -502,6 +504,11 @@ export function composeModules(
       route(programmeRoutes.setEmailTemplates, grants.setEmailTemplates),
       route(programmeRoutes.getProgrammeHistory, grants.getProgrammeHistory),
       route(programmeRoutes.getRoundHistory, grants.getRoundHistory),
+      route(programmeFileRoutes.exportProgrammeFile, grants.exportProgrammeFile),
+      route(programmeFileRoutes.importProgrammeFile, grants.importProgrammeFile, {
+        bodyLimit: PROGRAMME_FILE_MAX_BYTES,
+        replay: ({ tx, id }) => grants.readProgrammeImport(tx, created(id)),
+      }),
       route(formRoutes.listFormVersions, grants.listFormVersions),
       route(formRoutes.createFormDraft, grants.createFormDraft, {
         replay: ({ tx, context, id }) =>

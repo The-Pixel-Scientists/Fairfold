@@ -54,7 +54,9 @@ administrator switches it on
 
 Grants keeps growing alongside them. Its submissions list now has saved
 views the whole team shares, and a view exports as a CSV file made by a
-background job, for the member who asked and nobody else.
+background job, for the member who asked and nobody else. A programme's
+set-up (its rounds, stages, rubrics, forms and emails) downloads as a file
+and imports as a new draft programme, at the same funder or another.
 
 None of them is finished. [What the first release leaves out](demo/mvp1-known-gaps.md)
 lists every gap we know about, in plain words.

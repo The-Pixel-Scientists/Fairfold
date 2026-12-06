@@ -142,7 +142,9 @@ file's content. Still to do:
 
 ### Grants features
 
-- Exporting and importing a programme's configuration as a file.
+- A programme's set-up file holds its texts, emails, rounds, stages, rubrics
+  and forms. Labels, saved views, reminders and reviewer assignments are not
+  in it and are set up again by hand.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

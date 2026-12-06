@@ -15,10 +15,13 @@ import type { Column } from '@pixel-scientists/ui';
 
 import { outcomeIds, outcomes } from '../../contracts/index.ts';
 import type { EmailTemplates, Outcome, Round } from '../../contracts/index.ts';
+import { useState } from 'react';
+
 import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatAwards, formatLocalDay } from './format.ts';
 import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
 import { LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
+import { DownloadSetUp, FileProblem } from './ProgrammeFile.tsx';
 import {
   editProgrammePath,
   emailsPath,
@@ -149,6 +152,7 @@ function OutcomeEmails({ programmeId }: { programmeId: string }) {
 function Programme({ programmeId }: { programmeId: string }) {
   const { state, retry } = useLoad(loadProgramme, programmeId);
   const programme = state.status === 'ready' ? state.value : null;
+  const [problem, setProblem] = useState<string[]>([]);
 
   return (
     <>
@@ -162,13 +166,22 @@ function Programme({ programmeId }: { programmeId: string }) {
         description={programme?.summary}
         actions={
           <>
+            {programme !== null && (
+              <DownloadSetUp
+                programmeId={programmeId}
+                title={programme.title}
+                onProblem={setProblem}
+              />
+            )}
             <LinkButton to={editProgrammePath(programmeId)}>Edit programme</LinkButton>
             <LinkButton to={newRoundPath(programmeId)} variant="primary">
               New round
             </LinkButton>
           </>
         }
-      />
+      >
+        <FileProblem title="We could not download the set-up" messages={problem} />
+      </PageHeader>
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <WhenLoaded state={state} label="Loading the programme" retry={retry}>

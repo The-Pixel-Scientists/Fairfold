@@ -484,6 +484,20 @@ export {
 } from './programme/lists.ts';
 export { programmeMessages, type ProgrammeMessage } from './programme/messages.ts';
 export {
+  MAX_FILE_ROUNDS,
+  PROGRAMME_FILE_MAX_BYTES,
+  programmeFileSchema,
+  programmeImportSchema,
+  type ProgrammeFile,
+  type ProgrammeFileInput,
+  type ProgrammeImport,
+} from './programme/file.ts';
+export {
+  exportProgrammeFile,
+  importProgrammeFile,
+  programmeFileRoutes,
+} from './programme/file-routes.ts';
+export {
   createProgramme,
   createRound,
   getEmailTemplates,

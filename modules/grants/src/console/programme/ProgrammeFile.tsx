@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A programme's set-up as a file: downloading one programme's, and making a
+// new draft programme from one. The file is checked here with the contract
+// the server uses, and the server checks every step again as it imports.
+
+import { call } from '@pixel-scientists/domain/api';
+import { Button, asProblem, useNavigate } from '@pixel-scientists/ui';
+import { useId, useRef, useState } from 'react';
+
+import {
+  exportProgrammeFile,
+  importProgrammeFile,
+  PROGRAMME_FILE_MAX_BYTES,
+  programmeFileSchema,
+  type ProgrammeFile,
+} from '../../contracts/index.ts';
+import { saveText } from '../export/save.ts';
+import { programmePath } from './paths.ts';
+
+const NOT_A_FILE =
+  'This file is not a programme set-up file. Choose a file downloaded from a programme page.';
+const TOO_LARGE = 'This file is too large to be a programme set-up file.';
+const TRY_AGAIN = 'Something went wrong. Try again.';
+
+/** The file's name: the programme's title in lower case, with dashes. */
+export function fileName(title: string): string {
+  const slug = title
+    .toLocaleLowerCase('en-GB')
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+  return `${slug === '' ? 'programme' : slug}-set-up.json`;
+}
+
+/** What went wrong with a set-up file, under the page's header; nothing when all is well. */
+export function FileProblem({ title, messages }: { title: string; messages: readonly string[] }) {
+  return (
+    <div role="alert" className="text-body text-danger empty:hidden">
+      {messages.length > 0 && (
+        <>
+          <p className="font-medium">{title}</p>
+          <ul className="list-disc pl-5">
+            {messages.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Saves the programme's set-up as a file; says what went wrong through `onProblem`. */
+export function DownloadSetUp({
+  programmeId,
+  title,
+  onProblem,
+}: {
+  programmeId: string;
+  title: string;
+  onProblem: (messages: string[]) => void;
+}) {
+  const [pending, setPending] = useState(false);
+
+  async function download() {
+    if (pending) return;
+    setPending(true);
+    onProblem([]);
+    try {
+      const file = await call(exportProgrammeFile, { params: { programmeId } });
+      saveText(fileName(title), `${JSON.stringify(file, null, 2)}\n`, 'application/json');
+    } catch (error) {
+      onProblem([asProblem(error)?.detail ?? TRY_AGAIN]);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Button aria-disabled={pending || undefined} onClick={() => void download()}>
+      {pending ? 'Downloading…' : 'Download set-up'}
+    </Button>
+  );
+}
+
+/** The file read and checked, or what is wrong with it, in words. */
+export async function readProgrammeFile(
+  file: File,
+): Promise<{ file: ProgrammeFile } | { messages: string[] }> {
+  if (file.size > PROGRAMME_FILE_MAX_BYTES) return { messages: [TOO_LARGE] };
+  let content: unknown;
+  try {
+    content = JSON.parse(await file.text());
+  } catch {
+    return { messages: [NOT_A_FILE] };
+  }
+  const result = programmeFileSchema.safeParse(content);
+  if (result.success) return { file: result.data };
+  const shapeWrong = result.error.issues.some(
+    (issue) =>
+      issue.path.length === 0 || ['format', 'formatVersion'].includes(String(issue.path[0])),
+  );
+  if (shapeWrong) return { messages: [NOT_A_FILE] };
+  return {
+    messages: [...new Set(result.error.issues.map((issue) => issue.message))].slice(0, 5),
+  };
+}
+
+/** Makes a new draft programme from a set-up file, then opens it; says what went wrong through `onProblem`. */
+export function ImportProgramme({ onProblem }: { onProblem: (messages: string[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const hintId = useId();
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+  const setMessages = onProblem;
+
+  async function importFile(chosen: File) {
+    setPending(true);
+    setMessages([]);
+    try {
+      const read = await readProgrammeFile(chosen);
+      if ('messages' in read) {
+        setMessages(read.messages);
+        return;
+      }
+      const made = await call(importProgrammeFile, { body: read.file });
+      navigate(programmePath(made.id));
+    } catch (error) {
+      const problem = asProblem(error);
+      setMessages(
+        problem === null
+          ? [TRY_AGAIN]
+          : [problem.detail, ...problem.errors.map((fault) => fault.message)].filter(
+              (message, index, all) => all.indexOf(message) === index,
+            ),
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <Button
+        aria-describedby={hintId}
+        aria-disabled={pending || undefined}
+        onClick={() => {
+          if (!pending) input.current?.click();
+        }}
+      >
+        {pending ? 'Importing…' : 'Import a programme'}
+      </Button>
+      <span id={hintId} hidden>
+        Makes a new draft programme from a set-up file downloaded from a programme page.
+      </span>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        aria-label="Programme set-up file to import"
+        hidden
+        onChange={(event) => {
+          const [file] = event.currentTarget.files ?? [];
+          // Clearing the box lets the same file be chosen again after a fix.
+          event.currentTarget.value = '';
+          if (file !== undefined) void importFile(file);
+        }}
+      />
+    </>
+  );
+}
