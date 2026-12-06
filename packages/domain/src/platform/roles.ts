@@ -38,6 +38,8 @@ export const roles = {
       'privacy.dpias.manage',
       'privacy.processing.manage',
       'insight.disclosure_rules.manage',
+      'connect.clients.read',
+      'connect.clients.manage',
     ],
   },
   programme_manager: {

@@ -139,3 +139,78 @@ describe('accessProblems for auth and public routes', () => {
     ]);
   });
 });
+
+describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
+  const read = { method: 'GET', permission: 'grants.applications.read' };
+
+  it('passes a console read that says what it carries, with or without the tool mark', () => {
+    for (const outside of [
+      { carries: 'internal' },
+      { carries: 'personal' },
+      { carries: 'internal', tool: true },
+    ]) {
+      expect(problemsWith({ ...read, outside }), JSON.stringify(outside)).toEqual([]);
+    }
+  });
+
+  it('refuses a mark that does not say what it carries, or carries special category data', () => {
+    for (const outside of [
+      true,
+      null,
+      {},
+      { carries: 'special_category' },
+      { carries: 'public' },
+      { carries: 'internal', tool: false },
+      { carries: 'internal', client: true },
+    ]) {
+      expect(problemsWith({ ...read, outside }), JSON.stringify(outside)).not.toEqual([]);
+    }
+  });
+
+  it('refuses the mark on a change, whatever it is under', () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(problemsWith({ ...read, method, outside: { carries: 'internal' } }), method).toContain(
+        'Only a console GET route is marked for API clients or agent tools.',
+      );
+    }
+  });
+
+  it('refuses the mark under every permission that decides or changes access, and every one that needs step-up', () => {
+    for (const permission of [
+      'grants.decisions.record',
+      'grants.decisions.release',
+      'grants.monitoring.disclose',
+    ]) {
+      expect(
+        problemsWith({ method: 'GET', permission, outside: { carries: 'internal', tool: true } }),
+        permission,
+      ).not.toEqual([]);
+    }
+    expect(
+      problemsWith({ ...read, stepUp: true, outside: { carries: 'internal' } }),
+    ).toContain(
+      'A route that needs step-up is never marked outside: no client or agent can step up.',
+    );
+  });
+
+  it('refuses the mark on portal, auth and public routes', () => {
+    const outside = { carries: 'internal' };
+    const portal = {
+      method: 'GET',
+      audience: 'portal',
+      permission: 'grants.applications.apply',
+      scope: 'own_application',
+      outside,
+    };
+    expect(problemsWith(portal)).toContain(
+      'Only a console GET route is marked for API clients or agent tools.',
+    );
+    expect(problemsWith({ method: 'GET', outside }, auth)).toContain(
+      'No auth route is marked for API clients or agent tools.',
+    );
+    const open = { audience: 'public', session: undefined, method: 'GET', outside };
+    expect(problemsWith(open, auth)).toContain(
+      'No public route is marked for API clients or agent tools.',
+    );
+  });
+});
