@@ -81,6 +81,7 @@ app.signature_request_file | platform | decisions | contract | internal | tenant
 app.signature_signer | platform | decisions | contract | personal | tenant_lifetime - | identity | app.signature_signer.person_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
+grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
 app.file | platform | file_storage | contract | personal | tenant_lifetime - | identity,other | app.file.created_by
 app.approval_decision | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_decision.decided_by
 app.approval_request | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_request.requested_by
@@ -122,6 +123,7 @@ assure.screening_run | assure | sanctions_screening | legal_obligation | interna
 assure.monitoring_visit | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.monitoring_visit.organisation_id
 assure.visit_attendee | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_attendee.person_id
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
+grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.learning_note | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
