@@ -30,6 +30,8 @@ const selectRounds = (db: GrantsDb) =>
       'award_min_minor',
       'award_max_minor',
       'late_policy',
+      'report_due_soon_days',
+      'report_escalate_after_days',
     ]);
 
 type RoundRow = Awaited<ReturnType<ReturnType<typeof selectRounds>['execute']>>[number];
@@ -52,6 +54,8 @@ export function toRound(row: RoundRow): Round {
     awardMinimum: money(row.award_min_minor, row.currency),
     awardMaximum: money(row.award_max_minor, row.currency),
     latePolicy: row.late_policy,
+    reportDueSoonDays: row.report_due_soon_days,
+    reportEscalateAfterDays: row.report_escalate_after_days,
   };
 }
 
@@ -94,7 +98,13 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   const db = grantsDb(tx);
   const stages = await db
     .selectFrom('grants.stage')
-    .select(['id', 'name', 'position'])
+    .select((eb) => [
+      'id',
+      'name',
+      'position',
+      'review_kind',
+      eb.cast<string | null>('reviews_due_on', 'text').as('reviews_due_on'),
+    ])
     .where('round_id', '=', roundId)
     .orderBy('position')
     .execute();
@@ -102,7 +112,12 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
     tx,
     stages.map((stage) => stage.id),
   );
-  return stages.map((stage) => ({ ...stage, criteria: criteria.get(stage.id) ?? [] }));
+  return stages.map(({ review_kind, reviews_due_on, ...stage }) => ({
+    ...stage,
+    reviewKind: review_kind,
+    reviewsDueOn: reviews_due_on,
+    criteria: criteria.get(stage.id) ?? [],
+  }));
 }
 
 /** The criteria of the stages, in order, by stage. */

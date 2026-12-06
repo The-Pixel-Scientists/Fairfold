@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Rule 9 for approvals (ADR 0038): only a named member's request changes an
-// approval. No worker handler, job, timer or module code decides, withdraws
-// or closes a request; the service in this folder is the one writer.
+// approval. No worker handler, job or timer decides, withdraws or closes a
+// request; the service in this folder is the one writer. A module's request
+// handler may call the service, as the session's member, through
+// `context.workflow`: each file that does is named below, so a new caller is
+// a deliberate change that a reviewer sees.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -23,6 +26,21 @@ function sources(directory: string): string[] {
 
 const WRITES = /\.(?:decide|withdraw)\(|approval_(?:request|decision)|workflow\.request\(/;
 
+/**
+ * Request handlers that reach the service through `context.workflow`, in a
+ * member's own request, and the files that read where a request stands
+ * through a module's link table. None writes an approval table itself.
+ */
+const HANDLERS = [
+  // Payments (ADR 0052): a member proposes, approves, rejects or withdraws a
+  // change to bank details, and submits, approves, rejects or cancels a run.
+  'modules/finance/src/server/bank-details.ts',
+  'modules/finance/src/server/runs.ts',
+  // Reads alone: the approvals a version or a run has, and the types they are read with.
+  'modules/finance/src/server/approvals.ts',
+  'modules/finance/src/server/context.ts',
+];
+
 describe('who can change an approval', () => {
   it('is the service alone, and no worker, job or timer calls it', () => {
     const offenders = [
@@ -32,7 +50,8 @@ describe('who can change an approval', () => {
     ]
       .filter((path) => !path.startsWith(join(src, 'platform', 'approvals') + sep))
       .filter((path) => WRITES.test(readFileSync(path, 'utf8')))
-      .map((path) => relative(root, path));
+      .map((path) => relative(root, path).split(sep).join('/'))
+      .filter((path) => !HANDLERS.includes(path));
 
     expect(offenders).toEqual([]);
   });

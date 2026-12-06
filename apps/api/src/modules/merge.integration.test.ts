@@ -6,7 +6,11 @@
 // every module that holds party keys, so a merge is not refused for want of a
 // re-point. A merge moves only the merged party's rows in its tenant.
 
-import { registerRepoints, type RepointParty } from '@pixel-scientists/party/contracts';
+import {
+  registerRepoints,
+  type MergeOutcome,
+  type RepointParty,
+} from '@pixel-scientists/party/contracts';
 import { createPartyMerges, type PartyRequest } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -43,6 +47,7 @@ interface Fixture {
 let db: ReturnType<typeof createDatabase<unknown>>;
 let a: Fixture;
 let b: Fixture;
+let c: Fixture;
 
 /** A tenant with a row of every party key, and a note about the person the grants rows name. */
 async function addFixture(): Promise<Fixture> {
@@ -99,6 +104,35 @@ function merge(
   });
 }
 
+/** One unmerge in the fixture's tenant of what `merged` recorded, and the audit events it wrote. */
+function unmerge(
+  fixture: Fixture,
+  repoints: readonly RepointParty<TenantTransaction>[],
+  merged: MergeOutcome,
+  ids: { loserId: string; survivorId: string; kind?: 'person' | 'organisation' },
+) {
+  if (!merged.merged) throw new Error('The merge was refused.');
+  const events: unknown[] = [];
+  return withTenant(db, trustedTenantId(fixture.tenant.id), async (tx) => {
+    const request = {
+      tx,
+      audit: {
+        record: (event: unknown) => Promise.resolve(void events.push(event)),
+        read: (event: unknown) => Promise.resolve(void events.push(event)),
+      },
+      membership: { id: fixture.member },
+    } satisfies PartyRequest;
+    const executor = createPartyMerges({ repoints: registerRepoints(repoints), notFound });
+    const outcome = await executor.unmergeParties(request, {
+      kind: 'person',
+      ...ids,
+      loserStatus: merged.loserStatus,
+      rows: merged.rows,
+    });
+    return { outcome, events };
+  });
+}
+
 beforeAll(async () => {
   const { host, port, database, password } = databaseSettings('app_api', 4);
   db = createDatabase({
@@ -110,7 +144,7 @@ beforeAll(async () => {
     maxConnections: 4,
     applicationName: 'tps-db-tests',
   });
-  [a, b] = await Promise.all([addFixture(), addFixture()]);
+  [a, b, c] = await Promise.all([addFixture(), addFixture(), addFixture()]);
 }, 120_000);
 
 afterAll(async () => {
@@ -145,8 +179,9 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
   it("moves the person's rows in crm, grants, assure and privacy, marks the loser merged, and writes the merge's audit event", async () => {
     const { outcome, events } = await merge(a, composed());
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       merged: true,
+      loserStatus: 'active',
       counts: {
         grants: {
           'grants.application': 1,
@@ -213,11 +248,11 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       kind: 'organisation',
     });
 
-    expect(people.outcome).toEqual({
+    expect(people.outcome).toMatchObject({
       merged: true,
       counts: { forms: { 'forms.response': 1 } },
     });
-    expect(organisations.outcome).toEqual({
+    expect(organisations.outcome).toMatchObject({
       merged: true,
       counts: {
         grants: { 'grants.application': 1, 'grants.adjustment': 1 },
@@ -248,5 +283,101 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
     for (const held of b.rows.keys) {
       expect(await partyOf(b, held), held.table).toBe(held.loser);
     }
+  });
+});
+
+describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
+  const composed = () => composedFor({}).repoints;
+  const person = () => ({ loserId: c.loser, survivorId: c.survivor });
+
+  it('is refused when a row the merge moved has changed since, and changes nothing', async () => {
+    const { outcome: merged } = await merge(c, composed(), person());
+    const moved = key(c, 'privacy.rights_request', 'subject_person_id');
+    await query(c, 'UPDATE privacy.rights_request SET subject_person_id = $1 WHERE id = $2', [
+      key(c, 'forms.response', 'respondent_person_id').loser,
+      moved.id,
+    ]);
+
+    const { outcome } = await unmerge(c, composed(), merged, person());
+
+    expect(outcome).toEqual({ unmerged: false, conflict: 'rows_changed' });
+    expect(await partyOf(c, key(c, 'grants.application', 'applicant_person_id'))).toBe(c.survivor);
+    const [loser] = await query<{ status: string }>(
+      c,
+      'SELECT status FROM party.party WHERE id = $1',
+      [c.loser],
+    );
+    expect(loser?.status).toBe('merged');
+
+    // Put it back where the merge left it, so the next test can undo the merge.
+    await query(c, 'UPDATE privacy.rights_request SET subject_person_id = $1 WHERE id = $2', [
+      c.survivor,
+      moved.id,
+    ]);
+    const again = await unmerge(c, composed(), merged, person());
+    expect(again.outcome).toMatchObject({ unmerged: true });
+  });
+
+  it("moves back every row a person's merge moved, makes the loser active and writes the unmerge's audit event", async () => {
+    const { outcome: merged } = await merge(c, composed(), person());
+    const { outcome, events } = await unmerge(c, composed(), merged, person());
+
+    expect(outcome).toEqual({
+      unmerged: true,
+      counts: {
+        grants: {
+          'grants.application': 1,
+          'grants.decision_email': 1,
+          'grants.message_notification': 1,
+          'grants.reminder_email': 1,
+        },
+        crm: { 'crm.interaction': 1 },
+        assure: { 'assure.visit_attendee': 1 },
+        privacy: { 'privacy.rights_request': 1 },
+      },
+    });
+    for (const back of [
+      key(c, 'grants.application', 'applicant_person_id'),
+      key(c, 'grants.decision_email', 'recipient_person_id'),
+      key(c, 'grants.message_notification', 'recipient_person_id'),
+      key(c, 'grants.reminder_email', 'recipient_person_id'),
+      key(c, 'assure.visit_attendee', 'person_id'),
+      key(c, 'privacy.rights_request', 'subject_person_id'),
+    ]) {
+      expect(await partyOf(c, back), back.table).toBe(c.loser);
+    }
+    const [loser] = await query<{ status: string; merged_into: string | null }>(
+      c,
+      'SELECT status, merged_into FROM party.party WHERE id = $1',
+      [c.loser],
+    );
+    expect(loser).toEqual({ status: 'active', merged_into: null });
+    expect(events).toEqual([expect.objectContaining({ action: 'party.party.unmerged' })]);
+  });
+
+  it("moves an organisation's applications, adjustments and visits back together", async () => {
+    const organisation = key(c, 'grants.application', 'organisation_id');
+    const ids = {
+      loserId: organisation.loser,
+      survivorId: c.rows.survivor.organisation,
+      kind: 'organisation' as const,
+    };
+    const { outcome: merged } = await merge(c, composed(), ids);
+    const { outcome } = await unmerge(c, composed(), merged, ids);
+
+    expect(outcome).toEqual({
+      unmerged: true,
+      counts: {
+        grants: { 'grants.application': 1, 'grants.adjustment': 1 },
+        assure: { 'assure.monitoring_visit': 1 },
+      },
+    });
+    expect(await partyOf(c, organisation)).toBe(organisation.loser);
+    expect(await partyOf(c, key(c, 'grants.adjustment', 'organisation_id'))).toBe(
+      key(c, 'grants.adjustment', 'organisation_id').loser,
+    );
+    expect(await partyOf(c, key(c, 'assure.monitoring_visit', 'organisation_id'))).toBe(
+      organisation.loser,
+    );
   });
 });

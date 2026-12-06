@@ -36,16 +36,16 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Three tools fill their contract today: the people and organisations tool
-(`party`), the grants tool (`grants`) and the outcomes tool (`impact`). Other
-tools join as their contributions are built.
+Four tools fill their contract today: the people and organisations tool
+(`party`), the grants tool (`grants`), Fairfold Forms (`forms`) and the
+outcomes tool (`impact`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
-| Table | One row for | Columns |
-| --- | --- | --- |
-| `organisation` | Every organisation | `id`, `status`, `name`, `legal_form`, `website`, `org_id`, `org_id_verified`, `created_at` |
-| `person` | Every person, with no names or contact details | `id`, `status`, `created_at` |
+| Table          | One row for                                    | Columns                                                                                    |
+| -------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `organisation` | Every organisation                             | `id`, `status`, `name`, `legal_form`, `website`, `org_id`, `org_id_verified`, `created_at` |
+| `person`       | Every person, with no names or contact details | `id`, `status`, `created_at`                                                               |
 
 `org_id` is the organisation's first identifier as org-id.guide writes it,
 such as `GB-CHC-0000001`, or empty if it has none. `org_id_verified` says
@@ -54,13 +54,13 @@ identifier. All of these columns are internal.
 
 ### `grants`, version 1
 
-| Table | One row for | Columns |
-| --- | --- | --- |
-| `programme` | Every programme, whatever its status | `id`, `source_module`, `title`, `summary`, `status`, `created_at` |
-| `commitment` | Every released award | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on` |
-| `grants_round` | Every round | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at` |
-| `grants_application` | Every submitted or withdrawn application, without its answers | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
-| `grants_score` | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at` |
+| Table                | One row for                                                                  | Columns                                                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `programme`          | Every programme, whatever its status                                         | `id`, `source_module`, `title`, `summary`, `status`, `created_at`                                                                                                |
+| `commitment`         | Every released award                                                         | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`                                                             |
+| `grants_round`       | Every round                                                                  | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at`                           |
+| `grants_application` | Every submitted or withdrawn application, without its answers                | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
+| `grants_score`       | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at`                                  |
 
 What the less obvious columns mean:
 
@@ -77,15 +77,32 @@ What the less obvious columns mean:
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
 
+### `forms`, version 1
+
+| Table            | One row for                                                      | Columns                                                                             |
+| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `forms_form`     | Every form, archived ones included                               | `id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`, `created_at`  |
+| `forms_response` | Every submitted response not marked as spam, without its answers | `id`, `form_id`, `form_version_id`, `route`, `respondent_person_id`, `submitted_at` |
+
+- `respondents` says who may answer a form: `signed_in`, `anonymous` or
+  `both`. `route` says how one response came in: `signed_in` or `anonymous`.
+- `respondent_person_id` is the person who answered while signed in, and is
+  empty for an anonymous response.
+- Drafts and responses marked as spam are left out. So are the answers
+  themselves for now: each answer is classified question by question, and
+  sending only the public and internal ones is still to build.
+- Every column is internal. A funder with Forms switched off gets both tables
+  empty.
+
 ### `impact`, version 1
 
-| Table | One row for | Columns |
-| --- | --- | --- |
-| `impact_framework` | Every outcomes framework, archived ones included | `id`, `name`, `version`, `archived_at`, `created_at` |
-| `impact_outcome` | Every outcome of every framework | `id`, `framework_id`, `name`, `position` |
-| `impact_indicator` | Every indicator of every framework | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position` |
-| `impact_target` | Every target: the figure an indicator should reach over a period | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target` |
-| `impact_result` | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
+| Table              | One row for                                                                                    | Columns                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `impact_framework` | Every outcomes framework, archived ones included                                               | `id`, `name`, `version`, `archived_at`, `created_at`                                                                                   |
+| `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                               |
+| `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                               |
+| `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                               |
+| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
 What the less obvious columns mean:
 

@@ -121,6 +121,33 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  forms: {
+    1: {
+      forms_form: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal forms.form.id',
+          title: 'text internal forms.form.title',
+          respondents: 'text internal forms.form.respondents',
+          opens_at: 'timestamptz? internal forms.form.opens_at',
+          closes_at: 'timestamptz? internal forms.form.closes_at',
+          archived_at: 'timestamptz? internal forms.form.archived_at',
+          created_at: 'timestamptz internal forms.form.created_at',
+        },
+      },
+      forms_response: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal forms.response.id',
+          form_id: 'uuid internal forms.response.form_id',
+          form_version_id: 'uuid internal forms.response.form_version_id',
+          route: 'text internal forms.response.route',
+          respondent_person_id: 'uuid? internal forms.response.respondent_person_id',
+          submitted_at: 'timestamptz internal forms.response.submitted_at,forms.response.status',
+        },
+      },
+    },
+  },
   impact: {
     1: {
       impact_framework: {
@@ -239,6 +266,7 @@ describe('the data contract registry', () => {
       'privacy',
       'insight',
       'impact',
+      'finance',
     ]);
     for (const [module, contract] of Object.entries(dataContracts)) {
       expect(moduleIds).toContain(module);
@@ -246,9 +274,11 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants and impact at version 1, and the other slots empty', () => {
+  it('holds party, grants, forms and impact at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
+    expect(dataContracts.forms.version).toBe(1);
+    expect(Object.keys(dataContracts.forms.tables)).toEqual(['forms_form', 'forms_response']);
     expect(Object.keys(dataContracts.party.tables)).toEqual(['organisation', 'person']);
     expect(Object.keys(dataContracts.grants.tables)).toEqual([
       'programme',
@@ -265,7 +295,7 @@ describe('the data contract registry', () => {
       'impact_target',
       'impact_result',
     ]);
-    for (const module of ['crm', 'assure', 'forms', 'privacy', 'insight'] as const) {
+    for (const module of ['crm', 'assure', 'privacy', 'insight', 'finance'] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });

@@ -59,6 +59,7 @@ secret_names=(
   request-limit-key subject-kek storage-write-secret-key storage-read-secret-key
   storage-scanner-secret-key storage-removal-secret-key crm-preview-secret
   suppression-secret unsubscribe-secret forms-proof-key forms-hash-key
+  bank-details-secret
 )
 for name in "${secret_names[@]}" storage-admin-secret-key; do
   openssl rand -base64 32 | tr -d '=\n' | tr '+/' '-_' > "$work/secrets/$name"
@@ -135,9 +136,10 @@ helm template tps "$chart" --values "$values" --kube-version "$oldest" > /dev/nu
 # chart neither mounts them nor names their settings.
 without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest" \
   --set secrets.crmPreviewSecret= --set secrets.suppressionSecret= \
-  --set secrets.unsubscribeSecret= --set secrets.formsProofKey= --set secrets.formsHashKey=) \
+  --set secrets.unsubscribeSecret= --set secrets.formsProofKey= --set secrets.formsHashKey= \
+  --set secrets.bankDetailsSecret=) \
   || fail 'The schema refused the module features left off.'
-if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS)_|tps-(crm|suppression|unsubscribe|forms)-' <<< "$without"; then
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK)_|tps-(crm|suppression|unsubscribe|forms|bank)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
 
@@ -232,7 +234,7 @@ helm install tps "$chart" --namespace "$namespace" --values "$values" "${digests
 
 echo '--- Check each pod mounts its own secrets alone'
 expected='{
-  "api": ["app_api_password", "app_auth_password", "auth_secret", "crm_preview_secret",
+  "api": ["app_api_password", "app_auth_password", "auth_secret", "bank_details_secret", "crm_preview_secret",
     "forms_hash_key", "forms_proof_key", "request_limit_key", "storage_read_secret_key",
     "storage_scanner_secret_key", "storage_write_secret_key", "subject_kek",
     "suppression_secret", "unsubscribe_secret"],

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The data contract registry (ADR 0016): one slot for each module that
-// feeds the warehouse. Party and grants feed it in MVP1, and impact since
+// feeds the warehouse. Party and grants feed it in MVP1, and forms and impact since
 // December 2026; each other module's slot stays empty until its
 // contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
@@ -81,6 +81,26 @@ const grantsContract = defineDataContract('grants', 1, {
   },
 });
 
+const formsContract = defineDataContract('forms', 1, {
+  forms_form: {
+    id: 'internal',
+    title: 'internal',
+    respondents: 'internal',
+    opens_at: 'internal',
+    closes_at: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  forms_response: {
+    id: 'internal',
+    form_id: 'internal',
+    form_version_id: 'internal',
+    route: 'internal',
+    respondent_person_id: 'internal',
+    submitted_at: 'internal',
+  },
+});
+
 const impactContract = defineDataContract('impact', 1, {
   impact_framework: {
     id: 'internal',
@@ -136,10 +156,11 @@ export const dataContracts = {
   grants: grantsContract,
   crm: null,
   assure: null,
-  forms: null,
+  forms: formsContract,
   privacy: null,
   insight: null,
   impact: impactContract,
+  finance: null,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 
 export type DataContractModule = keyof typeof dataContracts;

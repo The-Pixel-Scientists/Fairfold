@@ -8,22 +8,23 @@
 //
 // The merge runs over every module's re-point, read from the composed list
 // when a merge runs. The import's parse job and the timeline's event handler
-// run in the worker, which is the only process given the job file reader. Not
-// yet wired: the merge reversal (party's merge contract has no unmerge, and
-// the schema has no record of the rows a merge moved). Assure's re-point is
-// wired, so a merge is no longer refused for want of it; a merge also closes
-// assure's open duplicate flags naming the loser, as the member merging.
-// The four import routes are left out of `crmComposition`: the file service
-// stores a CSV for the import purpose, but no route takes the upload (the
-// grants attachment route takes the form's file types, which have no CSV), so
-// a member has no file to start an import from. `crmWithImportRoutes` has them,
-// and the parse job is registered either way. Switch `moduleCompositions` to it
-// when crm publishes an upload route that stores with `importFileTypes`.
+// run in the worker, which is the only process given the job file reader.
+// Assure's re-point is wired, so a merge is no longer refused for want of it;
+// a merge also closes assure's open duplicate flags naming the loser, as the
+// member merging, and an unmerge leaves them closed. A merge records the rows
+// it changed, and its reversal moves exactly those back.
+// An import starts from a CSV file uploaded to its own route, which stores
+// only text/csv (the import purpose, migration 0124), never an attachment's
+// types; the parse job reads it back in the worker.
 
 import { createHash, createHmac } from 'node:crypto';
 
 import { closeMergedFlags } from '@pixel-scientists/assure/server';
-import { crmRoutes, declareCrmSubscriptions } from '@pixel-scientists/crm/contracts';
+import {
+  crmRoutes,
+  declareCrmSubscriptions,
+  IMPORT_MAX_BYTES,
+} from '@pixel-scientists/crm/contracts';
 import {
   crmErasure,
   crmHandlers,
@@ -35,7 +36,7 @@ import {
   type CrmDependencies,
   type ImportDependencies,
 } from '@pixel-scientists/crm/server';
-import { attempt } from '@pixel-scientists/db';
+import { attempt, type Transaction } from '@pixel-scientists/db';
 import {
   defineEventHandler,
   defineQueue,
@@ -44,6 +45,11 @@ import {
   type Queue,
 } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import {
+  fileRefusalMessages,
+  importFileTypes,
+  type FileView,
+} from '@pixel-scientists/domain/files';
 import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
 import { grantsTimelineReads } from '@pixel-scientists/grants/server';
 import {
@@ -57,6 +63,50 @@ import { z } from 'zod';
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
+
+type Column<S> = { readonly __select__: S; readonly __insert__: never; readonly __update__: never };
+
+/** app.file as an upload's replay reads it. */
+type UploadTables = {
+  'app.file': {
+    id: string;
+    name: string;
+    content_type: string;
+    size_bytes: Column<string>;
+    created_by: string;
+    created_at: Column<Date>;
+    scan_state: string;
+    erased_at: Date | null;
+    job_output: boolean;
+  };
+};
+
+/** A CSV file the member uploaded to import from, as the upload answered it, or null. */
+async function uploadedImportFile(
+  tx: Transaction<unknown>,
+  fileId: string,
+  membershipId: string,
+): Promise<FileView | null> {
+  const row = await tx
+    .$extendTables<UploadTables>()
+    .selectFrom('app.file')
+    .select(['id', 'name', 'size_bytes', 'created_at'])
+    .where('id', '=', fileId)
+    .where('created_by', '=', membershipId)
+    .where('content_type', 'in', importFileTypes)
+    .where('scan_state', '=', 'clean')
+    .where('erased_at', 'is', null)
+    .where('job_output', '=', false)
+    .executeTakeFirst();
+  if (row === undefined) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    type: 'text/csv',
+    bytes: Number(row.size_bytes),
+    uploadedAt: row.created_at.toISOString(),
+  };
+}
 
 /** The parse queue (migration 0063): one waiting job per import, by its id. */
 export const importParseQueue = defineQueue(
@@ -75,10 +125,13 @@ const jobRequest = (tx: PartyRequest['tx']): PartyRequest => ({
   membership: { id: '' },
 });
 
-function compose(
-  { platform, settings, repoints, jobs, jobFiles }: ModuleDependencies,
-  withImportRoutes: boolean,
-): ModuleComposition {
+export const crmComposition: ModuleFactory = ({
+  platform,
+  settings,
+  repoints,
+  jobs,
+  jobFiles,
+}: ModuleDependencies): ModuleComposition => {
   const { previewSecret } = settings.crm ?? {};
   // Built on first use, once every composition has given its re-point.
   let executor: PartyMerges<PartyRequest> | undefined;
@@ -99,8 +152,9 @@ function compose(
         const closed = await closeMergedFlags(request.tx, input.loserId, request.membership.id);
         if (closed.length === 0) return outcome;
         const assure = { ...outcome.counts.assure, 'assure.duplicate_flag': closed.length };
-        return { merged: true, counts: { ...outcome.counts, assure } };
+        return { ...outcome, counts: { ...outcome.counts, assure } };
       },
+      unmergeParties: (request, input) => merges().unmergeParties(request, input),
       duplicateCandidates: (request, partyId) => merges().duplicateCandidates(request, partyId),
       resolveParty: (request, partyId) => merges().resolveParty(request, partyId),
     },
@@ -180,38 +234,69 @@ function compose(
     route(crmRoutes.segmentMembers, handlers.segmentMembers),
   ];
 
-  if (withImportRoutes) {
-    routes.push(
-      route(crmRoutes.startImport, importing.startImport, {
-        replay: ({ tx, context, id }) =>
-          importing.getImport({
-            tx,
-            context,
-            input: { params: { importId: platform.created(id) } },
-          }),
-      }),
-      route(crmRoutes.getImport, importing.getImport),
-      route(crmRoutes.listImportRows, importing.listImportRows),
-      route(crmRoutes.confirmImport, importing.confirmImport, {
-        // A confirmed import answers from its counts: what was not created had an error or was a copy.
-        replay: async ({ tx, context, input }) => {
-          const { result, rows } = await importing.getImport({ tx, context, input });
-          if (result === null) throw platform.notFound();
-          return {
-            created: result.created,
-            skippedErrors: rows.withErrors,
-            skippedDuplicates: result.skipped - rows.withErrors,
-          };
+  routes.push(
+    route(
+      crmRoutes.uploadImportFile,
+      async ({ context, input }) => {
+        const stored = await context.files.store({
+          name: input.body.name,
+          bytes: input.body.bytes,
+          allowedTypes: importFileTypes,
+          maxBytes: IMPORT_MAX_BYTES,
+        });
+        if ('refusal' in stored) {
+          // Answered after the commit, so the refused file's row and audit event are kept.
+          const message = fileRefusalMessages[stored.refusal];
+          context.afterCommit(() => Promise.reject(platform.refuse(400, message)));
+          return undefined as never;
+        }
+        return stored.file;
+      },
+      {
+        replay: async ({ tx, context, id }) => {
+          const file = await uploadedImportFile(tx, platform.created(id), context.membership.id);
+          if (file === null) throw platform.notFound();
+          return file;
         },
-      }),
-    );
-  }
+      },
+    ),
+    route(crmRoutes.startImport, importing.startImport, {
+      replay: ({ tx, context, id }) =>
+        importing.getImport({
+          tx,
+          context,
+          input: { params: { importId: platform.created(id) } },
+        }),
+    }),
+    route(crmRoutes.getImport, importing.getImport),
+    route(crmRoutes.listImportRows, importing.listImportRows),
+    route(crmRoutes.confirmImport, importing.confirmImport, {
+      // A confirmed import answers from its counts: what was not created had an error or was a copy.
+      replay: async ({ tx, context, input }) => {
+        const { result, rows } = await importing.getImport({ tx, context, input });
+        if (result === null) throw platform.notFound();
+        return {
+          created: result.created,
+          skippedErrors: rows.withErrors,
+          skippedDuplicates: result.skipped - rows.withErrors,
+        };
+      },
+    }),
+  );
 
   // Merging signs its preview, so a server without the secret has no merge route.
   if (previewSecret !== undefined) {
     routes.push(
       route(crmRoutes.previewMerge, handlers.previewMerge),
       route(crmRoutes.confirmMerge, handlers.confirmMerge, {
+        replay: ({ tx, context, id }) =>
+          handlers.getMergeRecord({
+            tx,
+            context,
+            input: { params: { mergeRecordId: platform.created(id) } },
+          }),
+      }),
+      route(crmRoutes.reverseMerge, handlers.reverseMerge, {
         replay: ({ tx, context, id }) =>
           handlers.getMergeRecord({
             tx,
@@ -259,7 +344,4 @@ function compose(
     subjectData: [crmSubjectData],
     repoints: [crmRepoint],
   };
-}
-
-export const crmComposition: ModuleFactory = (deps) => compose(deps, false);
-export const crmWithImportRoutes: ModuleFactory = (deps) => compose(deps, true);
+};

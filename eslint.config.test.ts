@@ -162,7 +162,7 @@ describe('module boundaries', () => {
     'modules/party/src/constructor/index.ts',
     'modules/party/lib/sql.ts',
     'modules/party/src/shared/sql.test.ts',
-    'modules/finance/src/server/index.ts',
+    'modules/billing/src/server/index.ts',
   ])('refuses module code outside an entry point: %s', async (file) => {
     const messages = await boundaryMessages(file, 'export const loaded = true;');
     expect(messages).toHaveLength(1);

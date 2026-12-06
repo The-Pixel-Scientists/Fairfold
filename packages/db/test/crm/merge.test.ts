@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// crm.merge_record (migration 0063, ADR 0025): append-only for every app
-// role, written by app_api alone with a named member (rule 9), between two
-// parties of its kind that it keeps pointing at. Until ADR 0025 is accepted
-// with the rows a reversal needs, every record is a merge: an unmerge, of a
-// merge or of another unmerge, is refused. Nothing in the database writes one.
+// crm.merge_record (migrations 0063 and 0129, ADR 0025): append-only for
+// every app role, written by app_api alone with a named member (rule 9),
+// between two parties of its kind that it keeps pointing at. A merge has a
+// preview hash and reverses nothing; an unmerge names the merge it reverses,
+// once, and has no preview. crm.merge_record_row keeps the rows a merge
+// changed, append-only too.
 
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -84,7 +85,9 @@ describe('crm.merge_record', { timeout: 60_000 }, () => {
     expect(await add({ merged_by: null })).toBe('23502');
     expect(await add({ survivor_id: loser })).toBe('23514');
     expect(await add({ survivor_id: parts.organisation })).toBe('23503');
-    expect(await add({ preview_hash: null })).toBe('23502');
+    expect(await add({ preview_hash: null })).toBe('23514');
+    expect(await add({ loser_prior_status: 'archived' })).toBe('ok');
+    expect(await add({ loser_prior_status: 'merged' })).toBe('23514');
     expect(await add({ preview_hash: 'A'.repeat(64) })).toBe('23514');
     expect(
       await add({ repointed_counts: JSON.stringify({ crm: { 'crm.interaction': -1 } }) }),
@@ -93,29 +96,62 @@ describe('crm.merge_record', { timeout: 60_000 }, () => {
     expect(await add({ repointed_counts: JSON.stringify({ nope: {} }) })).toBe('23514');
   });
 
-  it('refuses every unmerge, so no record reverses another', async () => {
+  it('takes an unmerge that names its merge once, with no preview', async () => {
+    const unmerge = { action: 'unmerge', reverses_id: merge, preview_hash: null };
     expect(await add({ action: 'unmerge' })).toBe('23514');
-    expect(
-      await asMigratorIn(tenant.id, (client) =>
-        outcome(
-          client,
-          `INSERT INTO crm.merge_record
-             (tenant_id, kind, action, loser_id, survivor_id, repointed_counts, preview_hash,
-              merged_by)
-           SELECT tenant_id, kind, 'unmerge', survivor_id, loser_id, repointed_counts,
-                  preview_hash, merged_by
-             FROM crm.merge_record WHERE id = $1`,
-          [merge],
-        ),
-      ),
-    ).toBe('23514');
-    const { rows } = await withClient('migrator', (client) =>
-      client.query(
-        `SELECT FROM pg_catalog.pg_attribute
-          WHERE attrelid = 'crm.merge_record'::regclass AND attname = 'reverses_id'`,
-      ),
+    expect(await add({ ...unmerge, preview_hash: 'a'.repeat(64) })).toBe('23514');
+    expect(await add({ ...unmerge, loser_prior_status: 'active' })).toBe('23514');
+    expect(await add({ reverses_id: merge })).toBe('23514');
+    expect(await add({ ...unmerge, reverses_id: loser })).toBe('23503');
+    expect(await add(unmerge)).toBe('ok');
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'crm.merge_record', {
+        ...mergeRow(tenant, loser, parts.person, parts.member),
+        ...unmerge,
+      }),
     );
-    expect(rows).toEqual([]);
+    expect(await add(unmerge)).toBe('23505');
+  });
+
+  it('keeps the rows a merge changed, append-only, for app_api to add', async () => {
+    const row = {
+      tenant_id: tenant.id,
+      merge_record_id: merge,
+      module: 'crm',
+      table_name: 'crm.interaction',
+      row_id: loser,
+      change: 'repointed',
+    };
+    expect(await insertOutcome('app_api', tenant, 'crm.merge_record_row', row)).toBe('ok');
+    await asMigratorIn(tenant.id, (client) => insertRow(client, 'crm.merge_record_row', row));
+    expect(await insertOutcome('app_api', tenant, 'crm.merge_record_row', row)).toBe('23505');
+    for (const change of [{ module: 'nope' }, { table_name: 'interaction' }, { change: 'moved' }]) {
+      expect(
+        await insertOutcome('app_api', tenant, 'crm.merge_record_row', { ...row, ...change }),
+      ).toBe('23514');
+    }
+    expect(
+      await insertOutcome('app_api', tenant, 'crm.merge_record_row', {
+        ...row,
+        merge_record_id: loser,
+      }),
+    ).toBe('23503');
+    expect(
+      await insertOutcome('app_worker', tenant, 'crm.merge_record_row', {
+        ...row,
+        change: 'link_added',
+      }),
+    ).toBe('42501');
+    for (const role of RIGHTS_ROLES) {
+      await withRoleClient(role, async (client) => {
+        for (const statement of [
+          "UPDATE crm.merge_record_row SET change = 'link_added' WHERE merge_record_id = $1",
+          'DELETE FROM crm.merge_record_row WHERE merge_record_id = $1',
+        ]) {
+          expect(await inTenant(client, statement), `${role}: ${statement}`).toBe('42501');
+        }
+      });
+    }
   });
 
   it('keeps the loser from being deleted', async () => {

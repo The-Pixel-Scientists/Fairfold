@@ -27,23 +27,25 @@ load it.
 
 ## What the snapshot holds
 
-Thirteen tables, for the one funder whose administrator downloaded it:
+Fifteen tables, for the one funder whose administrator downloaded it:
 
-| Table | One row for | Useful columns |
-| --- | --- | --- |
-| `organisation` | Every organisation | `id`, `name`, `legal_form`, `org_id` (such as `GB-CHC-1187654`), `org_id_verified`, `website`, `status` |
-| `person` | Every person, applicants and staff alike, with no names or contact details | `id`, `status`, `created_at` |
-| `programme` | Every grants programme, whatever its status | `id`, `title`, `summary`, `status`, `source_module` |
-| `commitment` | Every released award | `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`, `source_module` |
-| `date` | Every day from the first commitment's day to the last | `date`, `year`, `quarter`, `month`, `fiscal_year`, `fiscal_quarter` |
-| `grants_round` | Every round | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency` |
-| `grants_application` | Every submitted or withdrawn application, without its answers | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
-| `grants_score` | Each criterion's score in a submitted review | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at` |
-| `impact_framework` | Every outcomes framework, archived ones included | `id`, `name`, `version`, `archived_at` |
-| `impact_outcome` | Every outcome of a framework | `framework_id`, `name`, `position` |
-| `impact_indicator` | Every indicator of a framework | `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation` |
-| `impact_target` | Every target set for an indicator over a period | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target` |
-| `impact_result` | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source` |
+| Table                | One row for                                                                        | Useful columns                                                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `organisation`       | Every organisation                                                                 | `id`, `name`, `legal_form`, `org_id` (such as `GB-CHC-1187654`), `org_id_verified`, `website`, `status`                                      |
+| `person`             | Every person, applicants and staff alike, with no names or contact details         | `id`, `status`, `created_at`                                                                                                                 |
+| `programme`          | Every grants programme, whatever its status                                        | `id`, `title`, `summary`, `status`, `source_module`                                                                                          |
+| `commitment`         | Every released award                                                               | `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`, `source_module`                                               |
+| `date`               | Every day from the first commitment's day to the last                              | `date`, `year`, `quarter`, `month`, `fiscal_year`, `fiscal_quarter`                                                                          |
+| `grants_round`       | Every round                                                                        | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`                           |
+| `grants_application` | Every submitted or withdrawn application, without its answers                      | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
+| `grants_score`       | Each criterion's score in a submitted review                                       | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at`                                                                 |
+| `forms_form`         | Every form in Fairfold Forms                                                       | `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                               |
+| `forms_response`     | Every submitted response not marked as spam, without its answers                   | `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                   |
+| `impact_framework`   | Every outcomes framework, archived ones included                                   | `id`, `name`, `version`, `archived_at`                                                                                                       |
+| `impact_outcome`     | Every outcome of a framework                                                       | `framework_id`, `name`, `position`                                                                                                           |
+| `impact_indicator`   | Every indicator of a framework                                                     | `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`                                                       |
+| `impact_target`      | Every target set for an indicator over a period                                    | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                           |
+| `impact_result`      | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                            |
 
 The five `impact_` tables are empty unless the funder uses Fairfold Impact.
 
@@ -66,6 +68,7 @@ Things to know when you query it:
 - **`date` follows the funder's financial year.** The funder sets the month
   its year starts in **Settings**, **General**; it starts as April. So an award
   made in October is in `fiscal_year` 2026, `fiscal_quarter` 3.
+- **The forms tables are empty if Forms is switched off** for the funder.
 - **`source_module`** says which part of the platform fed a row. Grants is
   `grants`. It lets later modules add rows to `programme` and `commitment`.
 - **The top of the file says what it is.** The header holds the
@@ -120,13 +123,13 @@ docker exec -i warehouse-db psql -U postgres -d warehouse -v ON_ERROR_STOP=1 -f 
   < northfield-warehouse-snapshot.sql
 ```
 
-You should see `BEGIN`, a `CREATE TABLE` for each of the thirteen tables, a
-`COPY` with a row count for each, and `COMMIT`:
+You should see `BEGIN`, a `CREATE TABLE` for each of the fifteen tables, a `COPY`
+with a row count for each, and `COMMIT`:
 
 ```
 SET
 BEGIN
-CREATE TABLE   (thirteen times)
+CREATE TABLE   (fifteen times)
 COPY 8
 COPY 13
 COPY 2
@@ -135,6 +138,8 @@ COPY 1
 COPY 4
 COPY 8
 COPY 27
+COPY 0
+COPY 0
 COPY 0   (five times, for the outcome tables)
 COMMIT
 ```
@@ -159,12 +164,12 @@ rows the audit event recorded.
 
 ### If the load fails
 
-| What you see | What it means |
-| --- | --- |
-| `ERROR:  relation "organisation" already exists` | You loaded into a database that already has the tables, perhaps from an earlier snapshot. Load into a new database. Nothing was changed, because the file runs in one transaction |
-| `psql: error: ... No such file or directory` | `psql` could not find the file. Check the folder you are in, or give the whole path |
-| A `COPY 0` for `commitment` and an empty `date` table | No decision has been released yet, so there are no commitments. Release a round's decisions in the console, then download again |
-| The page says the snapshot is larger than 50 MB | Ask the operator for a copy |
+| What you see                                          | What it means                                                                                                                                                                     |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ERROR:  relation "organisation" already exists`      | You loaded into a database that already has the tables, perhaps from an earlier snapshot. Load into a new database. Nothing was changed, because the file runs in one transaction |
+| `psql: error: ... No such file or directory`          | `psql` could not find the file. Check the folder you are in, or give the whole path                                                                                               |
+| A `COPY 0` for `commitment` and an empty `date` table | No decision has been released yet, so there are no commitments. Release a round's decisions in the console, then download again                                                   |
+| The page says the snapshot is larger than 50 MB       | Ask the operator for a copy                                                                                                                                                       |
 
 ## Join awards to organisations and dates
 

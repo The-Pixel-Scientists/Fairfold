@@ -6,8 +6,7 @@
 // commitments to organisations and dates. The steps are those of data.spec.ts,
 // which runs them against a stand-in. It needs the stack (`pnpm stack`, then
 // `pnpm test:stack`), the Northfield administrator from the seed's `base`
-// scenario with the programme manager role as well, which choosing a programme
-// needs, a release of decisions (demo step 13), and Docker for the throwaway
+// scenario, a release of decisions (demo step 13), and Docker for the throwaway
 // PostgreSQL:
 //
 //   TPS_E2E_ADMIN_EMAIL     the administrator's email address
@@ -78,25 +77,13 @@ test.describe('the Data page journey against the real API', () => {
       funderName: 'Northfield Foundation',
       identifierPrefix: '360G-northfield',
     });
-    const chooser = panel.getByLabel('Awards to include');
-    await expect(
-      chooser.or(panel.getByText('You cannot choose a programme or round')),
-    ).toBeVisible();
-    // An administrator who cannot list programmes has no way to choose one yet; the page says so.
-    if (await chooser.isVisible()) {
-      const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        panel.getByRole('button', { name: 'Download 360Giving file' }).click(),
-      ]);
-      expect(download.suggestedFilename()).toMatch(/^360giving-[a-z0-9-]+\.json$/);
-      await expect(panel.getByText(/^Saved \d+ grants? to 360giving-/)).toBeVisible();
-    } else {
-      test.info().annotations.push({
-        type: 'note',
-        description:
-          'The administrator cannot choose a programme, so the 360Giving file was not downloaded.',
-      });
-    }
+    await expect(panel.getByLabel('Awards to include')).toBeVisible();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('button', { name: 'Download 360Giving file' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^360giving-[a-z0-9-]+\.json$/);
+    await expect(panel.getByText(/^Saved \d+ grants? to 360giving-/)).toBeVisible();
 
     const script = await downloadSnapshot(page);
     expect(script).toContain('BEGIN;');

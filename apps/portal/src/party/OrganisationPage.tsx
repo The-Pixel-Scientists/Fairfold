@@ -3,8 +3,11 @@
 import {
   createOrganisation,
   getMyOrganisation,
+  countryChoices,
   identifierSchemeIds,
   identifierSchemes,
+  isKnownScheme,
+  MAX_IDENTIFIERS,
   legalForms,
   updateMyOrganisation,
 } from '@pixel-scientists/party/contracts';
@@ -95,14 +98,7 @@ function inputOf(values: Values): OrganisationInput {
   };
 }
 
-/** Where an organisation can be registered. The contract takes any country; a full list needs its own data. */
-const COUNTRIES = ['GB', 'IE', 'IM', 'JE', 'GG'];
-const regionNames = new Intl.DisplayNames('en-GB', { type: 'region' });
-
-function countryOptions(current: string): { code: string; name: string }[] {
-  const codes = COUNTRIES.includes(current) ? COUNTRIES : [...COUNTRIES, current];
-  return codes.map((code) => ({ code, name: regionNames.of(code) ?? code }));
-}
+const countryOptions = countryChoices;
 
 /** The id and name of each text field: where its problem lies in the contract's input. */
 const id = {
@@ -146,9 +142,12 @@ interface RowsProps {
   focusAfter: (id: string) => void;
 }
 
+/** The select's value for a register outside the UK, whose code is typed. */
+const OTHER = 'other';
+
 /** The registration numbers: one type and number each, at most one of each type. */
 function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
-  const used = new Set(rows.map((row) => row.scheme));
+  const used = new Set<string>(rows.map((row) => row.scheme));
   const unused = identifierSchemeIds.find((scheme) => !used.has(scheme));
   const setRow = (index: number, row: Row) => {
     onChange(rows.map((old, at) => (at === index ? row : old)));
@@ -160,66 +159,100 @@ function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
       hint="Add your charity or company number if you have one. If you do not, leave this empty."
     >
       <div className="flex flex-col gap-6">
-        {rows.map((row, index) => (
-          <FieldGroup key={index} legend={`Number ${String(index + 1)}`}>
-            <div className="flex flex-col gap-5">
-              <FormField
-                id={schemeId(index)}
-                label="Type of number"
-                error={form.errorFor(schemeId(index))}
-              >
-                <Select
-                  className={CLIP}
-                  name={schemeId(index)}
-                  value={row.scheme}
-                  onChange={(event) => {
-                    setRow(index, {
-                      ...row,
-                      scheme: event.currentTarget.value as IdentifierScheme,
-                    });
-                  }}
+        {rows.map((row, index) => {
+          const other = !isKnownScheme(row.scheme);
+          return (
+            <FieldGroup key={index} legend={`Number ${String(index + 1)}`}>
+              <div className="flex flex-col gap-5">
+                <FormField
+                  id={other ? `${schemeId(index)}-type` : schemeId(index)}
+                  label="Type of number"
+                  error={other ? undefined : form.errorFor(schemeId(index))}
                 >
-                  {identifierSchemeIds
-                    .filter((scheme) => scheme === row.scheme || !used.has(scheme))
-                    .map((scheme) => (
-                      <option key={scheme} value={scheme}>
-                        {identifierSchemes[scheme].label}
-                      </option>
-                    ))}
-                </Select>
-              </FormField>
-              <FormField id={numberId(index)} label="Number" error={form.errorFor(numberId(index))}>
-                <Input
-                  name={numberId(index)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={row.identifier}
-                  onChange={(event) => {
-                    setRow(index, { ...row, identifier: event.currentTarget.value });
-                  }}
-                />
-              </FormField>
-              <div>
-                <Button
-                  variant="quiet"
-                  onClick={() => {
-                    focusAfter(ADD_NUMBER_ID);
-                    onChange(rows.filter((_, at) => at !== index));
-                  }}
+                  <Select
+                    className={CLIP}
+                    name={`${schemeId(index)}-type`}
+                    value={other ? OTHER : row.scheme}
+                    onChange={(event) => {
+                      const chosen = event.currentTarget.value;
+                      setRow(index, {
+                        ...row,
+                        scheme: (chosen === OTHER ? '' : chosen) as IdentifierScheme,
+                      });
+                    }}
+                  >
+                    {identifierSchemeIds
+                      .filter((scheme) => scheme === row.scheme || !used.has(scheme))
+                      .map((scheme) => (
+                        <option key={scheme} value={scheme}>
+                          {identifierSchemes[scheme].label}
+                        </option>
+                      ))}
+                    <option value={OTHER}>A register outside the UK</option>
+                  </Select>
+                </FormField>
+                {other && (
+                  <FormField
+                    id={schemeId(index)}
+                    label="Register code"
+                    hint="The register's code on org-id.guide, such as US-EIN for a US tax number."
+                    error={form.errorFor(schemeId(index))}
+                  >
+                    <Input
+                      name={schemeId(index)}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      className="max-w-xs"
+                      value={row.scheme}
+                      onChange={(event) => {
+                        setRow(index, {
+                          ...row,
+                          scheme: event.currentTarget.value as IdentifierScheme,
+                        });
+                      }}
+                    />
+                  </FormField>
+                )}
+                <FormField
+                  id={numberId(index)}
+                  label="Number"
+                  error={form.errorFor(numberId(index))}
                 >
-                  Remove <span className="sr-only">number {index + 1}</span>
-                </Button>
+                  <Input
+                    name={numberId(index)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={row.identifier}
+                    onChange={(event) => {
+                      setRow(index, { ...row, identifier: event.currentTarget.value });
+                    }}
+                  />
+                </FormField>
+                <div>
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      focusAfter(ADD_NUMBER_ID);
+                      onChange(rows.filter((_, at) => at !== index));
+                    }}
+                  >
+                    Remove <span className="sr-only">number {index + 1}</span>
+                  </Button>
+                </div>
               </div>
-            </div>
-          </FieldGroup>
-        ))}
-        {unused !== undefined && (
+            </FieldGroup>
+          );
+        })}
+        {rows.length < MAX_IDENTIFIERS && (
           <div>
             <Button
               id={ADD_NUMBER_ID}
               onClick={() => {
-                focusAfter(schemeId(rows.length));
-                onChange([...rows, { scheme: unused, identifier: '' }]);
+                focusAfter(
+                  unused === undefined ? `${schemeId(rows.length)}-type` : schemeId(rows.length),
+                );
+                onChange([...rows, { scheme: unused ?? ('' as IdentifierScheme), identifier: '' }]);
               }}
             >
               {rows.length === 0 ? 'Add a charity or company number' : 'Add another number'}

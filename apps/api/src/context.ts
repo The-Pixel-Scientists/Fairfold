@@ -172,4 +172,9 @@ export interface AuthModule {
   plugin: FastifyPluginAsync;
   /** The app a request is for and its live session, or none. */
   readSession(request: FastifyRequest): Promise<SessionRead>;
+  /**
+   * The hash of the token of a session that readSession() returned, which
+   * proves to the database which session a transaction acts for (ADR 0038).
+   */
+  sessionProof?(session: RequestSession): Buffer | undefined;
 }

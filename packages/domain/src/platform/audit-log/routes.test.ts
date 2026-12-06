@@ -78,7 +78,7 @@ describe('audit log route', () => {
     for (const query of [
       { tenantId: id },
       { search: 'decision' },
-      { module: 'finance' },
+      { module: 'billing' },
       { action: 'grants.decision' },
       { entityType: 'Grants.Decision' },
       { from: '14 October 2026' },

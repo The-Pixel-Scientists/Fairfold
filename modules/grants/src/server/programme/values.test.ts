@@ -24,12 +24,16 @@ const round = {
   awardMinimum: { amountMinor: 100_000, currency: 'GBP' as const },
   awardMaximum: { amountMinor: 2_500_000, currency: 'GBP' as const },
   latePolicy: 'refuse' as const,
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
 const stage: Stage = {
   id: STAGE,
   name: 'Review',
   position: 2,
+  reviewKind: 'assessment',
+  reviewsDueOn: null,
   criteria: [{ id: CRITERION, label: 'Need', guidance: '', weight: 2, scaleMin: 1, scaleMax: 5 }],
 };
 
@@ -101,6 +105,7 @@ describe('the audit changes of a diff', () => {
     expect(stageFields(diff)).toEqual({
       'grants.stage.name': {},
       'grants.stage.position': {},
+      'grants.stage.review_kind': {},
       'grants.rubric_criterion.label': {},
       'grants.rubric_criterion.guidance': {},
       'grants.rubric_criterion.weight': {},

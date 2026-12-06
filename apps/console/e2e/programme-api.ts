@@ -62,6 +62,8 @@ export const round: Round = {
   awardMinimum: pounds(5_000),
   awardMaximum: pounds(25_000),
   latePolicy: 'refuse',
+  reportDueSoonDays: 14,
+  reportEscalateAfterDays: 28,
 };
 
 const criterion = (id: string, label: string, weight: number): Criterion => ({
@@ -73,10 +75,12 @@ const criterion = (id: string, label: string, weight: number): Criterion => ({
   scaleMax: 5,
 });
 
+const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;
+
 const defaultStages = (): Stage[] => [
-  { id: ids.intake, name: 'Intake', position: 1, criteria: [] },
-  { id: ids.review, name: 'Review', position: 2, criteria: [] },
-  { id: ids.decision, name: 'Decision', position: 3, criteria: [] },
+  { id: ids.intake, name: 'Intake', position: 1, ...assessment, criteria: [] },
+  { id: ids.review, name: 'Review', position: 2, ...assessment, criteria: [] },
+  { id: ids.decision, name: 'Decision', position: 3, ...assessment, criteria: [] },
 ];
 
 /** What the funder holds. A spec may change it between steps. */
@@ -187,6 +191,7 @@ export function configured(): SetUp {
     id: ids.review,
     name: 'Review',
     position: 2,
+    ...assessment,
     criteria: [
       criterion(ids.more[0], 'Need', 5),
       criterion(ids.more[1], 'Approach', 3),
@@ -228,11 +233,16 @@ export async function stubProgrammes(
   const rubric =
     (stageId: string): Handler =>
     (body) => {
-      const sent = (body as { criteria: (Partial<Criterion> & { label: string })[] }).criteria;
+      const { criteria: sent, ...review } = body as Partial<
+        Pick<Stage, 'reviewKind' | 'reviewsDueOn'>
+      > & {
+        criteria: (Partial<Criterion> & { label: string })[];
+      };
       const stages = setUp.stages.map((stage) =>
         stage.id === stageId
           ? {
               ...stage,
+              ...review,
               criteria: sent.map((item): Criterion => ({
                 id: item.id ?? nextId(),
                 label: item.label,
@@ -302,12 +312,17 @@ export async function stubProgrammes(
     [`GET ${roundBase}/stages`]: () => ok({ stages: setUp.stages }),
     [`PUT ${roundBase}/stages`]: (body) => {
       const sentStages = (body as { stages: { id?: string; name: string }[] }).stages;
-      const stages = sentStages.map((item, index): Stage => ({
-        id: item.id ?? nextId(),
-        name: item.name,
-        position: index + 1,
-        criteria: setUp.stages.find((stage) => stage.id === item.id)?.criteria ?? [],
-      }));
+      const stages = sentStages.map((item, index): Stage => {
+        const kept = setUp.stages.find((stage) => stage.id === item.id);
+        return {
+          id: item.id ?? nextId(),
+          name: item.name,
+          position: index + 1,
+          reviewKind: kept?.reviewKind ?? 'assessment',
+          reviewsDueOn: kept?.reviewsDueOn ?? null,
+          criteria: kept?.criteria ?? [],
+        };
+      });
       if (setUp.round) saveRound(setUp.round, stages, setUp.round, setUp.stages);
       return ok({ stages });
     },

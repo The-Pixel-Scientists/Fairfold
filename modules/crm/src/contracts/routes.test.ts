@@ -72,6 +72,7 @@ describe('crm routes', () => {
           "PUT /console/crm/segments/:segmentId crm.segments.manage",
           "POST /console/crm/segments/:segmentId/archive crm.segments.manage",
           "GET /console/crm/segments/:segmentId/members crm.records.read",
+          "POST /console/crm/import-files crm.imports.run",
           "POST /console/crm/imports crm.imports.run",
           "GET /console/crm/imports/:importId crm.imports.run",
           "GET /console/crm/imports/:importId/rows crm.imports.run",
@@ -87,16 +88,17 @@ describe('crm routes', () => {
 
   it('make every create and every queued job idempotent', () => {
     const creates = routes.filter((route) => 201 in route.responses || 202 in route.responses);
-    expect(creates.map((route) => route.path)).toHaveLength(8);
+    expect(creates.map((route) => route.path)).toHaveLength(9);
     for (const route of creates) expect(route.idempotent, route.path).toBe(true);
   });
 
-  it('need step-up to preview, confirm or reverse a merge, and to start or confirm an import', () => {
+  it('need step-up to preview, confirm or reverse a merge, and to upload, start or confirm an import', () => {
     const stepUp = routes.filter((route) => 'stepUp' in route && route.stepUp === true);
     expect(stepUp).toEqual([
       contracts.previewMerge,
       contracts.confirmMerge,
       contracts.reverseMerge,
+      contracts.uploadImportFile,
       contracts.startImport,
       contracts.confirmImport,
     ]);

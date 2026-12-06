@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { identifierSchemes, legalForms } from '@pixel-scientists/party/contracts';
+import { legalForms, schemeLabel } from '@pixel-scientists/party/contracts';
 import type { OrganisationSnapshot } from '@pixel-scientists/party/contracts';
 import { Link, Panel, SummaryList, Tag } from '@pixel-scientists/ui';
 
@@ -56,7 +56,7 @@ export function SnapshotPanel({ snapshot, current, currentHref, timeZone }: Snap
           },
           { term: 'Website', value: snapshot.website ?? 'Not given' },
           ...snapshot.identifiers.map((identifier) => ({
-            term: identifierSchemes[identifier.scheme].label,
+            term: schemeLabel(identifier.scheme),
             value: (
               <span className="flex flex-wrap items-center gap-2">
                 <span className="break-all">{identifier.identifier}</span>

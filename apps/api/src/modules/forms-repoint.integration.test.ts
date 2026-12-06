@@ -150,7 +150,7 @@ describe('the forms re-point', { timeout: 120_000 }, () => {
     expect(held.get(theirs.loserDraft)).toBe(theirs.parts.person);
   });
 
-  it('refuses a restore, since an unmerge is not built', async () => {
+  it('refuses to restore a row of a table it never moves', async () => {
     const fixture = await addFixture();
 
     const result = await withTenant(db, trustedTenantId(fixture.tenant.id), (tx) =>
@@ -158,7 +158,13 @@ describe('the forms re-point', { timeout: 120_000 }, () => {
         loserId: fixture.parts.person,
         survivorId: fixture.survivor,
         kind: 'person',
-        rows: [],
+        rows: [
+          {
+            table: 'crm.interaction',
+            rowId: '00000000-0000-4000-8000-000000000001',
+            change: 'repointed',
+          },
+        ],
       }),
     );
 

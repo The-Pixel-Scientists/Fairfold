@@ -108,6 +108,10 @@ secrets:
   # each a different value.
   formsProofKey: ''
   formsHashKey: ''
+  # Payee bank details and the payment file (ADR 0043). The key that seals
+  # bank details: keep a copy in escrow, because details sealed under a lost
+  # key cannot be read again.
+  bankDetailsSecret: ''
 
 # Public forms' browser check (ADR 0036), used once the forms keys are set:
 # its difficulty in leading zero bits, 8 to 24, and whether a response may be

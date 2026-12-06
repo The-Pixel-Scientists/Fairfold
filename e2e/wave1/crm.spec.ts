@@ -12,6 +12,7 @@
 // pair, "Larkspur Community Hall" and "The Larkspur Community Hall", from a CSV, so
 // it also runs once on a fresh stack.
 
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import type { Api } from '../support/api.ts';
@@ -283,13 +284,14 @@ test.describe('crm: find, compare and merge two organisations', () => {
     )?.[0];
     test.skip(uploadPath === undefined, NO_UPLOAD);
 
+    // The upload and the start both need a recent sign-in.
+    await confirmAgain(manager, slug, 'programme_manager');
     const upload = await manager.send('POST', uploadPath ?? '', {
       file: { name: 'larkspur-groups.csv', bytes: Buffer.from(CSV, 'utf8') },
+      idempotencyKey: randomUUID(),
     });
     expect(upload.status, upload.text.slice(0, 200)).toBeLessThan(300);
     const { id: fileId } = upload.json as { id: string };
-
-    await confirmAgain(manager, slug, 'programme_manager');
     const started = await jsonOf<{ id: string }>(
       keyed(manager, 'POST', '/console/crm/imports', {
         fileId,
@@ -324,7 +326,8 @@ test.describe('crm: find, compare and merge two organisations', () => {
       staffName(slug, 'programme_manager'),
       page.getByRole('heading', { level: 1, name: 'Import organisations' }),
     );
-    await expect(page.getByText('Row 3, postcode: Fill in this field in the file.')).toBeVisible();
+    // Rows are numbered as a spreadsheet numbers them, header included.
+    await expect(page.getByText('Row 4, postcode: Fill in this field in the file.')).toBeVisible();
     await expect(
       page.getByText('Skip 1 row with errors. Correct them in the file and upload it again'),
     ).toBeVisible();
@@ -333,9 +336,9 @@ test.describe('crm: find, compare and merge two organisations', () => {
     await confirmIfAsked(
       page,
       staffName(slug, 'programme_manager'),
-      page.getByRole('heading', { name: 'Imported 2 organisations' }),
+      page.getByRole('group', { name: 'Imported 2 organisations' }),
     );
-    await expect(page.getByRole('heading', { name: 'Imported 2 organisations' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Imported 2 organisations' })).toBeVisible();
 
     const found = (
       await jsonOf<{ results: { id: string; label: string; status: string }[] }>(
@@ -346,10 +349,11 @@ test.describe('crm: find, compare and merge two organisations', () => {
       'Larkspur Community Hall',
       'The Larkspur Community Hall',
     ]);
-    const { pairs } = await jsonOf<{ pairs: { partyId: string; otherPartyId: string }[] }>(
-      call(manager, 'POST', '/console/crm/duplicates/query', { kind: 'organisation' }),
-    );
     const created = found.map(({ id }) => id).sort();
+    // The tenant list pages through every organisation; one record's own list holds the pair.
+    const { pairs } = await jsonOf<{ pairs: { partyId: string; otherPartyId: string }[] }>(
+      call(manager, 'GET', `/console/crm/parties/${created[0] ?? ''}/duplicates`),
+    );
     expect(
       pairs.some(
         ({ partyId, otherPartyId }) => [partyId, otherPartyId].sort().join() === created.join(),

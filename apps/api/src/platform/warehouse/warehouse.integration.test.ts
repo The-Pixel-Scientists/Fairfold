@@ -22,6 +22,7 @@ import { smtpTestSettings, tenantId } from '../../../test/support.ts';
 import { loadConfig } from '../../config.ts';
 import { openDatabase } from '../../database.ts';
 import { createLogger } from '../../logger.ts';
+import { formsWarehouse } from '../../modules/forms-warehouse.ts';
 import { countField } from './handler.ts';
 import { buildSnapshot } from './snapshot.ts';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
@@ -322,7 +323,7 @@ describe('the classification map', () => {
         const { script: text } = await buildSnapshot(tx, {
           tenantId: t.tenantA.id,
           tenant: { timezone: 'Europe/London', fiscalYearStartMonth: 4 },
-          contributions: [partyWarehouse, grantsWarehouse, impactWarehouse],
+          contributions: [partyWarehouse, grantsWarehouse, formsWarehouse, impactWarehouse],
           classification: map,
           at: new Date(),
           maxBytes: 5 * 1024 * 1024,

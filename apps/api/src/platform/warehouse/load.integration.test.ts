@@ -94,6 +94,27 @@ const commitments = [
   },
 ];
 
+const forms = HOSTILE.slice(0, 2).map((title) => ({
+  id: randomUUID(),
+  title,
+  respondents: 'both',
+  opens_at: null,
+  closes_at: at,
+  archived_at: null,
+  created_at: at,
+}));
+
+const responses = [
+  {
+    id: randomUUID(),
+    form_id: forms[0]?.id ?? '',
+    form_version_id: randomUUID(),
+    route: 'anonymous',
+    respondent_person_id: null,
+    submitted_at: at,
+  },
+];
+
 const framework = {
   id: randomUUID(),
   name: HOSTILE[3],
@@ -140,6 +161,10 @@ const contributions: Contribution[] = [
       grants_application: [],
       grants_score: [],
     }),
+  },
+  {
+    module: 'forms',
+    tables: fed({ forms_form: forms, forms_response: responses }),
   },
   {
     module: 'impact',
@@ -245,6 +270,8 @@ describe('a snapshot loaded with psql', () => {
     expect(tables).toEqual([
       'commitment',
       'date',
+      'forms_form',
+      'forms_response',
       'grants_application',
       'grants_round',
       'grants_score',

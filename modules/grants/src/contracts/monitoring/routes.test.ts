@@ -100,6 +100,11 @@ describe('every other grants route', () => {
       !own.includes(value as RouteContract),
   );
   const questionIds = [...monitoringQuestions.keys()];
+  /** A programme's set-up file holds the round's monitoring form: its questions, never an answer. */
+  const setUpFile: readonly RouteContract[] = [
+    contracts.exportProgrammeFile,
+    contracts.importProgrammeFile,
+  ];
 
   it('carries no monitoring answer, consent or fact about a response', () => {
     expect(others.length).toBeGreaterThan(50);
@@ -107,7 +112,10 @@ describe('every other grants route', () => {
       const schemas = [route.body, ...Object.values<unknown>(route.responses)].filter(
         (schema) => schema instanceof z.ZodType,
       );
-      for (const name of schemas.flatMap(keys)) {
+      const names = schemas
+        .flatMap(keys)
+        .filter((name) => !(setUpFile.includes(route) && name === 'monitoringForm'));
+      for (const name of names) {
         expect(name, route.path).not.toMatch(/monitor|consent|privacy|equalit|answered/i);
         expect(questionIds, route.path).not.toContain(name);
       }

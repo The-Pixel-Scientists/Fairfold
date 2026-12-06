@@ -35,6 +35,7 @@ crm.interaction | crm | party_records | legitimate_interests | personal | tenant
 crm.list | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.list_member | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.list_member.party_id
 crm.merge_record | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record.loser_id,crm.merge_record.survivor_id
+crm.merge_record_row | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record_row.merge_record_id
 crm.segment | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 party.consent | party | party_records | legal_obligation | personal | tenant_lifetime - | other | party.consent.person_id
 party.organisation | party | party_records | legitimate_interests | personal | tenant_lifetime - | contact | party.organisation.id
@@ -80,6 +81,7 @@ app.signature_request_file | platform | decisions | contract | internal | tenant
 app.signature_signer | platform | decisions | contract | personal | tenant_lifetime - | identity | app.signature_signer.person_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
+grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
 app.file | platform | file_storage | contract | personal | tenant_lifetime - | identity,other | app.file.created_by
 app.approval_decision | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_decision.decided_by
 app.approval_request | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_request.requested_by
@@ -121,6 +123,8 @@ assure.screening_run | assure | sanctions_screening | legal_obligation | interna
 assure.monitoring_visit | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.monitoring_visit.organisation_id
 assure.visit_attendee | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_attendee.person_id
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
+grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
+grants.progress_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.progress_report.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.learning_note | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
@@ -145,5 +149,12 @@ privacy.processing_activity_processor | privacy | data_protection | legal_obliga
 privacy.processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.request_clock_event | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | other | privacy.request_clock_event.request_id
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_lifetime - | other | privacy.request_task.request_id
-privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id"
+privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id
+finance.bank_account_verification | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_verification.version_id
+finance.bank_account_version | finance | payments | contract | personal | tenant_lifetime - | identity,financial | finance.bank_account_version.payee_party_id
+finance.bank_account_version_approval | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_version_approval.version_id
+finance.payment_request | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_request.payee_party_id
+finance.payment_run | finance | payments | contract | internal | tenant_lifetime - | - | -
+finance.payment_run_approval | finance | payments | contract | internal | tenant_lifetime - | - | -
+finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id"
 `;

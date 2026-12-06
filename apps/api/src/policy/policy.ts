@@ -114,6 +114,40 @@ export interface MemberRequest {
   readonly resolvers: ScopeResolvers;
   /** The audit writer with the modules' subject rules, from `auditFor`. Without it, only the built-in modules' rules apply. */
   readonly audit?: AuditFor;
+  /** The auth module's proof of a session, for the database (ADR 0038). Without it, none is set. */
+  readonly sessionProof?: SessionProof;
+}
+
+/** The hash of a verified session's token, or undefined for a session the auth module did not read. */
+export type SessionProof = (session: RequestSession) => Buffer | undefined;
+
+/**
+ * Names the caller's session to the database for the rest of the
+ * transaction, so app.session_actor() can prove which member acts and when
+ * they last signed in again (ADR 0038). Only a console session is named:
+ * the approval triggers act for staff alone. The setting is local to the
+ * transaction, and the session is the request's own, which the auth module
+ * has verified; the hash is never taken from a body, a URL or a header.
+ */
+async function nameSession(
+  tx: TenantTransaction,
+  session: RequestSession,
+  proofOf: SessionProof | undefined,
+): Promise<void> {
+  if (session.app !== 'console') return;
+  const proof = proofOf?.(session);
+  if (proof === undefined) return;
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn<string>('pg_catalog.set_config', [
+          eb.val('app.session_token_hash'),
+          eb.val(proof.toString('hex')),
+          eb.val(true),
+        ])
+        .as('set'),
+    )
+    .execute();
 }
 
 /** The caller's active membership and permissions, once the module is on and the permission held; otherwise throws. */
@@ -172,7 +206,7 @@ export async function checkMember(
  */
 export async function asMember<T>(
   inTenant: InTenant,
-  { route, context, input, resolvers, audit: auditOf = auditFor() }: MemberRequest,
+  { route, context, input, resolvers, audit: auditOf = auditFor(), sessionProof }: MemberRequest,
   run: (tx: TenantTransaction, caller: PolicyContext) => Promise<T>,
 ): Promise<T> {
   const { session } = context;
@@ -181,6 +215,7 @@ export async function asMember<T>(
   const afterCommit: (() => Promise<void>)[] = [];
   const result = await inTenant(session.tenant, async (tx) => {
     const membership = await admit(tx, session, route);
+    await nameSession(tx, session, sessionProof);
 
     const resolver = resolvers[route.scope];
     if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
@@ -200,7 +235,10 @@ export async function asMember<T>(
       requestId: context.requestId,
     };
     const own: OwnTransaction = (work) =>
-      inTenant(session.tenant, (own) => work(own, auditOf(own, actor)));
+      inTenant(session.tenant, async (own) => {
+        await nameSession(own, session, sessionProof);
+        return work(own, auditOf(own, actor));
+      });
     return run(tx, {
       ...context,
       app: session.app,

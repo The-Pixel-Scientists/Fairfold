@@ -44,13 +44,14 @@ interface Calls {
 function stub(
   module: 'grants' | 'crm' | 'assure' | 'forms' | 'privacy' | 'insight',
   result: RepointResult = { ok: true, rows: [] },
+  restored: RepointResult = result,
 ): RepointParty<Tx> & Calls {
   const seen: MergeInput[] = [];
   return {
     module,
     seen,
     repoint: (_tx, input) => Promise.resolve(void seen.push(input)).then(() => result),
-    restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+    restore: () => Promise.resolve(restored),
   };
 }
 
@@ -187,8 +188,9 @@ describe('mergeParties: organisations', () => {
     });
 
     expect(grants.seen).toEqual([{ loserId: loser, survivorId: survivor, kind: 'organisation' }]);
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       merged: true,
+      loserStatus: 'active',
       counts: {
         party: { 'party.relationship': 1, 'party.organisation_identifier': 2 },
         grants: { 'grants.application': 1 },
@@ -592,6 +594,158 @@ describe('mergeParties: people', () => {
     expect(await attempt(both, other)).toMatchObject({ conflict: 'both_have_accounts' });
     expect(await attempt(withAccount, without)).toMatchObject({ conflict: 'account_on_loser' });
     expect((await statusOf(a, withAccount))?.status).toBe('active');
+  });
+});
+
+/** A merge, then its unmerge from what the merge recorded, each in its own transaction. */
+async function mergeThenUndo(
+  input: MergeInput,
+  extra: RepointParty<Tx>[] = [],
+  between: () => Promise<unknown> = () => Promise.resolve(),
+) {
+  const merged = await inTenant(a, (tx) =>
+    merges(...extra).mergeParties(request(tx).request, input),
+  );
+  if (!merged.merged) throw new Error(`The merge was refused: ${merged.conflict}`);
+  await between();
+  return inTenant(a, async (tx) => {
+    const { events, request: ctx } = request(tx);
+    const outcome = await merges(...extra).unmergeParties(ctx, {
+      ...input,
+      loserStatus: merged.loserStatus,
+      rows: merged.rows,
+    });
+    return { merged, outcome, events };
+  });
+}
+
+describe('unmergeParties', () => {
+  it('gives an archived organisation back its status, identifiers, verification, contacts and followers', async () => {
+    const [earlier, loser, survivor, contact] = [
+      await org(a),
+      await org(a, { name: 'Lantern Trust' }),
+      await org(a),
+      await person(a),
+    ];
+    const linkId = await link(a, contact, loser);
+    const verified = await identifier(a, loser, 'GB-CHC', '1000071', memberA);
+    await identifier(a, loser, 'GB-COH', '01000072');
+    await asMigratorIn(a.id, async (client) => {
+      await client.query(
+        "UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1",
+        [earlier, loser],
+      );
+      await client.query("UPDATE party.party SET status = 'archived' WHERE id = $1", [loser]);
+    });
+
+    const { merged, outcome, events } = await mergeThenUndo({
+      loserId: loser,
+      survivorId: survivor,
+      kind: 'organisation',
+    });
+
+    expect(merged.loserStatus).toBe('archived');
+    expect(outcome).toEqual({
+      unmerged: true,
+      counts: {
+        party: {
+          'party.party': 1,
+          'party.relationship': 1,
+          'party.organisation_identifier': 3,
+        },
+      },
+    });
+    expect(await statusOf(a, loser)).toEqual({ status: 'archived', merged_into: null });
+    expect(await statusOf(a, earlier)).toEqual({ status: 'merged', merged_into: loser });
+    const held = await query<{ id: string; organisation_id: string; verified_by: string | null }>(
+      a,
+      'SELECT id, organisation_id, verified_by FROM party.organisation_identifier WHERE organisation_id IN ($1, $2)',
+      [loser, survivor],
+    );
+    expect(held.filter((row) => row.organisation_id === survivor)).toEqual([]);
+    expect(held.find((row) => row.id === verified)?.verified_by).toBe(memberA);
+    const [current] = await query<{ ends_on: string | null }>(
+      a,
+      'SELECT ends_on FROM party.relationship WHERE id = $1',
+      [linkId],
+    );
+    expect(current?.ends_on).toBeNull();
+    expect(events).toEqual([
+      {
+        read: false,
+        action: 'party.party.unmerged',
+        entityId: loser,
+        changes: {
+          'party.party.status': { before: 'merged', after: 'archived' },
+          'party.party.merged_into': { before: survivor, after: null },
+        },
+      },
+    ]);
+    expect(JSON.stringify(events)).not.toMatch(/Lantern|1000071/);
+  });
+
+  it("reopens a person's links and ends those the merge carried over", async () => {
+    const [loser, survivor, charity] = [await person(a), await person(a), await org(a)];
+    const mine = await link(a, loser, charity);
+
+    const { outcome } = await mergeThenUndo({
+      loserId: loser,
+      survivorId: survivor,
+      kind: 'person',
+    });
+
+    expect(outcome).toMatchObject({ unmerged: true });
+    const links = await query<{ id: string; ends_on: string | null }>(
+      a,
+      'SELECT id, ends_on FROM party.relationship WHERE object_id = $1',
+      [charity],
+    );
+    expect(links.find((row) => row.id === mine)?.ends_on).toBeNull();
+    expect(links.filter((row) => row.id !== mine && row.ends_on === null)).toEqual([]);
+  });
+
+  it('undoes everything when a module refuses, leaving the merge as it was', async () => {
+    const [loser, survivor] = [await org(a), await org(a)];
+    await identifier(a, loser, 'GB-COH', '01000081');
+    const grants = stub(
+      'grants',
+      {
+        ok: true,
+        rows: [{ table: 'grants.application', rowId: randomUUID(), change: 'repointed' }],
+      },
+      { ok: false, conflict: 'rows_changed' },
+    );
+
+    const { outcome } = await mergeThenUndo(
+      { loserId: loser, survivorId: survivor, kind: 'organisation' },
+      [grants],
+    );
+
+    expect(outcome).toEqual({ unmerged: false, conflict: 'rows_changed' });
+    expect(await statusOf(a, loser)).toEqual({ status: 'merged', merged_into: survivor });
+    const added = await query(
+      a,
+      'SELECT id FROM party.organisation_identifier WHERE organisation_id = $1',
+      [survivor],
+    );
+    expect(added).toHaveLength(1);
+  });
+
+  it('refuses when the loser is no longer merged into the survivor', async () => {
+    const [loser, survivor] = [await org(a), await org(a)];
+    const { outcome } = await mergeThenUndo(
+      { loserId: loser, survivorId: survivor, kind: 'organisation' },
+      [],
+      () =>
+        asMigratorIn(a.id, (client) =>
+          client.query(
+            "UPDATE party.party SET status = 'active', merged_into = NULL WHERE id = $1",
+            [loser],
+          ),
+        ),
+    );
+
+    expect(outcome).toEqual({ unmerged: false, conflict: 'rows_changed' });
   });
 });
 

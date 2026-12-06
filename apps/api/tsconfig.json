@@ -25,6 +25,9 @@
       "path": "../../modules/impact/tsconfig.server.json"
     },
     {
+      "path": "../../modules/finance/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/crm/tsconfig.server.json"
     },
     {

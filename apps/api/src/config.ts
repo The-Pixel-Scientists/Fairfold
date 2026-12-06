@@ -503,6 +503,12 @@ export interface ModuleSettings {
     readonly registryKeys: RegistryKeys;
     readonly sanctionsListUrl: URL | undefined;
   };
+  /**
+   * TPS_BANK_DETAILS_SECRET, by key version (ADR 0043): seals payee bank
+   * details, and is no other secret's. Without it Payments keeps and shows
+   * no bank details, and releases no payment file.
+   */
+  readonly finance?: { readonly bankDetails: VersionedSecrets } | undefined;
 }
 
 const MODULE_SECRET_BYTES = 32;
@@ -637,8 +643,11 @@ export function loadModuleSettings(
     problems.push(error instanceof Error ? error.message : 'TPS_SANCTIONS_LIST_URL is not valid.');
   }
 
+  const bankDetails = versionedSecrets('TPS_BANK_DETAILS_SECRET', secret, env, problems);
+
   if (problems.length > 0) throw new ConfigError(problems);
   return {
+    finance: bankDetails === undefined ? undefined : { bankDetails },
     crm: previewSecret === undefined ? undefined : { previewSecret },
     marketing:
       suppression === undefined || unsubscribe === undefined

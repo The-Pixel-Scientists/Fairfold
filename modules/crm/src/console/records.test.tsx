@@ -216,8 +216,8 @@ describe('organisation', () => {
       name: 'Riverside Trust',
       legalForm: 'registered_charity',
       identifiers: [
-        { scheme: 'GB-CHC', identifier: '1234567', verified: true },
-        { scheme: 'GB-COH', identifier: '01234567', verified: false },
+        { id: id(70), scheme: 'GB-CHC', identifier: '1234567', verified: true },
+        { id: id(71), scheme: 'GB-COH', identifier: '01234567', verified: false },
       ],
       registeredAddress: address,
       website: null,

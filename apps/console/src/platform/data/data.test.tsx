@@ -13,7 +13,7 @@ import { ok } from '../settings/testing.ts';
 setUpConsoleTests();
 
 const SESSION = 'GET /auth/session';
-const PROGRAMMES = 'GET /console/programmes';
+const PROGRAMMES = 'GET /console/exports/360giving/programmes';
 const PUBLISHER = 'GET /console/exports/360giving/publisher';
 const SAVE_PUBLISHER = 'PUT /console/exports/360giving/publisher';
 const EXPORT = 'GET /console/exports/360giving';
@@ -290,11 +290,11 @@ describe('the 360Giving file', () => {
     );
   });
 
-  it('explains that choosing a programme needs the programme manager role', async () => {
+  it('lets an administrator choose a round without the programme manager role', async () => {
     await openData(['tenant_admin']);
 
-    await screen.findByText('You cannot choose a programme or round');
-    expect(screen.queryByLabelText('Awards to include')).toBeNull();
+    expect(await screen.findByLabelText('Awards to include')).toBeTruthy();
+    expect(screen.queryByText('You cannot choose a programme or round')).toBeNull();
   });
 
   it('can be read again when the details could not be loaded', async () => {

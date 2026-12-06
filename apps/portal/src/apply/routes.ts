@@ -15,6 +15,7 @@ import {
   CHECK_PATH,
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
+  REPORTS_PATH,
   MONITORING_PATH,
   OUTCOME_PATH,
   PROGRAMMES_PATH,
@@ -121,5 +122,11 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Messages',
     params: application,
     load: () => import('./MessagesPage.tsx'),
+  },
+  {
+    path: REPORTS_PATH,
+    title: 'Progress reports',
+    params: application,
+    load: () => import('./ReportsPage.tsx'),
   },
 ];

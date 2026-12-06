@@ -39,7 +39,7 @@ describe('permissions', () => {
     expect(permissions['grants.reviews.score'].scopes).toEqual(['assigned_review']);
   });
 
-  it('need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers and match decisions', () => {
+  it('need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, bank details and payment files', () => {
     const stepUp = permissionIds.filter((id) => 'stepUp' in permissions[id]);
     expect(stepUp).toEqual([
       'platform.members.manage',
@@ -61,6 +61,9 @@ describe('permissions', () => {
       'forms.responses.export',
       'privacy.requests.export',
       'privacy.requests.erase',
+      'finance.bank_details.propose',
+      'finance.bank_details.reveal',
+      'finance.payment_runs.release',
     ]);
   });
 
@@ -82,6 +85,7 @@ describe('modules and scope rules', () => {
       'privacy',
       'insight',
       'impact',
+      'finance',
     ]);
     const schemas = moduleIds.flatMap((id) => modules[id].schemas);
     expect(new Set(schemas).size).toBe(schemas.length);
