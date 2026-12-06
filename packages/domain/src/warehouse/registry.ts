@@ -162,6 +162,7 @@ export const dataContracts = {
   impact: impactContract,
   finance: null,
   governance: null,
+  engage: null,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 
 export type DataContractModule = keyof typeof dataContracts;

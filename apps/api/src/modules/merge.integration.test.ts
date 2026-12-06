@@ -2,7 +2,7 @@
 //
 // A party merge over the re-points the compositions supply, against the test
 // database as app_api, each call in its own tenant transaction. The composed
-// list holds party's, grants', crm's, assure's, forms' and privacy's, which is
+// list holds party's, grants', crm's, assure's, forms', privacy's and engage's, which is
 // every module that holds party keys, so a merge is not refused for want of a
 // re-point. A merge moves only the merged party's rows in its tenant.
 
@@ -164,6 +164,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       'forms',
       'privacy',
       'finance',
+      'engage',
     ]);
   });
 

@@ -3,6 +3,7 @@
 import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
+import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
@@ -74,6 +75,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...impactConsoleRoutes,
     ...toolRoutes('finance', financeConsoleRoutes),
     ...toolRoutes('governance', governanceConsoleRoutes),
+    ...toolRoutes('engage', engageConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

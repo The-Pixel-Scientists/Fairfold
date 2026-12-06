@@ -48,6 +48,9 @@
       "path": "modules/governance"
     },
     {
+      "path": "modules/engage"
+    },
+    {
       "path": "apps/api"
     },
     {

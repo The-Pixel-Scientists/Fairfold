@@ -25,6 +25,7 @@ const about: Record<SwitchableModuleId, string> = {
   impact: 'Outcomes, indicators and evidence of what your funding changes.',
   finance: 'Payee bank details, payment runs with approval, and the file for your bank.',
   governance: 'Boards, meetings, decisions and who may approve what.',
+  engage: 'Mailings and stories, sent and published only with consent.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

@@ -268,6 +268,7 @@ describe('the data contract registry', () => {
       'impact',
       'finance',
       'governance',
+      'engage',
     ]);
     for (const [module, contract] of Object.entries(dataContracts)) {
       expect(moduleIds).toContain(module);
@@ -303,6 +304,7 @@ describe('the data contract registry', () => {
       'insight',
       'finance',
       'governance',
+      'engage',
     ] as const) {
       expect(dataContracts[module]).toBeNull();
     }

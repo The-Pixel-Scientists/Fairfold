@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The handlers for reading and writing mailings. Only a draft is changed or
+// removed. Audit events name the mailing and the fields changed, never a
+// subject line or the message's words.
+
+import type { AudienceOptions, Mailing, MailingInput, MailingList } from '../contracts/index.ts';
+import { engageRefusals } from '../contracts/index.ts';
+import { engageDb, type Args, type EngageDependencies, type MailingParams } from './context.ts';
+import {
+  audienceOf,
+  countDeliveries,
+  mailingColumns,
+  readMailingRow,
+  toMailing,
+  toSummary,
+  type MailingRow,
+} from './read.ts';
+
+/** The most mailings a list answers; a funder sends a few a month. */
+const LISTED = 500;
+
+const audienceColumns = (audience: MailingInput['audience']) => ({
+  audience_kind: audience?.kind ?? null,
+  audience_id: audience === null || audience.kind === 'everyone' ? null : audience.id,
+});
+
+const sameAudience = (row: MailingRow, audience: MailingInput['audience']): boolean => {
+  const before = audienceOf(row);
+  if (before === null || audience === null) return before === audience;
+  return (
+    before.kind === audience.kind &&
+    (before.kind === 'everyone' || (audience.kind !== 'everyone' && before.id === audience.id))
+  );
+};
+
+/** The field ids a change touched, with no value: a subject or a message is never in the log. */
+function changedFields(row: MailingRow, input: MailingInput) {
+  const changed = [
+    row.name === input.name ? [] : ['name'],
+    row.subject === input.subject ? [] : ['subject'],
+    row.body === input.body ? [] : ['body'],
+    sameAudience(row, input.audience) ? [] : ['audience_kind', 'audience_id'],
+    row.purpose === input.purpose ? [] : ['purpose'],
+  ].flat();
+  return Object.fromEntries(changed.map((field) => [`engage.mailing.${field}`, {}]));
+}
+
+export function mailingHandlers(deps: EngageDependencies) {
+  async function listMailings({ tx }: Args<unknown>): Promise<MailingList> {
+    const rows = await engageDb(tx)
+      .selectFrom('engage.mailing')
+      .select(mailingColumns)
+      .orderBy('created_at', 'desc')
+      .orderBy('id')
+      .limit(LISTED)
+      .execute();
+    const counts = await countDeliveries(
+      tx,
+      rows.map((row) => row.id),
+    );
+    return { mailings: rows.map((row) => toSummary(row, counts.get(row.id))) };
+  }
+
+  function listAudienceOptions({ tx }: Args<unknown>): Promise<AudienceOptions> {
+    return deps.audiences.options(tx);
+  }
+
+  async function getMailing({ tx, input }: Args<MailingParams>): Promise<Mailing> {
+    const row = await readMailingRow(tx, input.params.mailingId);
+    if (row === undefined) throw deps.notFound();
+    return toMailing(tx, row);
+  }
+
+  async function createMailing({
+    tx,
+    context,
+    input,
+  }: Args<{ body: MailingInput }>): Promise<Mailing> {
+    const { name, subject, body, audience, purpose } = input.body;
+    const row = await engageDb(tx)
+      .insertInto('engage.mailing')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        name,
+        subject,
+        body,
+        ...audienceColumns(audience),
+        purpose,
+        created_by: context.membership.id,
+        updated_by: context.membership.id,
+      }))
+      .returning(mailingColumns)
+      .executeTakeFirstOrThrow();
+    await context.audit.record({ action: 'engage.mailing.created', entityId: row.id });
+    return toMailing(tx, row);
+  }
+
+  async function updateMailing({
+    tx,
+    context,
+    input,
+  }: Args<MailingParams & { body: MailingInput }>): Promise<Mailing> {
+    const { mailingId } = input.params;
+    const before = await readMailingRow(tx, mailingId, true);
+    if (before === undefined) throw deps.notFound();
+    if (before.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
+    const changes = changedFields(before, input.body);
+    if (Object.keys(changes).length === 0) return toMailing(tx, before);
+    const { name, subject, body, audience, purpose } = input.body;
+    const row = await engageDb(tx)
+      .updateTable('engage.mailing')
+      .set({
+        name,
+        subject,
+        body,
+        ...audienceColumns(audience),
+        purpose,
+        updated_by: context.membership.id,
+      })
+      .where('id', '=', mailingId)
+      .returning(mailingColumns)
+      .executeTakeFirstOrThrow();
+    await context.audit.record({ action: 'engage.mailing.changed', entityId: mailingId, changes });
+    return toMailing(tx, row);
+  }
+
+  async function removeMailing({ tx, context, input }: Args<MailingParams>): Promise<undefined> {
+    const { mailingId } = input.params;
+    const row = await readMailingRow(tx, mailingId, true);
+    if (row === undefined) throw deps.notFound();
+    if (row.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
+    await engageDb(tx).deleteFrom('engage.mailing').where('id', '=', mailingId).execute();
+    await context.audit.record({ action: 'engage.mailing.removed', entityId: mailingId });
+    return undefined;
+  }
+
+  return {
+    listMailings,
+    listAudienceOptions,
+    getMailing,
+    createMailing,
+    updateMailing,
+    removeMailing,
+  };
+}

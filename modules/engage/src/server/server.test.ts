@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What engage's server entry point promises without a database: which
+// routes it answers, that each needs an engage permission a reviewer lacks,
+// that every audit action says why it names no subject (ADR 0027), that its
+// subject access columns stay in step with the classification map, which a
+// module may not import, and that it reads no other module's tables (ADR
+// 0016).
+
+import { readdirSync, readFileSync } from 'node:fs';
+
+import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { describe, expect, it } from 'vitest';
+
+import { classification, subjectPaths } from '../../../../packages/db/classification.ts';
+import { engageAuditActions, engageRoutes } from '../contracts/index.ts';
+import * as server from './index.ts';
+import { subjectTables } from './subject-data.ts';
+
+const handlers = server.engageHandlers({} as server.EngageDependencies);
+
+describe('engage routes', () => {
+  it('answers every route, and none by accident', () => {
+    expect(Object.keys(handlers).sort()).toEqual(Object.keys(engageRoutes).sort());
+  });
+
+  it.each(Object.entries(engageRoutes))(
+    '%s needs an engage permission that a reviewer does not hold',
+    (_name, route) => {
+      expect(route.module).toBe('engage');
+      expect(permissionsFor(['reviewer'], 'console')).not.toContain(route.permission);
+      expect(permissionsFor(['programme_manager'], 'console')).toContain(route.permission);
+    },
+  );
+
+  it('lets an analyst read and nothing more', () => {
+    const analyst = permissionsFor(['analyst'], 'console');
+    const open = Object.entries(engageRoutes)
+      .filter(([, route]) => analyst.includes(route.permission))
+      .map(([name]) => name);
+    expect(open.sort()).toEqual([
+      'estimateAudience',
+      'getMailing',
+      'listAudienceOptions',
+      'listDeliveries',
+      'listMailings',
+    ]);
+  });
+
+  it('needs the send permission, not the write one, to send or cancel', () => {
+    expect(engageRoutes.sendMailing.permission).toBe('engage.mailings.send');
+    expect(engageRoutes.cancelMailing.permission).toBe('engage.mailings.send');
+  });
+});
+
+it('each engage audit action gives a reason for having no subject, and no other is listed', () => {
+  expect(Object.keys(server.engageSubjectRules).sort()).toEqual([...engageAuditActions].sort());
+  for (const rule of Object.values(server.engageSubjectRules)) {
+    expect(rule.none.length).toBeGreaterThan(0);
+  }
+});
+
+describe('engage subject tables', () => {
+  it.each(Object.entries(subjectTables))(
+    '%s lists every classified column, all internal',
+    (table, { columns }) => {
+      const mapped = Object.entries(classification[table] ?? {});
+      expect([...columns].sort()).toEqual(mapped.map(([column]) => column).sort());
+      expect(mapped.every(([, { sensitivity }]) => sensitivity === 'internal')).toBe(true);
+    },
+  );
+
+  it.each(Object.entries(subjectTables))(
+    '%s is read by its party subject path',
+    (table, { subjectColumn }) => {
+      expect(subjectPaths[table]).toEqual({ kind: 'party', column: subjectColumn });
+    },
+  );
+
+  it('covers every engage table that has a subject path', () => {
+    const withSubject = Object.keys(subjectPaths).filter((table) => table.startsWith('engage.'));
+    expect(Object.keys(subjectTables).sort()).toEqual(withSubject.sort());
+  });
+
+  it('reads party and crm only through their servers, never from their tables (ADR 0016)', () => {
+    const files = readdirSync(import.meta.dirname).filter(
+      (name) => name.endsWith('.ts') && !name.includes('.test.'),
+    );
+    expect(files).toContain('sending.ts');
+    for (const name of files) {
+      const source = readFileSync(`${import.meta.dirname}/${name}`, 'utf8');
+      expect(source, name).not.toMatch(/['"`](?:party|crm|grants)\.[a-z_]+/);
+    }
+  });
+});

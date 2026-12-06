@@ -86,6 +86,10 @@ export const roles = {
       'governance.records.read',
       'governance.meetings.manage',
       'governance.interests.read',
+      'engage.mailings.read',
+      'engage.mailings.manage',
+      'engage.mailings.send',
+      'engage.stories.manage',
     ],
   },
   reviewer: {
@@ -130,6 +134,7 @@ export const roles = {
       'insight.monitoring.report',
       'impact.frameworks.read',
       'governance.records.read',
+      'engage.mailings.read',
     ],
   },
   // The three payments roles are templates named for a duty, not a job (ADR

@@ -84,6 +84,10 @@ governance.meetings.manage (console; tenant)
 governance.delegations.manage (console; tenant)
 governance.interests.read (console; tenant)
 governance.interests.manage (console; tenant)
+engage.mailings.read (console; tenant)
+engage.mailings.manage (console; tenant)
+engage.mailings.send (console; tenant)
+engage.stories.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -154,6 +158,10 @@ programme_manager (console, "Programme manager"):
   governance.records.read
   governance.meetings.manage
   governance.interests.read
+  engage.mailings.read
+  engage.mailings.manage
+  engage.mailings.send
+  engage.stories.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -187,6 +195,7 @@ analyst (console, "Analyst"):
   insight.monitoring.report
   impact.frameworks.read
   governance.records.read
+  engage.mailings.read
 
 payments_preparer (console, "Prepare payments"):
   platform.search.use

@@ -81,6 +81,8 @@ import {
   publicFormRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
+import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import { engageSubjectRules } from '@pixel-scientists/engage/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
 import { financeSubjectRules } from '@pixel-scientists/finance/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
@@ -225,6 +227,7 @@ describe('composeModules', () => {
       ...Object.values(portalFormRoutes),
       ...Object.values(partyPreferenceRoutes),
       ...Object.values(paymentsRoutes),
+      ...Object.values(engageRoutes),
     ]);
   });
 
@@ -319,7 +322,7 @@ describe('the module compositions', () => {
   it('has one composition per wave 1 module, and one for Payments', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(7);
+    expect(compositions).toHaveLength(8);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -392,6 +395,7 @@ describe('the module compositions', () => {
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'engage.mailing_send',
     ]);
   });
 
@@ -503,6 +507,7 @@ describe('the module compositions', () => {
       'assure',
       'forms',
       'privacy',
+      'engage',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -513,10 +518,12 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
       'finance',
+      'engage',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
       ...Object.keys(financeSubjectRules),
+      ...Object.keys(engageSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

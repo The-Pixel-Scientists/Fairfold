@@ -38,4 +38,9 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/governance',
     load: () => import('@pixel-scientists/governance/console'),
   },
+  {
+    id: 'engage',
+    path: '/communications',
+    load: () => import('@pixel-scientists/engage/console'),
+  },
 ];

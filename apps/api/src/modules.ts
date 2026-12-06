@@ -126,6 +126,7 @@ import { financeComposition } from './modules/finance.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
+import { engageComposition } from './modules/engage.ts';
 import { formsComposition } from './modules/forms.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -305,7 +306,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
   };
 }
 
-/** The wave 1 modules, each composed from a file of its own. */
+/** The modules after grants, each composed from a file of its own. */
 export const moduleCompositions: readonly ModuleFactory[] = [
   crmComposition,
   assureComposition,
@@ -314,6 +315,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   insightComposition,
   consentComposition,
   financeComposition,
+  engageComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's warehouse tables. */

@@ -164,5 +164,7 @@ finance.bank_account_version_approval | finance | payments | contract | internal
 finance.payment_request | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_request.payee_party_id
 finance.payment_run | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.payment_run_approval | finance | payments | contract | internal | tenant_lifetime - | - | -
-finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id"
+finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id
+engage.delivery | engage | communications | consent | internal | tenant_lifetime - | other | engage.delivery.person_id
+engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -"
 `;

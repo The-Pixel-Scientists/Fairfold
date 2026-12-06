@@ -41,8 +41,9 @@ describe('crm routes', () => {
     expect(stepUp.sort()).toEqual(['confirmMerge', 'previewMerge', 'reverseMerge']);
   });
 
-  it('has no timer for a merge to hide in, and only the import and the two events as jobs', () => {
+  it('has no timer for a merge to hide in, and only the import and the two events as jobs; the audience reader only reads', () => {
     expect(Object.keys(server).sort()).toEqual([
+      'crmAudiences',
       'crmErasure',
       'crmHandlers',
       'crmImportHandlers',

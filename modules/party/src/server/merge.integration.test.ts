@@ -42,7 +42,16 @@ interface Calls {
 
 /** A module's re-point that answers `result` and records how it was called. */
 function stub(
-  module: 'grants' | 'crm' | 'assure' | 'forms' | 'privacy' | 'insight' | 'finance' | 'governance',
+  module:
+    | 'grants'
+    | 'crm'
+    | 'assure'
+    | 'forms'
+    | 'privacy'
+    | 'insight'
+    | 'finance'
+    | 'governance'
+    | 'engage',
   result: RepointResult = { ok: true, rows: [] },
   restored: RepointResult = result,
 ): RepointParty<Tx> & Calls {
@@ -88,7 +97,17 @@ function request(tx: Tx, member = memberA) {
 function merges(...extra: RepointParty<Tx>[]) {
   const others = extra.map(({ module }) => module);
   const fillers = (
-    ['grants', 'crm', 'assure', 'forms', 'privacy', 'insight', 'finance', 'governance'] as const
+    [
+      'grants',
+      'crm',
+      'assure',
+      'forms',
+      'privacy',
+      'insight',
+      'finance',
+      'governance',
+      'engage',
+    ] as const
   )
     .filter((module) => !others.includes(module))
     .map((module) => stub(module));
