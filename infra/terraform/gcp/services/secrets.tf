@@ -21,6 +21,8 @@ locals {
     auth-secret               = { env = "TPS_AUTH_SECRET_FILE", readers = ["api"] }
     request-limit-key         = { env = "TPS_REQUEST_LIMIT_KEY_FILE", readers = ["api"] }
     subject-kek               = { env = "TPS_SUBJECT_KEK_FILE", readers = ["api", "worker"] }
+    bank-details-secret       = { env = "TPS_BANK_DETAILS_SECRET_FILE", readers = ["api"] }
+    connect-secret            = { env = "TPS_CONNECT_SECRET_FILE", readers = ["api", "worker"] }
     smtp-password             = { env = "TPS_SMTP_PASSWORD_FILE", readers = ["api", "worker", "operator"] }
     storage-write             = { env = "TPS_STORAGE_WRITE_SECRET_ACCESS_KEY_FILE", readers = ["api", "worker"] }
     storage-read              = { env = "TPS_STORAGE_READ_SECRET_ACCESS_KEY_FILE", readers = ["api", "worker"] }
