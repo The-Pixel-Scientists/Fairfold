@@ -8,6 +8,7 @@ import '../jitless/index.ts';
 export {
   defineEvent,
   definedEvent,
+  definedEvents,
   isEventName,
   type EventDefinition,
   type EventName,

@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What connect's handlers read from the platform (ADR 0016). The module
+// never imports from the API: the API passes in what a handler needs from
+// the request and from its own settings.
+
+import type { AuditChanges, Transaction } from '@pixel-scientists/db';
+import type { DB } from '@pixel-scientists/db/generated/connect';
+import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
+
+import type { ConnectAuditAction } from '../contracts/index.ts';
+
+/** The caller's transaction, which already has its tenant set. */
+export type Tx = Transaction<unknown>;
+
+/** connect's tables, and the one column of the outbox a re-send looks for. */
+// A mapped type, not the interface itself, so that it has the index signature Kysely asks for.
+type ConnectTables = { [Table in keyof DB]: DB[Table] } & { 'app.event_outbox': { id: string } };
+
+/** The transaction typed to connect's tables. */
+export function connectDb(tx: Tx) {
+  return tx.$extendTables<ConnectTables>();
+}
+
+export type ConnectDb = ReturnType<typeof connectDb>;
+
+/** What a handler reads from the request context. */
+export interface ConnectContext {
+  readonly audit: {
+    record(event: {
+      readonly action: ConnectAuditAction;
+      readonly entityId: string;
+      readonly changes?: AuditChanges;
+    }): Promise<void>;
+  };
+  readonly requestId: string;
+  readonly membership: { readonly id: string };
+}
+
+/** An event a webhook may name, and the permission its client must hold to be sent it. */
+export interface ListedEvent {
+  readonly name: string;
+  readonly read: Permission;
+}
+
+/** What the platform passes in. */
+export interface ConnectDependencies {
+  /** A failure that reads exactly as a missing record does. */
+  readonly notFound: () => Error;
+  /** A failure the caller can fix, in plain words, with the fields at fault. */
+  readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
+  /** A new client secret for the tenant: its value, shown once, and the hash to keep. */
+  readonly newClientSecret: (tenantId: string) => {
+    readonly value: string;
+    readonly hash: Buffer;
+  };
+  /**
+   * A new signing secret for a webhook: its value, shown once, and its
+   * sealed bytes with the key version that sealed them. Undefined while the
+   * server has no connect secret.
+   */
+  readonly newSigningSecret:
+    | ((place: { readonly tenantId: string; readonly webhookId: string }) => {
+        readonly value: string;
+        readonly sealed: Buffer;
+        readonly keyVersion: number;
+      })
+    | undefined;
+  /** Every event the server's modules define. */
+  readonly events: () => readonly ListedEvent[];
+  /** Queues one attempt at a delivery, in the request's transaction. */
+  readonly queueSend: (tx: Tx, context: ConnectContext, deliveryId: string) => Promise<void>;
+}
+
+export interface Args<I> {
+  readonly tx: Tx;
+  readonly context: ConnectContext;
+  readonly input: I;
+}
+
+/** What an answer to a replayed idempotent request reads by: the first answer's id. */
+export interface ReplayArgs<I> extends Args<I> {
+  readonly id: string | null;
+}
+
+const UNIQUE_VIOLATION = '23505';
+
+/** Whether a statement failed because a row like it is already there. */
+export function isTaken(error: unknown): boolean {
+  return (error as { code?: unknown }).code === UNIQUE_VIOLATION;
+}
+
+export const iso = (time: Date): string => time.toISOString();
+export const isoOrNull = (time: Date | null): string | null => (time === null ? null : iso(time));
