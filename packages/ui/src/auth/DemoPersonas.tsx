@@ -108,7 +108,9 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
                 </button>
               ) : (
                 <a href={persona.start} className={buttonClassName('secondary')}>
-                  Open {OTHER_APP[persona.app]}
+                  {/* Several cards carry this link, so each says whose it is to a screen reader. */}
+                  Open {OTHER_APP[persona.app]}{' '}
+                  <span className="sr-only">to sign in as {persona.name}</span>
                 </a>
               )}
             </div>

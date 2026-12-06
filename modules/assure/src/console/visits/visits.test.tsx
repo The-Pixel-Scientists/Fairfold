@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +13,7 @@ const stamp = '2026-12-01T10:00:00.000Z';
 const record = {
   id: VISIT,
   organisationId: ORGANISATION,
+  organisationName: 'Riverside Lunch Club',
   applicationId: null,
   visitedOn: '2026-11-30',
   type: 'in_person',
@@ -29,9 +30,28 @@ describe('visit list', () => {
       'GET /console/visits': { status: 200, body: { visits: [summary], nextCursor: null } },
     });
     open('/assure/visits');
-    expect(await screen.findByRole('link', { name: '30 November 2026, in person' })).toBeTruthy();
+    expect(
+      await screen.findByRole('link', { name: 'Riverside Lunch Club, 30 November 2026' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Registry details for Riverside Lunch Club' }),
+    ).toBeTruthy();
     expect(screen.getByText('2 open follow-ups')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('links to the other due diligence lists and marks this one as the current page', async () => {
+    stubFetch({ 'GET /console/visits': { status: 200, body: { visits: [], nextCursor: null } } });
+    open('/assure/visits');
+    const sections = within(
+      await screen.findByRole('navigation', { name: 'Due diligence sections' }),
+    );
+    expect(sections.getByRole('link', { name: 'Visits' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(
+      sections.getByRole('link', { name: 'Checklists' }).getAttribute('aria-current'),
+    ).toBeNull();
   });
 
   it('tells a member with no visits how to record one', async () => {

@@ -79,6 +79,7 @@ const response = {
 const summary = {
   id: visit,
   organisationId: organisation,
+  organisationName: 'Riverside Lunch Club',
   applicationId: null,
   visitedOn: '2026-11-30',
   type: 'in_person',
@@ -279,6 +280,7 @@ test.describe('visits', () => {
           body: {
             id: visit,
             organisationId: organisation,
+            organisationName: summary.organisationName,
             applicationId: null,
             visitedOn: summary.visitedOn,
             type: summary.type,

@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { legalForms } from '@pixel-scientists/party/contracts';
 import { Panel, SummaryList, Tag } from '@pixel-scientists/ui';
 
 import type { Submission } from '../../../contracts/index.ts';
+
+/** A legal form in words; one this list does not know shows as it was stored. */
+const legalFormWords = (form: string): string =>
+  (legalForms as Record<string, string>)[form] ?? form;
 
 /** The organisation and the person who applied, beside the answers. */
 export function Aside({ submission }: { submission: Submission }) {
@@ -14,7 +19,7 @@ export function Aside({ submission }: { submission: Submission }) {
         <SummaryList
           items={[
             { term: 'Name', value: organisation.name },
-            { term: 'Legal form', value: organisation.legalForm },
+            { term: 'Legal form', value: legalFormWords(organisation.legalForm) },
             ...organisation.identifiers.map((identifier) => ({
               term: identifier.scheme,
               value: (
