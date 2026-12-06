@@ -39,7 +39,7 @@ export function SummaryList({ items }: SummaryListProps) {
           className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 sm:col-span-full sm:grid sm:grid-cols-subgrid sm:items-baseline sm:gap-x-6"
         >
           <dt className="text-sm font-medium text-muted">{item.term}</dt>
-          <dd className="min-w-0 text-body text-ink">{item.value}</dd>
+          <dd className="min-w-0 text-body text-ink wrap-anywhere">{item.value}</dd>
           {present(item.action) && <dd className="sm:justify-self-end">{item.action}</dd>}
         </div>
       ))}
