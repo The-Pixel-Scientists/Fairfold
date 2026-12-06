@@ -75,6 +75,23 @@ describe('the warehouse columns the classification map lets through', () => {
         'score',
         'submitted_at',
       ],
+      forms_form: [
+        'id',
+        'title',
+        'respondents',
+        'opens_at',
+        'closes_at',
+        'archived_at',
+        'created_at',
+      ],
+      forms_response: [
+        'id',
+        'form_id',
+        'form_version_id',
+        'route',
+        'respondent_person_id',
+        'submitted_at',
+      ],
     });
   });
 });

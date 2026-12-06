@@ -47,7 +47,9 @@ and open on a funder that has switched them on (see
   list's address and format against that reader is still to do. Do not rely
   on screening to clear anyone. Registry lookups work only for a register
   whose key the operator has set.
-- **Forms.** Nothing from a form reaches the warehouse yet.
+- **Forms.** Forms and their submitted responses reach the warehouse
+  snapshot, but the answers do not yet: each is classified question by
+  question, and sending only the public and internal ones is still to build.
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to. Exports now expire after 7 days (see below).
 - **Reporting.** The snapshot and the prepared files for regulators work. A

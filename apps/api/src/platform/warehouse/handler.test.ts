@@ -26,8 +26,11 @@ describe('countField', () => {
 describe('warehouseSnapshotHandler', () => {
   const tenant = randomUUID();
   const record = vi.fn();
-  /** A transaction that answers the tenant query, and a context that records audit events. */
-  const call = (handler: ReturnType<typeof warehouseSnapshotHandler>) =>
+  /**
+   * A transaction that answers the tenant query and the switched-on tools,
+   * and a context that records audit events.
+   */
+  const call = (handler: ReturnType<typeof warehouseSnapshotHandler>, on: string[] = ['forms']) =>
     handler({
       tx: {
         $extendTables: () => ({
@@ -36,6 +39,7 @@ describe('warehouseSnapshotHandler', () => {
               where: () => ({
                 executeTakeFirstOrThrow: () =>
                   Promise.resolve({ timezone: 'Europe/London', fiscal_year_start_month: 4 }),
+                execute: () => Promise.resolve(on.map((module) => ({ module }))),
               }),
             }),
           }),
@@ -68,7 +72,12 @@ describe('warehouseSnapshotHandler', () => {
         ),
       ),
     },
+    {
+      module: 'forms',
+      tables: { forms_form: formsRead, forms_response: () => Promise.resolve([]) },
+    },
   ];
+  const formsRead = vi.fn(() => Promise.resolve([]));
 
   it('refuses a snapshot past the limit in plain words, and records nothing', async () => {
     record.mockClear();
@@ -106,5 +115,17 @@ describe('warehouseSnapshotHandler', () => {
         }) as object,
       }),
     );
+  });
+
+  it("reads a switched-off tool's tables as empty, and keeps them in the script", async () => {
+    const handler = warehouseSnapshotHandler({ contributions: feeds([]) });
+
+    formsRead.mockClear();
+    const off = (await call(handler, [])) as { body: string };
+    expect(formsRead).not.toHaveBeenCalled();
+    expect(off.body).toContain('CREATE TABLE "forms_form"');
+
+    await call(handler, ['forms']);
+    expect(formsRead).toHaveBeenCalledOnce();
   });
 });
