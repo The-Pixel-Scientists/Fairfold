@@ -20,3 +20,16 @@ export function lateness(daysLate: number): string {
   const days = (count: number) => `${String(count)} ${count === 1 ? 'day' : 'days'}`;
   return daysLate < 0 ? `Due in ${days(-daysLate)}` : `${days(daysLate)} late`;
 }
+
+const stampFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/London',
+});
+
+/** How often a report has been chased: "None", or "2, last on 3 May 2027". */
+export function remindersWords(reminders: number, remindedAt: string | null): string {
+  if (reminders === 0 || remindedAt === null) return 'None';
+  return `${String(reminders)}, last on ${stampFormat.format(new Date(remindedAt))}`;
+}

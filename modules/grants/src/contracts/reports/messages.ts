@@ -20,6 +20,7 @@ export const reportMessages = {
   notSent: 'This report has not been sent, or has been reviewed already.',
   notOpen: 'This report has been sent and is waiting for the funder, or has been accepted.',
   tooMany: 'An award can owe up to 40 reports. Remove one first.',
+  nothingToChase: 'This report has been sent or accepted, so there is nothing to chase.',
 } as const;
 
 export type ReportMessage = (typeof reportMessages)[keyof typeof reportMessages];

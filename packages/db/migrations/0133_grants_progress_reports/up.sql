@@ -12,6 +12,8 @@
 -- row holds ids, dates and the state only. A title is the funder's own
 -- words and must not name a person. How late a report is, and so which step
 -- of the overdue ladder it is on, comes from its due date when it is read.
+-- Staff chase a report not yet sent with a reminder, also a message; the row
+-- counts them and keeps when the last went.
 
 CREATE TABLE grants.progress_report (
   tenant_id uuid NOT NULL,
@@ -27,6 +29,8 @@ CREATE TABLE grants.progress_report (
   submitted_message_id uuid,
   reviewed_at timestamptz,
   reviewed_by uuid,
+  reminders integer NOT NULL DEFAULT 0 CHECK (reminders BETWEEN 0 AND 1000),
+  reminded_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL,
   UNIQUE (tenant_id, id),
@@ -37,6 +41,7 @@ CREATE TABLE grants.progress_report (
   CONSTRAINT progress_report_reviewed CHECK (
     (state IN ('accepted', 'returned')) = (reviewed_at IS NOT NULL)
     AND (reviewed_at IS NULL) = (reviewed_by IS NULL)),
+  CONSTRAINT progress_report_reminded CHECK ((reminders = 0) = (reminded_at IS NULL)),
   FOREIGN KEY (tenant_id, application_id)
     REFERENCES grants.application (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, submitted_message_id) REFERENCES app.message (tenant_id, id) ON DELETE RESTRICT,
@@ -49,5 +54,6 @@ CREATE INDEX progress_report_open ON grants.progress_report (tenant_id, due_on)
 SELECT app.enable_tenant_rls('grants.progress_report');
 GRANT SELECT, DELETE,
       INSERT (tenant_id, application_id, title, due_on, created_by),
-      UPDATE (state, submitted_at, submitted_message_id, reviewed_at, reviewed_by)
+      UPDATE (state, submitted_at, submitted_message_id, reviewed_at, reviewed_by, reminders,
+              reminded_at)
    ON grants.progress_report TO app_api;

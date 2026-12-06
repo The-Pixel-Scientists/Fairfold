@@ -44,7 +44,13 @@ interface Report {
 }
 
 interface Ladder {
-  reports: { id: string; submissionId: string; step: string; daysLate: number }[];
+  reports: {
+    id: string;
+    submissionId: string;
+    step: string;
+    daysLate: number;
+    reminders: number;
+  }[];
   counts: Record<string, number>;
 }
 
@@ -205,6 +211,46 @@ describe('a progress report', () => {
     );
     const reviewer = await addMember(t.tenantA, 'console', 'reviewer');
     expect((await t.send(reviewer, 'DELETE', staffPath(id, `/${report.id}`))).statusCode).toBe(403);
+  });
+});
+
+describe('a reminder', () => {
+  it('chases a report not yet sent with a message and an email, and counts it', async () => {
+    const { id } = await awarded();
+    const report = await schedule(id, 'Year 1 report', fromToday(-3));
+    const remind = (member = t.managerA) =>
+      t.send(
+        member,
+        'POST',
+        staffPath(id, `/${report.id}/reminder`),
+        undefined,
+        'console',
+        null,
+        randomUUID(),
+      );
+    const once = await answer<Report & { reminders: number; remindedAt: string | null }>(remind());
+    expect(once.reminders).toBe(1);
+    expect(once.remindedAt).not.toBeNull();
+    const thread = await t.applicantThread(id);
+    expect(thread.messages.at(-1)?.body).toMatch(
+      /^A reminder about your progress report, Year 1 report: it was due on /,
+    );
+    expect(await t.waiting([id])).toHaveLength(1);
+
+    const ladder = await answer<Ladder>(t.send(t.managerA, 'GET', '/console/progress-reports'));
+    expect(ladder.reports.find((entry) => entry.id === report.id)?.reminders).toBe(1);
+
+    await answer(submit(id, report.id, 'Synthetic report'));
+    const refused = await remind();
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<Problem>().detail).toBe(reportMessages.nothingToChase);
+    const [event] = await t.eventsOf<{ changes: object }>(
+      'grants.application.progress_report_reminded',
+      id,
+    );
+    expect(event?.changes).toEqual({
+      'grants.progress_report.reminders': { before: 0, after: 1 },
+    });
   });
 });
 

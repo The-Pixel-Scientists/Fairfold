@@ -288,6 +288,8 @@ export interface GrantsProgressReport {
   created_by: string;
   due_on: Timestamp;
   id: Generated<string>;
+  reminded_at: Timestamp | null;
+  reminders: Generated<number>;
   reviewed_at: Timestamp | null;
   reviewed_by: string | null;
   state: Generated<string>;

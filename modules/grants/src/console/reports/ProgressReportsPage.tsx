@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  asProblem,
+  Button,
   DataTable,
   EmptyState,
   FormField,
@@ -20,43 +22,98 @@ import type { Ladder, LadderEntry, LadderStep } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { submissionPath } from '../submissions/paths.ts';
-import { loadLadder } from './loaders.ts';
-import { lateness, stepTones } from './words.ts';
+import { loadLadder, remind } from './loaders.ts';
+import { lateness, remindersWords, stepTones } from './words.ts';
 
 /** The steps the ladder shows, most urgent first; accepted reports are off it. */
 const SHOWN: readonly LadderStep[] = ['escalate', 'overdue', 'due_soon', 'to_review', 'upcoming'];
 
-const columns: readonly Column<LadderEntry>[] = [
-  {
-    key: 'organisation',
-    header: 'Organisation',
-    rowHeader: true,
-    cell: (entry) => (
-      <Link to={submissionPath(entry.submissionId)}>
-        {entry.organisation.name === '' ? 'Unnamed organisation' : entry.organisation.name}
-      </Link>
-    ),
-  },
-  { key: 'title', header: 'Report', cell: (entry) => entry.title },
-  { key: 'due', header: 'Due', cell: (entry) => formatDate(entry.dueOn) },
-  {
-    key: 'step',
-    header: 'Step',
-    cell: (entry) => <Tag tone={stepTones[entry.step]}>{ladderSteps[entry.step]}</Tag>,
-  },
-  {
-    key: 'late',
-    header: 'How late',
-    cell: (entry) =>
-      entry.state === 'submitted' ? reportStates.submitted : lateness(entry.daysLate),
-  },
-];
+function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<LadderEntry>[] {
+  return [
+    {
+      key: 'organisation',
+      header: 'Organisation',
+      rowHeader: true,
+      cell: (entry) => (
+        <Link to={submissionPath(entry.submissionId)}>
+          {entry.organisation.name === '' ? 'Unnamed organisation' : entry.organisation.name}
+        </Link>
+      ),
+    },
+    { key: 'title', header: 'Report', cell: (entry) => entry.title },
+    { key: 'due', header: 'Due', cell: (entry) => formatDate(entry.dueOn) },
+    {
+      key: 'step',
+      header: 'Step',
+      cell: (entry) => <Tag tone={stepTones[entry.step]}>{ladderSteps[entry.step]}</Tag>,
+    },
+    {
+      key: 'late',
+      header: 'How late',
+      cell: (entry) =>
+        entry.state === 'submitted' ? reportStates.submitted : lateness(entry.daysLate),
+    },
+    {
+      key: 'reminders',
+      header: 'Reminders',
+      cell: (entry) => remindersWords(entry.reminders, entry.remindedAt),
+    },
+    {
+      key: 'action',
+      header: 'Action',
+      cell: (entry) =>
+        entry.state === 'submitted' ? (
+          <Link to={submissionPath(entry.submissionId)}>
+            Review<span className="sr-only"> {entry.title}</span>
+          </Link>
+        ) : (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              onRemind(entry);
+            }}
+          >
+            Send a reminder
+            <span className="sr-only">
+              {' '}
+              about {entry.title} for {entry.organisation.name}
+            </span>
+          </Button>
+        ),
+    },
+  ];
+}
 
 function LadderView({ ladder }: { ladder: Ladder }) {
   const [step, setStep] = useState<LadderStep | 'all'>('all');
-  const rows = ladder.reports.filter((entry) => step === 'all' || entry.step === step);
+  const [reports, setReports] = useState(ladder.reports);
+  const [notice, setNotice] = useState('');
+  const rows = reports.filter((entry) => step === 'all' || entry.step === step);
+
+  function onRemind(entry: LadderEntry) {
+    setNotice('');
+    remind(entry.submissionId, entry.id).then(
+      (report) => {
+        setReports((current) =>
+          current.map((other) =>
+            other.id === entry.id
+              ? { ...other, reminders: report.reminders, remindedAt: report.remindedAt }
+              : other,
+          ),
+        );
+        setNotice(`Reminder about ${entry.title} sent to ${entry.organisation.name}.`);
+      },
+      (error: unknown) => {
+        setNotice(asProblem(error)?.detail ?? 'The reminder was not sent. Try again.');
+      },
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
       <Stats
         label="Reports by step"
         items={SHOWN.map((shown) => ({
@@ -87,7 +144,7 @@ function LadderView({ ladder }: { ladder: Ladder }) {
       ) : (
         <DataTable
           caption="Progress reports to chase"
-          columns={columns}
+          columns={columnsFor(onRemind)}
           rows={rows}
           rowKey={(entry) => entry.id}
         />

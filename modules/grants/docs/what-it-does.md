@@ -86,7 +86,9 @@ reason, which reaches the applicant as a message and by email; the applicant
 then sends it again. The Progress reports page is the overdue ladder: every
 report not yet accepted, by how late it is. A report is due soon in the 14
 days before its due date, overdue once it is late, and to escalate once it
-is 28 days late; a sent report waits for review.
+is 28 days late; a sent report waits for review. From the ladder or the
+application, staff send the applicant a reminder about a report not yet
+sent, as a message and an email, and the ladder counts the reminders.
 
 **Take the data out.** An administrator saves the funder's 360Giving publisher
 details and downloads a 360Giving file of a programme's or round's released

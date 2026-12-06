@@ -168,10 +168,10 @@ than 10 MB.
 - Progress reports. A report is written text of up to 1,800 characters,
   sent as a message on the application, with no form of its own questions
   and no attachments. The overdue ladder's steps are fixed at 14 days before
-  and 28 days after the due date for every funder. Fairfold does not yet
-  email the applicant when a report is due soon or late, or the grants team
-  when one reaches the escalate step: staff work the ladder from the
-  Progress reports page, and only a report sent back is emailed.
+  and 28 days after the due date for every funder. Reminders go when a
+  member presses Send a reminder: Fairfold does not yet send them on a
+  schedule by itself, or tell the grants team when a report reaches the
+  escalate step.
 - Per-funder classification of fields.
 - Full custom CSS for the portal. The stylesheet changes design values only
   (see the [funder stylesheet guide](../self-hosting/funder-stylesheet.md)).

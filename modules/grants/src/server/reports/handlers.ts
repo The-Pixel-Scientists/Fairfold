@@ -54,6 +54,8 @@ type Row = {
   submitted_at: Date | null;
   submitted_message_id: string | null;
   reviewed_at: Date | null;
+  reminders: number;
+  reminded_at: Date | null;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -88,8 +90,20 @@ function selectRows(tx: Tx) {
       'submitted_at',
       'submitted_message_id',
       'reviewed_at',
+      'reminders',
+      'reminded_at',
     ]);
 }
+
+const longDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** `2027-06-30` as "30 June 2027". */
+const dateWords = (date: string) => longDate.format(new Date(`${date}T00:00:00Z`));
 
 function applicantView(row: Row, day: string): ApplicantReport {
   return {
@@ -156,6 +170,8 @@ export function reportHandlers(deps: MessageDependencies) {
       body:
         row.submitted_message_id === null ? null : (texts.get(row.submitted_message_id) ?? null),
       reviewedAt: row.reviewed_at?.toISOString() ?? null,
+      reminders: row.reminders,
+      remindedAt: row.reminded_at?.toISOString() ?? null,
     };
   }
 
@@ -321,6 +337,44 @@ export function reportHandlers(deps: MessageDependencies) {
     return oneReport(tx, application.id, row.id);
   }
 
+  async function remindReport(args: NoteArgs<SubmissionReport>): Promise<Report> {
+    const { tx, context, input } = args;
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    const row = await rowOf(tx, application.id, input.params.reportId);
+    if (row.state !== 'due' && row.state !== 'returned') {
+      throw deps.refuse(409, reportMessages.nothingToChase);
+    }
+    const day = await today(tx);
+    const due = dateWords(row.due_on);
+    const when = daysBetween(row.due_on, day) > 0 ? `was due on ${due}` : `is due on ${due}`;
+    const messageId = await writeMessage(args, application.id, {
+      side: 'staff',
+      body: `A reminder about your progress report, ${row.title}: it ${when}. Write and send it from Progress reports on your application in the portal.`,
+      authorId: context.membership.id,
+    });
+    await queueNotification(tx, deps, context, {
+      messageId,
+      applicationId: application.id,
+      recipientPersonId: application.applicantPersonId,
+    });
+    await reportDb(tx)
+      .updateTable('grants.progress_report')
+      .set((eb) => ({
+        reminders: eb('reminders', '+', 1),
+        reminded_at: eb.fn<Date>('now', []),
+      }))
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.progress_report_reminded',
+      entityId: application.id,
+      changes: {
+        'grants.progress_report.reminders': { before: row.reminders, after: row.reminders + 1 },
+      },
+    });
+    return oneReport(tx, application.id, row.id);
+  }
+
   async function getLadder({ tx, input }: NoteArgs<{ query: LadderQuery }>): Promise<Ladder> {
     const rows = await reportDb(tx)
       .selectFrom('grants.progress_report as r')
@@ -331,6 +385,8 @@ export function reportHandlers(deps: MessageDependencies) {
         'r.title',
         eb.cast<string>('r.due_on', 'text').as('due_on'),
         'r.state',
+        'r.reminders',
+        'r.reminded_at',
         'a.organisation_id',
       ])
       .where('r.state', '<>', 'accepted')
@@ -365,6 +421,8 @@ export function reportHandlers(deps: MessageDependencies) {
         state: row.state,
         step,
         daysLate,
+        reminders: row.reminders,
+        remindedAt: row.reminded_at?.toISOString() ?? null,
       })),
       counts,
     };
@@ -420,6 +478,7 @@ export function reportHandlers(deps: MessageDependencies) {
     removeReport,
     acceptReport,
     returnReport,
+    remindReport,
     getLadder,
     listApplicantReports,
     submitReport,

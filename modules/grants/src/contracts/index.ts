@@ -462,6 +462,7 @@ export {
   listApplicantReports,
   listReports,
   MAX_REPORTS,
+  remindReport,
   removeReport,
   reportInputSchema,
   reportListSchema,

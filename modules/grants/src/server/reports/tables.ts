@@ -27,6 +27,8 @@ type ReportTables = {
     submitted_message_id: string | null;
     reviewed_at: Date | null;
     reviewed_by: string | null;
+    reminders: Generated<number>;
+    reminded_at: Date | null;
     created_at: Generated<Date>;
     created_by: string;
   };

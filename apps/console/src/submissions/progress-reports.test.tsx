@@ -24,6 +24,8 @@ const report = (n: number, change: object = {}) => ({
   daysLate: -30,
   body: null,
   reviewedAt: null,
+  reminders: 0,
+  remindedAt: null,
   ...change,
 });
 
@@ -118,6 +120,27 @@ describe('a submission’s progress reports', () => {
   });
 });
 
+describe('a reminder', () => {
+  it('chases a report not yet sent from its tab, and counts it', async () => {
+    const due = report(2, { daysLate: 5, step: 'overdue' });
+    const calls = reads({
+      [`POST ${REPORTS}/${due.id}/reminder`]: ok({
+        ...due,
+        reminders: 1,
+        remindedAt: '2027-07-05T09:00:00.000Z',
+      }),
+    });
+    const { user, panel } = await openTab();
+    await user.click(await panel.findByRole('button', { name: /^Send a reminder/ }));
+
+    expect(
+      await panel.findByText('Reminder about Year 2 report sent to the applicant.'),
+    ).toBeTruthy();
+    expect(panel.getByText('Reminders sent: 1, last on 5 July 2027.')).toBeTruthy();
+    expect(calls.map(({ key }) => key)).toContain(`POST ${REPORTS}/${due.id}/reminder`);
+  });
+});
+
 describe('the overdue ladder', () => {
   it('lists the reports not yet accepted, most urgent first, with a count for each step', async () => {
     stubApi({
@@ -133,6 +156,8 @@ describe('the overdue ladder', () => {
             state: 'due',
             step: 'escalate',
             daysLate: 40,
+            reminders: 2,
+            remindedAt: '2027-03-01T10:00:00.000Z',
           },
           {
             id: uuid(822),
@@ -143,6 +168,8 @@ describe('the overdue ladder', () => {
             state: 'submitted',
             step: 'to_review',
             daysLate: -320,
+            reminders: 0,
+            remindedAt: null,
           },
         ],
         counts: { escalate: 1, overdue: 0, due_soon: 0, to_review: 1, upcoming: 0, accepted: 0 },
@@ -158,13 +185,15 @@ describe('the overdue ladder', () => {
         .slice(1)
         .map((row) => row.textContent);
     expect(rows()).toEqual([
-      'Larkspur Community HallYear 1 report31 January 2027Escalate40 days late',
-      'Larkspur Community HallYear 2 report31 January 2028To reviewSent',
+      'Larkspur Community HallYear 1 report31 January 2027Escalate40 days late2, last on 1 March 2027Send a reminder about Year 1 report for Larkspur Community Hall',
+      'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report',
     ]);
     expect(screen.getByRole('group', { name: 'Reports by step' }).textContent).toContain(
       'Escalate1',
     );
     await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'to_review');
-    expect(rows()).toEqual(['Larkspur Community HallYear 2 report31 January 2028To reviewSent']);
+    expect(rows()).toEqual([
+      'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report',
+    ]);
   });
 });

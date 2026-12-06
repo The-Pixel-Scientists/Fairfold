@@ -6,6 +6,7 @@ import {
   acceptReport,
   getLadder,
   listReports,
+  remindReport,
   removeReport,
   returnReport,
   scheduleReport,
@@ -28,6 +29,13 @@ export const sendBack = (submissionId: string, reportId: string, reason: string)
   call(
     returnReport,
     { params: { submissionId, reportId }, body: { reason } },
+    { idempotencyKey: crypto.randomUUID() },
+  );
+
+export const remind = (submissionId: string, reportId: string) =>
+  call(
+    remindReport,
+    { params: { submissionId, reportId } },
     { idempotencyKey: crypto.randomUUID() },
   );
 

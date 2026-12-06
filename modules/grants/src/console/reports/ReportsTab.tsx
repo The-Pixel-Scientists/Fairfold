@@ -23,10 +23,10 @@ import { ladderSteps, reportMessages, reportStates } from '../../contracts/index
 import type { Report } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { naming } from '../programme/problems.ts';
-import { accept, addReport, deleteReport, loadReports, sendBack } from './loaders.ts';
-import { lateness, stepTones } from './words.ts';
+import { accept, addReport, deleteReport, loadReports, remind, sendBack } from './loaders.ts';
+import { lateness, remindersWords, stepTones } from './words.ts';
 
-type Change = (report: Report | null, removed?: string) => void;
+type Change = (report: Report | null, removed?: string, action?: 'reminded') => void;
 
 /** The text of a sent report, without the title line the message starts with. */
 const reportText = (body: string) => body.replace(/^Progress report: [^\n]*\n\n/, '');
@@ -184,6 +184,24 @@ function ReportItem({
           {problem}
         </p>
       )}
+      {(report.state === 'due' || report.state === 'returned') && (
+        <p className="text-body text-muted">
+          Reminders sent: {remindersWords(report.reminders, report.remindedAt)}.
+        </p>
+      )}
+      {(report.state === 'due' || report.state === 'returned') && (
+        <div>
+          <Button
+            onClick={() =>
+              void run(async () => {
+                onChange(await remind(submissionId, report.id), undefined, 'reminded');
+              })
+            }
+          >
+            Send a reminder<span className="sr-only"> about {report.title}</span>
+          </Button>
+        </div>
+      )}
       {canChange && report.state === 'due' && (
         <div>
           <Button
@@ -220,12 +238,20 @@ function ReportItem({
   );
 }
 
+/** What the page says after a change to a report. */
+function noticeFor(report: Report, action?: 'reminded'): string {
+  if (action === 'reminded') return `Reminder about ${report.title} sent to the applicant.`;
+  if (report.state === 'accepted') return `${report.title} accepted.`;
+  if (report.state === 'returned') return `${report.title} sent back to the applicant.`;
+  return `${report.title} added.`;
+}
+
 function Reports({ submissionId, loaded }: { submissionId: string; loaded: Report[] }) {
   const [reports, setReports] = useState(loaded);
   const [notice, setNotice] = useState('');
   const canChange = useCan('grants.decisions.record');
 
-  const change: Change = (report, removed) => {
+  const change: Change = (report, removed, action) => {
     if (removed !== undefined) {
       setReports((current) => current.filter((other) => other.id !== removed));
       setNotice('Report removed.');
@@ -236,13 +262,7 @@ function Reports({ submissionId, loaded }: { submissionId: string; loaded: Repor
       const others = current.filter((other) => other.id !== report.id);
       return [...others, report].sort((a, b) => a.dueOn.localeCompare(b.dueOn));
     });
-    setNotice(
-      report.state === 'accepted'
-        ? `${report.title} accepted.`
-        : report.state === 'returned'
-          ? `${report.title} sent back to the applicant.`
-          : `${report.title} added.`,
-    );
+    setNotice(noticeFor(report, action));
   };
 
   return (

@@ -85,6 +85,7 @@ describe('grants audit actions', () => {
       'Application progress report submitted',
       'Application progress report accepted',
       'Application progress report returned',
+      'Application progress report reminded',
       'Application message sent',
       'Application messages viewed',
       'Application owner changed',

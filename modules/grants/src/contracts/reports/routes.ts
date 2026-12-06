@@ -13,6 +13,9 @@
 //   be sent again.
 // - Staff accept a sent report, or send it back with a reason, which goes to
 //   the applicant as a funder message and so by email (ADR 0033).
+// - Staff who view applications chase a report not yet sent, or sent back,
+//   with a reminder: a funder message, and so an email, saying when it was
+//   due. The report counts its reminders and keeps when the last went.
 // - How late a report is puts it on a step of the ladder, counted from its
 //   due date when it is read: upcoming, due soon (within 14 days), overdue
 //   (1 to 27 days late) and escalate (28 days late or more). A sent report
@@ -125,6 +128,8 @@ export type ApplicantReport = z.infer<typeof applicantReportSchema>;
 /** A report as staff see it on an application: with the text last sent, when there is one. */
 export const reportSchema = applicantReportSchema.extend({
   daysLate: z.int(),
+  reminders: z.int(),
+  remindedAt: z.iso.datetime().nullable(),
   body: z.string().nullable(),
   reviewedAt: z.iso.datetime().nullable(),
 });
@@ -154,6 +159,8 @@ export const ladderEntrySchema = z.object({
   state: reportStateSchema,
   step: ladderStepSchema,
   daysLate: z.int(),
+  reminders: z.int(),
+  remindedAt: z.iso.datetime().nullable(),
 });
 
 export type LadderEntry = z.infer<typeof ladderEntrySchema>;
@@ -236,6 +243,16 @@ export const returnReport = defineRoute({
   responses: { 200: reportSchema },
 });
 
+export const remindReport = defineRoute({
+  ...read,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/submissions/:submissionId/progress-reports/:reportId/reminder',
+  summary: 'Remind the applicant of a progress report not yet sent, as a message',
+  params: submissionReport,
+  responses: { 200: reportSchema },
+});
+
 export const getLadder = defineRoute({
   ...read,
   method: 'GET',
@@ -271,6 +288,7 @@ export const reportRoutes = {
   removeReport,
   acceptReport,
   returnReport,
+  remindReport,
   getLadder,
   listApplicantReports,
   submitReport,

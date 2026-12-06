@@ -407,6 +407,8 @@ export const grants = {
     submitted_message_id: internal,
     reviewed_at: internal,
     reviewed_by: internal,
+    reminders: internal,
+    reminded_at: internal,
     created_at: internal,
     created_by: internal,
   },

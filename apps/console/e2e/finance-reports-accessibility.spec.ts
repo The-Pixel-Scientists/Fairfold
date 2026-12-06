@@ -33,6 +33,8 @@ const entry = (n: number, step: string, daysLate: number, state = 'due') => ({
   state,
   step,
   daysLate,
+  reminders: n === 1 ? 2 : 0,
+  remindedAt: n === 1 ? '2027-03-01T10:00:00.000Z' : null,
 });
 
 const states = [

@@ -613,6 +613,11 @@ export function composeModules(
           (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
           missing(),
       }),
+      route(reportRoutes.remindReport, grants.remindReport, {
+        replay: async ({ tx, context, input, id }) =>
+          (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
+          missing(),
+      }),
       route(reportRoutes.getLadder, grants.getLadder),
       route(reportRoutes.listApplicantReports, grants.listApplicantReports),
       route(reportRoutes.submitReport, grants.submitReport, {
