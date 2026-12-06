@@ -9,23 +9,71 @@ import {
   EmptyState,
   FormField,
   Input,
+  Link,
   LoadingState,
   Select,
   Textarea,
+  useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 import { createResult, removeResult, updateResult } from '../contracts/index.ts';
-import type { Framework, Result, ResultPage } from '../contracts/index.ts';
+import type {
+  Framework,
+  ProgrammeChoiceList,
+  Result,
+  ResultPage,
+  ResultSource,
+} from '../contracts/index.ts';
 import { figureIn, periodProblems, refuse } from './forms.ts';
-import { loadResult, loadResults } from './loaders.ts';
+import { loadGrantChoices, loadResult, loadResults, MAX_GRANT_CHOICES } from './loaders.ts';
+import type { GrantChoice } from './loaders.ts';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
+import { submissionPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
-import { figureLabel, figureText, formatFigure, formatPeriod, sourceWords } from './words.ts';
+import {
+  figureLabel,
+  figureText,
+  formatFigure,
+  formatPeriod,
+  scopeWords,
+  sourceWords,
+} from './words.ts';
 
 type Row = ResultPage['results'][number];
+type Programmes = ProgrammeChoiceList['programmes'];
+
+type Grants =
+  | { state: 'idle' | 'loading' }
+  | { state: 'ready'; grants: readonly GrantChoice[]; more: boolean }
+  | { state: 'failed'; problem: string };
+
+/** The programme's applications, read again whenever another programme is chosen. */
+function useGrantChoices(programmeId: string, wanted: boolean): Grants {
+  const [found, setFound] = useState<{ programmeId: string; grants: Grants } | null>(null);
+  useEffect(() => {
+    if (!wanted || programmeId === '') return;
+    let current = true;
+    loadGrantChoices(programmeId).then(
+      (loaded) => {
+        if (current) setFound({ programmeId, grants: { state: 'ready', ...loaded } });
+      },
+      (error: unknown) => {
+        if (!current) return;
+        const problem =
+          error instanceof ProblemError ? error.detail : 'Something went wrong. Try again.';
+        setFound({ programmeId, grants: { state: 'failed', problem } });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [programmeId, wanted]);
+  if (!wanted || programmeId === '') return { state: 'idle' };
+  return found?.programmeId === programmeId ? found.grants : { state: 'loading' };
+}
 
 /** `body.evidence.1.caption` is the caption box of the second file. */
 function boxFor(field: string): string {
@@ -33,19 +81,35 @@ function boxFor(field: string): string {
   return index === undefined ? topField(field) : `evidence-${index}-caption`;
 }
 
-/** Records a result or, given one, corrects its figure, note and the captions of its evidence. */
+/**
+ * Records a result or, given one, corrects its figure, note and the captions
+ * of its evidence. A new result may be for one programme, and may be a
+ * figure from a grantee's report, which names the application it is for.
+ */
 function ResultDialog({
   framework,
+  programmes,
+  scope = '',
   result,
   onClose,
   onSaved,
 }: {
   framework: Framework;
+  programmes: Programmes;
+  /** The programme the page shows, which a new result starts with. */
+  scope?: string;
   result?: Result;
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const canReadGrants = useCan('grants.applications.read');
+  const offersReports = result === undefined && canReadGrants && programmes.length > 0;
   const [indicatorId, setIndicatorId] = useState(result?.indicatorId ?? '');
+  const [programmeId, setProgrammeId] = useState(scope);
+  const [source, setSource] = useState<ResultSource>('manual');
+  const [applicationId, setApplicationId] = useState('');
+  const reported = offersReports && source === 'monitoring_report';
+  const grants = useGrantChoices(programmeId, reported);
   const [periodStart, setPeriodStart] = useState(result?.periodStart ?? '');
   const [periodEnd, setPeriodEnd] = useState(result?.periodEnd ?? '');
   const indicator = framework.indicators[indicatorId];
@@ -58,8 +122,11 @@ function ResultDialog({
   const form = useSubmit(
     [
       'indicatorId',
+      'programmeId',
       'periodStart',
       'periodEnd',
+      'source',
+      'applicationId',
       'value',
       'note',
       ...evidence.map((_, index) => `evidence-${String(index)}-caption`),
@@ -70,6 +137,17 @@ function ResultDialog({
         problems.push({ field: 'indicatorId', message: 'Choose an indicator.' });
       }
       if (result === undefined) problems.push(...periodProblems(periodStart, periodEnd));
+      if (reported && programmeId === '') {
+        problems.push({
+          field: 'programmeId',
+          message: 'Choose the programme the grant was made under.',
+        });
+      } else if (reported && applicationId === '') {
+        problems.push({
+          field: 'applicationId',
+          message: 'Choose the application the report is for.',
+        });
+      }
       const figure = figureIn('value', indicator?.unit ?? 'number', value, problems);
       refuse(problems);
       if (result === undefined) {
@@ -77,7 +155,8 @@ function ResultDialog({
           body: {
             frameworkId: framework.id,
             indicatorId,
-            programmeId: null,
+            programmeId: programmeId === '' ? null : programmeId,
+            applicationId: reported ? applicationId : null,
             periodStart,
             periodEnd,
             value: figure,
@@ -101,7 +180,7 @@ function ResultDialog({
       description={
         result === undefined
           ? 'A result is the figure you measured for an indicator over a period.'
-          : `${indicator?.name ?? ''}, ${formatPeriod(result.periodStart, result.periodEnd)}`
+          : `${indicator?.name ?? ''}, ${formatPeriod(result.periodStart, result.periodEnd)}, ${scopeWords(result.programmeId, programmes)}`
       }
       submit={result === undefined ? 'Record result' : 'Save result'}
       form={form}
@@ -124,6 +203,29 @@ function ResultDialog({
               ))}
             </Select>
           </FormField>
+          {programmes.length > 0 && (
+            <FormField
+              id="programmeId"
+              label="Programme"
+              hint="Choose all programmes for a figure about your funding as a whole."
+              error={form.errorFor('programmeId')}
+            >
+              <Select
+                value={programmeId}
+                onChange={(event) => {
+                  setProgrammeId(event.currentTarget.value);
+                  setApplicationId('');
+                }}
+              >
+                <option value="">All programmes</option>
+                {programmes.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="periodStart" label="Period starts" error={form.errorFor('periodStart')}>
               <Input
@@ -144,13 +246,61 @@ function ResultDialog({
               />
             </FormField>
           </div>
+          {offersReports && (
+            <FormField
+              id="source"
+              label="Where the figure came from"
+              error={form.errorFor('source')}
+            >
+              <Select
+                value={source}
+                onChange={(event) => {
+                  setSource(event.currentTarget.value as ResultSource);
+                }}
+              >
+                <option value="manual">{sourceWords.manual}</option>
+                <option value="monitoring_report">{sourceWords.monitoring_report}</option>
+              </Select>
+            </FormField>
+          )}
+          {reported && (
+            <FormField
+              id="applicationId"
+              label="Application the report is for"
+              hint={
+                programmeId === ''
+                  ? 'Choose a programme above to list its applications.'
+                  : grants.state === 'loading'
+                    ? 'Loading the applications.'
+                    : grants.state === 'failed'
+                      ? grants.problem
+                      : grants.state === 'ready' && grants.grants.length === 0
+                        ? 'This programme has no submitted applications yet.'
+                        : grants.state === 'ready' && grants.more
+                          ? `The latest ${String(MAX_GRANT_CHOICES)} applications are listed.`
+                          : undefined
+              }
+              error={form.errorFor('applicationId')}
+            >
+              <Select
+                value={applicationId}
+                onChange={(event) => {
+                  setApplicationId(event.currentTarget.value);
+                }}
+              >
+                <option value="">Choose an application</option>
+                {grants.state === 'ready' &&
+                  grants.grants.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+              </Select>
+            </FormField>
+          )}
         </>
       )}
-      <FormField
-        id="value"
-        label={figureLabel('Result', indicator?.unit)}
-        error={form.errorFor('value')}
-      >
+      <FormField id="value" label={figureLabel('Result', indicator)} error={form.errorFor('value')}>
         <Input
           inputMode="decimal"
           autoComplete="off"
@@ -223,11 +373,13 @@ function ResultDialog({
 /** Reads the whole result, with its note and evidence, before it can be corrected. */
 function CorrectResult({
   framework,
+  programmes,
   resultId,
   onClose,
   onSaved,
 }: {
   framework: Framework;
+  programmes: Programmes;
   resultId: string;
   onClose: () => void;
   onSaved: () => void;
@@ -241,7 +393,13 @@ function CorrectResult({
   }, [resultId]);
   if (result !== null) {
     return (
-      <ResultDialog framework={framework} result={result} onClose={onClose} onSaved={onSaved} />
+      <ResultDialog
+        framework={framework}
+        programmes={programmes}
+        result={result}
+        onClose={onClose}
+        onSaved={onSaved}
+      />
     );
   }
   return (
@@ -266,13 +424,22 @@ function CorrectResult({
 
 type Open = { kind: 'new' } | { kind: 'correct' | 'remove'; row: Row } | null;
 
-/** A framework's results, latest period first a page at a time, with a way to record, correct and remove them for a member who may. */
+/**
+ * A framework's results, latest period first a page at a time, for the
+ * programme the page shows or for all, with a way to record, correct and
+ * remove them for a member who may.
+ */
 export function ResultsSection({
   framework,
+  programmes,
+  programmeId,
   canChange,
   changed,
 }: {
   framework: Framework;
+  programmes: Programmes;
+  /** The programme the page shows; empty for every programme. */
+  programmeId: string;
   canChange: boolean;
   /** Called after a result is recorded, corrected or removed, so the progress can be read again. */
   changed: () => Promise<void>;
@@ -283,6 +450,7 @@ export function ResultsSection({
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [open, setOpen] = useState<Open>(null);
+  const canReadGrants = useCan('grants.applications.read');
 
   const [reads, setReads] = useState(0);
   const refresh = () => {
@@ -294,7 +462,7 @@ export function ResultsSection({
   // Reads the first page again for another indicator, or after a change, keeping the rows shown until it arrives.
   useEffect(() => {
     let current = true;
-    loadResults(framework.id, indicatorId, null).then(
+    loadResults(framework.id, indicatorId, programmeId, null).then(
       (page) => {
         if (!current) return;
         setRows(page.results);
@@ -308,12 +476,12 @@ export function ResultsSection({
     return () => {
       current = false;
     };
-  }, [framework.id, indicatorId, reads]);
+  }, [framework.id, indicatorId, programmeId, reads]);
 
   async function showMore(cursor: string) {
     setMore(true);
     try {
-      const page = await loadResults(framework.id, indicatorId, cursor);
+      const page = await loadResults(framework.id, indicatorId, programmeId, cursor);
       setRows((before) => [...(before ?? []), ...page.results]);
       setNext(page.nextCursor);
     } catch (error) {
@@ -345,11 +513,34 @@ export function ResultsSection({
       header: 'Result',
       align: 'end',
       cell: (row) => {
-        const unit = framework.indicators[row.indicatorId]?.unit;
-        return unit === undefined ? row.value : formatFigure(unit, row.value);
+        const indicator = framework.indicators[row.indicatorId];
+        return indicator === undefined ? row.value : formatFigure(indicator, row.value);
       },
     },
-    { key: 'source', header: 'Source', cell: (row) => sourceWords[row.source] },
+    ...(programmes.length > 0
+      ? [
+          {
+            key: 'programme',
+            header: 'Programme',
+            cell: (row: Row) => scopeWords(row.programmeId, programmes),
+          },
+        ]
+      : []),
+    {
+      key: 'source',
+      header: 'Source',
+      cell: (row) =>
+        row.applicationId !== null && canReadGrants ? (
+          <Link to={submissionPath(row.applicationId)}>
+            {sourceWords[row.source]}
+            <span className="sr-only">
+              , the application for {nameOf(row)}, {formatPeriod(row.periodStart, row.periodEnd)}
+            </span>
+          </Link>
+        ) : (
+          sourceWords[row.source]
+        ),
+    },
     {
       key: 'evidence',
       header: 'Evidence',
@@ -478,11 +669,18 @@ export function ResultsSection({
         </>
       )}
       {open?.kind === 'new' && (
-        <ResultDialog framework={framework} onClose={close} onSaved={() => void saved()} />
+        <ResultDialog
+          framework={framework}
+          programmes={programmes}
+          scope={programmeId}
+          onClose={close}
+          onSaved={() => void saved()}
+        />
       )}
       {open?.kind === 'correct' && (
         <CorrectResult
           framework={framework}
+          programmes={programmes}
           resultId={open.row.id}
           onClose={close}
           onSaved={() => void saved()}

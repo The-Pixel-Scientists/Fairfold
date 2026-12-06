@@ -15,27 +15,32 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { createTarget, removeTarget, updateTarget } from '../contracts/index.ts';
-import type { Framework, Target } from '../contracts/index.ts';
+import type { Framework, ProgrammeChoiceList, Target } from '../contracts/index.ts';
 import { figureIn, periodProblems, refuse } from './forms.ts';
 import { FormDialog, None, RemoveDialog, RowButton, Section } from './Page.tsx';
 import { naming, topField } from './problems.ts';
-import { figureLabel, figureText, formatFigure, formatPeriod } from './words.ts';
+import { figureLabel, figureText, formatFigure, formatPeriod, scopeWords } from './words.ts';
 
-const FIELDS = ['indicatorId', 'periodStart', 'periodEnd', 'baseline', 'target'];
+type Programmes = ProgrammeChoiceList['programmes'];
+
+const FIELDS = ['indicatorId', 'programmeId', 'periodStart', 'periodEnd', 'baseline', 'target'];
 
 /** Adds a target or, given one, changes its figures. Its indicator, period and scope stay as they were. */
 function TargetDialog({
   framework,
+  programmes,
   target,
   onClose,
   onSaved,
 }: {
   framework: Framework;
+  programmes: Programmes;
   target?: Target;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const [indicatorId, setIndicatorId] = useState(target?.indicatorId ?? '');
+  const [programmeId, setProgrammeId] = useState('');
   const [periodStart, setPeriodStart] = useState(target?.periodStart ?? '');
   const [periodEnd, setPeriodEnd] = useState(target?.periodEnd ?? '');
   const indicator = framework.indicators[indicatorId];
@@ -67,7 +72,7 @@ function TargetDialog({
           body: {
             frameworkId: framework.id,
             indicatorId,
-            programmeId: null,
+            programmeId: programmeId === '' ? null : programmeId,
             periodStart,
             periodEnd,
             baseline: start,
@@ -90,7 +95,7 @@ function TargetDialog({
       description={
         target === undefined
           ? 'A target is the figure you aim for over a period.'
-          : `${indicator?.name ?? ''}, ${formatPeriod(target.periodStart, target.periodEnd)}`
+          : `${indicator?.name ?? ''}, ${formatPeriod(target.periodStart, target.periodEnd)}, ${scopeWords(target.programmeId, programmes)}`
       }
       submit={target === undefined ? 'Set target' : 'Save target'}
       form={form}
@@ -113,6 +118,28 @@ function TargetDialog({
               ))}
             </Select>
           </FormField>
+          {programmes.length > 0 && (
+            <FormField
+              id="programmeId"
+              label="Applies to"
+              hint="A target for one programme counts only results recorded for that programme."
+              error={form.errorFor('programmeId')}
+            >
+              <Select
+                value={programmeId}
+                onChange={(event) => {
+                  setProgrammeId(event.currentTarget.value);
+                }}
+              >
+                <option value="">All programmes</option>
+                {programmes.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="periodStart" label="Period starts" error={form.errorFor('periodStart')}>
               <Input
@@ -138,7 +165,7 @@ function TargetDialog({
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           id="target"
-          label={figureLabel('Target', indicator?.unit)}
+          label={figureLabel('Target', indicator)}
           error={form.errorFor('target')}
         >
           <Input
@@ -152,7 +179,7 @@ function TargetDialog({
         </FormField>
         <FormField
           id="baseline"
-          label={figureLabel('Baseline', indicator?.unit)}
+          label={figureLabel('Baseline', indicator)}
           optional
           hint="Where you started, for measuring progress."
           error={form.errorFor('baseline')}
@@ -176,11 +203,13 @@ type Open = { kind: 'new' } | { kind: 'change' | 'remove'; target: Target } | nu
 /** A framework's targets, with a way to set, change and remove them for a member who may. */
 export function TargetsSection({
   framework,
+  programmes,
   targets,
   canChange,
   reload,
 }: {
   framework: Framework;
+  programmes: Programmes;
   targets: readonly Target[];
   canChange: boolean;
   reload: () => Promise<void>;
@@ -207,11 +236,11 @@ export function TargetsSection({
       header: 'Baseline',
       align: 'end',
       cell: (row) => {
-        const unit = framework.indicators[row.indicatorId]?.unit;
-        return row.baseline === null || unit === undefined ? (
+        const indicator = framework.indicators[row.indicatorId];
+        return row.baseline === null || indicator === undefined ? (
           <None />
         ) : (
-          formatFigure(unit, row.baseline)
+          formatFigure(indicator, row.baseline)
         );
       },
     },
@@ -220,14 +249,14 @@ export function TargetsSection({
       header: 'Target',
       align: 'end',
       cell: (row) => {
-        const unit = framework.indicators[row.indicatorId]?.unit;
-        return unit === undefined ? row.target : formatFigure(unit, row.target);
+        const indicator = framework.indicators[row.indicatorId];
+        return indicator === undefined ? row.target : formatFigure(indicator, row.target);
       },
     },
     {
       key: 'scope',
       header: 'Applies to',
-      cell: (row) => (row.programmeId === null ? 'All programmes' : 'One programme'),
+      cell: (row) => scopeWords(row.programmeId, programmes),
     },
     ...(canChange
       ? [
@@ -235,7 +264,7 @@ export function TargetsSection({
             key: 'actions',
             header: <span className="sr-only">Actions</span>,
             cell: (row: Target) => {
-              const name = `target for ${nameOf(row)}, ${formatPeriod(row.periodStart, row.periodEnd)}`;
+              const name = `target for ${nameOf(row)}, ${formatPeriod(row.periodStart, row.periodEnd)}, ${scopeWords(row.programmeId, programmes)}`;
               return (
                 <span className="flex gap-1">
                   <RowButton
@@ -297,11 +326,17 @@ export function TargetsSection({
         />
       )}
       {open?.kind === 'new' && (
-        <TargetDialog framework={framework} onClose={close} onSaved={() => void saved()} />
+        <TargetDialog
+          framework={framework}
+          programmes={programmes}
+          onClose={close}
+          onSaved={() => void saved()}
+        />
       )}
       {open?.kind === 'change' && (
         <TargetDialog
           framework={framework}
+          programmes={programmes}
           target={open.target}
           onClose={close}
           onSaved={() => void saved()}
@@ -310,7 +345,7 @@ export function TargetsSection({
       {open?.kind === 'remove' && (
         <RemoveDialog
           title="Remove this target?"
-          description={`${nameOf(open.target)}, ${formatPeriod(open.target.periodStart, open.target.periodEnd)}. Results you have recorded stay.`}
+          description={`${nameOf(open.target)}, ${formatPeriod(open.target.periodStart, open.target.periodEnd)}, ${scopeWords(open.target.programmeId, programmes)}. Results you have recorded stay.`}
           submit="Remove target"
           onClose={close}
           action={async () => {
