@@ -56,6 +56,14 @@ describe('visibleItems for a tool', () => {
     );
   });
 
+  it('hides a tool whose only permissions open none of its pages', () => {
+    const forms = moduleItem({ id: 'forms', path: '/forms' });
+    const exportsOnly = ['crm.records.export', 'forms.responses.export', 'forms.retention.manage'];
+    expect(
+      visibleItems({ permissions: exportsOnly, modules: ['crm', 'forms'] }, [crm, forms]),
+    ).toEqual([]);
+  });
+
   it('hides a tool that is off, or missing from the list, however permitted', () => {
     expect(visibleItems({ permissions: allow, modules: ['forms'] }, [crm])).toEqual([]);
     expect(visibleItems({ permissions: allow, modules: [] }, [crm])).toEqual([]);

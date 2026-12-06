@@ -69,7 +69,11 @@ import {
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
-import { partyPreferenceRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
+import {
+  partyPreferenceRoutes,
+  partyRecordRoutes,
+  partyRoutes,
+} from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
@@ -155,6 +159,8 @@ describe('composeModules', () => {
       getPublicRound,
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
+      partyRecordRoutes.getOrganisationHistory,
+      partyRecordRoutes.getPersonHistory,
       ...Object.values(programmeRoutes),
       ...Object.values(formRoutes),
       ...Object.values(applicationRoutes),
