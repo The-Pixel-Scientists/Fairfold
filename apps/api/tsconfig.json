@@ -28,6 +28,9 @@
       "path": "../../modules/finance/tsconfig.server.json"
     },
     {
+      "path": "../../modules/governance/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/crm/tsconfig.server.json"
     },
     {

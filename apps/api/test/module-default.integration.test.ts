@@ -28,6 +28,7 @@ const permissions = {
   insight: 'insight.reports.read',
   impact: 'impact.frameworks.read',
   finance: 'finance.payments.read',
+  governance: 'governance.records.read',
 } as const;
 
 const contracts = switchableModuleIds.map((module) =>

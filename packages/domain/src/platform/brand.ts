@@ -22,4 +22,5 @@ export const toolNames = {
   insight: 'Reporting',
   impact: 'Impact',
   finance: 'Payments',
+  governance: 'Governance',
 } as const;

@@ -28,6 +28,7 @@ export const SCHEMAS = [
   'insight',
   'impact',
   'finance',
+  'governance',
 ] as const;
 
 const MIGRATION_NAME = /^(\d{4})_([a-z0-9]+)_[a-z0-9]+(?:_[a-z0-9]+)*$/;

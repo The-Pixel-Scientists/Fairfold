@@ -164,6 +164,12 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0163's and 0164's downs refuse while any governance table holds
+      // a row, which the governance tests leave behind.
+      await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
+                         governance.decision_record, governance.delegation_rule,
+                         governance.board_member, governance.declared_interest,
+                         governance.vote`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
       await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,

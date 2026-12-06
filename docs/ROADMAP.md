@@ -146,7 +146,11 @@ scoped, and the decisions it rests on are written up as proposals:
   Reporting. Still to come: grantees entering their own figures in the
   portal, and evidence uploads.
 - **Governance:** boards, committees, board packs from live data, a conflicts
-  of interest register and a delegated authority matrix.
+  of interest register and a delegated authority matrix. A first slice is in
+  the repository: boards and groups with their members, meetings with
+  minutes, decisions with each member's vote, the register of interests, and
+  delegation rules an organisation writes for itself
+  ([ADR 0053](adr/0053-delegated-authority-rules.md)).
 - **Communications:** newsletters sent only to people who agreed to hear from
   you ([ADR 0033](adr/0033-consent-and-communications.md)), and stories
   published with consent that can be withdrawn.

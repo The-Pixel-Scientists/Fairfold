@@ -158,6 +158,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
     expect(composed().map(({ module }) => module)).toEqual([
       'party',
       'grants',
+      'governance',
       'crm',
       'assure',
       'forms',

@@ -5,6 +5,7 @@ import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
+import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
 import { AppShell, NotFoundPage, Router, SessionProvider } from '@pixel-scientists/ui';
@@ -72,6 +73,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('forms', formsRoutes),
     ...impactConsoleRoutes,
     ...toolRoutes('finance', financeConsoleRoutes),
+    ...toolRoutes('governance', governanceConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

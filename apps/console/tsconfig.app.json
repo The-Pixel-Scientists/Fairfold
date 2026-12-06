@@ -42,6 +42,9 @@
     },
     {
       "path": "../../modules/finance/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/governance/tsconfig.web.json"
     }
   ]
 }

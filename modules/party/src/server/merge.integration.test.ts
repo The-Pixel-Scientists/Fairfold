@@ -42,7 +42,7 @@ interface Calls {
 
 /** A module's re-point that answers `result` and records how it was called. */
 function stub(
-  module: 'grants' | 'crm' | 'assure' | 'forms' | 'privacy' | 'insight' | 'finance',
+  module: 'grants' | 'crm' | 'assure' | 'forms' | 'privacy' | 'insight' | 'finance' | 'governance',
   result: RepointResult = { ok: true, rows: [] },
   restored: RepointResult = result,
 ): RepointParty<Tx> & Calls {
@@ -87,7 +87,9 @@ function request(tx: Tx, member = memberA) {
 /** The executor with every module that holds a party key registered, and the given grants stand-in. */
 function merges(...extra: RepointParty<Tx>[]) {
   const others = extra.map(({ module }) => module);
-  const fillers = (['grants', 'crm', 'assure', 'forms', 'privacy', 'insight', 'finance'] as const)
+  const fillers = (
+    ['grants', 'crm', 'assure', 'forms', 'privacy', 'insight', 'finance', 'governance'] as const
+  )
     .filter((module) => !others.includes(module))
     .map((module) => stub(module));
   return createPartyMerges({

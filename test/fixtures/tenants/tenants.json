@@ -65,7 +65,13 @@
     "teamId": "@absent",
     "templateId": "@absent",
     "versionId": "@absent",
-    "visitId": "@absent"
+    "visitId": "@absent",
+    "boardId": "@absent",
+    "meetingId": "@absent",
+    "decisionId": "@absent",
+    "ruleId": "@absent",
+    "memberId": "@absent",
+    "interestId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -77,7 +83,8 @@
       "privacy": "/privacy",
       "insight": "/insight",
       "impact": "/impact",
-      "finance": "/payments"
+      "finance": "/payments",
+      "governance": "/governance"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
