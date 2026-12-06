@@ -1,8 +1,136 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the connect schema, empty until its schema adds
-// the first table.
+// Field classification for the connect schema (migrations 0183 and 0184,
+// ADR 0044). connect holds the tenant's API clients, their credentials,
+// their webhooks and the log of what was delivered. No table names a party,
+// so none has a subject path. A client's name is staff's label for one of
+// their own systems and must not name a person; the screen says so beside
+// the box. A webhook's address is the tenant's own receiver. Secrets are
+// kept as hashes or sealed, and the delivery log holds ids, codes, times
+// and status codes: never a body, a header or a value from an event.
+// Nothing is personal or special category.
+//
+// Clients, their secrets and webhooks are kept for the tenant's lifetime:
+// a revoked client stays as the record of what once had access. An access
+// token is deleted within a day of running out, and the delivery log is
+// kept 30 days.
 
-import type { ClassificationRegistry } from '../classification.ts';
+import type {
+  ClassificationRegistry,
+  FieldClassification,
+  ProcessingEntry,
+  ProcessingRegistry,
+  SubjectPathRegistry,
+} from '../classification.ts';
 
-export const connect: ClassificationRegistry = {};
+const internal: FieldClassification = {
+  sensitivity: 'internal',
+  retention: { kind: 'tenant_lifetime' },
+};
+
+/** An access token lasts 15 minutes and is deleted within a day of that. */
+const token: FieldClassification = {
+  sensitivity: 'internal',
+  retention: { kind: 'fixed', days: 1, from: 'expires_at' },
+};
+
+/** The delivery log: DELIVERY_LOG_DAYS in connect's contracts. */
+const log: FieldClassification = {
+  sensitivity: 'internal',
+  retention: { kind: 'fixed', days: 30, from: 'created_at' },
+};
+
+const key = { tenant_id: internal, id: internal } as const;
+const times = { created_at: internal, updated_at: internal } as const;
+const actors = { created_by: internal, updated_by: internal } as const;
+
+export const connect = {
+  'connect.api_client': {
+    ...key,
+    name: internal,
+    permissions: internal,
+    ceiling: internal,
+    last_used_at: internal,
+    revoked_at: internal,
+    ...times,
+    ...actors,
+  },
+  'connect.api_client_secret': {
+    ...key,
+    client_id: internal,
+    secret_hash: internal,
+    expires_at: internal,
+    revoked_at: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'connect.api_token': {
+    tenant_id: token,
+    id: token,
+    client_id: token,
+    token_hash: token,
+    expires_at: token,
+    created_at: token,
+  },
+  'connect.webhook': {
+    ...key,
+    client_id: internal,
+    url: internal,
+    event_types: internal,
+    paused: internal,
+    failing_since: internal,
+    disabled_at: internal,
+    removed_at: internal,
+    secret: internal,
+    secret_key_version: internal,
+    secret_rotated_at: internal,
+    previous_secret: internal,
+    previous_secret_key_version: internal,
+    previous_secret_until: internal,
+    ...times,
+    ...actors,
+  },
+  'connect.webhook_delivery': {
+    tenant_id: log,
+    id: log,
+    webhook_id: log,
+    event_id: log,
+    event_type: log,
+    sequence: log,
+    resent_from: log,
+    state: log,
+    code: log,
+    next_attempt_at: log,
+    created_at: log,
+    updated_at: log,
+  },
+  'connect.webhook_attempt': {
+    tenant_id: log,
+    id: log,
+    delivery_id: log,
+    number: log,
+    http_status: log,
+    duration_ms: log,
+    code: log,
+    created_at: log,
+  },
+} satisfies ClassificationRegistry;
+
+export const connectSubjects: SubjectPathRegistry = {};
+
+const administration: ProcessingEntry = {
+  purpose: 'tenant_administration',
+  legalBasis: 'legitimate_interests',
+  processors: ['hosting', 'backup'],
+  dataSubjects: [],
+  dataCategories: [],
+};
+
+export const connectProcessing: ProcessingRegistry<typeof connect> = {
+  'connect.api_client': administration,
+  'connect.api_client_secret': administration,
+  'connect.api_token': administration,
+  'connect.webhook': administration,
+  'connect.webhook_delivery': administration,
+  'connect.webhook_attempt': administration,
+};

@@ -164,6 +164,11 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0183's and 0184's downs refuse while any connect table holds a
+      // row, which the connect tests leave behind.
+      await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,
+                         connect.webhook, connect.webhook_delivery,
+                         connect.webhook_attempt`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
       await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,

@@ -270,6 +270,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   crm: crmFile.crmSubjects,
   privacy: privacyFile.privacySubjects,
   impact: impactFile.impactSubjects,
+  connect: connectFile.connectSubjects,
   forms: formsFile.formsSubjects,
 });
 
