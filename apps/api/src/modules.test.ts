@@ -68,6 +68,7 @@ import {
   publicFormRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
+import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { partyPreferenceRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
@@ -107,7 +108,7 @@ const formsResponseRoutes = Object.values(consoleResponseRoutes).filter(
 const repointed = () => Promise.resolve({ ok: true as const, rows: [] });
 
 describe('composeModules', () => {
-  it('registers a handler for every platform, party, grants and impact route contract, once', () => {
+  it('registers a handler for every platform, party, grants, impact and governance route contract, once', () => {
     const { routes } = composeModules({ publicTenants });
 
     // The wave 1 modules' routes are checked beside each module's composition.
@@ -183,6 +184,7 @@ describe('composeModules', () => {
       ...Object.values(exportRoutes),
       ...Object.values(reminderRoutes),
       ...Object.values(impactRoutes),
+      ...Object.values(governanceRoutes),
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsTemplateRoutes),

@@ -9,6 +9,7 @@ import type { TenantId } from '@pixel-scientists/db';
 import type { App, Permission } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff, ConfigEntityType } from '@pixel-scientists/domain/platform/settings';
 import { grantsSubjectRules } from '@pixel-scientists/grants/server';
+import { governanceSubjectRules } from '@pixel-scientists/governance/server';
 import { impactSubjectRules } from '@pixel-scientists/impact/server';
 import { partySubjectRules, type SubjectRule } from '@pixel-scientists/party/server';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
@@ -57,7 +58,12 @@ export interface RequestAudit {
 
 /** The built-in modules' rules for the party an event is about (ADR 0027), by action. */
 const builtInRules: ReadonlyMap<string, SubjectRule> = new Map(
-  Object.entries({ ...partySubjectRules, ...grantsSubjectRules, ...impactSubjectRules }),
+  Object.entries({
+    ...partySubjectRules,
+    ...grantsSubjectRules,
+    ...impactSubjectRules,
+    ...governanceSubjectRules,
+  }),
 );
 
 /**

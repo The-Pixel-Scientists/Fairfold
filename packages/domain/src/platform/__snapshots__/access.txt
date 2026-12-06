@@ -69,6 +69,10 @@ insight.disclosure_rules.manage (console; tenant)
 impact.frameworks.read (console; tenant)
 impact.frameworks.manage (console; tenant)
 impact.results.manage (console; tenant)
+governance.records.read (console; tenant)
+governance.boards.manage (console; tenant)
+governance.meetings.manage (console; tenant)
+governance.delegations.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -95,6 +99,10 @@ tenant_admin (console, "Administrator"):
   privacy.dpias.manage
   privacy.processing.manage
   insight.disclosure_rules.manage
+  governance.records.read
+  governance.boards.manage
+  governance.meetings.manage
+  governance.delegations.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -129,6 +137,8 @@ programme_manager (console, "Programme manager"):
   impact.frameworks.read
   impact.frameworks.manage
   impact.results.manage
+  governance.records.read
+  governance.meetings.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -161,6 +171,7 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+  governance.records.read
 
 applicant (portal, "Applicant"):
   party.profile.manage

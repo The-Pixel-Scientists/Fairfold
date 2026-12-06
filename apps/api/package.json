@@ -24,6 +24,7 @@
     "@pixel-scientists/db": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
+    "@pixel-scientists/governance": "workspace:*",
     "@pixel-scientists/grants": "workspace:*",
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/insight": "workspace:*",

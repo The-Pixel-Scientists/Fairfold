@@ -397,6 +397,26 @@ export const permissions = {
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
   },
+  'governance.records.read': {
+    app: 'console',
+    label: 'View boards, meetings, decisions and delegated authority',
+    scopes: ['tenant'],
+  },
+  'governance.boards.manage': {
+    app: 'console',
+    label: 'Set up boards, committees and other groups that decide',
+    scopes: ['tenant'],
+  },
+  'governance.meetings.manage': {
+    app: 'console',
+    label: 'Plan meetings and record minutes and decisions',
+    scopes: ['tenant'],
+  },
+  'governance.delegations.manage': {
+    app: 'console',
+    label: 'Set who may approve what, and up to how much',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true }

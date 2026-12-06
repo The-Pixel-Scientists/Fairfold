@@ -73,7 +73,8 @@
       "forms": "/forms",
       "privacy": "/privacy",
       "insight": "/insight",
-      "impact": "/impact"
+      "impact": "/impact",
+      "governance": "/governance"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
