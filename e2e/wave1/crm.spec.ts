@@ -349,10 +349,11 @@ test.describe('crm: find, compare and merge two organisations', () => {
       'Larkspur Community Hall',
       'The Larkspur Community Hall',
     ]);
-    const { pairs } = await jsonOf<{ pairs: { partyId: string; otherPartyId: string }[] }>(
-      call(manager, 'POST', '/console/crm/duplicates/query', { kind: 'organisation' }),
-    );
     const created = found.map(({ id }) => id).sort();
+    // The tenant list pages through every organisation; one record's own list holds the pair.
+    const { pairs } = await jsonOf<{ pairs: { partyId: string; otherPartyId: string }[] }>(
+      call(manager, 'GET', `/console/crm/parties/${created[0] ?? ''}/duplicates`),
+    );
     expect(
       pairs.some(
         ({ partyId, otherPartyId }) => [partyId, otherPartyId].sort().join() === created.join(),
