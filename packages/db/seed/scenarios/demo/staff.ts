@@ -2,10 +2,11 @@
 //
 // The demo funder's payments roles (ADR 0051). Payments keeps the three
 // steps of a payment run apart: one person prepares it and enters payees'
-// bank details, another approves, and a third releases the payment file.
-// Each is a second role for a persona, so the steps can be shown by signing
-// in as different people: Callum Armstrong prepares, Maeve Robson approves
-// and Hannah Bell releases.
+// bank details, others approve, and the payment file is then released.
+// Each is an extra role for a persona, so the steps can be shown by signing
+// in as different people: Callum Armstrong prepares, Maeve Robson and Hannah
+// Bell approve (a run needs two approvers unless the funder sets one), and
+// Hannah Bell releases.
 
 import type { Role } from '@pixel-scientists/domain/platform';
 
@@ -14,6 +15,7 @@ import type { PartWriter } from '../wave1/write.ts';
 const extra: readonly (readonly [given: string, family: string, role: Role])[] = [
   ['Callum', 'Armstrong', 'payments_preparer'],
   ['Maeve', 'Robson', 'payments_approver'],
+  ['Hannah', 'Bell', 'payments_approver'],
   ['Hannah', 'Bell', 'payments_releaser'],
 ];
 

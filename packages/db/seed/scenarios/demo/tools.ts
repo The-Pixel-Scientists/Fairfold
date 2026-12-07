@@ -13,9 +13,10 @@
 //   Payments        the instalments of released awards that fall due in the
 //                   next few weeks, sent to Payments and waiting to be paid.
 //
-// Nothing here needs a key the seed never holds. A payee has no bank details
-// (the API seals those), an API client's secret is random and shown to no
-// one, and no webhook is seeded, so the demo calls no outside address.
+// Nothing here needs a key the seed never holds. Bank details are sealed, so
+// bank.ts writes them only with the demo's own secret; an API client's
+// secret is random and shown to no one, and no webhook is seeded, so the
+// demo calls no outside address.
 // Every date is counted from the day the seed runs, and every name is
 // invented.
 

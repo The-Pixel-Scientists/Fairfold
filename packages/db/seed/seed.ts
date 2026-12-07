@@ -21,6 +21,7 @@ import { base } from './base.ts';
 import { writeVolume } from './bulk.ts';
 import { configured } from './configured.ts';
 import { markDemo, writeDemo } from './demo.ts';
+import { readBankDetailsSecret } from './scenarios/demo/bank.ts';
 import { checkConnection, checkTarget, readSeedPassword } from './guard.ts';
 import { wave1 } from './scenarios/wave1/index.ts';
 import {
@@ -57,7 +58,8 @@ const volume: Seed = async (client, password) => {
 
 /** The hosted demo's data, marked as a demo so TPS_DEMO=1 works locally too (ADR 0051). */
 const demo: Seed = async (client, password) => {
-  await writeDemo(client, password);
+  // scripts/dev-env.ts sets the worktree's own bank details secret, as the API reads it.
+  await writeDemo(client, password, readBankDetailsSecret(process.env));
   await markDemo(client);
   return ['', 'Marked as a demo database: start the API with TPS_DEMO=1 to sign in as a persona.'];
 };

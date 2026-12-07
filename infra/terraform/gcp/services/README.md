@@ -124,6 +124,9 @@ Add a version to each of these secrets, named
 gcloud secrets versions add tps-staging-uk-auth-secret --data-file=<file>
 ```
 
+In a demo cell the `demo-reset` job reads `bank-details-secret` as well, to
+seal the invented bank details the demo seed gives its payees.
+
 The six `db-*-password` secrets are new random values: the `prepare` job
 sets each role's password from its secret. `db-ca` and the four `storage-*`
 secrets are filled from code. Then apply the rest, run the roles script

@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Bank details for the first two payees waiting in Payments, so a payment
+// run can be shown from start to finish: made, approved, released as a
+// payment file and marked paid (ADR 0043, ADR 0051).
+//
+// Each account is plainly invented: a sort code beginning 00-99, which no
+// bank uses, and an account number counted up from 12345678. Each was
+// entered by whoever prepares payments, verified by phone by whoever
+// approves them, and approved long enough ago for its cooling-off period
+// to have ended.
+//
+// The values are sealed as the API seals them (apps/api/src/modules/
+// finance-seal.ts, which a test there checks this against), under the
+// demo's own TPS_BANK_DETAILS_SECRET, so the API can open them for the
+// payment file and for anyone allowed to reveal them. Without that secret
+// the seed writes no bank details, and Payments shows the payees waiting.
+
+import { createCipheriv, createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
+
+import { readSecret, type Env } from '../../../src/settings.ts';
+import type { PartWriter } from '../wave1/write.ts';
+import { backdated } from './desk.ts';
+
+const DAY = 86_400_000;
+const NAME = 'TPS_BANK_DETAILS_SECRET';
+/** The demo seals with key version 1 only. */
+const KEY_VERSION = 1;
+const TABLE = 'finance.bank_account_version';
+
+type Column = 'account_name' | 'sort_code' | 'account_number' | 'roll_number';
+
+/** The demo's bank details secret, or undefined when none is set. */
+export function readBankDetailsSecret(env: Env): string | undefined {
+  if (!env[NAME] && !env[`${NAME}_FILE`]) return undefined;
+  const current = env[`${NAME}_CURRENT`];
+  if (current && current !== String(KEY_VERSION)) {
+    throw new Error(`The demo seed seals with ${NAME} version 1 only; unset ${NAME}_CURRENT.`);
+  }
+  return readSecret(env, NAME);
+}
+
+const derive = (secret: string, salt: string, info: string): Buffer =>
+  Buffer.from(hkdfSync('sha256', secret, salt, info, 32));
+
+/** A value sealed for one column of one version in one tenant, as the API seals it. */
+export function sealForDemo(
+  secret: string,
+  place: { readonly column: Column; readonly versionId: string; readonly tenantId: string },
+  value: string,
+): Buffer {
+  const nonce = randomBytes(12);
+  const key = derive(secret, '', 'tps-finance-bank-details');
+  const cipher = createCipheriv('aes-256-gcm', key, nonce, { authTagLength: 16 });
+  cipher.setAAD(Buffer.from([TABLE, place.column, place.versionId, place.tenantId].join('\0')));
+  const body = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return Buffer.concat([nonce, body, cipher.getAuthTag()]);
+}
+
+/** The account's fingerprint in one tenant, as the API makes it, with no roll number. */
+export function fingerprintForDemo(
+  secret: string,
+  tenantId: string,
+  sortCode: string,
+  accountNumber: string,
+): Buffer {
+  const key = derive(secret, tenantId, 'tps-finance-bank-fingerprint');
+  return createHmac('sha256', key).update([sortCode, accountNumber, ''].join('\0')).digest();
+}
+
+/** The first member holding `role`, which writePaymentRoles() gave. */
+async function holder(writer: PartWriter, role: string): Promise<string> {
+  const { rows } = await writer.client.query<{ id: string }>(
+    'SELECT id FROM app.membership WHERE tenant_id = $1 AND $2 = ANY (roles) ORDER BY created_at, id LIMIT 1',
+    [writer.tenantId, role],
+  );
+  const id = rows[0]?.id;
+  if (id === undefined) throw new Error(`The demo funder has no member with ${role}.`);
+  return id;
+}
+
+/** Run after writeTools(): the payees are those Payments is waiting to pay. */
+export async function writeBankDetails(writer: PartWriter, secret: string): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const { rows: payees } = await client.query<{ party_id: string; name: string }>(
+    `SELECT o.id AS party_id, o.name
+       FROM finance.payment_request r
+       JOIN party.organisation o ON o.id = r.payee_party_id
+      WHERE r.tenant_id = $1 AND r.status = 'requested'
+      GROUP BY o.id, o.name
+      ORDER BY min(r.due_on), o.name
+      LIMIT 2`,
+    [tenantId],
+  );
+  if (payees.length === 0) throw new Error('The demo funder has no payee waiting in Payments.');
+
+  const enteredBy = await holder(writer, 'payments_preparer');
+  const verifiedBy = await holder(writer, 'payments_approver');
+
+  await backdated(
+    client,
+    [
+      // A seeded version is entered with no session open, and keeps its own times.
+      [TABLE, 'check_bank_account_version_insert'],
+      ['finance.bank_account_verification', 'check_bank_account_verification'],
+    ],
+    async () => {
+      for (const [index, payee] of payees.entries()) {
+        const versionId = randomUUID();
+        const sortCode = `0099${String(index + 1).padStart(2, '0')}`;
+        const accountNumber = String(12_345_678 + index);
+        const seal = (column: Column, value: string) =>
+          sealForDemo(secret, { column, versionId, tenantId }, value);
+        const entered = new Date(Date.now() - (30 + index) * DAY);
+        const approved = new Date(entered.getTime() + DAY);
+        await insert(TABLE, {
+          tenant_id: tenantId,
+          id: versionId,
+          payee_party_id: payee.party_id,
+          account_name: seal('account_name', payee.name),
+          sort_code: seal('sort_code', sortCode),
+          account_number: seal('account_number', accountNumber),
+          key_version: KEY_VERSION,
+          account_last4: accountNumber.slice(-4),
+          fingerprint: fingerprintForDemo(secret, tenantId, sortCode, accountNumber),
+          cop_result: 'match',
+          status: 'approved',
+          proposed_by: enteredBy,
+          proposed_at: entered,
+          approved_at: approved,
+          // Three working days at most is five calendar days.
+          active_from: new Date(approved.getTime() + 5 * DAY),
+        });
+        await insert('finance.bank_account_verification', {
+          tenant_id: tenantId,
+          version_id: versionId,
+          verified_by: verifiedBy,
+          method: 'phone_on_record',
+          verified_at: approved,
+        });
+      }
+    },
+  );
+}
