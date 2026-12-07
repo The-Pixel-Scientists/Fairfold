@@ -216,8 +216,8 @@ services:
       # The modules' features, each on: crm merge previews, marketing email
       # and its unsubscribe link (ADR 0033), public forms (ADR 0036), and
       # payee bank details with the payment file (ADR 0043), and connect's
-      # webhook signing secrets (ADR 0055). The worker has the last of these
-      # alone. The registry keys and the sanctions list stay unset until ADR
+      # webhook signing secrets (ADR 0055). The worker has the marketing
+      # secrets and the last of these as well. The registry keys and the sanctions list stay unset until ADR
       # 0031 is amended.
       TPS_CRM_PREVIEW_SECRET_FILE: /run/secrets/crm_preview_secret
       TPS_SUPPRESSION_SECRET_FILE: /run/secrets/suppression_secret
@@ -461,6 +461,10 @@ services:
       # Lists and deletes under clean/ and withheld/; the API never has it.
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID: tps-removal
       TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_removal_secret_key
+      # A mailing is sent from a job, which checks each address against the
+      # suppression list and signs its unsubscribe link (ADR 0033).
+      TPS_SUPPRESSION_SECRET_FILE: /run/secrets/suppression_secret
+      TPS_UNSUBSCRIBE_SECRET_FILE: /run/secrets/unsubscribe_secret
       # Opens the signing secrets the API sealed, to sign webhooks (ADR 0055).
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
     secrets:
@@ -471,6 +475,8 @@ services:
       - { source: storage_read_secret_key, <<: *node-secret }
       - { source: storage_scanner_secret_key, <<: *node-secret }
       - { source: storage_removal_secret_key, <<: *node-secret }
+      - { source: suppression_secret, <<: *node-secret }
+      - { source: unsubscribe_secret, <<: *node-secret }
       - { source: connect_secret, <<: *node-secret }
     # `webhooks` is the worker's one way out, for the webhooks it sends.
     networks: [database, files, scan, mail, webhooks]

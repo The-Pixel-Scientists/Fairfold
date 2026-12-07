@@ -111,6 +111,11 @@ Add a version to each of these secrets, named
 | `auth-secret`               | `TPS_AUTH_SECRET_FILE`               | A new random secret, escrowed as ADR 0011 says         |
 | `request-limit-key`         | `TPS_REQUEST_LIMIT_KEY_FILE`         | A new random key                                       |
 | `subject-kek`               | `TPS_SUBJECT_KEK_FILE`               | A new random key, version 1, escrowed as ADR 0011 says |
+| `crm-preview-secret`        | `TPS_CRM_PREVIEW_SECRET_FILE`        | A new random secret                                    |
+| `suppression-secret`        | `TPS_SUPPRESSION_SECRET_FILE`        | A new random secret, escrowed as ADR 0011 says         |
+| `unsubscribe-secret`        | `TPS_UNSUBSCRIBE_SECRET_FILE`        | A new random secret, escrowed as ADR 0011 says         |
+| `forms-proof-key`           | `TPS_FORMS_PROOF_KEY_FILE`           | A new random key                                       |
+| `forms-hash-key`            | `TPS_FORMS_HASH_KEY_FILE`            | A new random key, different from the proof key         |
 | `bank-details-secret`       | `TPS_BANK_DETAILS_SECRET_FILE`       | A new random key, escrowed as ADR 0011 says            |
 | `connect-secret`            | `TPS_CONNECT_SECRET_FILE`            | A new random key, escrowed as ADR 0011 says            |
 | `smtp-password`             | `TPS_SMTP_PASSWORD_FILE`             | The relay's password                                   |

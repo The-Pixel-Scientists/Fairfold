@@ -411,8 +411,6 @@ export const setApplicantBudget = defineRoute({
 });
 
 export const financeRoutes = {
-  getApplicantBudget,
-  setApplicantBudget,
   getBudget,
   setBudget,
   getPayments,
@@ -420,4 +418,6 @@ export const financeRoutes = {
   sendPayment,
   takeBackPayment,
   getCommitments,
+  getApplicantBudget,
+  setApplicantBudget,
 } as const;

@@ -167,6 +167,7 @@ case $step in
     apply services -target=google_secret_manager_secret.secret
     for secret in db-app-api-password db-app-auth-password db-app-worker-password db-app-queue-password \
       db-migrator-password db-backup-reader-password auth-secret request-limit-key subject-kek \
+      crm-preview-secret suppression-secret unsubscribe-secret forms-proof-key forms-hash-key \
       bank-details-secret connect-secret; do
       if gcloud secrets versions describe latest --secret="$NAME-$secret" >/dev/null 2>&1; then
         echo "$NAME-$secret already has a value; kept."
