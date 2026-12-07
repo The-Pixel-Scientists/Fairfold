@@ -57,7 +57,7 @@ const roundColumns: readonly Column<Round>[] = [
     header: 'Awards',
     // The range wraps where the table is narrow, instead of running off its edge.
     cell: (round) => (
-      <span className="block min-w-24 whitespace-normal">
+      <span className="block whitespace-normal">
         {formatAwards(round.awardMinimum, round.awardMaximum)}
       </span>
     ),
