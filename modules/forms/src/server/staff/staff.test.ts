@@ -114,6 +114,27 @@ describe('retention', () => {
     });
   });
 
+  it('lists and reads only what someone setting retention needs of a form', async () => {
+    const { handlers, args } = handlersOnMemory();
+    const form = await handlers.createForm(args({ body: settings }));
+    const kept = {
+      id: form.id,
+      title: form.title,
+      respondents: form.respondents,
+      status: 'draft',
+      retentionMonths: 12,
+    };
+
+    expect(await handlers.listFormRetention(args({ query: {} }))).toEqual({
+      forms: [kept],
+      nextCursor: null,
+    });
+    expect(await handlers.getFormRetention(args({ params: { formId: form.id } }))).toEqual(kept);
+    await expect(handlers.getFormRetention(args({ params: { formId: ID } }))).rejects.toThrow(
+      'not found',
+    );
+  });
+
   it('writes nothing for a change that changes nothing', async () => {
     const { handlers, args, written } = handlersOnMemory();
     const form = await handlers.createForm(args({ body: settings }));

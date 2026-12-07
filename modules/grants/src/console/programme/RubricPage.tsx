@@ -20,14 +20,9 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  defaultReviewKinds,
-  MAX_CRITERIA,
-  reviewKindLabel,
-  reviewKindSchema,
-  setRubric,
-} from '../../contracts/index.ts';
+import { defaultReviewKinds, MAX_CRITERIA, setRubric } from '../../contracts/index.ts';
 import type { Stage } from '../../contracts/index.ts';
+import { useReviewKindLabel } from '../wording.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { loadRound } from './loaders.ts';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
@@ -39,11 +34,15 @@ import {
   boxId,
   contentOf,
   itemsOf,
+  kindOf,
   numberOf,
   REVIEW_BOXES,
   rubricBody,
 } from './rubricDraft.ts';
 import type { Item, ReviewSettings } from './rubricDraft.ts';
+
+/** The choice that opens the box for a kind of the funder's own. No key has a space, so it is never a kind. */
+const OWN_KIND = 'own kind';
 
 /** A weight as a percentage of the total, for the bars. */
 const shareOf = (weight: number, total: number) =>
@@ -52,8 +51,10 @@ const shareOf = (weight: number, total: number) =>
 function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
   const [saved, setSaved] = useState(() => itemsOf(stage.criteria));
   const [items, setItems] = useState(saved);
+  const kindLabel = useReviewKindLabel();
   const settingsOf = ({ reviewKind, reviewsDueOn }: Stage): ReviewSettings => ({
     reviewKind,
+    ownKindName: null,
     reviewsDueOn,
   });
   const [savedReview, setSavedReview] = useState(() => settingsOf(stage));
@@ -65,7 +66,7 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
 
   useLeaveGuard(
     contentOf(items) !== contentOf(saved) ||
-      review.reviewKind !== savedReview.reviewKind ||
+      kindOf(review) !== savedReview.reviewKind ||
       review.reviewsDueOn !== savedReview.reviewsDueOn,
   );
 
@@ -168,25 +169,50 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
           className="max-w-sm"
         >
           <Select
-            value={review.reviewKind}
+            value={review.ownKindName === null ? review.reviewKind : OWN_KIND}
             onChange={(event) => {
-              const parsed = reviewKindSchema.safeParse(event.currentTarget.value);
-              if (parsed.success) {
-                setReview((current) => ({ ...current, reviewKind: parsed.data }));
-                setDone(false);
-              }
+              const chosen = event.currentTarget.value;
+              setReview((current) =>
+                chosen === OWN_KIND
+                  ? { ...current, ownKindName: '' }
+                  : { ...current, reviewKind: chosen, ownKindName: null },
+              );
+              setDone(false);
             }}
           >
             {[
               ...defaultReviewKinds,
-              ...(defaultReviewKinds.includes(review.reviewKind) ? [] : [review.reviewKind]),
+              ...(defaultReviewKinds.includes(savedReview.reviewKind)
+                ? []
+                : [savedReview.reviewKind]),
             ].map((kind) => (
               <option key={kind} value={kind}>
-                {reviewKindLabel(kind)}
+                {kindLabel(kind)}
               </option>
             ))}
+            <option value={OWN_KIND}>Another kind of review</option>
           </Select>
         </FormField>
+        {review.ownKindName !== null && (
+          <FormField
+            id="reviewKindName"
+            label="Name of this kind of review"
+            hint="Your own words, such as Site visit or Safeguarding check. Reviewers see this name beside each review."
+            error={form.errorFor('reviewKindName')}
+            className="max-w-sm"
+          >
+            <Input
+              value={review.ownKindName}
+              autoComplete="off"
+              maxLength={60}
+              onChange={(event) => {
+                const ownKindName = event.currentTarget.value;
+                setReview((current) => ({ ...current, ownKindName }));
+                setDone(false);
+              }}
+            />
+          </FormField>
+        )}
         <DateInput
           legend="Reviews due by (optional)"
           id="reviewsDueOn"

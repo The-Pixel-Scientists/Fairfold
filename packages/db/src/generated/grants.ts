@@ -365,6 +365,7 @@ export interface GrantsRound {
   award_max_minor: Int8;
   award_min_minor: Int8;
   budget_minor: Int8;
+  budget_request: Generated<string>;
   closes_at: Timestamp;
   created_at: Generated<Timestamp>;
   created_by: string | null;

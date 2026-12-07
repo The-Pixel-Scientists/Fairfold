@@ -47,6 +47,7 @@ export const round: Round = {
   latePolicy: 'refuse',
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
+  budgetRequest: 'none',
 };
 
 const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;

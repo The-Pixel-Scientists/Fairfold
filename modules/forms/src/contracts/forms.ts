@@ -8,7 +8,8 @@
 //   changes forms (`forms.form.updated`), and reads and saves the draft
 //   (`forms.form_draft.saved`). Settings are configuration (rule 10): each
 //   change writes `config_version` as `forms.form`, with config.ts's diff.
-// - `forms.retention.manage`, with step-up, changes how long responses are
+// - `forms.retention.manage` lists the forms with how long each keeps its
+//   responses, and, with step-up, changes how long responses are
 //   kept (`forms.form.retention_changed`). A new form keeps them for
 //   DEFAULT_RETENTION_MONTHS; one anyone can answer, for at most
 //   ANONYMOUS_RETENTION_MONTHS (ADR 0027), which the server checks on both
@@ -225,6 +226,32 @@ export const formPageSchema = classified(
   { forms: 'internal', nextCursor: 'internal' },
 );
 
+/** What someone who sets retention sees of a form: enough to tell it apart, and how long its responses are kept. */
+const formRetentionShape = {
+  id: formShape.id,
+  title: formShape.title,
+  respondents: formShape.respondents,
+  status: formShape.status,
+  retentionMonths: formShape.retentionMonths,
+};
+
+export const formRetentionSchema = classified(z.strictObject(formRetentionShape), {
+  id: 'internal',
+  title: 'internal',
+  respondents: 'internal',
+  status: 'internal',
+  retentionMonths: 'internal',
+});
+
+export type FormRetention = z.infer<typeof formRetentionSchema>;
+
+export const formRetentionPageSchema = classified(
+  z.strictObject({ forms: z.array(formRetentionSchema), nextCursor: cursorSchema.nullable() }),
+  { forms: 'internal', nextCursor: 'internal' },
+);
+
+export const formRetentionQuerySchema = z.strictObject({ cursor: cursorSchema.optional() });
+
 export const formQuerySchema = z.strictObject({
   status: z.enum(formStatuses).optional(),
   cursor: cursorSchema.optional(),
@@ -331,10 +358,34 @@ export const updateFormSettings = defineRoute({
   responses: { 200: formSchema },
 });
 
-export const updateFormRetention = defineRoute({
-  ...staff,
+const retention = { ...staff, permission: 'forms.retention.manage' } as const;
+
+/**
+ * The forms and how long each keeps its responses, for someone who sets
+ * retention and may not build forms: a title and its settings, never a
+ * question or a response.
+ */
+export const listFormRetention = defineRoute({
+  ...retention,
+  method: 'GET',
+  path: '/console/form-retention',
+  summary: 'List forms with how long each keeps its responses, a page at a time',
+  query: formRetentionQuerySchema,
+  responses: { 200: formRetentionPageSchema },
+});
+
+export const getFormRetention = defineRoute({
+  ...retention,
   ...form,
-  permission: 'forms.retention.manage',
+  method: 'GET',
+  path: '/console/forms/:formId/retention',
+  summary: "Read how many months a form's responses are kept",
+  responses: { 200: formRetentionSchema },
+});
+
+export const updateFormRetention = defineRoute({
+  ...retention,
+  ...form,
   stepUp: true,
   method: 'PUT',
   path: '/console/forms/:formId/retention',
@@ -406,6 +457,8 @@ export const formRoutes = {
   createForm,
   getForm,
   updateFormSettings,
+  listFormRetention,
+  getFormRetention,
   updateFormRetention,
   getFormDraft,
   saveFormDraft,

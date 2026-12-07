@@ -67,9 +67,15 @@ describe('warehouseSnapshotHandler', () => {
     {
       module: 'grants',
       tables: Object.fromEntries(
-        ['programme', 'commitment', 'grants_round', 'grants_application', 'grants_score'].map(
-          (name) => [name, () => Promise.resolve([])],
-        ),
+        [
+          'programme',
+          'commitment',
+          'grants_round',
+          'grants_application',
+          'grants_score',
+          'grants_budget_line',
+          'grants_payment',
+        ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
     {

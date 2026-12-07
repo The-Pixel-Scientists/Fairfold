@@ -64,6 +64,7 @@ export const round: Round = {
   latePolicy: 'refuse',
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
+  budgetRequest: 'none',
 };
 
 const criterion = (id: string, label: string, weight: number): Criterion => ({

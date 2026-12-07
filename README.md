@@ -28,6 +28,13 @@ one click as an applicant, a grant manager, an assessor, a funder
 administrator or a due diligence officer. Everything in it is made up, and it
 is wiped every night.
 
+The latest release is
+[v0.3.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.3.0),
+a pre-release for synthetic data only. It adds what a funder moving from
+another grants system needs: grants beyond the UK, project budgets,
+commitments for the accounts, progress reports that keep track, and more than
+one kind of review.
+
 **Wave 1** comes next: Fairfold CRM, Due Diligence, Forms, Data Protection
 and Reporting. Each has a first version here, on synthetic data, and is being
 finished for the first live round, planned for March 2027 after independent
@@ -35,7 +42,9 @@ security and accessibility testing. Every gap we know about is listed in
 [what the first release leaves out](docs/demo/mvp1-known-gaps.md).
 
 The other tools follow in three more waves through 2027, and the
-[roadmap](docs/ROADMAP.md) says when. Each has a folder in
+[roadmap](docs/ROADMAP.md) says when. Wave 2's first versions are already
+here and switched on in the demo: Payments, Impact, Governance,
+Communications and Integrations. Each has a folder in
 [`modules/`](modules) that says what it will do.
 
 ## A first look

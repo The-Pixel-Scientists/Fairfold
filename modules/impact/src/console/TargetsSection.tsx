@@ -225,11 +225,23 @@ export function TargetsSection({
 
   const nameOf = (target: Target) => framework.indicators[target.indicatorId]?.name ?? '';
   const columns: readonly Column<Target>[] = [
-    { key: 'indicator', header: 'Indicator', rowHeader: true, cell: nameOf },
+    {
+      key: 'indicator',
+      header: 'Indicator',
+      rowHeader: true,
+      // A long name and a long period wrap, so the buttons at the end stay on the page.
+      cell: (target) => (
+        <span className="block max-w-72 min-w-48 whitespace-normal">{nameOf(target)}</span>
+      ),
+    },
     {
       key: 'period',
       header: 'Period',
-      cell: ({ periodStart, periodEnd }) => formatPeriod(periodStart, periodEnd),
+      cell: ({ periodStart, periodEnd }) => (
+        <span className="block max-w-56 min-w-32 whitespace-normal">
+          {formatPeriod(periodStart, periodEnd)}
+        </span>
+      ),
     },
     {
       key: 'baseline',

@@ -223,7 +223,10 @@ describe('a section', () => {
     expect(
       screen.getByText('We save your answers as you type. You can leave at any time.'),
     ).toBeTruthy();
-    expect(document.title).toBe('Section 2 of 3: Your project – Fairfold Grants');
+    // The title follows the page in an effect, after the heading renders.
+    await waitFor(() => {
+      expect(document.title).toBe('Section 2 of 3: Your project – Fairfold Grants');
+    });
   });
 
   it('moves focus to its heading once it has loaded', async () => {

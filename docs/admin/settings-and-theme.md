@@ -3,8 +3,8 @@
 Use **Settings** to set your funder's name, time zone, logo and colours. You
 need the **Administrator** role. Choose **Settings** in the main navigation.
 The page has these sections: **General**, **Look**, **Wording**, **Modules**
-and, for administrators, **Single sign-on**. Modules have their
-[own page](modules.md).
+and **Approvals**. Modules have their [own page](modules.md).
+[Single sign-on](single-sign-on.md) joins them once this version serves it.
 
 ## Change your funder's details
 

@@ -32,7 +32,8 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
     <Primitive.Root defaultValue={defaultTab ?? tabs[0]?.id}>
       <Primitive.List
         aria-label={label}
-        className="flex gap-x-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-divider)]"
+        // The row wraps where it runs out of room, so that no tab is ever out of sight.
+        className="flex flex-wrap gap-x-5 shadow-[inset_0_-1px_0_var(--color-divider)]"
       >
         {tabs.map((tab) => (
           <Primitive.Trigger
@@ -42,7 +43,7 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
               'relative flex min-h-control shrink-0 items-center px-1 text-body whitespace-nowrap text-muted',
               'transition-colors duration-(--motion-fast) ease-standard hover:text-ink',
               'aria-selected:font-semibold aria-selected:text-ink',
-              // The ring sits inside the tab, where the scrolling row cannot clip it.
+              // The ring sits inside the tab, clear of the row's edge and its neighbours.
               'focus-visible:-outline-offset-2',
               "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:content-['']",
               'aria-selected:after:bg-accent',

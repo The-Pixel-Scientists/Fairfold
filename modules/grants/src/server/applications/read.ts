@@ -16,6 +16,7 @@ import {
   type Application,
   type ApplicationSummary,
 } from '../../contracts/index.ts';
+import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
@@ -219,6 +220,10 @@ export async function readApplication(
     answersVersion: row.answers_version,
     eligibility: checkEligibility(definition, answers),
     withdrawnAt: row.withdrawn_at?.toISOString() ?? null,
+    budget: {
+      request: await budgetRequestOf(tx, row.round_id),
+      lines: await budgetLineCount(tx, row.id),
+    },
   };
 }
 

@@ -86,6 +86,7 @@ export const grants = {
     monitoring_form_version_id: internal,
     report_due_soon_days: internal,
     report_escalate_after_days: internal,
+    budget_request: internal,
   },
   'grants.stage': {
     ...keyAndActors,

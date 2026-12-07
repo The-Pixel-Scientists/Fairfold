@@ -215,7 +215,9 @@ where neighbours meet.` Under status, choose **Open**. Choose **Create
 3. Choose **New round**. Enter **Title** `Autumn 2026`. Under **Opening date**,
    enter day, month and year, and an **Opening time** of 09:00. Do the same for
    **Closing**, with 17:00. Enter **Budget** `150000`, **Smallest award**
-   `5000` and **Largest award** `25000`. Choose **Add round**.
+   `5000` and **Largest award** `25000`. Leave **Project budget** on **Do not
+   ask for a budget**; the other two choices give applicants a budget page of
+   their own in the portal. Choose **Add round**.
 4. The round page shows £150,000, the dates and `Europe/London`. Choose the
    **Stages and rubrics** tab. The stages **Intake**, **Review** and
    **Decision** are already there.

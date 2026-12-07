@@ -107,6 +107,7 @@ describe('adding a round', () => {
       latePolicy: 'accept_and_flag',
       reportDueSoonDays: 14,
       reportEscalateAfterDays: 60,
+      budgetRequest: 'none',
     });
     expect(window.location.pathname).toBe(`/northfield/rounds/${round.id}`);
   });
@@ -374,6 +375,7 @@ describe('changing a round', () => {
       latePolicy: 'refuse',
       reportDueSoonDays: 14,
       reportEscalateAfterDays: 28,
+      budgetRequest: 'none',
     });
     await user.click(screen.getByRole('link', { name: 'Back to round' }));
     await waitFor(() => {

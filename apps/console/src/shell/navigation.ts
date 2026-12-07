@@ -31,14 +31,14 @@ export type NavigationSession = Pick<SessionData, 'permissions'> & {
 
 /**
  * Console permissions that open none of their tool's pages on their own: the
- * exports have no screen in the tool, and a form's retention is changed on its
- * settings page, which `forms.forms.manage` opens. A member who holds only
- * these would follow the tool's link to a page that is not there.
+ * exports have no screen in the tool. A member who holds only these would
+ * follow the tool's link to a page that is not there. Setting how long a
+ * form keeps its responses is not one of them: Forms opens on that list for
+ * a member who holds nothing else there.
  */
 const opensNoPage: ReadonlySet<Permission> = new Set<Permission>([
   'crm.records.export',
   'forms.responses.export',
-  'forms.retention.manage',
 ]);
 
 /** A tool's one link: shown to a member who holds any of the console permissions that open its pages. */

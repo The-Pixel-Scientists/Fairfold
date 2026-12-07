@@ -103,6 +103,7 @@ secrets:
   # crm's merge preview and confirm routes.
   crmPreviewSecret: ''
   # Marketing email and its unsubscribe link (ADR 0033): both or neither.
+  # The worker mounts them as well, because it sends a mailing.
   suppressionSecret: ''
   unsubscribeSecret: ''
   # Public forms and the lookup by reference (ADR 0036): both or neither,

@@ -16,6 +16,7 @@ import {
   useLoad,
   useNavigate,
   useSession,
+  useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -36,6 +37,7 @@ interface Later {
 function Inbox() {
   const { state, retry } = useLoad(loadInbox);
   const { state: session } = useSession();
+  const zone = useTenantTimeZone();
   const navigate = useNavigate();
   const [later, setLater] = useState<Later | null>(null);
   const [loading, setLoading] = useState(false);
@@ -49,7 +51,7 @@ function Inbox() {
         description="Requests waiting for your decision. Open one to approve or reject it."
       />
       <WhenLoaded state={state} label="Loading approvals" retry={retry}>
-        {({ page, zone }) => {
+        {(page) => {
           const requests = [...page.requests, ...(later?.requests ?? [])];
           const nextCursor = later === null ? page.nextCursor : later.nextCursor;
           const columns: readonly Column<ApprovalRequest>[] = [
@@ -68,7 +70,7 @@ function Inbox() {
             {
               key: 'at',
               header: 'Requested',
-              cell: ({ requestedAt }) => formatTime(requestedAt, zone ?? undefined),
+              cell: ({ requestedAt }) => formatTime(requestedAt, zone),
             },
             {
               key: 'approvals',

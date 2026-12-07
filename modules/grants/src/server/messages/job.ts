@@ -17,6 +17,7 @@ import { contactDetails } from '@pixel-scientists/party/server';
 import type { DecisionEmailErrorCode } from '../../contracts/index.ts';
 import type { MailSender } from '../decisions/context.ts';
 import { noteDb } from '../notes/tables.ts';
+import { portalBase } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
 import { messageEmail } from './email.ts';
 
@@ -72,7 +73,7 @@ export function sendMessageNotification(deps: MessageNotificationDependencies) {
     } else {
       const email = messageEmail({
         givenName: contact.givenName,
-        portalOrigin: deps.portalOrigin,
+        portalBase: await portalBase(tx, deps.portalOrigin),
         applicationId: row.application_id,
       });
       const sent = await deps.sender.send({

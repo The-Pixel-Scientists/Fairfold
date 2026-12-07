@@ -21,6 +21,11 @@ locals {
     auth-secret               = { env = "TPS_AUTH_SECRET_FILE", readers = ["api"] }
     request-limit-key         = { env = "TPS_REQUEST_LIMIT_KEY_FILE", readers = ["api"] }
     subject-kek               = { env = "TPS_SUBJECT_KEK_FILE", readers = ["api", "worker"] }
+    crm-preview-secret        = { env = "TPS_CRM_PREVIEW_SECRET_FILE", readers = ["api"] }
+    suppression-secret        = { env = "TPS_SUPPRESSION_SECRET_FILE", readers = ["api", "worker"] }
+    unsubscribe-secret        = { env = "TPS_UNSUBSCRIBE_SECRET_FILE", readers = ["api", "worker"] }
+    forms-proof-key           = { env = "TPS_FORMS_PROOF_KEY_FILE", readers = ["api"] }
+    forms-hash-key            = { env = "TPS_FORMS_HASH_KEY_FILE", readers = ["api"] }
     bank-details-secret       = { env = "TPS_BANK_DETAILS_SECRET_FILE", readers = ["api"] }
     connect-secret            = { env = "TPS_CONNECT_SECRET_FILE", readers = ["api", "worker"] }
     smtp-password             = { env = "TPS_SMTP_PASSWORD_FILE", readers = ["api", "worker", "operator"] }

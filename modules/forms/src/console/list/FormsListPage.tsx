@@ -11,6 +11,7 @@ import {
   PageHeader,
   Select,
   Tag,
+  useCan,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
@@ -22,7 +23,8 @@ import { formatMoment } from '../format.ts';
 import { FormsPage, LinkButton } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
-import { formPath, NEW_FORM_PATH, TEMPLATES_PATH } from '../paths.ts';
+import { formPath, NEW_FORM_PATH, RETENTION_PATH, TEMPLATES_PATH } from '../paths.ts';
+import { RetentionList } from '../retention/RetentionListPage.tsx';
 import { respondentWords, statusWords } from '../words.ts';
 
 type Row = Awaited<ReturnType<typeof readForms>>['items'][number];
@@ -136,15 +138,20 @@ function FormsTable({ status }: { status: Filter }) {
   );
 }
 
-/** The funder's forms, the most recently changed first. */
-export default function FormsListPage() {
+function FormsList() {
   const [status, setStatus] = useRemembered<Filter>('forms:filter', '');
+  const setsRetention = useCan('forms.retention.manage');
   return (
     <FormsPage>
       <PageHeader
         title="Forms"
         description="Build a form, publish it, and read the responses. Anyone you choose can answer."
-        actions={create}
+        actions={
+          <>
+            {create}
+            {setsRetention && <LinkButton to={RETENTION_PATH}>Retention</LinkButton>}
+          </>
+        }
       />
       <FormField label="Show" className="max-w-56">
         <Select
@@ -161,4 +168,22 @@ export default function FormsListPage() {
       <FormsTable key={status} status={status} />
     </FormsPage>
   );
+}
+
+/**
+ * The funder's forms, the most recently changed first. Someone who sets how
+ * long responses are kept but does not build forms gets that list instead,
+ * so the tool's link never opens a page that is not there.
+ */
+export default function FormsListPage() {
+  const builds = useCan('forms.forms.manage');
+  const setsRetention = useCan('forms.retention.manage');
+  if (!builds && setsRetention) {
+    return (
+      <FormsPage permission="forms.retention.manage">
+        <RetentionList withinForms={false} />
+      </FormsPage>
+    );
+  }
+  return <FormsList />;
 }

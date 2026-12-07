@@ -115,6 +115,7 @@ export function programmeFileHandlers(
             latePolicy: round.latePolicy,
             reportDueSoonDays: round.reportDueSoonDays,
             reportEscalateAfterDays: round.reportEscalateAfterDays,
+            budgetRequest: round.budgetRequest,
           },
           stages: (await readStages(tx, round.id)).map((stage) => ({
             name: stage.name,

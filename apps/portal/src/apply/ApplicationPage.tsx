@@ -13,9 +13,10 @@ import {
   buttonClassName,
   useParams,
 } from '@pixel-scientists/ui';
+import type { Application } from '@pixel-scientists/grants/contracts';
 import type { TaskItem } from '@pixel-scientists/ui';
 
-import { checkPath, eligibilityPath, sectionPath } from '../paths.ts';
+import { budgetPath, checkPath, eligibilityPath, sectionPath } from '../paths.ts';
 import { deadlineOf, hasMoreTime } from './format.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -43,7 +44,7 @@ function tasksOf({ application, files }: ApplicationWithFiles): TaskItem[] {
   const problems = problemsOf(definition, answers, 'submit');
   const eligibility = checkEligibility(definition, answers);
 
-  return shownScreens(definition, answers).map((screen) => {
+  const sections = shownScreens(definition, answers).map((screen): TaskItem => {
     const first = screen.id === ELIGIBILITY_SCREEN;
     const to = first ? eligibilityPath(application.id) : sectionPath(application.id, screen.id);
     if (!first && eligibility.status !== 'eligible') {
@@ -78,6 +79,35 @@ function tasksOf({ application, files }: ApplicationWithFiles): TaskItem[] {
         : {}),
     };
   });
+  return [...sections, ...budgetTask(application, eligibility.status === 'eligible')];
+}
+
+/**
+ * The project budget, last in the list, where the round asks for one. It is
+ * done once it has a line; one that may be left out says so, and does not
+ * hold up the application.
+ */
+function budgetTask(application: Application, canStart: boolean): TaskItem[] {
+  const { request = 'none', lines = 0 } = application.budget ?? {};
+  if (request === 'none') return [];
+  if (!canStart) {
+    return [
+      { label: 'Project budget', status: 'cannot-start', hint: 'Check you can apply first.' },
+    ];
+  }
+  return [
+    {
+      label: 'Project budget',
+      to: budgetPath(application.id),
+      status: lines > 0 || request === 'optional' ? 'completed' : 'not-started',
+      ...(lines === 0 && request === 'optional'
+        ? { hint: 'You can leave this out, or add what you plan to spend.' }
+        : {}),
+      ...(lines === 0 && request === 'required'
+        ? { hint: 'Add what you plan to spend, by category and year.' }
+        : {}),
+    },
+  ];
 }
 
 function overviewView(loaded: ApplicationWithFiles): View {

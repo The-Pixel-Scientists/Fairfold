@@ -28,6 +28,10 @@ import { lateness, remindersWords, stepTones } from './words.ts';
 /** The steps the ladder shows, most urgent first; accepted reports are off it. */
 const SHOWN: readonly LadderStep[] = ['escalate', 'overdue', 'due_soon', 'to_review', 'upcoming'];
 
+/** Cells do not wrap unless told to: these do, so the action stays on the page. */
+const wrap = 'block min-w-32 max-w-56 whitespace-normal';
+const narrow = 'block min-w-24 max-w-48 whitespace-normal';
+
 function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<LadderEntry>[] {
   return [
     {
@@ -35,12 +39,16 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
       header: 'Organisation',
       rowHeader: true,
       cell: (entry) => (
-        <Link to={submissionPath(entry.submissionId)}>
+        <Link to={submissionPath(entry.submissionId)} className={wrap}>
           {entry.organisation.name === '' ? 'Unnamed organisation' : entry.organisation.name}
         </Link>
       ),
     },
-    { key: 'title', header: 'Report', cell: (entry) => entry.title },
+    {
+      key: 'title',
+      header: 'Report',
+      cell: (entry) => <span className={narrow}>{entry.title}</span>,
+    },
     { key: 'due', header: 'Due', cell: (entry) => formatDate(entry.dueOn) },
     {
       key: 'step',
@@ -56,7 +64,9 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
     {
       key: 'reminders',
       header: 'Reminders',
-      cell: (entry) => remindersWords(entry.reminders, entry.remindedAt),
+      cell: (entry) => (
+        <span className={narrow}>{remindersWords(entry.reminders, entry.remindedAt)}</span>
+      ),
     },
     {
       key: 'action',

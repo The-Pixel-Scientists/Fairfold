@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { Screen } from '../../auth/Screen.tsx';
 import { tabLinkClassName } from '../../shell/navLink.ts';
 import { RETENTION_PATH } from '../retention/paths.ts';
-import { SSO_PATH } from '../sso/paths.ts';
+import { SSO_PATH, SSO_SERVED } from '../sso/paths.ts';
 import { SUBJECT_ACCESS_PATH } from '../subject-access/paths.ts';
 import type { Loaded } from './useLoad.ts';
 
@@ -19,9 +19,12 @@ const base = [
   { to: '/settings/approvals', label: 'Approvals' },
 ] as const;
 
-/** The pages of the settings section. Single sign-on shows only to those who can manage it. */
+/**
+ * The pages of the settings section. Single sign-on shows only to those who
+ * can manage it, and only once the API serves it (SSO_SERVED).
+ */
 export function SettingsSections() {
-  const sso = useCan('platform.sso.manage');
+  const sso = useCan('platform.sso.manage') && SSO_SERVED;
   const retention = useCan('platform.retention.manage');
   const canExport = useCan('platform.subject_access.request');
   const canErase = useCan('platform.erasure.request');

@@ -3,6 +3,7 @@
 // The programme set-up's checked lists. The database checks the same
 // values, so adding one is a contract change and a migration.
 
+import { wordingCatalogue, type WordingKey } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** Whether a programme takes applications, with the words the console shows for it. */
@@ -34,6 +35,32 @@ export type LatePolicy = keyof typeof latePolicies;
 
 export const latePolicySchema = z.enum(Object.keys(latePolicies) as [LatePolicy, ...LatePolicy[]]);
 
+/**
+ * Whether a round's applicants give a project budget with their application
+ * (migration 0192), with the words the console shows. Each funder chooses
+ * for each round.
+ */
+export const budgetRequests = {
+  none: {
+    label: 'Do not ask for a budget',
+    hint: 'Your team can still enter a budget for an application once it is submitted.',
+  },
+  optional: {
+    label: 'Ask for a budget, and let applicants leave it out',
+    hint: 'Applicants see a budget page in their application and can submit without filling it in.',
+  },
+  required: {
+    label: 'Ask for a budget, and require it',
+    hint: 'Applicants cannot submit until their budget has at least one line.',
+  },
+} as const;
+
+export type BudgetRequest = keyof typeof budgetRequests;
+
+export const budgetRequestSchema = z.enum(
+  Object.keys(budgetRequests) as [BudgetRequest, ...BudgetRequest[]],
+);
+
 /** A decision's outcome, each with its own email template. */
 export const outcomes = {
   accepted: 'Accepted',
@@ -47,23 +74,32 @@ export const outcomeIds = Object.keys(outcomes) as [Outcome, ...Outcome[]];
 
 export const outcomeSchema = z.enum(outcomeIds);
 
+/** The kinds of review every funder starts with, in the order the console offers them. */
+const defaultKinds = [
+  'assessment',
+  'due_diligence',
+  'peer_review',
+  'committee_readiness',
+  'closeout',
+] as const;
+
+type DefaultReviewKind = (typeof defaultKinds)[number];
+
 /**
  * The kind of review a stage holds: a stable key, with the words the console
- * shows. These five are the defaults every funder starts with; a stage may
- * hold any key of the same shape, so a funder's own kinds need no change to
- * the database. A stage is an assessment unless its rubric says otherwise;
- * an application moved through several stages gets a review of each kind.
+ * shows. These five are the defaults every funder starts with, and a funder
+ * can rename each one (the Wording settings). A stage may hold any key of the
+ * same shape, so a funder's own kinds need no change to the database: the
+ * rubric page takes a name and keeps it as a key, `site_visit` for "Site
+ * visit". A stage is an assessment unless its rubric says otherwise; an
+ * application moved through several stages gets a review of each kind.
  */
-export const reviewKinds: Readonly<Record<string, string>> = {
-  assessment: 'Assessment',
-  due_diligence: 'Due diligence',
-  peer_review: 'Peer review',
-  committee_readiness: 'Ready for committee',
-  closeout: 'Closeout',
-};
+export const reviewKinds: Readonly<Record<string, string>> = Object.fromEntries(
+  defaultKinds.map((kind) => [kind, wordingCatalogue[`review.${kind}`].default]),
+);
 
 /** The keys of the default kinds, in the order the console offers them. */
-export const defaultReviewKinds = Object.keys(reviewKinds);
+export const defaultReviewKinds: readonly string[] = defaultKinds;
 
 export type ReviewKind = string;
 
@@ -75,12 +111,33 @@ export const reviewKindSchema = z.string().regex(REVIEW_KIND_PATTERN, {
     'Choose a kind of review: lower-case letters, digits and underscores, starting with a letter.',
 });
 
-/** The words for a kind of review: its default label, or its key in words. */
-export function reviewKindLabel(kind: string): string {
-  const label = reviewKinds[kind];
-  if (label !== undefined) return label;
+const isDefaultKind = (kind: string): kind is DefaultReviewKind =>
+  (defaultKinds as readonly string[]).includes(kind);
+
+/**
+ * The words for a kind of review: the funder's own word for a default kind
+ * where `word` reads its wording, the shipped word otherwise, and for a kind
+ * of the funder's own, its key in words.
+ */
+export function reviewKindLabel(kind: string, word?: (key: WordingKey) => string): string {
+  if (isDefaultKind(kind)) {
+    return word === undefined ? (reviewKinds[kind] ?? kind) : word(`review.${kind}`);
+  }
   const words = kind.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The key for a kind of review a funder names itself: "Site visit" is
+ * `site_visit`. Empty, or not a key, where the name has no letter to start
+ * with or is too long; REVIEW_KIND_PATTERN says which.
+ */
+export function reviewKindKey(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
 }
 
 /** The stages every new round starts with, in order. */

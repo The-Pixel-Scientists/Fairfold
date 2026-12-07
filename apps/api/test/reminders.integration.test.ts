@@ -355,7 +355,7 @@ describe('the draft reminder', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]?.subject).toMatch(/closes soon/);
     expect(mine[0]?.text).toMatch(/Dear Ada,.*closes at .* UK time on \d+ \w+ \d{4}\./s);
-    expect(mine[0]?.text).toContain(PORTAL);
+    expect(mine[0]?.text).toContain(`${PORTAL}/${t.tenantA.slug}/applications`);
     expect((await outbox(t.tenantA, 'application_id', draft.id))[0]).toMatchObject({
       status: 'sent',
     });

@@ -83,6 +83,11 @@ members with the permission to change how long form responses are kept (the
 administrator by default) can do it. Shortening retention can remove
 responses, which is why it is separate from building forms.
 
+Someone who may change retention but not build forms does not see a form's
+settings. For them, **Forms** opens on **How long responses are kept**: every
+form with its months, and a page for each where they change it. Someone who
+may do both reaches the same list from the **Retention** button on **Forms**.
+
 The database sets each response's end date when it is sent, and no screen or
 route changes it. Deleting responses when that date passes is not available
 yet; see [Responses and totals](responses-and-totals.md).

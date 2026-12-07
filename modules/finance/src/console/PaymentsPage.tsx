@@ -187,7 +187,7 @@ function Payments({
           <p className="text-body text-muted">No payment runs yet.</p>
         ) : (
           <DataTable
-            caption="Payment runs"
+            caption="Payment runs, newest first"
             captionHidden
             columns={runColumns}
             rows={loaded.runs}

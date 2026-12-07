@@ -79,6 +79,29 @@ const grantsContract = defineDataContract('grants', 1, {
     score: 'internal',
     submitted_at: 'internal',
   },
+  grants_budget_line: {
+    id: 'internal',
+    application_id: 'internal',
+    category: 'internal',
+    year: 'internal',
+    quarter: 'internal',
+    planned_minor: 'internal',
+    contracted_minor: 'internal',
+    actual_minor: 'internal',
+    position: 'internal',
+  },
+  grants_payment: {
+    id: 'internal',
+    application_id: 'internal',
+    commitment_id: 'internal',
+    due_on: 'internal',
+    amount_minor: 'internal',
+    basis: 'internal',
+    condition: 'internal',
+    paid_on: 'internal',
+    sent_at: 'internal',
+    position: 'internal',
+  },
 });
 
 const formsContract = defineDataContract('forms', 1, {
