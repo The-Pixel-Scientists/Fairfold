@@ -23,6 +23,13 @@
 //   made: liabilities and contingent payments apart. A payment past due and
 //   not made counts in the first month.
 //
+// - A round says whether its applicants give a project budget with their
+//   application: not at all, if they wish, or always (migration 0192). The
+//   applicant gives planned amounts only, while the application is a draft,
+//   and reads them afterwards. Saving a draft's budget is not audited, as
+//   saving its answers is not: it is the applicant's own unsubmitted work.
+//   Once submitted, the lines are the budget staff see and may change.
+//
 // Amounts are in pence, in pounds as every award is.
 
 import { idSchema } from '@pixel-scientists/domain';
@@ -31,6 +38,7 @@ import { catalogueParams } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
+import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
 
 /** The most lines one budget holds, and the most payments one schedule holds. */
@@ -84,33 +92,36 @@ const budgetLineInputSchema = z.strictObject({
   actualMinor: amount.nullable(),
 });
 
+/** A category appears once for each year or quarter, in any case. */
+function linesOnce(
+  lines: readonly { category: string; year: number; quarter: number | null }[],
+  context: z.RefinementCtx,
+): void {
+  const seen = new Set<string>();
+  lines.forEach((budgetLine, index) => {
+    const key = [
+      budgetLine.category.toLocaleLowerCase('en-GB'),
+      budgetLine.year,
+      budgetLine.quarter ?? 0,
+    ].join('|');
+    if (seen.has(key)) {
+      context.addIssue({
+        code: 'custom',
+        path: [index, 'category'],
+        message: financeMessages.lineOnce,
+        params: catalogueParams,
+      });
+    }
+    seen.add(key);
+  });
+}
+
 /**
  * A whole budget, its lines in the order staff see them. A category appears
  * once for each year or quarter, in any case.
  */
 export const budgetInputSchema = z.strictObject({
-  lines: z
-    .array(budgetLineInputSchema)
-    .max(MAX_BUDGET_LINES)
-    .superRefine((lines, context) => {
-      const seen = new Set<string>();
-      lines.forEach((budgetLine, index) => {
-        const key = [
-          budgetLine.category.toLocaleLowerCase('en-GB'),
-          budgetLine.year,
-          budgetLine.quarter ?? 0,
-        ].join('|');
-        if (seen.has(key)) {
-          context.addIssue({
-            code: 'custom',
-            path: [index, 'category'],
-            message: financeMessages.lineOnce,
-            params: catalogueParams,
-          });
-        }
-        seen.add(key);
-      });
-    }),
+  lines: z.array(budgetLineInputSchema).max(MAX_BUDGET_LINES).superRefine(linesOnce),
 });
 
 export type BudgetInput = z.infer<typeof budgetInputSchema>;
@@ -145,6 +156,42 @@ export const budgetSchema = z.object({
 });
 
 export type Budget = z.infer<typeof budgetSchema>;
+
+const applicantLineShape = {
+  category: budgetLineInputSchema.shape.category,
+  year: budgetLineInputSchema.shape.year,
+  quarter: budgetLineInputSchema.shape.quarter,
+  plannedMinor: budgetLineInputSchema.shape.plannedMinor,
+};
+
+/** The budget an applicant gives: what they plan to spend, by category and period. Replaced whole. */
+export const applicantBudgetInputSchema = z.strictObject({
+  lines: z.array(z.strictObject(applicantLineShape)).max(MAX_BUDGET_LINES).superRefine(linesOnce),
+});
+
+export type ApplicantBudgetInput = z.infer<typeof applicantBudgetInputSchema>;
+
+/**
+ * An application's budget as its applicant sees it: what the round asks,
+ * whether it can still change, and the planned amounts. Nothing staff add
+ * later, contracted or spent, is here.
+ */
+export const applicantBudgetSchema = z.object({
+  request: budgetRequestSchema,
+  canChange: z.boolean(),
+  currency: z.literal('GBP'),
+  lines: z.array(
+    z.object({
+      category: z.string(),
+      year: z.int(),
+      quarter: z.int().nullable(),
+      plannedMinor: z.int(),
+    }),
+  ),
+  totalMinor: z.int(),
+});
+
+export type ApplicantBudget = z.infer<typeof applicantBudgetSchema>;
 
 /** Where a payment sent to Payments stands there, with the words the console shows. */
 export const sentStatuses = {
@@ -338,7 +385,34 @@ export const getCommitments = defineRoute({
   responses: { 200: commitmentScheduleSchema },
 });
 
+const own = {
+  audience: 'portal',
+  module: 'grants',
+  permission: 'grants.applications.apply',
+  scope: 'own_application',
+  params: z.strictObject({ applicationId: idSchema }),
+} as const;
+
+export const getApplicantBudget = defineRoute({
+  ...own,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/budget',
+  summary: "Read the project budget of one of the caller's applications",
+  responses: { 200: applicantBudgetSchema },
+});
+
+export const setApplicantBudget = defineRoute({
+  ...own,
+  method: 'PUT',
+  path: '/portal/applications/:applicationId/budget',
+  summary: "Replace a draft application's project budget, where its round asks for one",
+  body: applicantBudgetInputSchema,
+  responses: { 200: applicantBudgetSchema },
+});
+
 export const financeRoutes = {
+  getApplicantBudget,
+  setApplicantBudget,
   getBudget,
   setBudget,
   getPayments,

@@ -19,8 +19,10 @@ import type {
   SubmissionRoute,
   SubmitApplicationInput,
 } from '../../contracts/index.ts';
+import { financeMessages } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { publishApplicationSubmitted } from '../events/index.ts';
+import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
 import { stageWorkflow } from '../submissions/stage-workflow.ts';
 import { closingTime } from './closing.ts';
 import type {
@@ -112,6 +114,16 @@ export async function submitDraft(
     throw deps.refuse(400, explanation, [{ field: fieldId, message: explanation }]);
   }
   if (eligibility.status === 'incomplete') throw deps.refuse(400, refusals.notEligible);
+  // Staff acting for an applicant enter the budget once it is submitted.
+  if (
+    route === 'portal' &&
+    (await budgetRequestOf(tx, application.roundId)) === 'required' &&
+    (await budgetLineCount(tx, applicationId)) === 0
+  ) {
+    throw deps.refuse(400, financeMessages.budgetRequired, [
+      { field: 'budget', message: financeMessages.budgetRequired },
+    ]);
+  }
 
   const db = applicationsDb(tx);
   const workflow = await stageWorkflow(tx, application.roundId);

@@ -9,7 +9,12 @@
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
 
-import { latePolicies, outcomes, programmeStatuses } from '../../contracts/index.ts';
+import {
+  budgetRequests,
+  latePolicies,
+  outcomes,
+  programmeStatuses,
+} from '../../contracts/index.ts';
 import type { ConfigDiff, ConfigValue, ConfigVersion } from '../../contracts/index.ts';
 import { formatLocal } from './format.ts';
 
@@ -40,6 +45,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   closesAt: 'closing date and time',
   timeZone: 'time zone',
   latePolicy: 'late applications',
+  budgetRequest: 'whether applicants give a budget',
   reportDueSoonDays: 'days before a report is due soon',
   reportEscalateAfterDays: 'days late before a report is escalated',
   reviewKind: 'kind of review',
@@ -130,6 +136,9 @@ function valueWords(path: readonly string[], value: ConfigValue, missing: string
   }
   if (last === 'latePolicy' && value in latePolicies) {
     return latePolicies[value as keyof typeof latePolicies].label;
+  }
+  if (last === 'budgetRequest' && value in budgetRequests) {
+    return budgetRequests[value as keyof typeof budgetRequests].label;
   }
   return value;
 }

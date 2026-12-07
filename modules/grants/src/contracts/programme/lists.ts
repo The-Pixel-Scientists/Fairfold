@@ -35,6 +35,32 @@ export type LatePolicy = keyof typeof latePolicies;
 
 export const latePolicySchema = z.enum(Object.keys(latePolicies) as [LatePolicy, ...LatePolicy[]]);
 
+/**
+ * Whether a round's applicants give a project budget with their application
+ * (migration 0192), with the words the console shows. Each funder chooses
+ * for each round.
+ */
+export const budgetRequests = {
+  none: {
+    label: 'Do not ask for a budget',
+    hint: 'Your team can still enter a budget for an application once it is submitted.',
+  },
+  optional: {
+    label: 'Ask for a budget, and let applicants leave it out',
+    hint: 'Applicants see a budget page in their application and can submit without filling it in.',
+  },
+  required: {
+    label: 'Ask for a budget, and require it',
+    hint: 'Applicants cannot submit until their budget has at least one line.',
+  },
+} as const;
+
+export type BudgetRequest = keyof typeof budgetRequests;
+
+export const budgetRequestSchema = z.enum(
+  Object.keys(budgetRequests) as [BudgetRequest, ...BudgetRequest[]],
+);
+
 /** A decision's outcome, each with its own email template. */
 export const outcomes = {
   accepted: 'Accepted',

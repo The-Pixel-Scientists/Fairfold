@@ -9,4 +9,4 @@ export const SSO_PATH = '/settings/sso';
  * yet, neither the settings nor the sign-in, so the link stays out until it
  * does: an administrator would only follow it to a page that cannot load.
  */
-export const SSO_SERVED = false;
+export const SSO_SERVED: boolean = false;

@@ -33,9 +33,11 @@ describe('how long responses are kept', () => {
     ).toBeTruthy();
     const row = await screen.findByRole('row', { name: new RegExp(form.title) });
     expect(within(row).getByText(`${String(form.retentionMonths)} months`)).toBeTruthy();
-    expect(within(row).getByRole('link', { name: /^Change/ }).getAttribute('href')).toBe(
-      `/forms/${formId}/retention`,
-    );
+    expect(
+      within(row)
+        .getByRole('link', { name: /^Change/ })
+        .getAttribute('href'),
+    ).toBe(`/forms/${formId}/retention`);
     // Nothing a form builder reads is asked for.
     expect(sent.map(({ key }) => key)).toEqual([list]);
   });

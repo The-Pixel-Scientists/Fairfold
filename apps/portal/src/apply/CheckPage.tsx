@@ -6,7 +6,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms';
-import { submitApplication } from '@pixel-scientists/grants/contracts';
+import { financeMessages, submitApplication } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import {
   AnswerView,
@@ -20,7 +20,13 @@ import { useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { useFunderName } from '../funder.tsx';
-import { applicationPath, eligibilityPath, sectionPath, submittedPath } from '../paths.ts';
+import {
+  applicationPath,
+  budgetPath,
+  eligibilityPath,
+  sectionPath,
+  submittedPath,
+} from '../paths.ts';
 import { downloadHref } from './files.ts';
 import { deadlineOf } from './format.ts';
 import {
@@ -44,6 +50,8 @@ const screenPath = (application: Application, screen: QuestionScreen): string =>
   screen.id === ELIGIBILITY_SCREEN
     ? eligibilityPath(application.id)
     : sectionPath(application.id, screen.id);
+
+const { budgetRequired } = financeMessages;
 
 interface Refusal {
   detail: string;
@@ -94,6 +102,10 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
       to: `${eligibilityPath(application.id)}#${eligibility.fieldId}`,
       text: `Check you can apply: ${eligibility.explanation}`,
     });
+  }
+  const budget = application.budget ?? { request: 'none' as const, lines: 0 };
+  if (budget.request === 'required' && budget.lines === 0) {
+    fixes.push({ to: budgetPath(application.id), text: `Project budget: ${budgetRequired}` });
   }
   const complete = fixes.length === 0 && eligibility.status === 'eligible';
 
@@ -161,6 +173,23 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
             </div>
           ))}
       </div>
+
+      {budget.request !== 'none' && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Project budget</h2>
+          <p className="max-w-prose text-body text-ink">
+            {budget.lines === 0
+              ? 'You have not added a budget.'
+              : `Your budget has ${String(budget.lines)} ${budget.lines === 1 ? 'line' : 'lines'}.`}
+          </p>
+          <div>
+            <Link to={budgetPath(application.id)} className="inline-flex min-h-target items-center">
+              {budget.lines === 0 ? 'Add' : 'Change'}{' '}
+              <span className="sr-only">project budget</span>
+            </Link>
+          </div>
+        </div>
+      )}
 
       <Block title="Send your application" className="border-t border-divider pt-8">
         {complete ? (

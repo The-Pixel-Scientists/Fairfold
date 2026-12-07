@@ -21,7 +21,11 @@ const fresh: Item = {
   scaleMax: '5',
 };
 
-const assessment: ReviewSettings = { reviewKind: 'assessment', ownKindName: null, reviewsDueOn: null };
+const assessment: ReviewSettings = {
+  reviewKind: 'assessment',
+  ownKindName: null,
+  reviewsDueOn: null,
+};
 
 function problemsOf(
   items: readonly Item[],

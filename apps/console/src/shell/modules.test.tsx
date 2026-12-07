@@ -67,7 +67,9 @@ describe('visibleItems for a tool', () => {
   it('shows Forms to someone who only sets how long responses are kept', () => {
     const forms = moduleItem({ id: 'forms', path: '/forms' });
     expect(
-      labels(visibleItems({ permissions: ['forms.retention.manage'], modules: ['forms'] }, [forms])),
+      labels(
+        visibleItems({ permissions: ['forms.retention.manage'], modules: ['forms'] }, [forms]),
+      ),
     ).toEqual(['Forms']);
   });
 

@@ -21059,6 +21059,10 @@
                                   "type": "integer",
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
+                                },
+                                "budgetRequest": {
+                                  "type": "string",
+                                  "enum": ["none", "optional", "required"]
                                 }
                               },
                               "required": [
@@ -21073,7 +21077,8 @@
                                 "awardMaximum",
                                 "latePolicy",
                                 "reportDueSoonDays",
-                                "reportEscalateAfterDays"
+                                "reportEscalateAfterDays",
+                                "budgetRequest"
                               ],
                               "additionalProperties": false
                             }
@@ -22102,6 +22107,10 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "budgetRequest": {
+                            "type": "string",
+                            "enum": ["none", "optional", "required"]
                           }
                         },
                         "required": [
@@ -22116,7 +22125,8 @@
                           "awardMaximum",
                           "latePolicy",
                           "reportDueSoonDays",
-                          "reportEscalateAfterDays"
+                          "reportEscalateAfterDays",
+                          "budgetRequest"
                         ],
                         "additionalProperties": false
                       }
@@ -22366,7 +22376,8 @@
                   },
                   "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
                   "reportDueSoonDays": { "type": "number" },
-                  "reportEscalateAfterDays": { "type": "number" }
+                  "reportEscalateAfterDays": { "type": "number" },
+                  "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                 },
                 "required": [
                   "title",
@@ -22475,7 +22486,8 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
-                    }
+                    },
+                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                   },
                   "required": [
                     "id",
@@ -22489,7 +22501,8 @@
                     "awardMaximum",
                     "latePolicy",
                     "reportDueSoonDays",
-                    "reportEscalateAfterDays"
+                    "reportEscalateAfterDays",
+                    "budgetRequest"
                   ],
                   "additionalProperties": false
                 }
@@ -22806,7 +22819,8 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
-                    }
+                    },
+                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                   },
                   "required": [
                     "id",
@@ -22820,7 +22834,8 @@
                     "awardMaximum",
                     "latePolicy",
                     "reportDueSoonDays",
-                    "reportEscalateAfterDays"
+                    "reportEscalateAfterDays",
+                    "budgetRequest"
                   ],
                   "additionalProperties": false
                 }
@@ -23065,7 +23080,8 @@
                   },
                   "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
                   "reportDueSoonDays": { "type": "number" },
-                  "reportEscalateAfterDays": { "type": "number" }
+                  "reportEscalateAfterDays": { "type": "number" },
+                  "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                 },
                 "required": [
                   "title",
@@ -23164,7 +23180,8 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
-                    }
+                    },
+                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                   },
                   "required": [
                     "id",
@@ -23178,7 +23195,8 @@
                     "awardMaximum",
                     "latePolicy",
                     "reportDueSoonDays",
-                    "reportEscalateAfterDays"
+                    "reportEscalateAfterDays",
+                    "budgetRequest"
                   ],
                   "additionalProperties": false
                 }
@@ -25491,7 +25509,11 @@
                                 "enum": ["refuse", "accept_and_flag"]
                               },
                               "reportDueSoonDays": { "type": "number" },
-                              "reportEscalateAfterDays": { "type": "number" }
+                              "reportEscalateAfterDays": { "type": "number" },
+                              "budgetRequest": {
+                                "type": "string",
+                                "enum": ["none", "optional", "required"]
+                              }
                             },
                             "required": [
                               "title",
@@ -30256,7 +30278,11 @@
                               "enum": ["refuse", "accept_and_flag"]
                             },
                             "reportDueSoonDays": { "type": "number" },
-                            "reportEscalateAfterDays": { "type": "number" }
+                            "reportEscalateAfterDays": { "type": "number" },
+                            "budgetRequest": {
+                              "type": "string",
+                              "enum": ["none", "optional", "required"]
+                            }
                           },
                           "required": [
                             "title",
@@ -50850,6 +50876,19 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "lines": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "lines"],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -53703,6 +53742,19 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "lines": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "lines"],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -56736,6 +56788,19 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "lines": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "lines"],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -59220,6 +59285,19 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "budget": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "lines": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "lines"],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -76207,6 +76285,548 @@
                     }
                   },
                   "required": ["currency", "months", "later"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/applications/{applicationId}/budget": {
+      "get": {
+        "summary": "Read the project budget of one of the caller's applications",
+        "tags": ["Grants"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "canChange": { "type": "boolean" },
+                    "currency": { "type": "string", "enum": ["GBP"] },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "category": { "type": "string" },
+                          "year": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quarter": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "plannedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["category", "year", "quarter", "plannedMinor"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["request", "canChange", "currency", "lines", "totalMinor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace a draft application's project budget, where its round asks for one",
+        "tags": ["Grants"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": { "type": "string", "maxLength": 60 },
+                        "year": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "quarter": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "plannedMinor": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["category", "year", "quarter", "plannedMinor"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["lines"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "canChange": { "type": "boolean" },
+                    "currency": { "type": "string", "enum": ["GBP"] },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "category": { "type": "string" },
+                          "year": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "quarter": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "plannedMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["category", "year", "quarter", "plannedMinor"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totalMinor": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["request", "canChange", "currency", "lines", "totalMinor"],
                   "additionalProperties": false
                 }
               }
@@ -97925,6 +98545,10 @@
                                   "type": "integer",
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
+                                },
+                                "budgetRequest": {
+                                  "type": "string",
+                                  "enum": ["none", "optional", "required"]
                                 }
                               },
                               "required": [
@@ -97939,7 +98563,8 @@
                                 "awardMaximum",
                                 "latePolicy",
                                 "reportDueSoonDays",
-                                "reportEscalateAfterDays"
+                                "reportEscalateAfterDays",
+                                "budgetRequest"
                               ],
                               "additionalProperties": false
                             }

@@ -59,6 +59,7 @@ const round = (id: string, title: string, opensAt: string, closesAt: string) => 
   latePolicy: 'refuse',
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
+  budgetRequest: 'none',
 });
 
 const grant = (

@@ -38,6 +38,7 @@ export const APPLICATIONS_PATH = '/applications';
 export const APPLICATION_PATH = '/applications/:applicationId';
 export const ELIGIBILITY_PATH = '/applications/:applicationId/eligibility';
 export const SECTION_PATH = '/applications/:applicationId/sections/:sectionId';
+export const BUDGET_PATH = '/applications/:applicationId/budget';
 export const CHECK_PATH = '/applications/:applicationId/check';
 export const SUBMITTED_PATH = '/applications/:applicationId/submitted';
 export const OUTCOME_PATH = '/applications/:applicationId/outcome';
@@ -106,6 +107,11 @@ export function monitoringPath(applicationId: string): string {
 /** The messages between the applicant and the funder about one application. */
 export function messagesPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/messages`;
+}
+
+/** The project budget an applicant gives, where the round asks for one. */
+export function budgetPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/budget`;
 }
 
 /** The progress reports a grant owes the funder. */

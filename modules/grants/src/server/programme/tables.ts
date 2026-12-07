@@ -7,7 +7,13 @@
 
 import type { Transaction } from '@pixel-scientists/db';
 
-import type { LatePolicy, Outcome, ProgrammeStatus, ReviewKind } from '../../contracts/index.ts';
+import type {
+  BudgetRequest,
+  LatePolicy,
+  Outcome,
+  ProgrammeStatus,
+  ReviewKind,
+} from '../../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -53,6 +59,8 @@ type GrantsTables = {
     /** Migration 0133: the progress report ladder's days, 14 and 28 unless set. */
     report_due_soon_days: Generated<number>;
     report_escalate_after_days: Generated<number>;
+    /** Migration 0192: whether applicants give a project budget; `none` unless set. */
+    budget_request: Generated<BudgetRequest>;
     /** Migration 0121: one of the round's published versions, set by the monitoring routes only. */
     monitoring_form_version_id: Generated<string | null>;
   };
