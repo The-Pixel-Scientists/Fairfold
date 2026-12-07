@@ -24,9 +24,9 @@ and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
 demo at an invented funder, the Hollinsea Community Foundation. Sign in with
-one click as an applicant, a grant manager, an assessor, a funder
-administrator or a due diligence officer. Everything in it is made up, and it
-is wiped every night.
+one click as one of six people: two applicants (one funded, one turned
+down), a grant manager, an assessor, a funder administrator or a due
+diligence officer. Everything in it is made up, and it is wiped every night.
 
 The latest release is
 [v0.3.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.3.0),
