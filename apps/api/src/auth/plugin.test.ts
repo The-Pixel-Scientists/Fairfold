@@ -483,7 +483,7 @@ describe('the agent endpoint', () => {
   const post = (headers: Record<string, string>) =>
     ({
       method: 'POST',
-      url: '/api/mcp',
+      url: '/api/mcp/northfield',
       headers: { host: 'console.example.org', 'content-type': 'application/json', ...headers },
       payload: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
     }) as const;
@@ -494,7 +494,7 @@ describe('the agent endpoint', () => {
     expect(response.statusCode).toBe(401);
     expect(reason(logs)).toBe('bad_agent_token');
     expect(response.headers['www-authenticate']).toBe(
-      `Bearer resource_metadata="${CONSOLE}/api/.well-known/oauth-protected-resource"`,
+      `Bearer resource_metadata="${CONSOLE}/api/mcp/northfield/.well-known/oauth-protected-resource"`,
     );
   });
 

@@ -25,7 +25,6 @@ import { challengeOf } from './connect-secrets.ts';
 vi.setConfig({ testTimeout: 30_000 });
 
 const CONSOLE = 'https://console.fairfold.test';
-const RESOURCE = `${CONSOLE}/api/mcp`;
 const REDIRECT = 'https://agent.example/callback';
 const VERSION = '2026-07-28';
 const LIST = 'grants_list_submissions';
@@ -36,6 +35,9 @@ const lost = new Set<string>();
 
 let t: ApplicationsApi;
 type Tenant = ApplicationsApi['tenantA'];
+
+/** The address of a funder's endpoint: who gives its tokens, and what they are for. */
+const endpointOf = (tenant: Tenant): string => `${CONSOLE}/api/mcp/${tenant.slug}`;
 
 let a: Tenant;
 let b: Tenant;
@@ -103,6 +105,8 @@ interface Approved {
   readonly code: string;
   readonly verifier: string;
   readonly redirectTo: URL;
+  /** The endpoint of the funder the member approved it in. */
+  readonly resource: string;
 }
 
 /** A member approves an agent on the consent screen; the code is in the address the browser is sent to. */
@@ -123,7 +127,12 @@ async function approve(
   });
   expect(approved.statusCode, approved.body).toBe(200);
   const redirectTo = new URL(approved.json<{ redirectTo: string }>().redirectTo);
-  return { code: redirectTo.searchParams.get('code') ?? '', verifier, redirectTo };
+  return {
+    code: redirectTo.searchParams.get('code') ?? '',
+    verifier,
+    redirectTo,
+    resource: endpointOf(member.tenant),
+  };
 }
 
 /** The token route, as an OAuth client sends it: a urlencoded form, with no session. */
@@ -135,14 +144,14 @@ const askForToken = (form: Record<string, string>) =>
     payload: new URLSearchParams(form).toString(),
   });
 
-const exchange = (clientId: string, { code, verifier }: Approved, change = {}) =>
+const exchange = (clientId: string, { code, verifier, resource }: Approved, change = {}) =>
   askForToken({
     grant_type: 'authorization_code',
     code,
     code_verifier: verifier,
     client_id: clientId,
     redirect_uri: REDIRECT,
-    resource: RESOURCE,
+    resource,
     ...change,
   });
 
@@ -175,10 +184,11 @@ const mcp = (
   method: string,
   params: Record<string, unknown> = {},
   headers: Record<string, string> = {},
+  funder: string = a.slug,
 ) =>
   t.api.inject({
     method: 'POST',
-    url: '/api/mcp',
+    url: `/api/mcp/${funder}`,
     headers: {
       'content-type': 'application/json',
       'mcp-protocol-version': VERSION,
@@ -236,19 +246,22 @@ describe('finding out how to be authorised', () => {
   it('says where the tokens come from and what the endpoint is', async () => {
     const resource = await t.api.inject({
       method: 'GET',
-      url: '/api/.well-known/oauth-protected-resource',
+      url: `/api/mcp/${a.slug}/.well-known/oauth-protected-resource`,
     });
     expect(resource.json()).toMatchObject({
-      resource: RESOURCE,
-      authorization_servers: [`${CONSOLE}/api`],
+      resource: endpointOf(a),
+      authorization_servers: [endpointOf(a)],
       bearer_methods_supported: ['header'],
       scopes_supported: [LIST, READ, 'personal'],
     });
     for (const name of ['openid-configuration', 'oauth-authorization-server']) {
-      const issuer = await t.api.inject({ method: 'GET', url: `/api/.well-known/${name}` });
+      const issuer = await t.api.inject({
+        method: 'GET',
+        url: `/api/mcp/${a.slug}/.well-known/${name}`,
+      });
       expect(issuer.json()).toMatchObject({
-        issuer: `${CONSOLE}/api`,
-        authorization_endpoint: `${CONSOLE}/integrations/authorise`,
+        issuer: endpointOf(a),
+        authorization_endpoint: `${CONSOLE}/${a.slug}/integrations/authorise`,
         token_endpoint: `${CONSOLE}/api/public/oauth/token`,
         code_challenge_methods_supported: ['S256'],
         token_endpoint_auth_methods_supported: ['none'],
@@ -257,12 +270,27 @@ describe('finding out how to be authorised', () => {
     }
   });
 
+  it('says the same of a funder that does not exist, and nothing of an address that names none', async () => {
+    const path = '.well-known/oauth-protected-resource';
+    const real = await t.api.inject({ method: 'GET', url: `/api/mcp/${a.slug}/${path}` });
+    const none = await t.api.inject({ method: 'GET', url: `/api/mcp/no-such-funder/${path}` });
+    expect(none.statusCode).toBe(200);
+    expect(none.body).toBe(real.body.replaceAll(a.slug, 'no-such-funder'));
+    const unasked = await mcp(undefined, 'tools/list', {}, {}, 'no-such-funder');
+    expect(unasked.statusCode).toBe(401);
+    for (const name of ['Not_A_Slug', 'ab', '-leading']) {
+      const answered = await t.api.inject({ method: 'GET', url: `/api/mcp/${name}/${path}` });
+      expect(answered.statusCode, name).toBe(404);
+      expect((await mcp(undefined, 'tools/list', {}, {}, name)).statusCode, name).toBe(404);
+    }
+  });
+
   it('answers 401 with the place to look, and refuses a browser', async () => {
     for (const token of [undefined, 'fca_not-a-token', `fca_${'A'.repeat(64)}`]) {
       const answered = await mcp(token, 'tools/list');
       expect(answered.statusCode).toBe(401);
       expect(answered.headers['www-authenticate']).toBe(
-        `Bearer resource_metadata="${CONSOLE}/api/.well-known/oauth-protected-resource"`,
+        `Bearer resource_metadata="${endpointOf(a)}/.well-known/oauth-protected-resource"`,
       );
     }
     const { access_token: token } = await connect(managerA, agentA);
@@ -287,7 +315,7 @@ describe('a member approves an agent', () => {
     expect(redirectTo.origin + redirectTo.pathname).toBe(REDIRECT);
     expect(code).toMatch(/^fcc_[A-Za-z0-9_-]{64}$/);
     expect(redirectTo.searchParams.get('state')).toBe('synthetic-state');
-    expect(redirectTo.searchParams.get('iss')).toBe(`${CONSOLE}/api`);
+    expect(redirectTo.searchParams.get('iss')).toBe(endpointOf(a));
   });
 
   it('needs a recent sign-in, a registered agent and its own return address', async () => {
@@ -351,6 +379,8 @@ describe('the token route for an agent', () => {
       await exchange(other, approved),
       await exchange(agentA, approved, { redirect_uri: 'https://agent.example/other' }),
       await exchange(agentA, approved, { resource: 'https://elsewhere.example/mcp' }),
+      // Another funder's endpoint is another resource.
+      await exchange(agentA, approved, { resource: endpointOf(b) }),
       await exchange(agentA, { ...approved, code: `fcc_${'A'.repeat(64)}` }),
     ];
     for (const refusal of refusals) {
@@ -518,8 +548,15 @@ describe('calling tools', () => {
     }
   });
 
-  it('works on the agent endpoint and on no other route', async () => {
+  it("works on its own funder's endpoint and on no other route", async () => {
     const { access_token: token } = await connect(managerA, agentA);
+    expect((await mcp(token, 'tools/list')).statusCode).toBe(200);
+    // At another funder's address it is no token, and is told where that funder's are given.
+    const elsewhere = await mcp(token, 'tools/list', {}, {}, b.slug);
+    expect(elsewhere.statusCode).toBe(401);
+    expect(elsewhere.headers['www-authenticate']).toBe(
+      `Bearer resource_metadata="${endpointOf(b)}/.well-known/oauth-protected-resource"`,
+    );
     const direct = await t.api.inject({
       method: 'GET',
       url: '/api/console/submissions',
@@ -595,7 +632,7 @@ describe('ending access', () => {
       expect((await mcp(kept.access_token, 'tools/list')).statusCode).toBe(401);
       expect((await refresh(agentA, kept.refresh_token)).statusCode).toBe(401);
       // Another tenant's switch is its own.
-      expect((await mcp(theirs.access_token, 'tools/list')).statusCode).toBe(200);
+      expect((await mcp(theirs.access_token, 'tools/list', {}, {}, b.slug)).statusCode).toBe(200);
     } finally {
       await answer(asMember(adminA, 'PUT', '/console/agent-access', { enabled: true }));
     }

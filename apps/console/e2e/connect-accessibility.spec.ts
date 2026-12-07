@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Axe checks for the connect screens and dialogs, at desktop width, at
+// 320 px wide and at 200% zoom (ADR 0006), and at desktop width in the dark
+// scheme, with the API's answers stubbed (connect-api.ts). In
+// console-production they run under the production content security policy.
+
+import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
+import type { Page } from '@playwright/test';
+
+import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
+import { consentQuery, member, stubConnect, webhookId } from './connect-api.ts';
+
+/** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
+const expect = strictExpect.configure({ timeout: 15_000 });
+
+async function integrations(page: Page) {
+  await stubConnect(page);
+  await page.goto('/northfield/integrations');
+  await expect(page.getByRole('table', { name: /^Agent connections/ })).toBeVisible();
+  await expect(page.getByRole('table', { name: /^Your agent connections/ })).toBeVisible();
+}
+
+const states = [
+  { name: 'integrations with agent access, for someone who looks after it', open: integrations },
+  {
+    name: 'the dialog to register an agent, with its problems',
+    open: async (page: Page) => {
+      await integrations(page);
+      await page.getByRole('button', { name: 'Register an agent' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Register an agent' });
+      await expect(dialog).toBeVisible();
+      // No answer is set up for the write, so the dialog shows what a refusal looks like.
+      await dialog.getByRole('button', { name: 'Register agent' }).click();
+      await expect(dialog.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
+    },
+  },
+  {
+    name: "a member's own agent connections",
+    open: async (page: Page) => {
+      await stubConnect(page, { permissions: member });
+      await page.goto('/northfield/integrations');
+      await expect(page.getByRole('table', { name: /^Your agent connections/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'the page where a member approves an agent, with personal data chosen',
+    open: async (page: Page) => {
+      await stubConnect(page, { permissions: member });
+      await page.goto(`/northfield/integrations/authorise?${consentQuery}`);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Connect Synthetic assistant?' }),
+      ).toBeVisible();
+      await expect(page.getByText('This lets the agent see personal data')).toBeVisible();
+    },
+  },
+  {
+    name: 'the page for an agent whose request is not complete',
+    open: async (page: Page) => {
+      await stubConnect(page, { permissions: member });
+      await page.goto('/northfield/integrations/authorise?client_id=nothing');
+      await expect(page.getByText('This request is not complete')).toBeVisible();
+    },
+  },
+  {
+    name: "a webhook's delivery log",
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto(`/northfield/integrations/webhooks/${webhookId}/deliveries`);
+      await expect(page.getByRole('table', { name: /^Deliveries/ })).toBeVisible();
+    },
+  },
+];
+
+for (const variant of variants) {
+  test.describe(`at ${variant.name}`, () => {
+    test.use({
+      viewport: variant.viewport,
+      deviceScaleFactor: variant.deviceScaleFactor,
+      colorScheme: variant.scheme,
+    });
+
+    for (const state of states) {
+      test(`@a11y ${state.name} has no axe violations`, async ({ page }) => {
+        await state.open(page);
+        await expectNoViolations(page);
+        await expectNoHorizontalScroll(page);
+      });
+    }
+  });
+}

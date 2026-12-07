@@ -2,11 +2,15 @@
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { leaveFor } from '../../../../modules/connect/src/console/leave.ts';
 
 import { ok } from '../programme/fixtures.ts';
-import { consoleSession, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+
+vi.mock('../../../../modules/connect/src/console/leave.ts', () => ({ leaveFor: vi.fn() }));
 
 setUpConsoleTests();
 
@@ -39,7 +43,78 @@ const webhook = {
   updatedAt: stamp,
 };
 
+const AGENT = uuid(10);
+const CONNECTION = uuid(11);
+const MEMBERSHIP = uuid(12);
+const DELIVERY = uuid(13);
+const ENDPOINT = 'https://console.example.org/api/mcp/northfield';
+const RETURN = 'https://agent.example/callback';
+const CHALLENGE = 'A'.repeat(43);
+const LIST = 'grants_list_submissions';
+const READ = 'grants_read_submission';
+
+const tools = [
+  {
+    name: LIST,
+    title: 'List submissions',
+    module: 'grants',
+    carries: 'internal',
+    enabled: true,
+    personal: false,
+  },
+  {
+    name: READ,
+    title: 'Read a submission',
+    module: 'grants',
+    carries: 'personal',
+    enabled: false,
+    personal: false,
+  },
+];
+
+const agent = {
+  id: AGENT,
+  name: 'Synthetic assistant',
+  redirectUris: [RETURN],
+  removedAt: null,
+  createdAt: stamp,
+};
+
+const connection = {
+  id: CONNECTION,
+  client: { id: AGENT, name: 'Synthetic assistant' },
+  membershipId: MEMBERSHIP,
+  mine: false,
+  tools: [LIST],
+  ceiling: 'internal',
+  createdAt: stamp,
+  lastUsedAt: null,
+  expiresAt: '2999-01-30T09:00:00.000Z',
+  revokedAt: null,
+  revokeReason: null,
+};
+
+const access = (change: object = {}) => ({
+  enabled: true,
+  endpoint: ENDPOINT,
+  tools,
+  clients: [agent],
+  connections: [connection],
+  ...change,
+});
+
 const api = {
+  access: 'GET /console/agent-access',
+  setAccess: 'PUT /console/agent-access',
+  setTool: 'PUT /console/agent-tools',
+  registerAgent: 'POST /console/agent-clients',
+  mine: 'GET /console/my-agent-connections',
+  endMine: `POST /console/my-agent-connections/${CONNECTION}/revoke`,
+  team: 'GET /console/team',
+  consent: `GET /console/agent-consent?${new URLSearchParams({ clientId: AGENT, redirectUri: RETURN }).toString()}`,
+  authorise: 'POST /console/agent-consent',
+  deliveries: `GET /console/webhooks/${WEBHOOK}/deliveries`,
+  resend: `POST /console/webhooks/${WEBHOOK}/deliveries/${DELIVERY}/resend`,
   clients: 'GET /console/api-clients',
   webhooks: 'GET /console/webhooks',
   events: 'GET /console/webhook-event-types',
@@ -57,6 +132,31 @@ const reads = (clients: unknown[] = [client], webhooks: unknown[] = [webhook]) =
   [api.events]: ok({
     eventTypes: [{ name: 'grants.decision_released.v1', read: 'grants.applications.read' }],
   }),
+  ...agentReads(),
+});
+
+const mine = (connections: unknown[] = []) => ({
+  [api.mine]: ok({
+    connections,
+    tools: tools.map(({ name, title }) => ({ name, title })),
+  }),
+});
+
+const agentReads = (change: object = {}) => ({
+  [api.access]: ok(access(change)),
+  [api.team]: ok({
+    members: [
+      {
+        id: MEMBERSHIP,
+        name: 'Synthetic Member',
+        email: 'member@example.org',
+        roles: ['programme_manager'],
+        status: 'active',
+      },
+    ],
+    invitations: [],
+  }),
+  ...mine(),
 });
 
 describe('the integrations page', () => {
@@ -128,11 +228,307 @@ describe('the integrations page', () => {
   });
 
   it('shows nothing of it to someone without access', async () => {
-    const sent = stubApi({ ...session(), ...reads() });
+    const sent = stubApi({ ...session({ roles: ['reviewer'] }), ...reads() });
     openConsole('/northfield/integrations');
 
     expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(sent.map((entry) => entry.key)).not.toContain(api.clients);
+    expect(sent.map((entry) => entry.key)).not.toContain(api.mine);
+  });
+
+  it('links each webhook to its delivery log', async () => {
+    stubApi({ ...session({ roles: ['tenant_admin'] }), ...reads() });
+    openConsole('/northfield/integrations');
+
+    const link = await screen.findByRole('link', {
+      name: 'Deliveries to https://hooks.example.org/fairfold',
+    });
+    expect(link.getAttribute('href')).toBe(
+      `/northfield/integrations/webhooks/${WEBHOOK}/deliveries`,
+    );
+  });
+});
+
+describe('agent access on the integrations page', () => {
+  it('shows the switch, the address to give an agent, the tools, the agents and who is connected', async () => {
+    stubApi({ ...session({ roles: ['tenant_admin'] }), ...reads() });
+    openConsole('/northfield/integrations');
+
+    const panel = await screen.findByRole('region', { name: 'AI agents' });
+    expect(panel.textContent).toContain(ENDPOINT);
+    expect(within(panel).getByRole('button', { name: 'Switch off agent access' })).toBeTruthy();
+    const toolTable = screen.getByRole('table', { name: /Agent tools/ });
+    expect(toolTable.textContent).toContain('List submissions');
+    expect(toolTable.textContent).toContain('Personal data');
+    const agents = screen.getByRole('table', { name: /Registered agents/ });
+    expect(agents.textContent).toContain('Synthetic assistant');
+    expect(agents.textContent).toContain(AGENT);
+    expect(agents.textContent).toContain(RETURN);
+    const connections = screen.getByRole('table', { name: /^Agent connections/ });
+    expect(connections.textContent).toContain('Synthetic Member');
+    expect(connections.textContent).toContain('List submissions');
+    expect(connections.textContent).toContain('No personal data');
+  });
+
+  it('asks before a tool that carries personal data is switched on', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads(),
+      [api.setTool]: ok({ ...tools[1], enabled: true, personal: true }),
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(await screen.findByRole('button', { name: 'Switch on Read a submission' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Switch on a tool that carries personal data?',
+    });
+    expect(sent.map((entry) => entry.key)).not.toContain(api.setTool);
+    await user.click(within(dialog).getByRole('button', { name: 'Switch on tool' }));
+
+    const request = sent.find((entry) => entry.key === api.setTool);
+    expect(request?.body).toEqual({ tool: READ, enabled: true, personal: true });
+  });
+
+  it('registers an agent with its return addresses, one on each line', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads(),
+      [api.registerAgent]: { status: 201, body: agent },
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(await screen.findByRole('button', { name: 'Register an agent' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Register an agent' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Synthetic helper');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Return addresses/ }),
+      `${RETURN}{Enter}  http://localhost:8123/callback  {Enter}`,
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Register agent' }));
+
+    const request = sent.find((entry) => entry.key === api.registerAgent);
+    expect(request?.body).toEqual({
+      name: 'Synthetic helper',
+      redirectUris: [RETURN, 'http://localhost:8123/callback'],
+    });
+  });
+
+  it('switches agent access off only after saying what stops', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads(),
+      [api.setAccess]: ok({ enabled: false }),
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(await screen.findByRole('button', { name: 'Switch off agent access' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Switch off agent access?' });
+    expect(dialog.textContent).toContain('Every agent stops at once');
+    await user.click(within(dialog).getByRole('button', { name: 'Switch off' }));
+    expect(sent.find((entry) => entry.key === api.setAccess)?.body).toEqual({ enabled: false });
+  });
+
+  it('shows a member their own connections and nothing else, and lets them end one', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...mine([{ ...connection, mine: true }]),
+      [api.endMine]: ok({
+        ...connection,
+        mine: true,
+        revokedAt: stamp,
+        revokeReason: 'by_member',
+      }),
+    });
+    openConsole('/northfield/integrations');
+
+    const table = await screen.findByRole('table', { name: /Your agent connections/ });
+    expect(table.textContent).toContain('Synthetic assistant');
+    expect(table.textContent).toContain('List submissions');
+    expect(screen.queryByRole('table', { name: /API clients/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'AI agents' })).toBeNull();
+
+    await user.click(
+      screen.getByRole('button', { name: /End your connection to Synthetic assistant/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'End this connection?' });
+    await user.click(within(dialog).getByRole('button', { name: 'End connection' }));
+
+    const keys = sent.map((entry) => entry.key);
+    expect(keys).toContain(api.endMine);
+    expect(keys).not.toContain(api.clients);
+    expect(keys).not.toContain(api.access);
+  });
+});
+
+describe('the page where a member approves an agent', () => {
+  const asked = (change: Record<string, string> = {}) =>
+    `/northfield/integrations/authorise?${new URLSearchParams({
+      response_type: 'code',
+      client_id: AGENT,
+      redirect_uri: RETURN,
+      code_challenge: CHALLENGE,
+      code_challenge_method: 'S256',
+      state: 'synthetic-state',
+      ...change,
+    }).toString()}`;
+
+  const consent = {
+    [api.consent]: ok({
+      client: { id: AGENT, name: 'Synthetic assistant' },
+      issuer: ENDPOINT,
+      tools: [
+        {
+          name: LIST,
+          title: 'List submissions',
+          module: 'grants',
+          carries: 'internal',
+          personal: false,
+        },
+        {
+          name: READ,
+          title: 'Read a submission',
+          module: 'grants',
+          carries: 'personal',
+          personal: true,
+        },
+      ],
+    }),
+  };
+
+  it('names the agent, offers the tools without personal data first, and sends the browser back with the answer', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...consent,
+      [api.authorise]: ok({ redirectTo: `${RETURN}?code=fcc_synthetic&state=synthetic-state` }),
+    });
+    openConsole(asked());
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Connect Synthetic assistant?' }),
+    ).toBeTruthy();
+    const list = screen.getByRole<HTMLInputElement>('checkbox', { name: /List submissions/ });
+    const read = screen.getByRole<HTMLInputElement>('checkbox', { name: /Read a submission/ });
+    expect(list.checked).toBe(true);
+    expect(read.checked).toBe(false);
+    expect(screen.getByText('agent.example')).toBeTruthy();
+    expect(screen.queryByText('This lets the agent see personal data')).toBeNull();
+
+    await user.click(read);
+    expect(screen.getByText('This lets the agent see personal data')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Connect Synthetic assistant' }));
+
+    await vi.waitFor(() => {
+      expect(leaveFor).toHaveBeenCalledWith(`${RETURN}?code=fcc_synthetic&state=synthetic-state`);
+    });
+    expect(sent.find((entry) => entry.key === api.authorise)?.body).toEqual({
+      clientId: AGENT,
+      redirectUri: RETURN,
+      codeChallenge: CHALLENGE,
+      tools: [LIST, READ],
+      personal: true,
+      state: 'synthetic-state',
+    });
+  });
+
+  it('ticks what the agent asked for, and tells the agent when the member says no', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ ...session(), ...consent });
+    openConsole(asked({ scope: `${READ} personal` }));
+
+    const read = await screen.findByRole<HTMLInputElement>('checkbox', {
+      name: /Read a submission/,
+    });
+    expect(read.checked).toBe(true);
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: /List submissions/ }).checked,
+    ).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Do not connect' }));
+    const refusal = new URL(RETURN);
+    refusal.searchParams.set('error', 'access_denied');
+    refusal.searchParams.set('state', 'synthetic-state');
+    refusal.searchParams.set('iss', ENDPOINT);
+    expect(leaveFor).toHaveBeenLastCalledWith(refusal.href);
+    expect(sent.map((entry) => entry.key)).not.toContain(api.authorise);
+  });
+
+  it('asks the server nothing, and sends the browser nowhere, for a request with parts missing', async () => {
+    vi.mocked(leaveFor).mockClear();
+    const changes: Record<string, string>[] = [
+      { code_challenge_method: 'plain' },
+      { response_type: 'token' },
+      { client_id: 'not-an-id' },
+      { code_challenge: 'short' },
+    ];
+    for (const change of changes) {
+      const sent = stubApi({ ...session(), ...consent });
+      const { unmount } = openConsole(asked(change));
+      expect(await screen.findByText('This request is not complete')).toBeTruthy();
+      expect(sent.map((entry) => entry.key)).not.toContain(api.consent);
+      unmount();
+    }
+    expect(leaveFor).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's refusal for an agent that is not registered, with no way on", async () => {
+    stubApi({
+      ...session(),
+      [api.consent]: problem(409, 'This agent is not registered with your organisation.'),
+    });
+    openConsole(asked());
+
+    expect(
+      await screen.findByText('This agent is not registered with your organisation.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Connect/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Do not connect' })).toBeNull();
+  });
+});
+
+describe("a webhook's delivery log", () => {
+  const delivery = {
+    id: DELIVERY,
+    eventId: uuid(14),
+    eventType: 'grants.decision_released.v1',
+    sequence: 1,
+    state: 'failed',
+    code: 'http_error',
+    nextAttemptAt: null,
+    createdAt: stamp,
+    attempts: [{ number: 1, at: stamp, httpStatus: 500, durationMs: 120, code: 'http_error' }],
+  };
+  const log = {
+    [api.webhooks]: ok({ webhooks: [webhook] }),
+    [api.deliveries]: ok({ deliveries: [delivery], nextCursor: null }),
+  };
+
+  it('says what became of each message, and sends one again', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...log,
+      [api.resend]: ok({ ...delivery, state: 'pending', code: null }),
+    });
+    openConsole(`/northfield/integrations/webhooks/${WEBHOOK}/deliveries`);
+
+    const table = await screen.findByRole('table', { name: /Deliveries/ });
+    expect(table.textContent).toContain('Grants: decision released (version 1)');
+    expect(table.textContent).toContain('Failed');
+    expect(table.textContent).toContain('The receiver answered with an error');
+    expect(table.textContent).toContain('status 500');
+    expect(screen.getByText('Sent to https://hooks.example.org/fairfold')).toBeTruthy();
+
+    await user.click(within(table).getByRole('button', { name: /^Send again/ }));
+    expect(await screen.findByText('Queued to send again')).toBeTruthy();
+    expect(sent.map((entry) => entry.key)).toContain(api.resend);
+    expect(screen.getByRole('table', { name: /Deliveries/ }).textContent).toContain(
+      'Waiting to send',
+    );
   });
 });

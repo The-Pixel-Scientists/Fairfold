@@ -27,25 +27,48 @@ data yet.
   [Standard Webhooks](https://www.standardwebhooks.com/) form, and is
   retried for up to two days. A webhook that fails for three days is
   switched off, and the delivery log keeps 30 days of what was sent.
-- **One screen in the console,** under Integrations, for clients, secrets
-  and webhooks.
-- **Audit.** Every change to a client or a webhook is in the audit log,
-  and so is every sensitive read a client makes, with the client named.
+- **The delivery log,** on a page for each webhook: every attempt with the
+  receiver's status, why a message failed or was not sent, and a button
+  to send one again.
+- **Agent access through MCP.** A funder's own AI agents can read from
+  Fairfold through an MCP (Model Context Protocol) server, while people
+  stay in control
+  ([ADR 0048](../../docs/adr/0048-agent-access-through-mcp.md)). It is
+  off until an administrator switches it on, chooses the tools and
+  registers each agent. A member then approves an agent for themselves,
+  on a page of the console, and chooses which tools it may use. The agent
+  acts for that member, sees no more than they can, and stops when they
+  lose access. Every tool reads; none changes anything. The first two
+  tools are the list of submissions and one submission.
+- **One screen in the console,** under Integrations, for clients, secrets,
+  webhooks and agent access, with each member's own agent connections.
+- **Audit.** Every change to a client, a webhook or agent access is in the
+  audit log. So is every sensitive read a client makes, with the client
+  named, and every tool call an agent makes, with the member and the
+  connection named.
 
 ## What comes later
 
-- A screen for the delivery log. It is in the API today.
 - Changes through a client, not only reads.
 - A software development kit, and the licence permission for plugin
   authors ([ADR 0044](../../docs/adr/0044-plugin-api-v1.md)).
-- An MCP (Model Context Protocol) server, so a funder's own AI agents can
-  work with Fairfold while people stay in control
-  ([ADR 0048](../../docs/adr/0048-agent-access-through-mcp.md)). Agent
-  access will be off until an administrator switches it on. Each
-  connection will act for a named person, with no more than their
-  permissions. No agent ever makes a decision: agents can find, summarise,
-  draft and propose, and a person decides in Fairfold.
+- More for agents: tools that draft and propose for a person to decide
+  on, limits for each connection, and a host of its own for the server.
+  No agent ever makes a decision: a person decides in Fairfold.
 - Tools to bring data in from the system a funder uses today.
+
+## Connecting an agent
+
+An administrator opens Integrations, switches agent access on, switches on
+the tools agents may use, and registers the agent with the return address
+its maker gives. The agent is then given two things from that screen: the
+server address, which is the funder's own, such as
+`https://console.example.org/api/mcp/your-funder`, and its client ID. It
+has no secret. When a member first uses the agent, it sends them to
+Fairfold to sign in and approve it (OAuth 2.1 with PKCE). A connection
+lasts up to 90 days, lapses after 30 days unused, and can be ended at any
+time by the member or an administrator. The server speaks revision
+2026-07-28 of MCP.
 
 ## Switching it on
 
@@ -73,6 +96,8 @@ a signing secret is refused in plain words.
   decided where those two leave room.
 - [ADR 0048](../../docs/adr/0048-agent-access-through-mcp.md): agent
   access through MCP.
+- [ADR 0056](../../docs/adr/0056-agent-access-as-built.md): what the build
+  of agent access decided.
 
 Like every Fairfold tool, Fairfold Integrations works on its own or
 alongside the others, on the shared platform: accounts and permissions, the

@@ -187,11 +187,14 @@ scoped, and the decisions it rests on are written up as proposals:
   funder's own AI agents through an MCP server
   ([ADR 0048](adr/0048-agent-access-through-mcp.md)). Agents can find,
   summarise and draft. They cannot award, reject, release or pay anything:
-  a named person does that, in Fairfold. The first part is already in the
+  a named person does that, in Fairfold. The first parts are already in the
   repository: API clients that an administrator sets up, read access with
-  short-lived tokens, and signed webhooks
-  ([ADR 0055](adr/0055-integrations-as-built.md)). The MCP server is still
-  to come.
+  short-lived tokens, and signed webhooks with their delivery log
+  ([ADR 0055](adr/0055-integrations-as-built.md)); and an MCP server with
+  its first two read-only tools, which a member connects an agent to for
+  themselves once an administrator has switched it on
+  ([ADR 0056](adr/0056-agent-access-as-built.md)). Tools that draft, and
+  limits for each connection, are still to come.
 
 ## September and December 2027: beyond grants
 

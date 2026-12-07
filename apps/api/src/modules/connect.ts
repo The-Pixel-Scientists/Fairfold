@@ -33,7 +33,6 @@ import {
 } from '@pixel-scientists/connect/server';
 import { defineQueue, JobError, sendJob, type JobContext } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import { apiBasePath } from '@pixel-scientists/domain/api';
 import { definedEvents } from '@pixel-scientists/domain/events';
 import { clientGrantable } from '@pixel-scientists/domain/platform';
 
@@ -47,7 +46,7 @@ import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { webhooksQueue } from '../worker/outbox/consumers.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { toolCatalogue, type CatalogueTool } from './connect-mcp.ts';
+import { endpointFor, toolCatalogue, type CatalogueTool } from './connect-mcp.ts';
 import { postWebhook } from './connect-post.ts';
 import {
   challengeOf,
@@ -98,8 +97,8 @@ export const connectComposition: ModuleFactory = ({
   // The tools every module's routes offer. Read when a request runs: the other modules are composed after this one.
   let catalogue: readonly CatalogueTool[] | undefined;
   const tools = (): readonly CatalogueTool[] => (catalogue ??= toolCatalogue(everyRoute()));
-  // Who gives an agent its tokens, and the one address those tokens are for.
-  const issuer = `${agents.consoleBase}${apiBasePath}`;
+  // A funder's MCP endpoint: who gives its agents their tokens, and the one address those tokens are for.
+  const endpointOf = (funder: string): string => endpointFor(agents.consoleBase, funder);
   const dependencies = {
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -119,7 +118,7 @@ export const connectComposition: ModuleFactory = ({
     },
     tools,
     newAgentCode: (tenantId: string) => makeCredential('code', tenantId),
-    issuer,
+    endpointOf,
   } satisfies Parameters<typeof connectHandlers>[0];
   const handlers = connectHandlers(dependencies);
   const agent = agentHandlers(dependencies);
@@ -155,7 +154,7 @@ export const connectComposition: ModuleFactory = ({
         { kind: 'user', membershipId, requestId, connectionId },
         { action: 'connect.agent_call.made', entityId: callId },
       ),
-    resource: `${issuer}/mcp`,
+    endpointOf,
     tools,
     refuse: refuseToken,
     now: () => new Date(),

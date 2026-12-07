@@ -149,6 +149,8 @@ export type AgentConnection = z.infer<typeof agentConnectionSchema>;
 /** Everything on the administrator's agent access screen. */
 export const agentAccessSchema = z.object({
   enabled: z.boolean(),
+  /** The address of this funder's MCP endpoint: what an administrator gives an agent to connect to. */
+  endpoint: z.string(),
   tools: z.array(agentToolSchema),
   clients: z.array(agentClientSchema),
   connections: z.array(agentConnectionSchema),
@@ -171,7 +173,11 @@ export const agentToolInputSchema = z.strictObject({
 
 export type AgentToolInput = z.infer<typeof agentToolInputSchema>;
 
-export const myConnectionsSchema = z.object({ connections: z.array(agentConnectionSchema) });
+/** A member's own connections, with the title of each tool the server offers, to name what a connection may use. */
+export const myConnectionsSchema = z.object({
+  connections: z.array(agentConnectionSchema),
+  tools: z.array(z.object({ name: toolNameSchema, title: z.string() })),
+});
 
 export type MyConnections = z.infer<typeof myConnectionsSchema>;
 
@@ -186,6 +192,8 @@ export type ConsentQuery = z.infer<typeof consentQuerySchema>;
 /** What the consent screen shows: the agent, and the tools the member may grant it. */
 export const consentSchema = z.object({
   client: z.object({ id: idSchema, name: z.string() }),
+  /** Who gives the tokens: sent back to the agent with a refusal, as with a code (RFC 9207). */
+  issuer: z.string(),
   tools: z.array(
     z.object({
       name: toolNameSchema,

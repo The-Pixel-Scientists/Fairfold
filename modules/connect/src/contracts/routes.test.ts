@@ -83,7 +83,7 @@ describe('connect routes', () => {
     };
     for (const good of [
       code,
-      { ...code, resource: 'https://console.example.org/api/mcp' },
+      { ...code, resource: 'https://console.example.org/api/mcp/northfield' },
       refresh,
     ]) {
       expect(token.body.safeParse(good).success, JSON.stringify(good)).toBe(true);

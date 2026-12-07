@@ -18,6 +18,14 @@ June 2027. It is not released yet.
 - Signed webhooks for an application being submitted and a decision being
   released, with retries, a delivery log kept for 30 days and re-sending.
 - An Integrations screen in the console for clients, secrets and webhooks.
+- A page for each webhook's delivery log, with re-sending.
+- Agent access through MCP: an administrator switches it on, chooses the
+  tools and registers each agent; a member approves an agent for
+  themselves and chooses what it may use. The first two tools are the list
+  of submissions and one submission. Each funder has its own server
+  address.
+- A member's own agent connections on the Integrations screen, which they
+  can end at any time.
 
 ### Security
 
@@ -32,3 +40,13 @@ June 2027. It is not released yet.
 - A sensitive read by a client is audited with the client named.
 - A webhook is sent only to a public internet address over HTTPS, and a
   redirect is never followed.
+- An agent acts for the member who approved it, with no more than that
+  member's permissions and reach at the moment of each call, and only
+  through the tools the administrator and the member both allowed. Every
+  tool reads. Personal data needs the administrator's say-so for the tool
+  and the member's for the connection, and special category data never
+  leaves.
+- An agent's tokens are short-lived and stored as hashes. A code or a
+  refresh token used twice ends the connection, and so does the member
+  losing their access. Every tool call is audited with the member and the
+  connection named.

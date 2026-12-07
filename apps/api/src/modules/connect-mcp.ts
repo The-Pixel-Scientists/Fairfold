@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The agent endpoint (ADR 0048, ADR 0056): one POST route that speaks the
-// Model Context Protocol, and the two documents an agent reads to find out
-// how to be authorised for it. connect's server code holds the protocol
-// and the tokens; this file is the HTTP around them.
+// The agent endpoint (ADR 0048, ADR 0056): one POST route for each funder
+// that speaks the Model Context Protocol, and the two documents an agent
+// reads to find out how to be authorised for it. connect's server code
+// holds the protocol and the tokens; this file is the HTTP around them.
+//
+// The address names the funder, `/mcp/<slug>`, because approval is a page
+// of that funder's console and an agent has to be told where it is before
+// anyone has signed in. The documents are written from the slug alone, so
+// they are the same for a funder that exists and one that does not.
 //
 // A request is an agent's and nothing else. It carries
 // `Authorization: Bearer fca_...`, its cookies are never read, and one
@@ -30,8 +35,8 @@ import {
   type ToolEntry,
   type ToolOutcome,
 } from '@pixel-scientists/connect/server';
-import { toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
-import { suiteName } from '@pixel-scientists/domain/platform';
+import { apiBasePath, toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
+import { slugPattern, suiteName } from '@pixel-scientists/domain/platform';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
@@ -185,10 +190,24 @@ const BEARER = 'Bearer ';
 
 const refused = (): ApiError => new ApiError(401, undefined, { reason: 'bad_agent_token' });
 
-/** The address a request came to, without the endpoint's own last segment: where the routes are. */
+/** The address a request came to, without the endpoint's own two segments: where the routes are. */
 function baseOf(request: FastifyRequest): string {
   const path = request.originalUrl.split('?', 1)[0] ?? '';
-  return path.replace(/\/mcp\/?$/, '');
+  return path.replace(/\/mcp\/[^/]+\/?$/, '');
+}
+
+/**
+ * The address of a funder's MCP endpoint, which is also who gives its
+ * tokens (the issuer) and the one resource they are for.
+ */
+export const endpointFor = (consoleBase: string, funder: string): string =>
+  `${consoleBase}${apiBasePath}/mcp/${funder}`;
+
+/** The funder a request's address names. One that could not be a funder's slug is no address at all. */
+function funderIn(request: FastifyRequest): string {
+  const { funder } = request.params as { funder?: unknown };
+  if (typeof funder !== 'string' || !slugPattern.test(funder)) throw new ApiError(404);
+  return funder;
 }
 
 export interface AgentGateway {
@@ -202,19 +221,16 @@ export interface AgentGateway {
 
 /** The urls, under the API's prefix, of the routes the gateway serves. */
 export const agentGatewayRoutes = [
-  'POST /mcp',
-  'GET /.well-known/oauth-protected-resource',
-  'HEAD /.well-known/oauth-protected-resource',
-  'GET /.well-known/openid-configuration',
-  'HEAD /.well-known/openid-configuration',
-  'GET /.well-known/oauth-authorization-server',
-  'HEAD /.well-known/oauth-authorization-server',
+  'POST /mcp/:funder',
+  'GET /mcp/:funder/.well-known/oauth-protected-resource',
+  'HEAD /mcp/:funder/.well-known/oauth-protected-resource',
+  'GET /mcp/:funder/.well-known/openid-configuration',
+  'HEAD /mcp/:funder/.well-known/openid-configuration',
+  'GET /mcp/:funder/.well-known/oauth-authorization-server',
+  'HEAD /mcp/:funder/.well-known/oauth-authorization-server',
 ] as const;
 
-export function agentGateway(agents: AgentEndpoint, apiBasePath: string): AgentGateway {
-  const issuer = `${agents.consoleBase}${apiBasePath}`;
-  const resource = `${issuer}/mcp`;
-  const metadata = `${issuer}/.well-known/oauth-protected-resource`;
+export function agentGateway(agents: AgentEndpoint): AgentGateway {
   const handoffs = new Map<string, SessionRead>();
 
   const readHandoff: AgentGateway['readHandoff'] = (request) => {
@@ -280,14 +296,17 @@ export function agentGateway(agents: AgentEndpoint, apiBasePath: string): AgentG
     if (request.headers.origin !== undefined) {
       throw new ApiError(403, undefined, { reason: 'origin' });
     }
+    const funder = funderIn(request);
     const header = request.headers.authorization;
     const token = `${BEARER}${credentialKinds.access}`;
     const caller =
       header?.startsWith(token) === true
         ? await agents.readAccess(header.slice(BEARER.length))
         : null;
-    if (caller === null) {
+    // A token is for one funder's address, and counts at no other.
+    if (caller?.funder !== funder) {
       // Where an agent learns how to be authorised (RFC 9728).
+      const metadata = `${endpointFor(agents.consoleBase, funder)}/.well-known/oauth-protected-resource`;
       void reply.header('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`);
       throw refused();
     }
@@ -334,18 +353,23 @@ export function agentGateway(agents: AgentEndpoint, apiBasePath: string): AgentG
   }
 
   const scopes = (): string[] => [...agents.tools().map(({ name }) => name), 'personal'];
-  const resourceDocument = () => ({
-    resource,
-    resource_name: `${suiteName} agent access`,
-    authorization_servers: [issuer],
-    bearer_methods_supported: ['header'],
-    scopes_supported: scopes(),
-  });
-  const issuerDocument = () => ({
-    issuer,
-    // Approval is a page of the console, where the member is signed in with MFA.
-    authorization_endpoint: `${agents.consoleBase}/integrations/authorise`,
-    token_endpoint: `${issuer}/public/oauth/token`,
+  // Both documents are written from the address alone: nothing is read, so
+  // neither says whether a funder of that name exists.
+  const resourceDocument = (request: FastifyRequest) => {
+    const endpoint = endpointFor(agents.consoleBase, funderIn(request));
+    return {
+      resource: endpoint,
+      resource_name: `${suiteName} agent access`,
+      authorization_servers: [endpoint],
+      bearer_methods_supported: ['header'],
+      scopes_supported: scopes(),
+    };
+  };
+  const issuerOf = (funder: string) => ({
+    issuer: endpointFor(agents.consoleBase, funder),
+    // Approval is a page of the funder's console, where the member is signed in with MFA.
+    authorization_endpoint: `${agents.consoleBase}/${funder}/integrations/authorise`,
+    token_endpoint: `${agents.consoleBase}${apiBasePath}/public/oauth/token`,
     response_types_supported: ['code'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
@@ -356,6 +380,8 @@ export function agentGateway(agents: AgentEndpoint, apiBasePath: string): AgentG
     protocol_versions_supported: [MCP_VERSION],
   });
 
+  const issuerDocument = (request: FastifyRequest) => issuerOf(funderIn(request));
+
   return {
     readHandoff,
     routes: agentGatewayRoutes,
@@ -365,15 +391,15 @@ export function agentGateway(agents: AgentEndpoint, apiBasePath: string): AgentG
       const hidden = { schema: { hide: true } };
       scope.route({
         method: 'POST',
-        url: '/mcp',
+        url: '/mcp/:funder',
         ...hidden,
         config: { agentEndpoint: true },
         handler: handle,
       });
-      scope.get('/.well-known/oauth-protected-resource', hidden, resourceDocument);
+      scope.get('/mcp/:funder/.well-known/oauth-protected-resource', hidden, resourceDocument);
       // An issuer with a path is looked for in more than one place (RFC 8414, OpenID Connect Discovery).
-      scope.get('/.well-known/openid-configuration', hidden, issuerDocument);
-      scope.get('/.well-known/oauth-authorization-server', hidden, issuerDocument);
+      scope.get('/mcp/:funder/.well-known/openid-configuration', hidden, issuerDocument);
+      scope.get('/mcp/:funder/.well-known/oauth-authorization-server', hidden, issuerDocument);
     },
   };
 }
