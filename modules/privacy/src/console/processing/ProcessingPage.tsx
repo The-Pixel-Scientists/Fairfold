@@ -163,15 +163,23 @@ export function ProcessingPage() {
                   {
                     key: 'condition',
                     header: 'Special category condition',
-                    cell: (row) =>
-                      row.specialCategoryCondition === null
-                        ? 'None'
-                        : conditionWords[row.specialCategoryCondition],
+                    // The long cells wrap, so Edit stays on the page.
+                    cell: (row) => (
+                      <span className="block max-w-64 min-w-32 whitespace-normal">
+                        {row.specialCategoryCondition === null
+                          ? 'None'
+                          : conditionWords[row.specialCategoryCondition]}
+                      </span>
+                    ),
                   },
                   {
                     key: 'people',
                     header: 'Whose data',
-                    cell: (row) => words(row.subjectCategories, subjectWords) || 'Not set',
+                    cell: (row) => (
+                      <span className="block max-w-64 min-w-32 whitespace-normal">
+                        {words(row.subjectCategories, subjectWords) || 'Not set'}
+                      </span>
+                    ),
                   },
                   {
                     key: 'updated',
