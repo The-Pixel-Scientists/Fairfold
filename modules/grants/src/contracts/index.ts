@@ -556,6 +556,7 @@ export {
   programmeStatusSchema,
   defaultReviewKinds,
   REVIEW_KIND_PATTERN,
+  reviewKindKey,
   reviewKindLabel,
   reviewKinds,
   reviewKindSchema,

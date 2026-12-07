@@ -195,6 +195,36 @@ describe('the rubric of a stage', () => {
     });
   });
 
+  it("takes a kind of review of the funder's own by name, and asks for a name it can keep", async () => {
+    const user = userEvent.setup();
+    const sent = await open(ids.review, {
+      [api.setRubric]: (body) => ok({ ...stages[1], ...(body as object) }),
+    });
+    await screen.findByDisplayValue('Need');
+    const kind = screen.getByRole('combobox', { name: 'What reviewers do at this stage' });
+    await user.selectOptions(kind, 'Another kind of review');
+    const name = screen.getByRole('textbox', { name: 'Name of this kind of review' });
+
+    await user.type(name, '2nd look');
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+    expect(await screen.findAllByText(/^Enter a name for this kind of review\./)).not.toHaveLength(
+      0,
+    );
+    expect(sent.some(({ key }) => key === api.setRubric)).toBe(false);
+
+    await user.clear(name);
+    await user.type(name, 'Site visit');
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.setRubric)?.body).toMatchObject({
+      reviewKind: 'site_visit',
+    });
+    // Once saved, the funder's own kind is one of the listed kinds, in words.
+    expect(kind).toHaveProperty('value', 'site_visit');
+    expect(screen.getByRole('option', { name: 'Site visit' })).toBeTruthy();
+  });
+
   it('says what is wrong beside each box and in a summary, and sends nothing', async () => {
     const user = userEvent.setup();
     const sent = await open();

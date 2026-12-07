@@ -21,7 +21,7 @@ const fresh: Item = {
   scaleMax: '5',
 };
 
-const assessment: ReviewSettings = { reviewKind: 'assessment', reviewsDueOn: null };
+const assessment: ReviewSettings = { reviewKind: 'assessment', ownKindName: null, reviewsDueOn: null };
 
 function problemsOf(
   items: readonly Item[],
@@ -65,14 +65,33 @@ describe('rubricBody', () => {
 
   it('sends the kind of review and the date its reviews are due', () => {
     expect(
-      rubricBody(saved, { reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' }),
+      rubricBody(saved, {
+        reviewKind: 'due_diligence',
+        ownKindName: null,
+        reviewsDueOn: '2027-02-26',
+      }),
     ).toMatchObject({ reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' });
+  });
+
+  it("sends a kind of the funder's own as a key made from its name", () => {
+    const named = (ownKindName: string) => ({ ...assessment, ownKindName });
+    expect(rubricBody(saved, named('  Site visit ')).reviewKind).toBe('site_visit');
+    expect(rubricBody(saved, named('Safeguarding & welfare check')).reviewKind).toBe(
+      'safeguarding_welfare_check',
+    );
+    for (const name of ['', '   ', '2nd look', 'x'.repeat(41), '!!!']) {
+      expect(
+        problemsOf(saved, named(name)).map(({ field }) => field),
+        name,
+      ).toEqual(['body.reviewKindName']);
+    }
   });
 
   it('refuses a due date that is not a real date, before the criteria', () => {
     expect(
       problemsOf([{ ...fresh, weight: '' }], {
         reviewKind: 'peer_review',
+        ownKindName: null,
         reviewsDueOn: '2027-02-31',
       }).map(({ field }) => field),
     ).toEqual(['body.reviewsDueOn', 'body.criteria.0.weight']);

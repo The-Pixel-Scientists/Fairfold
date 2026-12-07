@@ -18,8 +18,8 @@ import {
 import type { Column, ShortcutGroup } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { reviewKindLabel } from '../../contracts/index.ts';
 import type { ReviewSummary } from '../../contracts/index.ts';
+import { useReviewKindLabel } from '../wording.ts';
 import { FilterTabs } from './FilterTabs.tsx';
 import { loadReviews } from './loaders.ts';
 import { ScorePage } from './Page.tsx';
@@ -50,6 +50,12 @@ const shortcuts: readonly ShortcutGroup[] = [
   },
 ];
 
+/** The kind of review a stage holds, in the funder's own words. */
+function KindOfReview({ kind }: { kind: string }) {
+  const label = useReviewKindLabel();
+  return <span className="text-sm text-muted">{label(kind)}</span>;
+}
+
 const columns: readonly Column<ReviewSummary>[] = [
   {
     key: 'application',
@@ -77,7 +83,7 @@ const columns: readonly Column<ReviewSummary>[] = [
     cell: (review) => (
       <span className="flex flex-col">
         {review.stage.name}
-        <span className="text-sm text-muted">{reviewKindLabel(review.stage.reviewKind)}</span>
+        <KindOfReview kind={review.stage.reviewKind} />
       </span>
     ),
   },

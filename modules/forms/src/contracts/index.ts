@@ -26,7 +26,9 @@ export {
   formVersionSchema,
   getForm,
   getFormDraft,
+  getFormRetention,
   getFormVersion,
+  listFormRetention,
   listForms,
   listFormVersions,
   previewAudiences,
@@ -40,6 +42,7 @@ export {
   updateFormRetention,
   updateFormSettings,
   type Form,
+  type FormRetention,
   type FormSettingsInput,
   type FormVersion,
 } from './forms.ts';

@@ -96,9 +96,11 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - name: Enable pnpm through Corepack
-        # Node.js 26 no longer bundles Corepack (ADR 0026).
+        # Node.js 26 no longer bundles Corepack (ADR 0026). The Windows image
+        # ships a `yarn` in npm's global folder and Corepack brings its own,
+        # so npm refuses the install unless told to replace the image's copy.
         run: |
-          npm install --global --ignore-scripts corepack@0.36.0
+          npm install --global --ignore-scripts --force corepack@0.36.0
           corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

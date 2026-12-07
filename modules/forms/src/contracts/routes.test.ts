@@ -87,6 +87,8 @@ describe('forms routes', () => {
         "POST /console/forms forms.forms.manage tenant",
         "GET /console/forms/:formId forms.forms.manage tenant",
         "PUT /console/forms/:formId/settings forms.forms.manage tenant",
+        "GET /console/form-retention forms.retention.manage tenant",
+        "GET /console/forms/:formId/retention forms.retention.manage tenant",
         "PUT /console/forms/:formId/retention forms.retention.manage tenant",
         "GET /console/forms/:formId/draft forms.forms.manage tenant",
         "PUT /console/forms/:formId/draft forms.forms.manage tenant",

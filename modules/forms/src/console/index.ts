@@ -9,7 +9,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 import { lazy } from 'react';
 
-import { FORMS_PATH, NEW_FORM_PATH, TEMPLATES_PATH } from './paths.ts';
+import { FORMS_PATH, NEW_FORM_PATH, RETENTION_PATH, TEMPLATES_PATH } from './paths.ts';
 
 export default lazy(() => import('./list/FormsListPage.tsx'));
 
@@ -30,6 +30,11 @@ export const formsRoutes: readonly RouteDefinition[] = [
     load: () => import('./templates/TemplatesPage.tsx'),
   },
   {
+    path: RETENTION_PATH,
+    title: 'How long responses are kept',
+    load: () => import('./retention/RetentionListPage.tsx'),
+  },
+  {
     path: '/forms/templates/:templateId',
     title: 'Template',
     params: ids,
@@ -46,6 +51,12 @@ export const formsRoutes: readonly RouteDefinition[] = [
     title: 'Form settings',
     params: ids,
     load: () => import('./settings/SettingsPage.tsx'),
+  },
+  {
+    path: '/forms/:formId/retention',
+    title: 'How long responses are kept',
+    params: ids,
+    load: () => import('./retention/RetentionPage.tsx'),
   },
   {
     path: '/forms/:formId/responses',
