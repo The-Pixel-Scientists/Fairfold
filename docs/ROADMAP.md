@@ -32,7 +32,7 @@ independent testing below.
 | December 2026             | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves                      | Done      |
 | January 2027              | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit                                  | Planned   |
 | March 2027                | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting                                  | Planned   |
-| June 2027                 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations                                 | Scoped    |
+| June 2027                 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations                                 | Under way |
 | September 2027            | Wave 3: Activities, Fund Accounting, Recruitment, Volunteers, the Field App and the Bid Manager                             | Planned   |
 | December 2027             | Wave 4: Fundraising, Case Management, Membership, the Assistant, the Funding Map and the Organisation Profile               | Planned   |
 
