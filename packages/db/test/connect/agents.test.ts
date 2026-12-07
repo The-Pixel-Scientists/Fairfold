@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Agent access (migration 0187, ADR 0048): the database sets every time and
+// Agent access (migration 0192, ADR 0048): the database sets every time and
 // expiry, a revoked connection stays revoked and nothing is issued for it,
 // a code or a refresh token is used once, the call log is only added to,
 // and an audit event names a connection only beside a member.

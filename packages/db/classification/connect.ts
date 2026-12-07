@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Field classification for the connect schema (migrations 0183, 0184 and
-// 0187; ADR 0044, ADR 0048). connect holds the tenant's API clients, their credentials,
+// 0192; ADR 0044, ADR 0048). connect holds the tenant's API clients, their credentials,
 // their webhooks and the log of what was delivered. No table names a party,
 // so none has a subject path. A client's name is staff's label for one of
 // their own systems and must not name a person; the screen says so beside
