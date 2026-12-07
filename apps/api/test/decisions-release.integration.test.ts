@@ -152,7 +152,7 @@ describe('releasing', () => {
         'We are pleased to offer you a grant of £15,000.',
         '',
         'Sign in to see the offer and what happens next:',
-        PORTAL,
+        `${PORTAL}/${t.tenantA.slug}/applications`,
       ].join('\n'),
     );
     const decline = t.sent.find((message) => message.subject.includes('decision on'));
@@ -165,7 +165,7 @@ describe('releasing', () => {
         'We have decided not to offer you a grant this time.',
         '',
         'Sign in to see your application:',
-        PORTAL,
+        `${PORTAL}/${t.tenantA.slug}/applications`,
       ].join('\n'),
     );
 

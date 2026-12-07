@@ -32,6 +32,8 @@ describe('reminders only remind (rule 9)', () => {
       '../programme/tables.ts',
       '../notes/application.ts',
       '../decisions/context.ts',
+      // Reads the funder's address for the link in the email; it writes nothing.
+      '../portal-link.ts',
     ]);
     const imports = sources.flatMap(([name, text]) =>
       [...text.matchAll(/from '(\.\.\/[^']+)'/g)].map((match) => [name, match[1] ?? ''] as const),

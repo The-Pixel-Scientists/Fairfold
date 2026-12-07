@@ -240,6 +240,8 @@ const RELEASE_EMAIL_RIGHTS = [
   // The publication job (migration 0120): what the 360Giving build and the
   // committed figures read beyond the rights above.
   'SELECT on column app.tenant.timezone',
+  // The funder's address, to finish the portal link in an email (0193).
+  'SELECT on column app.tenant.slug',
   ...['funder_identifier', 'funder_name', 'identifier_prefix', 'updated_at'].map(
     (column) => `SELECT on column grants.publisher_setting.${column}`,
   ),

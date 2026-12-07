@@ -11,12 +11,13 @@ export interface MessageEmail {
 
 export function messageEmail(values: {
   readonly givenName: string | null;
-  readonly portalOrigin: string;
+  /** The funder's own portal: the origin and the funder's address, with no slash at the end. */
+  readonly portalBase: string;
   readonly applicationId: string;
 }): MessageEmail {
   const name =
     values.givenName === null || values.givenName === '' ? 'applicant' : values.givenName;
-  const link = `${values.portalOrigin}/applications/${encodeURIComponent(values.applicationId)}/messages`;
+  const link = `${values.portalBase}/applications/${encodeURIComponent(values.applicationId)}/messages`;
   return {
     subject: 'You have a new message about your application',
     text: [
