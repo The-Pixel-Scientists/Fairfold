@@ -9,7 +9,12 @@ import { idSchema } from '@pixel-scientists/domain';
 import { catalogueParams, messages, moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { latePolicySchema, programmeStatusSchema, reviewKindSchema } from './lists.ts';
+import {
+  budgetRequestSchema,
+  latePolicySchema,
+  programmeStatusSchema,
+  reviewKindSchema,
+} from './lists.ts';
 import { programmeMessages, says, type ProgrammeMessage } from './messages.ts';
 import { line, paragraphs } from './text.ts';
 
@@ -74,6 +79,8 @@ export const roundInputSchema = z
     latePolicy: latePolicySchema,
     reportDueSoonDays: ladderDaysSchema.optional(),
     reportEscalateAfterDays: ladderDaysSchema.optional(),
+    /** A round left without it keeps what it has, or asks for no budget when new. */
+    budgetRequest: budgetRequestSchema.optional(),
   })
   .refine(
     (round) => round.closesAt > round.opensAt,

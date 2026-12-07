@@ -32,6 +32,7 @@ const selectRounds = (db: GrantsDb) =>
       'late_policy',
       'report_due_soon_days',
       'report_escalate_after_days',
+      'budget_request',
     ]);
 
 type RoundRow = Awaited<ReturnType<ReturnType<typeof selectRounds>['execute']>>[number];
@@ -56,6 +57,7 @@ export function toRound(row: RoundRow): Round {
     latePolicy: row.late_policy,
     reportDueSoonDays: row.report_due_soon_days,
     reportEscalateAfterDays: row.report_escalate_after_days,
+    budgetRequest: row.budget_request,
   };
 }
 

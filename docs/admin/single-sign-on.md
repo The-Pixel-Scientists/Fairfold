@@ -1,5 +1,11 @@
 # Single sign-on
 
+> **Not yet available.** This version of Fairfold does not serve single
+> sign-on: Settings shows no **Single sign-on** section, and staff sign in
+> with an email address and password, or a passkey. This guide describes how
+> it will work once it is switched on. The
+> [roadmap](../ROADMAP.md) says when.
+
 Single sign-on lets your staff sign in with your organisation's own identity
 provider. You need the **Administrator** role. Choose **Settings**, then
 **Single sign-on**. Only administrators see that section.

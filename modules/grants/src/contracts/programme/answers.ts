@@ -8,7 +8,12 @@ import { idSchema } from '@pixel-scientists/domain';
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { latePolicySchema, programmeStatusSchema, reviewKindSchema } from './lists.ts';
+import {
+  budgetRequestSchema,
+  latePolicySchema,
+  programmeStatusSchema,
+  reviewKindSchema,
+} from './lists.ts';
 import { templatePurposeSchema } from './templates.ts';
 
 export const programmeSchema = z.object({
@@ -40,6 +45,8 @@ export const roundSchema = z.object({
   reportDueSoonDays: z.int(),
   /** Days late that a progress report is escalated. */
   reportEscalateAfterDays: z.int(),
+  /** Whether applicants give a project budget with their application (migration 0192). */
+  budgetRequest: budgetRequestSchema,
 });
 
 export type Round = z.infer<typeof roundSchema>;

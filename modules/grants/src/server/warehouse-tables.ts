@@ -4,14 +4,16 @@
 // shared ones so they can be dropped together. A draft is the applicant's
 // own unsubmitted work and is never read. An application shows its outcome
 // only once released; a score comes only from a submitted review, without
-// its comment or its reviewer.
+// its comment or its reviewer. A budget line shows what the applicant
+// planned; what was contracted and spent, and every instalment of an award,
+// show only once the award is released.
 
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
 
 import type { Tx } from './programme/tables.ts';
 import { iso, isoOrNull, required } from './warehouse-values.ts';
 
-/** The columns these readers use (migrations 0009, 0011, 0012 and 0013). */
+/** The columns these readers use (migrations 0009, 0011, 0012, 0013, 0132 and 0146). */
 type Sources = {
   'grants.round': {
     id: string;
@@ -57,11 +59,37 @@ type Sources = {
     outcome: string;
     released_at: Date | null;
   };
+  'grants.budget_line': {
+    id: string;
+    application_id: string;
+    category: string;
+    year: number;
+    quarter: number | null;
+    planned_minor: string;
+    contracted_minor: string | null;
+    actual_minor: string | null;
+    position: number;
+  };
+  'grants.payment': {
+    id: string;
+    application_id: string;
+    due_on: string;
+    amount_minor: string;
+    basis: string;
+    condition: string;
+    paid_on: string | null;
+    requested_at: Date | null;
+    position: number;
+  };
 };
+
+/** An amount in pence as a number, or null where none is stored. */
+const minorOrNull = (amount: string | null): number | null =>
+  amount === null ? null : Number(amount);
 
 export const grantsModuleTables: Pick<
   WarehouseContribution<'grants', Tx>['tables'],
-  'grants_round' | 'grants_application' | 'grants_score'
+  'grants_round' | 'grants_application' | 'grants_score' | 'grants_budget_line' | 'grants_payment'
 > = {
   async grants_round(tx) {
     const rows = await tx
@@ -155,5 +183,86 @@ export const grantsModuleTables: Pick<
       .orderBy('s.id')
       .execute();
     return rows.map((row) => ({ ...row, submitted_at: iso(required(row.submitted_at)) }));
+  },
+
+  async grants_budget_line(tx) {
+    const rows = await tx
+      .$extendTables<Sources>()
+      .selectFrom('grants.budget_line as b')
+      .innerJoin('grants.application as a', 'a.id', 'b.application_id')
+      .leftJoin('grants.decision as d', (join) =>
+        join
+          .onRef('d.application_id', '=', 'a.id')
+          .on('d.outcome', '=', 'accepted')
+          .on('d.released_at', 'is not', null),
+      )
+      .select([
+        'b.id',
+        'b.application_id',
+        'b.category',
+        'b.year',
+        'b.quarter',
+        'b.planned_minor',
+        'b.contracted_minor',
+        'b.actual_minor',
+        'b.position',
+        'd.id as award_id',
+      ])
+      .where('a.status', '<>', 'draft')
+      .orderBy('a.created_at')
+      .orderBy('b.application_id')
+      .orderBy('b.position')
+      .execute();
+    return rows.map((row) => {
+      const awarded = row.award_id !== null;
+      return {
+        id: row.id,
+        application_id: row.application_id,
+        category: row.category,
+        year: row.year,
+        quarter: row.quarter,
+        planned_minor: Number(row.planned_minor),
+        contracted_minor: awarded ? minorOrNull(row.contracted_minor) : null,
+        actual_minor: awarded ? minorOrNull(row.actual_minor) : null,
+        position: row.position,
+      };
+    });
+  },
+
+  async grants_payment(tx) {
+    const rows = await tx
+      .$extendTables<Sources>()
+      .selectFrom('grants.payment as p')
+      .innerJoin('grants.decision as d', 'd.application_id', 'p.application_id')
+      .select((eb) => [
+        'p.id',
+        'p.application_id',
+        'd.id as commitment_id',
+        eb.cast<string>('p.due_on', 'text').as('due_on'),
+        'p.amount_minor',
+        'p.basis',
+        'p.condition',
+        eb.cast<string | null>('p.paid_on', 'text').as('paid_on'),
+        'p.requested_at',
+        'p.position',
+      ])
+      .where('d.outcome', '=', 'accepted')
+      .where('d.released_at', 'is not', null)
+      .orderBy('p.due_on')
+      .orderBy('p.application_id')
+      .orderBy('p.position')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      application_id: row.application_id,
+      commitment_id: row.commitment_id,
+      due_on: row.due_on,
+      amount_minor: Number(row.amount_minor),
+      basis: row.basis,
+      condition: row.condition === '' ? null : row.condition,
+      paid_on: row.paid_on,
+      sent_at: isoOrNull(row.requested_at),
+      position: row.position,
+    }));
   },
 };

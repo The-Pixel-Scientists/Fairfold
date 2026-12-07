@@ -177,7 +177,9 @@ describe('the job', () => {
     expect(emailsTo(address)).toHaveLength(1);
     expect(email?.subject).toBe('You have a new message about your application');
     expect(email?.text).toContain('Dear Ada,');
-    expect(email?.text).toContain(`https://portal.example.org/applications/${id}/messages`);
+    expect(email?.text).toContain(
+      `https://portal.example.org/${t.tenantA.slug}/applications/${id}/messages`,
+    );
     for (const part of [email?.subject, email?.text, email?.to, email?.requestId]) {
       expect(part).not.toMatch(/Synthetic|roof survey|Lovelace/);
     }

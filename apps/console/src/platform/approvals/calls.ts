@@ -15,26 +15,15 @@ import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
 import type { Decision } from '@pixel-scientists/ui';
 
 import { callApi } from '../../api.ts';
-import { loadTimeZone } from '../audit-log/loaders.ts';
 
 export const NO_LONGER_AVAILABLE = 'This request is no longer available.';
 
-export const loadInbox = () =>
-  Promise.all([callApi(listApprovals, { query: {} }), loadTimeZone()]).then(([page, zone]) => ({
-    page,
-    zone,
-  }));
+export const loadInbox = () => callApi(listApprovals, { query: {} });
 
 export const loadMore = (cursor: string) => callApi(listApprovals, { query: { cursor } });
 
 export const readRequest = (requestId: string): Promise<ApprovalRequestDetail> =>
   callApi(readApproval, { params: { requestId } });
-
-export const loadRequest = (requestId: string) =>
-  Promise.all([readRequest(requestId), loadTimeZone()]).then(([request, zone]) => ({
-    request,
-    zone,
-  }));
 
 /** Makes one decision. The key is the person's one decision, so a retry is not a second. */
 export function send(

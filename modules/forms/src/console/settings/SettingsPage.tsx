@@ -10,6 +10,7 @@ import {
   PageHeader,
   RadioGroup,
   Textarea,
+  useCan,
   useLoad,
   useTenantTimeZone,
   WhenLoaded,
@@ -20,19 +21,13 @@ import type { ErrorSummaryItem } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
-import {
-  getForm,
-  RETENTION_MONTHS,
-  respondentOptions,
-  updateFormRetention,
-  updateFormSettings,
-} from '../../contracts/index.ts';
+import { getForm, respondentOptions, updateFormSettings } from '../../contracts/index.ts';
 import type { Form, Respondents } from '../../contracts/index.ts';
 import { fromUkInput, toUkInput } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, formPath } from '../paths.ts';
-import { respondentWords } from '../words.ts';
-import { useStepUp } from './useStepUp.tsx';
+import { monthsWords, respondentWords } from '../words.ts';
+import { Retention } from './Retention.tsx';
 
 const loadForm = (formId: string) => orMissing(call(getForm, { params: { formId } }));
 
@@ -213,77 +208,25 @@ function Settings({ form: loaded }: { form: Form }) {
   );
 }
 
-function Retention({ form }: { form: Form }) {
-  const [months, setMonths] = useState(String(form.retentionMonths));
-  const [problem, setProblem] = useState({ message: '', count: 0 });
-  const [saved, setSaved] = useState('');
-  const [busy, setBusy] = useState(false);
-  const step = useStepUp();
-
-  async function save(event: SyntheticEvent) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setSaved('');
-    try {
-      const changed = await step.run(() =>
-        call(updateFormRetention, {
-          params: { formId: form.id },
-          body: { retentionMonths: Number(months) },
-        }),
-      );
-      if (changed !== null) {
-        setProblem(({ count }) => ({ message: '', count }));
-        setSaved(`Responses are kept for ${String(changed.retentionMonths)} months.`);
-      }
-    } catch (error) {
-      const found = asProblem(error);
-      const message = found?.errors[0]?.message ?? found?.detail ?? UNEXPECTED;
-      setProblem(({ count }) => ({ message, count: count + 1 }));
-    } finally {
-      setBusy(false);
-    }
-  }
-
+/**
+ * How long responses are kept. Only someone who may change it gets the box:
+ * a shorter period destroys responses, so it is kept apart from building
+ * forms, and anyone else is told the period and who to ask.
+ */
+function Kept({ form }: { form: Form }) {
+  const allowed = useCan('forms.retention.manage');
+  if (allowed) return <Retention form={form} />;
   return (
     <section aria-labelledby="retention-heading" className="flex max-w-2xl flex-col gap-3">
       <h2 id="retention-heading" className="text-lg font-semibold tracking-tight text-ink">
         How long responses are kept
       </h2>
-      <form noValidate onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
-        <ErrorSummary
-          key={problem.count}
-          errors={
-            problem.message === ''
-              ? []
-              : [{ fieldId: 'retention-months', message: problem.message }]
-          }
-        />
-        <FormField
-          label="Months to keep responses"
-          hint={`From ${String(RETENTION_MONTHS.min)} to ${String(RETENTION_MONTHS.max)}. You confirm it is you before this changes.`}
-          id="retention-months"
-          error={problem.message}
-        >
-          <Input
-            inputMode="numeric"
-            className="max-w-32"
-            value={months}
-            onChange={(event) => {
-              setMonths(event.target.value);
-            }}
-          />
-        </FormField>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" aria-disabled={busy || undefined}>
-            Change retention
-          </Button>
-          <p role="status" className="text-body text-muted">
-            {saved}
-          </p>
-        </div>
-      </form>
-      {step.dialog}
+      <p className="text-body text-ink">
+        Responses are kept for {monthsWords(form.retentionMonths)}, then deleted.
+      </p>
+      <p className="text-body text-muted">
+        To change this, ask someone at your funder who can change how long form responses are kept.
+      </p>
     </section>
   );
 }
@@ -309,7 +252,7 @@ function Loader({ formId }: { formId: string }) {
                 description="Who can answer, when the form is open, and how long responses are kept."
               />
               <Settings form={form} />
-              <Retention form={form} />
+              <Kept form={form} />
             </>
           )
         }

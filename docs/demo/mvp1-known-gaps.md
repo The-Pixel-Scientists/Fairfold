@@ -56,8 +56,24 @@ and open on a funder that has switched them on (see
   named person chooses to. Exports now expire after 7 days (see below).
 - **Reporting.** The snapshot and the prepared files for regulators work. A
   named person must still check and submit each file.
-- **Across the tools.** Consent-checked sending has no running path that calls
-  it, and no module ships an approval workflow.
+- **Across the tools.** Consent-checked sending is used by Communications
+  alone, and Payments is the one tool with an approval workflow.
+
+## What the demo shows of the wave 2 tools
+
+Payments, Impact, Governance, Communications and Integrations have first
+versions, switched on in the demo with invented rows to read. Three things
+there are thinner than they look:
+
+- **Payments.** Two instalments wait to be paid, but no payee has bank
+  details: the API seals them with a key the demo's data never holds. Add
+  them as the grant manager, approve them as the administrator, and the
+  rest of a payment run follows.
+- **Communications.** The mailing marked as sent was never sent. The hosted demo
+  has no mail relay, so a new mailing ends with every delivery failed.
+- **Integrations.** The API client's secret was shown to no one, so it
+  cannot be used; make a new client to try the API. No webhook is set up,
+  so the demo calls no outside address.
 
 ## Clear before anyone real uses staging
 
@@ -70,7 +86,8 @@ replay, re-encryption and deactivation runbooks are built. Still to do:
 
 - Signing in through a funder's own provider (OpenID Connect and SAML single
   sign-on). The routes are described and the tables exist, but the API serves
-  neither the sign-in nor the settings yet.
+  neither the sign-in nor the settings yet, so **Settings** shows no
+  **Single sign-on** tab until it does.
 - A second, unhurried security pass over sign-in and row-level security.
 
 ### Running it
@@ -155,21 +172,24 @@ than 10 MB.
   currency but pounds, are still to build.
 - Several kinds of review. Each stage holds one kind of review with its own
   criteria and due date, so an application gets different kinds of review
-  one stage after another, not side by side at the same stage. A funder's
-  own kinds of review are taken through the API and the programme set-up
-  file, but the rubric page offers only the five defaults, and names a
-  funder's own kind from its key (`site_visit` shows as "Site visit"),
-  not with words of the funder's choosing. Every
-  kind is scored against weighted criteria; questions answered only in
-  words, and reminders to reviewers who are past the due date, are still to
-  build.
-- Budgets and payments. Staff enter a submission's budget and payment
-  schedule in the console; applicants cannot yet give a budget in their
-  application or report spending through the portal. Budget categories are
-  each funder's own words, not a fixed list. Amounts are in pounds only.
-  Payments are a schedule, not a payment run: nothing is paid from Fairfold,
-  and neither the budget nor the payments reach the warehouse snapshot or a
-  programme's set-up file yet.
+  one stage after another, not side by side at the same stage. The rubric
+  page offers five defaults, whose labels a funder changes under
+  **Settings**, **Wording**, and takes any other kind the funder names. A
+  funder's own kind is shown from the name it was given (`site_visit` shows
+  as "Site visit") and cannot yet be reworded afterwards. Every kind is
+  scored against weighted criteria; questions answered only in words, and
+  reminders to reviewers who are past the due date, are still to build.
+- Budgets and payments. A round can ask applicants for a project budget,
+  which they enter in the portal before they submit, or leave it to staff,
+  who enter a submission's budget and payment schedule in the console.
+  Applicants cannot yet report spending through the portal, and a round
+  whose form already has a budget table should not ask twice. Budget
+  categories are each funder's own words, not a fixed list. Amounts are in
+  pounds only. Budget lines and a released award's instalments reach the
+  warehouse snapshot, and a programme's set-up file carries whether each
+  round asks for a budget. An instalment sent to Fairfold Payments shows in
+  the snapshot as sent, without the day the bank paid: Payments has no
+  warehouse tables yet.
 - Progress reports. A report is written text of up to 1,800 characters,
   sent as a message on the application, with no form of its own questions
   and no attachments. Each round sets the overdue ladder's days on its form

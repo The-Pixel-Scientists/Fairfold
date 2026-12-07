@@ -22,6 +22,7 @@ const saved: Round = {
   latePolicy: 'accept_and_flag',
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
+  budgetRequest: 'none',
 };
 
 function problemsOf(draft: RoundDraft): { field: string; message: string }[] {
@@ -37,6 +38,7 @@ function problemsOf(draft: RoundDraft): { field: string; message: string }[] {
 describe('roundDraft', () => {
   it('starts a new round empty, refusing late applications', () => {
     expect(roundDraft()).toEqual({
+      budgetRequest: 'none',
       title: '',
       opens: { date: null, time: '' },
       closes: { date: null, time: '' },
@@ -72,6 +74,7 @@ describe('roundBody', () => {
       latePolicy: 'accept_and_flag',
       reportDueSoonDays: 14,
       reportEscalateAfterDays: 28,
+      budgetRequest: 'none',
     });
   });
 
@@ -96,6 +99,7 @@ describe('roundBody', () => {
     expect(roundBody({ ...draft, reportEscalateAfterDays: '60' })).toMatchObject({
       reportDueSoonDays: 30,
       reportEscalateAfterDays: 60,
+      budgetRequest: 'none',
     });
   });
 

@@ -74,7 +74,21 @@ export function MembersTable({
         </span>
       ),
     },
-    { key: 'email', header: 'Email', cell: (member) => member.email },
+    {
+      key: 'email',
+      header: 'Email',
+      // A long address wraps after the @, so the buttons at the end of the row stay on the page.
+      cell: (member) => {
+        const at = member.email.indexOf('@') + 1;
+        return (
+          <span className="block max-w-72 [overflow-wrap:break-word] whitespace-normal">
+            {member.email.slice(0, at)}
+            <wbr />
+            {member.email.slice(at)}
+          </span>
+        );
+      },
+    },
     { key: 'roles', header: 'Roles', cell: (member) => <Roles roles={member.roles} /> },
     {
       key: 'status',

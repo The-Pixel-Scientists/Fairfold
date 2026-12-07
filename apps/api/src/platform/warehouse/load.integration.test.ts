@@ -160,6 +160,8 @@ const contributions: Contribution[] = [
       grants_round: [],
       grants_application: [],
       grants_score: [],
+      grants_budget_line: [],
+      grants_payment: [],
     }),
   },
   {
@@ -273,6 +275,8 @@ describe('a snapshot loaded with psql', () => {
       'forms_form',
       'forms_response',
       'grants_application',
+      'grants_budget_line',
+      'grants_payment',
       'grants_round',
       'grants_score',
       'impact_framework',

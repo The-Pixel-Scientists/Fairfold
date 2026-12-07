@@ -3,7 +3,7 @@
 Where Fairfold is today and where it is going next. These are plans, and
 dates can move. When one does, this page changes first.
 
-Last updated 6 December 2026.
+Last updated 7 December 2026.
 
 ## In one minute
 
@@ -12,6 +12,9 @@ Last updated 6 December 2026.
   October 2026).
 - **Now:** the shared platform, and the first versions of five more tools on
   synthetic data: CRM, Due Diligence, Forms, Data Protection and Reporting.
+  [v0.3.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.3.0)
+  (December 2026) added what a funder moving from another system needs, and
+  first versions of wave 2's tools have followed it into the repository.
 - **Early 2027:** independent security and accessibility testing, then the
   first live funding round in March.
 - **Through 2027:** three more waves of tools, until every tool in the suite
@@ -26,7 +29,7 @@ independent testing below.
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
 | October 2026              | A full funding round in Fairfold Grants, from programme set-up to releasing decisions and exporting data, on synthetic data | Done      |
 | November to December 2026 | The shared platform, and wave 1's first versions on synthetic data                                                          | Under way |
-| December 2026             | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves                      | Under way |
+| December 2026             | v0.3.0: five things a funder moving from another grants system needs, brought forward from later waves                      | Done      |
 | January 2027              | Wave 1 finished, then a penetration test, Cyber Essentials Plus and an accessibility audit                                  | Planned   |
 | March 2027                | The first live round: Grants with CRM, Due Diligence, Forms, Data Protection and Reporting                                  | Planned   |
 | June 2027                 | Wave 2: Payments, Impact, Governance, Communications, more programme types and Integrations                                 | Scoped    |
@@ -41,7 +44,7 @@ complete funding round on synthetic data, run on one machine with
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
-invented funder, where you sign in with one click as one of five people.
+invented funder, where you sign in with one click as one of six people.
 Everything in it is made up, and it is wiped every night.
 
 Since then the work has gone into the platform every tool shares, and into
@@ -94,16 +97,24 @@ instead of waiting for their wave:
   closeout, with its own criteria and due date, and every kind is scored. The
   kinds run one stage after another, not side by side.
 
-Where it stands on 6 December: organisations and addresses anywhere, with
-any org-id.guide identifier; project budgets by category and by year or
-quarter; liable and contingent payments with a monthly commitment schedule;
-progress reports with an overdue ladder whose days each round sets, sending
-a report back, and reminders staff send from the ladder; and a kind of review
-on each stage, from five defaults or the funder's own. Still to come: the
-countries a grant's work happens in and benefits, amounts in currencies other
-than pounds, reminders sent on a schedule without a person pressing a button,
-and different kinds of review side by side on the same stage. The
-[known gaps](demo/mvp1-known-gaps.md) say more.
+[v0.3.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.3.0)
+was published on 6 December with all five: organisations and addresses
+anywhere, with any org-id.guide identifier; project budgets by category and
+by year or quarter; liable and contingent payments with a monthly commitment
+schedule; progress reports with an overdue ladder whose days each round
+sets, sending a report back, and reminders staff send from the ladder; and a
+kind of review on each stage.
+
+Three loose ends were tied the day after. A round can ask applicants for
+their budget, so they enter it themselves in the portal instead of staff
+keying it in. The rubric page takes any kind of review a funder names, and
+the five defaults take the funder's own wording. Budgets and payment
+schedules reach the warehouse snapshot.
+
+Still to come: the countries a grant's work happens in and benefits, amounts
+in currencies other than pounds, reminders sent on a schedule without a
+person pressing a button, and different kinds of review side by side on the
+same stage. The [known gaps](demo/mvp1-known-gaps.md) say more.
 
 Like everything else here, these run on synthetic data until the
 independent testing below is done.

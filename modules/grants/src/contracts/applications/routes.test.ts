@@ -28,6 +28,13 @@ function propertyPaths(node: unknown, path: string[] = []): string[][] {
 
 const DECISION_WORDS = /stage|score|review|decision|feedback|release|outcome|assess|budget|late/i;
 
+/**
+ * The one place `budget` may appear: whether the round asks the applicant
+ * for a project budget of their own, and how many lines theirs has. The
+ * round's budget, which is the funder's, stays out with the rest.
+ */
+const OWN_BUDGET = new Set(['budget', 'budget.request', 'budget.lines']);
+
 describe('application routes', () => {
   it('keep every route rule', () => {
     for (const route of routes) expect(checkRoute(route), route.path).toEqual([]);
@@ -104,6 +111,7 @@ describe('portal responses', () => {
         const paths = propertyPaths(z.toJSONSchema(schema, { io: 'output' }));
         const outside = paths
           .map((path) => path.slice(0, path.indexOf('outcome') + 1 || undefined))
+          .filter((path) => !OWN_BUDGET.has(path.join('.')))
           .filter((path) => path.some((name) => DECISION_WORDS.test(name) && name !== 'outcome'));
         expect(outside, route.path).toEqual([]);
         expect(paths.some((path) => path.includes('amount') && !path.includes('outcome'))).toBe(

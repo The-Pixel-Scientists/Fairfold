@@ -8,6 +8,7 @@
 import { contactDetails, organisationName } from '@pixel-scientists/party/server';
 
 import type { MergeValues, Outcome } from '../../contracts/index.ts';
+import { applicationsLink } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
 import { money } from './read.ts';
 
@@ -35,7 +36,7 @@ export async function mergeValuesFor(
       organisationName: organisation ?? '',
       programmeTitle: facts.programme_title,
       roundTitle: facts.round_title,
-      portalLink: portalOrigin,
+      portalLink: await applicationsLink(tx, portalOrigin),
       amount: facts.amount_minor === null ? null : money(facts.amount_minor),
     },
   };

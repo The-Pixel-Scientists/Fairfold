@@ -12,6 +12,7 @@ import { fieldIdSchema, formDefinitionSchema } from '@pixel-scientists/domain/fo
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { budgetRequestSchema } from '../programme/lists.ts';
 import { submissionRouteSchema } from './lists.ts';
 import { applicantOutcomeSchema, applicantStatusSchema } from './status.ts';
 
@@ -104,6 +105,12 @@ export const applicationSchema = applicationSummarySchema.extend({
   answersVersion: z.int(),
   eligibility: eligibilitySchema,
   withdrawnAt: z.iso.datetime().nullable(),
+  /**
+   * Whether the round asks for a project budget, and how many lines this
+   * application's has. Absent from a server older than migration 0192,
+   * which is a round that asks for none.
+   */
+  budget: z.object({ request: budgetRequestSchema, lines: z.int() }).optional(),
 });
 
 export type Application = z.infer<typeof applicationSchema>;

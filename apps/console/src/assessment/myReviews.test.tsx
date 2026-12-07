@@ -58,6 +58,8 @@ describe('my reviews', () => {
             progress: { scored: 3, total: 3 },
             submittedAt: '2020-01-30T10:00:00.000Z',
           }),
+          // A stage named after its kind of review says so once.
+          summary(4, { stage: { ...due('2999-01-31'), name: 'Due diligence' } }),
         ],
       }),
     });
@@ -69,11 +71,13 @@ describe('my reviews', () => {
       'ChecksDue diligence',
       'ChecksDue diligence',
       'ChecksDue diligence',
+      'Due diligence',
     ]);
     expect(cells.map((row) => row[2]?.textContent)).toEqual([
       '31 January 2020Overdue',
       '31 January 2999',
       '31 January 2020',
+      '31 January 2999',
     ]);
   });
 

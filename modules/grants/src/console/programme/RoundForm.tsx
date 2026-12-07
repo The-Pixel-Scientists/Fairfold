@@ -14,8 +14,8 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { createRound, latePolicies, updateRound } from '../../contracts/index.ts';
-import type { LatePolicy, Programme, Round } from '../../contracts/index.ts';
+import { budgetRequests, createRound, latePolicies, updateRound } from '../../contracts/index.ts';
+import type { BudgetRequest, LatePolicy, Programme, Round } from '../../contracts/index.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { programmePath, roundPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -32,6 +32,7 @@ const FIELDS = [
   'awardMinimum',
   'awardMaximum',
   'latePolicy',
+  'budgetRequest',
   'reportDueSoonDays',
   'reportEscalateAfterDays',
 ] as const;
@@ -40,6 +41,12 @@ const latePolicyOptions = (Object.keys(latePolicies) as LatePolicy[]).map((value
   value,
   label: latePolicies[value].label,
   hint: latePolicies[value].hint,
+}));
+
+const budgetRequestOptions = (Object.keys(budgetRequests) as BudgetRequest[]).map((value) => ({
+  value,
+  label: budgetRequests[value].label,
+  hint: budgetRequests[value].hint,
 }));
 
 const same = (a: RoundDraft, b: RoundDraft) => JSON.stringify(a) === JSON.stringify(b);
@@ -237,6 +244,18 @@ export function RoundForm({
         error={form.errorFor('latePolicy')}
         onValueChange={(latePolicy) => {
           edit({ latePolicy: latePolicy as LatePolicy });
+        }}
+      />
+      <RadioGroup
+        id="budgetRequest"
+        name="budgetRequest"
+        legend="Project budget"
+        hint="Whether applicants give a budget with their application: what they plan to spend, by category and by year or quarter."
+        value={draft.budgetRequest}
+        options={budgetRequestOptions}
+        error={form.errorFor('budgetRequest')}
+        onValueChange={(budgetRequest) => {
+          edit({ budgetRequest: budgetRequest as BudgetRequest });
         }}
       />
       <fieldset className="flex flex-col gap-3">

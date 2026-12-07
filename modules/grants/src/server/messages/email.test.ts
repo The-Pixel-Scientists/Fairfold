@@ -10,20 +10,22 @@ describe('messageEmail', () => {
   it('says a message is waiting and links to the thread, with the given name only', () => {
     const email = messageEmail({
       givenName: 'Ada',
-      portalOrigin: 'https://portal.example.org',
+      portalBase: 'https://portal.example.org/riverside',
       applicationId: ID,
     });
 
     expect(email.subject).toBe('You have a new message about your application');
     expect(email.text).toContain('Dear Ada,');
-    expect(email.text).toContain(`https://portal.example.org/applications/${ID}/messages`);
+    expect(email.text).toContain(
+      `https://portal.example.org/riverside/applications/${ID}/messages`,
+    );
   });
 
   it('addresses an applicant with no given name as the applicant', () => {
     for (const givenName of [null, '']) {
       const { text } = messageEmail({
         givenName,
-        portalOrigin: 'https://portal.example.org',
+        portalBase: 'https://portal.example.org/riverside',
         applicationId: ID,
       });
       expect(text).toContain('Dear applicant,');
@@ -34,7 +36,7 @@ describe('messageEmail', () => {
     expect(messageEmail.length).toBe(1);
     const email = messageEmail({
       givenName: 'Ada',
-      portalOrigin: 'https://portal.example.org',
+      portalBase: 'https://portal.example.org/riverside',
       applicationId: ID,
     });
     expect(JSON.stringify(email)).not.toMatch(/Synthetic/);

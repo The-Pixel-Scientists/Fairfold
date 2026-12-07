@@ -55,7 +55,9 @@ function columns(search: string): readonly Column<SubmissionSummary>[] {
       cell: (submission) => (
         <div className="flex flex-col items-start gap-1">
           <StatusTag status={submission.status} />
-          <span className="text-sm text-muted">{nextStep(submission)}</span>
+          <span className="max-w-48 min-w-32 text-sm whitespace-normal text-muted">
+            {nextStep(submission)}
+          </span>
         </div>
       ),
     },

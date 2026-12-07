@@ -13,17 +13,19 @@ import {
   useLoad,
   useParams,
   useSession,
+  useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { Decision } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { useStepUp } from '../team/useStepUp.tsx';
-import { NO_LONGER_AVAILABLE, isGone, loadRequest, readRequest, send } from './calls.ts';
+import { NO_LONGER_AVAILABLE, isGone, readRequest, send } from './calls.ts';
 import { APPROVALS_PATH } from './paths.ts';
 
 function Request({ requestId }: { requestId: string }) {
-  const { state, retry } = useLoad(loadRequest, requestId);
+  const { state, retry } = useLoad(readRequest, requestId);
   const { state: session } = useSession();
+  const zone = useTenantTimeZone();
   const stepUp = useStepUp();
   const [current, setCurrent] = useState<ApprovalRequestDetail | null>(null);
   const memberId = session.status === 'ready' ? (session.session.activeMembership?.id ?? '') : '';
@@ -49,7 +51,7 @@ function Request({ requestId }: { requestId: string }) {
         breadcrumbs={[{ label: 'Approvals', to: APPROVALS_PATH }, { label: 'Request' }]}
       />
       <WhenLoaded state={state} label="Loading the request" retry={retry}>
-        {({ request, zone }) => {
+        {(request) => {
           const shown = current ?? request;
           return (
             <>

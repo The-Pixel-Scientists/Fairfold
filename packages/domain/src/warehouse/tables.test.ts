@@ -46,6 +46,8 @@ describe('the warehouse model', () => {
       'grants_round',
       'grants_application',
       'grants_score',
+      'grants_budget_line',
+      'grants_payment',
       'forms_form',
       'forms_response',
       'impact_framework',
@@ -112,6 +114,21 @@ describe('the warehouse model', () => {
     }
   });
 
+  it('shows what an award contracted and paid only once released, and no shared payment table', () => {
+    const { grants_budget_line, grants_payment } = warehouseTables;
+    for (const name of ['contracted_minor', 'actual_minor'] as const) {
+      expect(grants_budget_line.columns[name].nullable).toBe(true);
+      expect(grants_budget_line.columns[name].from).toContain('grants.decision.released_at');
+    }
+    expect(grants_budget_line.columns.planned_minor.nullable).toBe(false);
+    expect(grants_payment.rows).toContain('released');
+    expect(grants_payment.columns.id.from).toContain('grants.decision.released_at');
+    // Paid by hand in grants, or sent to Payments, which holds the bank's date.
+    expect(grants_payment.columns.paid_on.nullable).toBe(true);
+    expect(grants_payment.columns.sent_at.nullable).toBe(true);
+    expect(warehouseTableNames).not.toContain('payment');
+  });
+
   it('leaves out drafts, which never reach the console, so every application was submitted', () => {
     const { rows, columns } = warehouseTables.grants_application;
     expect(rows).toBe(
@@ -159,8 +176,18 @@ describe('the warehouse model', () => {
     expectTypeOf<WarehouseRow<'organisation'>['org_id_verified']>().toEqualTypeOf<boolean | null>();
     expectTypeOf<WarehouseTableOf<'party'>>().toEqualTypeOf<'organisation' | 'person'>();
     expectTypeOf<WarehouseTableOf<'grants'>>().toEqualTypeOf<
-      'programme' | 'commitment' | 'grants_round' | 'grants_application' | 'grants_score'
+      | 'programme'
+      | 'commitment'
+      | 'grants_round'
+      | 'grants_application'
+      | 'grants_score'
+      | 'grants_budget_line'
+      | 'grants_payment'
     >();
+    expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
+      number | null
+    >();
+    expectTypeOf<WarehouseRow<'grants_payment'>['paid_on']>().toEqualTypeOf<string | null>();
     expectTypeOf<WarehouseRow<'impact_target'>['baseline']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'impact_result'>['value']>().toEqualTypeOf<number>();
   });

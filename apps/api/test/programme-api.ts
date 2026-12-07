@@ -50,6 +50,7 @@ export interface Round {
   awardMinimum: Money;
   awardMaximum: Money;
   latePolicy: string;
+  budgetRequest: string;
 }
 
 export interface Criterion {

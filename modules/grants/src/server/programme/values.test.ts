@@ -26,6 +26,7 @@ const round = {
   latePolicy: 'refuse' as const,
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
+  budgetRequest: 'none' as const,
 };
 
 const stage: Stage = {

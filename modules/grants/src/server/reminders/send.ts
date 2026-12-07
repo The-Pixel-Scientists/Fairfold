@@ -22,6 +22,7 @@ import {
   type ReminderReason,
 } from '../../contracts/index.ts';
 import type { MailSender } from '../decisions/context.ts';
+import { applicationsLink } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
 import { reviewDue } from './due.ts';
 import { renderReminder, type ReminderValues } from './render.ts';
@@ -130,7 +131,7 @@ async function draftValues(
       organisation_name: (await organisationName(tx, app.organisation_id)) ?? '',
       programme_title: app.programme_title,
       round_title: app.round_title,
-      portal_link: portalOrigin,
+      portal_link: await applicationsLink(tx, portalOrigin),
       closing_time: closingTimeWords(closes, app.timezone),
     },
   };

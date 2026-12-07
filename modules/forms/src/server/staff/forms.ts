@@ -220,6 +220,31 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     return toForm(await read(store, formId));
   }
 
+  const toRetention = ({ id, title, respondents, status, retentionMonths }: Form) => ({
+    id,
+    title,
+    respondents,
+    status,
+    retentionMonths,
+  });
+
+  async function listFormRetention({ tx, input }: Args<Tx, { query: { cursor?: string } }>) {
+    const { cursor } = input.query;
+    const after = cursor === undefined ? null : decodeCursor(cursor);
+    if (after === undefined) throw deps.refuse(400, staffRefusals.cursor);
+    const rows = await deps.store(tx).list({ status: undefined, after, limit: PAGE_SIZE + 1 });
+    const page = rows.slice(0, PAGE_SIZE);
+    const last = page.at(-1);
+    return {
+      forms: page.map((row) => toRetention(toForm(row))),
+      nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last) : null,
+    };
+  }
+
+  async function getFormRetention({ tx, input }: Args<Tx, FormParams>) {
+    return toRetention(toForm(await read(deps.store(tx), input.params.formId)));
+  }
+
   async function updateFormRetention({
     tx,
     context,
@@ -246,5 +271,13 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     return toForm(await read(store, formId));
   }
 
-  return { listForms, createForm, getForm, updateFormSettings, updateFormRetention };
+  return {
+    listForms,
+    createForm,
+    getForm,
+    updateFormSettings,
+    listFormRetention,
+    getFormRetention,
+    updateFormRetention,
+  };
 }

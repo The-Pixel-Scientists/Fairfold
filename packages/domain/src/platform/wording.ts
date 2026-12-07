@@ -36,6 +36,10 @@ export const wordingGroups = {
     title: 'Who applies',
     hint: 'How applicants are asked about the organisation they apply for. Write these in lower case, as they appear inside a sentence.',
   },
+  reviews: {
+    title: 'Kinds of review',
+    hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
+  },
 } as const;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -113,6 +117,31 @@ export const wordingCatalogue = {
     group: 'applicants',
     label: 'The number a register gave it',
     default: 'registration number',
+  },
+  'review.assessment': {
+    group: 'reviews',
+    label: 'Scoring an application on its merits',
+    default: 'Assessment',
+  },
+  'review.due_diligence': {
+    group: 'reviews',
+    label: 'Checking the organisation that applied',
+    default: 'Due diligence',
+  },
+  'review.peer_review': {
+    group: 'reviews',
+    label: 'A review by people outside your team',
+    default: 'Peer review',
+  },
+  'review.committee_readiness': {
+    group: 'reviews',
+    label: 'Checking an application is ready for a decision',
+    default: 'Ready for committee',
+  },
+  'review.closeout': {
+    group: 'reviews',
+    label: 'Looking back once the work is done',
+    default: 'Closeout',
   },
 } as const satisfies Record<string, Word>;
 

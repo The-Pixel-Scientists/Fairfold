@@ -8,7 +8,7 @@
 
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
-import { rubricInputSchema } from '../../contracts/index.ts';
+import { REVIEW_KIND_PATTERN, reviewKindKey, rubricInputSchema } from '../../contracts/index.ts';
 import type { Criterion, ReviewKind } from '../../contracts/index.ts';
 import { refuseUnless } from './problems.ts';
 
@@ -29,12 +29,22 @@ export const BOXES = ['label', 'weight', 'scaleMin', 'scaleMax', 'guidance'] as 
 /** The kind of review a stage holds and the date its reviews are due, as the form holds them. */
 export interface ReviewSettings {
   reviewKind: ReviewKind;
+  /**
+   * The name typed for a kind of the funder's own, while "Another kind of
+   * review" is chosen; null while a listed kind is. The key sent is made
+   * from it, and `reviewKind` is then what the stage held before.
+   */
+  ownKindName: string | null;
   /** `YYYY-MM-DD`, what was typed when it is not a real date, or null for no date. */
   reviewsDueOn: string | null;
 }
 
-/** The ids of the boxes for the kind of review and its due date. */
-export const REVIEW_BOXES = ['reviewKind', 'reviewsDueOn'] as const;
+/** The ids of the boxes for the kind of review, the name of a funder's own kind, and the due date. */
+export const REVIEW_BOXES = ['reviewKind', 'reviewKindName', 'reviewsDueOn'] as const;
+
+/** The kind of review the form would save: the listed one, or the key of the name typed. */
+export const kindOf = ({ reviewKind, ownKindName }: ReviewSettings): string =>
+  ownKindName === null ? reviewKind : reviewKindKey(ownKindName);
 
 export const itemsOf = (criteria: readonly Criterion[]): Item[] =>
   criteria.map(({ id, label, guidance, weight, scaleMin, scaleMax }) => ({
@@ -106,7 +116,19 @@ export function rubricBody(items: readonly Item[], review: ReviewSettings) {
       ),
     };
   });
-  const body = { reviewKind: review.reviewKind, reviewsDueOn: review.reviewsDueOn, criteria };
-  refuseUnless(rubricInputSchema, body, problems, rank);
+  const reviewKind = kindOf(review);
+  const named = REVIEW_KIND_PATTERN.test(reviewKind);
+  if (!named) {
+    problems.push({
+      field: 'body.reviewKindName',
+      message:
+        'Enter a name for this kind of review. Start it with a letter and use up to 40 letters, numbers and spaces.',
+    });
+  }
+  const body = { reviewKind, reviewsDueOn: review.reviewsDueOn, criteria };
+  refuseUnless(rubricInputSchema, body, problems, rank, [
+    ...problems.map(({ field }) => field),
+    ...(named ? [] : ['body.reviewKind']),
+  ]);
   return body;
 }

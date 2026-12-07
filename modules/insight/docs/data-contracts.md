@@ -61,6 +61,8 @@ identifier. All of these columns are internal.
 | `grants_round`       | Every round                                                                  | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at`                           |
 | `grants_application` | Every submitted or withdrawn application, without its answers                | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
 | `grants_score`       | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at`                                  |
+| `grants_budget_line` | Each line of a submitted application's project budget                        | `id`, `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`, `position`                                           |
+| `grants_payment`     | Each instalment in a released award's payment schedule                       | `id`, `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`, `position`                                        |
 
 What the less obvious columns mean:
 
@@ -73,6 +75,18 @@ What the less obvious columns mean:
   decision is released.
 - `submitted_late` is true when the application came in after the deadline.
 - `criterion` is the label of the scoring criterion, and `weight` its weight.
+- `grants_budget_line` and `grants_payment` joined version 1 on 7 December 2026. A new table does not change the version.
+- A budget line is a category of spending in a `year`, or in one `quarter` of
+  it; `quarter` is empty when the line covers the whole year.
+  `planned_minor` is what the application asked for. `contracted_minor` and
+  `actual_minor` are empty until the award is released, and then until staff
+  record them.
+- `grants_payment` has no rows for an award until it is released. `basis` is
+  `liability` or `contingent`, and `condition` says what a contingent
+  instalment depends on. `paid_on` is the day staff recorded it as paid. An
+  instalment sent to Fairfold Payments has a time in `sent_at` and an empty
+  `paid_on`: Payments holds the day the bank paid, and has no tables here
+  yet.
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.

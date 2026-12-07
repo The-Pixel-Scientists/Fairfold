@@ -33,6 +33,10 @@ export const financeMessages = {
   inRun:
     'This payment is in a payment run. Ask whoever made the run to cancel it, then take the payment back.',
   paidInPayments: 'This payment has been paid, so it cannot be taken back.',
+  budgetNotAsked: 'This round does not ask for a project budget.',
+  budgetRequired: 'Add your project budget before you submit.',
+  budgetFixed:
+    'This application has been submitted, so its budget can no longer change here. Send the funder a message if it needs to change.',
   months: 'Choose from 1 to 36 months.',
   from: 'Enter the first month as a year and month, such as 2027-04.',
 } as const;

@@ -12,6 +12,7 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 import {
   APPLICATIONS_PATH,
   APPLICATION_PATH,
+  BUDGET_PATH,
   CHECK_PATH,
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
@@ -86,6 +87,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Your application',
     params: section,
     load: () => import('./SectionPage.tsx'),
+  },
+  {
+    path: BUDGET_PATH,
+    title: 'Project budget',
+    params: application,
+    load: () => import('./BudgetPage.tsx'),
   },
   {
     path: CHECK_PATH,

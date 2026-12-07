@@ -24,3 +24,7 @@ export const spamWords: Record<SpamReason, string> = {
   duplicate: 'A duplicate',
   test: 'A test',
 };
+
+/** A number of months in words: `1 month`, `12 months`. */
+export const monthsWords = (months: number): string =>
+  months === 1 ? '1 month' : `${String(months)} months`;

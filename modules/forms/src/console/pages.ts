@@ -14,6 +14,11 @@ export function forgetPages(): void {
   remembered.clear();
 }
 
+/** Forgets one remembered list, so its next visit reads it again. */
+export function forgetPage(key: string): void {
+  remembered.delete(key);
+}
+
 /** State that the next visit to the page starts from. */
 export function useRemembered<T>(key: string, initial: T): [T, (value: T) => void] {
   const [value, set] = useState<T>(() => (remembered.get(key) as T | undefined) ?? initial);
