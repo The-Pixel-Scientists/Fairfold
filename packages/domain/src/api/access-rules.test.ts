@@ -147,7 +147,7 @@ describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
     for (const outside of [
       { carries: 'internal' },
       { carries: 'personal' },
-      { carries: 'internal', tool: true },
+      { carries: 'internal', tool: 'list_things' },
     ]) {
       expect(problemsWith({ ...read, outside }), JSON.stringify(outside)).toEqual([]);
     }
@@ -182,7 +182,11 @@ describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
       'grants.monitoring.disclose',
     ]) {
       expect(
-        problemsWith({ method: 'GET', permission, outside: { carries: 'internal', tool: true } }),
+        problemsWith({
+          method: 'GET',
+          permission,
+          outside: { carries: 'internal', tool: 'read_thing' },
+        }),
         permission,
       ).not.toEqual([]);
     }

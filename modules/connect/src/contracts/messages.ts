@@ -19,6 +19,11 @@ export const connectMessages = {
   eventTypes: 'Choose from 1 to 50 events.',
   eventType: 'Choose only events from the list.',
   client: 'Choose an API client from the list.',
+  agentClientName: 'Enter a name for the agent.',
+  redirectUris: 'Enter from 1 to 5 return addresses.',
+  redirectUri:
+    'Enter a return address that starts with https://, or http://localhost or http://127.0.0.1 for an agent on your own computer, with no user name, password or fragment.',
+  agentTools: 'Choose from 1 to 50 tools.',
 } as const;
 
 export type ConnectMessage = (typeof connectMessages)[keyof typeof connectMessages];
@@ -46,4 +51,17 @@ export const connectRefusals = {
   eventGone:
     'This event is more than 90 days old, so it can no longer be sent. The receiver can read the record through the API.',
   noSecret: 'Make a signing secret for this webhook first, so the receiver can check what it gets.',
+  agentNameTaken: 'Another agent already has this name. Enter a different name.',
+  tooManyAgentClients:
+    'You have 20 agents registered. Remove one you no longer use, then try again.',
+  agentClientRemoved: 'This agent has been removed. Register it again instead.',
+  agentAccessOff:
+    'Agent access is switched off for your organisation. An administrator can switch it on under Integrations.',
+  agentNotRegistered:
+    'This agent is not registered with your organisation, or its return address is not one your administrator listed. Ask an administrator to check it under Integrations.',
+  toolNotEnabled:
+    'One of these tools is not switched on for your organisation. Choose only from the tools listed.',
+  personalNotAllowed:
+    'None of these tools may carry personal data here. Leave personal data out, or ask an administrator.',
+  connectionRevoked: 'This connection has already been ended.',
 } as const;

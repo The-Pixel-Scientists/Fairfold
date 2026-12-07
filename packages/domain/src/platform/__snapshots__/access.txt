@@ -90,6 +90,7 @@ engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
+connect.agents.authorise (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -124,6 +125,7 @@ tenant_admin (console, "Administrator"):
   governance.interests.manage
   connect.clients.read
   connect.clients.manage
+  connect.agents.authorise
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -166,6 +168,7 @@ programme_manager (console, "Programme manager"):
   engage.mailings.manage
   engage.mailings.send
   engage.stories.manage
+  connect.agents.authorise
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -186,6 +189,7 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.manage
   assure.checklists.complete
   assure.visits.manage
+  connect.agents.authorise
 
 data_protection_lead (console, "Data protection lead"):
   grants.monitoring.disclose
@@ -200,6 +204,7 @@ analyst (console, "Analyst"):
   impact.frameworks.read
   governance.records.read
   engage.mailings.read
+  connect.agents.authorise
 
 payments_preparer (console, "Prepare payments"):
   platform.search.use

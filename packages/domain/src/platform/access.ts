@@ -514,9 +514,15 @@ export const permissions = {
   // A client or a webhook is a new way for data to leave, so every change needs step-up.
   'connect.clients.manage': {
     app: 'console',
-    label: 'Set up API clients and webhooks, and choose what they may read',
+    label: 'Set up API clients, webhooks and agent access, and choose what they may read',
     scopes: ['tenant'],
     stepUp: true,
+  },
+  // Where an administrator has switched agent access on (ADR 0048): the agent acts for the member, with no more than the member may do.
+  'connect.agents.authorise': {
+    app: 'console',
+    label: 'Connect an AI agent that acts for you',
+    scopes: ['tenant'],
   },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,

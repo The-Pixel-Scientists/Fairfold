@@ -9,11 +9,13 @@
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { GrantHandlers } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
 import type { RepointParty } from '@pixel-scientists/party/contracts';
 import type { SubjectRule } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
+import type { CatalogueTool } from './connect-mcp.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
@@ -48,6 +50,28 @@ export interface Outbound {
   readonly fetch: typeof fetch;
   /** `fetch` for one configured endpoint, pinned to its host and port. */
   readonly pinned: (endpoint: URL) => typeof fetch;
+}
+
+/** What agent access (ADR 0048, ADR 0056) needs from the process that serves it. */
+export interface AgentPlatform {
+  /**
+   * The console's address: its origin, and its path prefix on a single
+   * host. The token issuer and the MCP endpoint are under it.
+   */
+  readonly consoleBase: string;
+  /** Whether an account lost its access after `since`; the auth module answers. */
+  readonly accessLostSince: (userId: string, tenantId: string, since: Date) => Promise<boolean>;
+}
+
+/** What the agent endpoint asks of the module behind it (modules/connect-mcp.ts). */
+export interface AgentEndpoint {
+  readonly consoleBase: string;
+  /** Who an access token acts for and what it may call now; null for a token that does not count. */
+  readonly readAccess: GrantHandlers['readAccess'];
+  /** Records one tool call and its audit event. */
+  readonly recordCall: GrantHandlers['recordCall'];
+  /** Every tool the process offers, with the route each wraps. */
+  readonly tools: () => readonly CatalogueTool[];
 }
 
 /** The helpers the platform gives every module's handlers. */
@@ -86,6 +110,9 @@ export interface ModuleDependencies {
   readonly log: PublicLog | undefined;
   /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
   readonly repoints: () => readonly RepointParty<TenantTransaction>[];
+  /** Every route of the process, read when a request runs, for the tools an agent may be offered. */
+  readonly routes: () => readonly Route[];
+  readonly agents: AgentPlatform;
 }
 
 /** What one module adds to the platform. Each list may be left out. */
@@ -103,6 +130,8 @@ export interface ModuleComposition {
   readonly repoints?: readonly RepointParty<TenantTransaction>[];
   /** The audit log's rules for the party an event is about, by action. */
   readonly subjectRules?: Readonly<Record<string, SubjectRule>>;
+  /** What the agent endpoint is served from: connect's alone. */
+  readonly agents?: AgentEndpoint;
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the connect schema (migrations 0183 and 0184,
-// ADR 0044). connect holds the tenant's API clients, their credentials,
+// Field classification for the connect schema (migrations 0183, 0184 and
+// 0187; ADR 0044, ADR 0048). connect holds the tenant's API clients, their credentials,
 // their webhooks and the log of what was delivered. No table names a party,
 // so none has a subject path. A client's name is staff's label for one of
 // their own systems and must not name a person; the screen says so beside
@@ -14,6 +14,14 @@
 // a revoked client stays as the record of what once had access. An access
 // token is deleted within a day of running out, and the delivery log is
 // kept 30 days.
+//
+// Agent access (ADR 0048) adds the tenant's switch and enabled tools, the
+// agent clients it registers, members' connections, and the record of each
+// tool call: ids, tool names and status codes, never an argument or a
+// result. A connection names its member by membership id, as an actor
+// column does. These are kept for the tenant's lifetime, like the audit
+// log they stand beside. A code or a token is deleted within a day of
+// running out.
 
 import type {
   ClassificationRegistry,
@@ -114,6 +122,68 @@ export const connect = {
     code: log,
     created_at: log,
   },
+  'connect.agent_settings': {
+    ...key,
+    enabled: internal,
+    ...times,
+    updated_by: internal,
+  },
+  'connect.agent_tool': {
+    ...key,
+    tool: internal,
+    personal: internal,
+    ...times,
+    updated_by: internal,
+  },
+  'connect.agent_client': {
+    ...key,
+    name: internal,
+    redirect_uris: internal,
+    removed_at: internal,
+    ...times,
+    ...actors,
+  },
+  'connect.agent_connection': {
+    ...key,
+    agent_client_id: internal,
+    membership_id: internal,
+    tools: internal,
+    ceiling: internal,
+    last_used_at: internal,
+    expires_at: internal,
+    created_at: internal,
+    revoked_at: internal,
+    revoke_reason: internal,
+  },
+  'connect.agent_code': {
+    tenant_id: token,
+    id: token,
+    connection_id: token,
+    code_hash: token,
+    challenge: token,
+    redirect_uri: token,
+    used_at: token,
+    expires_at: token,
+    created_at: token,
+  },
+  'connect.agent_token': {
+    tenant_id: token,
+    id: token,
+    connection_id: token,
+    kind: token,
+    token_hash: token,
+    used_at: token,
+    expires_at: token,
+    created_at: token,
+  },
+  'connect.agent_call': {
+    ...key,
+    connection_id: internal,
+    tool: internal,
+    status: internal,
+    record_ids: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 export const connectSubjects: SubjectPathRegistry = {};
@@ -133,4 +203,11 @@ export const connectProcessing: ProcessingRegistry<typeof connect> = {
   'connect.webhook': administration,
   'connect.webhook_delivery': administration,
   'connect.webhook_attempt': administration,
+  'connect.agent_settings': administration,
+  'connect.agent_tool': administration,
+  'connect.agent_client': administration,
+  'connect.agent_connection': administration,
+  'connect.agent_code': administration,
+  'connect.agent_token': administration,
+  'connect.agent_call': administration,
 };

@@ -8,7 +8,8 @@
 // - a send makes one attempt at one delivery, records what happened as a
 //   code and a status, and queues the next attempt after the wait the
 //   contracts give;
-// - the sweep removes run-out tokens and delivery rows past their 30 days.
+// - the sweep removes run-out tokens and codes, and delivery rows past
+//   their 30 days.
 //
 // A send reads the webhook, its client and the event again at every
 // attempt: a paused, switched off or removed webhook, a revoked client, a
@@ -349,11 +350,16 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
     await deps.queueSend(tx, job, delivery.id, next);
   }
 
-  /** Removes what has run out: tokens past their expiry and delivery rows past the log's 30 days. */
+  /**
+   * Removes what has run out: a client's and an agent's tokens and codes
+   * past their expiry, and delivery rows past the log's 30 days.
+   */
   async function sweep(tx: Tx): Promise<void> {
     const db = connectDb(tx);
     const now = deps.now();
     await db.deleteFrom('connect.api_token').where('expires_at', '<', now).execute();
+    await db.deleteFrom('connect.agent_code').where('expires_at', '<', now).execute();
+    await db.deleteFrom('connect.agent_token').where('expires_at', '<', now).execute();
     await db
       .deleteFrom(DELIVERY)
       .where('created_at', '<', new Date(now.getTime() - DELIVERY_LOG_DAYS * DAY_MS))

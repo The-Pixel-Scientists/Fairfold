@@ -21,6 +21,8 @@ import type { FileService, UploadGate } from './platform/files/index.ts';
 import { withTenantScope, type ScopeResolvers } from './policy/index.ts';
 import { registerLimits, type LimitOptions } from './limits/index.ts';
 import { withClients } from './modules/connect-access.ts';
+import { agentGateway, agentGatewayRoutes } from './modules/connect-mcp.ts';
+import type { AgentEndpoint } from './modules/types.ts';
 import { createReadinessCheck, healthRoutes } from './routes/health.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 import {
@@ -50,6 +52,8 @@ export interface AppOptions {
   auth?: AuthModule;
   /** Reads an API client's bearer token in place of a session (ADR 0044). Without it, no client is let in. */
   clients?: Parameters<typeof withClients>[0];
+  /** What the agent endpoint is served from (ADR 0056). Without it, there is no endpoint. */
+  agents?: AgentEndpoint | undefined;
   /** The routes of every module, from their contracts. */
   routes?: readonly Route[];
   /** Each module's scope rule resolvers, by rule id. The platform adds `tenant`. */
@@ -73,10 +77,16 @@ const signedOut: AuthModule['readSession'] = () => Promise.resolve({ app: null, 
 
 const DEFAULT_READINESS_TIMEOUT_MS = 2000;
 
-/** The only routes without a contract, so without a permission or a scope rule (Fastify adds each HEAD). */
-const ROUTES_WITHOUT_CONTRACT: ReadonlySet<string> = new Set(
-  ['/health', '/health/ready', '/openapi.json'].flatMap((url) => [`GET ${url}`, `HEAD ${url}`]),
-);
+/**
+ * The only routes without a contract, so without a permission or a scope
+ * rule (Fastify adds each HEAD). The agent endpoint and its two documents
+ * (ADR 0056) are among them: the endpoint reads its own token, and each
+ * tool call it makes goes through a route that has a contract.
+ */
+const ROUTES_WITHOUT_CONTRACT: ReadonlySet<string> = new Set([
+  ...['/health', '/health/ready', '/openapi.json'].flatMap((url) => [`GET ${url}`, `HEAD ${url}`]),
+  ...agentGatewayRoutes.map((route) => route.replace(' ', ` ${apiBasePath}`)),
+]);
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = createServer(options.logger, { trustProxy: options.trustProxy ?? [] });
@@ -124,9 +134,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(openApiRoutes);
 
   if (options.auth !== undefined) await app.register(options.auth.plugin);
+  const gateway =
+    options.agents === undefined ? undefined : agentGateway(options.agents, apiBasePath);
   const deps = {
+    // A tool call's own inner request is read first, then an API client's token, then a session.
     readSession: limitSessions(
-      withClients(options.clients, options.auth?.readSession.bind(options.auth) ?? signedOut),
+      withClients(
+        gateway?.readHandoff,
+        withClients(options.clients, options.auth?.readSession.bind(options.auth) ?? signedOut),
+      ),
     ),
     inTenant: options.inTenant ?? noDatabase,
     files: options.files,
@@ -150,6 +166,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           registerUnsubscribeTransport(scope);
         }
         registerRoutes(scope, options.routes ?? [], deps);
+        gateway?.register(scope);
         resolve();
       }),
     { prefix: apiBasePath },

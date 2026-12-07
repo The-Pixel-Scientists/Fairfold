@@ -54,6 +54,8 @@ export interface AuditEventRow {
   readonly job?: AuditJob;
   /** The API client a `system` event was written for (ADR 0044); only app_api may name one. */
   readonly clientId?: string;
+  /** The agent connection a `user` event was made through (ADR 0048); only app_api may name one. */
+  readonly connectionId?: string;
 }
 
 interface AuditJob {
@@ -166,14 +168,19 @@ export async function insertAuditEvent<DB>(
   }
   const jobColumns = row.job ? sql`, job_id, origin_membership_id` : sql``;
   const jobValues = row.job ? sql`, ${row.job.jobId}, ${row.job.originMembershipId}` : sql``;
+  if (row.connectionId !== undefined && row.actorKind !== 'user') {
+    throw new Error("Only a member's event names a connection.");
+  }
   const clientColumn = row.clientId === undefined ? sql`` : sql`, client_id`;
   const clientValue = row.clientId === undefined ? sql`` : sql`, ${row.clientId}`;
+  const connectionColumn = row.connectionId === undefined ? sql`` : sql`, connection_id`;
+  const connectionValue = row.connectionId === undefined ? sql`` : sql`, ${row.connectionId}`;
   await sql`
     INSERT INTO app.audit_event
       (tenant_id, request_id, actor_kind, actor_id, action, entity_type, entity_id, changes,
-       subject_party_id${jobColumns}${clientColumn})
+       subject_party_id${jobColumns}${clientColumn}${connectionColumn})
     VALUES (app.current_tenant_id(), ${row.requestId}, ${row.actorKind}, ${row.actorId},
             ${row.action}, ${row.entityType}, ${row.entityId}, ${changes}::jsonb,
-            ${row.subjectPartyId ?? null}${jobValues}${clientValue})
+            ${row.subjectPartyId ?? null}${jobValues}${clientValue}${connectionValue})
   `.execute(trx);
 }

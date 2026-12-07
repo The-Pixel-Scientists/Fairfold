@@ -20,4 +20,12 @@ export const connectSubjectRules: Readonly<Record<ConnectAuditAction, typeof non
   'connect.webhook.secret_rotated': none,
   'connect.webhook.disabled': none,
   'connect.webhook_delivery.resent': none,
+  'connect.agent_access.changed': none,
+  'connect.agent_tool.enabled': none,
+  'connect.agent_tool.disabled': none,
+  'connect.agent_client.created': none,
+  'connect.agent_client.removed': none,
+  'connect.agent_connection.created': none,
+  'connect.agent_connection.revoked': none,
+  'connect.agent_call.made': none,
 };

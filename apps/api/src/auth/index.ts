@@ -21,6 +21,10 @@
 //     no `Origin`, as a urlencoded form, to exactly the client token route,
 //     whose secret is its only authority. A browser always sends `Origin`
 //     with a cross-site POST, so neither exemption opens a route to one.
+//     The agent endpoint (ADR 0056) is the other way round: a POST to it
+//     must come to the console's host with no `Origin` at all, as JSON. It
+//     reads a bearer token and never a cookie, so a page has nothing to
+//     ride on, and a request that names any origin is refused.
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
@@ -109,6 +113,13 @@ export interface Auth extends AuthModule {
   ): Promise<Invitation>;
   /** Revoke a member's sessions active in their tenant, in the change's transaction (memberships.ts). */
   revokeSessionsForMembership(trx: Transaction<unknown>, change: MembershipChange): Promise<number>;
+  /**
+   * Whether the account lost its access after `since`: it is no longer
+   * active, its sessions were revoked everywhere or in `tenantId` for any
+   * reason but a role change, or its password or MFA was reset (ADR 0010).
+   * An agent's connection ends when this is true (ADR 0048, control 2).
+   */
+  accessLostSince(userId: string, tenantId: string, since: Date): Promise<boolean>;
   /**
    * At start-up: record the breached-password check setting if it differs
    * from the last one recorded (password/setting.ts). True if it did.
@@ -205,6 +216,15 @@ function isClientTokenRequest(request: FastifyRequest): boolean {
   return (
     contract.audience === 'public' && 'clientToken' in contract && contract.clientToken === true
   );
+}
+
+/**
+ * Whether the request is to the agent endpoint (ADR 0056): the one route
+ * registered with `agentEndpoint`, which reads a bearer token and never a
+ * cookie.
+ */
+function isAgentEndpoint(request: FastifyRequest): boolean {
+  return request.method === 'POST' && request.routeOptions.config.agentEndpoint === true;
 }
 
 function hasBody(request: FastifyRequest): boolean {
@@ -335,7 +355,12 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (read) return undefined;
     if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
     if (isClientTokenRequest(request)) return undefined;
-    if (request.headers.origin !== settings.origins[resolved]) {
+    if (isAgentEndpoint(request)) {
+      // An agent is a program, not a page: a request that names an origin came from a browser, and is refused.
+      if (resolved !== 'console' || request.headers.origin !== undefined) {
+        return new ApiError(403, undefined, { reason: 'origin' });
+      }
+    } else if (request.headers.origin !== settings.origins[resolved]) {
       return new ApiError(403, undefined, { reason: 'origin' });
     }
     const type = request.headers['content-type'];
@@ -397,6 +422,33 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       }));
       await copyAuthEvent({ api, auth, log: deps.log }, event, tenant);
       return count;
+    },
+    async accessLostSince(userId, tenantId, since) {
+      const account = await users
+        .selectFrom('auth.user')
+        .select('status')
+        .where('id', '=', userId)
+        .executeTakeFirst();
+      if (account?.status !== 'active') return true;
+      const lost = await users
+        .selectFrom('auth.audit_event')
+        .select('id')
+        .where('user_id', '=', userId)
+        .where('occurred_at', '>', since)
+        .where((eb) =>
+          eb.or([
+            eb('code', 'in', ['password_reset_completed', 'mfa_removed']),
+            eb.and([
+              eb('code', '=', 'sessions_revoked'),
+              eb.or([eb('tenant_id', 'is', null), eb('tenant_id', '=', tenantId)]),
+              // A role change ends sessions, and a connection reads its member's roles at each call.
+              eb.or([eb('reason', 'is', null), eb('reason', '<>', 'roles_changed')]),
+            ]),
+          ]),
+        )
+        .limit(1)
+        .executeTakeFirst();
+      return lost !== undefined;
     },
     recordBreachCheckSetting: () => recordBreachCheckSetting(auth, settings.breachCheck),
     demoAllowed: async () => settings.demo !== true || (await isDemoDatabase(api)),

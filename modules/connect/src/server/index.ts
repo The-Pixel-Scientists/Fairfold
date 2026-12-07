@@ -23,4 +23,21 @@ export {
   type SignRequest,
 } from './delivery.ts';
 export { tokenHandlers, type TokenDependencies } from './tokens.ts';
-export type { ConnectContext, ConnectDependencies, ListedEvent, Tx } from './context.ts';
+export { agentHandlers } from './agents.ts';
+export {
+  grantHandlers,
+  type AgentCaller,
+  type CallRecord,
+  type GrantDependencies,
+  type GrantHandlers,
+} from './agent-grants.ts';
+export {
+  MCP_VERSION,
+  answerMcp,
+  type McpAnswer,
+  type McpDependencies,
+  type McpRequest,
+  type McpTool,
+  type ToolOutcome,
+} from './mcp.ts';
+export type { ConnectContext, ConnectDependencies, ListedEvent, ToolEntry, Tx } from './context.ts';

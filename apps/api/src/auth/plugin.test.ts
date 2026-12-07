@@ -21,6 +21,7 @@ import { captureLogs } from '../../test/support.ts';
 import { buildApp } from '../app.ts';
 import { ConfigError, Secret } from '../config.ts';
 import { createLogger } from '../logger.ts';
+import type { AgentEndpoint } from '../modules/types.ts';
 import { route, type Route } from '../routes/register.ts';
 import { createBetterAuth } from './better-auth.ts';
 import { newToken } from './cookies.ts';
@@ -80,7 +81,12 @@ afterEach(async () => {
 });
 
 async function start(
-  options: { trustProxy?: string[]; settings?: Record<string, string>; routes?: Route[] } = {},
+  options: {
+    trustProxy?: string[];
+    settings?: Record<string, string>;
+    routes?: Route[];
+    agents?: AgentEndpoint;
+  } = {},
 ) {
   const logs = captureLogs();
   const logger = createLogger({ level: 'info', destination: logs.stream });
@@ -90,6 +96,7 @@ async function start(
     checkDatabase: () => Promise.resolve(),
     auth,
     ...(options.trustProxy === undefined ? {} : { trustProxy: options.trustProxy }),
+    ...(options.agents === undefined ? {} : { agents: options.agents }),
     ...(options.routes === undefined
       ? {}
       : { routes: options.routes, resolvers: { own_application: () => Promise.resolve(true) } }),
@@ -424,7 +431,7 @@ describe("an API client's token request", () => {
     expect(reached).toHaveBeenCalledTimes(2);
   });
 
-  it('leaves the form to the contract, which takes only the client credentials grant', async () => {
+  it('leaves the form to the contract, which takes each grant in its own strict form', async () => {
     const { app } = await start({ routes });
     for (const body of [
       payload.replace('client_credentials', 'password'),
@@ -462,6 +469,47 @@ describe("an API client's token request", () => {
     const own = await app.inject(post({ origin: CONSOLE }));
     expect(own.statusCode).toBe(415);
     expect(reached).not.toHaveBeenCalled();
+  });
+});
+
+describe('the agent endpoint', () => {
+  // No token counts here, so a request that reaches the endpoint is answered 401.
+  const agents: AgentEndpoint = {
+    consoleBase: CONSOLE,
+    readAccess: () => Promise.resolve(null),
+    recordCall: () => Promise.resolve(),
+    tools: () => [],
+  };
+  const post = (headers: Record<string, string>) =>
+    ({
+      method: 'POST',
+      url: '/api/mcp',
+      headers: { host: 'console.example.org', 'content-type': 'application/json', ...headers },
+      payload: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+    }) as const;
+
+  it('lets a program with no origin through to the endpoint, which asks for its token', async () => {
+    const { app, logs } = await start({ agents });
+    const response = await app.inject(post({ authorization: 'Bearer fca_synthetic' }));
+    expect(response.statusCode).toBe(401);
+    expect(reason(logs)).toBe('bad_agent_token');
+    expect(response.headers['www-authenticate']).toBe(
+      `Bearer resource_metadata="${CONSOLE}/api/.well-known/oauth-protected-resource"`,
+    );
+  });
+
+  it('is refused from any origin, its own included, on the portal host, and as anything but JSON', async () => {
+    const { app, logs } = await start({ agents });
+    for (const origin of [CONSOLE, PORTAL, 'https://evil.example', 'null', '']) {
+      const response = await app.inject(post({ origin }));
+      expect(response.statusCode, origin).toBe(403);
+      expect(reason(logs), origin).toBe('origin');
+    }
+    const portal = await app.inject(post({ host: 'apply.example.org' }));
+    expect(portal.statusCode).toBe(403);
+    expect(reason(logs)).toBe('origin');
+    const form = await app.inject(post({ 'content-type': 'application/x-www-form-urlencoded' }));
+    expect(form.statusCode).toBe(415);
   });
 });
 

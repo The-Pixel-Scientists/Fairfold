@@ -40,6 +40,19 @@ export interface RequestClient {
   readonly ceiling: OutsideCeiling;
 }
 
+/**
+ * An agent's connection, for one tool call (ADR 0048, ADR 0056). The
+ * session is the member's own, so every permission and reach rule applies
+ * as it does to them; this narrows it to the one route the tool wraps.
+ */
+export interface RequestAgent {
+  readonly connectionId: string;
+  /** The tool being called, such as `grants_list_submissions`. */
+  readonly tool: string;
+  /** The most sensitive data the connection may be given. */
+  readonly ceiling: OutsideCeiling;
+}
+
 export interface RequestSession {
   /** The account, or for an API client the client's own id, which is no account's. */
   readonly userId: string;
@@ -54,6 +67,8 @@ export interface RequestSession {
   readonly email: () => Promise<string>;
   /** Set when the caller is an API client and not a signed-in member. */
   readonly client?: RequestClient;
+  /** Set when a member's agent makes the request, through the MCP endpoint and no other way. */
+  readonly agent?: RequestAgent;
 }
 
 export interface RequestContext {

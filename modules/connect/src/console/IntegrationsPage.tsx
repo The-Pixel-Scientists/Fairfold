@@ -501,10 +501,11 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
 const DESCRIPTION =
   'Let your own systems read from Fairfold and hear when something happens. Each client reads only what you choose, and every message is signed.';
 
-/** The funder's API clients and webhooks. */
+/**
+ * The funder's API clients and webhooks. Someone who may not read them is
+ * told so, and nothing is asked of the server for them.
+ */
 export default function IntegrationsPage() {
-  const { state, retry } = useLoad(loadIntegrations);
-  const [shown, setShown] = useState<Shown | null>(null);
   if (!useCan('connect.clients.read')) {
     return (
       <div className="flex flex-col gap-stack">
@@ -515,6 +516,12 @@ export default function IntegrationsPage() {
       </div>
     );
   }
+  return <Integrations />;
+}
+
+function Integrations() {
+  const { state, retry } = useLoad(loadIntegrations);
+  const [shown, setShown] = useState<Shown | null>(null);
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader title="Integrations" description={DESCRIPTION} />

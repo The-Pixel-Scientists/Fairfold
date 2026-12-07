@@ -34,7 +34,7 @@ export {
   type Problem,
   type ProblemType,
 } from './problem.ts';
-export { authSessions, type AuthSession } from './access-rules.ts';
+export { authSessions, TOOL_NAME, type AuthSession } from './access-rules.ts';
 export {
   audiences,
   checkRoute,
@@ -48,9 +48,11 @@ export {
   clientTokenSchema,
   oneClickUnsubscribeBodySchema,
   outsideCeilings,
+  toolName,
   toolReach,
   type Audience,
   type ClientToken,
+  type ClientTokenBody,
   type JsonRouteContract,
   type Method,
   type Outside,

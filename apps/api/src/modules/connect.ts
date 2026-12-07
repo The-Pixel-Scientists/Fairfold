@@ -15,19 +15,29 @@
 // attempt at one delivery, and the daily sweep. A send goes out through the
 // outbound dispatcher, and a webhook switched off after three days of
 // failures is audited with the job as its actor.
+//
+// Agent access (ADR 0048, ADR 0056) is composed here too: the console's
+// routes for it, an agent's two grants on the token route, and what the
+// agent endpoint (connect-mcp.ts) is served from. The tools are read from
+// every module's routes, so a module offers one by marking its contract.
 
 import { DELIVERY_TIMEOUT_MS, connectRoutes as routes } from '@pixel-scientists/connect/contracts';
 import {
+  agentHandlers,
   connectHandlers,
   connectSubjectRules,
   deliveryJobs,
+  grantHandlers,
   tokenHandlers,
   type ListedEvent,
 } from '@pixel-scientists/connect/server';
 import { defineQueue, JobError, sendJob, type JobContext } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import { apiBasePath } from '@pixel-scientists/domain/api';
 import { definedEvents } from '@pixel-scientists/domain/events';
 import { clientGrantable } from '@pixel-scientists/domain/platform';
+
+import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
@@ -37,8 +47,10 @@ import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { webhooksQueue } from '../worker/outbox/consumers.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { toolCatalogue, type CatalogueTool } from './connect-mcp.ts';
 import { postWebhook } from './connect-post.ts';
 import {
+  challengeOf,
   makeCredential,
   makeSigningSecret,
   openSigningSecret,
@@ -74,6 +86,8 @@ export const connectComposition: ModuleFactory = ({
   jobs,
   outbound,
   settings,
+  routes: everyRoute,
+  agents,
 }) => {
   const signing = settings.connect === undefined ? undefined : signingKeys(settings.connect.secret);
   // Only the events an API client could ever be sent: those whose read permission a client may hold.
@@ -81,12 +95,19 @@ export const connectComposition: ModuleFactory = ({
     definedEvents()
       .filter(({ read }) => clientGrantable(read))
       .map(({ name, read }) => ({ name, read }));
-  const handlers = connectHandlers({
+  // The tools every module's routes offer. Read when a request runs: the other modules are composed after this one.
+  let catalogue: readonly CatalogueTool[] | undefined;
+  const tools = (): readonly CatalogueTool[] => (catalogue ??= toolCatalogue(everyRoute()));
+  // Who gives an agent its tokens, and the one address those tokens are for.
+  const issuer = `${agents.consoleBase}${apiBasePath}`;
+  const dependencies = {
     notFound: platform.notFound,
     refuse: platform.refuse,
-    newClientSecret: (tenantId) => makeCredential('secret', tenantId),
+    newClientSecret: (tenantId: string) => makeCredential('secret', tenantId),
     newSigningSecret:
-      signing === undefined ? undefined : (place) => makeSigningSecret(signing, place),
+      signing === undefined
+        ? undefined
+        : (place: { tenantId: string; webhookId: string }) => makeSigningSecret(signing, place),
     events,
     queueSend: async (tx, context, deliveryId) => {
       await sendJob(
@@ -96,15 +117,57 @@ export const connectComposition: ModuleFactory = ({
         { sender: jobs, requestId: context.requestId, causingUserId: null },
       );
     },
+    tools,
+    newAgentCode: (tenantId: string) => makeCredential('code', tenantId),
+    issuer,
+  } satisfies Parameters<typeof connectHandlers>[0];
+  const handlers = connectHandlers(dependencies);
+  const agent = agentHandlers(dependencies);
+
+  const refuseToken = (): ApiError =>
+    new ApiError(401, undefined, { reason: 'bad_client_credentials' });
+  const inTenant = <T>(
+    tenantId: string,
+    work: (tx: Parameters<typeof recordAudit>[0]) => Promise<T>,
+  ) =>
+    // A credential names its tenant; the transaction there only looks the credential's own hash up.
+    database.inTenant(trustedTenantId(tenantId), work);
+  const grants = grantHandlers({
+    readCredential,
+    newCredential: makeCredential,
+    challengeOf,
+    inTenant,
+    accessLostSince: agents.accessLostSince,
+    // The server ended it, on what it found: there is no member's request behind the event.
+    auditEnded: (tx, connectionId, reason) =>
+      recordAudit(
+        tx,
+        { kind: 'system', requestId: randomUUID() },
+        {
+          action: 'connect.agent_connection.revoked',
+          entityId: connectionId,
+          changes: { 'connect.agent_connection.revoke_reason': { after: reason } },
+        },
+      ),
+    auditCall: (tx, { membershipId, connectionId, requestId }, callId) =>
+      recordAudit(
+        tx,
+        { kind: 'user', membershipId, requestId, connectionId },
+        { action: 'connect.agent_call.made', entityId: callId },
+      ),
+    resource: `${issuer}/mcp`,
+    tools,
+    refuse: refuseToken,
+    now: () => new Date(),
   });
 
   const tokens = tokenHandlers({
     readClientSecret: (value) => readCredential('secret', value),
     newToken: (tenantId) => makeCredential('token', tenantId),
-    // The secret names its tenant; the transaction there only looks the secret's own hash up.
-    inTenant: (tenantId, work) => database.inTenant(trustedTenantId(tenantId), work),
-    refuse: () => new ApiError(401, undefined, { reason: 'bad_client_credentials' }),
+    inTenant,
+    refuse: refuseToken,
     now: () => new Date(),
+    agents: grants,
   });
 
   const delivery = deliveryJobs<Running>({
@@ -171,9 +234,27 @@ export const connectComposition: ModuleFactory = ({
       route(routes.rotateWebhookSecret, handlers.rotateWebhookSecret),
       route(routes.listDeliveries, handlers.listDeliveries),
       route(routes.resendDelivery, handlers.resendDelivery),
+      route(routes.getAgentAccess, agent.getAgentAccess),
+      route(routes.setAgentAccess, agent.setAgentAccess),
+      route(routes.setAgentTool, agent.setAgentTool),
+      route(routes.createAgentClient, agent.createAgentClient, {
+        replay: agent.replayAgentClient,
+      }),
+      route(routes.removeAgentClient, agent.removeAgentClient),
+      route(routes.revokeAgentConnection, agent.revokeAgentConnection),
+      route(routes.listMyAgentConnections, agent.listMyAgentConnections),
+      route(routes.revokeMyAgentConnection, agent.revokeMyAgentConnection),
+      route(routes.getAgentConsent, agent.getAgentConsent),
+      route(routes.authoriseAgent, agent.authoriseAgent),
       route(routes.issueClientToken, tokens.issueClientToken),
     ],
     jobs: moduleJobs,
     subjectRules: connectSubjectRules,
+    agents: {
+      consoleBase: agents.consoleBase,
+      readAccess: grants.readAccess,
+      recordCall: grants.recordCall,
+      tools,
+    },
   };
 };

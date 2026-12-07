@@ -24,6 +24,8 @@ export interface ScopeCheck {
   /** The route's HTTP method and, for a reach rule, the restrictable record it names (ADR 0037). */
   readonly method: string;
   readonly record: string | undefined;
+  /** Set for an agent's tool call: break-glass never counts for a connection (ADR 0048, control 2). */
+  readonly viaAgent?: true;
 }
 
 /**

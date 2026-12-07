@@ -27,10 +27,22 @@ import { partySubjectRules, type SubjectRule } from '@pixel-scientists/party/ser
  * context: never from a request body, URL or job payload a handler chose.
  */
 export type AuditActor =
-  | { readonly kind: 'user'; readonly membershipId: string; readonly requestId: string }
+  | UserActor
   | { readonly kind: 'system' | 'operator'; readonly requestId: string }
   | ClientActor
   | JobActor;
+
+/**
+ * A member. `connectionId` is set when they acted through an agent's
+ * connection (ADR 0048, control 5): the event is still the member's, with
+ * the connection named beside them.
+ */
+export interface UserActor {
+  readonly kind: 'user';
+  readonly membershipId: string;
+  readonly requestId: string;
+  readonly connectionId?: string;
+}
 
 /**
  * An API client (ADR 0044): recorded as the system, with the client's id
@@ -144,11 +156,14 @@ export function createAuditWriter(moduleRules: SubjectRules): AuditWriter {
               actorId: null,
               clientId: actor.clientId,
             }
-          : {
-              requestId: actor.requestId,
-              actorKind: actor.kind,
-              actorId: actor.kind === 'user' ? actor.membershipId : null,
-            };
+          : actor.kind === 'user'
+            ? {
+                requestId: actor.requestId,
+                actorKind: actor.kind,
+                actorId: actor.membershipId,
+                ...(actor.connectionId === undefined ? {} : { connectionId: actor.connectionId }),
+              }
+            : { requestId: actor.requestId, actorKind: actor.kind, actorId: null };
     await insertAuditEvent(trx, {
       ...by,
       action: event.action,

@@ -33,7 +33,7 @@ export const listSubmissions = defineRoute({
   summary: 'List submissions, filtered, the latest submitted first, a page at a time',
   query: submissionQuerySchema,
   responses: { 200: submissionPageSchema },
-  outside: { carries: 'internal' },
+  outside: { carries: 'internal', tool: 'list_submissions' },
 });
 
 export const getSubmission = defineRoute({
@@ -43,7 +43,7 @@ export const getSubmission = defineRoute({
   summary: 'Read a submission with its answers, organisation, eligibility checks and history',
   params: z.strictObject({ submissionId: idSchema }),
   responses: { 200: submissionSchema },
-  outside: { carries: 'personal' },
+  outside: { carries: 'personal', tool: 'read_submission' },
 });
 
 export const moveSubmissionsToStage = defineRoute({

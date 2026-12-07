@@ -24,6 +24,7 @@ type ConnectTables = { [Table in keyof DB]: DB[Table] } & {
     occurred_at: Date;
   };
   'app.tenant_module': { module: string; enabled: boolean };
+  'app.membership': { id: string; user_id: string; status: string };
 };
 
 /** The transaction typed to connect's tables. */
@@ -50,6 +51,16 @@ export interface ConnectContext {
 export interface ListedEvent {
   readonly name: string;
   readonly read: Permission;
+}
+
+/** A tool in the server's catalogue: a route another module marked as wrappable (ADR 0048, control 3). */
+export interface ToolEntry {
+  readonly name: string;
+  /** One line that says what it does. */
+  readonly title: string;
+  readonly module: string;
+  /** The most sensitive data its answer may carry. */
+  readonly carries: 'internal' | 'personal';
 }
 
 /** What the platform passes in. */
@@ -79,6 +90,12 @@ export interface ConnectDependencies {
   readonly events: () => readonly ListedEvent[];
   /** Queues one attempt at a delivery, in the request's transaction. */
   readonly queueSend: (tx: Tx, context: ConnectContext, deliveryId: string) => Promise<void>;
+  /** Every tool the server's modules offer, in a fixed order. */
+  readonly tools: () => readonly ToolEntry[];
+  /** A new authorisation code for the tenant: its value, sent once, and the hash to keep. */
+  readonly newAgentCode: (tenantId: string) => { readonly value: string; readonly hash: Buffer };
+  /** Who gives the tokens, named in the answer that carries a code (RFC 9207). */
+  readonly issuer: string;
 }
 
 export interface Args<I> {

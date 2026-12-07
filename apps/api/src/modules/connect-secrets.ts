@@ -8,7 +8,8 @@
 // the tenant they belong to, so the server can find the one tenant to look
 // in before it knows who is calling. The tenant in a credential is a claim
 // and nothing more: the credential counts only if its SHA-256 hash is found
-// under row-level security in that tenant. Only the hash is kept.
+// under row-level security in that tenant. Only the hash is kept. An agent's
+// code and tokens (ADR 0056) are made the same way.
 //
 // A webhook's signing secret has to be read back to sign with, so it is
 // sealed with AES-256-GCM under a key derived from the server's connect
@@ -23,7 +24,14 @@ import {
   randomBytes,
 } from 'node:crypto';
 
-export const credentialKinds = { secret: 'fcs_', token: 'fct_' } as const;
+export const credentialKinds = {
+  secret: 'fcs_',
+  token: 'fct_',
+  // An agent's (ADR 0056): an authorisation code, an access token and a refresh token.
+  code: 'fcc_',
+  access: 'fca_',
+  refresh: 'fcr_',
+} as const;
 export type CredentialKind = keyof typeof credentialKinds;
 
 const TENANT_BYTES = 16;
@@ -67,6 +75,10 @@ export function readCredential(
   if (bytes.length !== TENANT_BYTES + RANDOM_BYTES) return null;
   return { tenantId: uuidText(bytes.subarray(0, TENANT_BYTES)), hash: hashOf(value) };
 }
+
+/** The S256 challenge of a PKCE verifier (RFC 7636, section 4.2): its SHA-256, as unpadded base64url. */
+export const challengeOf = (verifier: string): string =>
+  createHash('sha256').update(verifier, 'ascii').digest('base64url');
 
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
