@@ -174,6 +174,11 @@ async function main(): Promise<void> {
         database,
         files,
         settings: moduleSettings,
+        agents: {
+          consoleBase: `${authSettings.origins.console}${authSettings.consolePathPrefix ?? ''}`,
+          accessLostSince: (userId, tenantId, since) =>
+            auth.accessLostSince(userId, tenantId, since),
+        },
       }),
       trustProxy: config.trustProxy,
       limits: { store: database.requestLimits, key: limitSettings.key },

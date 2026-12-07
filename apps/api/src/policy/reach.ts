@@ -158,7 +158,7 @@ export function reachResolvers(descriptors: readonly ReachDescriptor[]): ScopeRe
   const byRecord = new Map(descriptors.map((d) => [d.record, d]));
   const resolver =
     (rule: ReachRule): ScopeResolver =>
-    async ({ tx, membershipId, input, method, record }) => {
+    async ({ tx, membershipId, input, method, record, viaAgent }) => {
       const descriptor = record === undefined ? undefined : byRecord.get(record);
       if (descriptor === undefined) return false;
       const params = (input.params ?? {}) as Record<string, unknown>;
@@ -170,7 +170,9 @@ export function reachResolvers(descriptors: readonly ReachDescriptor[]): ScopeRe
         .selectFrom(descriptor.table)
         .select((eb) => eb.lit(1).as('one'))
         .where(`${descriptor.table}.id`, '=', id.data)
-        .where((eb) => predicate(eb, descriptor, membershipId, rule, method === 'GET'))
+        .where((eb) =>
+          predicate(eb, descriptor, membershipId, rule, method === 'GET' && viaAgent !== true),
+        )
         .executeTakeFirst();
       return found !== undefined;
     };

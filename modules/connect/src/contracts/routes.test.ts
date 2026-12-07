@@ -68,6 +68,36 @@ describe('connect routes', () => {
     ]) {
       expect(token.body.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
+    // An agent's two grants (ADR 0056): a code with its PKCE verifier, and a refresh token. Never a secret.
+    const code = {
+      grant_type: 'authorization_code',
+      code: 'fcc_synthetic',
+      code_verifier: 'v'.repeat(43),
+      client_id: form.client_id,
+      redirect_uri: 'https://agent.example/callback',
+    };
+    const refresh = {
+      grant_type: 'refresh_token',
+      refresh_token: 'fcr_synthetic',
+      client_id: form.client_id,
+    };
+    for (const good of [
+      code,
+      { ...code, resource: 'https://console.example.org/api/mcp' },
+      refresh,
+    ]) {
+      expect(token.body.safeParse(good).success, JSON.stringify(good)).toBe(true);
+    }
+    for (const bad of [
+      { ...code, code_verifier: 'short' },
+      { ...code, client_secret: 'fcs_synthetic' },
+      { ...code, redirect_uri: undefined },
+      { ...refresh, client_secret: 'fcs_synthetic' },
+      { ...refresh, client_id: undefined },
+      { ...form, code: 'fcc_synthetic' },
+    ]) {
+      expect(token.body.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
     // The mark is refused anywhere it could open a session route to a request with no Origin.
     expect(checkRoute({ ...routes.listClients, clientToken: true } as RouteContract)).not.toEqual(
       [],
@@ -96,6 +126,7 @@ describe('connect routes', () => {
         'GET /console/webhooks',
         'GET /console/webhooks/:webhookId',
         'GET /console/webhooks/:webhookId/deliveries',
+        'GET /console/agent-access',
       ],
       'connect.clients.manage': [
         'POST /console/api-clients',
@@ -108,20 +139,41 @@ describe('connect routes', () => {
         'DELETE /console/webhooks/:webhookId',
         'POST /console/webhooks/:webhookId/secret',
         'POST /console/webhooks/:webhookId/deliveries/:deliveryId/resend',
+        'PUT /console/agent-access',
+        'PUT /console/agent-tools',
+        'POST /console/agent-clients',
+        'POST /console/agent-clients/:agentClientId/remove',
+        'POST /console/agent-connections/:connectionId/revoke',
+      ],
+      'connect.agents.authorise': [
+        'GET /console/my-agent-connections',
+        'POST /console/my-agent-connections/:connectionId/revoke',
+        'GET /console/agent-consent',
+        'POST /console/agent-consent',
       ],
     });
   });
 
-  it('need step-up for every change, and only administrators hold the permissions', () => {
+  it('need step-up for every change but ending a connection of your own, and only administrators set anything up', () => {
     for (const route of connectRoutes) {
-      if (route.method !== 'GET') expect(route, route.path).toMatchObject({ stepUp: true });
+      // Ending what you allowed takes access away, so it asks for no fresh sign-in.
+      if (route.method !== 'GET' && route !== routes.revokeMyAgentConnection) {
+        expect(route, route.path).toMatchObject({ stepUp: true });
+      }
     }
+    expect(routes.revokeMyAgentConnection).not.toHaveProperty('stepUp');
     const held: Record<string, string[]> = {};
     for (const [name, role] of Object.entries(roles)) {
       const own = (role.permissions as readonly string[]).filter((p) => p.startsWith('connect.'));
       if (own.length > 0) held[name] = own;
     }
-    expect(held).toEqual({ tenant_admin: ['connect.clients.read', 'connect.clients.manage'] });
+    // Staff who read records may let an agent act for them. The default reviewer, data protection and applicant roles may not.
+    expect(held).toEqual({
+      tenant_admin: ['connect.clients.read', 'connect.clients.manage', 'connect.agents.authorise'],
+      programme_manager: ['connect.agents.authorise'],
+      due_diligence_officer: ['connect.agents.authorise'],
+      analyst: ['connect.agents.authorise'],
+    });
   });
 
   it('are reachable by no API client and no agent tool: nothing outside manages what leaves', () => {
@@ -138,6 +190,7 @@ describe('connect routes', () => {
     expect(idempotent.map((route) => route.path)).toEqual([
       '/console/api-clients',
       '/console/webhooks',
+      '/console/agent-clients',
     ]);
   });
 

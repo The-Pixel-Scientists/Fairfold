@@ -13,6 +13,84 @@ export type Int8 = ColumnType<string, bigint | number | string, bigint | number 
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface ConnectAgentCall {
+  connection_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  record_ids: Generated<string[]>;
+  status: number;
+  tenant_id: string;
+  tool: string;
+}
+
+export interface ConnectAgentClient {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  name: string;
+  redirect_uris: string[];
+  removed_at: Timestamp | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface ConnectAgentCode {
+  challenge: string;
+  code_hash: Buffer;
+  connection_id: string;
+  created_at: Generated<Timestamp>;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  redirect_uri: string;
+  tenant_id: string;
+  used_at: Timestamp | null;
+}
+
+export interface ConnectAgentConnection {
+  agent_client_id: string;
+  ceiling: Generated<string>;
+  created_at: Generated<Timestamp>;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  last_used_at: Timestamp | null;
+  membership_id: string;
+  revoke_reason: string | null;
+  revoked_at: Timestamp | null;
+  tenant_id: string;
+  tools: string[];
+}
+
+export interface ConnectAgentSettings {
+  created_at: Generated<Timestamp>;
+  enabled: Generated<boolean>;
+  id: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface ConnectAgentToken {
+  connection_id: string;
+  created_at: Generated<Timestamp>;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  tenant_id: string;
+  token_hash: Buffer;
+  used_at: Timestamp | null;
+}
+
+export interface ConnectAgentTool {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  personal: Generated<boolean>;
+  tenant_id: string;
+  tool: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface ConnectApiClient {
   ceiling: Generated<string>;
   created_at: Generated<Timestamp>;
@@ -96,6 +174,13 @@ export interface ConnectWebhookDelivery {
 }
 
 export interface DB {
+  'connect.agent_call': ConnectAgentCall;
+  'connect.agent_client': ConnectAgentClient;
+  'connect.agent_code': ConnectAgentCode;
+  'connect.agent_connection': ConnectAgentConnection;
+  'connect.agent_settings': ConnectAgentSettings;
+  'connect.agent_token': ConnectAgentToken;
+  'connect.agent_tool': ConnectAgentTool;
   'connect.api_client': ConnectApiClient;
   'connect.api_client_secret': ConnectApiClientSecret;
   'connect.api_token': ConnectApiToken;

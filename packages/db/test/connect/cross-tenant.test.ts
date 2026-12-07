@@ -16,8 +16,16 @@ import {
   type TestTenant,
 } from '../tenants.ts';
 import {
+  addAgentParts,
   addConnectParts,
+  agentClientRow,
+  agentSettingsRow,
+  agentTokenRow,
+  agentToolRow,
   attemptRow,
+  callRow,
+  codeRow,
+  connectionRow,
   clientRow,
   deliveryRow,
   insertOutcome,
@@ -51,6 +59,22 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       await insertRow(client, 'connect.webhook_delivery', deliveryRow(tenant, parts.webhook)),
     );
   },
+  'connect.agent_settings': async (client, tenant) =>
+    agentSettingsRow(tenant, await addMember(client, tenant)),
+  'connect.agent_tool': async (client, tenant) =>
+    agentToolRow(tenant, await addMember(client, tenant)),
+  'connect.agent_client': async (client, tenant) =>
+    agentClientRow(tenant, await addMember(client, tenant)),
+  'connect.agent_connection': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return connectionRow(
+      tenant,
+      await insertRow(client, 'connect.agent_client', agentClientRow(tenant, member)),
+      member,
+    );
+  },
+  'connect.agent_call': async (client, tenant) =>
+    callRow(tenant, (await addAgentParts(client, tenant)).connection),
 };
 
 describe('connect cross-tenant denial', { timeout: 120_000 }, () => {
@@ -64,6 +88,24 @@ describe('connect cross-tenant denial', { timeout: 120_000 }, () => {
     withTriggerOff('api_token', 'set_token_times', () =>
       expectCrossTenantDenial('connect.api_token', async (client, tenant) =>
         tokenRow(tenant, (await newClient(client, tenant)).id, {
+          expires_at: new Date(Date.now() - 60_000),
+        }),
+      ),
+    ));
+
+  it('connect.agent_code', () =>
+    withTriggerOff('agent_code', 'set_code_times', () =>
+      expectCrossTenantDenial('connect.agent_code', async (client, tenant) =>
+        codeRow(tenant, (await addAgentParts(client, tenant)).connection, {
+          expires_at: new Date(Date.now() - 60_000),
+        }),
+      ),
+    ));
+
+  it('connect.agent_token', () =>
+    withTriggerOff('agent_token', 'set_agent_token_times', () =>
+      expectCrossTenantDenial('connect.agent_token', async (client, tenant) =>
+        agentTokenRow(tenant, (await addAgentParts(client, tenant)).connection, {
           expires_at: new Date(Date.now() - 60_000),
         }),
       ),

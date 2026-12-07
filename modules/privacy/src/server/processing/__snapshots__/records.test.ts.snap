@@ -27,6 +27,13 @@ app.tenant_module | platform | tenant_administration | contract | internal | ten
 app.tenant_theme | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+connect.agent_call | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.agent_client | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.agent_code | connect | tenant_administration | legitimate_interests | internal | fixed 1 | - | -
+connect.agent_connection | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.agent_settings | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+connect.agent_token | connect | tenant_administration | legitimate_interests | internal | fixed 1 | - | -
+connect.agent_tool | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 connect.api_client | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 connect.api_client_secret | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 connect.api_token | connect | tenant_administration | legitimate_interests | internal | fixed 1 | - | -

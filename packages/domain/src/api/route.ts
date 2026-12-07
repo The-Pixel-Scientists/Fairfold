@@ -131,8 +131,13 @@ export interface Outside {
    * no mark for it.
    */
   readonly carries: OutsideCeiling;
-  /** An agent tool may wrap the route (ADR 0048, control 3). An API client needs no mark beyond `outside`. */
-  readonly tool?: true;
+  /**
+   * An agent tool may wrap the route (ADR 0048, control 3), under this name:
+   * lower case words joined by `_`, said after the module's own name, so
+   * `list_submissions` in grants is the tool `grants_list_submissions`. An
+   * API client needs no mark beyond `outside`.
+   */
+  readonly tool?: string;
 }
 
 interface AuthRoute extends RouteBase {
@@ -187,22 +192,54 @@ export const oneClickUnsubscribeBodySchema = z.strictObject({
 });
 
 /**
- * The one body the client token route takes (RFC 6749, section 4.4, with
- * the client's credentials in the body), and only that route takes it. The
- * names are OAuth's, not ours.
+ * The bodies the token route takes, and only that route takes them, by
+ * `grant_type`. The names are OAuth's, not ours.
+ *
+ * - `client_credentials` (RFC 6749, section 4.4, with the credentials in
+ *   the body): an API client's id and secret.
+ * - `authorization_code` (OAuth 2.1, with PKCE): the code a member's
+ *   approval gave an agent, with the verifier of its S256 challenge.
+ * - `refresh_token`: an agent's refresh token, which is used once.
+ *
+ * `resource` (RFC 8707) names the server a token is for. This server gives
+ * tokens for itself alone, so it is checked and otherwise unused.
  */
-export const clientTokenBodySchema = z.strictObject({
-  grant_type: z.literal('client_credentials'),
-  client_id: z.uuid(),
-  client_secret: z.string().min(1).max(200),
-});
+export const clientTokenBodySchema = z.discriminatedUnion('grant_type', [
+  z.strictObject({
+    grant_type: z.literal('client_credentials'),
+    client_id: z.uuid(),
+    client_secret: z.string().min(1).max(200),
+  }),
+  z.strictObject({
+    grant_type: z.literal('authorization_code'),
+    code: z.string().min(1).max(200),
+    code_verifier: z.string().regex(/^[A-Za-z0-9._~-]{43,128}$/),
+    client_id: z.uuid(),
+    redirect_uri: z.string().min(1).max(400),
+    resource: z.string().max(400).optional(),
+  }),
+  z.strictObject({
+    grant_type: z.literal('refresh_token'),
+    refresh_token: z.string().min(1).max(200),
+    client_id: z.uuid(),
+    resource: z.string().max(400).optional(),
+    scope: z.string().max(5200).optional(),
+  }),
+]);
 
-/** What the client token route answers (RFC 6749, section 5.1). The names are OAuth's. */
+export type ClientTokenBody = z.infer<typeof clientTokenBodySchema>;
+
+/**
+ * What the token route answers (RFC 6749, section 5.1). The names are
+ * OAuth's. Only an agent's grant carries a refresh token and a scope.
+ */
 export const clientTokenSchema = z.object({
   access_token: z.string(),
   token_type: z.literal('Bearer'),
   /** Seconds until the token stops working. */
   expires_in: z.int().positive(),
+  refresh_token: z.string().optional(),
+  scope: z.string().optional(),
 });
 
 export type ClientToken = z.infer<typeof clientTokenSchema>;
@@ -448,9 +485,15 @@ export function clientReach(route: RouteContract): OutsideCeiling | null {
 /** What a route carries outside, if an agent tool may wrap it (ADR 0048, control 3); null otherwise. */
 export function toolReach(route: RouteContract): OutsideCeiling | null {
   if (route.audience !== 'console' || route.method !== 'GET') return null;
-  if (route.outside?.tool !== true || decides(route.permission)) return null;
+  if (route.outside?.tool === undefined || decides(route.permission)) return null;
   if (route.stepUp === true || 'stepUp' in permissions[route.permission]) return null;
   return route.outside.carries;
+}
+
+/** The name of the agent tool that wraps a route, such as `grants_list_submissions`; null when no tool may. */
+export function toolName(route: RouteContract): string | null {
+  if (toolReach(route) === null || !('outside' in route)) return null;
+  return `${route.module}_${route.outside?.tool ?? ''}`;
 }
 
 export function defineRoute<const C extends RouteContract>(route: C): C {

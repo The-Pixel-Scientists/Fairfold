@@ -121,6 +121,9 @@ function recordProblems(scope: unknown, record: unknown): string[] {
 
 const OUTSIDE_CEILINGS: readonly unknown[] = ['internal', 'personal'];
 
+/** A tool's own part of its name: lower case words joined by `_`. */
+export const TOOL_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+){0,7}$/;
+
 /**
  * The `outside` mark (ADR 0044, ADR 0048): only on a console read that needs
  * no step-up, reaches no restrictable record and sits under a permission
@@ -137,7 +140,11 @@ function outsideProblems(route: AccessFields, permission: Permission): string[] 
   if (!OUTSIDE_CEILINGS.includes(carries)) {
     problems.push('outside.carries is internal or personal: special category data never leaves.');
   }
-  if (tool !== undefined && tool !== true) problems.push('outside.tool is true or left out.');
+  if (tool !== undefined && (typeof tool !== 'string' || !TOOL_NAME.test(tool))) {
+    problems.push(
+      'outside.tool is the tool\'s name, as lower case words joined by "_", or left out.',
+    );
+  }
   if (Object.keys(rest).length > 0) problems.push('outside takes only carries and tool.');
   if (route.audience !== 'console' || route.method !== 'GET') {
     problems.push('Only a console GET route is marked for API clients or agent tools.');

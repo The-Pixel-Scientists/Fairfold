@@ -17,6 +17,12 @@
 // session. A client sends its id and secret as an OAuth client credentials
 // form and gets a token that works for 15 minutes, on the routes other
 // modules mark `outside` and under the permissions its administrator chose.
+// An agent uses the same route to turn a member's approval into tokens.
+//
+// Agent access (ADR 0048): the same administrators switch it on, choose the
+// tools and register the agents the tenant allows, each with step-up. Any
+// console member may then connect a registered agent that acts for them,
+// with step-up, and end their own connections.
 
 import { idSchema } from '@pixel-scientists/domain';
 import {
@@ -26,6 +32,21 @@ import {
 } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
+import {
+  agentAccessInputSchema,
+  agentAccessSchema,
+  agentAccessStateSchema,
+  agentClientInputSchema,
+  agentClientSchema,
+  agentConnectionSchema,
+  agentToolInputSchema,
+  agentToolSchema,
+  authorisationInputSchema,
+  authorisationSchema,
+  consentQuerySchema,
+  consentSchema,
+  myConnectionsSchema,
+} from './agents.ts';
 import {
   clientInputSchema,
   clientListSchema,
@@ -47,6 +68,7 @@ import {
 const base = { audience: 'console', module: 'connect', scope: 'tenant' } as const;
 const read = { ...base, permission: 'connect.clients.read' } as const;
 const manage = { ...base, permission: 'connect.clients.manage', stepUp: true } as const;
+const connects = { ...base, permission: 'connect.agents.authorise' } as const;
 
 const client = { params: z.strictObject({ clientId: idSchema }) } as const;
 const secret = { params: z.strictObject({ clientId: idSchema, secretId: idSchema }) } as const;
@@ -214,6 +236,96 @@ export const issueClientToken = defineRoute({
   responses: { 200: clientTokenSchema },
 });
 
+export const getAgentAccess = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/agent-access',
+  summary: 'Read whether agent access is on, the tools, the registered agents and the connections',
+  responses: { 200: agentAccessSchema },
+});
+
+export const setAgentAccess = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/agent-access',
+  summary: 'Switch agent access on or off for the tenant; off refuses every connection at once',
+  body: agentAccessInputSchema,
+  responses: { 200: agentAccessStateSchema },
+});
+
+export const setAgentTool = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/agent-tools',
+  summary: 'Switch a tool on or off for the tenant, and say whether it may carry personal data',
+  body: agentToolInputSchema,
+  responses: { 200: agentToolSchema },
+});
+
+export const createAgentClient = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/agent-clients',
+  summary: 'Register an agent the tenant allows, with its return addresses',
+  body: agentClientInputSchema,
+  responses: { 201: agentClientSchema },
+});
+
+export const removeAgentClient = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/agent-clients/:agentClientId/remove',
+  summary: 'Remove a registered agent and end every connection made through it',
+  params: z.strictObject({ agentClientId: idSchema }),
+  responses: { 200: agentClientSchema },
+});
+
+export const revokeAgentConnection = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/agent-connections/:connectionId/revoke',
+  summary: "End any member's connection, at once",
+  params: z.strictObject({ connectionId: idSchema }),
+  responses: { 200: agentConnectionSchema },
+});
+
+export const listMyAgentConnections = defineRoute({
+  ...connects,
+  method: 'GET',
+  path: '/console/my-agent-connections',
+  summary: 'List the connections the member has made, the newest first',
+  responses: { 200: myConnectionsSchema },
+});
+
+export const revokeMyAgentConnection = defineRoute({
+  ...connects,
+  method: 'POST',
+  path: '/console/my-agent-connections/:connectionId/revoke',
+  summary: "End one of the member's own connections, at once",
+  params: z.strictObject({ connectionId: idSchema }),
+  responses: { 200: agentConnectionSchema },
+});
+
+export const getAgentConsent = defineRoute({
+  ...connects,
+  method: 'GET',
+  path: '/console/agent-consent',
+  summary: 'Read what an agent asks for, for the consent screen: the agent and the tools on offer',
+  query: consentQuerySchema,
+  responses: { 200: consentSchema },
+});
+
+export const authoriseAgent = defineRoute({
+  ...connects,
+  stepUp: true,
+  method: 'POST',
+  path: '/console/agent-consent',
+  summary: 'Let a registered agent act for the member, with the tools chosen, for up to 90 days',
+  body: authorisationInputSchema,
+  responses: { 200: authorisationSchema },
+});
+
 export const connectRoutes = {
   listClients,
   getClient,
@@ -231,5 +343,15 @@ export const connectRoutes = {
   rotateWebhookSecret,
   listDeliveries,
   resendDelivery,
+  getAgentAccess,
+  setAgentAccess,
+  setAgentTool,
+  createAgentClient,
+  removeAgentClient,
+  revokeAgentConnection,
+  listMyAgentConnections,
+  revokeMyAgentConnection,
+  getAgentConsent,
+  authoriseAgent,
   issueClientToken,
 } as const;

@@ -5,13 +5,17 @@
 // secret names its tenant, so the check runs in that tenant's own
 // transaction, under row-level security, and reads no other tenant.
 //
+// An agent's two grants come through the same route and are answered by
+// agent-grants.ts.
+//
 // Every refusal is the same 401: an unknown client, a wrong, revoked or
 // run-out secret, a revoked client and a tenant with connect off cannot be
 // told apart. The token is stored as its SHA-256 hash and never read back.
 
-import type { ClientToken } from '@pixel-scientists/domain/api';
+import type { ClientToken, ClientTokenBody } from '@pixel-scientists/domain/api';
 
 import { TOKEN_SECONDS } from '../contracts/index.ts';
+import type { GrantHandlers } from './agent-grants.ts';
 import { connectDb, type Tx } from './context.ts';
 
 export interface TokenDependencies {
@@ -27,19 +31,20 @@ export interface TokenDependencies {
   /** The one refusal: 401, with nothing about why. */
   readonly refuse: () => Error;
   readonly now: () => Date;
+  /** An agent's grants (ADR 0048): a member's code, and a refresh token. */
+  readonly agents: Pick<GrantHandlers, 'exchangeCode' | 'refresh'>;
 }
 
 interface TokenInput {
-  readonly body: {
-    readonly grant_type: 'client_credentials';
-    readonly client_id: string;
-    readonly client_secret: string;
-  };
+  readonly body: ClientTokenBody;
 }
 
 export function tokenHandlers(deps: TokenDependencies) {
   async function issueClientToken({ input }: { input: TokenInput }): Promise<ClientToken> {
-    const { client_id: clientId, client_secret: secret } = input.body;
+    const { body } = input;
+    if (body.grant_type === 'authorization_code') return deps.agents.exchangeCode(body);
+    if (body.grant_type === 'refresh_token') return deps.agents.refresh(body);
+    const { client_id: clientId, client_secret: secret } = body;
     const named = deps.readClientSecret(secret);
     if (named === null) throw deps.refuse();
 

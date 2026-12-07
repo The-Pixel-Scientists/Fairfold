@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the connect tests (migrations 0183 to 0185), with plainly
+// Fixtures for the connect tests (migrations 0183 to 0186, and 0194), with plainly
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator.
 
@@ -81,6 +81,92 @@ export const attemptRow = (tenant: TestTenant, delivery: string, change: Row = {
   http_status: 204,
   ...change,
 });
+
+export const agentSettingsRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  enabled: true,
+  updated_by: member,
+  ...change,
+});
+
+export const agentToolRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  tool: `synthetic_tool_${randomBytes(6).toString('hex')}`,
+  updated_by: member,
+  ...change,
+});
+
+export const agentClientRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  name: `Synthetic agent ${randomUUID()}`,
+  redirect_uris: ['https://agent.example.org/callback'],
+  created_by: member,
+  updated_by: member,
+  ...change,
+});
+
+export const connectionRow = (
+  tenant: TestTenant,
+  agentClient: string,
+  member: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  agent_client_id: agentClient,
+  membership_id: member,
+  tools: ['grants_list_submissions'],
+  ...change,
+});
+
+export const codeRow = (tenant: TestTenant, connection: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  connection_id: connection,
+  code_hash: randomBytes(32),
+  challenge: randomBytes(32).toString('base64url'),
+  redirect_uri: 'https://agent.example.org/callback',
+  ...change,
+});
+
+export const agentTokenRow = (tenant: TestTenant, connection: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  connection_id: connection,
+  kind: 'access',
+  token_hash: randomBytes(32),
+  ...change,
+});
+
+export const callRow = (tenant: TestTenant, connection: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  connection_id: connection,
+  tool: 'grants_list_submissions',
+  status: 200,
+  ...change,
+});
+
+export interface AgentParts {
+  readonly member: string;
+  readonly agentClient: string;
+  readonly connection: string;
+}
+
+/** A member, an agent client and the member's connection through it. */
+export async function addAgentParts(
+  client: pg.ClientBase,
+  tenant: TestTenant,
+): Promise<AgentParts> {
+  const member = await addMember(client, tenant);
+  const agentClient = await insertRow(
+    client,
+    'connect.agent_client',
+    agentClientRow(tenant, member),
+  );
+  const connection = await insertRow(
+    client,
+    'connect.agent_connection',
+    connectionRow(tenant, agentClient, member),
+  );
+  return { member, agentClient, connection };
+}
 
 export interface ConnectParts {
   readonly member: string;

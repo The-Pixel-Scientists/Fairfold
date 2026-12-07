@@ -46,6 +46,7 @@ export const roles = {
       'governance.interests.manage',
       'connect.clients.read',
       'connect.clients.manage',
+      'connect.agents.authorise',
     ],
   },
   programme_manager: {
@@ -92,6 +93,7 @@ export const roles = {
       'engage.mailings.manage',
       'engage.mailings.send',
       'engage.stories.manage',
+      'connect.agents.authorise',
     ],
   },
   reviewer: {
@@ -116,6 +118,7 @@ export const roles = {
       'assure.checklists.manage',
       'assure.checklists.complete',
       'assure.visits.manage',
+      'connect.agents.authorise',
     ],
   },
   /** Only for answering a person's own request, never for anyone who assesses or decides (ADR 0032). */
@@ -137,6 +140,7 @@ export const roles = {
       'impact.frameworks.read',
       'governance.records.read',
       'engage.mailings.read',
+      'connect.agents.authorise',
     ],
   },
   // The three payments roles are templates named for a duty, not a job (ADR

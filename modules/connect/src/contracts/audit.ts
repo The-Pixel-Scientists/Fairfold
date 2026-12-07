@@ -22,6 +22,18 @@ export const connectAuditActions = defineAuditActions('connect', [
   // Switched off by the worker after 3 days of failed deliveries.
   'connect.webhook.disabled',
   'connect.webhook_delivery.resent',
+  // Agent access switched on or off for the tenant.
+  'connect.agent_access.changed',
+  'connect.agent_tool.enabled',
+  'connect.agent_tool.disabled',
+  'connect.agent_client.created',
+  'connect.agent_client.removed',
+  // A member let an agent act for them, with the tools named.
+  'connect.agent_connection.created',
+  // Ended by its member, an administrator or the server; the connection's row says which.
+  'connect.agent_connection.revoked',
+  // One tool call through a connection; the call's own row holds the tool and the status.
+  'connect.agent_call.made',
 ]);
 
 export type ConnectAuditAction = (typeof connectAuditActions)[number];

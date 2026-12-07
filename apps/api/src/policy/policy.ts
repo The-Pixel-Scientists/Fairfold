@@ -19,12 +19,18 @@
 // client's ceiling. It has no membership, so no access row and no
 // break-glass grant is ever its own: a restricted record reads as missing.
 //
+// An agent's tool call (ADR 0048, ADR 0056) is its member's own request:
+// the same membership, permissions and reach, read at that moment. It is
+// narrowed to the one route the tool wraps and to the connection's
+// ceiling, break-glass never counts for it, and its audit events name the
+// connection beside the member.
+//
 // A refusal is an ApiError with a code for the log. Denials are logged, not
 // audited. A caller learns no more from a refusal than it needs: 401 to sign
 // in, 403 for a missing permission, 404 for anything it may not know exists.
 
 import { nameSessionToken } from '@pixel-scientists/db';
-import { clientReach, type RouteContract } from '@pixel-scientists/domain/api';
+import { clientReach, toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
 import {
   clientGrantable,
   permissionsFor,
@@ -66,7 +72,9 @@ type Reason =
   | 'no_permission'
   | 'out_of_scope'
   | 'client_route'
-  | 'client_ceiling';
+  | 'client_ceiling'
+  | 'agent_route'
+  | 'agent_ceiling';
 
 function refuse(status: 401 | 403 | 404, reason: Reason, detail?: string): ApiError {
   return new ApiError(status, detail, { reason });
@@ -104,6 +112,10 @@ export function checkSession(
     return;
   }
 
+  // An agent's call is the member's own request, narrowed to one tool's
+  // route. Every check below still applies to the member.
+  if (session?.agent !== undefined) checkAgent(route, session.agent);
+
   if (route.audience === 'auth') {
     if (route.session === 'none') return;
     if (session === null) throw refuse(401, 'no_session');
@@ -138,6 +150,17 @@ function checkClient(route: RouteContract, client: NonNullable<RequestSession['c
     throw refuse(403, 'no_permission');
   }
   if (carries === 'personal' && client.ceiling !== 'personal') throw refuse(403, 'client_ceiling');
+}
+
+/**
+ * Throws unless the route is the one the agent's tool wraps (ADR 0048,
+ * control 3), carrying no more than the connection's ceiling. A route
+ * that needs step-up refuses below, since a connection never has it.
+ */
+function checkAgent(route: RouteContract, agent: NonNullable<RequestSession['agent']>): void {
+  const carries = toolReach(route);
+  if (carries === null || toolName(route) !== agent.tool) throw refuse(403, 'agent_route');
+  if (carries === 'personal' && agent.ceiling !== 'personal') throw refuse(403, 'agent_ceiling');
 }
 
 export interface MemberRequest {
@@ -192,6 +215,8 @@ async function admit(
       .executeTakeFirst();
     if (switched?.enabled !== true) throw refuse(404, 'module_off');
   };
+
+  if (session.agent !== undefined) checkAgent(route, session.agent);
 
   const { client } = session;
   if (client !== undefined) {
@@ -259,13 +284,19 @@ export async function asMember<T>(
       input,
       method: route.method,
       record: route.record,
+      ...(session.agent === undefined ? {} : { viaAgent: true as const }),
     });
     if (!inScope) throw refuse(404, 'out_of_scope');
 
     const actor: AuditActor =
-      session.client === undefined
-        ? { kind: 'user', membershipId: membership.id, requestId: context.requestId }
-        : { kind: 'client', clientId: session.client.id, requestId: context.requestId };
+      session.client !== undefined
+        ? { kind: 'client', clientId: session.client.id, requestId: context.requestId }
+        : {
+            kind: 'user',
+            membershipId: membership.id,
+            requestId: context.requestId,
+            ...(session.agent === undefined ? {} : { connectionId: session.agent.connectionId }),
+          };
     const own: OwnTransaction = (work) =>
       inTenant(session.tenant, async (own) => {
         await nameSession(own, session, sessionProof);
@@ -281,9 +312,9 @@ export async function asMember<T>(
       },
       config: {
         record: (entityType, entityId, diff) =>
-          session.client === undefined
+          session.client === undefined && session.agent === undefined
             ? recordConfigVersion(tx, membership.id, entityType, entityId, diff)
-            : Promise.reject(new Error('An API client changes no configuration.')),
+            : Promise.reject(new Error('An API client or an agent changes no configuration.')),
       },
       membership,
     });

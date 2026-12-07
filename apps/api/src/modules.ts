@@ -133,6 +133,8 @@ import { formsComposition } from './modules/forms.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import type {
+  AgentEndpoint,
+  AgentPlatform,
   Mail,
   ModuleComposition,
   ModuleDatabase,
@@ -177,6 +179,8 @@ export interface ComposedModules {
   readonly resolvers: ScopeResolvers;
   /** The modules' rules for the party an audit event is about, for the audit writer. */
   readonly subjectRules: SubjectRules;
+  /** What the agent endpoint is served from (ADR 0056). */
+  readonly agents: AgentEndpoint | undefined;
 }
 
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
@@ -259,6 +263,12 @@ const noSettings: ModuleSettings = {
   assure: { registryKeys: {}, sanctionsListUrl: undefined },
 };
 
+/** For callers with no auth module: no token is given to an agent, and none works. */
+const noAgents: AgentPlatform = {
+  consoleBase: 'https://console.invalid',
+  accessLostSince: missingAuth,
+};
+
 /** Outbound requests, through the dispatcher that `outbound/install.ts` sets. */
 const outbound: Outbound = {
   fetch: (input, init) => globalThis.fetch(input, init),
@@ -292,6 +302,8 @@ export interface ModuleInputs {
   mail?: Mail;
   settings?: ModuleSettings;
   log?: PublicLog;
+  /** The console's address and the auth module's account check, for agent access (ADR 0056). */
+  agents?: AgentPlatform;
 }
 
 export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
@@ -308,6 +320,8 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     platform,
     log: inputs.log,
     repoints: () => [],
+    routes: () => [],
+    agents: inputs.agents ?? noAgents,
   };
 }
 
@@ -346,7 +360,7 @@ function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: strin
 const routeName = ({ contract }: Route): string => `${contract.method} ${contract.path}`;
 
 /** The lists the platform reads from the compositions. */
-type Composed = Required<ModuleComposition>;
+type Composed = Required<Omit<ModuleComposition, 'agents'>> & Pick<ModuleComposition, 'agents'>;
 
 /**
  * Every list of the compositions, with a route, queue, resolver, audit rule
@@ -388,6 +402,7 @@ export function mergeCompositions(
     subjectRules: Object.fromEntries(
       uniqueBy(rules, ([action]) => action, 'audit subject rule for'),
     ),
+    agents: all.find(({ agents }) => agents !== undefined)?.agents,
   };
 }
 
@@ -395,8 +410,14 @@ export function mergeCompositions(
 export const composedFor = (
   inputs: ModuleInputs,
   factories: readonly ModuleFactory[] = moduleCompositions,
+  /** Every route of the process, where it serves more than the compositions'. */
+  routes?: () => readonly Route[],
 ): Composed => {
-  const deps = { ...moduleDependencies(inputs), repoints: () => composed.repoints };
+  const deps = {
+    ...moduleDependencies(inputs),
+    repoints: () => composed.repoints,
+    routes: routes ?? (() => composed.routes),
+  };
   const composed: Composed = mergeCompositions(factories.map((factory) => factory(deps)));
   return composed;
 };
@@ -417,7 +438,7 @@ export function composeModules(
   factories: readonly ModuleFactory[] = moduleCompositions,
 ): ComposedModules {
   const deps = moduleDependencies(inputs);
-  const composed = composedFor(inputs, factories);
+  const composed = composedFor(inputs, factories, () => modules.routes);
   const party = partyHandlers({ notFound });
   const records = partyRecordHandlers({ notFound, refuse });
   const grants = grantsHandlers({
@@ -814,6 +835,7 @@ export function composeModules(
     ],
     resolvers: composed.resolvers,
     subjectRules: composed.subjectRules,
+    agents: composed.agents,
   };
   uniqueBy(modules.routes, routeName, 'route');
   return modules;
