@@ -151,7 +151,7 @@ describe('profileEnvironment', () => {
     }
   });
 
-  it('gives the seed migrator, the seed password file and the own-database list, and no app role', () => {
+  it('gives the seed migrator, the seed password file, the bank details secret and the own-database list, and no app role', () => {
     const env = profileEnvironment('seed', values, [], {}, own);
     expect(ours(env)).toEqual({
       TPS_DEV: '1',
@@ -160,6 +160,7 @@ describe('profileEnvironment', () => {
       TPS_DB_NAME: 'tps_w',
       TPS_DB_MIGRATOR_PASSWORD: 'migrator-password-for-tests',
       TPS_SEED_PASSWORD_FILE: join(secrets, 'seed_password'),
+      TPS_BANK_DETAILS_SECRET_FILE: join(secrets, 'bank_details_secret'),
       TPS_DEV_DATABASES: 'tps_w,tps_w_test',
     });
   });

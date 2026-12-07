@@ -170,8 +170,16 @@ export const PROFILES = {
     'TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY',
   ],
   // pnpm db:seed: this worktree's database as migrator. The seed checks the
-  // database against the own-database list.
-  seed: [...CONNECTION, 'TPS_DB_NAME', MIGRATOR_PASSWORD, 'TPS_SEED_PASSWORD_FILE', OWN_DATABASES],
+  // database against the own-database list. The demo scenario seals its
+  // payees' bank details with the API's bank details secret.
+  seed: [
+    ...CONNECTION,
+    'TPS_DB_NAME',
+    MIGRATOR_PASSWORD,
+    'TPS_SEED_PASSWORD_FILE',
+    'TPS_BANK_DETAILS_SECRET_FILE',
+    OWN_DATABASES,
+  ],
   // pnpm tenant:create: this worktree's database as app_worker. The first
   // invitation links to the console and goes to Mailpit.
   operator: [...CONNECTION, 'TPS_DB_NAME', 'TPS_DB_APP_WORKER_PASSWORD', CONSOLE_ORIGIN, ...SMTP],

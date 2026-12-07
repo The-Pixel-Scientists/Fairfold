@@ -2,6 +2,10 @@
 
 import { describe, expect, it } from 'vitest';
 
+import {
+  fingerprintForDemo,
+  sealForDemo,
+} from '../../../../packages/db/seed/scenarios/demo/bank.ts';
 import { fingerprint, open, seal, type BankDetailKeys, type Place } from './finance-seal.ts';
 
 const keys: BankDetailKeys = {
@@ -73,5 +77,18 @@ describe('fingerprint', () => {
         fingerprint(keys, place.tenantId, { ...account, rollNumber: 'AB12' }),
       ),
     ).toBe(true);
+  });
+
+  it('open as the demo seed seals them, which keeps its own copy of the scheme', () => {
+    const secret = 'c'.repeat(32);
+    const demo: BankDetailKeys = { current: 1, secrets: new Map([[1, secret]]) };
+    expect(open(demo, place, sealForDemo(secret, place, '12345678'), 1)).toBe('12345678');
+    expect(fingerprintForDemo(secret, place.tenantId, '009901', '12345678')).toEqual(
+      fingerprint(demo, place.tenantId, {
+        sortCode: '009901',
+        accountNumber: '12345678',
+        rollNumber: '',
+      }),
+    );
   });
 });

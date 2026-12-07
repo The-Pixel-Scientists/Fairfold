@@ -287,6 +287,27 @@ resource "google_cloud_run_v2_job" "prepare" {
 # image. It refuses a database the demo seed did not mark. The demo script
 # runs it with the argument seed for the first fill; Cloud Scheduler runs
 # it as it is, on var.reset_schedule.
+#
+# It also reads the bank details secret, to seal the demo payees' invented
+# bank details as the API does (packages/db/seed/scenarios/demo/bank.ts).
+# Only this job gets it: the migrate job itself never does.
+locals {
+  demo_reset_mounts = merge(local.mounts["migrate"], {
+    bank-details-secret = {
+      env     = local.secrets["bank-details-secret"].env
+      version = "latest"
+    }
+  })
+}
+
+resource "google_secret_manager_secret_iam_member" "demo_reset_bank_details" {
+  count = var.personas && var.demo_seed_image != null ? 1 : 0
+
+  secret_id = google_secret_manager_secret.secret["bank-details-secret"].id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = local.workload_accounts["migrate"]
+}
+
 resource "google_cloud_run_v2_job" "demo_reset" {
   count = var.personas && var.demo_seed_image != null ? 1 : 0
 
@@ -321,7 +342,7 @@ resource "google_cloud_run_v2_job" "demo_reset" {
         dynamic "env" {
           for_each = merge(
             local.plain_env.demo_reset,
-            { for name, mount in local.mounts["migrate"] : mount.env => "/run/secrets/${name}/value" },
+            { for name, mount in local.demo_reset_mounts : mount.env => "/run/secrets/${name}/value" },
           )
           content {
             name  = env.key
@@ -330,7 +351,7 @@ resource "google_cloud_run_v2_job" "demo_reset" {
         }
 
         dynamic "volume_mounts" {
-          for_each = local.mounts["migrate"]
+          for_each = local.demo_reset_mounts
           content {
             name       = volume_mounts.key
             mount_path = "/run/secrets/${volume_mounts.key}"
@@ -339,7 +360,7 @@ resource "google_cloud_run_v2_job" "demo_reset" {
       }
 
       dynamic "volumes" {
-        for_each = local.mounts["migrate"]
+        for_each = local.demo_reset_mounts
         content {
           name = volumes.key
           secret {
@@ -354,7 +375,10 @@ resource "google_cloud_run_v2_job" "demo_reset" {
     }
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.reader]
+  depends_on = [
+    google_secret_manager_secret_iam_member.reader,
+    google_secret_manager_secret_iam_member.demo_reset_bank_details,
+  ]
 }
 
 # Cloud Scheduler starts the reset as its own account, which may run that

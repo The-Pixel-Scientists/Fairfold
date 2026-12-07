@@ -30,6 +30,7 @@ import { checkConnection } from './guard.ts';
 import { writeTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
+import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
@@ -47,9 +48,14 @@ const LOCK_TIMEOUT = '60s';
 /**
  * The demo's one funder, Hollinsea Community Foundation (scenarios/demo/),
  * with its grants, its tools' rows from the wave1 parts, and its history,
- * in one transaction.
+ * in one transaction. With the demo's bank details secret, the payees
+ * waiting in Payments get bank details too (scenarios/demo/bank.ts).
  */
-export async function writeDemo(client: pg.ClientBase, password: string): Promise<void> {
+export async function writeDemo(
+  client: pg.ClientBase,
+  password: string,
+  bankDetailsSecret?: string,
+): Promise<void> {
   const parts = await loadParts();
   await client.query('BEGIN');
   try {
@@ -72,6 +78,7 @@ export async function writeDemo(client: pg.ClientBase, password: string): Promis
     await writeSurvey(writer);
     await writeImpact(writer);
     await writeTools(writer);
+    if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -169,7 +176,11 @@ async function main(argv: readonly string[], env: Env): Promise<void> {
   const client = await connect(env, database);
   try {
     await checkConnection(client, database);
-    await writeDemo(client, randomBytes(32).toString('base64url'));
+    const bankDetailsSecret = readBankDetailsSecret(env);
+    if (bankDetailsSecret === undefined) {
+      console.log('No TPS_BANK_DETAILS_SECRET is set, so no payee gets bank details.');
+    }
+    await writeDemo(client, randomBytes(32).toString('base64url'), bankDetailsSecret);
     await markDemo(client);
   } finally {
     await client.end();
