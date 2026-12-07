@@ -295,66 +295,72 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
     }
   }
 
-  const withPayments: Column<Payment> = {
-    key: 'payments',
-    header: 'Payments',
-    cell: (payment) => {
-      const due = `the payment due ${formatDate(payment.dueOn)}`;
-      const send = () =>
-        void run(() => sendToPayments(submissionId, payment.id), 'Sent to Payments.').then(() => {
-          setConfirming(null);
-        });
-      if (payment.sent === null) {
-        if (payment.paidOn !== null) return null;
-        if (confirming === payment.id) {
-          return (
-            <span className="flex flex-col items-start gap-2">
-              <span className="text-sm text-ink">
-                This payment depends on: {payment.condition}. Send it only if that has happened.
-              </span>
-              <span className="flex flex-wrap gap-2">
-                <Button variant="primary" onClick={send}>
-                  Condition met, send<span className="sr-only">: {due}</span>
-                </Button>
-                <Button
-                  onClick={() => {
-                    setConfirming(null);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </span>
-            </span>
-          );
-        }
+  /** Sending to Payments and taking back sit under the paid column, so the table stays narrow enough for its panel. */
+  const withPayments = (column: Column<Payment>): Column<Payment> => ({
+    ...column,
+    cell: (payment) => (
+      <span className="flex flex-col items-start gap-2">
+        {column.cell(payment)}
+        {paymentsAction(payment)}
+      </span>
+    ),
+  });
+  const paymentsAction = (payment: Payment) => {
+    const due = `the payment due ${formatDate(payment.dueOn)}`;
+    const send = () =>
+      void run(() => sendToPayments(submissionId, payment.id), 'Sent to Payments.').then(() => {
+        setConfirming(null);
+      });
+    if (payment.sent === null) {
+      if (payment.paidOn !== null) return null;
+      if (confirming === payment.id) {
         return (
-          <Button
-            onClick={
-              payment.basis === 'contingent'
-                ? () => {
-                    setConfirming(payment.id);
-                  }
-                : send
-            }
-          >
-            Send to Payments<span className="sr-only">: {due}</span>
-          </Button>
+          <span className="flex flex-col items-start gap-2">
+            <span className="text-sm text-ink">
+              This payment depends on: {payment.condition}. Send it only if that has happened.
+            </span>
+            <span className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={send}>
+                Condition met, send<span className="sr-only">: {due}</span>
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirming(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </span>
+          </span>
         );
       }
-      return payment.sent.status === 'waiting' || payment.sent.status === 'cancelled' ? (
+      return (
         <Button
-          variant="quiet"
-          onClick={() =>
-            void run(
-              () => takeBackFromPayments(submissionId, payment.id),
-              'Taken back from Payments.',
-            )
+          onClick={
+            payment.basis === 'contingent'
+              ? () => {
+                  setConfirming(payment.id);
+                }
+              : send
           }
         >
-          Take back<span className="sr-only">: {due}</span>
+          Send to Payments<span className="sr-only">: {due}</span>
         </Button>
-      ) : null;
-    },
+      );
+    }
+    return payment.sent.status === 'waiting' || payment.sent.status === 'cancelled' ? (
+      <Button
+        variant="quiet"
+        onClick={() =>
+          void run(
+            () => takeBackFromPayments(submissionId, payment.id),
+            'Taken back from Payments.',
+          )
+        }
+      >
+        Take back<span className="sr-only">: {due}</span>
+      </Button>
+    ) : null;
   };
 
   if (editing) {
@@ -404,7 +410,11 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
         <DataTable
           caption="Payments"
           captionHidden
-          columns={canSend ? [...columns, withPayments] : columns}
+          columns={
+            canSend
+              ? columns.map((column) => (column.key === 'paid' ? withPayments(column) : column))
+              : columns
+          }
           rows={schedule.payments}
           rowKey={(payment) => payment.id}
         />

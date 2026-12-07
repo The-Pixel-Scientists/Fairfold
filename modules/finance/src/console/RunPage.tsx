@@ -350,7 +350,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       </Panel>
       <Panel title="Payments in this run">
         <DataTable
-          caption="Payments in this run"
+          caption="What this run pays"
           captionHidden
           columns={itemColumns}
           rows={run.items}
