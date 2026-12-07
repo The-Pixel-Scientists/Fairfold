@@ -158,3 +158,42 @@ export const texts = (data: FormData, name: string): string[] =>
 
 /** Why an action outside a form failed, in the API's own words. */
 export const problemWords = (error: unknown): string => asProblem(error)?.detail ?? UNEXPECTED;
+
+export interface Changes {
+  /** Runs a change from a button; says why if it fails, and reads the lists again if it works. */
+  act: <T>(action: () => Promise<T>, then?: (value: T) => void) => Promise<void>;
+  /** Runs a form's change; a refusal is thrown to the form, and a cancelled step-up leaves it open. */
+  send: <T>(action: () => Promise<T>, then?: (value: T) => void) => Promise<void>;
+  /** Why the last change from a button failed. */
+  failure: string | null;
+  /** The step-up prompt. Put it in the page. */
+  dialog: ReactNode;
+}
+
+/** The two ways a section's changes run, each asking for a recent sign-in when the API wants one. */
+export function useChanges(reload: () => void, close: () => void): Changes {
+  const stepUp = useStepUp();
+  const [failure, setFailure] = useState<string | null>(null);
+
+  async function act<T>(action: () => Promise<T>, then?: (value: T) => void) {
+    setFailure(null);
+    try {
+      const value = await stepUp.run(action);
+      if (value === null) return;
+      then?.(value);
+      reload();
+    } catch (error) {
+      setFailure(problemWords(error));
+    }
+  }
+
+  async function send<T>(action: () => Promise<T>, then?: (value: T) => void) {
+    const value = await stepUp.run(action);
+    if (value === null) return;
+    then?.(value);
+    close();
+    reload();
+  }
+
+  return { act, send, failure, dialog: stepUp.dialog };
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
+import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
@@ -76,6 +77,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('finance', financeConsoleRoutes),
     ...toolRoutes('governance', governanceConsoleRoutes),
     ...toolRoutes('engage', engageConsoleRoutes),
+    ...toolRoutes('connect', connectConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

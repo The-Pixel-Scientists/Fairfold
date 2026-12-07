@@ -195025,9 +195025,21 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "tools": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,99}$" },
+                          "title": { "type": "string" }
+                        },
+                        "required": ["name", "title"],
+                        "additionalProperties": false
+                      }
                     }
                   },
-                  "required": ["connections"],
+                  "required": ["connections", "tools"],
                   "additionalProperties": false
                 }
               }
@@ -195552,6 +195564,7 @@
                       "required": ["id", "name"],
                       "additionalProperties": false
                     },
+                    "issuer": { "type": "string" },
                     "tools": {
                       "type": "array",
                       "items": {
@@ -195568,7 +195581,7 @@
                       }
                     }
                   },
-                  "required": ["client", "tools"],
+                  "required": ["client", "issuer", "tools"],
                   "additionalProperties": false
                 }
               }

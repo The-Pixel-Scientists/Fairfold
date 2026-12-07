@@ -35,12 +35,7 @@ import {
   type ToolEntry,
   type ToolOutcome,
 } from '@pixel-scientists/connect/server';
-import {
-  apiBasePath,
-  toolName,
-  toolReach,
-  type RouteContract,
-} from '@pixel-scientists/domain/api';
+import { apiBasePath, toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
 import { slugPattern, suiteName } from '@pixel-scientists/domain/platform';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';

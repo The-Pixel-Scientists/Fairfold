@@ -548,7 +548,7 @@ describe('calling tools', () => {
     }
   });
 
-  it('works on its own funder\'s endpoint and on no other route', async () => {
+  it("works on its own funder's endpoint and on no other route", async () => {
     const { access_token: token } = await connect(managerA, agentA);
     expect((await mcp(token, 'tools/list')).statusCode).toBe(200);
     // At another funder's address it is no token, and is told where that funder's are given.

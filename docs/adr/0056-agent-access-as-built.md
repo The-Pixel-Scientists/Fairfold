@@ -197,6 +197,27 @@ since that only takes access away. An administrator can end any.
   makes by itself, such as after a reused token, has the system as its
   actor.
 
+### The console
+
+- **Approval is a page of the funder's console,**
+  `/<slug>/integrations/authorise`. It reads the request from its own
+  address, as OAuth 2.1 puts it there, and trusts none of it: the server
+  says whether the agent is registered and the return address is one of
+  its own. A request with parts missing, or one that asks for anything
+  but a code with an `S256` challenge, gets an explanation and the browser
+  is sent nowhere.
+- **The member chooses the tools.** A tool that carries personal data is
+  not ticked unless the agent asked for it, and choosing one says so in
+  plain words before the member agrees. Approval asks for a recent
+  sign-in.
+- **A refusal is sent back to the agent** as `access_denied`, with its
+  `state` and the issuer, once the server has confirmed the return
+  address.
+- **A member sees their own connections** on the Integrations page and
+  can end one, whether or not they may see anything else there. An
+  administrator sees everyone's, with the member's name where they may
+  also see the team.
+
 ### Left for later
 
 - **A host of its own.** ADR 0048 gives the server a host and process of

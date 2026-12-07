@@ -2,7 +2,18 @@
 
 import { call } from '@pixel-scientists/domain/api';
 
-import { listClients, listEventTypes, listWebhooks } from '../contracts/index.ts';
+import { getTeam } from '@pixel-scientists/domain/platform/team';
+
+import {
+  getAgentAccess,
+  getAgentConsent,
+  listClients,
+  listDeliveries,
+  listEventTypes,
+  listMyAgentConnections,
+  listWebhooks,
+} from '../contracts/index.ts';
+import type { ConsentQuery, DeliveryState } from '../contracts/index.ts';
 
 /** Everything the page shows: clients, webhooks and the events a webhook may name. */
 export async function loadIntegrations() {
@@ -15,3 +26,42 @@ export async function loadIntegrations() {
 }
 
 export type Integrations = Awaited<ReturnType<typeof loadIntegrations>>;
+
+/**
+ * Agent access as an administrator sees it. A connection names its member
+ * by id only, so someone who may see the team gets the names from there;
+ * for anyone else a connection is theirs or another member's.
+ */
+export async function loadAgentAccess(withNames: boolean) {
+  const [access, team] = await Promise.all([
+    call(getAgentAccess, {}),
+    withNames ? call(getTeam, {}).catch(() => null) : null,
+  ]);
+  const names = new Map(
+    (team?.members ?? []).map((member) => [member.id, member.name ?? member.email]),
+  );
+  return { access, names };
+}
+
+export type AgentAccessData = Awaited<ReturnType<typeof loadAgentAccess>>;
+
+export const loadMyConnections = () => call(listMyAgentConnections, {});
+
+export const loadConsent = (query: ConsentQuery) => call(getAgentConsent, { query });
+
+export interface DeliveriesKey {
+  webhookId: string;
+  state: DeliveryState | null;
+}
+
+/** A webhook's newest deliveries, with the webhook itself for the page's heading. */
+export async function loadDeliveries({ webhookId, state }: DeliveriesKey) {
+  const [{ webhooks }, page] = await Promise.all([
+    call(listWebhooks, {}),
+    call(listDeliveries, {
+      params: { webhookId },
+      query: state === null ? {} : { state },
+    }),
+  ]);
+  return { webhook: webhooks.find((webhook) => webhook.id === webhookId) ?? null, page };
+}

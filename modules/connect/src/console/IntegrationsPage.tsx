@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Integrations: the funder's API clients and webhooks on one page. Anyone
-// who may view them sees what exists and what state it is in; someone who
-// may set them up makes, revokes, pauses and removes them, and is asked to
-// confirm it is them first. A secret is shown once, straight after it is
-// made, and never again.
+// Integrations: the funder's API clients, webhooks and agent access on one
+// page. Anyone who may view them sees what exists and what state it is in;
+// someone who may set them up makes, revokes, pauses and removes them, and
+// is asked to confirm it is them first. A secret is shown once, straight
+// after it is made, and never again. A member whose role lets them connect
+// an AI agent sees their own connections here, whatever else they may see.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -15,6 +16,7 @@ import {
   EmptyState,
   FormField,
   Input,
+  Link,
   Notice,
   PageHeader,
   PageHeading,
@@ -39,8 +41,11 @@ import {
   updateWebhook,
 } from '../contracts/index.ts';
 import type { Client, Webhook } from '../contracts/index.ts';
+import { AgentAccess } from './AgentAccess.tsx';
 import { loadIntegrations, type Integrations } from './loaders.ts';
+import { MyConnections } from './MyConnections.tsx';
 import { ActionDialog, problemWords, text, texts, useStepUp } from './parts.tsx';
+import { deliveriesPath } from './paths.ts';
 import {
   ceilingOptions,
   eventWords,
@@ -292,6 +297,15 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
       header: 'Status',
       cell: (row) => <Tag tone={statusWords[row.status].tone}>{statusWords[row.status].label}</Tag>,
     },
+    {
+      key: 'log',
+      header: 'Log',
+      cell: (row) => (
+        <Link to={deliveriesPath(row.id)} aria-label={`Deliveries to ${row.url}`}>
+          Deliveries
+        </Link>
+      ),
+    },
     ...(manage
       ? [
           {
@@ -299,10 +313,13 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
             header: 'Actions',
             cell: (row: Webhook) => {
               const stopped = row.status === 'paused' || row.status === 'disabled';
+              // The button's name starts with the words on it, so speaking them finds it.
+              const secret =
+                row.secretRotatedAt === null ? 'Make a signing secret' : 'New signing secret';
               return (
                 <span className="flex flex-wrap gap-2">
                   <Button
-                    aria-label={`Make a signing secret for ${row.url}`}
+                    aria-label={`${secret} for ${row.url}`}
                     onClick={() =>
                       void act(
                         () => call(rotateWebhookSecret, { params: { webhookId: row.id } }),
@@ -317,7 +334,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                       )
                     }
                   >
-                    {row.secretRotatedAt === null ? 'Make a signing secret' : 'New signing secret'}
+                    {secret}
                   </Button>
                   <Button
                     aria-label={`${stopped ? 'Start sending to' : 'Pause'} ${row.url}`}
@@ -500,31 +517,42 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
 
 const DESCRIPTION =
   'Let your own systems read from Fairfold and hear when something happens. Each client reads only what you choose, and every message is signed.';
+const MEMBER_DESCRIPTION =
+  'The AI agents that read from Fairfold for you. Each one sees only what you can already see.';
 
 /**
- * The funder's API clients and webhooks. Someone who may not read them is
- * told so, and nothing is asked of the server for them.
+ * The funder's API clients, webhooks and agent access, and the member's own
+ * agent connections. Each part is asked of the server only for someone who
+ * may see it, and someone who may see none of it is told so.
  */
 export default function IntegrationsPage() {
-  if (!useCan('connect.clients.read')) {
+  const reads = useCan('connect.clients.read');
+  const connects = useCan('connect.agents.authorise');
+  if (!reads && !connects) {
     return (
       <div className="flex flex-col gap-stack">
         <PageHeading>Integrations</PageHeading>
         <EmptyState title="You cannot see integrations">
-          <p>Ask an administrator at your funder to give you access to Integrations.</p>
+          <p>Ask an administrator at your organisation to give you access to Integrations.</p>
         </EmptyState>
       </div>
     );
   }
-  return <Integrations />;
+  return (
+    <div className="flex flex-col gap-stack">
+      <PageHeader title="Integrations" description={reads ? DESCRIPTION : MEMBER_DESCRIPTION} />
+      {reads && <Integrations />}
+      {reads && <AgentAccess />}
+      {connects && <MyConnections />}
+    </div>
+  );
 }
 
 function Integrations() {
   const { state, retry } = useLoad(loadIntegrations);
   const [shown, setShown] = useState<Shown | null>(null);
   return (
-    <div className="flex flex-col gap-stack">
-      <PageHeader title="Integrations" description={DESCRIPTION} />
+    <>
       <WhenLoaded state={state} label="Loading integrations" retry={retry}>
         {(data) => <Loaded data={data} reload={retry} setShown={setShown} />}
       </WhenLoaded>
@@ -551,6 +579,6 @@ function Integrations() {
           <Input readOnly value={shown?.value ?? ''} className="font-mono" />
         </FormField>
       </Dialog>
-    </div>
+    </>
   );
 }
