@@ -3,7 +3,8 @@
 // The warehouse snapshot through the whole API against the test database,
 // as app_api, for two tenants: only a tenant admin downloads it, it holds
 // the tenant's released awards and nothing about an unreleased decision, a
-// draft, a reviewer or a person's details, another tenant's rows never
+// draft, a reviewer or a person's details, a budget shows what was contracted
+// and an award its instalments only once released, another tenant's rows never
 // appear, each download is audited, and the script loads with psql into a
 // fresh PostgreSQL 16 container where commitments join to organisations and
 // dates. Docker must be running.
@@ -90,6 +91,33 @@ async function seed() {
   await answer(t.release(round.open.round.id));
   await t.recorded(d, accepted(12_345));
   const draft = await t.aDraft(t.ann, round.open.round.id);
+  // A budget and a schedule on the released award, and on the one not yet released.
+  for (const [id, contractedMinor, first] of [
+    [a, 600_000, 900_000],
+    [d, 777_700, 333_300],
+  ] as const) {
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${id}/budget`, {
+        lines: [
+          { category: 'Staff', year: 2027, quarter: 1, plannedMinor: 650_000, contractedMinor },
+          { category: 'Equipment', year: 2027, quarter: null, plannedMinor: 120_050 },
+        ].map((line) => ({ contractedMinor: null, actualMinor: null, ...line })),
+      }),
+    );
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${id}/payments`, {
+        payments: [
+          { dueOn: '2027-04-15', amountMinor: first, basis: 'liability', condition: '' },
+          {
+            dueOn: '2027-10-15',
+            amountMinor: 200_000,
+            basis: 'contingent',
+            condition: 'Progress report accepted',
+          },
+        ].map((payment, index) => ({ ...payment, paidOn: index === 0 ? '2027-04-14' : null })),
+      }),
+    );
+  }
 
   const scored = await t.assigned(t.grace, t.alan);
   const ids = await t.assignmentsOf(scored.submissionId);
@@ -177,6 +205,50 @@ describe('the download', () => {
       'declined',
       'waitlisted',
     ]);
+  });
+
+  it('holds what an award contracted, and its instalments, only once the award is released', async () => {
+    const text = await script();
+
+    const lines = table(text, 'grants_budget_line');
+    expect(
+      lines.map((row) => [
+        row['application_id'] === seeded.a ? 'released' : 'not released',
+        row['category'],
+        row['year'],
+        row['quarter'],
+        row['planned_minor'],
+        row['contracted_minor'],
+        row['actual_minor'],
+      ]),
+    ).toEqual([
+      ['released', 'Staff', '2027', '1', '650000', '600000', '\\N'],
+      ['released', 'Equipment', '2027', '\\N', '120050', '\\N', '\\N'],
+      ['not released', 'Staff', '2027', '1', '650000', '\\N', '\\N'],
+      ['not released', 'Equipment', '2027', '\\N', '120050', '\\N', '\\N'],
+    ]);
+
+    const payments = table(text, 'grants_payment');
+    expect(payments).toHaveLength(2);
+    expect(payments[0]).toMatchObject({
+      application_id: seeded.a,
+      commitment_id: seeded.decisionId,
+      due_on: '2027-04-15',
+      amount_minor: '900000',
+      basis: 'liability',
+      condition: '\\N',
+      paid_on: '2027-04-14',
+      sent_at: '\\N',
+    });
+    expect(payments[1]).toMatchObject({
+      application_id: seeded.a,
+      due_on: '2027-10-15',
+      amount_minor: '200000',
+      basis: 'contingent',
+      condition: 'Progress report accepted',
+      paid_on: '\\N',
+    });
+    for (const unreleased of ['777700', '333300']) expect(text).not.toContain(unreleased);
   });
 
   it('holds submitted applications and reviews only, and no answer, comment, reviewer or person detail', async () => {
@@ -358,7 +430,7 @@ describe('the classification map', () => {
     const withoutAmount = await built(
       reclassify('grants.decision.amount_minor', 'special_category'),
     );
-    expect(withoutAmount).not.toContain('amount_minor');
+    expect(withoutAmount).not.toMatch(/^CREATE TABLE "commitment" \([^;]*"amount_minor"/m);
     expect(withoutAmount).not.toContain('1500000');
     expect(table(withoutAmount, 'commitment')[0]).toHaveProperty('currency', 'GBP');
   });

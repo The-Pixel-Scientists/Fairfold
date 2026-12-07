@@ -215,8 +215,11 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
   },
 };
 
-/** Columns a version took after it was published, by module and version. None so far. */
-const additions: Record<string, Record<number, string[]>> = {};
+/** Tables and columns a version took after it was published, by module and version. */
+const additions: Record<string, Record<number, string[]>> = {
+  // An application's budget lines, and a released award's instalments.
+  grants: { 1: ['grants_budget_line', 'grants_payment'] },
+};
 
 const contracts = Object.values(dataContracts).filter((value) => value !== null);
 
@@ -289,6 +292,8 @@ describe('the data contract registry', () => {
       'grants_round',
       'grants_application',
       'grants_score',
+      'grants_budget_line',
+      'grants_payment',
     ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
