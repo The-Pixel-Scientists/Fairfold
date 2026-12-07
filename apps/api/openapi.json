@@ -193330,6 +193330,7 @@
                   "type": "object",
                   "properties": {
                     "enabled": { "type": "boolean" },
+                    "endpoint": { "type": "string" },
                     "tools": {
                       "type": "array",
                       "items": {
@@ -193476,7 +193477,7 @@
                       }
                     }
                   },
-                  "required": ["enabled", "tools", "clients", "connections"],
+                  "required": ["enabled", "endpoint", "tools", "clients", "connections"],
                   "additionalProperties": false
                 }
               }

@@ -149,6 +149,8 @@ export type AgentConnection = z.infer<typeof agentConnectionSchema>;
 /** Everything on the administrator's agent access screen. */
 export const agentAccessSchema = z.object({
   enabled: z.boolean(),
+  /** The address of this funder's MCP endpoint: what an administrator gives an agent to connect to. */
+  endpoint: z.string(),
   tools: z.array(agentToolSchema),
   clients: z.array(agentClientSchema),
   connections: z.array(agentConnectionSchema),

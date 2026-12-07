@@ -135,7 +135,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   if (options.auth !== undefined) await app.register(options.auth.plugin);
   const gateway =
-    options.agents === undefined ? undefined : agentGateway(options.agents, apiBasePath);
+    options.agents === undefined ? undefined : agentGateway(options.agents);
   const deps = {
     // A tool call's own inner request is read first, then an API client's token, then a session.
     readSession: limitSessions(

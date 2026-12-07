@@ -25,6 +25,7 @@ type ConnectTables = { [Table in keyof DB]: DB[Table] } & {
   };
   'app.tenant_module': { module: string; enabled: boolean };
   'app.membership': { id: string; user_id: string; status: string };
+  'app.tenant': { id: string; slug: string };
 };
 
 /** The transaction typed to connect's tables. */
@@ -94,8 +95,12 @@ export interface ConnectDependencies {
   readonly tools: () => readonly ToolEntry[];
   /** A new authorisation code for the tenant: its value, sent once, and the hash to keep. */
   readonly newAgentCode: (tenantId: string) => { readonly value: string; readonly hash: Buffer };
-  /** Who gives the tokens, named in the answer that carries a code (RFC 9207). */
-  readonly issuer: string;
+  /**
+   * The address of a funder's MCP endpoint, from the funder's slug. It is
+   * also who gives that funder's tokens, named in the answer that carries a
+   * code (RFC 9207), and the one `resource` a token is given for (RFC 8707).
+   */
+  readonly endpointOf: (funder: string) => string;
 }
 
 export interface Args<I> {
@@ -114,6 +119,22 @@ const UNIQUE_VIOLATION = '23505';
 /** Whether a statement failed because a row like it is already there. */
 export function isTaken(error: unknown): boolean {
   return (error as { code?: unknown }).code === UNIQUE_VIOLATION;
+}
+
+/**
+ * The slug of the transaction's tenant, which names the funder in every
+ * address. Undefined where a credential named a tenant that does not exist.
+ */
+export async function funderOf(tx: Tx): Promise<string | undefined> {
+  const tenant = await connectDb(tx).selectFrom('app.tenant').select('slug').executeTakeFirst();
+  return tenant?.slug;
+}
+
+/** The same for a signed-in member's request, whose tenant is there. */
+export async function funderHere(tx: Tx): Promise<string> {
+  const funder = await funderOf(tx);
+  if (funder === undefined) throw new Error('The request has no tenant.');
+  return funder;
 }
 
 export const iso = (time: Date): string => time.toISOString();

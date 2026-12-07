@@ -24,7 +24,7 @@ import type { ClientToken } from '@pixel-scientists/domain/api';
 
 import { AGENT_TOKEN_SECONDS, type RevokeReason } from '../contracts/index.ts';
 import { agentAccessOn, endConnection, toolsOn, type ToolHere } from './agents.ts';
-import { connectDb, type ToolEntry, type Tx } from './context.ts';
+import { connectDb, funderOf, type ToolEntry, type Tx } from './context.ts';
 
 const CONNECTION = 'connect.agent_connection';
 const CODE = 'connect.agent_code';
@@ -66,8 +66,8 @@ export interface GrantDependencies {
     },
     callId: string,
   ) => Promise<void>;
-  /** The MCP endpoint's own address: the only `resource` a token is given for (RFC 8707). */
-  readonly resource: string;
+  /** The address of a funder's MCP endpoint: the only `resource` its tokens are given for (RFC 8707). */
+  readonly endpointOf: (funder: string) => string;
   readonly tools: () => readonly ToolEntry[];
   /** The one refusal: 401, with nothing about why. */
   readonly refuse: () => Error;
@@ -80,6 +80,8 @@ export interface AgentCaller {
   readonly connectionId: string;
   readonly membershipId: string;
   readonly userId: string;
+  /** The slug of the tenant, which the endpoint's address must name. */
+  readonly funder: string;
   readonly ceiling: 'internal' | 'personal';
   /** The tools granted, still on for the tenant, and within the ceiling. */
   readonly tools: readonly ToolHere[];
@@ -192,14 +194,19 @@ export function grantHandlers(deps: GrantDependencies) {
     };
   }
 
-  const forThisServer = (resource: string | undefined): boolean =>
-    resource === undefined || resource === deps.resource;
+  /** Whether a grant that names a `resource` names this funder's endpoint. One that names none is for it. */
+  const forThisFunder = async (tx: Tx, resource: string | undefined): Promise<boolean> => {
+    if (resource === undefined) return true;
+    const funder = await funderOf(tx);
+    return funder !== undefined && resource === deps.endpointOf(funder);
+  };
 
   /** A member's approval, turned into the connection's first tokens. */
   async function exchangeCode(grant: CodeGrant): Promise<ClientToken> {
     const named = deps.readCredential('code', grant.code);
-    if (named === null || !forThisServer(grant.resource)) throw deps.refuse();
+    if (named === null) throw deps.refuse();
     const answer = await deps.inTenant(named.tenantId, async (tx) => {
+      if (!(await forThisFunder(tx, grant.resource))) return null;
       const db = connectDb(tx);
       const code = await db
         .selectFrom(CODE)
@@ -232,8 +239,9 @@ export function grantHandlers(deps: GrantDependencies) {
   /** A refresh token, used once, for the next access token and refresh token. */
   async function refresh(grant: RefreshGrant): Promise<ClientToken> {
     const named = deps.readCredential('refresh', grant.refresh_token);
-    if (named === null || !forThisServer(grant.resource)) throw deps.refuse();
+    if (named === null) throw deps.refuse();
     const answer = await deps.inTenant(named.tenantId, async (tx) => {
+      if (!(await forThisFunder(tx, grant.resource))) return null;
       const db = connectDb(tx);
       const token = await db
         .selectFrom(TOKEN)
@@ -272,6 +280,8 @@ export function grantHandlers(deps: GrantDependencies) {
       if (token === undefined) return null;
       const connection = await live(tx, token.connection_id);
       if (connection === null) return null;
+      const funder = await funderOf(tx);
+      if (funder === undefined) return null;
       const ceiling = connection.ceiling === 'personal' ? 'personal' : 'internal';
       const tools = (await toolsOn(tx, deps.tools())).filter(
         (tool) =>
@@ -283,6 +293,7 @@ export function grantHandlers(deps: GrantDependencies) {
         connectionId: connection.id,
         membershipId: connection.membership_id,
         userId: connection.user_id,
+        funder,
         ceiling,
         tools,
       };

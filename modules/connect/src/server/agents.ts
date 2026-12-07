@@ -33,6 +33,7 @@ import {
 } from '../contracts/index.ts';
 import {
   connectDb,
+  funderHere,
   iso,
   isoOrNull,
   isTaken,
@@ -189,6 +190,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     const connections = await selectConnections(tx).limit(LISTED_CONNECTIONS).execute();
     return {
       enabled: await agentAccessOn(tx),
+      endpoint: deps.endpointOf(await funderHere(tx)),
       tools: await toolsHere(tx),
       clients: clients.map(toClient),
       connections: connections.map((row) => toConnection(row, context.membership.id)),
@@ -515,7 +517,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     const redirectTo = new URL(body.redirectUri);
     redirectTo.searchParams.set('code', code.value);
     if (body.state !== undefined) redirectTo.searchParams.set('state', body.state);
-    redirectTo.searchParams.set('iss', deps.issuer);
+    redirectTo.searchParams.set('iss', deps.endpointOf(await funderHere(tx)));
     return { redirectTo: redirectTo.href };
   }
 
