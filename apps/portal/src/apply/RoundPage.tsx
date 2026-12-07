@@ -106,7 +106,8 @@ function roundView(round: OpenRoundDetail, email: string | null): View {
           </div>
           {email !== null && (
             <p className="max-w-prose text-body text-muted">
-              We save your answers to your account, {email}.
+              We save your answers to your account,{' '}
+              <span className="[overflow-wrap:anywhere]">{email}</span>.
             </p>
           )}
         </div>

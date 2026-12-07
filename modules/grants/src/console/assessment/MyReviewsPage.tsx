@@ -51,9 +51,18 @@ const shortcuts: readonly ShortcutGroup[] = [
 ];
 
 /** The kind of review a stage holds, in the funder's own words. */
-function KindOfReview({ kind }: { kind: string }) {
+/** The stage, and under it the kind of review where its name says something the stage's does not. */
+function StageAndKind({ name, kind }: { name: string; kind: string }) {
   const label = useReviewKindLabel();
-  return <span className="text-sm text-muted">{label(kind)}</span>;
+  const words = label(kind);
+  return (
+    <span className="flex flex-col">
+      {name}
+      {words.toLowerCase() !== name.trim().toLowerCase() && (
+        <span className="text-sm text-muted">{words}</span>
+      )}
+    </span>
+  );
 }
 
 const columns: readonly Column<ReviewSummary>[] = [
@@ -71,7 +80,7 @@ const columns: readonly Column<ReviewSummary>[] = [
     key: 'round',
     header: 'Round',
     cell: (review) => (
-      <span className="flex flex-col">
+      <span className="flex max-w-64 min-w-32 flex-col whitespace-normal">
         {review.round.title}
         <span className="text-sm text-muted">{review.programme.title}</span>
       </span>
@@ -80,12 +89,7 @@ const columns: readonly Column<ReviewSummary>[] = [
   {
     key: 'stage',
     header: 'Stage',
-    cell: (review) => (
-      <span className="flex flex-col">
-        {review.stage.name}
-        <KindOfReview kind={review.stage.reviewKind} />
-      </span>
-    ),
+    cell: (review) => <StageAndKind name={review.stage.name} kind={review.stage.reviewKind} />,
   },
   {
     key: 'due',
@@ -108,7 +112,7 @@ const columns: readonly Column<ReviewSummary>[] = [
       return (
         <div className="flex flex-col items-start gap-1">
           <Tag tone={reviewStateTones[state]}>{reviewStateWords[state]}</Tag>
-          <span className="text-sm text-muted">
+          <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
             {state === 'submitted' && review.submittedAt !== null
               ? `Submitted on ${formatDay(review.submittedAt)}`
               : `${String(review.progress.scored)} of ${countOf(review.progress.total, 'criterion', 'criteria')} scored`}

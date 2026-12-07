@@ -112,7 +112,10 @@ describe('a round', () => {
     expect(screen.getByText(/^It takes about 15 minutes\./)).toBeTruthy();
     expect(screen.getByText('Your latest accounts')).toBeTruthy();
     expect(screen.getByText('Costs of the project')).toBeTruthy();
-    expect(screen.getByText('We save your answers to your account, ada@example.org.')).toBeTruthy();
+    // The address sits in its own element so that a long one can wrap on a phone.
+    expect(screen.getByText(/^We save your answers to your account,/).textContent).toBe(
+      'We save your answers to your account, ada@example.org.',
+    );
     expect(screen.getByRole('link', { name: 'Start application' })).toHaveProperty(
       'pathname',
       `/northfield/programmes/${ROUND_ID}/start`,
