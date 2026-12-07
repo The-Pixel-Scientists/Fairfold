@@ -51,7 +51,7 @@ describe('the payments page', () => {
     expect(within(waiting).getByText('£2,500')).toBeTruthy();
     expect(within(waiting).getByText('26 February 2027')).toBeTruthy();
     expect(
-      within(screen.getByRole('table', { name: 'Payment runs' })).getByText('Draft'),
+      within(screen.getByRole('table', { name: 'Payment runs, newest first' })).getByText('Draft'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Make a payment run' })).toBeNull();
