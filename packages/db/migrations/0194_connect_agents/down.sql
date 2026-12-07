@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0192, down: removes agent access. It refuses while an agent
+-- Migration 0194, down: removes agent access. It refuses while an agent
 -- table holds a row or an audit event names a connection, since the rows
 -- would be lost.
 
@@ -9,7 +9,7 @@ DECLARE
   agent_table regclass;
 BEGIN
   IF EXISTS (SELECT FROM app.audit_event WHERE connection_id IS NOT NULL) THEN
-    RAISE EXCEPTION 'Migration 0192 cannot be rolled back while an audit event names a connection.'
+    RAISE EXCEPTION 'Migration 0194 cannot be rolled back while an audit event names a connection.'
       USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
   END IF;
   FOR agent_table IN SELECT c.oid FROM pg_catalog.pg_class c
@@ -19,7 +19,7 @@ BEGIN
                               agent_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0192 cannot be rolled back while agent access holds rows: they would be lost with the tables.'
+  RAISE EXCEPTION 'Migration 0194 cannot be rolled back while agent access holds rows: they would be lost with the tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

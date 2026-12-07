@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0192, up: agent access through MCP (ADR 0048, ADR 0056). The
+-- Migration 0194, up: agent access through MCP (ADR 0048, ADR 0056). The
 -- tenant's switch and its enabled tools, the agent clients an administrator
 -- registers, the connections members authorise, their codes and tokens,
 -- and the record of each tool call. The audit log gains the connection an
