@@ -64,6 +64,17 @@ export interface GrantsApplication {
   withdrawn_at: Timestamp | null;
 }
 
+export interface GrantsApplicationCountry {
+  application_id: string;
+  country_code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  position: number;
+  role: string;
+  tenant_id: string;
+}
+
 export interface GrantsApplicationFile {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -377,6 +388,7 @@ export interface GrantsReviewer {
 export interface GrantsReviewKind {
   created_at: Generated<Timestamp>;
   created_by: string;
+  id: Generated<string>;
   key: string;
   name: string;
   tenant_id: string;
@@ -492,6 +504,7 @@ export interface GrantsStageTransition {
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.application': GrantsApplication;
+  'grants.application_country': GrantsApplicationCountry;
   'grants.application_file': GrantsApplicationFile;
   'grants.application_label': GrantsApplicationLabel;
   'grants.application_message': GrantsApplicationMessage;

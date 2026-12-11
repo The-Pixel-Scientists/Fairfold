@@ -37,6 +37,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { catalogueParams } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { getSubmissionCountries, setSubmissionCountries } from '../countries/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
@@ -420,4 +421,7 @@ export const financeRoutes = {
   getCommitments,
   getApplicantBudget,
   setApplicantBudget,
+  // The countries of an award sit with its budget, as the same staff keep them.
+  getSubmissionCountries,
+  setSubmissionCountries,
 } as const;

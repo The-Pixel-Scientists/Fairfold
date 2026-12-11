@@ -89,7 +89,7 @@ function Detail({ submissionId }: { submissionId: string }) {
                 },
                 {
                   id: 'finance',
-                  label: 'Budget and payments',
+                  label: 'Budget, countries and payments',
                   content: <FinanceTab submissionId={submission.id} />,
                 },
                 {

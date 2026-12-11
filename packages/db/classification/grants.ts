@@ -116,6 +116,7 @@ export const grants = {
   },
   'grants.review_kind': {
     tenant_id: internal,
+    id: internal,
     key: internal,
     name: internal,
     created_at: internal,
@@ -409,6 +410,16 @@ export const grants = {
     created_at: internal,
     created_by: internal,
   },
+  'grants.application_country': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    role: internal,
+    country_code: internal,
+    position: internal,
+    created_at: internal,
+    created_by: internal,
+  },
   'grants.payment': {
     tenant_id: internal,
     id: internal,
@@ -473,6 +484,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_label': throughApplication,
   'grants.reminder_email': { kind: 'party', column: 'recipient_person_id' },
   'grants.budget_line': throughApplication,
+  'grants.application_country': throughApplication,
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
@@ -565,6 +577,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.saved_view': setUp,
   'grants.reminder_setting': setUp,
   'grants.budget_line': application('grant_monitoring', 'contract'),
+  'grants.application_country': application('grant_monitoring', 'contract'),
   'grants.payment': application('decisions', 'contract'),
   'grants.progress_report': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.

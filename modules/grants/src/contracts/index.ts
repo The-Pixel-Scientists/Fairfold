@@ -457,6 +457,16 @@ export {
   type PaymentsInput,
   type SentStatus,
 } from './finance/routes.ts';
+export {
+  countryMessages,
+  getSubmissionCountries,
+  MAX_COUNTRIES,
+  setSubmissionCountries,
+  submissionCountriesInputSchema,
+  submissionCountriesSchema,
+  type SubmissionCountries,
+  type SubmissionCountriesInput,
+} from './countries/routes.ts';
 export { financeMessages, type FinanceMessage } from './finance/messages.ts';
 export {
   acceptReport,

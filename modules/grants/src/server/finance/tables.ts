@@ -42,6 +42,15 @@ type FinanceTables = {
     position: number;
     created_by: string;
   };
+  'grants.application_country': {
+    id: Generated<string>;
+    tenant_id: string;
+    application_id: string;
+    role: 'work' | 'benefit';
+    country_code: string;
+    position: number;
+    created_by: string;
+  };
   'grants.payment': {
     id: Generated<string>;
     tenant_id: string;

@@ -14,6 +14,8 @@
 // instalment's paid date is the one Payments recorded.
 
 import type {
+  SubmissionCountries,
+  SubmissionCountriesInput,
   Budget,
   BudgetInput,
   CommitmentQuery,
@@ -474,7 +476,81 @@ export function financeHandlers(
     };
   }
 
+  async function readCountries(tx: Tx, applicationId: string): Promise<SubmissionCountries> {
+    const rows = await financeDb(tx)
+      .selectFrom('grants.application_country')
+      .select(['role', 'country_code'])
+      .where('application_id', '=', applicationId)
+      .orderBy('role')
+      .orderBy('position')
+      .execute();
+    const of = (role: 'work' | 'benefit') =>
+      rows.filter((row) => row.role === role).map((row) => row.country_code);
+    return { work: of('work'), benefit: of('benefit') };
+  }
+
+  async function getSubmissionCountries({
+    tx,
+    input,
+  }: Args<Submission>): Promise<SubmissionCountries> {
+    const { submissionId } = input.params;
+    if ((await submittedApplication(tx, submissionId)) === undefined) throw deps.notFound();
+    return readCountries(tx, submissionId);
+  }
+
+  /** Replaces both lists whole, and audits a change by how many countries each holds. */
+  async function setSubmissionCountries({
+    tx,
+    context,
+    input,
+  }: Args<Submission & { body: SubmissionCountriesInput }>): Promise<SubmissionCountries> {
+    const { submissionId } = input.params;
+    if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
+      throw deps.notFound();
+    }
+    const db = financeDb(tx);
+    const before = await readCountries(tx, submissionId);
+    await db
+      .deleteFrom('grants.application_country')
+      .where('application_id', '=', submissionId)
+      .execute();
+    const rows = (['work', 'benefit'] as const).flatMap((role) =>
+      input.body[role].map((code, index) => ({ role, code, position: index + 1 })),
+    );
+    if (rows.length > 0) {
+      await db
+        .insertInto('grants.application_country')
+        .values((eb) =>
+          rows.map(({ role, code, position }) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            application_id: submissionId,
+            role,
+            country_code: code,
+            position,
+            created_by: context.membership.id,
+          })),
+        )
+        .execute();
+    }
+    const after = await readCountries(tx, submissionId);
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+      await context.audit.record({
+        action: 'grants.application.countries_changed',
+        entityId: submissionId,
+        changes: {
+          'grants.application_country.country_code': {
+            before: [...before.work, ...before.benefit],
+            after: [...after.work, ...after.benefit],
+          },
+        },
+      });
+    }
+    return after;
+  }
+
   return {
+    getSubmissionCountries,
+    setSubmissionCountries,
     getBudget,
     setBudget,
     getPayments,

@@ -222,6 +222,8 @@ export const withheld = {
       'Monitoring responses are a separate output (ADR 0032), not part of this export.',
     'grants.budget_line':
       "The budget is the funder's own plan for the grant, kept for the organisation and not about the person.",
+    'grants.application_country':
+      'The countries where the work happens and who benefits describe the grant and the organisation, not the person.',
     'grants.payment':
       "The payment schedule is the funder's own plan for paying the grant, kept for the organisation and not about the person.",
     'grants.progress_report':

@@ -81,6 +81,7 @@ describe('grants audit actions', () => {
       'Reminder setting updated',
       'Application note added',
       'Application budget changed',
+      'Application countries changed',
       'Application payments changed',
       'Application payment sent',
       'Application payment taken back',

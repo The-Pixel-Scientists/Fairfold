@@ -114,6 +114,7 @@ GRANT SELECT, DELETE,
 -- shape migration 0133 checks on a stage; a default kind is never here.
 CREATE TABLE grants.review_kind (
   tenant_id uuid NOT NULL,
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
   key text NOT NULL CHECK (key ~ '^[a-z][a-z0-9_]{0,39}$')
     CONSTRAINT review_kind_not_default CHECK (key NOT IN
       ('assessment', 'due_diligence', 'peer_review', 'committee_readiness', 'closeout')),
@@ -125,6 +126,7 @@ CREATE TABLE grants.review_kind (
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid NOT NULL,
   PRIMARY KEY (tenant_id, key),
+  UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, updated_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
