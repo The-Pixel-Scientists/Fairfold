@@ -34,8 +34,8 @@ CRM, Due Diligence, Forms, Data Protection and Reporting are served by the API
 and open on a funder that has switched them on (see
 [the demo guide](mvp1-demo.md#the-wave-1-tools)). They are not finished:
 
-- **CRM.** Only the latest merge of a record can be undone, and a list
-  membership or duplicate flag the merge closed stays closed. Importing
+- **CRM.** Any merge can be undone, but a list membership or duplicate flag
+  the merge closed stays closed. Importing
   organisations or people from a CSV file works, from
   **Import records** in the CRM section, and so does changing a record's
   details, or adding, verifying or removing an identifier, from its page. A

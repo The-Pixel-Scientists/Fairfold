@@ -257,7 +257,7 @@ export const reverseMerge = defineRoute({
   method: 'POST',
   idempotent: true,
   path: '/console/crm/merges/:mergeRecordId/reversal',
-  summary: 'Reverse the latest merge of two records, moving back the rows it moved',
+  summary: 'Reverse a merge of two records, moving back the rows it moved',
   params: z.strictObject({ mergeRecordId: idSchema }),
   responses: { 201: mergeRecordSchema },
 });
