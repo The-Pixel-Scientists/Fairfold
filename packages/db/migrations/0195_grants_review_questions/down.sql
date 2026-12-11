@@ -8,4 +8,5 @@
 DROP TABLE grants.review_kind;
 DROP TABLE grants.review_answer;
 DROP FUNCTION grants.check_review_answer_change();
+DROP FUNCTION grants.refuse_erased_review_answer();
 DROP TABLE grants.review_question;

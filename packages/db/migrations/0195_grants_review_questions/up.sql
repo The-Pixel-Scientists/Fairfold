@@ -105,6 +105,37 @@ $function$;
 CREATE TRIGGER check_review_answer_change AFTER INSERT OR UPDATE OR DELETE
   ON grants.review_answer
   FOR EACH ROW EXECUTE FUNCTION grants.check_review_answer_change();
+-- An answer is personal, as a score's comment is (migration 0033): a
+-- reviewer's words about the applicant of its assignment's application. No
+-- answer is written about an erased applicant, though one may be deleted.
+-- The applicant is read with the caller's rights.
+CREATE FUNCTION grants.refuse_erased_review_answer()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  applicant uuid;
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.answer = OLD.answer
+     AND NEW.assignment_id = OLD.assignment_id THEN
+    RETURN NEW;
+  END IF;
+  SELECT a.applicant_person_id INTO applicant
+    FROM grants.assignment s
+    JOIN grants.application a ON a.tenant_id = s.tenant_id AND a.id = s.application_id
+   WHERE s.tenant_id = NEW.tenant_id AND s.id = NEW.assignment_id;
+  IF party.is_erased(NEW.tenant_id, applicant) THEN
+    RAISE EXCEPTION 'An erased applicant''s review answers never change.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+CREATE TRIGGER refuse_erased_review_answer
+  BEFORE INSERT OR UPDATE OF assignment_id, answer ON grants.review_answer
+  FOR EACH ROW EXECUTE FUNCTION grants.refuse_erased_review_answer();
 GRANT SELECT, DELETE,
       INSERT (tenant_id, assignment_id, stage_id, question_id, answer, created_by, updated_by),
       UPDATE (answer, updated_by)

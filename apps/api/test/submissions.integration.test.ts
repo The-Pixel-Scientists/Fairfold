@@ -105,6 +105,7 @@ describe('listing submissions', () => {
       submittedAt: expect.stringMatching(/Z$/) as string,
       late: false,
       eligibility: null,
+      decision: null,
       submissionRoute: 'portal',
     });
 
