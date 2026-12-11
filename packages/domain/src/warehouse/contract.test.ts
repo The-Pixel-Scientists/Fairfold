@@ -218,7 +218,9 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
 /** Tables and columns a version took after it was published, by module and version. */
 const additions: Record<string, Record<number, string[]>> = {
   // An application's budget lines, and a released award's instalments.
-  grants: { 1: ['grants_budget_line', 'grants_payment'] },
+  grants: { 1: ['grants_application_country', 'grants_budget_line', 'grants_payment'] },
+  // Answers to questions classified public or internal, one row each.
+  forms: { 1: ['forms_answer'] },
 };
 
 const contracts = Object.values(dataContracts).filter((value) => value !== null);
@@ -284,7 +286,11 @@ describe('the data contract registry', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
-    expect(Object.keys(dataContracts.forms.tables)).toEqual(['forms_form', 'forms_response']);
+    expect(Object.keys(dataContracts.forms.tables)).toEqual([
+      'forms_form',
+      'forms_response',
+      'forms_answer',
+    ]);
     expect(Object.keys(dataContracts.party.tables)).toEqual(['organisation', 'person']);
     expect(Object.keys(dataContracts.grants.tables)).toEqual([
       'programme',
@@ -292,6 +298,7 @@ describe('the data contract registry', () => {
       'grants_round',
       'grants_application',
       'grants_score',
+      'grants_application_country',
       'grants_budget_line',
       'grants_payment',
     ]);
@@ -495,6 +502,33 @@ describe('dataContractProblems', () => {
         `grants_score.score names ${source}, which never leaves.`,
       ]);
     }
+  });
+
+  it('passes answers classified field by field only into a column that says how high they go', () => {
+    const special = {
+      sensitivity: 'special_category',
+      perField: { versionColumn: 'form_version_id' },
+    };
+    const map = {
+      ...classify('declared'),
+      'grants.application': { ...classify('declared')['grants.application'], answers: special },
+    };
+    const source = 'grants.application.answers' as const;
+    const upTo = withColumn(grants, 'grants_score', 'score', { from: [source], upTo: 'internal' });
+    expect(dataContractProblems(upTo, map)).toEqual([]);
+    const tooHigh = withColumn(grants, 'grants_score', 'score', {
+      from: [source],
+      upTo: 'internal',
+      class: 'public',
+    });
+    expect(dataContractProblems(tooHigh, map)).toEqual([
+      'grants_score.score is classed public, but its sources are internal.',
+    ]);
+    expect(dataContracts.forms.tables.forms_answer.columns.value).toMatchObject({
+      from: ['forms.response.answers'],
+      upTo: 'internal',
+      class: 'internal',
+    });
   });
 });
 

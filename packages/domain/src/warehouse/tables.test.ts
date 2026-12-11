@@ -46,10 +46,12 @@ describe('the warehouse model', () => {
       'grants_round',
       'grants_application',
       'grants_score',
+      'grants_application_country',
       'grants_budget_line',
       'grants_payment',
       'forms_form',
       'forms_response',
+      'forms_answer',
       'impact_framework',
       'impact_outcome',
       'impact_indicator',
@@ -183,6 +185,7 @@ describe('the warehouse model', () => {
       | 'grants_score'
       | 'grants_budget_line'
       | 'grants_payment'
+      | 'grants_application_country'
     >();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
       number | null

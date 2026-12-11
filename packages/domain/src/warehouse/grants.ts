@@ -69,6 +69,20 @@ export const grantsTables = {
       submitted_at: column('timestamptz', 'grants.assignment.submitted_at'),
     },
   },
+  grants_application_country: {
+    module: 'grants',
+    rows: 'Each country recorded on a submitted application: where its work happens, or whose people benefit.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.application_country.id'),
+      application_id: column('uuid', 'grants.application_country.application_id'),
+      // work or benefit.
+      role: column('text', 'grants.application_country.role'),
+      // ISO 3166-1 alpha-2.
+      country_code: column('text', 'grants.application_country.country_code'),
+      position: column('integer', 'grants.application_country.position'),
+    },
+  },
   grants_budget_line: {
     module: 'grants',
     rows: "Each line of a submitted application's project budget: a category of spending in a year, or one quarter of it.",

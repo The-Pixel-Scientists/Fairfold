@@ -79,6 +79,13 @@ const grantsContract = defineDataContract('grants', 1, {
     score: 'internal',
     submitted_at: 'internal',
   },
+  grants_application_country: {
+    id: 'internal',
+    application_id: 'internal',
+    role: 'internal',
+    country_code: 'internal',
+    position: 'internal',
+  },
   grants_budget_line: {
     id: 'internal',
     application_id: 'internal',
@@ -121,6 +128,15 @@ const formsContract = defineDataContract('forms', 1, {
     route: 'internal',
     respondent_person_id: 'internal',
     submitted_at: 'internal',
+  },
+  forms_answer: {
+    id: 'internal',
+    response_id: 'internal',
+    form_id: 'internal',
+    field_id: 'internal',
+    question: 'internal',
+    classification: 'internal',
+    value: 'internal',
   },
 });
 
