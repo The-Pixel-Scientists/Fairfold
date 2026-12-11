@@ -7,15 +7,15 @@
 
 locals {
   # Cloud SQL's admin role is not a superuser and has no BYPASSRLS, so it
-  # cannot give backup_reader the exemption ADR 0011 needs. A demo is never
-  # backed up, so its backup role is switched off instead.
-  admin_env = merge(
-    {
-      TPS_DB_ADMIN_MODE = "managed"
-      TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
-    },
-    var.demo ? { TPS_DB_BACKUPS = "off" } : {},
-  )
+  # cannot give backup_reader the exemption ADR 0011 needs. Cloud SQL's own
+  # daily backups and point-in-time recovery are this cell's backups (ADR
+  # 0011, decided 11 December 2026), so the backup role is switched off in
+  # every cell, as it always was in a demo.
+  admin_env = {
+    TPS_DB_ADMIN_MODE = "managed"
+    TPS_DB_SUPERUSER  = trimsuffix(data.google_service_account.db_admin.email, ".gserviceaccount.com")
+    TPS_DB_BACKUPS    = "off"
+  }
 
   database_env = {
     TPS_DB_HOST = local.db_host

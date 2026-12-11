@@ -5,6 +5,13 @@ The off-site backup on Google Cloud
 job from [`infra/backup/`](../../../backup/README.md) in the cell's project,
 and the Google archive in a separate backup project.
 
+> **Not applied for v1.0.** Cloud SQL's admin role cannot give the job's
+> role its row-security exemption, so Cloud SQL's own daily backups and
+> point-in-time recovery are a Google Cloud cell's backups for v1.0, and the
+> services root turns the backup role off (ADR 0011, decided 11 December
+> 2026). This root waits for an off-site route for Cloud SQL. The timed
+> drill is `../database/restore-drill.sh`.
+
 | Resource                         | What it is                                                                                 |
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | `google_project.backup`          | The backup project, in the same organisation, with a lien against deletion                 |

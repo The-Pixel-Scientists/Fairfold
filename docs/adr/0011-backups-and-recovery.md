@@ -309,6 +309,18 @@ order:
 Until one of these is proven, staging runs on synthetic data without off-site
 snapshots, and no live data enters the service.
 
+**Decided, 11 December 2026 (Aaron), for v1.0:** Google Cloud cells, the
+managed service's and a client's own, use Cloud SQL's layers 1 and 2 as
+their backups: high availability, 35 daily backups and 7 days of
+point-in-time recovery. Their roles jobs set `TPS_DB_BACKUPS=off`, as the
+demo's do, so `backup_reader` is `NOLOGIN` there and the backup root is not
+applied. Each cell proves its recovery with a timed point-in-time clone
+(`infra/terraform/gcp/database/restore-drill.sh`). Layer 3, an off-site
+copy for Cloud SQL by one of the two routes above, follows after v1.0.
+Installs on a PostgreSQL with a true superuser, such as the self-hosted
+Compose kit ([ADR 0060](0060-self-hosting-kit.md)), keep the off-site job
+and the backup role as this ADR describes.
+
 In every outcome these stay ruled out: `pg_dump --enable-row-security`,
 exempting `migrator` or a table owner, removing forced row-level security from
 any database or copy, and any policy that grants the backup role every row.

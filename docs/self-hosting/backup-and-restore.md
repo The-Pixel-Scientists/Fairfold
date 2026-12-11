@@ -1,0 +1,162 @@
+# Backups and restores
+
+Fairfold holds applications, decisions and personal data, so an install
+needs backups before anyone enters real data, and a restore you have timed.
+What that looks like depends on where it runs:
+
+| Where it runs                     | Backups                                                                                                           | Restore drill                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| One server with Compose           | The off-site backup job, nightly, to an S3-compatible bucket with object lock                                     | `./fairfold restore-drill`                                                                      |
+| Kubernetes with your own database | The same job, from the release's `backup` image, as a nightly CronJob you add: the chart does not include one yet | `infra/compose/selfhost/restore-drill.sh`, run in the backup image against a throwaway database |
+| Google Cloud                      | Cloud SQL's 35 daily backups and 7 days of point-in-time recovery                                                 | `infra/terraform/gcp/database/restore-drill.sh`                                                 |
+
+On Google Cloud, Cloud SQL cannot give the backup job's role the exemption
+from row-level security it needs, so for v1.0 Cloud SQL's own backups are
+the backups there ([ADR 0011](../adr/0011-backups-and-recovery.md)). An
+off-site copy for Cloud SQL follows after v1.0.
+
+## How the off-site job works
+
+The job (`infra/backup/`, [ADR 0011](../adr/0011-backups-and-recovery.md))
+writes one complete snapshot a night: the whole database, every uploaded
+file the last snapshot did not hold, and a manifest. Everything is
+encrypted on the server, before it leaves, to public keys whose private
+halves never touch the server, so neither the server nor the backup
+provider can read a backup. The bucket's object lock keeps each snapshot
+for 35 days, the first of each month for 12 months and 1 January's for 7
+years, and nobody, you included, can delete one early. So a break-in to the
+server cannot destroy your backups.
+
+Subject keys, which unlock each person's protected data, go in a separate
+key snapshot kept for 35 days only. A person you erase stays unreadable in
+every older backup once that key snapshot expires.
+
+## Set up backups on the Compose kit
+
+### 1. Make the backup keys, away from the server
+
+On a machine that is not the server (your laptop will do), install
+[age](https://age-encryption.org) and make two key pairs, one for each
+person or place that keeps a copy.
+
+Bash, on that machine (Git Bash on Windows works):
+
+```bash
+age-keygen -o fairfold-backup-key-1.txt
+age-keygen -o fairfold-backup-key-2.txt
+grep -h 'public key' fairfold-backup-key-*.txt
+```
+
+Keep each `.txt` file, which holds a private key, in escrow: two places,
+away from the server and the backup provider, such as two password
+managers or two encrypted USB keys in different buildings. Keep every key
+for 7 years after its last backup expires. Without them, no backup can be
+read.
+
+On the server, put the two public keys, the `age1...` values, one per line,
+in `backup-recipients.txt` beside `./fairfold`.
+
+### 2. Make a bucket with object lock
+
+At a provider other than your server's, make a bucket with **versioning and
+object lock** turned on when the bucket is made. Most S3-compatible
+providers offer it, among them Backblaze B2, Wasabi, Scaleway, OVHcloud and
+Amazon S3. Make an access key limited to that bucket that can put, get,
+list and set retention on objects, and read the bucket's versioning and
+object lock. It does not need to delete.
+
+In `fairfold.env`:
+
+```bash
+TPS_BACKUP_STORE_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+TPS_BACKUP_STORE_REGION=eu-central-003
+TPS_BACKUP_STORE_BUCKET=harbour-trust-fairfold-backups
+TPS_BACKUP_KEY_ID=backup-1
+```
+
+The access key goes in `secrets/backup_store_credentials`, in the AWS
+shared-credentials format.
+
+Bash, on the server:
+
+```bash
+read -r -p 'Access key id: ' id && read -rs -p 'Secret key: ' key && echo
+printf '[default]\naws_access_key_id = %s\naws_secret_access_key = %s\n' "$id" "$key" > secrets/backup_store_credentials
+unset id key && chmod 600 secrets/backup_store_credentials
+```
+
+**Test with a bucket you can throw away first.** A compliance-mode lock
+cannot be shortened by anyone: an object written on 1 January is kept, and
+charged, for 7 years.
+
+### 3. Run it, then nightly
+
+Bash, on the server:
+
+```bash
+./fairfold backup
+```
+
+It prints one line, the run record, and ends with a non-zero code unless the
+snapshot is complete. It refuses to start, writing nothing, if the bucket
+has no object lock. A second run on the same day in UTC does nothing.
+
+Then run it every night from cron.
+
+Bash, on the server (`crontab -e`, one line):
+
+```bash
+30 1 * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold backup >> /var/log/fairfold-backup.log 2>&1
+```
+
+Watch for failures: an alert on the log, or your monitoring checking the
+newest object under `runs/` in the bucket is under 26 hours old.
+
+## The restore drill
+
+A backup you have not restored is a hope. Run the drill after setting up
+backups, after every upgrade, and at least every three months, and keep the
+times: they are your recovery time.
+
+### On the Compose kit
+
+You need one of the private keys from escrow, on the server, for the length
+of the drill only.
+
+Bash, on the server:
+
+```bash
+install -m 600 /dev/null /tmp/backup-key.txt && nano /tmp/backup-key.txt   # paste one private key
+./fairfold restore-drill --identity /tmp/backup-key.txt
+shred -u /tmp/backup-key.txt
+```
+
+The drill starts a throwaway PostgreSQL with its data in memory, fetches the
+newest snapshot, decrypts it, checks every uploaded file against its hash,
+restores the database and the key snapshot, and counts every table's rows by
+organisation. It never touches the live database or files, and removes the
+throwaway database when it ends. It prints how long it took and adds a line
+to `restore-drills.log`. The throwaway database holds up to 16 GB in
+memory by default; for a larger database, set `TPS_DRILL_DATABASE_SIZE` in
+`fairfold.env` and make sure the server has the memory.
+
+### On Google Cloud
+
+Bash, with `gcloud` signed in as an operator:
+
+```bash
+infra/terraform/gcp/database/restore-drill.sh <project> production uk 15
+```
+
+This clones the Cloud SQL instance to a point 15 minutes ago, as a real
+recovery would, times how long the clone takes to be ready, checks the
+`tps` database is on it, and deletes the clone. It costs about an hour of
+a second instance.
+
+## Restore for real
+
+Follow the [restore runbook](../runbooks/restore.md). Its rules hold
+whatever the target: stop the API and worker first, restore, set restore
+mode, re-apply the erasure ledger, then start again. On the Compose kit,
+`./fairfold down` stops everything; on Google Cloud, a point-in-time
+restore goes to a new instance, which you then point the services at.

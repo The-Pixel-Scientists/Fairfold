@@ -59,6 +59,7 @@ Set up
                                    Get a Let's Encrypt certificate for both host names
   certificate renew                Renew it if due; run daily from cron or a timer
   up                               Start or update everything, migrating first
+  mail-test --to <address>         Send one message through the mail relay, to check it
   first-run --slug <slug> --name <name> --admin-email <address> --modules <id,id>
                                    Create the first organisation and invite its administrator
 
@@ -397,6 +398,13 @@ cmd_create_tenant() {
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
 }
 
+cmd_mail_test() {
+  [ "${1:-}" = --to ] && [ -n "${2:-}" ] || die "Give --to with an address to send the check to."
+  require_settings
+  load_secrets
+  compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
+}
+
 cmd_status() {
   require_settings
   load_secrets
@@ -498,6 +506,7 @@ main() {
     pull) cmd_pull "$@" ;;
     certificate) cmd_certificate "$@" ;;
     up) cmd_up "$@" ;;
+    mail-test) cmd_mail_test "$@" ;;
     first-run | create-tenant) cmd_create_tenant "$@" ;;
     status) cmd_status ;;
     upgrade) cmd_upgrade "$@" ;;

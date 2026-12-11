@@ -188,13 +188,18 @@ The chart builds option 1 only.
 
 ## Where the images come from
 
-Release images are signed with cosign and carry SPDX and CycloneDX SBOMs
-(`.github/workflows/release.yml`). Where they are published for
-self-hosters is not decided yet. Verify each digest before you install:
+Each release tag publishes the images, edge included, to this repository's
+public packages, `ghcr.io/the-pixel-scientists/fairfold/<image>`, signed
+with cosign and carrying SPDX and CycloneDX SBOMs
+(`.github/workflows/release.yml`,
+[ADR 0060](../../docs/adr/0060-self-hosting-kit.md)). Verify each digest
+before you put it in your values file, as
+[docs/self-hosting/kubernetes.md](../../docs/self-hosting/kubernetes.md)
+shows:
 
 ```sh
-cosign verify <repository>@<digest> \
-  --certificate-identity https://github.com/<owner>/<repository>/.github/workflows/release.yml@refs/tags/<tag> \
+cosign verify ghcr.io/the-pixel-scientists/fairfold/<image>@<digest> \
+  --certificate-identity https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/<tag> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -208,8 +213,9 @@ helm install tps infra/helm --namespace <namespace> --values <your values file>
 changes anything. The migrate job's ServiceAccount and network policy are
 hooks, so `helm uninstall` leaves them, and the Job, in the namespace.
 
-The self-hosting hardening guide covers the rest: backups, monitoring,
-rotating secrets and the cluster's own security.
+The [hardening checklist](../../docs/self-hosting/hardening.md) and
+[backups and restores](../../docs/self-hosting/backup-and-restore.md) cover
+the rest. The chart has no backup CronJob yet.
 
 ## Tests
 

@@ -12,8 +12,9 @@
 #      and ./fairfold first-run makes an organisation and emails its
 #      administrator through a relay that requires STARTTLS.
 #   4. Upgrade to this commit's images as ./fairfold upgrade does, with
-#      the data kept: the slug stays taken, and a new organisation's
-#      invitation arrives. Check a certificate challenge is served.
+#      the data kept: the slug stays taken, the mail check arrives, and a
+#      new organisation's invitation arrives. Check a certificate
+#      challenge is served.
 #
 # ./fairfold pull, which checks signatures against the public registry, is
 # the one step not run: these images are built here and never signed. With
@@ -155,6 +156,9 @@ if (cd "$kit" && ./fairfold create-tenant --slug ci-trust --name 'CI Trust' \
   fail "The upgrade lost the first organisation: its slug was free again."
 fi
 grep -q 'already taken' "$work/taken" || fail "create-tenant failed for another reason: $(cat "$work/taken")"
+# The mail check is newer than the last release, so it runs on this commit's images.
+(cd "$kit" && ./fairfold mail-test --to it@fairfold.test) || fail "./fairfold mail-test"
+wait_for_mail it@fairfold.test 1
 (cd "$kit" && ./fairfold create-tenant --slug second-fund --name 'Second Fund' \
   --admin-email admin@second-fund.test --modules grants,crm) || fail "create-tenant after the upgrade"
 wait_for_mail admin@second-fund.test 1
