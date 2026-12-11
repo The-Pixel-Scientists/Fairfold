@@ -85,6 +85,20 @@ type GrantsTables = {
     scale_max: number;
     position: number;
   };
+  'grants.review_question': Actors & {
+    id: Generated<string>;
+    tenant_id: string;
+    stage_id: string;
+    label: string;
+    guidance: string;
+    required: boolean;
+    position: number;
+  };
+  'grants.review_kind': Actors & {
+    tenant_id: string;
+    key: string;
+    name: string;
+  };
   'grants.email_template_version': {
     id: Generated<string>;
     tenant_id: string;

@@ -54,7 +54,7 @@ export function nextStep(
   outcomeWord: (outcome: Outcome) => string = shippedOutcome,
 ): string {
   if (status === 'withdrawn') return 'Nothing: the applicant withdrew it';
-  if (decision != null) {
+  if (decision !== undefined && decision !== null) {
     const word = outcomeWord(decision.outcome);
     return decision.released
       ? `Decision sent: ${word}`

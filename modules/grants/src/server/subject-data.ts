@@ -207,6 +207,8 @@ export const linkedTables: Readonly<
 export const withheld = {
   tables: {
     'grants.score': 'Scores and comments stay private until a check before release exists.',
+    'grants.review_answer':
+      "Reviewers' answers in words stay private until a check before release exists.",
     'grants.assignment':
       'Who reviews an application, and how far their reviews have gone, stays private. The row can name the reviewer and show how far the application has moved.',
     'grants.application_note':

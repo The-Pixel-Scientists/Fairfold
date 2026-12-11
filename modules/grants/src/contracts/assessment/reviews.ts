@@ -15,18 +15,19 @@
 //   `grants.assignment.conflict_declared`; from then on every route here
 //   answers 404 for it.
 // - Saving scores is not audited, being the reviewer's unsubmitted work.
-//   Submitting needs a score for every criterion, fixes the scores, and
-//   records `grants.review.submitted`. A submitted review cannot change.
+//   Submitting needs a score for every criterion and an answer to every
+//   required question, fixes both, and records `grants.review.submitted`. A
+//   submitted review cannot change.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/api';
 import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
-import { criterionSchema } from '../programme/answers.ts';
+import { criterionSchema, reviewQuestionSchema } from '../programme/answers.ts';
 import { reviewKindSchema } from '../programme/lists.ts';
 import { reviewStatusSchema } from './lists.ts';
-import { scoreSchema, scoresInputSchema } from './scores.ts';
+import { replySchema, scoreSchema, scoresInputSchema } from './scores.ts';
 
 /** One of the caller's assignments. `progress` counts the criteria scored out of the rubric's. */
 export const reviewSummarySchema = z.object({
@@ -39,6 +40,8 @@ export const reviewSummarySchema = z.object({
     id: idSchema,
     name: z.string(),
     reviewKind: reviewKindSchema,
+    /** The funder's name for its own kind of review; null or absent for a default kind. */
+    reviewKindName: z.string().nullable().optional(),
     reviewsDueOn: z.iso.date().nullable(),
   }),
   status: reviewStatusSchema,
@@ -60,12 +63,18 @@ export const reviewSchema = reviewSummarySchema.extend({
   answers: projectedAnswersSchemas.blind_reviewer,
   criteria: z.array(criterionSchema),
   scores: z.array(scoreSchema),
+  /** Questions answered in words, and the caller's answers. Absent from an older server. */
+  questions: z.array(reviewQuestionSchema).optional(),
+  replies: z.array(replySchema).optional(),
 });
 
 export type Review = z.infer<typeof reviewSchema>;
 
-/** The caller's saved scores, in the order of the criteria. */
-export const reviewScoresSchema = z.object({ scores: z.array(scoreSchema) });
+/** The caller's saved scores, in the order of the criteria, and answers in words. */
+export const reviewScoresSchema = z.object({
+  scores: z.array(scoreSchema),
+  replies: z.array(replySchema).optional(),
+});
 
 export type ReviewScores = z.infer<typeof reviewScoresSchema>;
 

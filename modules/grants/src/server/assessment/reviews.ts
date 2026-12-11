@@ -19,11 +19,17 @@ import type {
   ScoresInput,
 } from '../../contracts/index.ts';
 import { definitionOf } from '../forms/read.ts';
-import { readCriteria } from '../programme/read.ts';
+import { readCriteria, readQuestions, reviewKindNames } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { blindDefinition } from './blind.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
-import { scoreProblems, scoringRefusals, writeScores } from './scoring.ts';
+import {
+  replyProblems,
+  scoreProblems,
+  scoringRefusals,
+  writeReplies,
+  writeScores,
+} from './scoring.ts';
 import { assessmentDb } from './tables.ts';
 
 export const reviewRefusals = {
@@ -80,6 +86,7 @@ async function summaries(tx: Tx, rows: readonly ReviewRow[]): Promise<ReviewSumm
     .groupBy('assignment_id')
     .execute();
   const criteria = await readCriteria(tx, [...new Set(rows.map((row) => row.stage_id))]);
+  const names = await reviewKindNames(tx);
   const scoredBy = new Map(scored.map((row) => [row.assignment_id, Number(row.scored)]));
   return rows.map((row) => ({
     id: row.id,
@@ -90,6 +97,7 @@ async function summaries(tx: Tx, rows: readonly ReviewRow[]): Promise<ReviewSumm
       id: row.stage_id,
       name: row.stage_name,
       reviewKind: row.review_kind,
+      reviewKindName: names.get(row.review_kind) ?? null,
       reviewsDueOn: row.reviews_due_on,
     },
     // The query leaves out conflicted assignments.
@@ -142,6 +150,12 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       .select(['criterion_id', 'score', 'comment'])
       .where('assignment_id', '=', row.id)
       .execute();
+    const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
+    const answered = await assessmentDb(tx)
+      .selectFrom('grants.review_answer')
+      .select(['question_id', 'answer'])
+      .where('assignment_id', '=', row.id)
+      .execute();
     await context.audit.read({
       action: 'grants.application.viewed',
       entityId: row.application_id,
@@ -156,6 +170,11 @@ export function reviewHandlers(deps: AssessmentDependencies) {
         return score === undefined
           ? []
           : [{ criterionId: criterion.id, score: score.score, comment: score.comment }];
+      }),
+      questions,
+      replies: questions.flatMap((question) => {
+        const reply = answered.find((a) => a.question_id === question.id);
+        return reply === undefined ? [] : [{ questionId: question.id, text: reply.answer }];
       }),
     };
   }
@@ -183,8 +202,9 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     const locked = await findReview(tx, assignmentId, actor, true);
     if (locked.status !== 'assigned') throw deps.refuse(409, reviewRefusals.submitted);
 
-    // Draft scores and comments of a reviewer who has withdrawn from the review are not kept.
+    // Draft scores, comments and answers of a reviewer who has withdrawn from the review are not kept.
     await db.deleteFrom('grants.score').where('assignment_id', '=', assignmentId).execute();
+    await db.deleteFrom('grants.review_answer').where('assignment_id', '=', assignmentId).execute();
     await db
       .updateTable('grants.assignment')
       .set({ status: 'conflicted', updated_by: actor })
@@ -216,9 +236,24 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     const row = await findReview(tx, params.assignmentId, actor, true);
     if (row.status !== 'assigned') throw deps.refuse(409, scoringRefusals.closed);
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
-    const problems = scoreProblems(criteria, body.scores, complete);
+    const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
+    // Answers left out of a submission are the ones already saved.
+    const replies = body.replies ?? (await savedReplies(tx, row.id));
+    const problems = [
+      ...scoreProblems(criteria, body.scores, complete),
+      ...replyProblems(questions, replies, complete),
+    ];
     if (problems.length > 0) throw deps.refuse(400, reviewRefusals.scores, problems);
-    return { row, criteria };
+    return { row, criteria, questions, replies };
+  }
+
+  async function savedReplies(tx: Tx, assignmentId: string) {
+    const rows = await assessmentDb(tx)
+      .selectFrom('grants.review_answer')
+      .select(['question_id', 'answer'])
+      .where('assignment_id', '=', assignmentId)
+      .execute();
+    return rows.map((row) => ({ questionId: row.question_id, text: row.answer }));
   }
 
   const savedScores = (criteria: readonly { id: string }[], scores: ScoresInput['scores']) =>
@@ -229,14 +264,23 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     context,
     input,
   }: AssessmentArgs<ReviewParams & { body: ScoresInput }>): Promise<ReviewScores> {
-    const { row, criteria } = await openReview(tx, input, context.membership.id, false);
-    await writeScores(
+    const { row, criteria, questions, replies } = await openReview(
       tx,
-      { id: row.id, stage_id: row.stage_id },
+      input,
       context.membership.id,
-      input.body.scores,
+      false,
     );
-    return { scores: savedScores(criteria, input.body.scores) };
+    const assignment = { id: row.id, stage_id: row.stage_id };
+    await writeScores(tx, assignment, context.membership.id, input.body.scores);
+    if (input.body.replies !== undefined) {
+      await writeReplies(tx, assignment, context.membership.id, input.body.replies);
+    }
+    return {
+      scores: savedScores(criteria, input.body.scores),
+      replies: questions.flatMap(({ id }) =>
+        replies.filter((reply) => reply.questionId === id && reply.text.trim() !== ''),
+      ),
+    };
   }
 
   async function submitReview({
@@ -247,7 +291,11 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     const actor = context.membership.id;
     const { row } = await openReview(tx, input, actor, true);
     const db = assessmentDb(tx);
-    await writeScores(tx, { id: row.id, stage_id: row.stage_id }, actor, input.body.scores);
+    const assignment = { id: row.id, stage_id: row.stage_id };
+    await writeScores(tx, assignment, actor, input.body.scores);
+    if (input.body.replies !== undefined) {
+      await writeReplies(tx, assignment, actor, input.body.replies);
+    }
     await db
       .updateTable('grants.assignment')
       .set({ status: 'submitted', updated_by: actor })

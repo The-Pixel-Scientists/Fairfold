@@ -4,7 +4,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { describe, expect, it } from 'vitest';
 
 import { boxFor, contentOf, itemsOf, rubricBody } from './rubricDraft.ts';
-import type { Item, ReviewSettings } from './rubricDraft.ts';
+import type { Item, QuestionItem, ReviewSettings } from './rubricDraft.ts';
 
 const NEED = 'f6a7b8c9-d0e1-4f2a-9b4c-5d6e7f8091a2';
 
@@ -24,15 +24,17 @@ const fresh: Item = {
 const assessment: ReviewSettings = {
   reviewKind: 'assessment',
   ownKindName: null,
+  kindName: null,
   reviewsDueOn: null,
 };
 
 function problemsOf(
   items: readonly Item[],
   review = assessment,
+  questions: readonly QuestionItem[] = [],
 ): { field: string; message: string }[] {
   try {
-    rubricBody(items, review);
+    rubricBody(items, review, questions);
   } catch (error) {
     if (error instanceof ProblemError) return [...error.errors];
     throw error;
@@ -45,6 +47,7 @@ describe('rubricBody', () => {
     expect(rubricBody([...saved, fresh], assessment)).toEqual({
       reviewKind: 'assessment',
       reviewsDueOn: null,
+      questions: [],
       criteria: [
         {
           id: NEED,
@@ -63,6 +66,7 @@ describe('rubricBody', () => {
     expect(rubricBody([], assessment)).toEqual({
       reviewKind: 'assessment',
       reviewsDueOn: null,
+      questions: [],
       criteria: [],
     });
   });
@@ -72,6 +76,7 @@ describe('rubricBody', () => {
       rubricBody(saved, {
         reviewKind: 'due_diligence',
         ownKindName: null,
+        kindName: null,
         reviewsDueOn: '2027-02-26',
       }),
     ).toMatchObject({ reviewKind: 'due_diligence', reviewsDueOn: '2027-02-26' });
@@ -91,11 +96,28 @@ describe('rubricBody', () => {
     }
   });
 
+  it('sends questions answered in words, and names a box for each problem', () => {
+    const question = { key: 'q', label: 'What would you ask?', guidance: '', required: true };
+    expect(rubricBody(saved, assessment, [question]).questions).toEqual([
+      { label: 'What would you ask?', guidance: '', required: true },
+    ]);
+    expect(
+      problemsOf(saved, assessment, [{ ...question, label: '' }]).map(({ field }) => field),
+    ).toEqual(['body.questions.0.label']);
+    expect(boxFor('body.questions.0.label')).toBe('question-0-label');
+  });
+
+  it("asks for a name when the funder's own kind is renamed to nothing", () => {
+    const own = { ...assessment, reviewKind: 'site_visit', kindName: '  ' };
+    expect(problemsOf(saved, own).map(({ field }) => field)).toEqual(['body.reviewKindName']);
+  });
+
   it('refuses a due date that is not a real date, before the criteria', () => {
     expect(
       problemsOf([{ ...fresh, weight: '' }], {
         reviewKind: 'peer_review',
         ownKindName: null,
+        kindName: null,
         reviewsDueOn: '2027-02-31',
       }).map(({ field }) => field),
     ).toEqual(['body.reviewsDueOn', 'body.criteria.0.weight']);

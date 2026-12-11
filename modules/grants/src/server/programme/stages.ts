@@ -8,6 +8,9 @@
 
 import {
   configDiff,
+  reviewKinds,
+  type ReviewKindNameInput,
+  type ReviewKindNameList,
   type RubricInput,
   type Stage,
   type StageList,
@@ -15,8 +18,8 @@ import {
 } from '../../contracts/index.ts';
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, RoundParams } from './context.ts';
-import { readCriteria, readRound, readStages } from './read.ts';
-import { grantsDb, isInUse } from './tables.ts';
+import { readCriteria, readQuestions, readRound, readStages, reviewKindNames } from './read.ts';
+import { grantsDb, isInUse, type Tx } from './tables.ts';
 import { stageFields, stageValues } from './values.ts';
 
 const STAGE_IN_USE =
@@ -24,6 +27,14 @@ const STAGE_IN_USE =
 
 const CRITERION_IN_USE =
   'Reviewers have already scored this criterion, so it cannot be removed. Keep it in the list, or change its wording.';
+
+const DEFAULT_KIND =
+  'This is one of the kinds of review every funder starts with. Rename it in the Wording settings.';
+
+const NAME_TAKEN = 'Another kind of review already has this name. Choose a different name.';
+
+const QUESTION_IN_USE =
+  'Reviewers have already answered this question, so it cannot be removed. Keep it in the list, or change its wording.';
 
 const criterionColumns = (
   { label, guidance, weight, scaleMin, scaleMax }: RubricInput['criteria'][number],
@@ -66,6 +77,7 @@ export function stageHandlers(deps: GrantsDependencies) {
     if (removed.length > 0) {
       await removing(STAGE_IN_USE, async () => {
         await db.deleteFrom('grants.rubric_criterion').where('stage_id', 'in', removed).execute();
+        await db.deleteFrom('grants.review_question').where('stage_id', 'in', removed).execute();
         await db.deleteFrom('grants.stage').where('id', 'in', removed).execute();
       });
     }
@@ -178,11 +190,19 @@ export function stageHandlers(deps: GrantsDependencies) {
       }
     }
 
+    const { questions } = input.body;
+    if (questions !== undefined) {
+      await setQuestions(tx, stageId, before.questions ?? [], questions, actor);
+    }
+
+    const finalKind = reviewKind ?? before.reviewKind;
     const after = {
       ...before,
-      reviewKind: reviewKind ?? before.reviewKind,
+      reviewKind: finalKind,
+      reviewKindName: (await reviewKindNames(tx)).get(finalKind) ?? null,
       reviewsDueOn: reviewsDueOn === undefined ? before.reviewsDueOn : reviewsDueOn,
       criteria: (await readCriteria(tx, [stageId])).get(stageId) ?? [],
+      questions: (await readQuestions(tx, [stageId])).get(stageId) ?? [],
     };
     const diff = configDiff(stageValues([before]), stageValues([after]));
     if (diff.length > 0) {
@@ -196,5 +216,98 @@ export function stageHandlers(deps: GrantsDependencies) {
     return after;
   }
 
-  return { listStages, setStages, setRubric };
+  /** Makes the stage's questions answered in words exactly `questions`, in order. */
+  async function setQuestions(
+    tx: Tx,
+    stageId: string,
+    before: readonly { id: string }[],
+    questions: NonNullable<RubricInput['questions']>,
+    actor: string,
+  ): Promise<void> {
+    const db = grantsDb(tx);
+    const known = new Set(before.map(({ id }) => id));
+    if (questions.some(({ id }) => id !== undefined && !known.has(id))) throw deps.notFound();
+    const kept = new Set(questions.flatMap(({ id }) => id ?? []));
+    const removed = [...known].filter((id) => !kept.has(id));
+    if (removed.length > 0) {
+      await removing(QUESTION_IN_USE, () =>
+        db.deleteFrom('grants.review_question').where('id', 'in', removed).execute(),
+      );
+    }
+    for (const [index, { id, label, guidance, required }] of questions.entries()) {
+      const columns = { label, guidance, required, position: index + 1 };
+      if (id === undefined) {
+        await db
+          .insertInto('grants.review_question')
+          .values((eb) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            stage_id: stageId,
+            ...columns,
+            created_by: actor,
+            updated_by: actor,
+          }))
+          .execute();
+      } else {
+        await db
+          .updateTable('grants.review_question')
+          .set({ ...columns, updated_by: actor })
+          .where('id', '=', id)
+          .execute();
+      }
+    }
+  }
+
+  async function listReviewKindNames({ tx }: Args<unknown>): Promise<ReviewKindNameList> {
+    const names = await reviewKindNames(tx);
+    return {
+      kinds: [...names]
+        .map(([key, name]) => ({ key, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'en-GB')),
+    };
+  }
+
+  /**
+   * Names one of the funder's own kinds of review, or renames it. The key is
+   * kept, so every stage holding the kind reads the new name at once. A
+   * default kind is renamed in the Wording settings instead, and a name
+   * another kind already has is refused.
+   */
+  async function nameReviewKind({
+    tx,
+    context,
+    input,
+  }: Args<{ body: ReviewKindNameInput }>): Promise<{ key: string; name: string }> {
+    const { key, name } = input.body;
+    if (Object.hasOwn(reviewKinds, key)) throw deps.refuse(409, DEFAULT_KIND);
+    const db = grantsDb(tx);
+    const actor = context.membership.id;
+    const before = (await reviewKindNames(tx)).get(key) ?? null;
+    if (before === name) return { key, name };
+    const taken = [...(await reviewKindNames(tx))].some(
+      ([other, word]) =>
+        other !== key && word.toLocaleLowerCase('en-GB') === name.toLocaleLowerCase('en-GB'),
+    );
+    if (taken) throw deps.refuse(409, NAME_TAKEN);
+    await db
+      .insertInto('grants.review_kind')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        key,
+        name,
+        created_by: actor,
+        updated_by: actor,
+      }))
+      .onConflict((conflict) =>
+        conflict.columns(['tenant_id', 'key']).doUpdateSet({ name, updated_by: actor }),
+      )
+      .execute();
+    await context.audit.record({
+      action: 'grants.review_kind.named',
+      entityId: context.session.tenant,
+      changes: { 'grants.review_kind.name': { before, after: name } },
+    });
+    return { key, name };
+  }
+
+  return { listStages, setStages, setRubric, listReviewKindNames, nameReviewKind };
 }

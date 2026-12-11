@@ -9,10 +9,12 @@
 import type { SaveState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { Criterion } from '../../contracts/index.ts';
+import type { Criterion, ReviewQuestion } from '../../contracts/index.ts';
 import { saveScores } from './loaders.ts';
 import { toInput } from './scoring.ts';
 import type { Entries, Entry } from './scoring.ts';
+
+const NO_QUESTIONS: readonly ReviewQuestion[] = [];
 
 /** How long after the last change the scores are saved. */
 export const SAVE_DELAY = 800;
@@ -31,10 +33,11 @@ export function useReviewScores(
   assignmentId: string,
   criteria: readonly Criterion[],
   initial: Entries,
+  questions: readonly ReviewQuestion[] = NO_QUESTIONS,
 ): ReviewScores {
   const bodyOf = useCallback(
-    (entries: Entries) => JSON.stringify(toInput(criteria, entries)),
-    [criteria],
+    (entries: Entries) => JSON.stringify(toInput(criteria, entries, questions)),
+    [criteria, questions],
   );
   const [entries, setEntries] = useState(initial);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
@@ -52,7 +55,7 @@ export function useReviewScores(
       if (body === heldBody.current) return true;
       setSave({ status: 'saving' });
       try {
-        await saveScores(assignmentId, toInput(criteria, latest.current));
+        await saveScores(assignmentId, toInput(criteria, latest.current, questions));
       } catch {
         setSave({ status: 'failed' });
         return false;
@@ -65,7 +68,7 @@ export function useReviewScores(
     });
     queue.current = next;
     return next;
-  }, [assignmentId, criteria, bodyOf]);
+  }, [assignmentId, criteria, questions, bodyOf]);
 
   const change = useCallback(
     (criterionId: string, entry: Entry) => {

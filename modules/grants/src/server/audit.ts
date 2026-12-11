@@ -104,6 +104,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.round.updated': configuration,
   'grants.round.stages_changed': configuration,
   'grants.stage.rubric_changed': configuration,
+  'grants.review_kind.named': configuration,
   'grants.form_version.created': configuration,
   'grants.form_version.updated': configuration,
   'grants.form_version.published': configuration,

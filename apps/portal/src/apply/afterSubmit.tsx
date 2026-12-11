@@ -50,7 +50,7 @@ export function MonitoringOffer({ application }: { application: Application }) {
   const { id } = application;
   // A round with no questions is known from the application itself, so the
   // page does not ask for a form that is not there (a 404 in the network log).
-  const offered = application.monitoring !== false;
+  const offered = application.optionalQuestions !== false;
   const read = useCallback(async () => {
     if (!offered) return null;
     try {

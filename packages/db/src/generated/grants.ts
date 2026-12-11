@@ -352,6 +352,19 @@ export interface GrantsReminderSetting {
   version: Generated<number>;
 }
 
+export interface GrantsReviewAnswer {
+  answer: string;
+  assignment_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  question_id: string;
+  stage_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsReviewer {
   added_at: Generated<Timestamp>;
   added_by: string;
@@ -359,6 +372,30 @@ export interface GrantsReviewer {
   membership_id: string;
   round_id: string;
   tenant_id: string;
+}
+
+export interface GrantsReviewKind {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  key: string;
+  name: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsReviewQuestion {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  guidance: Generated<string>;
+  id: Generated<string>;
+  label: string;
+  position: number;
+  required: Generated<boolean>;
+  stage_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GrantsRound {
@@ -477,6 +514,9 @@ export interface DB {
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
+  'grants.review_answer': GrantsReviewAnswer;
+  'grants.review_kind': GrantsReviewKind;
+  'grants.review_question': GrantsReviewQuestion;
   'grants.reviewer': GrantsReviewer;
   'grants.round': GrantsRound;
   'grants.rubric_criterion': GrantsRubricCriterion;

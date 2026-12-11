@@ -25,13 +25,15 @@ import type {
   ProgrammeInput,
   Round,
   RoundInput,
+  ReviewKindNameInput,
   RubricInput,
   StagesInput,
 } from '../../contracts/index.ts';
+import { reviewKinds } from '../../contracts/index.ts';
 import { definitionOf } from '../forms/read.ts';
 import { formsDb } from '../forms/tables.ts';
 import type { Args, GrantsDependencies, ProgrammeParams, RoundParams } from './context.ts';
-import { readRounds, readStages, readTemplates } from './read.ts';
+import { readRounds, readStages, readTemplates, reviewKindNames } from './read.ts';
 import { grantsDb, type Tx } from './tables.ts';
 
 type Step<I, O> = (args: Args<I>) => Promise<O>;
@@ -44,6 +46,7 @@ export interface ProgrammeFileSteps {
   readonly createRound: Step<ProgrammeParams & { body: RoundInput }, Round>;
   readonly setStages: Step<RoundParams & { body: StagesInput }, StageList>;
   readonly setRubric: Step<{ params: { stageId: string }; body: RubricInput }, unknown>;
+  readonly nameReviewKind: Step<{ body: ReviewKindNameInput }, unknown>;
   readonly createFormDraft: Step<RoundParams, FormVersion>;
   readonly saveFormDraft: Step<VersionParams & { body: FormDraftInput }, FormVersion>;
   readonly publishFormDraft: Step<VersionParams, FormVersion>;
@@ -127,6 +130,18 @@ export function programmeFileHandlers(
               scaleMin,
               scaleMax,
             })),
+            ...((stage.questions ?? []).length === 0
+              ? {}
+              : {
+                  questions: (stage.questions ?? []).map(({ label, guidance, required }) => ({
+                    label,
+                    guidance,
+                    required,
+                  })),
+                }),
+            ...(stage.reviewKindName === undefined || stage.reviewKindName === null
+              ? {}
+              : { reviewKindName: stage.reviewKindName }),
           })),
           ...(await roundForms(tx, round.id)),
         })),
@@ -157,8 +172,21 @@ export function programmeFileHandlers(
       });
       for (const [index, stage] of stages.entries()) {
         const criteria = entry.stages[index]?.criteria ?? [];
+        const questions = entry.stages[index]?.questions ?? [];
         const reviewKind = entry.stages[index]?.reviewKind ?? 'assessment';
-        if (criteria.length === 0 && reviewKind === 'assessment') continue;
+        const kindName = entry.stages[index]?.reviewKindName;
+        if (criteria.length === 0 && questions.length === 0 && reviewKind === 'assessment')
+          continue;
+        if (kindName !== undefined && !Object.hasOwn(reviewKinds, reviewKind)) {
+          // The funder's own name wins where it already has one for this kind.
+          const named = await reviewKindNames(tx);
+          const taken = [...named.values()].some(
+            (name) => name.toLocaleLowerCase('en-GB') === kindName.toLocaleLowerCase('en-GB'),
+          );
+          if (!named.has(reviewKind) && !taken) {
+            await run(steps.nameReviewKind, { body: { key: reviewKind, name: kindName } });
+          }
+        }
         await run(steps.setRubric, {
           params: { stageId: stage.id },
           body: {
@@ -170,6 +198,7 @@ export function programmeFileHandlers(
               scaleMin,
               scaleMax,
             })),
+            questions,
           },
         });
       }

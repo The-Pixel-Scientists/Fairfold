@@ -7,7 +7,7 @@
 import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import type { ScoreSpread, SpreadRow, SubmissionScores } from '../../contracts/index.ts';
-import { readCriteria } from '../programme/read.ts';
+import { readCriteria, readQuestions } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
@@ -142,6 +142,14 @@ export function spreadHandlers(deps: AssessmentDependencies) {
             .select(['assignment_id', 'criterion_id', 'score', 'comment'])
             .where('assignment_id', 'in', ids)
             .execute();
+    const answers =
+      ids.length === 0
+        ? []
+        : await db
+            .selectFrom('grants.review_answer')
+            .select(['assignment_id', 'question_id', 'answer'])
+            .where('assignment_id', 'in', ids)
+            .execute();
     const totals = await totalsOf(tx, ids);
     const names = await namesOf(
       tx,
@@ -149,6 +157,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
     );
     const stageIds = [...new Set(reviews.map((review) => review.stage_id))];
     const criteria = await readCriteria(tx, stageIds);
+    const questions = await readQuestions(tx, stageIds);
 
     return {
       stages: stageIds.map((stageId) => {
@@ -157,6 +166,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
         return {
           stage: { id: stageId, name: here[0]?.stage_name ?? '' },
           criteria: stageCriteria,
+          questions: questions.get(stageId) ?? [],
           reviews: here.map((review) => ({
             assignmentId: review.id,
             reviewer: {
@@ -172,6 +182,12 @@ export function spreadHandlers(deps: AssessmentDependencies) {
               return saved === undefined
                 ? []
                 : [{ criterionId: criterion.id, score: saved.score, comment: saved.comment }];
+            }),
+            replies: (questions.get(stageId) ?? []).flatMap((question) => {
+              const saved = answers.find(
+                (row) => row.assignment_id === review.id && row.question_id === question.id,
+              );
+              return saved === undefined ? [] : [{ questionId: question.id, text: saved.answer }];
             }),
           })),
         };

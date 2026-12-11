@@ -137,6 +137,7 @@ describe('the spread of scores', () => {
           { criterionId: round.need.id, score: 4, comment: 'Strong case for need.' },
           { criterionId: round.impact.id, score: 2, comment: '' },
         ],
+        replies: [],
       },
     ]);
     expect(response.body).not.toContain('Draft words.');

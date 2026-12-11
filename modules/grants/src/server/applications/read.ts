@@ -234,7 +234,7 @@ export async function readApplication(
       request: await budgetRequestOf(tx, row.round_id),
       lines: await budgetLineCount(tx, row.id),
     },
-    monitoring: await roundHasMonitoring(tx, row.round_id),
+    optionalQuestions: await roundHasMonitoring(tx, row.round_id),
   };
 }
 

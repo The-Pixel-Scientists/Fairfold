@@ -117,12 +117,18 @@ const isDefaultKind = (kind: string): kind is DefaultReviewKind =>
 /**
  * The words for a kind of review: the funder's own word for a default kind
  * where `word` reads its wording, the shipped word otherwise, and for a kind
- * of the funder's own, its key in words.
+ * of the funder's own, the name it gave it, or its key in words where it
+ * has none.
  */
-export function reviewKindLabel(kind: string, word?: (key: WordingKey) => string): string {
+export function reviewKindLabel(
+  kind: string,
+  word?: (key: WordingKey) => string,
+  name?: string | null,
+): string {
   if (isDefaultKind(kind)) {
     return word === undefined ? (reviewKinds[kind] ?? kind) : word(`review.${kind}`);
   }
+  if (name !== undefined && name !== null && name !== '') return name;
   const words = kind.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

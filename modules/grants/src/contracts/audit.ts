@@ -15,6 +15,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.updated',
   'grants.round.stages_changed',
   'grants.stage.rubric_changed',
+  'grants.review_kind.named',
   // Form versions (S05-06).
   'grants.form_version.created',
   'grants.form_version.updated',

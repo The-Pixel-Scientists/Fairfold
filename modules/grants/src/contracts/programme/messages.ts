@@ -13,6 +13,8 @@ export const programmeMessages = {
   roundTitle: 'Enter a title for the round.',
   stageName: 'Enter a name for the stage.',
   criterionLabel: 'Enter a label for the criterion.',
+  questionLabel: 'Enter the question.',
+  reviewKindName: 'Enter a name for the kind of review.',
   subject: 'Enter a subject for the email.',
   body: 'Enter the text of the email.',
   hiddenCharacters: 'Remove line breaks and hidden characters.',
