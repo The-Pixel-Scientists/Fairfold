@@ -81,6 +81,12 @@
     }
   ],
   "services": [
+    {
+      "name": "Apache Superset",
+      "kind": "service",
+      "image": "apache/superset",
+      "licence": "Apache-2.0"
+    },
     { "name": "ClamAV", "kind": "service", "image": "clamav/clamav", "licence": "GPL-2.0-only" },
     { "name": "Mailpit", "kind": "service", "image": "axllent/mailpit", "licence": "MIT" },
     { "name": "nginx", "kind": "service", "image": "nginx", "licence": "BSD-2-Clause" },
