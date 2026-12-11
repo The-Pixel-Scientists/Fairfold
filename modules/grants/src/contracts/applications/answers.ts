@@ -111,6 +111,11 @@ export const applicationSchema = applicationSummarySchema.extend({
    * which is a round that asks for none.
    */
   budget: z.object({ request: budgetRequestSchema, lines: z.int() }).optional(),
+  /**
+   * Whether the round has equality monitoring questions to offer once the
+   * application is sent. Absent from an older server, which means ask.
+   */
+  monitoring: z.boolean().optional(),
 });
 
 export type Application = z.infer<typeof applicationSchema>;
