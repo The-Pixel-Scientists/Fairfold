@@ -8,6 +8,7 @@ import {
   buildInventory,
   inventoryMarkdown,
   nextReview,
+  serviceFiles,
   stableJson,
   type CycloneDx,
   type InventoryInput,
@@ -102,6 +103,48 @@ function input(overrides: Partial<InventoryInput> = {}): InventoryInput {
 }
 
 describe('buildInventory', () => {
+  it('leaves out a package.json inside another package, which nothing installs', () => {
+    const at = (path: string) => [{ name: 'syft:location:0:path', value: path }];
+    const store = '/app/node_modules/.pnpm';
+    const inventory = buildInventory(
+      input({
+        sboms: [
+          {
+            image: 'api',
+            bom: sbom([
+              ...cleanComponents,
+              {
+                ...npm('benchmark', '1.0.0'),
+                properties: at(
+                  `${store}/fast-uri@3.1.8/node_modules/fast-uri/benchmark/package.json`,
+                ),
+              },
+              {
+                ...npm('transport', '0.0.1'),
+                properties: at(
+                  `${store}/pino@10.4.0/node_modules/pino/test/fixtures/transport/package.json`,
+                ),
+              },
+              {
+                ...npm('unseen', '1.0.0'),
+                licenses: [{ license: { id: 'MIT' } }],
+                properties: at(
+                  `${store}/a@1.0.0/node_modules/@scope/a/node_modules/unseen/package.json`,
+                ),
+              },
+            ]),
+          },
+        ],
+      }),
+    );
+
+    expect(inventory.problems).toEqual([
+      'unseen@1.0.0 ships in api, but pnpm check:licences did not see it; build the images and the licence summary from the same commit.',
+    ]);
+    expect(inventory.packages.map((pkg) => pkg.name)).not.toContain('benchmark');
+    expect(inventory.packages.map((pkg) => pkg.name)).not.toContain('transport');
+  });
+
   it('lists a clean release with no problems', () => {
     const inventory = buildInventory(input());
 
@@ -360,22 +403,18 @@ describe('licence-policy.json', () => {
   it('has a service entry for every image the Compose files run', () => {
     const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
     const repoPolicy = JSON.parse(read('licence-policy.json')) as InventoryPolicy;
-    const paths = [
-      'infra/compose/compose.dev.yaml',
-      'infra/compose/compose.stack.yaml',
-      'infra/docker/postgres-dev.Dockerfile',
-      'infra/proxy/Dockerfile',
-    ];
+    // The files the release's inventory reads, so a new Dockerfile is checked here first.
     const inventory = buildInventory(
       input({
         policy: repoPolicy,
-        composeFiles: paths.map((path) => ({ path, text: read(path) })),
+        composeFiles: serviceFiles().map((path) => ({ path, text: read(path) })),
       }),
     );
 
     expect(inventory.problems).toEqual([]);
     expect(inventory.unusedServices).toEqual([]);
     expect(inventory.services.map((service) => service.name)).toEqual([
+      'Apache Superset',
       'ClamAV',
       'Mailpit',
       'nginx',

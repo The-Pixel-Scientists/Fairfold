@@ -57,6 +57,8 @@ interface CycloneDxLicence {
 interface CycloneDxComponent {
   purl?: string;
   licenses?: CycloneDxLicence[];
+  /** Syft's, among them `syft:location:<n>:path`: the files it read the component from. */
+  properties?: { name: string; value: string }[];
 }
 
 export interface CycloneDx {
@@ -170,6 +172,29 @@ function fromPurl(purl: string): { type: string; name: string; version: string }
   };
 }
 
+/**
+ * True when every file Syft read an npm component from is a package.json
+ * inside another package's folder, such as fast-uri/benchmark/package.json
+ * or pino/test/fixtures/transport/package.json: a manifest a package ships
+ * for its own benchmarks or tests, which nothing installs or loads. A
+ * component with no location is kept.
+ */
+function isNestedManifest(component: CycloneDxComponent): boolean {
+  const paths = (component.properties ?? [])
+    .filter((property) => /^syft:location:\d+:path$/.test(property.name))
+    .map((property) => property.value);
+  return (
+    paths.length > 0 &&
+    paths.every((path) => {
+      const at = path.lastIndexOf('/node_modules/');
+      if (at === -1) return false;
+      const rest = path.slice(at + '/node_modules/'.length).split('/');
+      const owner = rest[0]?.startsWith('@') ? 2 : 1;
+      return rest.length > owner + 1;
+    })
+  );
+}
+
 function splitId(id: string): { name: string; version: string } {
   const at = id.lastIndexOf('@');
   return { name: id.slice(0, at), version: id.slice(at + 1) };
@@ -221,6 +246,7 @@ export function buildInventory(input: InventoryInput): Inventory {
         os.set(`${pkg.type}:${id}`, { licence: licence || 'none reported', id });
         continue;
       }
+      if (isNestedManifest(component)) continue;
       const entry = npm.get(id) ?? { ...pkg, licence, images: new Set<string>() };
       if (entry.licence !== licence) {
         problems.push(
@@ -550,10 +576,33 @@ export function inventoryMarkdown(inventory: Inventory, generatedAt: string): st
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 /** The release images, whose contents the SBOMs list. */
-const RELEASE_DOCKERFILES = new Set(['infra/docker/api.Dockerfile', 'infra/docker/web.Dockerfile']);
+const RELEASE_DOCKERFILES = new Set([
+  'infra/docker/api.Dockerfile',
+  'infra/docker/web.Dockerfile',
+  'infra/docker/backup.Dockerfile',
+]);
+/** Images no release holds: the hosted demo's seed image (ADR 0051). */
+const UNRELEASED_DOCKERFILES = new Set(['infra/docker/demo.Dockerfile']);
 
 function git(args: readonly string[]): string {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+}
+
+/** The Compose files and the Dockerfiles of separate services, whose base images the policy must name. */
+export function serviceFiles(): string[] {
+  return git([
+    'ls-files',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    'infra/compose/*.yaml',
+    'infra/*Dockerfile',
+  ])
+    .split('\n')
+    .filter(
+      (path) => path !== '' && !RELEASE_DOCKERFILES.has(path) && !UNRELEASED_DOCKERFILES.has(path),
+    );
 }
 
 function readJson(path: string): unknown {
@@ -598,18 +647,10 @@ function main(argv: readonly string[]): number {
     }));
   if (sboms.length === 0) throw new Error(`${sbomDir} holds no CycloneDX SBOM (<image>.cdx.json).`);
 
-  const composeFiles = git([
-    'ls-files',
-    '--cached',
-    '--others',
-    '--exclude-standard',
-    '--',
-    'infra/compose/*.yaml',
-    'infra/*Dockerfile',
-  ])
-    .split('\n')
-    .filter((path) => path !== '' && !RELEASE_DOCKERFILES.has(path))
-    .map((path) => ({ path, text: readFileSync(join(root, path), 'utf8') }));
+  const composeFiles = serviceFiles().map((path) => ({
+    path,
+    text: readFileSync(join(root, path), 'utf8'),
+  }));
 
   const now = new Date();
   const inventory = buildInventory({
