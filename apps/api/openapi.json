@@ -12,7 +12,7 @@
       "get": {
         "summary": "Check that the API is running",
         "tags": ["Health"],
-        "description": "Answers while the process is running. It does not check the database.",
+        "description": "Answers while the process is running, with the release it runs when it was built for one. It does not check the database.",
         "servers": [{ "url": "/" }],
         "responses": {
           "200": {
@@ -21,7 +21,10 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "status": { "type": "string", "enum": ["ok"] } },
+                  "properties": {
+                    "status": { "type": "string", "enum": ["ok"] },
+                    "release": { "type": "string" }
+                  },
                   "required": ["status"],
                   "additionalProperties": false
                 }

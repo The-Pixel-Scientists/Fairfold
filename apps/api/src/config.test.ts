@@ -164,6 +164,14 @@ describe('loadConfig', () => {
 describe('trusted proxies', () => {
   const TRUST = 'TPS_API_TRUST_PROXY';
 
+  it('reads the release tag, and refuses anything else', () => {
+    expect(loadConfig(deployed, readFile).release).toBeUndefined();
+    expect(loadConfig({ ...deployed, TPS_RELEASE: 'v0.4.0' }, readFile).release).toBe('v0.4.0');
+    expect(problemsOf({ ...deployed, TPS_RELEASE: 'latest' })).toEqual([
+      'TPS_RELEASE must be a release tag, such as v1.2.3.',
+    ]);
+  });
+
   it('trusts no proxy unless some are listed', () => {
     expect(loadConfig(deployed, readFile).trustProxy).toEqual([]);
   });

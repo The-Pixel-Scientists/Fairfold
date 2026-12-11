@@ -48,6 +48,10 @@ RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local
 WORKDIR /app
 COPY --from=build /app/apps/${APP}/dist dist
 COPY --from=build /app/scripts/web-server.ts web-server.ts
+# The release workflow builds each tag with --build-arg TPS_RELEASE=<tag>;
+# /release.txt then names it, so anyone can see which release a site runs.
+ARG TPS_RELEASE=""
+RUN if [ -n "$TPS_RELEASE" ]; then printf '%s\n' "$TPS_RELEASE" > dist/release.txt; fi
 USER node
 EXPOSE 8080
 # The favicon is in every build and served in both modes.

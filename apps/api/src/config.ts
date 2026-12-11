@@ -100,6 +100,8 @@ export interface Config {
     readonly tls?: { readonly mode: 'verify-full' | 'disable'; readonly ca?: string };
   };
   readonly smtp: SmtpSettings;
+  /** The release this image was built for (TPS_RELEASE), such as v0.4.0. Left out in development. */
+  readonly release?: string;
 }
 
 /** Thrown when the environment does not hold a valid configuration. */
@@ -126,6 +128,9 @@ const DEVELOPMENT_PASSWORD = /not-a-secret$/;
 /** The same rule as DATABASE_NAME in packages/db/scripts/settings.ts. */
 const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 const SYSTEM_DATABASES = new Set(['postgres', 'template0', 'template1']);
+
+/** A release tag, as the release workflow takes them. */
+const RELEASE_TAG = /^v[0-9]+\.[0-9]+\.[0-9]+$/;
 
 const HOST_NAME = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
 
@@ -196,6 +201,11 @@ function environmentSchema(development: boolean) {
         .enum(['0', '1'], { error: () => 'TPS_DEV must be 1, or unset.' })
         .optional()
         .transform((value) => value === '1'),
+      // Set by the release image (infra/docker/api.Dockerfile); /health reports it.
+      TPS_RELEASE: z
+        .string()
+        .regex(RELEASE_TAG, 'TPS_RELEASE must be a release tag, such as v1.2.3.')
+        .optional(),
       TPS_LOG_LEVEL: z
         .enum(LOG_LEVELS, {
           error: () => `TPS_LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}.`,
@@ -459,6 +469,7 @@ export function loadConfig(env: Env, readFile: (path: string) => string = readTe
           : { mode: tlsMode, ...(tlsCa === undefined ? {} : { ca: tlsCa }) },
     },
     smtp: mailSettings(values),
+    ...(values.TPS_RELEASE === undefined ? {} : { release: values.TPS_RELEASE }),
   };
 }
 

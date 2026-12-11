@@ -68,6 +68,8 @@ export interface AppOptions {
   uploads?: UploadGate;
   /** Traces and request metrics. Without it, or while it is off, nothing is recorded. */
   telemetry?: Telemetry;
+  /** The release tag the image was built for, which `/health` reports. */
+  release?: string | undefined;
 }
 
 const noDatabase: InTenant = () =>
@@ -126,6 +128,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   await app.register(healthRoutes, {
+    release: options.release,
     checkReadiness: createReadinessCheck(
       options.checkDatabase,
       options.readinessTimeoutMs ?? DEFAULT_READINESS_TIMEOUT_MS,
