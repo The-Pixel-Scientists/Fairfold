@@ -86,8 +86,9 @@ describe('csvToList', () => {
   });
 
   it('refuses a file with no report date, no header, a short row or an unknown type', () => {
-    const [, header = '', ...rest] = fixture.replace(/^\uFEFF/, '').split('\r\n');
-    const lines = [header, ...rest].join('\r\n');
+    const [, header = '', ...rest] = fixture.replace(/^\uFEFF/, '').split(/\r?\n/);
+    const lines = [header, ...rest].join('\n');
+    expect(csvToList(`Report Date: 01-Dec-2026\n${lines}`).designations).toHaveLength(5);
     expect(() => csvToList(lines)).toThrow(Refused);
     expect(() => csvToList('Report Date: 01-Dec-2026\r\nsomething else\r\n')).toThrow(Refused);
     expect(() => csvToList(`${fixture}01/12/2026,TST0999\r\n`)).toThrow(Refused);
