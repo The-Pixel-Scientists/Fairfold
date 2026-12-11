@@ -4,6 +4,7 @@
 // page's link carries its token after `#token=`, which no server sees.
 
 export const TEAM_PATH = '/team';
+export const ROLES_PATH = '/team/roles';
 export const INVITATION_PATH = '/invitation';
 
 export const TEAMS_PATH = '/teams';

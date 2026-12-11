@@ -131,6 +131,19 @@ export const app = {
     updated_by: internal,
     updated_by_kind: internal,
   },
+  // A role a funder changed or defined itself (migration 0199).
+  'app.tenant_role': {
+    tenant_id: internal,
+    id: internal,
+    key: internal,
+    name: internal,
+    description: internal,
+    permissions: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   'app.tenant_theme': {
     tenant_id: internal,
     id: internal,
@@ -646,6 +659,7 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     dataCategories: ['identity'],
   },
   'app.tenant_module': setUp,
+  'app.tenant_role': setUp,
   'app.tenant_theme': setUp,
   'app.config_version': setUp,
   'app.retention_policy': setUp,

@@ -12,6 +12,9 @@ platform.membership.roles_changed: Membership roles changed
 platform.membership.suspended: Membership suspended
 platform.membership.reinstated: Membership reinstated
 platform.membership.removed: Membership removed
+platform.role.created: Role created
+platform.role.changed: Role changed
+platform.role.removed: Role removed
 platform.team.created: Team created
 platform.team.renamed: Team renamed
 platform.team.archived: Team archived

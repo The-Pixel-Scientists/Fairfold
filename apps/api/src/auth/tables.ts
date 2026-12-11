@@ -75,6 +75,8 @@ export type AuthTables = {
 };
 
 export type TenantTables = {
+  /** A funder's own permissions for its roles (migration 0199). */
+  'app.tenant_role': { key: string; permissions: string[] };
   'app.membership': {
     id: Generated<string>;
     tenant_id: string;

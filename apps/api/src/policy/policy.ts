@@ -33,6 +33,7 @@ import { nameSessionToken } from '@pixel-scientists/db';
 import { clientReach, toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
 import {
   clientGrantable,
+  funderRolesFrom,
   permissionsFor,
   switchableModuleIds,
   type ModuleId,
@@ -60,6 +61,8 @@ export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
 type PolicyTables = {
   'app.membership': { id: string; user_id: string; roles: string[]; status: string };
   'app.tenant_module': { module: string; enabled: boolean };
+  /** A funder's own permissions for its roles (migration 0199). */
+  'app.tenant_role': { key: string; permissions: string[] };
 };
 
 type Reason =
@@ -235,7 +238,10 @@ async function admit(
   if (membership === undefined) throw refuse(403, 'no_membership');
   await moduleOn();
 
-  const permissions = new Set<Permission>(permissionsFor(membership.roles, session.app));
+  const funder = funderRolesFrom(
+    await db.selectFrom('app.tenant_role').select(['key', 'permissions']).execute(),
+  );
+  const permissions = new Set<Permission>(permissionsFor(membership.roles, session.app, funder));
   if (!permissions.has(route.permission)) throw refuse(403, 'no_permission');
   return { id: membership.id, permissions };
 }

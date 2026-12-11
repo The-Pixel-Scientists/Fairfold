@@ -45,6 +45,7 @@ import {
   readTeam,
   removeTeamMember,
   renameTeam,
+  teamRoleRoutes,
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
@@ -159,6 +160,7 @@ describe('composeModules', () => {
       ...Object.values(approvalRoutes),
       ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),
+      ...Object.values(teamRoleRoutes),
       listTeams,
       readTeam,
       createTeam,

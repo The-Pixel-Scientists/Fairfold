@@ -22,6 +22,7 @@
 // built ends `failed` with a code, and then nothing is stored.
 
 import { classification } from '@pixel-scientists/db/classification';
+import { tenantRoleRows } from '@pixel-scientists/db';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { insightRoutes as routes } from '@pixel-scientists/insight/contracts';
@@ -33,7 +34,11 @@ import {
   type WarehouseRead,
   type WarehouseRow,
 } from '@pixel-scientists/insight/server';
-import { permissionsFor, switchableModuleIds } from '@pixel-scientists/domain/platform';
+import {
+  funderRolesFrom,
+  permissionsFor,
+  switchableModuleIds,
+} from '@pixel-scientists/domain/platform';
 import {
   warehouseColumns,
   warehouseTables,
@@ -160,7 +165,9 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, platform }
         .executeTakeFirst();
       return (
         member?.status === 'active' &&
-        permissionsFor(member.roles, 'console').some((held) => held === PREPARE_PERMISSION)
+        permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(tx))).some(
+          (held) => held === PREPARE_PERMISSION,
+        )
       );
     },
   });

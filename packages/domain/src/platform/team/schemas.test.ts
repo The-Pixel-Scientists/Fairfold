@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { messageForIssue, messages } from '../messages.ts';
 import {
   consoleRoleSchema,
+  shippedConsoleRoleSchema,
   invitationSchema,
   inviteSchema,
   memberSchema,
@@ -19,8 +20,12 @@ function firstMessage(result: { error?: { issues: readonly object[] } }): string
 }
 
 describe('team schemas', () => {
-  it('offer the console roles only', () => {
-    expect(consoleRoleSchema.options).toEqual([
+  it("offer the shipped console roles, and the funder's own by key", () => {
+    expect(consoleRoleSchema.safeParse('custom_site_visitors').success).toBe(true);
+    for (const refused of ['applicant', 'custom_', 'Custom_x', 'site_visitors']) {
+      expect(consoleRoleSchema.safeParse(refused).success, refused).toBe(false);
+    }
+    expect(shippedConsoleRoleSchema.options).toEqual([
       'tenant_admin',
       'programme_manager',
       'reviewer',

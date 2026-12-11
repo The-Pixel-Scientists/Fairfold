@@ -4969,17 +4969,22 @@
                           "roles": {
                             "type": "array",
                             "items": {
-                              "type": "string",
-                              "enum": [
-                                "tenant_admin",
-                                "programme_manager",
-                                "reviewer",
-                                "due_diligence_officer",
-                                "data_protection_lead",
-                                "analyst",
-                                "payments_preparer",
-                                "payments_approver",
-                                "payments_releaser"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "tenant_admin",
+                                    "programme_manager",
+                                    "reviewer",
+                                    "due_diligence_officer",
+                                    "data_protection_lead",
+                                    "analyst",
+                                    "payments_preparer",
+                                    "payments_approver",
+                                    "payments_releaser"
+                                  ]
+                                },
+                                { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                               ]
                             }
                           },
@@ -5003,17 +5008,22 @@
                           "roles": {
                             "type": "array",
                             "items": {
-                              "type": "string",
-                              "enum": [
-                                "tenant_admin",
-                                "programme_manager",
-                                "reviewer",
-                                "due_diligence_officer",
-                                "data_protection_lead",
-                                "analyst",
-                                "payments_preparer",
-                                "payments_approver",
-                                "payments_releaser"
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "tenant_admin",
+                                    "programme_manager",
+                                    "reviewer",
+                                    "due_diligence_officer",
+                                    "data_protection_lead",
+                                    "analyst",
+                                    "payments_preparer",
+                                    "payments_approver",
+                                    "payments_releaser"
+                                  ]
+                                },
+                                { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                               ]
                             }
                           },
@@ -5026,9 +5036,23 @@
                         "required": ["id", "email", "roles", "expiresAt"],
                         "additionalProperties": false
                       }
+                    },
+                    "ownRoles": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" },
+                          "name": { "type": "string" },
+                          "description": { "type": "string" }
+                        },
+                        "required": ["key", "name", "description"],
+                        "additionalProperties": false
+                      }
                     }
                   },
-                  "required": ["members", "invitations"],
+                  "required": ["members", "invitations", "ownRoles"],
                   "additionalProperties": false
                 }
               }
@@ -5227,20 +5251,25 @@
                   "email": { "format": "email", "type": "string" },
                   "roles": {
                     "minItems": 1,
-                    "maxItems": 9,
+                    "maxItems": 30,
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "enum": [
-                        "tenant_admin",
-                        "programme_manager",
-                        "reviewer",
-                        "due_diligence_officer",
-                        "data_protection_lead",
-                        "analyst",
-                        "payments_preparer",
-                        "payments_approver",
-                        "payments_releaser"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "tenant_admin",
+                            "programme_manager",
+                            "reviewer",
+                            "due_diligence_officer",
+                            "data_protection_lead",
+                            "analyst",
+                            "payments_preparer",
+                            "payments_approver",
+                            "payments_releaser"
+                          ]
+                        },
+                        { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                       ]
                     }
                   }
@@ -5280,17 +5309,22 @@
                     "roles": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "enum": [
-                          "tenant_admin",
-                          "programme_manager",
-                          "reviewer",
-                          "due_diligence_officer",
-                          "data_protection_lead",
-                          "analyst",
-                          "payments_preparer",
-                          "payments_approver",
-                          "payments_releaser"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "tenant_admin",
+                              "programme_manager",
+                              "reviewer",
+                              "due_diligence_officer",
+                              "data_protection_lead",
+                              "analyst",
+                              "payments_preparer",
+                              "payments_approver",
+                              "payments_releaser"
+                            ]
+                          },
+                          { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                         ]
                       }
                     },
@@ -5739,20 +5773,25 @@
                 "properties": {
                   "roles": {
                     "minItems": 1,
-                    "maxItems": 9,
+                    "maxItems": 30,
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "enum": [
-                        "tenant_admin",
-                        "programme_manager",
-                        "reviewer",
-                        "due_diligence_officer",
-                        "data_protection_lead",
-                        "analyst",
-                        "payments_preparer",
-                        "payments_approver",
-                        "payments_releaser"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "tenant_admin",
+                            "programme_manager",
+                            "reviewer",
+                            "due_diligence_officer",
+                            "data_protection_lead",
+                            "analyst",
+                            "payments_preparer",
+                            "payments_approver",
+                            "payments_releaser"
+                          ]
+                        },
+                        { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                       ]
                     }
                   }
@@ -5793,17 +5832,22 @@
                     "roles": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "enum": [
-                          "tenant_admin",
-                          "programme_manager",
-                          "reviewer",
-                          "due_diligence_officer",
-                          "data_protection_lead",
-                          "analyst",
-                          "payments_preparer",
-                          "payments_approver",
-                          "payments_releaser"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "tenant_admin",
+                              "programme_manager",
+                              "reviewer",
+                              "due_diligence_officer",
+                              "data_protection_lead",
+                              "analyst",
+                              "payments_preparer",
+                              "payments_approver",
+                              "payments_releaser"
+                            ]
+                          },
+                          { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                         ]
                       }
                     },
@@ -6028,17 +6072,22 @@
                     "roles": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "enum": [
-                          "tenant_admin",
-                          "programme_manager",
-                          "reviewer",
-                          "due_diligence_officer",
-                          "data_protection_lead",
-                          "analyst",
-                          "payments_preparer",
-                          "payments_approver",
-                          "payments_releaser"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "tenant_admin",
+                              "programme_manager",
+                              "reviewer",
+                              "due_diligence_officer",
+                              "data_protection_lead",
+                              "analyst",
+                              "payments_preparer",
+                              "payments_approver",
+                              "payments_releaser"
+                            ]
+                          },
+                          { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                         ]
                       }
                     },
@@ -6263,17 +6312,22 @@
                     "roles": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "enum": [
-                          "tenant_admin",
-                          "programme_manager",
-                          "reviewer",
-                          "due_diligence_officer",
-                          "data_protection_lead",
-                          "analyst",
-                          "payments_preparer",
-                          "payments_approver",
-                          "payments_releaser"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "tenant_admin",
+                              "programme_manager",
+                              "reviewer",
+                              "due_diligence_officer",
+                              "data_protection_lead",
+                              "analyst",
+                              "payments_preparer",
+                              "payments_approver",
+                              "payments_releaser"
+                            ]
+                          },
+                          { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
                         ]
                       }
                     },
@@ -6477,6 +6531,1520 @@
             },
             "in": "path",
             "name": "membershipId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": { "description": "No content." },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/team/roles": {
+      "get": {
+        "summary": "List the roles the team can hold, with what each lets people do",
+        "tags": ["Platform"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "tenant_admin",
+                                  "programme_manager",
+                                  "reviewer",
+                                  "due_diligence_officer",
+                                  "data_protection_lead",
+                                  "analyst",
+                                  "payments_preparer",
+                                  "payments_approver",
+                                  "payments_releaser"
+                                ]
+                              },
+                              { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
+                            ]
+                          },
+                          "id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["fixed", "shipped", "changed", "own"]
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "description": { "type": "string" },
+                          "permissions": { "type": "array", "items": { "type": "string" } },
+                          "holders": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "id",
+                          "kind",
+                          "name",
+                          "description",
+                          "permissions",
+                          "holders"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "grantable": { "type": "array", "items": { "type": "string" } }
+                  },
+                  "required": ["roles", "grantable"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Make a role of the funder's own from chosen permissions",
+        "tags": ["Platform"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "description": { "default": "", "type": "string", "maxLength": 200 },
+                  "permissions": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "platform.files.download",
+                        "party.records.read",
+                        "grants.programmes.manage",
+                        "grants.applications.read",
+                        "grants.applications.triage",
+                        "grants.reviews.assign",
+                        "grants.decisions.record",
+                        "grants.decisions.release",
+                        "grants.payments.request",
+                        "platform.search.use",
+                        "platform.approvals.read",
+                        "platform.approvals.decide",
+                        "party.records.manage",
+                        "grants.adjustments.manage",
+                        "grants.applications.assist",
+                        "crm.records.read",
+                        "crm.records.manage",
+                        "crm.duplicates.review",
+                        "crm.parties.merge",
+                        "crm.lists.manage",
+                        "crm.segments.manage",
+                        "crm.imports.run",
+                        "assure.lookup.read",
+                        "assure.screening.read",
+                        "assure.visits.manage",
+                        "forms.forms.manage",
+                        "forms.forms.publish",
+                        "forms.responses.read",
+                        "forms.responses.manage",
+                        "insight.reports.read",
+                        "impact.frameworks.read",
+                        "impact.frameworks.manage",
+                        "impact.results.manage",
+                        "governance.records.read",
+                        "governance.meetings.manage",
+                        "governance.interests.read",
+                        "engage.mailings.read",
+                        "engage.mailings.manage",
+                        "engage.mailings.send",
+                        "engage.stories.manage",
+                        "connect.agents.authorise",
+                        "grants.reviews.score",
+                        "assure.lookup.run",
+                        "assure.lookup.link",
+                        "assure.screening.run",
+                        "assure.screening.decide",
+                        "assure.duplicates.review",
+                        "assure.checklists.manage",
+                        "assure.checklists.complete",
+                        "insight.reports.manage",
+                        "insight.publications.manage",
+                        "insight.monitoring.report",
+                        "finance.payees.read",
+                        "finance.bank_details.propose",
+                        "finance.payments.read",
+                        "finance.payment_runs.prepare",
+                        "finance.bank_details.approve",
+                        "finance.bank_details.reveal",
+                        "finance.payment_runs.approve",
+                        "finance.payment_runs.release"
+                      ]
+                    }
+                  }
+                },
+                "required": ["name", "permissions"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[47][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            },
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "tenant_admin",
+                            "programme_manager",
+                            "reviewer",
+                            "due_diligence_officer",
+                            "data_protection_lead",
+                            "analyst",
+                            "payments_preparer",
+                            "payments_approver",
+                            "payments_releaser"
+                          ]
+                        },
+                        { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
+                      ]
+                    },
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "kind": { "type": "string", "enum": ["fixed", "shipped", "changed", "own"] },
+                    "name": { "type": ["string", "null"] },
+                    "description": { "type": "string" },
+                    "permissions": { "type": "array", "items": { "type": "string" } },
+                    "holders": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "id",
+                    "kind",
+                    "name",
+                    "description",
+                    "permissions",
+                    "holders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change what a shipped role lets people do",
+        "tags": ["Platform"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "enum": [
+                      "programme_manager",
+                      "reviewer",
+                      "due_diligence_officer",
+                      "analyst",
+                      "payments_preparer",
+                      "payments_approver",
+                      "payments_releaser"
+                    ]
+                  },
+                  "permissions": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "platform.files.download",
+                        "party.records.read",
+                        "grants.programmes.manage",
+                        "grants.applications.read",
+                        "grants.applications.triage",
+                        "grants.reviews.assign",
+                        "grants.decisions.record",
+                        "grants.decisions.release",
+                        "grants.payments.request",
+                        "platform.search.use",
+                        "platform.approvals.read",
+                        "platform.approvals.decide",
+                        "party.records.manage",
+                        "grants.adjustments.manage",
+                        "grants.applications.assist",
+                        "crm.records.read",
+                        "crm.records.manage",
+                        "crm.duplicates.review",
+                        "crm.parties.merge",
+                        "crm.lists.manage",
+                        "crm.segments.manage",
+                        "crm.imports.run",
+                        "assure.lookup.read",
+                        "assure.screening.read",
+                        "assure.visits.manage",
+                        "forms.forms.manage",
+                        "forms.forms.publish",
+                        "forms.responses.read",
+                        "forms.responses.manage",
+                        "insight.reports.read",
+                        "impact.frameworks.read",
+                        "impact.frameworks.manage",
+                        "impact.results.manage",
+                        "governance.records.read",
+                        "governance.meetings.manage",
+                        "governance.interests.read",
+                        "engage.mailings.read",
+                        "engage.mailings.manage",
+                        "engage.mailings.send",
+                        "engage.stories.manage",
+                        "connect.agents.authorise",
+                        "grants.reviews.score",
+                        "assure.lookup.run",
+                        "assure.lookup.link",
+                        "assure.screening.run",
+                        "assure.screening.decide",
+                        "assure.duplicates.review",
+                        "assure.checklists.manage",
+                        "assure.checklists.complete",
+                        "insight.reports.manage",
+                        "insight.publications.manage",
+                        "insight.monitoring.report",
+                        "finance.payees.read",
+                        "finance.bank_details.propose",
+                        "finance.payments.read",
+                        "finance.payment_runs.prepare",
+                        "finance.bank_details.approve",
+                        "finance.bank_details.reveal",
+                        "finance.payment_runs.approve",
+                        "finance.payment_runs.release"
+                      ]
+                    }
+                  }
+                },
+                "required": ["key", "permissions"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "tenant_admin",
+                            "programme_manager",
+                            "reviewer",
+                            "due_diligence_officer",
+                            "data_protection_lead",
+                            "analyst",
+                            "payments_preparer",
+                            "payments_approver",
+                            "payments_releaser"
+                          ]
+                        },
+                        { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
+                      ]
+                    },
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "kind": { "type": "string", "enum": ["fixed", "shipped", "changed", "own"] },
+                    "name": { "type": ["string", "null"] },
+                    "description": { "type": "string" },
+                    "permissions": { "type": "array", "items": { "type": "string" } },
+                    "holders": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "id",
+                    "kind",
+                    "name",
+                    "description",
+                    "permissions",
+                    "holders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/team/roles/{roleId}": {
+      "put": {
+        "summary": "Rename a role of the funder's own or change what it lets people do",
+        "tags": ["Platform"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "description": { "default": "", "type": "string", "maxLength": 200 },
+                  "permissions": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "platform.files.download",
+                        "party.records.read",
+                        "grants.programmes.manage",
+                        "grants.applications.read",
+                        "grants.applications.triage",
+                        "grants.reviews.assign",
+                        "grants.decisions.record",
+                        "grants.decisions.release",
+                        "grants.payments.request",
+                        "platform.search.use",
+                        "platform.approvals.read",
+                        "platform.approvals.decide",
+                        "party.records.manage",
+                        "grants.adjustments.manage",
+                        "grants.applications.assist",
+                        "crm.records.read",
+                        "crm.records.manage",
+                        "crm.duplicates.review",
+                        "crm.parties.merge",
+                        "crm.lists.manage",
+                        "crm.segments.manage",
+                        "crm.imports.run",
+                        "assure.lookup.read",
+                        "assure.screening.read",
+                        "assure.visits.manage",
+                        "forms.forms.manage",
+                        "forms.forms.publish",
+                        "forms.responses.read",
+                        "forms.responses.manage",
+                        "insight.reports.read",
+                        "impact.frameworks.read",
+                        "impact.frameworks.manage",
+                        "impact.results.manage",
+                        "governance.records.read",
+                        "governance.meetings.manage",
+                        "governance.interests.read",
+                        "engage.mailings.read",
+                        "engage.mailings.manage",
+                        "engage.mailings.send",
+                        "engage.stories.manage",
+                        "connect.agents.authorise",
+                        "grants.reviews.score",
+                        "assure.lookup.run",
+                        "assure.lookup.link",
+                        "assure.screening.run",
+                        "assure.screening.decide",
+                        "assure.duplicates.review",
+                        "assure.checklists.manage",
+                        "assure.checklists.complete",
+                        "insight.reports.manage",
+                        "insight.publications.manage",
+                        "insight.monitoring.report",
+                        "finance.payees.read",
+                        "finance.bank_details.propose",
+                        "finance.payments.read",
+                        "finance.payment_runs.prepare",
+                        "finance.bank_details.approve",
+                        "finance.bank_details.reveal",
+                        "finance.payment_runs.approve",
+                        "finance.payment_runs.release"
+                      ]
+                    }
+                  }
+                },
+                "required": ["name", "permissions"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "roleId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "tenant_admin",
+                            "programme_manager",
+                            "reviewer",
+                            "due_diligence_officer",
+                            "data_protection_lead",
+                            "analyst",
+                            "payments_preparer",
+                            "payments_approver",
+                            "payments_releaser"
+                          ]
+                        },
+                        { "type": "string", "pattern": "^custom_[a-z0-9_]{1,40}$" }
+                      ]
+                    },
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "kind": { "type": "string", "enum": ["fixed", "shipped", "changed", "own"] },
+                    "name": { "type": ["string", "null"] },
+                    "description": { "type": "string" },
+                    "permissions": { "type": "array", "items": { "type": "string" } },
+                    "holders": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "id",
+                    "kind",
+                    "name",
+                    "description",
+                    "permissions",
+                    "holders"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a role of the funder's own nobody holds, or put a shipped role back as shipped",
+        "tags": ["Platform"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "roleId",
             "required": true
           }
         ],

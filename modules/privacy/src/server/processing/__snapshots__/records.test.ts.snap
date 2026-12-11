@@ -24,6 +24,7 @@ app.team | platform | tenant_administration | contract | internal | tenant_lifet
 app.team_member | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.tenant | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.tenant_module | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.tenant_role | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.tenant_theme | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.workflow_definition_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -

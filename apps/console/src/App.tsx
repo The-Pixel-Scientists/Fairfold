@@ -40,6 +40,7 @@ import { TenantLook } from './platform/settings/look.tsx';
 import {
   EMERGENCY_ACCESS_PATH,
   INVITATION_PATH,
+  ROLES_PATH,
   TEAM_PATH,
   TEAMS_PATH,
 } from './platform/team/paths.ts';
@@ -136,6 +137,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     },
     { path: DATA_PATH, title: 'Data', load: () => import('./platform/data/DataPage.tsx') },
     { path: TEAM_PATH, title: 'Team', load: () => import('./platform/team/TeamPage.tsx') },
+    { path: ROLES_PATH, title: 'Roles', load: () => import('./platform/team/RolesPage.tsx') },
     { path: TEAMS_PATH, title: 'Teams', load: () => import('./platform/team/TeamsPage.tsx') },
     {
       path: `${TEAMS_PATH}/:teamId`,

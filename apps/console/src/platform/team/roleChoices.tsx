@@ -4,7 +4,7 @@ import { roles } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
 import { useWording } from '@pixel-scientists/ui';
 import type { CheckboxOption } from '@pixel-scientists/ui';
-import { useCallback, useMemo } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 
 /** What each console role lets a person do, in a sentence. The permissions behind them stay in the domain package. */
 const can: Partial<Record<Role, string>> = {
@@ -25,33 +25,61 @@ const can: Partial<Record<Role, string>> = {
   payments_releaser: "Downloads an approved run's payment file for the bank and records it paid.",
 };
 
-/** The roles a team member can hold, in the order the domain package lists them. */
+/** The shipped roles a team member can hold, in the order the domain package lists them. */
 export const consoleRoles = (Object.keys(roles) as Role[]).filter(
   (role) => roles[role].app === 'console',
 );
 
-export const roleDescription = (role: Role): string => can[role] ?? '';
+/** A role the funder made itself (issue 90), as the team answer names it. */
+export interface OwnRole {
+  readonly key: string;
+  readonly name: string;
+  readonly description: string;
+}
 
-/** The funder's own name for each role, or the shipped one (the Wording settings). */
-export function useRoleLabel(): (role: Role) => string {
+const OwnRoles = createContext<readonly OwnRole[]>([]);
+
+/** Gives the team screens the funder's own roles, from the team answer. */
+export const OwnRolesProvider = OwnRoles.Provider;
+
+export const useOwnRoles = (): readonly OwnRole[] => useContext(OwnRoles);
+
+const isShipped = (role: string): role is Role => Object.hasOwn(roles, role);
+
+export const roleDescription = (role: string, own: readonly OwnRole[] = []): string =>
+  own.find(({ key }) => key === role)?.description ?? (isShipped(role) ? (can[role] ?? '') : '');
+
+/**
+ * The funder's own name for each role, or the shipped one (the Wording
+ * settings). `given` names the funder's own roles where no provider does.
+ */
+export function useRoleLabel(given?: readonly OwnRole[]): (role: string) => string {
   const word = useWording();
-  return useCallback((role: Role) => word(`role.${role}`), [word]);
+  const provided = useOwnRoles();
+  const own = given ?? provided;
+  return useCallback(
+    (role: string) =>
+      own.find(({ key }) => key === role)?.name ??
+      (isShipped(role) ? word(`role.${role}`) : 'A role that was removed'),
+    [word, own],
+  );
 }
 
 /** Checkboxes for choosing roles, each with the funder's name for it and what it allows. */
 export function useRoleChoices(): readonly CheckboxOption[] {
   const roleLabel = useRoleLabel();
+  const own = useOwnRoles();
   return useMemo(
     () =>
-      consoleRoles.map((role) => ({
+      [...consoleRoles, ...own.map(({ key }) => key)].map((role) => ({
         value: role,
         label: (
           <>
             {roleLabel(role)}
-            <span className="block text-sm text-muted">{roleDescription(role)}</span>
+            <span className="block text-sm text-muted">{roleDescription(role, own)}</span>
           </>
         ),
       })),
-    [roleLabel],
+    [roleLabel, own],
   );
 }

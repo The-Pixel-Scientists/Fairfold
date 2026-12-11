@@ -104,6 +104,13 @@ export const messages = {
 
   // Team.
   chooseRole: 'Choose at least one role.',
+  enterRoleName: 'Enter a name for the role.',
+  roleNameTooLong: 'Enter a role name of 60 characters or fewer.',
+  roleDescriptionTooLong: 'Describe the role in 200 characters or fewer.',
+  choosePermission: 'Choose at least one thing the role lets people do.',
+  roleNameTaken: 'Another role already has this name. Choose a different one.',
+  roleHeld: 'Someone holds this role or has been invited with it. Change their roles first.',
+  roleFixed: 'This role cannot be changed.',
   enterTeamName: 'Enter a team name.',
   teamNameTooLong: 'Enter a team name of 100 characters or fewer.',
 

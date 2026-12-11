@@ -31,7 +31,8 @@ export const needsStepUp = (error: unknown): boolean =>
   error instanceof ProblemError && error.status === 403 && error.detail === STEP_UP_NEEDED;
 
 /** The shipped name of a role, for where the funder's own words are not to hand. */
-const shippedLabel = (role: Role): string => roles[role].label;
+const shippedLabel = (role: string): string =>
+  Object.hasOwn(roles, role) ? roles[role as Role].label : role;
 
 /** The person's name, or their address until they have one. */
 export const displayName = (member: Pick<Member, 'name' | 'email'>): string =>
@@ -55,7 +56,7 @@ const replaceMember = (updated: Member) => (current: Team) => ({
  */
 export async function perform(
   change: Change,
-  roleLabel: (role: Role) => string = shippedLabel,
+  roleLabel: (role: string) => string = shippedLabel,
 ): Promise<Outcome> {
   switch (change.kind) {
     case 'invite': {
