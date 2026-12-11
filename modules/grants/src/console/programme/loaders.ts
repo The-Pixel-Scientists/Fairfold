@@ -9,6 +9,7 @@ import {
   getEmailTemplates,
   getProgramme,
   getProgrammeHistory,
+  getReminderSetting,
   getRound,
   getRoundHistory,
   listProgrammes,
@@ -30,6 +31,8 @@ export const loadProgrammeHistory = (programmeId: string) =>
   call(getProgrammeHistory, { params: { programmeId } });
 
 export const loadRoundHistory = (roundId: string) => call(getRoundHistory, { params: { roundId } });
+
+export const loadReminders = (roundId: string) => call(getReminderSetting, { params: { roundId } });
 
 /** A round with the programme it belongs to and its stages. */
 export async function loadRound(roundId: string) {

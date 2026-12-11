@@ -109,6 +109,7 @@ export const subjectTables: Readonly<
       'recipient_person_id',
       'template_version_id',
       'occurrence',
+      'progress_report_id',
       'status',
       'outcome_code',
       'attempts',
@@ -243,7 +244,7 @@ export const withheld = {
   },
   rows: {
     'grants.reminder_email':
-      'Only reminders about a draft are included. Overdue review reminders show who reviews an application.',
+      'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
     'grants.decision': 'A decision is included only once it has been released.',
     'grants.stage_transition':
       'Only the move into the first stage is included. Later moves show how far the application has gone.',
