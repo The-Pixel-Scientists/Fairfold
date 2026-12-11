@@ -136,7 +136,9 @@ check_private() { # path
 
 read_secret() { # name
   local path=$SECRETS_DIR/$1
-  [ -f "$path" ] && [ ! -L "$path" ] || die "$path is missing. Run ./fairfold install, or copy it back from your escrow."
+  if [ ! -f "$path" ] || [ -L "$path" ]; then
+    die "$path is missing. Run ./fairfold install, or copy it back from your escrow."
+  fi
   check_private "$path"
   cat "$path"
 }
@@ -388,8 +390,9 @@ cmd_create_tenant() {
       *) die "Unknown option $1. Run ./fairfold help." ;;
     esac
   done
-  [ -n "$slug" ] && [ -n "$name" ] && [ -n "$email" ] ||
+  if [ -z "$slug" ] || [ -z "$name" ] || [ -z "$email" ]; then
     die "Give --slug, --name and --admin-email. Run ./fairfold help."
+  fi
   [ -n "$modules" ] || die "Name the tools to switch on with --modules, such as --modules grants. No tool is on unless you list it."
   require_settings
   load_secrets
@@ -399,7 +402,9 @@ cmd_create_tenant() {
 }
 
 cmd_mail_test() {
-  [ "${1:-}" = --to ] && [ -n "${2:-}" ] || die "Give --to with an address to send the check to."
+  if [ "${1:-}" != --to ] || [ -z "${2:-}" ]; then
+    die "Give --to with an address to send the check to."
+  fi
   require_settings
   load_secrets
   compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
