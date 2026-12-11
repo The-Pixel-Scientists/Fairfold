@@ -334,6 +334,7 @@ export interface GrantsReminderEmail {
   last_attempt_at: Timestamp | null;
   occurrence: number;
   outcome_code: string | null;
+  progress_report_id: string | null;
   recipient_person_id: string | null;
   sent_at: Timestamp | null;
   status: Generated<string>;
@@ -350,7 +351,14 @@ export interface GrantsReminderSetting {
   draft_enabled: boolean;
   draft_template_kind: Generated<string>;
   draft_template_version_id: string | null;
+  escalation_enabled: Generated<boolean>;
+  escalation_template_kind: Generated<string>;
+  escalation_template_version_id: string | null;
   id: Generated<string>;
+  report_enabled: Generated<boolean>;
+  report_repeat_every_days: Generated<number>;
+  report_template_kind: Generated<string>;
+  report_template_version_id: string | null;
   review_enabled: boolean;
   review_overdue_after_days: number;
   review_repeat_every_days: number;

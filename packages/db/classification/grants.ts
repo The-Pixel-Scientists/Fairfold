@@ -358,7 +358,7 @@ export const grants = {
     sort: internal,
     columns: internal,
   },
-  // Reminders (0060, 0061 and 0068): ids, switches, whole days, versions, kinds,
+  // Reminders (0060, 0061, 0068 and 0198): ids, switches, whole days, versions, kinds,
   // statuses, codes and times, all of which may be audit values. A round's
   // setting is configuration about no subject, kept with its round. An outbox
   // row holds no address or text; it is kept as long as the application or
@@ -379,6 +379,13 @@ export const grants = {
     review_repeat_every_days: internal,
     review_template_version_id: internal,
     review_template_kind: internal,
+    report_enabled: internal,
+    report_repeat_every_days: internal,
+    report_template_version_id: internal,
+    report_template_kind: internal,
+    escalation_enabled: internal,
+    escalation_template_version_id: internal,
+    escalation_template_kind: internal,
     version: internal,
   },
   'grants.reminder_email': {
@@ -387,6 +394,7 @@ export const grants = {
     kind: internal,
     application_id: internal,
     assignment_id: internal,
+    progress_report_id: internal,
     recipient_person_id: internal,
     template_version_id: internal,
     occurrence: internal,

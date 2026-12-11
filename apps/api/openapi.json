@@ -100878,9 +100878,18 @@
                                     },
                                     { "type": "null" }
                                   ]
+                                },
+                                "email": {
+                                  "type": "object",
+                                  "properties": {
+                                    "subject": { "type": "string" },
+                                    "body": { "type": "string" }
+                                  },
+                                  "required": ["subject", "body"],
+                                  "additionalProperties": false
                                 }
                               },
-                              "required": ["enabled", "daysBefore", "templateId"],
+                              "required": ["enabled", "daysBefore", "templateId", "email"],
                               "additionalProperties": false
                             },
                             "review": {
@@ -100906,14 +100915,83 @@
                                     },
                                     { "type": "null" }
                                   ]
+                                },
+                                "email": {
+                                  "type": "object",
+                                  "properties": {
+                                    "subject": { "type": "string" },
+                                    "body": { "type": "string" }
+                                  },
+                                  "required": ["subject", "body"],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
                                 "enabled",
                                 "overdueAfterDays",
                                 "repeatEveryDays",
-                                "templateId"
+                                "templateId",
+                                "email"
                               ],
+                              "additionalProperties": false
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": { "type": "boolean" },
+                                "repeatEveryDays": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "templateId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "email": {
+                                  "type": "object",
+                                  "properties": {
+                                    "subject": { "type": "string" },
+                                    "body": { "type": "string" }
+                                  },
+                                  "required": ["subject", "body"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["enabled", "repeatEveryDays", "templateId", "email"],
+                              "additionalProperties": false
+                            },
+                            "escalation": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": { "type": "boolean" },
+                                "templateId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "email": {
+                                  "type": "object",
+                                  "properties": {
+                                    "subject": { "type": "string" },
+                                    "body": { "type": "string" }
+                                  },
+                                  "required": ["subject", "body"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["enabled", "templateId", "email"],
                               "additionalProperties": false
                             },
                             "version": {
@@ -100927,14 +101005,48 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
-                          "required": ["draft", "review", "version", "updatedAt"],
+                          "required": [
+                            "draft",
+                            "review",
+                            "report",
+                            "escalation",
+                            "version",
+                            "updatedAt"
+                          ],
                           "additionalProperties": false
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "defaults": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "draft_closing",
+                          "review_overdue",
+                          "report_overdue",
+                          "report_escalated"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "subject": { "type": "string" },
+                          "body": { "type": "string" }
+                        },
+                        "required": ["subject", "body"],
+                        "additionalProperties": false
+                      },
+                      "required": [
+                        "draft_closing",
+                        "review_overdue",
+                        "report_overdue",
+                        "report_escalated"
+                      ]
                     }
                   },
-                  "required": ["setting"],
+                  "required": ["setting", "defaults"],
                   "additionalProperties": false
                 }
               }
@@ -101146,6 +101258,15 @@
                           },
                           { "type": "null" }
                         ]
+                      },
+                      "email": {
+                        "type": "object",
+                        "properties": {
+                          "subject": { "type": "string", "maxLength": 150 },
+                          "body": { "type": "string", "maxLength": 5000 }
+                        },
+                        "required": ["subject", "body"],
+                        "additionalProperties": false
                       }
                     },
                     "required": ["enabled", "daysBefore", "templateId"],
@@ -101166,9 +101287,73 @@
                           },
                           { "type": "null" }
                         ]
+                      },
+                      "email": {
+                        "type": "object",
+                        "properties": {
+                          "subject": { "type": "string", "maxLength": 150 },
+                          "body": { "type": "string", "maxLength": 5000 }
+                        },
+                        "required": ["subject", "body"],
+                        "additionalProperties": false
                       }
                     },
                     "required": ["enabled", "overdueAfterDays", "repeatEveryDays", "templateId"],
+                    "additionalProperties": false
+                  },
+                  "report": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": { "type": "boolean" },
+                      "repeatEveryDays": { "type": "integer", "minimum": 1, "maximum": 30 },
+                      "templateId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "email": {
+                        "type": "object",
+                        "properties": {
+                          "subject": { "type": "string", "maxLength": 150 },
+                          "body": { "type": "string", "maxLength": 5000 }
+                        },
+                        "required": ["subject", "body"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["enabled", "repeatEveryDays", "templateId"],
+                    "additionalProperties": false
+                  },
+                  "escalation": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": { "type": "boolean" },
+                      "templateId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "email": {
+                        "type": "object",
+                        "properties": {
+                          "subject": { "type": "string", "maxLength": 150 },
+                          "body": { "type": "string", "maxLength": 5000 }
+                        },
+                        "required": ["subject", "body"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["enabled", "templateId"],
                     "additionalProperties": false
                   }
                 },
@@ -101219,9 +101404,18 @@
                             },
                             { "type": "null" }
                           ]
+                        },
+                        "email": {
+                          "type": "object",
+                          "properties": {
+                            "subject": { "type": "string" },
+                            "body": { "type": "string" }
+                          },
+                          "required": ["subject", "body"],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["enabled", "daysBefore", "templateId"],
+                      "required": ["enabled", "daysBefore", "templateId", "email"],
                       "additionalProperties": false
                     },
                     "review": {
@@ -101247,9 +101441,83 @@
                             },
                             { "type": "null" }
                           ]
+                        },
+                        "email": {
+                          "type": "object",
+                          "properties": {
+                            "subject": { "type": "string" },
+                            "body": { "type": "string" }
+                          },
+                          "required": ["subject", "body"],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["enabled", "overdueAfterDays", "repeatEveryDays", "templateId"],
+                      "required": [
+                        "enabled",
+                        "overdueAfterDays",
+                        "repeatEveryDays",
+                        "templateId",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "report": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": { "type": "boolean" },
+                        "repeatEveryDays": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "templateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "email": {
+                          "type": "object",
+                          "properties": {
+                            "subject": { "type": "string" },
+                            "body": { "type": "string" }
+                          },
+                          "required": ["subject", "body"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["enabled", "repeatEveryDays", "templateId", "email"],
+                      "additionalProperties": false
+                    },
+                    "escalation": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": { "type": "boolean" },
+                        "templateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "email": {
+                          "type": "object",
+                          "properties": {
+                            "subject": { "type": "string" },
+                            "body": { "type": "string" }
+                          },
+                          "required": ["subject", "body"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["enabled", "templateId", "email"],
                       "additionalProperties": false
                     },
                     "version": {
@@ -101263,7 +101531,7 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
-                  "required": ["draft", "review", "version", "updatedAt"],
+                  "required": ["draft", "review", "report", "escalation", "version", "updatedAt"],
                   "additionalProperties": false
                 }
               }
@@ -101477,7 +101745,15 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "kind": { "type": "string", "enum": ["draft_closing", "review_overdue"] },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "draft_closing",
+                              "review_overdue",
+                              "report_overdue",
+                              "report_escalated"
+                            ]
+                          },
                           "at": {
                             "type": "string",
                             "format": "date-time",
@@ -101720,7 +101996,15 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "kind": { "type": "string", "enum": ["draft_closing", "review_overdue"] },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "draft_closing",
+                              "review_overdue",
+                              "report_overdue",
+                              "report_escalated"
+                            ]
+                          },
                           "at": {
                             "type": "string",
                             "format": "date-time",

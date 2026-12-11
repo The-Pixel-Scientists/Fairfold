@@ -12,12 +12,22 @@
 // Europe/London. A review is overdue `overdueAfterDays` days after it was
 // assigned, since an assignment has no due date of its own; it is reminded
 // then and every `repeatEveryDays` after, up to MAX_OVERDUE_REMINDERS times,
-// until it is submitted or removed.
+// until it is submitted or removed. A progress report's grantee is reminded
+// the day after it was due, and every `repeatEveryDays` after, up to
+// MAX_OVERDUE_REMINDERS times, until it is sent; the staff member who asked
+// for it is told once, the day it reaches the round's escalate step.
+//
+// Each kind names its email by `templateId`, a reminder template of its
+// kind, or by `email`, its words: saving words that differ from the chosen
+// template's writes a new version of the programme's template for that kind
+// and chooses it. `report` and `escalation` left out keep what is saved.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { configDiff, type ConfigDiff } from '../programme/config.ts';
+import { reminderEmailInput } from './emails.ts';
+import type { ReminderKind } from './lists.ts';
 import { reminderMessages, says } from './messages.ts';
 
 export const reminderSettingConfigEntityType = 'grants.reminder_setting';
@@ -32,6 +42,20 @@ const days = (max: number) => z.int().min(1).max(max);
 
 const templateId = idSchema.nullable();
 
+/** A kind's template and words, and the rule that a kind switched on has one or the other. */
+const emailFor = (kind: ReminderKind) => ({
+  templateId,
+  email: reminderEmailInput(kind).optional(),
+});
+
+const hasEmail = (section: {
+  enabled: boolean;
+  templateId: string | null;
+  email?: unknown;
+}): boolean => !section.enabled || section.templateId !== null || section.email !== undefined;
+
+const chooseEmail = { ...says(reminderMessages.template), path: ['templateId'] };
+
 export const reminderSettingInputSchema = z.strictObject({
   draft: z
     .strictObject({
@@ -43,43 +67,65 @@ export const reminderSettingInputSchema = z.strictObject({
           (list) => new Set(list).size === list.length,
           says(reminderMessages.daysBeforeOnce),
         ),
-      templateId,
+      ...emailFor('draft_closing'),
     })
     .refine((draft) => !draft.enabled || draft.daysBefore.length > 0, {
       ...says(reminderMessages.daysBefore),
       path: ['daysBefore'],
     })
-    .refine((draft) => !draft.enabled || draft.templateId !== null, {
-      ...says(reminderMessages.template),
-      path: ['templateId'],
-    }),
+    .refine(hasEmail, chooseEmail),
   review: z
     .strictObject({
       enabled: z.boolean(),
       overdueAfterDays: days(60),
       repeatEveryDays: days(30),
-      templateId,
+      ...emailFor('review_overdue'),
     })
-    .refine((review) => !review.enabled || review.templateId !== null, {
-      ...says(reminderMessages.template),
-      path: ['templateId'],
-    }),
+    .refine(hasEmail, chooseEmail),
+  report: z
+    .strictObject({
+      enabled: z.boolean(),
+      repeatEveryDays: days(30),
+      ...emailFor('report_overdue'),
+    })
+    .refine(hasEmail, chooseEmail)
+    .optional(),
+  escalation: z
+    .strictObject({ enabled: z.boolean(), ...emailFor('report_escalated') })
+    .refine(hasEmail, chooseEmail)
+    .optional(),
 });
 
 export type ReminderSettingInput = z.infer<typeof reminderSettingInputSchema>;
 
+/** A setting as saved: every kind present, and each named by its template alone. */
+export interface StoredReminderSetting {
+  readonly draft: { enabled: boolean; daysBefore: number[]; templateId: string | null };
+  readonly review: {
+    enabled: boolean;
+    overdueAfterDays: number;
+    repeatEveryDays: number;
+    templateId: string | null;
+  };
+  readonly report: { enabled: boolean; repeatEveryDays: number; templateId: string | null };
+  readonly escalation: { enabled: boolean; templateId: string | null };
+}
+
 /**
  * The changes from one setting to the next, or none; `before` is null for a
  * round's first. Draft days are recorded as text, largest first, like
- * `14,7,1`, so their order as sent changes nothing.
+ * `14,7,1`, so their order as sent changes nothing. New words show as a new
+ * template id.
  */
 export function reminderSettingDiff(
-  before: ReminderSettingInput | null,
-  after: ReminderSettingInput,
+  before: StoredReminderSetting | null,
+  after: StoredReminderSetting,
 ): ConfigDiff {
-  const flat = ({ draft, review }: ReminderSettingInput) => ({
+  const flat = ({ draft, review, report, escalation }: StoredReminderSetting) => ({
     draft: { ...draft, daysBefore: [...draft.daysBefore].sort((a, b) => b - a).join(',') },
     review,
+    report,
+    escalation,
   });
   return configDiff(before === null ? null : flat(before), flat(after));
 }

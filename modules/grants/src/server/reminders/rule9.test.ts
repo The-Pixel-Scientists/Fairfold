@@ -10,7 +10,7 @@ const sources = readdirSync(import.meta.dirname)
   .map((name) => [name, readFileSync(join(import.meta.dirname, name), 'utf8')] as const);
 
 describe('reminders only remind (rule 9)', () => {
-  it('write no table but the reminder outbox and settings', () => {
+  it('write no table but the reminder outbox, settings and reminder templates', () => {
     const writes = sources.flatMap(([name, text]) =>
       [...text.matchAll(/\.(?:insertInto|updateTable|deleteFrom)\('([^']+)'\)/g)].map(
         (match) => `${name}: ${match[1]}`,
@@ -18,6 +18,8 @@ describe('reminders only remind (rule 9)', () => {
     );
     const allowed = new Set([
       'handlers.ts: grants.reminder_setting',
+      // A round's reminder words, kept as reminder templates of its programme.
+      'handlers.ts: grants.email_template_version',
       'scan.ts: grants.reminder_email',
       'send.ts: grants.reminder_email',
     ]);

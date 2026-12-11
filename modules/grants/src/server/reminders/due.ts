@@ -4,7 +4,9 @@
 // step whole calendar days, so a reminder keeps its local clock time across
 // the change to or from British Summer Time. A draft's reminders are counted
 // back from its effective closing time (effectiveClosingTime(), never
-// worked out again here); a review's forward from when it was assigned.
+// worked out again here); a review's forward from when it was assigned; a
+// progress report's forward from 9am UK time on the day it was due, which
+// is a date with no time of its own.
 
 import { MAX_OVERDUE_REMINDERS } from '../../contracts/index.ts';
 
@@ -42,6 +44,24 @@ export function addLondonDays(at: Date, days: number): Date {
   return fromWallClock(wallClock(at) + days * DAY_MS);
 }
 
+const dateInLondon = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/London',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The UK date at `at`, `YYYY-MM-DD`. */
+export function londonDate(at: Date): string {
+  return dateInLondon.format(at);
+}
+
+/** 9am UK time on `date`, `YYYY-MM-DD`. */
+export function londonMorning(date: string): Date {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  return fromWallClock(Date.UTC(year, month - 1, day, 9));
+}
+
 /** One reminder that falls due: its occurrence key and when. */
 export interface Due {
   readonly occurrence: number;
@@ -59,6 +79,23 @@ export function reviewDue(assignedAt: Date, afterDays: number, everyDays: number
     occurrence: index + 1,
     dueAt: addLondonDays(assignedAt, afterDays + index * everyDays),
   }));
+}
+
+/**
+ * A late progress report's reminders to its grantee: the day after it was
+ * due, then one every `everyDays`, keyed 1, 2, 3. The days match the ladder,
+ * where a report one day late is overdue.
+ */
+export function reportDue(dueOn: string, everyDays: number): Due[] {
+  return Array.from({ length: MAX_OVERDUE_REMINDERS }, (_, index) => ({
+    occurrence: index + 1,
+    dueAt: addLondonDays(londonMorning(dueOn), 1 + index * everyDays),
+  }));
+}
+
+/** The one notice to staff, keyed 1, the day a report reaches its round's escalate step. */
+export function escalationDue(dueOn: string, escalateAfterDays: number): Due[] {
+  return [{ occurrence: 1, dueAt: addLondonDays(londonMorning(dueOn), escalateAfterDays) }];
 }
 
 /**
