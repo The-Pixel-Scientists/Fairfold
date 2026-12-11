@@ -416,7 +416,9 @@ services:
   # started by `up`.
   operator:
     image: *api-image
-    <<: [*hardening, *read-only]
+    # Not read-only, like the API: Compose copies its secrets into the
+    # container, which a read-only one refuses.
+    <<: *hardening
     restart: 'no'
     profiles: [tools]
     environment:
@@ -437,7 +439,8 @@ services:
   # mail forwarder does. Never started by `up`.
   backup:
     image: ${TPS_IMAGE_BACKUP:?Run ./fairfold pull first}
-    <<: [*hardening, *read-only]
+    # Not read-only either, for its secrets.
+    <<: *hardening
     restart: 'no'
     profiles: [tools]
     tmpfs:
