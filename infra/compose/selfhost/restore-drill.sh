@@ -1,0 +1,80 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# ./fairfold restore-drill, inside the backup image: fetches the newest
+# complete snapshot from the backup store, decrypts it with the identity the
+# operator gave, checks every file's hash against the manifest, restores the
+# dump and the key snapshot into the throwaway drill-postgres, and counts the
+# rows of every table with forced row-level security, by tenant. It never
+# writes to the live database or store. As infra/backup/test/restore.sh does.
+
+set -eu
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+umask 077
+
+store() {
+  AWS_SHARED_CREDENTIALS_FILE="$TPS_BACKUP_STORE_CREDENTIALS_FILE" \
+    aws --endpoint-url "$TPS_BACKUP_STORE_ENDPOINT" --region "$TPS_BACKUP_STORE_REGION" "$@"
+}
+
+fetch() { # key output
+  store s3 cp --only-show-errors "s3://$TPS_BACKUP_STORE_BUCKET/$1" "$2"
+}
+
+decrypt() { # input output
+  age --decrypt -i "$TPS_DRILL_IDENTITY_FILE" -o "$2" "$1"
+}
+
+newest=$(store s3api list-object-versions --bucket "$TPS_BACKUP_STORE_BUCKET" --prefix manifests/ \
+  --query 'Versions[?IsLatest].Key' --output text | tr '\t' '\n' | grep -v '^None$' | sort | tail -n 1)
+[ -n "$newest" ] || { echo 'The backup store holds no complete snapshot.' >&2; exit 1; }
+echo "Newest snapshot: $newest"
+
+fetch "$newest" "$work/manifest.age"
+decrypt "$work/manifest.age" "$work/manifest.json" ||
+  { echo 'The identity does not open this snapshot: is it the key for its key id?' >&2; exit 1; }
+
+field() {
+  node --eval "const m = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')); console.log($1)" \
+    "$work/manifest.json"
+}
+
+files=0
+field "m.files.map((f) => f.object.key + ' ' + f.contentSha256).join('\n')" >"$work/files"
+while read -r key sha; do
+  [ -n "$key" ] || continue
+  fetch "$key" "$work/file.age"
+  decrypt "$work/file.age" "$work/file"
+  [ "$(sha256sum "$work/file" | cut -d' ' -f1)" = "$sha" ] ||
+    { echo "A file does not match its hash: $key" >&2; exit 1; }
+  rm -f "$work/file" "$work/file.age"
+  files=$((files + 1))
+done <"$work/files"
+echo "Every file matches its hash ($files files)."
+
+fetch "$(field 'm.dumps[0].object.key')" "$work/dump.age"
+decrypt "$work/dump.age" "$work/dump"
+rm -f "$work/dump.age"
+fetch "$(field 'm.keySnapshot.key')" "$work/keys.age"
+decrypt "$work/keys.age" "$work/keys"
+
+printf 'drill-postgres:5432:tps:postgres:%s\n' "$(cat "$TPS_DRILL_POSTGRES_PASSWORD_FILE")" >"$work/pgpass"
+export PGPASSFILE="$work/pgpass"
+target='host=drill-postgres port=5432 dbname=tps user=postgres sslmode=disable'
+bin=/usr/lib/postgresql/17/bin
+"$bin/pg_restore" --no-owner --no-privileges --exit-on-error --dbname="$target" "$work/dump"
+"$bin/pg_restore" --data-only --disable-triggers --exit-on-error --dbname="$target" "$work/keys"
+
+counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenant_id;', c.oid::regclass, c.oid::regclass)
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+  WHERE c.relkind = 'r' AND c.relforcerowsecurity ORDER BY 1"
+"$bin/psql" "$target" -At -v ON_ERROR_STOP=1 -c "$counts_sql" |
+  "$bin/psql" "$target" -At -v ON_ERROR_STOP=1 >"$work/counts"
+tables=$(cut -d'|' -f1 "$work/counts" | sort -u | wc -l)
+tenants=$(cut -d'|' -f2 "$work/counts" | sort -u | wc -l)
+rows=$(awk -F'|' '{ total += $3 } END { print total + 0 }' "$work/counts")
+echo "Restored $rows rows in $tables tenant tables for $tenants organisations."
+"$bin/psql" "$target" -At -c 'SHOW server_version' | sed 's/^/Restored onto PostgreSQL /'

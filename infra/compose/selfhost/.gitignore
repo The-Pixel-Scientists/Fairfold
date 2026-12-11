@@ -1,0 +1,10 @@
+# What ./fairfold install and its commands write beside it on a server.
+fairfold.env
+fairfold.env.*
+!fairfold.env.example
+secrets/
+certs/
+acme/
+letsencrypt/
+backup-recipients.txt
+restore-drills.log

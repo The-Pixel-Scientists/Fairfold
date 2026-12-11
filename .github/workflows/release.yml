@@ -1,10 +1,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Releases are tagged, built once, signed and promoted unchanged (V1-PLAN).
-# Pushing a tag vX.Y.Z builds the api, console, portal and backup images from
-# the tagged commit, the first three with the stack's Dockerfiles and build
-# arguments, pushes them to the release registry, scans each digest, signs it
-# keyless and attaches SPDX and CycloneDX SBOMs from Syft as attestations.
+# Pushing a tag vX.Y.Z builds the api, console, portal, backup and edge
+# images from the tagged commit, the first three with the stack's Dockerfiles
+# and build arguments and edge from infra/proxy/, scans each, and pushes them
+# to this repository's public packages (ghcr.io/<owner>/<repository>/<image>),
+# where anyone may pull them to host the release themselves
+# (docs/self-hosting/). Each digest is signed keyless and gets SPDX and
+# CycloneDX SBOMs from Syft as attestations, so a self-hoster can check that
+# an image came from this workflow on that tag before running it.
+#
+# When the release root's three variables are set, the same images are also
+# copied to the managed service's registry in Google Cloud, signed and
+# attested there, for promotion.
 # Promotion verifies every digest, runs the migrate job on the new API image
 # and, only once it has succeeded, rolls out api, worker, console and portal
 # to the same digests. The backup job is not the pipeline's to change: its
@@ -99,18 +107,21 @@ jobs:
     name: Build, scan, sign and attest the release images
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     environment: release
     permissions:
       contents: read
       id-token: write
+      # Pushes the images and their signatures to this repository's packages.
+      packages: write
     env:
       SERVICE_ACCOUNT: ${{ vars.TPS_PUBLISHER }}
+      IMAGES: api console portal backup edge
     outputs:
-      api: ${{ steps.push.outputs.api }}
-      console: ${{ steps.push.outputs.console }}
-      portal: ${{ steps.push.outputs.portal }}
-      backup: ${{ steps.push.outputs.backup }}
+      api: ${{ steps.mirror.outputs.api }}
+      console: ${{ steps.mirror.outputs.console }}
+      portal: ${{ steps.mirror.outputs.portal }}
+      backup: ${{ steps.mirror.outputs.backup }}
     steps:
       - name: Check the tag
         run: |
@@ -118,17 +129,22 @@ jobs:
             echo "A release tag is vX.Y.Z; '$TAG' is not." >&2
             exit 1
           fi
-      # Before anything is fetched or built, so a repository without the
-      # release root's variables fails here and says which are missing.
+      # The public registry needs no set-up. The Google mirror is all or
+      # nothing: its three variables together, or none of them.
       - name: Check the release set-up
         run: |
+          echo "PUBLIC_REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
           missing=()
           [ -n "$REGISTRY" ] || missing+=(TPS_RELEASE_REGISTRY)
           [ -n "$WIF_PROVIDER" ] || missing+=(TPS_WIF_PROVIDER)
           [ -n "$SERVICE_ACCOUNT" ] || missing+=(TPS_PUBLISHER)
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::error title=Release not set up::Set the Actions variables ${missing[*]} from the release root's outputs (infra/terraform/gcp/release/README.md), then re-run this job."
+          if [ "${#missing[@]}" -eq 3 ]; then
+            echo "MIRROR=false" >> "$GITHUB_ENV"
+          elif [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error title=Release not set up::Set the Actions variables ${missing[*]} from the release root's outputs (infra/terraform/gcp/release/README.md), or remove all three to publish to the public registry alone."
             exit 1
+          else
+            echo "MIRROR=true" >> "$GITHUB_ENV"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,15 +187,20 @@ jobs:
             --certificate-oidc-issuer "$GITHUB_OIDC_ISSUER"
           grep " ${archive}\$" "$checksums" | sha256sum --check --strict -
           tar -xzf "$archive" syft
-      # The same Dockerfiles and build arguments as infra/compose/compose.stack.yaml,
-      # and the backup job's own.
+      # The labels link each package to this repository and name the commit.
       - name: Build the images
         run: |
-          docker build --file infra/docker/api.Dockerfile --tag "$REGISTRY/api:$TAG" .
+          labels=(--label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+            --label "org.opencontainers.image.version=$TAG" --label "org.opencontainers.image.revision=$GITHUB_SHA"
+            --label "org.opencontainers.image.licenses=AGPL-3.0-or-later")
+          docker build "${labels[@]}" --file infra/docker/api.Dockerfile --tag "$PUBLIC_REGISTRY/api:$TAG" .
           for app in console portal; do
-            docker build --file infra/docker/web.Dockerfile --build-arg "APP=$app" --tag "$REGISTRY/$app:$TAG" .
+            docker build "${labels[@]}" --file infra/docker/web.Dockerfile --build-arg "APP=$app" \
+              --tag "$PUBLIC_REGISTRY/$app:$TAG" .
           done
-          docker build --file infra/docker/backup.Dockerfile --tag "$REGISTRY/backup:$TAG" .
+          docker build "${labels[@]}" --file infra/docker/backup.Dockerfile --tag "$PUBLIC_REGISTRY/backup:$TAG" .
+          # The reverse proxy (ADR 0030), which the Compose kit and the Helm chart run as edge.
+          docker build "${labels[@]}" --tag "$PUBLIC_REGISTRY/edge:$TAG" infra/proxy
       # For the licence inventory, installed before any credential exists.
       # No dependency runs an install script (pnpm-workspace.yaml).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -191,9 +212,54 @@ jobs:
           npm install --global --ignore-scripts corepack@0.36.0
           corepack enable
           pnpm install --frozen-lockfile
+      # A finding with a fix stops the release before anything is pushed.
+      - name: Scan each image
+        run: |
+          for image in $IMAGES; do
+            "$RUNNER_TEMP/tools/trivy" image --quiet --cache-dir "$RUNNER_TEMP/trivy-cache" \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$PUBLIC_REGISTRY/$image:$TAG"
+          done
+      # Self-hosters pull from here (docs/self-hosting/). GITHUB_TOKEN may
+      # push only to this repository's own packages.
+      - name: Push the images to the public registry and record their digests
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          for image in $IMAGES; do
+            docker push --quiet "$PUBLIC_REGISTRY/$image:$TAG"
+            digest=$(docker inspect --format '{{json .RepoDigests}}' "$PUBLIC_REGISTRY/$image:$TAG" \
+              | jq --exit-status --raw-output --arg repo "$PUBLIC_REGISTRY/$image" '.[] | select(startswith($repo + "@sha256:"))')
+            echo "$image=$digest" >> "$GITHUB_OUTPUT"
+          done
+      # Every later step names a pushed digest, never a tag. Syft reads each
+      # image once; the same SBOMs are attested to every copy of it.
+      - name: Sign and attest each public digest
+        env:
+          SYFT_CHECK_FOR_APP_UPDATE: 'false'
+          REFS: >-
+            ${{ steps.push.outputs.api }} ${{ steps.push.outputs.console }}
+            ${{ steps.push.outputs.portal }} ${{ steps.push.outputs.backup }}
+            ${{ steps.push.outputs.edge }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sbom"
+          for ref in $REFS; do
+            name=${ref##*/}
+            name=${name%@*}
+            "$RUNNER_TEMP/tools/cosign-linux-amd64" sign --yes "$ref"
+            "$RUNNER_TEMP/tools/syft" scan "registry:$ref" --quiet \
+              --output "spdx-json=$RUNNER_TEMP/sbom/$name.spdx.json" \
+              --output "cyclonedx-json=$RUNNER_TEMP/sbom/$name.cdx.json"
+            "$RUNNER_TEMP/tools/cosign-linux-amd64" attest --yes --type spdxjson \
+              --predicate "$RUNNER_TEMP/sbom/$name.spdx.json" "$ref"
+            "$RUNNER_TEMP/tools/cosign-linux-amd64" attest --yes --type cyclonedx \
+              --predicate "$RUNNER_TEMP/sbom/$name.cdx.json" "$ref"
+          done
       # The OIDC token's audience is the provider; STS exchanges it for a
       # federated token, which may only impersonate the job's service account.
       - name: Sign in to Google Cloud as the publisher
+        if: env.MIRROR == 'true'
         run: &sign-in |
           if [[ ! "$REGISTRY" =~ ^[a-z0-9-]+-docker\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+$ ]]; then
             echo "TPS_RELEASE_REGISTRY must be <region>-docker.pkg.dev/<project>/<repository>." >&2
@@ -218,38 +284,45 @@ jobs:
             | jq --exit-status --raw-output .accessToken > "$RUNNER_TEMP/google-token"
           echo "::add-mask::$(cat "$RUNNER_TEMP/google-token")"
           docker login --username oauth2accesstoken --password-stdin "${REGISTRY%%/*}" < "$RUNNER_TEMP/google-token"
-      - name: Push the images and record their digests
-        id: push
+      # The managed service's copy, for promotion. Each digest is signed and
+      # attested where it lives, with the SBOMs made above.
+      - name: Push, sign and attest the Google mirror
+        id: mirror
+        if: env.MIRROR == 'true'
         run: |
           for image in api console portal backup; do
+            docker tag "$PUBLIC_REGISTRY/$image:$TAG" "$REGISTRY/$image:$TAG"
             docker push --quiet "$REGISTRY/$image:$TAG"
-            digest=$(docker inspect --format '{{json .RepoDigests}}' "$REGISTRY/$image:$TAG" \
+            ref=$(docker inspect --format '{{json .RepoDigests}}' "$REGISTRY/$image:$TAG" \
               | jq --exit-status --raw-output --arg repo "$REGISTRY/$image" '.[] | select(startswith($repo + "@sha256:"))')
-            echo "$image=$digest" >> "$GITHUB_OUTPUT"
-          done
-      # Every later step names the pushed digest, never the tag.
-      - name: Scan, sign and attest each digest
-        env:
-          SYFT_CHECK_FOR_APP_UPDATE: 'false'
-          IMAGES: >-
-            ${{ steps.push.outputs.api }} ${{ steps.push.outputs.console }}
-            ${{ steps.push.outputs.portal }} ${{ steps.push.outputs.backup }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/sbom"
-          for ref in $IMAGES; do
-            name=${ref##*/}
-            name=${name%@*}
-            "$RUNNER_TEMP/tools/trivy" image --quiet --cache-dir "$RUNNER_TEMP/trivy-cache" --image-src remote \
-              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$ref"
             "$RUNNER_TEMP/tools/cosign-linux-amd64" sign --yes "$ref"
-            "$RUNNER_TEMP/tools/syft" scan "registry:$ref" --quiet \
-              --output "spdx-json=$RUNNER_TEMP/sbom/$name.spdx.json" \
-              --output "cyclonedx-json=$RUNNER_TEMP/sbom/$name.cdx.json"
             "$RUNNER_TEMP/tools/cosign-linux-amd64" attest --yes --type spdxjson \
-              --predicate "$RUNNER_TEMP/sbom/$name.spdx.json" "$ref"
+              --predicate "$RUNNER_TEMP/sbom/$image.spdx.json" "$ref"
             "$RUNNER_TEMP/tools/cosign-linux-amd64" attest --yes --type cyclonedx \
-              --predicate "$RUNNER_TEMP/sbom/$name.cdx.json" "$ref"
+              --predicate "$RUNNER_TEMP/sbom/$image.cdx.json" "$ref"
+            echo "$image=$ref" >> "$GITHUB_OUTPUT"
           done
+      # What a self-hoster pins (docs/self-hosting/install.md), as a step
+      # summary and as release-images.env in the release-sbom artifact.
+      - name: List the release's digests
+        env:
+          API: ${{ steps.push.outputs.api }}
+          CONSOLE: ${{ steps.push.outputs.console }}
+          PORTAL: ${{ steps.push.outputs.portal }}
+          BACKUP: ${{ steps.push.outputs.backup }}
+          EDGE: ${{ steps.push.outputs.edge }}
+        run: |
+          {
+            echo "### $TAG images"
+            echo
+            echo "Signed by \`.github/workflows/release.yml@refs/tags/$TAG\`. Pin these digests:"
+            echo
+            echo '```sh'
+            for name in API CONSOLE PORTAL BACKUP EDGE; do echo "TPS_IMAGE_$name=${!name}"; done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for name in API CONSOLE PORTAL BACKUP EDGE; do echo "TPS_IMAGE_$name=${!name}"; done \
+            > "$RUNNER_TEMP/sbom/release-images.env"
       # The Gate 1 licence inventory (ADR 0002), from these SBOMs and the
       # licence check of this commit, uploaded with them. A shipped package
       # that fails the policy, or an exception past its review, fails the

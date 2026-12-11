@@ -443,6 +443,34 @@ jobs:
       - name: Check the chart, install and upgrade it on kind, and test it
         run: bash infra/helm/ci/test.sh
 
+  # The self-hosted Compose kit (infra/compose/selfhost/, ADR 0060): a fresh
+  # install on the last release tag's images, a first organisation whose
+  # invitation goes through a relay that requires STARTTLS, then an upgrade
+  # to this commit's images with the data kept. ci/test.sh runs every step,
+  # the same way on any Linux machine with Docker. The tags come with the
+  # history, so the test can build the last release.
+  selfhost:
+    name: Self-hosted Compose install and upgrade
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Check the kit's scripts with ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck -x infra/compose/selfhost/fairfold infra/compose/selfhost/*.sh \
+            infra/compose/selfhost/ci/test.sh infra/terraform/gcp/database/restore-drill.sh
+      - name: Install, first run and upgrade
+        run: bash infra/compose/selfhost/ci/test.sh
+
   licences:
     name: Licences
     runs-on: ubuntu-24.04

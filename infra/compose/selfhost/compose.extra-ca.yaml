@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# A mail relay whose certificate comes from a private certificate authority:
+# ./fairfold adds this file when fairfold.env sets TPS_EXTRA_CA_FILE to that
+# authority's certificate (PEM), which is not secret. Node.js then trusts it
+# as well as its own list, in every service that sends mail.
+
+x-extra-ca: &extra-ca
+  volumes:
+    - ${TPS_EXTRA_CA_FILE:?Set TPS_EXTRA_CA_FILE}:/etc/fairfold/extra-ca.pem:ro
+
+services:
+  api:
+    <<: *extra-ca
+  worker:
+    <<: *extra-ca
+  operator:
+    <<: *extra-ca

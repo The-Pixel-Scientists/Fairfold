@@ -27,17 +27,26 @@ map "" $hsts {
   default "${TPS_PROXY_HSTS}";
 }
 
-# Plain HTTP only redirects.
+# Plain HTTP only redirects, apart from a certificate authority's HTTP-01
+# challenges (acme.conf).
 server {
   listen 8080;
   server_name ${TPS_PROXY_CONSOLE_HOST};
-  return 308 https://${TPS_PROXY_CONSOLE_HOST}:${TPS_PROXY_CONSOLE_PORT}$request_uri;
+  include /etc/nginx/proxy/acme.conf;
+
+  location / {
+    return 308 https://${TPS_PROXY_CONSOLE_HOST}:${TPS_PROXY_CONSOLE_PORT}$request_uri;
+  }
 }
 
 server {
   listen 8080;
   server_name ${TPS_PROXY_PORTAL_HOST};
-  return 308 https://${TPS_PROXY_PORTAL_HOST}:${TPS_PROXY_PORTAL_PORT}$request_uri;
+  include /etc/nginx/proxy/acme.conf;
+
+  location / {
+    return 308 https://${TPS_PROXY_PORTAL_HOST}:${TPS_PROXY_PORTAL_PORT}$request_uri;
+  }
 }
 
 server {

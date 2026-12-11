@@ -1,0 +1,524 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Install, run, upgrade and back up Fairfold on one Linux server with Docker
+# Compose, from the signed release images (docs/self-hosting/install.md,
+# ADR 0060). Run ./fairfold help for the commands.
+#
+# Everything lives beside this script:
+#   fairfold.env   the settings, none of them secret (fairfold.env.example)
+#   secrets/       one random value per file, readable by this user only
+#   certs/         fullchain.pem and privkey.pem for both host names
+#   acme/          certificate challenges, served on port 80
+#
+# Secrets never reach an argument, a container's environment or the output:
+# this script reads each file into its own environment for Compose alone,
+# and Compose copies each into only the containers that list it, as a file.
+
+set -euo pipefail
+umask 077
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "$here"
+
+SETTINGS=${TPS_SETTINGS_FILE:-$here/fairfold.env}
+SECRETS_DIR=$here/secrets
+ISSUER=https://token.actions.githubusercontent.com
+IMAGES=(api console portal backup edge)
+
+# The secrets ./fairfold install makes. The first seven are the database
+# roles' passwords, named as tools/cli names them.
+GENERATED=(
+  postgres_password migrator_password app_api_password app_worker_password
+  app_auth_password app_queue_password backup_reader_password
+  auth_secret request_limit_key subject_kek
+  crm_preview_secret suppression_secret unsubscribe_secret forms_proof_key
+  forms_hash_key bank_details_secret connect_secret
+  storage_admin_secret_key storage_write_secret_key storage_read_secret_key
+  storage_scanner_secret_key storage_removal_secret_key
+  storage_jwt_write_key storage_jwt_read_key storage_jwt_filer_write_key
+  storage_jwt_filer_read_key
+)
+
+die() {
+  echo "fairfold: $*" >&2
+  exit 1
+}
+
+say() { echo "fairfold: $*"; }
+
+usage() {
+  cat <<'EOF'
+Usage: ./fairfold <command> [options]
+
+Set up
+  install                          Make the secrets and fairfold.env; changes nothing else
+  pull --version vX.Y.Z            Verify each release image's signature, then pin its digest
+  certificate self-signed          A temporary certificate, to start before the real one exists
+  certificate letsencrypt --email <address>
+                                   Get a Let's Encrypt certificate for both host names
+  certificate renew                Renew it if due; run daily from cron or a timer
+  up                               Start or update everything, migrating first
+  first-run --slug <slug> --name <name> --admin-email <address> --modules <id,id>
+                                   Create the first organisation and invite its administrator
+
+Run
+  status                           Show each service and whether the API is ready
+  create-tenant (same options as first-run)
+                                   Add another organisation
+  upgrade --version vX.Y.Z [--without-backup]
+                                   Back up, verify and pin the new release, then migrate and restart
+  rollback                         Go back to the images pinned before the last upgrade
+  backup                           Run the off-site backup now; run it nightly from cron or a timer
+  restore-drill --identity <file>  Restore the newest backup into a throwaway database and time it
+  compose <arguments>              Any Docker Compose command, such as: compose logs api
+  down                             Stop everything; the data stays in its volumes
+EOF
+}
+
+# --- settings ---------------------------------------------------------------
+
+setting() { # name [default]
+  local line
+  line=$(grep -E "^$1=" "$SETTINGS" 2>/dev/null | tail -n 1 || true)
+  if [ -n "$line" ]; then
+    line=${line#*=}
+    line=${line%\"}
+    line=${line#\"}
+    printf '%s' "$line"
+  else
+    printf '%s' "${2:-}"
+  fi
+}
+
+set_setting() { # name value
+  local tmp
+  [ -f "$SETTINGS" ] || die "$SETTINGS is missing. Run ./fairfold install first."
+  tmp=$(mktemp "$SETTINGS.XXXXXX")
+  grep -vE "^$1=" "$SETTINGS" >"$tmp" || true
+  printf '%s=%s\n' "$1" "$2" >>"$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$SETTINGS"
+}
+
+require_settings() {
+  [ -f "$SETTINGS" ] || die "$SETTINGS is missing. Run ./fairfold install, then fill it in."
+  local name missing=()
+  for name in TPS_CONSOLE_HOST TPS_PORTAL_HOST TPS_SMTP_HOST TPS_SMTP_FROM; do
+    [ -n "$(setting "$name")" ] || missing+=("$name")
+  done
+  [ "${#missing[@]}" -eq 0 ] || die "Set ${missing[*]} in $SETTINGS."
+  [ "$(setting TPS_CONSOLE_HOST)" != "$(setting TPS_PORTAL_HOST)" ] ||
+    die "TPS_CONSOLE_HOST and TPS_PORTAL_HOST must be different host names."
+  case $(setting TPS_SMTP_TLS starttls) in
+    starttls | tls) ;;
+    *) die "TPS_SMTP_TLS must be starttls or tls: mail leaves this server, so it is always encrypted." ;;
+  esac
+}
+
+# --- secrets ----------------------------------------------------------------
+
+random_secret() {
+  head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'
+}
+
+check_private() { # path
+  local mode owner
+  mode=$(stat -c '%a' "$1")
+  owner=$(stat -c '%u' "$1")
+  [ "$owner" = "$(id -u)" ] || die "$1 belongs to another user. Run ./fairfold as the user that ran install."
+  case $mode in
+    600 | 400 | 700 | 500) ;;
+    *) die "Other users can open $1. Make it yours alone with: chmod go= '$1'" ;;
+  esac
+}
+
+read_secret() { # name
+  local path=$SECRETS_DIR/$1
+  [ -f "$path" ] && [ ! -L "$path" ] || die "$path is missing. Run ./fairfold install, or copy it back from your escrow."
+  check_private "$path"
+  cat "$path"
+}
+
+export_secret() { # name value
+  local variable
+  variable=TPS_SECRET_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
+  printf -v "$variable" '%s' "$2"
+  export "${variable?}"
+}
+
+storage_identities() {
+  local bucket=tps-files
+  printf '{"identities":['
+  printf '{"name":"tps-admin","credentials":[{"accessKey":"tps-admin","secretKey":"%s"}],"actions":["Admin:%s"]},' \
+    "$(read_secret storage_admin_secret_key)" "$bucket"
+  printf '{"name":"tps-write","credentials":[{"accessKey":"tps-write","secretKey":"%s"}],"actions":["Write:%s/clean/*"]},' \
+    "$(read_secret storage_write_secret_key)" "$bucket"
+  printf '{"name":"tps-read","credentials":[{"accessKey":"tps-read","secretKey":"%s"}],"actions":["Read:%s/clean/*"]},' \
+    "$(read_secret storage_read_secret_key)" "$bucket"
+  printf '{"name":"tps-scanner","credentials":[{"accessKey":"tps-scanner","secretKey":"%s"}],"actions":["Read:%s/clean/*","Read:%s/withheld/*","Write:%s/withheld/*"]},' \
+    "$(read_secret storage_scanner_secret_key)" "$bucket" "$bucket" "$bucket"
+  printf '{"name":"tps-removal","credentials":[{"accessKey":"tps-removal","secretKey":"%s"}],"actions":["List:%s/clean/*","Delete:%s/clean/*","List:%s/withheld/*","Delete:%s/withheld/*"]}' \
+    "$(read_secret storage_removal_secret_key)" "$bucket" "$bucket" "$bucket" "$bucket"
+  printf ']}'
+}
+
+storage_security() {
+  printf '[jwt.signing]\nkey = "%s"\n' "$(read_secret storage_jwt_write_key)"
+  printf '[jwt.signing.read]\nkey = "%s"\n' "$(read_secret storage_jwt_read_key)"
+  printf '[jwt.filer_signing]\nkey = "%s"\n' "$(read_secret storage_jwt_filer_write_key)"
+  printf '[jwt.filer_signing.read]\nkey = "%s"\n' "$(read_secret storage_jwt_filer_read_key)"
+}
+
+# Every secret Compose declares gets a value, so any command can run; one a
+# command does not use stays a placeholder that no service accepts.
+load_secrets() {
+  [ -d "$SECRETS_DIR" ] || die "$SECRETS_DIR is missing. Run ./fairfold install first."
+  check_private "$SECRETS_DIR"
+  local name
+  for name in "${GENERATED[@]}"; do
+    export_secret "$name" "$(read_secret "$name")"
+  done
+  export_secret storage_identities "$(storage_identities)"
+  export_secret storage_security "$(storage_security)"
+  if [ -s "$SECRETS_DIR/smtp_password" ]; then
+    export_secret smtp_password "$(read_secret smtp_password)"
+    export TPS_SMTP_PASSWORD_FILE=/run/secrets/smtp_password
+    [ -n "$(setting TPS_SMTP_USER)" ] || die "secrets/smtp_password is set, so set TPS_SMTP_USER in $SETTINGS too."
+  else
+    export_secret smtp_password unused
+    export TPS_SMTP_PASSWORD_FILE=
+    [ -z "$(setting TPS_SMTP_USER)" ] || die "TPS_SMTP_USER is set, so put the relay's password in secrets/smtp_password."
+  fi
+  local certificate key
+  certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
+  key=$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")
+  if [ -f "$certificate" ] && [ -f "$key" ]; then
+    check_private "$key"
+    export_secret proxy_certificate "$(cat "$certificate")"
+    export_secret proxy_key "$(cat "$key")"
+  else
+    export_secret proxy_certificate missing
+    export_secret proxy_key missing
+  fi
+  if [ -f "$SECRETS_DIR/backup_store_credentials" ]; then
+    export_secret backup_store_credentials "$(read_secret backup_store_credentials)"
+  else
+    export_secret backup_store_credentials missing
+  fi
+  export_secret backup_source_credentials "$(printf '[default]\naws_access_key_id = tps-read\naws_secret_access_key = %s\n' \
+    "$(read_secret storage_read_secret_key)")"
+  export_secret drill_postgres_password "${DRILL_PASSWORD:-unused}"
+  export_secret drill_identity "${DRILL_IDENTITY:-unused}"
+}
+
+compose() {
+  local files=(--file "$here/compose.yaml")
+  if [ -n "$(setting TPS_EXTRA_CA_FILE)" ]; then
+    files+=(--file "$here/compose.extra-ca.yaml")
+    export TPS_NODE_EXTRA_CA_CERTS=/etc/fairfold/extra-ca.pem
+  fi
+  # Only for this kit's own tests (ci/test.sh).
+  [ -z "${TPS_COMPOSE_TEST_FILE:-}" ] || files+=(--file "$TPS_COMPOSE_TEST_FILE")
+  docker compose --project-directory "$here" "${files[@]}" --env-file "$SETTINGS" "$@"
+}
+
+has_certificate() {
+  [ -f "$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")" ] &&
+    [ -f "$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")" ]
+}
+
+# --- commands ---------------------------------------------------------------
+
+cmd_install() {
+  command -v docker >/dev/null || die "Install Docker Engine 28 or later with the Compose plugin first."
+  docker compose version >/dev/null 2>&1 || die "Install the Docker Compose plugin (docker compose) first."
+  if [ -d "$SECRETS_DIR" ]; then
+    local existing=()
+    for name in "${GENERATED[@]}"; do [ ! -e "$SECRETS_DIR/$name" ] || existing+=("$name"); done
+    [ "${#existing[@]}" -eq 0 ] ||
+      die "$SECRETS_DIR already holds ${existing[*]}. install never replaces a secret."
+  fi
+  mkdir -p "$SECRETS_DIR" "$here/certs" "$here/acme"
+  chmod 700 "$SECRETS_DIR" "$here/certs"
+  # The proxy reads challenges as its own user.
+  chmod 755 "$here/acme"
+  local name
+  for name in "${GENERATED[@]}"; do
+    (set -o noclobber && random_secret >"$SECRETS_DIR/$name")
+  done
+  if [ ! -f "$SETTINGS" ]; then
+    cp "$here/fairfold.env.example" "$SETTINGS"
+    chmod 600 "$SETTINGS"
+    say "Wrote $SETTINGS: fill in the host names and the mail relay."
+  fi
+  say "Made ${#GENERATED[@]} secrets in $SECRETS_DIR, each readable by you only."
+  say "Copy secrets/ somewhere safe now, away from this server: without auth_secret and subject_kek, a restored database cannot be read."
+  say "If your mail relay needs a login, put its password in secrets/smtp_password (chmod 600)."
+  say "Next: ./fairfold pull --version <release>"
+}
+
+verify_image() { # reference version
+  local repository identity
+  repository=$(setting TPS_RELEASE_REPOSITORY The-Pixel-Scientists/Fairfold)
+  identity="https://github.com/$repository/.github/workflows/release.yml@refs/tags/$2"
+  cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
+    die "The signature on $1 does not show it was built by $repository's release workflow for $2. Nothing was pinned."
+  cosign verify-attestation --type spdxjson --certificate-identity "$identity" \
+    --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
+    die "$1 has no SBOM attested by the release workflow for $2. Nothing was pinned."
+}
+
+cmd_pull() {
+  local version=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --version) version=${2:-}; shift 2 ;;
+      *) die "pull takes --version vX.Y.Z." ;;
+    esac
+  done
+  [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Give --version as a release tag, such as v1.0.0."
+  command -v cosign >/dev/null ||
+    die "Install cosign 2 or later (docs/self-hosting/install.md shows how) to check the images' signatures."
+  local registry repository image tag reference pinned=()
+  repository=$(setting TPS_RELEASE_REPOSITORY The-Pixel-Scientists/Fairfold)
+  registry=$(setting TPS_RELEASE_REGISTRY "ghcr.io/$(printf '%s' "$repository" | tr '[:upper:]' '[:lower:]')")
+  for image in "${IMAGES[@]}"; do
+    tag="$registry/$image:$version"
+    docker pull --quiet "$tag" >/dev/null || die "Could not pull $tag. Check the version and your network."
+    reference=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" |
+      grep -E "^$registry/$image@sha256:[0-9a-f]{64}$" | head -n 1) ||
+      die "Docker did not record a digest for $tag."
+    verify_image "$reference" "$version"
+    say "Verified $reference"
+    pinned+=("TPS_IMAGE_$(printf '%s' "$image" | tr '[:lower:]' '[:upper:]')=$reference")
+  done
+  local entry
+  for entry in "${pinned[@]}"; do set_setting "${entry%%=*}" "${entry#*=}"; done
+  set_setting TPS_VERSION "$version"
+  say "Pinned $version's images by digest in $SETTINGS."
+}
+
+cmd_certificate() {
+  local mode=${1:-} email=''
+  shift || true
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --email) email=${2:-}; shift 2 ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  require_settings
+  local console portal
+  console=$(setting TPS_CONSOLE_HOST)
+  portal=$(setting TPS_PORTAL_HOST)
+  case $mode in
+    self-signed)
+      ! has_certificate || die "certs/ already holds a certificate. Remove it first to replace it."
+      command -v openssl >/dev/null || die "Install openssl to make a self-signed certificate."
+      openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=$console" \
+        -addext "subjectAltName=DNS:$console,DNS:$portal" \
+        -keyout "$here/certs/privkey.pem" -out "$here/certs/fullchain.pem" 2>/dev/null ||
+        die "openssl could not make a certificate."
+      chmod 600 "$here/certs/privkey.pem" "$here/certs/fullchain.pem"
+      say "Made a 30-day self-signed certificate. Browsers will warn: replace it with ./fairfold certificate letsencrypt."
+      ;;
+    letsencrypt | renew)
+      [ "$mode" = renew ] || [ -n "$email" ] || die "Give --email for Let's Encrypt's expiry notices."
+      local certbot
+      certbot=$(setting TPS_CERTBOT_IMAGE)
+      [ -n "$certbot" ] || die "Set TPS_CERTBOT_IMAGE in $SETTINGS (fairfold.env.example names a pinned one)."
+      if [ "$mode" = letsencrypt ] && ! has_certificate; then
+        cmd_certificate self-signed
+      fi
+      mkdir -p "$here/letsencrypt"
+      chmod 700 "$here/letsencrypt"
+      cmd_up_quiet
+      # As this user, so the files it writes are this user's.
+      local certbot_run=(docker run --rm --user "$(id -u):$(id -g)"
+        --volume "$here/letsencrypt:/etc/letsencrypt" --volume "$here/acme:/srv/acme" "$certbot")
+      local dirs=(--config-dir /etc/letsencrypt --work-dir /etc/letsencrypt/work
+        --logs-dir /etc/letsencrypt/logs --non-interactive)
+      if [ "$mode" = letsencrypt ]; then
+        "${certbot_run[@]}" certonly "${dirs[@]}" --webroot --webroot-path /srv/acme --agree-tos \
+          --email "$email" --cert-name fairfold -d "$console" -d "$portal"
+      else
+        "${certbot_run[@]}" renew "${dirs[@]}" --webroot --webroot-path /srv/acme
+      fi
+      local live=$here/letsencrypt/live/fairfold
+      [ -f "$live/fullchain.pem" ] || die "certbot made no certificate: see its messages above."
+      if cmp -s "$live/fullchain.pem" "$here/certs/fullchain.pem"; then
+        say "The certificate is current; nothing changed."
+        return 0
+      fi
+      install -m 600 "$live/fullchain.pem" "$here/certs/fullchain.pem"
+      install -m 600 "$live/privkey.pem" "$here/certs/privkey.pem"
+      load_secrets
+      compose up --detach --wait --force-recreate proxy
+      say "Installed the new certificate for $console and $portal."
+      ;;
+    *) die "certificate takes self-signed, letsencrypt or renew." ;;
+  esac
+}
+
+cmd_up_quiet() {
+  require_settings
+  [ -n "$(setting TPS_IMAGE_API)" ] || die "No images are pinned. Run ./fairfold pull --version <release> first."
+  has_certificate || die "certs/ holds no certificate. Run ./fairfold certificate letsencrypt (or self-signed to try it out)."
+  load_secrets
+  compose up --detach --wait --remove-orphans
+}
+
+cmd_up() {
+  cmd_up_quiet
+  say "Running $(setting TPS_VERSION unknown)."
+  say "Console: https://$(setting TPS_CONSOLE_HOST)/<organisation>"
+  say "Portal:  https://$(setting TPS_PORTAL_HOST)/<organisation>"
+}
+
+cmd_create_tenant() {
+  local slug='' name='' email='' modules=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --slug) slug=${2:-}; shift 2 ;;
+      --name) name=${2:-}; shift 2 ;;
+      --admin-email) email=${2:-}; shift 2 ;;
+      --modules) modules=${2:-}; shift 2 ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  [ -n "$slug" ] && [ -n "$name" ] && [ -n "$email" ] ||
+    die "Give --slug, --name and --admin-email. Run ./fairfold help."
+  [ -n "$modules" ] || die "Name the tools to switch on with --modules, such as --modules grants. No tool is on unless you list it."
+  require_settings
+  load_secrets
+  compose run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
+    "--slug=$slug" "--name=$name" "--admin-email=$email" "--modules=$modules"
+  say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
+}
+
+cmd_status() {
+  require_settings
+  load_secrets
+  say "Version $(setting TPS_VERSION unknown)"
+  compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Health}}'
+  if compose exec -T api node --eval \
+    "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; then
+    say "API: ready."
+  else
+    say "API: not ready. See ./fairfold compose logs api"
+    return 1
+  fi
+}
+
+backup_configured() {
+  [ -n "$(setting TPS_BACKUP_STORE_BUCKET)" ] && [ -f "$SECRETS_DIR/backup_store_credentials" ] &&
+    [ -s "$(setting TPS_BACKUP_RECIPIENTS "$here/backup-recipients.txt")" ]
+}
+
+cmd_backup() {
+  require_settings
+  backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
+  load_secrets
+  compose run --rm --no-deps backup
+}
+
+cmd_upgrade() {
+  local version='' without_backup=false
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --version) version=${2:-}; shift 2 ;;
+      --without-backup) without_backup=true; shift ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  local current
+  current=$(setting TPS_VERSION)
+  [ -n "$current" ] || die "No release is pinned yet. Use ./fairfold pull and ./fairfold up to install."
+  [ "$version" != "$current" ] || die "$current is already pinned."
+  if [ "$without_backup" = false ]; then
+    backup_configured || die "Back up before you upgrade: set up backups (docs/self-hosting/backup-and-restore.md), or pass --without-backup if you have your own copy."
+    say "Backing up before the upgrade."
+    cmd_backup
+  fi
+  # The previous pins, for ./fairfold rollback while the schema allows it.
+  cp "$SETTINGS" "$SETTINGS.previous"
+  cmd_pull --version "$version"
+  say "Upgrading $current to $version: migrations run first, and nothing restarts if they fail."
+  if ! cmd_up_quiet; then
+    say "The upgrade stopped. See ./fairfold compose logs migrate"
+    say "If the migrations failed, the services still run $current. ./fairfold rollback pins it again."
+    return 1
+  fi
+  cmd_status
+  say "Upgraded to $version."
+}
+
+cmd_rollback() {
+  [ -f "$SETTINGS.previous" ] || die "There is no earlier pin to go back to."
+  say "Going back to $(grep -E '^TPS_VERSION=' "$SETTINGS.previous" | tail -n 1 | cut -d= -f2)."
+  say "If the newer release ran migrations, the older images refuse the database: restore the backup taken before the upgrade instead (docs/self-hosting/upgrade.md)."
+  cp "$SETTINGS" "$SETTINGS.rolled-back"
+  cp "$SETTINGS.previous" "$SETTINGS"
+  cmd_up
+}
+
+cmd_restore_drill() {
+  local identity=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --identity) identity=${2:-}; shift 2 ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  [ -f "$identity" ] || die "Give --identity with the file holding a backup private key (an age identity)."
+  check_private "$identity"
+  require_settings
+  backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
+  DRILL_PASSWORD=$(random_secret)
+  DRILL_IDENTITY=$(cat "$identity")
+  load_secrets
+  local started
+  started=$(date +%s)
+  say "Restoring the newest backup into a throwaway database. Nothing live is touched."
+  trap 'compose --profile drill rm --force --stop drill-postgres drill-prepare >/dev/null 2>&1 || true' EXIT
+  compose --profile drill up --detach --wait drill-postgres
+  compose --profile drill run --rm drill-prepare
+  compose run --rm --no-deps backup sh /kit/restore-drill.sh
+  local elapsed=$(($(date +%s) - started))
+  say "Restore drill passed in $((elapsed / 60)) minutes $((elapsed % 60)) seconds."
+  printf '%s %s %ss\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(setting TPS_VERSION unknown)" "$elapsed" >>"$here/restore-drills.log"
+}
+
+main() {
+  local command=${1:-help}
+  shift || true
+  case $command in
+    install) cmd_install "$@" ;;
+    pull) cmd_pull "$@" ;;
+    certificate) cmd_certificate "$@" ;;
+    up) cmd_up "$@" ;;
+    first-run | create-tenant) cmd_create_tenant "$@" ;;
+    status) cmd_status ;;
+    upgrade) cmd_upgrade "$@" ;;
+    rollback) cmd_rollback ;;
+    backup) cmd_backup ;;
+    restore-drill) cmd_restore_drill "$@" ;;
+    compose)
+      require_settings
+      load_secrets
+      compose "$@"
+      ;;
+    down)
+      load_secrets
+      compose down
+      ;;
+    help | --help | -h) usage ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+}
+
+main "$@"
