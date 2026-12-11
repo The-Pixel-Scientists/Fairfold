@@ -264,6 +264,13 @@ export const cases: Record<string, Case> = {
   'GET /console/submissions/:submissionId/decision/email': record((f) => ({
     params: { submissionId: f.applicationId },
   })),
+  'GET /console/submissions/:submissionId/countries': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/countries': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { work: ['GB'], benefit: [] },
+  })),
   'POST /console/rounds/:roundId/decisions/release': record((f) => ({
     params: { roundId: f.roundId },
     json: { release: 'chosen', submissionIds: [f.applicationId] },
