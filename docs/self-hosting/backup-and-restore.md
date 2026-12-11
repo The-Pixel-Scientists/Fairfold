@@ -4,11 +4,11 @@ Fairfold holds applications, decisions and personal data, so an install
 needs backups before anyone enters real data, and a restore you have timed.
 What that looks like depends on where it runs:
 
-| Where it runs                     | Backups                                                                                                           | Restore drill                                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| One server with Compose           | The off-site backup job, nightly, to an S3-compatible bucket with object lock                                     | `./fairfold restore-drill`                                                                      |
-| Kubernetes with your own database | The same job, from the release's `backup` image, as a nightly CronJob you add: the chart does not include one yet | `infra/compose/selfhost/restore-drill.sh`, run in the backup image against a throwaway database |
-| Google Cloud                      | Cloud SQL's 35 daily backups and 7 days of point-in-time recovery                                                 | `infra/terraform/gcp/database/restore-drill.sh`                                                 |
+| Where it runs                     | Backups                                                                       | Restore drill                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| One server with Compose           | The off-site backup job, nightly, to an S3-compatible bucket with object lock | `./fairfold restore-drill`                                                                      |
+| Kubernetes with your own database | The same job, as the chart's nightly CronJob (`backup.enabled`)               | `infra/compose/selfhost/restore-drill.sh`, run in the backup image against a throwaway database |
+| Google Cloud                      | Cloud SQL's 35 daily backups and 7 days of point-in-time recovery             | `infra/terraform/gcp/database/restore-drill.sh`                                                 |
 
 On Google Cloud, Cloud SQL cannot give the backup job's role the exemption
 from row-level security it needs, so for v1.0 Cloud SQL's own backups are

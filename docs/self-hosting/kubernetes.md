@@ -94,10 +94,58 @@ node apps/api/src/operator/create-tenant.ts --slug=harbour-trust \
 
 ## 5. Backups
 
-Run the `backup` image nightly as a CronJob, with the settings in
-[infra/backup/README.md](../../infra/backup/README.md), the `backup_reader`
-password and a backup store with object lock. The chart does not include
-this CronJob yet. Run the restore drill as
+With your own PostgreSQL, where the migrate job has a true superuser, turn
+on the chart's nightly backup. Make the backup keys and the bucket with
+object lock as [Backups and restores](backup-and-restore.md) describes,
+then the ConfigMap of public keys and the two credentials Secrets. Each
+credentials file is in the AWS shared-credentials format:
+`backup_store_credentials` holds the bucket's access key, and
+`backup_source_credentials` the file store's read key pair
+(`storage.accessKeyIds.read` and its secret).
+
+Bash, with `kubectl` pointed at the cluster:
+
+```bash
+kubectl create configmap tps-backup-recipients --namespace <namespace> \
+  --from-file=recipients.txt=backup-recipients.txt
+kubectl create secret generic tps-backup-store-credentials --namespace <namespace> \
+  --from-file=value=backup_store_credentials
+kubectl create secret generic tps-backup-source-credentials --namespace <namespace> \
+  --from-file=value=backup_source_credentials
+```
+
+Then, in your values file:
+
+```yaml
+images:
+  backup: { repository: ghcr.io/the-pixel-scientists/fairfold/backup, digest: sha256:... }
+backup:
+  enabled: true
+  schedule: '30 1 * * *'
+  store:
+    endpoint: https://s3.eu-central-003.backblazeb2.com
+    region: eu-central-003
+    bucket: harbour-trust-fairfold-backups
+    networkPolicy: { public: true, port: 443 }
+  keyId: backup-1
+  recipients: { configMap: tps-backup-recipients, key: recipients.txt }
+secrets:
+  backupStoreCredentials: tps-backup-store-credentials
+  backupSourceCredentials: tps-backup-source-credentials
+```
+
+Run it once by hand after `helm upgrade`, and read its one-line run record.
+
+Bash, with `kubectl` pointed at the cluster:
+
+```bash
+kubectl create job --namespace <namespace> --from=cronjob/backup backup-first
+kubectl wait --namespace <namespace> --for=condition=complete job/backup-first --timeout=2h
+kubectl logs --namespace <namespace> job/backup-first
+```
+
+With a managed database, use the provider's backups and point-in-time
+restore instead. Either way, run the restore drill as
 [Backups and restores](backup-and-restore.md) describes.
 
 ## Upgrade

@@ -20,6 +20,7 @@
     "console",
     "portal",
     "edge",
+    "backup",
     "migrate"
   ],
   "definitions": {
@@ -143,7 +144,8 @@
         "api": { "$ref": "#/definitions/image" },
         "console": { "$ref": "#/definitions/image" },
         "portal": { "$ref": "#/definitions/image" },
-        "edge": { "$ref": "#/definitions/image" }
+        "edge": { "$ref": "#/definitions/image" },
+        "backup": { "$ref": "#/definitions/image" }
       }
     },
     "imagePullSecrets": { "type": "array", "items": { "$ref": "#/definitions/name" } },
@@ -265,7 +267,9 @@
         "formsProofKey",
         "formsHashKey",
         "bankDetailsSecret",
-        "connectSecret"
+        "connectSecret",
+        "backupStoreCredentials",
+        "backupSourceCredentials"
       ],
       "properties": {
         "databaseAdminPassword": { "$ref": "#/definitions/name" },
@@ -290,7 +294,9 @@
         "formsProofKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "formsHashKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "bankDetailsSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
-        "connectSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
+        "connectSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "backupStoreCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "backupSourceCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
       }
     },
     "forms": {
@@ -352,6 +358,50 @@
         "resources": { "$ref": "#/definitions/resources" }
       }
     },
+    "backup": {
+      "description": "The nightly backup. Its settings are checked once enabled is true.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "schedule",
+        "store",
+        "keyId",
+        "recipients",
+        "scratchSize",
+        "activeDeadlineSeconds",
+        "resources"
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "schedule": {
+          "description": "Five cron fields, in UTC.",
+          "type": "string",
+          "pattern": "^[0-9*,/-]+( [0-9*,/-]+){4}$"
+        },
+        "store": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["endpoint", "region", "bucket", "networkPolicy"],
+          "properties": {
+            "endpoint": { "type": "string" },
+            "region": { "type": "string" },
+            "bucket": { "type": "string" },
+            "networkPolicy": { "type": "object" }
+          }
+        },
+        "keyId": { "type": "string" },
+        "recipients": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["configMap", "key"],
+          "properties": { "configMap": { "type": "string" }, "key": { "type": "string" } }
+        },
+        "scratchSize": { "type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$" },
+        "activeDeadlineSeconds": { "type": "integer", "minimum": 600 },
+        "resources": { "$ref": "#/definitions/resources" }
+      }
+    },
     "migrate": {
       "type": "object",
       "additionalProperties": false,
@@ -389,6 +439,47 @@
       },
       "else": {
         "properties": { "secrets": { "properties": { "formsHashKey": { "minLength": 1 } } } }
+      }
+    },
+    {
+      "description": "The backup needs images.backup, a true superuser, https stores and its own Secrets.",
+      "if": { "properties": { "backup": { "properties": { "enabled": { "const": true } } } } },
+      "then": {
+        "properties": {
+          "images": { "required": ["backup"] },
+          "database": { "properties": { "adminMode": { "const": "superuser" } } },
+          "storage": {
+            "properties": {
+              "endpoint": {
+                "type": "string",
+                "pattern": "^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$"
+              }
+            }
+          },
+          "secrets": {
+            "properties": {
+              "backupStoreCredentials": { "$ref": "#/definitions/name" },
+              "backupSourceCredentials": { "$ref": "#/definitions/name" }
+            }
+          },
+          "backup": {
+            "properties": {
+              "store": {
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "pattern": "^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$"
+                  },
+                  "region": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$" },
+                  "bucket": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$" },
+                  "networkPolicy": { "$ref": "#/definitions/peer" }
+                }
+              },
+              "keyId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+              "recipients": { "$ref": "#/definitions/configMapKey" }
+            }
+          }
+        }
       }
     }
   ]

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The nightly backup turned on, over values.yaml, for test.sh to render and
+# scan only: CI has no object-lock store to run it against.
+images:
+  backup:
+    repository: localhost:5001/tps/backup
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+storage:
+  endpoint: https://files.tps.test
+
+backup:
+  enabled: true
+  store:
+    endpoint: https://backups.tps.test
+    region: eu-west-2
+    bucket: tps-backups
+    networkPolicy: { public: true, port: 443 }
+  keyId: backup-1
+  recipients: { configMap: tps-backup-recipients, key: recipients.txt }
+
+secrets:
+  backupStoreCredentials: tps-backup-store-credentials
+  backupSourceCredentials: tps-backup-source-credentials

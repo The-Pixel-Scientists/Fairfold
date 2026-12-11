@@ -13,6 +13,8 @@ images:
   console: { repository: '', digest: '' }
   portal: { repository: '', digest: '' }
   edge: { repository: '', digest: '' }
+  # backup runs the nightly backup CronJob. Set it with backup.enabled.
+  # backup: { repository: '', digest: '' }
 
 # Names of existing image pull Secrets, for a registry that needs a login.
 imagePullSecrets: []
@@ -118,6 +120,11 @@ secrets:
   # mounts as well. While it is set, the worker may also reach public
   # addresses on 443, to send webhooks.
   connectSecret: ''
+  # The nightly backup's two shared-credentials files (an AWS CLI
+  # `credentials` file each), used once backup.enabled is true: one for the
+  # backup store, and one with read access to the file store's clean/ prefix.
+  backupStoreCredentials: ''
+  backupSourceCredentials: ''
 
 # Public forms' browser check (ADR 0036), used once the forms keys are set:
 # its difficulty in leading zero bits, 8 to 24, and whether a response may be
@@ -165,6 +172,31 @@ edge:
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 500m, memory: 256Mi }
+
+# The nightly off-site backup (infra/backup, ADR 0011), off by default. It
+# needs a database where the migrate job has a true superuser (adminMode
+# superuser), a file store over https, an S3-compatible backup store over
+# https with versioning and object lock, images.backup, the two credentials
+# Secrets above and a ConfigMap of age public keys. A managed database keeps
+# to its provider's own backups instead.
+backup:
+  enabled: false
+  # Cron, in UTC.
+  schedule: '30 2 * * *'
+  store:
+    endpoint: ''
+    region: ''
+    bucket: ''
+    networkPolicy: {}
+  # The id of the key version the recipients belong to, such as backup-1.
+  keyId: ''
+  recipients: { configMap: '', key: recipients.txt }
+  # Room for the largest encrypted dump or file before upload.
+  scratchSize: 8Gi
+  activeDeadlineSeconds: 21600
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: '1', memory: 1Gi }
 
 migrate:
   resources:

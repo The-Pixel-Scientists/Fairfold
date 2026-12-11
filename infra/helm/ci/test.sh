@@ -143,6 +143,32 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
 if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT)_|tps-(crm|suppression|unsubscribe|forms|bank|connect)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
+# The nightly backup is off by default. With it on (rendered, scanned and
+# checked by the API server here; CI has no object-lock store to run it
+# against) the schema still refuses each of these.
+backup=(--values infra/helm/ci/backup-values.yaml)
+if grep --quiet --extended-regexp 'TPS_BACKUP_|name: backup$' "$work/rendered.yaml"; then
+  fail 'The chart renders the backup while it is off.'
+fi
+helm template tps "$chart" --values "$values" --namespace "$namespace" --kube-version "$oldest" \
+  "${backup[@]}" > "$work/rendered-backup.yaml" || fail 'The schema refused the backup turned on.'
+for version in $KUBERNETES_VERSIONS; do
+  kubeconform -strict -summary -kubernetes-version "$version" "$work/rendered-backup.yaml"
+done
+grep --quiet --line-regexp 'kind: CronJob' "$work/rendered-backup.yaml" \
+  || fail 'The chart did not render the backup CronJob.'
+trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --format json \
+  --output "$work/trivy-backup.json" --helm-values "$values" \
+  --helm-values infra/helm/ci/backup-values.yaml --helm-kube-version "$oldest" "$chart"
+jq --exit-status '[.Results[]? | select(.Target == "templates/backup.yaml")] | length == 1' \
+  "$work/trivy-backup.json" > /dev/null || fail 'Trivy did not render the backup.'
+refuses "${backup[@]}" --set backup.keyId=
+refuses "${backup[@]}" --set database.adminMode=managed
+refuses "${backup[@]}" --set storage.endpoint=http://files.tps.test
+refuses "${backup[@]}" --set backup.store.endpoint=http://backups.tps.test
+refuses "${backup[@]}" --set secrets.backupSourceCredentials=
+refuses "${backup[@]}" --set-json 'backup.store.networkPolicy={}'
+refuses "${backup[@]}" --set images.backup=null
 
 echo '--- Start kind with a local registry'
 kind create cluster --name "$cluster" --config infra/helm/ci/kind.yaml --wait 120s
@@ -226,6 +252,7 @@ status=$(printf 'user = "tps-admin:%s"\n' "$(cat "$work/secrets/storage-admin-se
 # job touches the database.
 echo '--- Check the API server accepts the rendered chart'
 kubectl apply --dry-run=server --namespace "$namespace" --filename "$work/rendered.yaml" > /dev/null
+kubectl apply --dry-run=server --namespace "$namespace" --filename "$work/rendered-backup.yaml" > /dev/null
 
 echo '--- Install'
 helm install tps "$chart" --namespace "$namespace" --values "$values" "${digests[@]}" \
