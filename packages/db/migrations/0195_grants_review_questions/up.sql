@@ -170,7 +170,7 @@ GRANT SELECT,
       INSERT (tenant_id, key, name, created_by, updated_by),
       UPDATE (name, updated_by)
    ON grants.review_kind TO app_api;
-GRANT SELECT (tenant_id, key, name) ON grants.review_kind TO app_worker;
+GRANT SELECT (tenant_id, id, key, name) ON grants.review_kind TO app_worker;
 
 -- Kinds already on a stage that are not defaults get their key in words, as
 -- the console showed them before this migration.

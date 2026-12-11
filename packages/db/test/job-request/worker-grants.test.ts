@@ -217,7 +217,9 @@ const RELEASE_EMAIL_RIGHTS = [
   ),
   'SELECT on column grants.round.report_escalate_after_days',
   // A funder's own name for a kind of review, in a decision email (0195).
-  ...['tenant_id', 'key', 'name'].map((column) => `SELECT on column grants.review_kind.${column}`),
+  ...['tenant_id', 'id', 'key', 'name'].map(
+    (column) => `SELECT on column grants.review_kind.${column}`,
+  ),
   'EXECUTE on function grants.erase_reminders(uuid)',
   // The consent check and bounces in the sender, and subject access
   // (migration 0072).
