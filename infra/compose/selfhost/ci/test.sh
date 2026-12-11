@@ -141,8 +141,9 @@ redirect=$(curl --silent --output /dev/null --write-out '%{http_code} %{redirect
 (cd "$kit" && ./fairfold status) || fail "./fairfold status"
 
 step "First run: an organisation and its administrator"
+# The last release's images have no mail check, so this one skips it.
 (cd "$kit" && ./fairfold first-run --slug ci-trust --name 'CI Trust' --admin-email admin@ci-trust.test \
-  --modules grants) || fail "./fairfold first-run"
+  --modules grants --skip-mail-check) || fail "./fairfold first-run"
 wait_for_mail admin@ci-trust.test 1
 echo "The invitation reached admin@ci-trust.test through STARTTLS."
 
@@ -161,7 +162,8 @@ grep -q 'already taken' "$work/taken" || fail "create-tenant failed for another 
 wait_for_mail it@fairfold.test 1
 (cd "$kit" && ./fairfold create-tenant --slug second-fund --name 'Second Fund' \
   --admin-email admin@second-fund.test --modules grants,crm) || fail "create-tenant after the upgrade"
-wait_for_mail admin@second-fund.test 1
+# The mail check, then the invitation.
+wait_for_mail admin@second-fund.test 2
 
 step "Certificate challenges on plain HTTP"
 token=ci-token-0123456789abcdef

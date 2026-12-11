@@ -61,7 +61,8 @@ Set up
   up                               Start or update everything, migrating first
   mail-test --to <address>         Send one message through the mail relay, to check it
   first-run --slug <slug> --name <name> --admin-email <address> --modules <id,id>
-                                   Create the first organisation and invite its administrator
+                                   Check mail to the administrator, then create the first
+                                   organisation and invite them (--skip-mail-check to skip)
 
 Run
   status                           Show each service and whether the API is ready
@@ -380,13 +381,14 @@ cmd_up() {
 }
 
 cmd_create_tenant() {
-  local slug='' name='' email='' modules=''
+  local slug='' name='' email='' modules='' mail_check=true
   while [ $# -gt 0 ]; do
     case $1 in
       --slug) slug=${2:-}; shift 2 ;;
       --name) name=${2:-}; shift 2 ;;
       --admin-email) email=${2:-}; shift 2 ;;
       --modules) modules=${2:-}; shift 2 ;;
+      --skip-mail-check) mail_check=false; shift ;;
       *) die "Unknown option $1. Run ./fairfold help." ;;
     esac
   done
@@ -396,6 +398,14 @@ cmd_create_tenant() {
   [ -n "$modules" ] || die "Name the tools to switch on with --modules, such as --modules grants. No tool is on unless you list it."
   require_settings
   load_secrets
+  # The organisation is made before its invitation is sent, and a first
+  # invitation cannot be sent again yet, so the relay is checked first.
+  if [ "$mail_check" = true ]; then
+    say "Checking mail to $email first."
+    if ! compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$email"; then
+      die "The relay refused the check, so nothing was created. Fix the TPS_SMTP_ settings and run this again."
+    fi
+  fi
   compose run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
     "--slug=$slug" "--name=$name" "--admin-email=$email" "--modules=$modules"
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"

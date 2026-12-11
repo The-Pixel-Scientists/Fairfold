@@ -204,10 +204,12 @@ set a password and an authenticator app, then invite their own team from
 roles, stages and branding, is set in the console: see the
 [administrator guide](../admin/README.md).
 
-If the relay refuses the invitation, the command says the administrator has
-not been invited, and the organisation exists without one. Fix the relay
-with `./fairfold mail-test`, then open an issue on the repository: resending
-a first invitation is not a command yet.
+The command sends the administrator a short mail check first, and stops
+with nothing created if the relay refuses it. If the relay accepts the check
+but then refuses the invitation, the command says the administrator has not
+been invited, and the organisation exists without one. Open an issue on the
+repository if that happens: resending a first invitation is not a command
+yet.
 
 That is the install done. Next:
 
