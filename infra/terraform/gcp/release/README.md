@@ -55,6 +55,7 @@ Then, in the repository's settings on GitHub:
 | Environment `release` | Deployment tags `v*.*.*` only                                                                                                |
 | Environment `staging` | Required reviewer: the repository owner                                                                                      |
 | Variables             | `TPS_RELEASE_REGISTRY`, `TPS_WIF_PROVIDER`, `TPS_PUBLISHER` and `TPS_DEPLOYER` from the outputs below, and `TPS_GCP_PROJECT` |
+| `TPS_STAGING_PROMOTE` | `true` once a staging cell in the managed layout runs; until then a tag stops after signing                                  |
 
 | Output                       | GitHub variable        |
 | ---------------------------- | ---------------------- |
@@ -64,7 +65,14 @@ Then, in the repository's settings on GitHub:
 | `deployer`                   | `TPS_DEPLOYER`         |
 
 None of them is a secret. The workflow's sign-in step, in the first tag's
-build, is the check that this root is right.
+build, is the check that this root is right. A tag pushed before the first
+three are set fails at "Check the release set-up"; set them and re-run that
+job.
+
+The hosted demo (infra/terraform/demo/) runs a different layout in
+`europe-west1`, so promotion cannot reach it: leave `TPS_STAGING_PROMOTE`
+unset there, and take a tag's signed digests into the demo with
+`cell.sh images`.
 
 This root is applied for staging. Production will pull the same signed
 digests rather than build its own, so its promotion is a later change.

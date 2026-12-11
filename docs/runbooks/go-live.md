@@ -39,9 +39,9 @@ You need:
   [Setting up the backup store](../../infra/backup/README.md#setting-up-the-backup-store).
 - Your own Google sign-in: `gcloud auth application-default login`.
 
-**Not built yet:** no OpenTofu root creates the release pipeline's Google
-side. Create these by hand before the first tag, matching
-`.github/workflows/release.yml`:
+The release root ([infra/terraform/gcp/release/](../../infra/terraform/gcp/release/README.md))
+creates the release pipeline's Google side. Apply it before the first tag; it
+gives you the following, and the GitHub side is yours to set:
 
 | What                                          | Rule                                                                                                                                                                                                                                           |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,6 +51,7 @@ side. Create these by hand before the first tag, matching
 | The deployer service account                  | Reads that repository, updates and runs the five workloads, and acts as their service accounts; nothing else                                                                                                                                   |
 | GitHub environments `release` and `staging`   | `release` allows `v*.*.*` tags only; `staging` needs your approval for each run                                                                                                                                                                |
 | GitHub variables                              | `TPS_RELEASE_REGISTRY` (`europe-west2-docker.pkg.dev/<project>/<repository>`), `TPS_WIF_PROVIDER` (`projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`), `TPS_PUBLISHER`, `TPS_DEPLOYER`, `TPS_GCP_PROJECT` |
+| `TPS_STAGING_PROMOTE`                         | `true` once the services root below has run for staging; without it a tag builds and signs but promotes nothing                                                                                                                                |
 
 Check: the pipeline's sign-in step, in step 3, passes. Nothing is stored in
 GitHub as a secret for this.
