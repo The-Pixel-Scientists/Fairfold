@@ -104,6 +104,15 @@ function project(name: string, app: App, port: number, options: Project = {}): P
   };
 }
 
+/**
+ * Firefox keeps what was typed into forms for the whole browser, not per
+ * context, so once one test has sent an address the next test that types it
+ * can get the browser's own suggestion list. A click outside that list only
+ * closes it: the sign-up specs' press of "Email me a link" sent nothing, now
+ * and then, late in a shard (CI run 48748835308).
+ */
+const noFormHistory = { launchOptions: { firefoxUserPrefs: { 'browser.formfill.enable': false } } };
+
 /** The @a11y specs on a production build, in another browser. */
 function a11yProject(app: App, port: number, browser: 'Firefox' | 'WebKit'): Project {
   return project(`${app}-production-${browser.toLowerCase()}`, app, port, {
@@ -111,6 +120,7 @@ function a11yProject(app: App, port: number, browser: 'Firefox' | 'WebKit'): Pro
     grepInvert: /@gallery|@api/,
     use: {
       ...devices[browser === 'WebKit' ? 'Desktop Safari' : 'Desktop Firefox'],
+      ...(browser === 'Firefox' ? noFormHistory : {}),
       baseURL: appURL(app, port),
     },
   });
