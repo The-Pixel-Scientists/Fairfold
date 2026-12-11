@@ -14,6 +14,13 @@
 # Running this workflow by hand with a tag promotes that tag's signed images
 # again and builds nothing. Only Aaron pushes tags.
 #
+# Promotion runs only once the repository variable TPS_STAGING_PROMOTE is
+# 'true', which is set when a staging cell in the managed layout exists
+# (infra/terraform/gcp/services/). Until then a tag builds, scans, signs and
+# attests its images and stops there: the hosted demo's cell runs a
+# different layout in another region (infra/terraform/demo/), so it takes its
+# images from the registry by digest (cell.sh images) rather than from here.
+#
 # No credential is stored. A job that reaches Google Cloud exchanges its
 # GitHub OIDC token through Workload Identity Federation for a short-lived
 # token of one service account (infra/terraform/gcp/release/): the
@@ -109,6 +116,18 @@ jobs:
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "A release tag is vX.Y.Z; '$TAG' is not." >&2
+            exit 1
+          fi
+      # Before anything is fetched or built, so a repository without the
+      # release root's variables fails here and says which are missing.
+      - name: Check the release set-up
+        run: |
+          missing=()
+          [ -n "$REGISTRY" ] || missing+=(TPS_RELEASE_REGISTRY)
+          [ -n "$WIF_PROVIDER" ] || missing+=(TPS_WIF_PROVIDER)
+          [ -n "$SERVICE_ACCOUNT" ] || missing+=(TPS_PUBLISHER)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error title=Release not set up::Set the Actions variables ${missing[*]} from the release root's outputs (infra/terraform/gcp/release/README.md), then re-run this job."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -250,7 +269,7 @@ jobs:
     name: Verify, migrate and roll out to staging
     needs: build
     if: >-
-      ${{ !cancelled() && (needs.build.result == 'success'
+      ${{ !cancelled() && vars.TPS_STAGING_PROMOTE == 'true' && (needs.build.result == 'success'
       || (github.event_name == 'workflow_dispatch' && needs.build.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
