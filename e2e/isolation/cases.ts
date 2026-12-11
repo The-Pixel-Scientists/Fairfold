@@ -163,6 +163,13 @@ export const cases: Record<string, Case> = {
   'POST /portal/applications/:applicationId/withdraw': record((f) => ({
     params: { applicationId: f.applicationId },
   })),
+  'GET /portal/applications/:applicationId/countries': record((f) => ({
+    params: { applicationId: f.applicationId },
+  })),
+  'PUT /portal/applications/:applicationId/countries': record((f) => ({
+    params: { applicationId: f.applicationId },
+    json: { work: ['GB'], benefit: [] },
+  })),
   'GET /portal/applications/:applicationId/files': record((f) => ({
     params: { applicationId: f.applicationId },
   })),

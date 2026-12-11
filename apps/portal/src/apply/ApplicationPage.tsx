@@ -16,7 +16,7 @@ import {
 import type { Application } from '@pixel-scientists/grants/contracts';
 import type { TaskItem } from '@pixel-scientists/ui';
 
-import { budgetPath, checkPath, eligibilityPath, sectionPath } from '../paths.ts';
+import { budgetPath, checkPath, countriesPath, eligibilityPath, sectionPath } from '../paths.ts';
 import { deadlineOf, hasMoreTime } from './format.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -79,7 +79,12 @@ function tasksOf({ application, files }: ApplicationWithFiles): TaskItem[] {
         : {}),
     };
   });
-  return [...sections, ...budgetTask(application, eligibility.status === 'eligible')];
+  const eligible = eligibility.status === 'eligible';
+  return [
+    ...sections,
+    ...budgetTask(application, eligible),
+    ...countriesTask(application, eligible),
+  ];
 }
 
 /**
@@ -105,6 +110,32 @@ function budgetTask(application: Application, canStart: boolean): TaskItem[] {
         : {}),
       ...(lines === 0 && request === 'required'
         ? { hint: 'Add what you plan to spend, by category and year.' }
+        : {}),
+    },
+  ];
+}
+
+/**
+ * The countries, after the budget, where the round asks for them. They are
+ * done once each list has one; ones that may be left out say so.
+ */
+function countriesTask(application: Application, canStart: boolean): TaskItem[] {
+  const { request = 'none', work = 0, benefit = 0 } = application.countries ?? {};
+  if (request === 'none') return [];
+  if (!canStart) {
+    return [{ label: 'Countries', status: 'cannot-start', hint: 'Check you can apply first.' }];
+  }
+  const given = work > 0 && benefit > 0;
+  return [
+    {
+      label: 'Countries',
+      to: countriesPath(application.id),
+      status: given || request === 'optional' ? 'completed' : 'not-started',
+      ...(!given && request === 'optional'
+        ? { hint: 'You can leave this out, or say where the work happens and who benefits.' }
+        : {}),
+      ...(!given && request === 'required'
+        ? { hint: 'Say where the work happens and which countries benefit.' }
         : {}),
     },
   ];

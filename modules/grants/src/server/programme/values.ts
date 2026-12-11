@@ -47,6 +47,7 @@ export const roundValues = (round: Omit<Round, 'id' | 'programmeId'>): ConfigObj
   reportDueSoonDays: round.reportDueSoonDays,
   reportEscalateAfterDays: round.reportEscalateAfterDays,
   budgetRequest: round.budgetRequest,
+  countriesRequest: round.countriesRequest,
 });
 
 /** Stages and criteria by id, as a round's history records them. */
@@ -115,6 +116,7 @@ export const roundColumns = {
   reportDueSoonDays: 'report_due_soon_days',
   reportEscalateAfterDays: 'report_escalate_after_days',
   budgetRequest: 'budget_request',
+  countriesRequest: 'countries_request',
 } as const;
 
 /** Audit changes with the old and new values of the columns a diff changed. */

@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import {
   budgetRequestSchema,
+  countriesRequestSchema,
   latePolicySchema,
   programmeStatusSchema,
   reviewKindSchema,
@@ -47,6 +48,8 @@ export const roundSchema = z.object({
   reportEscalateAfterDays: z.int(),
   /** Whether applicants give a project budget with their application (migration 0192). */
   budgetRequest: budgetRequestSchema,
+  /** Whether applicants give their countries of work and benefit (migration 0197). */
+  countriesRequest: countriesRequestSchema,
 });
 
 export type Round = z.infer<typeof roundSchema>;

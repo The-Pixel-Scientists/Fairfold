@@ -61,6 +61,32 @@ export const budgetRequestSchema = z.enum(
   Object.keys(budgetRequests) as [BudgetRequest, ...BudgetRequest[]],
 );
 
+/**
+ * Whether a round's applicants give the countries where their work happens
+ * and whose people benefit (migration 0197), with the words the console
+ * shows. Each funder chooses for each round.
+ */
+export const countriesRequests = {
+  none: {
+    label: 'Do not ask for countries',
+    hint: 'Your team can still record countries for an application once it is submitted.',
+  },
+  optional: {
+    label: 'Ask for countries, and let applicants leave them out',
+    hint: 'Applicants see a countries page in their application and can submit without filling it in.',
+  },
+  required: {
+    label: 'Ask for countries, and require them',
+    hint: 'Applicants cannot submit until they name at least one country in each list.',
+  },
+} as const;
+
+export type CountriesRequest = keyof typeof countriesRequests;
+
+export const countriesRequestSchema = z.enum(
+  Object.keys(countriesRequests) as [CountriesRequest, ...CountriesRequest[]],
+);
+
 /** A decision's outcome, each with its own email template. */
 export const outcomes = {
   accepted: 'Accepted',

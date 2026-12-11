@@ -14,7 +14,7 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
-import { budgetRequests, latePolicies } from '../../contracts/index.ts';
+import { budgetRequests, countriesRequests, latePolicies } from '../../contracts/index.ts';
 import type { Round, Stage } from '../../contracts/index.ts';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { decisionsPath } from '../decisions/paths.ts';
@@ -109,6 +109,7 @@ function RoundDetails({ round }: { round: Round }) {
             ),
           },
           { term: 'Project budget', value: budgetRequests[round.budgetRequest].label },
+          { term: 'Countries', value: countriesRequests[round.countriesRequest].label },
           {
             term: 'Progress reports',
             value: `Due soon ${String(round.reportDueSoonDays)} days before the due date; escalated ${String(round.reportEscalateAfterDays)} days late`,

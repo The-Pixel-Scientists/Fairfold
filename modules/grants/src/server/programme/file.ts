@@ -119,6 +119,7 @@ export function programmeFileHandlers(
             reportDueSoonDays: round.reportDueSoonDays,
             reportEscalateAfterDays: round.reportEscalateAfterDays,
             budgetRequest: round.budgetRequest,
+            countriesRequest: round.countriesRequest,
           },
           stages: (await readStages(tx, round.id)).map((stage) => ({
             name: stage.name,

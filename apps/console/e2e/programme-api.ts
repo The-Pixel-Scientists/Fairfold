@@ -65,6 +65,7 @@ export const round: Round = {
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
   budgetRequest: 'none',
+  countriesRequest: 'none',
 };
 
 const criterion = (id: string, label: string, weight: number): Criterion => ({

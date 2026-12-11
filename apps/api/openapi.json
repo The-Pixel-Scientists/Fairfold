@@ -21063,6 +21063,10 @@
                                 "budgetRequest": {
                                   "type": "string",
                                   "enum": ["none", "optional", "required"]
+                                },
+                                "countriesRequest": {
+                                  "type": "string",
+                                  "enum": ["none", "optional", "required"]
                                 }
                               },
                               "required": [
@@ -21078,7 +21082,8 @@
                                 "latePolicy",
                                 "reportDueSoonDays",
                                 "reportEscalateAfterDays",
-                                "budgetRequest"
+                                "budgetRequest",
+                                "countriesRequest"
                               ],
                               "additionalProperties": false
                             }
@@ -22111,6 +22116,10 @@
                           "budgetRequest": {
                             "type": "string",
                             "enum": ["none", "optional", "required"]
+                          },
+                          "countriesRequest": {
+                            "type": "string",
+                            "enum": ["none", "optional", "required"]
                           }
                         },
                         "required": [
@@ -22126,7 +22135,8 @@
                           "latePolicy",
                           "reportDueSoonDays",
                           "reportEscalateAfterDays",
-                          "budgetRequest"
+                          "budgetRequest",
+                          "countriesRequest"
                         ],
                         "additionalProperties": false
                       }
@@ -22377,7 +22387,8 @@
                   "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
                   "reportDueSoonDays": { "type": "number" },
                   "reportEscalateAfterDays": { "type": "number" },
-                  "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
+                  "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] },
+                  "countriesRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                 },
                 "required": [
                   "title",
@@ -22487,7 +22498,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
+                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "countriesRequest": {
+                      "type": "string",
+                      "enum": ["none", "optional", "required"]
+                    }
                   },
                   "required": [
                     "id",
@@ -22502,7 +22517,8 @@
                     "latePolicy",
                     "reportDueSoonDays",
                     "reportEscalateAfterDays",
-                    "budgetRequest"
+                    "budgetRequest",
+                    "countriesRequest"
                   ],
                   "additionalProperties": false
                 }
@@ -22820,7 +22836,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
+                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "countriesRequest": {
+                      "type": "string",
+                      "enum": ["none", "optional", "required"]
+                    }
                   },
                   "required": [
                     "id",
@@ -22835,7 +22855,8 @@
                     "latePolicy",
                     "reportDueSoonDays",
                     "reportEscalateAfterDays",
-                    "budgetRequest"
+                    "budgetRequest",
+                    "countriesRequest"
                   ],
                   "additionalProperties": false
                 }
@@ -23081,7 +23102,8 @@
                   "latePolicy": { "type": "string", "enum": ["refuse", "accept_and_flag"] },
                   "reportDueSoonDays": { "type": "number" },
                   "reportEscalateAfterDays": { "type": "number" },
-                  "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
+                  "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] },
+                  "countriesRequest": { "type": "string", "enum": ["none", "optional", "required"] }
                 },
                 "required": [
                   "title",
@@ -23181,7 +23203,11 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] }
+                    "budgetRequest": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "countriesRequest": {
+                      "type": "string",
+                      "enum": ["none", "optional", "required"]
+                    }
                   },
                   "required": [
                     "id",
@@ -23196,7 +23222,8 @@
                     "latePolicy",
                     "reportDueSoonDays",
                     "reportEscalateAfterDays",
-                    "budgetRequest"
+                    "budgetRequest",
+                    "countriesRequest"
                   ],
                   "additionalProperties": false
                 }
@@ -26005,6 +26032,10 @@
                               "reportDueSoonDays": { "type": "number" },
                               "reportEscalateAfterDays": { "type": "number" },
                               "budgetRequest": {
+                                "type": "string",
+                                "enum": ["none", "optional", "required"]
+                              },
+                              "countriesRequest": {
                                 "type": "string",
                                 "enum": ["none", "optional", "required"]
                               }
@@ -30798,6 +30829,10 @@
                             "reportDueSoonDays": { "type": "number" },
                             "reportEscalateAfterDays": { "type": "number" },
                             "budgetRequest": {
+                              "type": "string",
+                              "enum": ["none", "optional", "required"]
+                            },
+                            "countriesRequest": {
                               "type": "string",
                               "enum": ["none", "optional", "required"]
                             }
@@ -51432,6 +51467,24 @@
                       "required": ["request", "lines"],
                       "additionalProperties": false
                     },
+                    "countries": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "work": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "benefit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "work", "benefit"],
+                      "additionalProperties": false
+                    },
                     "optionalQuestions": { "type": "boolean" }
                   },
                   "required": [
@@ -54297,6 +54350,24 @@
                         }
                       },
                       "required": ["request", "lines"],
+                      "additionalProperties": false
+                    },
+                    "countries": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "work": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "benefit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "work", "benefit"],
                       "additionalProperties": false
                     },
                     "optionalQuestions": { "type": "boolean" }
@@ -57346,6 +57417,24 @@
                       "required": ["request", "lines"],
                       "additionalProperties": false
                     },
+                    "countries": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "work": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "benefit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "work", "benefit"],
+                      "additionalProperties": false
+                    },
                     "optionalQuestions": { "type": "boolean" }
                   },
                   "required": [
@@ -59842,6 +59931,24 @@
                         }
                       },
                       "required": ["request", "lines"],
+                      "additionalProperties": false
+                    },
+                    "countries": {
+                      "type": "object",
+                      "properties": {
+                        "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                        "work": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "benefit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["request", "work", "benefit"],
                       "additionalProperties": false
                     },
                     "optionalQuestions": { "type": "boolean" }
@@ -77870,6 +77977,456 @@
                     "benefit": { "type": "array", "items": { "type": "string" } }
                   },
                   "required": ["work", "benefit"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/applications/{applicationId}/countries": {
+      "get": {
+        "summary": "Read the countries of one of the caller's applications",
+        "tags": ["Grants"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "work": { "type": "array", "items": { "type": "string" } },
+                    "benefit": { "type": "array", "items": { "type": "string" } },
+                    "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "canChange": { "type": "boolean" }
+                  },
+                  "required": ["work", "benefit", "request", "canChange"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace a draft application's countries, where its round asks for them",
+        "tags": ["Grants"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "work": {
+                    "maxItems": 60,
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+                  },
+                  "benefit": {
+                    "maxItems": 60,
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+                  }
+                },
+                "required": ["work", "benefit"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "work": { "type": "array", "items": { "type": "string" } },
+                    "benefit": { "type": "array", "items": { "type": "string" } },
+                    "request": { "type": "string", "enum": ["none", "optional", "required"] },
+                    "canChange": { "type": "boolean" }
+                  },
+                  "required": ["work", "benefit", "request", "canChange"],
                   "additionalProperties": false
                 }
               }
@@ -99713,6 +100270,10 @@
                                 "budgetRequest": {
                                   "type": "string",
                                   "enum": ["none", "optional", "required"]
+                                },
+                                "countriesRequest": {
+                                  "type": "string",
+                                  "enum": ["none", "optional", "required"]
                                 }
                               },
                               "required": [
@@ -99728,7 +100289,8 @@
                                 "latePolicy",
                                 "reportDueSoonDays",
                                 "reportEscalateAfterDays",
-                                "budgetRequest"
+                                "budgetRequest",
+                                "countriesRequest"
                               ],
                               "additionalProperties": false
                             }
@@ -173449,10 +174011,12 @@
                           "grants_round",
                           "grants_application",
                           "grants_score",
+                          "grants_application_country",
                           "grants_budget_line",
                           "grants_payment",
                           "forms_form",
                           "forms_response",
+                          "forms_answer",
                           "impact_framework",
                           "impact_outcome",
                           "impact_indicator",
@@ -173637,10 +174201,12 @@
                             "grants_round",
                             "grants_application",
                             "grants_score",
+                            "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
                             "forms_form",
                             "forms_response",
+                            "forms_answer",
                             "impact_framework",
                             "impact_outcome",
                             "impact_indicator",
@@ -174130,10 +174696,12 @@
                             "grants_round",
                             "grants_application",
                             "grants_score",
+                            "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
                             "forms_form",
                             "forms_response",
+                            "forms_answer",
                             "impact_framework",
                             "impact_outcome",
                             "impact_indicator",
@@ -174564,10 +175132,12 @@
                           "grants_round",
                           "grants_application",
                           "grants_score",
+                          "grants_application_country",
                           "grants_budget_line",
                           "grants_payment",
                           "forms_form",
                           "forms_response",
+                          "forms_answer",
                           "impact_framework",
                           "impact_outcome",
                           "impact_indicator",
@@ -174752,10 +175322,12 @@
                             "grants_round",
                             "grants_application",
                             "grants_score",
+                            "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
                             "forms_form",
                             "forms_response",
+                            "forms_answer",
                             "impact_framework",
                             "impact_outcome",
                             "impact_indicator",
@@ -175201,10 +175773,12 @@
                             "grants_round",
                             "grants_application",
                             "grants_score",
+                            "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
                             "forms_form",
                             "forms_response",
+                            "forms_answer",
                             "impact_framework",
                             "impact_outcome",
                             "impact_indicator",

@@ -11,6 +11,7 @@ import { z } from 'zod';
 
 import {
   budgetRequestSchema,
+  countriesRequestSchema,
   latePolicySchema,
   programmeStatusSchema,
   reviewKindSchema,
@@ -81,6 +82,8 @@ export const roundInputSchema = z
     reportEscalateAfterDays: ladderDaysSchema.optional(),
     /** A round left without it keeps what it has, or asks for no budget when new. */
     budgetRequest: budgetRequestSchema.optional(),
+    /** Likewise: a new round asks for no countries. */
+    countriesRequest: countriesRequestSchema.optional(),
   })
   .refine(
     (round) => round.closesAt > round.opensAt,

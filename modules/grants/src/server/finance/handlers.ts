@@ -28,6 +28,7 @@ import { financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { readCountries, replaceCountries } from './countries.ts';
 import { financeDb, minor } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
@@ -476,19 +477,6 @@ export function financeHandlers(
     };
   }
 
-  async function readCountries(tx: Tx, applicationId: string): Promise<SubmissionCountries> {
-    const rows = await financeDb(tx)
-      .selectFrom('grants.application_country')
-      .select(['role', 'country_code'])
-      .where('application_id', '=', applicationId)
-      .orderBy('role')
-      .orderBy('position')
-      .execute();
-    const of = (role: 'work' | 'benefit') =>
-      rows.filter((row) => row.role === role).map((row) => row.country_code);
-    return { work: of('work'), benefit: of('benefit') };
-  }
-
   async function getSubmissionCountries({
     tx,
     input,
@@ -508,30 +496,8 @@ export function financeHandlers(
     if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
       throw deps.notFound();
     }
-    const db = financeDb(tx);
     const before = await readCountries(tx, submissionId);
-    await db
-      .deleteFrom('grants.application_country')
-      .where('application_id', '=', submissionId)
-      .execute();
-    const rows = (['work', 'benefit'] as const).flatMap((role) =>
-      input.body[role].map((code, index) => ({ role, code, position: index + 1 })),
-    );
-    if (rows.length > 0) {
-      await db
-        .insertInto('grants.application_country')
-        .values((eb) =>
-          rows.map(({ role, code, position }) => ({
-            tenant_id: eb.fn<string>('app.current_tenant_id', []),
-            application_id: submissionId,
-            role,
-            country_code: code,
-            position,
-            created_by: context.membership.id,
-          })),
-        )
-        .execute();
-    }
+    await replaceCountries(tx, submissionId, input.body, context.membership.id);
     const after = await readCountries(tx, submissionId);
     if (JSON.stringify(before) !== JSON.stringify(after)) {
       await context.audit.record({

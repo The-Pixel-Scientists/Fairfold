@@ -51,6 +51,7 @@ export interface Round {
   awardMaximum: Money;
   latePolicy: string;
   budgetRequest: string;
+  countriesRequest: string;
 }
 
 export interface Criterion {

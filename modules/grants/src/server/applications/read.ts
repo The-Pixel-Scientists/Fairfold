@@ -17,6 +17,7 @@ import {
   type ApplicationSummary,
 } from '../../contracts/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
+import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
@@ -187,6 +188,13 @@ export async function answersWithFiles(
   return { ...(saved as Answers), ...Object.fromEntries(files) };
 }
 
+/** Whether the round asks for countries, and how many the application names in each list. */
+async function countriesSummary(tx: Tx, roundId: string, applicationId: string) {
+  const request = await countriesRequestOf(tx, roundId);
+  const { work, benefit } = await readCountries(tx, applicationId);
+  return { request, work: work.length, benefit: benefit.length };
+}
+
 /** Whether the round of an application has equality monitoring questions. */
 export async function roundHasMonitoring(tx: Tx, roundId: string): Promise<boolean> {
   const round = await grantsDb(tx)
@@ -234,6 +242,7 @@ export async function readApplication(
       request: await budgetRequestOf(tx, row.round_id),
       lines: await budgetLineCount(tx, row.id),
     },
+    countries: await countriesSummary(tx, row.round_id, row.id),
     optionalQuestions: await roundHasMonitoring(tx, row.round_id),
   };
 }

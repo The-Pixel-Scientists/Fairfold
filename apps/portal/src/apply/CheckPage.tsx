@@ -6,7 +6,11 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms';
-import { financeMessages, submitApplication } from '@pixel-scientists/grants/contracts';
+import {
+  countryMessages,
+  financeMessages,
+  submitApplication,
+} from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import {
   AnswerView,
@@ -23,6 +27,7 @@ import { useFunderName } from '../funder.tsx';
 import {
   applicationPath,
   budgetPath,
+  countriesPath,
   eligibilityPath,
   sectionPath,
   submittedPath,
@@ -52,6 +57,9 @@ const screenPath = (application: Application, screen: QuestionScreen): string =>
     : sectionPath(application.id, screen.id);
 
 const { budgetRequired } = financeMessages;
+
+const countryCount = (count: number): string =>
+  `${String(count)} ${count === 1 ? 'country' : 'countries'}`;
 
 interface Refusal {
   detail: string;
@@ -106,6 +114,13 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
   const budget = application.budget ?? { request: 'none' as const, lines: 0 };
   if (budget.request === 'required' && budget.lines === 0) {
     fixes.push({ to: budgetPath(application.id), text: `Project budget: ${budgetRequired}` });
+  }
+  const countries = application.countries ?? { request: 'none' as const, work: 0, benefit: 0 };
+  if (countries.request === 'required' && (countries.work === 0 || countries.benefit === 0)) {
+    fixes.push({
+      to: countriesPath(application.id),
+      text: `Countries: ${countryMessages.required}`,
+    });
   }
   const complete = fixes.length === 0 && eligibility.status === 'eligible';
 
@@ -186,6 +201,26 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
             <Link to={budgetPath(application.id)} className="inline-flex min-h-target items-center">
               {budget.lines === 0 ? 'Add' : 'Change'}{' '}
               <span className="sr-only">project budget</span>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {countries.request !== 'none' && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Countries</h2>
+          <p className="max-w-prose text-body text-ink">
+            {countries.work + countries.benefit === 0
+              ? 'You have not added any countries.'
+              : `Where the work happens: ${countryCount(countries.work)}. Who benefits: ${countryCount(countries.benefit)}.`}
+          </p>
+          <div>
+            <Link
+              to={countriesPath(application.id)}
+              className="inline-flex min-h-target items-center"
+            >
+              {countries.work + countries.benefit === 0 ? 'Add' : 'Change'}{' '}
+              <span className="sr-only">countries</span>
             </Link>
           </div>
         </div>

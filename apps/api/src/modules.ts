@@ -643,6 +643,8 @@ export function composeModules(
       route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
       route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
       route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries),
+      route(financeRoutes.getApplicantCountries, grants.getApplicantCountries),
+      route(financeRoutes.setApplicantCountries, grants.setApplicantCountries),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>

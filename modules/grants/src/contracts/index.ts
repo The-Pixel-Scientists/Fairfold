@@ -458,12 +458,16 @@ export {
   type SentStatus,
 } from './finance/routes.ts';
 export {
+  applicantCountriesSchema,
   countryMessages,
+  getApplicantCountries,
   getSubmissionCountries,
   MAX_COUNTRIES,
+  setApplicantCountries,
   setSubmissionCountries,
   submissionCountriesInputSchema,
   submissionCountriesSchema,
+  type ApplicantCountries,
   type SubmissionCountries,
   type SubmissionCountriesInput,
 } from './countries/routes.ts';
@@ -575,6 +579,8 @@ export {
   defaultStageNames,
   budgetRequests,
   budgetRequestSchema,
+  countriesRequests,
+  countriesRequestSchema,
   latePolicies,
   latePolicySchema,
   outcomeIds,
@@ -589,6 +595,7 @@ export {
   reviewKinds,
   reviewKindSchema,
   type BudgetRequest,
+  type CountriesRequest,
   type LatePolicy,
   type Outcome,
   type ProgrammeStatus,

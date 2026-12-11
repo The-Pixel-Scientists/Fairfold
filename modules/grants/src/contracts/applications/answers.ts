@@ -12,7 +12,7 @@ import { fieldIdSchema, formDefinitionSchema } from '@pixel-scientists/domain/fo
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { budgetRequestSchema } from '../programme/lists.ts';
+import { budgetRequestSchema, countriesRequestSchema } from '../programme/lists.ts';
 import { submissionRouteSchema } from './lists.ts';
 import { applicantOutcomeSchema, applicantStatusSchema } from './status.ts';
 
@@ -111,6 +111,13 @@ export const applicationSchema = applicationSummarySchema.extend({
    * which is a round that asks for none.
    */
   budget: z.object({ request: budgetRequestSchema, lines: z.int() }).optional(),
+  /**
+   * Whether the round asks for countries, and how many this application
+   * names in each list. Absent from a server older than migration 0197.
+   */
+  countries: z
+    .object({ request: countriesRequestSchema, work: z.int(), benefit: z.int() })
+    .optional(),
   /**
    * Whether the round has equality monitoring questions to offer once the
    * application is sent. Absent from an older server, which means ask.

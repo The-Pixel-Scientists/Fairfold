@@ -416,6 +416,7 @@ export interface GrantsRound {
   budget_minor: Int8;
   budget_request: Generated<string>;
   closes_at: Timestamp;
+  countries_request: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   currency: Generated<string>;
