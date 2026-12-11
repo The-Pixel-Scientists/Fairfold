@@ -44,10 +44,9 @@ and open on a funder that has switched them on (see
 - **Due Diligence.** The worker now downloads the sanctions list each morning
   and loads it as a new version, but only where `TPS_SANCTIONS_LIST_URL` is
   set, and the demo sets none, so every run there still records "no list".
-  The module reads a JSON file of its own shape, and the official UK
-  Sanctions List is published as CSV, XML and other formats but not JSON, so
-  it needs a converter, or a reader for one of those, before a deployment can
-  point at it. Do not rely on screening to clear anyone. Registry lookups
+  It reads the official UK Sanctions List CSV as published, so an operator
+  can point it at the CSV link on GOV.UK. Do not rely on screening to clear
+  anyone. Registry lookups
   work only for a register whose key the operator has set.
 - **Forms.** Forms and their submitted responses reach the warehouse
   snapshot, but the answers do not yet: each is classified question by

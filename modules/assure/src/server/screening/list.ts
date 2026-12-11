@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The sanctions list as downloaded (ADR 0031): read strictly, then checked
+// The sanctions list as downloaded (ADR 0031), as the FCDO's CSV (csv.ts)
+// or a JSON file of this module's own shape: read strictly, then checked
 // as a whole before anything is stored. Only the fields the product uses
 // are taken, so whatever else the file carries is dropped. A file with any
 // row that does not fit is refused whole, never loaded in part, and nothing
@@ -17,6 +18,7 @@ import {
   text,
   type Raw,
 } from '../registries/parse.ts';
+import { csvToList, looksLikeCsv } from './csv.ts';
 import { normaliseName } from './normalise.ts';
 
 /** Fewer designations than this is not the whole list (the real list holds thousands). */
@@ -24,7 +26,8 @@ export const MIN_DESIGNATIONS = 1000;
 /** A list with more than this fraction fewer rows than the current version is refused (ADR 0031). */
 export const MAX_DROP = 0.1;
 export const MAX_DESIGNATIONS = 50_000;
-export const MAX_NAMES = 50;
+/** The real list gives one designation well over a hundred names and variations. */
+export const MAX_NAMES = 200;
 
 export type ListFailure = 'list_refused' | 'list_too_small' | 'list_duplicates' | 'list_shrank';
 
@@ -119,7 +122,8 @@ export function checkList(
   let designations: readonly Designation[];
   let publishedOn: string;
   try {
-    file = raw(JSON.parse(body));
+    // The UK Sanctions List's own CSV, or a JSON file of this module's shape.
+    file = raw(looksLikeCsv(body) ? csvToList(body) : JSON.parse(body));
     publishedOn = realDay(file, 'publishedOn') ?? refuse();
     designations = objects(file, 'designations', MAX_DESIGNATIONS).map(readDesignation);
   } catch (error) {

@@ -1,0 +1,15 @@
+﻿Report Date: 01-Dec-2026
+Last Updated,Unique ID,OFSI Group ID,UN Reference Number,Name 6,Name 1,Name 2,Name 3,Name 4,Name 5,Name type,Alias strength,Title,Name non-latin script,Non-latin script type,Non-latin script language,Regime Name,Designation Type,Designation source,Sanctions Imposed,Other Information,UK Statement of Reasons,Address Line 1,Address Line 2,Address Line 3,Address Line 4,Address Line 5,Address Line 6,Address Postal Code,Address Country,Phone number,Website,Email address,Date Designated,D.O.B,Nationality(/ies),National Identifier number,National Identifier additional information,Passport number,Passport additional information,Position,Gender,Town of birth,Country of birth,Type of entity,Subsidiaries,Parent company,Business registration number (s),IMO number,Current owner/operator (s),Previous owner/operator (s),Current believed flag of ship,Previous flags,Type of ship,Tonnage of ship,Length of ship,Year Built,Hull identification number (HIN)
+01/12/2026,TST0101,,,QUILLBRIGHT,Zorvan,,,,,Primary Name,,,,,,Invented regime one,Individual,,,"Has, commas and
+a line break, and ""quotes"".",,1 Invented Street,,,,,,,Testland,,,,01/03/2024,03/02/1970,Testland,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0101,,,QUILLBRIGHT,Zorvan,,,,,Primary Name,,,,,,Invented regime one,Individual,,,,,2 Invented Road,,,,,,,Exampleland,,,,01/03/2024,dd/mm/1971,Testland,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0101,,,BRIGHTQUILL,Zorvan,Q.,,,,Alias,Good quality a.k.a,,,,,Invented regime one,Individual,,,,,,,,,,,,,,,,01/03/2024,03/02/1970,Exampleland,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0101,,,QUILBRIGHT,Zorvan,,,,,Primary Name Variation,,,,,,Invented regime one,Individual,,,,,,,,,,,,,,,,01/03/2024,99/99/19yy,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0102,,,,,,,,,,,,,,,Invented regime one,Individual,,,,"No name on this row, as the list sometimes gives.",,,,,,,,,,,,15/07/2023,dd/11/1985,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0102,,,TAVENDISH-ORR,Mirela,,,,,,,,,,,Invented regime one,Individual,,,,,,,,,,,,,,,,15/07/2023,,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0103,,,NORTHGATE INVENTED HOLDINGS LIMITED,,,,,,Primary name,,,نورثغيت,,,Invented regime two,Entity,,,,,,,,,,,,Testland,,,,20/01/2022,,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0103,,,NIH TRADING,,,,,,ALias,,,,,,Invented regime two,Entity,,,,,,,,,,,,,,,,20/01/2022,,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0103,,,NORTHGATE HOLDINGS (INVENTED),,,,,,Alias,Low quality a.k.a,,,,,Invented regime two,Entity,,,,,,,,,,,,,,,,20/01/2022,,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0104,,,BRIGHTWATER TEST FOUNDATION,,,,,,Primary Name,,,,,,Invented regime two,Entity,,,,,,,,,,,,,,,,31/02/2021,,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0105,,,MV INVENTED STAR,,,,,,Primary Name,,,,,,Invented regime two,Ship,,,,,,,,,,,,,,,,05/05/2025,,,,,,,,,,,,,,,,,,,,,,,,
+01/12/2026,TST0105,,,INVENTED STAR,,,,,,Primary Name Variation,,,,,,Invented regime two,Ship,,,,,,,,,,,,,,,,05/05/2025,,,,,,,,,,,,,,,,,,,,,,,,
