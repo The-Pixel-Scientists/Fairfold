@@ -271,6 +271,22 @@ const states: State[] = [
     },
   },
   {
+    name: 'the reminders of a round, all switched on',
+    stub: (page) => stubProgrammes(page, configured()),
+    open: async (page) => {
+      await page.goto(`/northfield/rounds/${ids.round}/reminders`);
+      for (const name of [
+        'Remind applicants before the round closes',
+        'Remind reviewers of overdue reviews',
+        'Remind grantees of overdue progress reports',
+        'Tell staff when a report is escalated',
+      ]) {
+        await page.getByRole('checkbox', { name }).check();
+      }
+      await expect(page.getByRole('textbox', { name: 'Subject' })).toHaveCount(4);
+    },
+  },
+  {
     name: 'a stage with no rubric',
     stub: (page) => stubProgrammes(page, configured()),
     open: async (page) => {

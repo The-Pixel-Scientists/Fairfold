@@ -8,13 +8,18 @@
 // the shape of the contracts in modules/grants/src/contracts/programme; the
 // console checks each one against its contract.
 
-import { configDiff, defaultEmailTemplates } from '@pixel-scientists/grants/contracts';
+import {
+  configDiff,
+  defaultEmailTemplates,
+  defaultReminderEmails,
+} from '@pixel-scientists/grants/contracts';
 import type {
   ConfigObject,
   ConfigVersion,
   Criterion,
   EmailTemplates,
   Programme,
+  ReviewQuestion,
   Round,
   Stage,
 } from '@pixel-scientists/grants/contracts';
@@ -235,10 +240,13 @@ export async function stubProgrammes(
   const rubric =
     (stageId: string): Handler =>
     (body) => {
-      const { criteria: sent, ...review } = body as Partial<
-        Pick<Stage, 'reviewKind' | 'reviewsDueOn'>
-      > & {
+      const {
+        criteria: sent,
+        questions: asked = [],
+        ...review
+      } = body as Partial<Pick<Stage, 'reviewKind' | 'reviewsDueOn'>> & {
         criteria: (Partial<Criterion> & { label: string })[];
+        questions?: (Partial<ReviewQuestion> & { label: string })[];
       };
       const stages = setUp.stages.map((stage) =>
         stage.id === stageId
@@ -252,6 +260,12 @@ export async function stubProgrammes(
                 weight: item.weight ?? 1,
                 scaleMin: item.scaleMin ?? 1,
                 scaleMax: item.scaleMax ?? 5,
+              })),
+              questions: asked.map((item): ReviewQuestion => ({
+                id: item.id ?? nextId(),
+                label: item.label,
+                guidance: item.guidance ?? '',
+                required: item.required ?? false,
               })),
             }
           : stage,
@@ -328,6 +342,9 @@ export async function stubProgrammes(
       if (setUp.round) saveRound(setUp.round, stages, setUp.round, setUp.stages);
       return ok({ stages });
     },
+    'GET /console/review-kinds': () => ok({ kinds: [] }),
+    [`GET ${roundBase}/reminder-setting`]: () =>
+      ok({ setting: null, defaults: defaultReminderEmails }),
     [`PUT /console/stages/${ids.intake}/rubric`]: rubric(ids.intake),
     [`PUT /console/stages/${ids.review}/rubric`]: rubric(ids.review),
     [`PUT /console/stages/${ids.decision}/rubric`]: rubric(ids.decision),
