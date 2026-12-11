@@ -61,7 +61,7 @@ describe('reminder history on a submission', () => {
     const items = await within(panel).findAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
       'Application closing soon28 March 2027 at 5pm. Sent.',
-      'Review overdue25 October 2026 at 12:30pm. Not sent: the application was submitted or the review was finished.',
+      'Review overdue25 October 2026 at 12:30pm. Not sent: the application was submitted, the review finished or the report sent.',
     ]);
     expect(within(panel).getByRole('button', { name: 'Hide reminders' })).toBeTruthy();
     expect(within(panel).queryByRole('button', { name: /send|resend|close/i })).toBeNull();
