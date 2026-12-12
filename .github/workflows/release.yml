@@ -20,7 +20,10 @@
 # backup digest and an operator applies it with the backup root
 # (infra/terraform/gcp/backup/).
 # Running this workflow by hand with a tag promotes that tag's signed images
-# again and builds nothing. Only Aaron pushes tags.
+# again and builds nothing. Start it from the tag itself (gh workflow run
+# release.yml --ref vX.Y.Z -f tag=vX.Y.Z): the release, staging and demo
+# environments deploy from v*.*.* tags alone, so a run from main is refused
+# before it starts. Only Aaron pushes tags.
 #
 # Promotion runs only once the repository variable TPS_STAGING_PROMOTE is
 # 'true', which is set when a staging cell in the managed layout exists
