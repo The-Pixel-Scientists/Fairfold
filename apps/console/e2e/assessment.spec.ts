@@ -133,13 +133,11 @@ test.describe('a reviewer scoring blind', () => {
     page,
   }) => {
     await stubAssessment(page, { as: 'reviewer' });
+    // The funder's home page is not one a reviewer may use, so they land on their reviews.
     await page.goto('/northfield/');
 
-    await page
-      .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: 'My reviews' })
-      .click();
-    await expect(h1(page, 'My reviews')).toBeFocused();
+    await expect(h1(page, 'My reviews')).toBeVisible();
+    await expect(page).toHaveURL(/\/northfield\/reviews$/);
     await expect(page).toHaveTitle(`My reviews ${SUFFIX}`);
     await expect(reviewRows(page)).toHaveCount(3);
     await expect(reviewsTable(page)).toContainText('Application');

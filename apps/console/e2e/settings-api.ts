@@ -41,7 +41,12 @@ export const custom: Funder = {
   hasLogo: true,
 };
 
+/**
+ * Setting up programmes is here so the funder's home page opens for them,
+ * with no programmes yet: without it they would be sent on to Team.
+ */
 const administrator = [
+  'grants.programmes.manage',
   'platform.settings.manage',
   'platform.members.manage',
   'platform.audit.read',
@@ -93,6 +98,7 @@ export async function stubSettings(
           }),
         ),
       'GET /public/tenants/northfield': () => ok({ name: funder.name, theme: tokens(funder) }),
+      'GET /console/programmes': () => ok({ programmes: [] }),
       'GET /console/settings': () =>
         ok({
           name: funder.name,

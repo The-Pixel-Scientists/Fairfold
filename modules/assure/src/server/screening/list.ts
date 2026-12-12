@@ -26,8 +26,8 @@ export const MIN_DESIGNATIONS = 1000;
 /** A list with more than this fraction fewer rows than the current version is refused (ADR 0031). */
 export const MAX_DROP = 0.1;
 export const MAX_DESIGNATIONS = 50_000;
-/** The real list gives one designation well over a hundred names and variations. */
-export const MAX_NAMES = 200;
+/** The real list gives one designation 144 names and variations (December 2026). */
+export const MAX_NAMES = 500;
 
 export type ListFailure = 'list_refused' | 'list_too_small' | 'list_duplicates' | 'list_shrank';
 

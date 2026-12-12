@@ -12,7 +12,7 @@ export function ReadPage({ title, children }: { title: string; children: ReactNo
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot view submissions">
-        <p>Ask an administrator at your funder to give you the programme manager role.</p>
+        <p>Ask an administrator at your funder to give you access.</p>
       </EmptyState>
     </div>
   );

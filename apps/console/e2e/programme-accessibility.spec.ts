@@ -97,7 +97,7 @@ const states: State[] = [
     name: 'the programmes list for someone without the permission',
     stub: (page) => stubProgrammes(page, configured(), {}, ['grants.reviews.score']),
     open: async (page) => {
-      await page.goto('/northfield/');
+      await page.goto('/northfield/programmes/new');
       await expect(
         page.getByRole('heading', { level: 2, name: 'You cannot set up programmes' }),
       ).toBeVisible();

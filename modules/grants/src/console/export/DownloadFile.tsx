@@ -175,7 +175,7 @@ function ChooseFromProgrammes() {
 
 /**
  * Chooses a programme or round and saves its 360Giving file, with a summary of what it holds. The
- * choices come from the export's own list, so exporting needs no programme manager role.
+ * choices come from the export's own list, so exporting needs no permission to set up programmes.
  */
 export function DownloadFile() {
   return <ChooseFromProgrammes />;

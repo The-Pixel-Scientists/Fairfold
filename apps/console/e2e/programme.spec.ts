@@ -136,14 +136,30 @@ test.describe('setting up a programme', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
   });
 
+  test('sends a reviewer from the home page on to their own reviews', async ({ page }) => {
+    await stubProgrammes(
+      page,
+      configured(),
+      { 'GET /console/reviews': { status: 200, body: { reviews: [] } } },
+      ['grants.reviews.score'],
+    );
+    await page.goto('/northfield/');
+
+    await expect(h1(page, 'My reviews')).toBeVisible();
+    await expect(page).toHaveURL(/\/northfield\/reviews$/);
+  });
+
   test('tells a reviewer they cannot set up programmes, without asking the API for any', async ({
     page,
   }) => {
     const funder = await stubProgrammes(page, configured(), {}, ['grants.reviews.score']);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes/new');
 
     await expect(
       page.getByRole('heading', { level: 2, name: 'You cannot set up programmes' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Ask an administrator at your funder to give you access.'),
     ).toBeVisible();
     expect(new Set(funder.sent.map(({ key }) => key))).toEqual(new Set(['GET /auth/session']));
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([

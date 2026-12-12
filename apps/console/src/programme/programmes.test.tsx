@@ -135,14 +135,29 @@ describe('the programmes page', () => {
     expect(await screen.findByRole('table', { name: 'Programmes' })).toBeTruthy();
   });
 
-  it('tells a person without the permission so, and asks the API for nothing', async () => {
-    const sent = stubApi({ [SESSION]: ok(consoleSession({ roles: ['reviewer'] })) });
+  it('sends a member who cannot set up programmes on to the first page they may use', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),
+      'GET /console/reviews': ok({ reviews: [] }),
+    });
     openConsole('/northfield/');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'My reviews' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/northfield/reviews');
+    expect(screen.queryByText('You cannot set up programmes')).toBeNull();
+  });
+
+  it('tells a person without the permission so, without naming a role, and asks the API for nothing', async () => {
+    const sent = stubApi({ [SESSION]: ok(consoleSession({ roles: ['reviewer'] })) });
+    openConsole('/northfield/programmes/new');
 
     expect(
       await screen.findByRole('heading', { level: 2, name: 'You cannot set up programmes' }),
     ).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
+    expect(
+      screen.getByText('Ask an administrator at your funder to give you access.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/role/)).toBeNull();
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);
   });
 
