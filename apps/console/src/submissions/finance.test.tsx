@@ -256,4 +256,25 @@ describe('a submission’s budget and payments', () => {
       benefit: ['KE', 'UG', 'TZ'],
     });
   });
+
+  it('saves a country that was chosen but not yet added', async () => {
+    const sent = reads({
+      [`PUT ${COUNTRIES}`]: (body: unknown) => ok(body),
+    });
+    const { user, panel } = await openTab();
+
+    const countries = within(await panel.findByRole('region', { name: 'Countries' }));
+    await user.click(await countries.findByRole('button', { name: 'Change countries' }));
+    await user.selectOptions(
+      countries.getByRole('combobox', { name: 'Add a country to where the work happens' }),
+      'TZ',
+    );
+    await user.click(countries.getByRole('button', { name: 'Save countries' }));
+
+    expect(await countries.findByText('Countries saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${COUNTRIES}`)?.body).toEqual({
+      work: ['KE', 'TZ'],
+      benefit: ['KE', 'UG'],
+    });
+  });
 });
