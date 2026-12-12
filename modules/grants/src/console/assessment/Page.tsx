@@ -17,7 +17,7 @@ export function AssignPage({ title, children }: { title: string; children: React
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot manage reviewers">
-        <p>Ask an administrator at your funder to give you the programme manager role.</p>
+        <p>Ask an administrator at your funder to give you access.</p>
       </EmptyState>
     </div>
   );
@@ -32,7 +32,7 @@ export function ScorePage({ title, children }: { title: string; children: ReactN
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot review applications">
-        <p>Ask an administrator at your funder to give you the reviewer role.</p>
+        <p>Ask an administrator at your funder to give you access.</p>
       </EmptyState>
     </div>
   );

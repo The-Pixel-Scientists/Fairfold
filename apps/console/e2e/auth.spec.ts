@@ -356,10 +356,16 @@ test.describe('the console shell', () => {
   });
 
   test('leaves out pages the person has no permission for', async ({ page }) => {
-    await stubSignedIn(page, { permissions: ['grants.reviews.score'] });
+    await stubSignedIn(
+      page,
+      { permissions: ['grants.reviews.score'] },
+      { 'GET /console/reviews': { status: 200, body: { reviews: [] } } },
+    );
     await page.goto('/northfield/');
 
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    // The home page is not one they may use, so they land on their own first page.
+    await expect(h1(page, 'My reviews')).toBeVisible();
+    await expect(page).toHaveURL(/\/northfield\/reviews$/);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
       'My reviews',
     ]);

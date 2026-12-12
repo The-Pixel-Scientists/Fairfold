@@ -71,10 +71,14 @@ describe('the console shell', () => {
   });
 
   it('leaves out pages the person has no permission for, and keeps the ones they have', async () => {
-    stubApi(session(consoleSession({ roles: ['reviewer'] })));
+    stubApi({
+      ...session(consoleSession({ roles: ['reviewer'] })),
+      'GET /console/reviews': { status: 200, body: { reviews: [] } },
+    });
     openConsole('/northfield/');
 
-    await heading('Programmes');
+    // The home page is one they cannot use, so they land on their own first page.
+    await heading('My reviews');
 
     const navigation = screen.getByRole('navigation', { name: 'Main' });
     expect(

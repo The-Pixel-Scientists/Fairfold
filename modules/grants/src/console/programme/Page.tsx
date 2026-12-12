@@ -29,7 +29,7 @@ export function ManagePage({ title, children }: { title: string; children: React
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot set up programmes">
-        <p>Ask an administrator at your funder to give you the programme manager role.</p>
+        <p>Ask an administrator at your funder to give you access.</p>
       </EmptyState>
     </div>
   );

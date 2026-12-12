@@ -16,7 +16,8 @@ import type { Tx } from '../programme/tables.ts';
 
 export const poolRefusals = {
   none: 'No reviewers were added. Remove the people listed and try again.',
-  cannotReview: 'This person cannot review. Give them the reviewer role first, or remove them.',
+  cannotReview:
+    'This person cannot review. Give them a role that can review first, or remove them.',
   inPool: 'This person is already in the pool. Remove them and try again.',
   assigned:
     'This reviewer has assignments in this round, so they cannot be removed. Remove their assignments first.',
