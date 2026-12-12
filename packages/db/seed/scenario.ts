@@ -124,6 +124,8 @@ export interface Template {
 }
 
 export interface Programme {
+  /** A grant programme when left out. */
+  readonly kind?: 'grant' | 'prize' | 'challenge';
   readonly title: string;
   readonly summary: string;
   readonly description: string;
@@ -360,13 +362,14 @@ async function instant(client: pg.ClientBase, local: string, zone: string): Prom
 
 async function writeProgramme(writer: Writer, programme: Programme): Promise<void> {
   const { client, insert, tenantId } = writer;
-  const { title, summary, description, status } = programme;
+  const { title, summary, description, status, kind = 'grant' } = programme;
   const programmeId = await insert('grants.programme', {
     tenant_id: tenantId,
     title,
     summary,
     description,
     status,
+    kind,
   });
   const templates = new Map<string, string>();
   for (const [outcome, { subject, body }] of Object.entries(programme.templates)) {

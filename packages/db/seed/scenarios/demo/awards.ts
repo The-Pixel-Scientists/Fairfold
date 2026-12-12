@@ -154,6 +154,18 @@ const awards: Readonly<Record<string, AwardPlan>> = {
       ['Final report', 166, due()],
     ],
   },
+  // The prize and the challenge's winners (prizes.ts): a prize paid in one go, and a pilot paid in two halves.
+  'Coldwell Coders': {
+    payments: [[1, -30, { paid: -28 }]],
+    reports: [],
+  },
+  'Staithes Tidal Energy Club': {
+    payments: [
+      [0.5, -45, { paid: -44 }],
+      [0.5, 75, { when: 'When the pilot report is accepted' }],
+    ],
+    reports: [['Pilot report', 70, due()]],
+  },
   // Recorded, not yet released: the schedule is drafted, nothing is paid and no report is due yet.
   'Edderby Colliery Learning Partnership': {
     payments: [

@@ -65,6 +65,19 @@ describe('the demo applications', () => {
     expect(applications.length).toBeGreaterThan(20);
   });
 
+  it('include a prize and a staged challenge, each with one winner', () => {
+    const kinds = (hollinsea.programmes ?? []).filter(
+      ({ kind }) => kind !== undefined && kind !== 'grant',
+    );
+    expect(kinds.map(({ kind }) => kind)).toEqual(['prize', 'challenge']);
+    for (const programme of kinds) {
+      const winners = programme.rounds
+        .flatMap((round) => round.applications ?? [])
+        .filter(({ decision }) => decision?.outcome === 'accepted');
+      expect(winners).toHaveLength(1);
+    }
+  });
+
   it.each(applications)('$name answers its form as the API would take it', (each) => {
     const mode = each.application.submittedAt === undefined ? 'draft' : 'submit';
     expect(validateAnswers(each.form, each.application.answers, mode)).toEqual([]);
@@ -74,6 +87,8 @@ describe('the demo applications', () => {
     '$name was eligible when sent, with a budget that adds up to what it asks for',
     ({ form, application }) => {
       expect(checkEligibility(form, application.answers).status).toBe('eligible');
+      // A prize or challenge entry asks for no amount: the prize is the round's.
+      if (application.answers.f_amount === undefined) return;
       const asked = application.answers.f_amount as { amountMinor: number };
       const budget = form.sections
         .flatMap((section) => section.fields)
