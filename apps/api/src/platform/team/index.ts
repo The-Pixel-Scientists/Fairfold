@@ -7,7 +7,12 @@
 
 import {
   changeMemberRoles,
+  changeShippedRole,
+  createTeamRole,
   getTeam,
+  listTeamRoles,
+  removeTeamRole,
+  updateTeamRole,
   inviteMember,
   reinstateMember,
   removeMember,
@@ -25,7 +30,15 @@ import {
   removeMemberHandler,
   suspendMemberHandler,
 } from './members.ts';
-import { pendingInvitations, teamMemberships, toMembers } from './read.ts';
+import { ownRoleNames, pendingInvitations, teamMemberships, toMembers } from './read.ts';
+import {
+  changeShippedRoleHandler,
+  createTeamRoleHandler,
+  listTeamRolesHandler,
+  ownRoleById,
+  removeTeamRoleHandler,
+  updateTeamRoleHandler,
+} from './roles.ts';
 
 /** What the team routes need of the auth module. */
 export type TeamAuth = Pick<Auth, 'createInvitation' | 'revokeSessionsForMembership'>;
@@ -33,6 +46,7 @@ export type TeamAuth = Pick<Auth, 'createInvitation' | 'revokeSessionsForMembers
 const getTeamHandler: Handler<typeof getTeam> = async ({ tx }) => ({
   members: await toMembers(tx, await teamMemberships(tx, { lock: false })),
   invitations: await pendingInvitations(tx),
+  ownRoles: await ownRoleNames(tx),
 });
 
 export function teamRoutes(auth: TeamAuth): readonly Route[] {
@@ -48,5 +62,12 @@ export function teamRoutes(auth: TeamAuth): readonly Route[] {
     route(suspendMember, suspendMemberHandler(auth)),
     route(reinstateMember, reinstateMemberHandler(auth)),
     route(removeMember, removeMemberHandler(auth)),
+    route(listTeamRoles, listTeamRolesHandler),
+    route(createTeamRole, createTeamRoleHandler, {
+      replay: ({ tx, id }) => ownRoleById(tx, id),
+    }),
+    route(updateTeamRole, updateTeamRoleHandler),
+    route(changeShippedRole, changeShippedRoleHandler),
+    route(removeTeamRole, removeTeamRoleHandler),
   ];
 }

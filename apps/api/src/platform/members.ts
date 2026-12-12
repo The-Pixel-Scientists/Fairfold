@@ -5,7 +5,13 @@
 // so it never reads a role name, and row-level security keeps it inside the
 // request's tenant.
 
-import { permissions, permissionsFor, type Permission } from '@pixel-scientists/domain/platform';
+import { tenantRoleRows } from '@pixel-scientists/db';
+import {
+  funderRolesFrom,
+  permissions,
+  permissionsFor,
+  type Permission,
+} from '@pixel-scientists/domain/platform';
 
 import type { TenantTransaction } from '../database.ts';
 
@@ -24,7 +30,8 @@ export async function membersWith(
     .orderBy('id')
     .execute();
   const { app } = permissions[permission];
+  const funder = funderRolesFrom(await tenantRoleRows(tx));
   return rows
-    .filter((row) => permissionsFor(row.roles, app).includes(permission))
+    .filter((row) => permissionsFor(row.roles, app, funder).includes(permission))
     .map((row) => row.id);
 }

@@ -74,6 +74,11 @@ import { passwordChangeRoute } from './password-change/route.ts';
 import { authRoutes, type RouteDependencies } from './routes.ts';
 import { proofOf, revokeAll, sessionReader } from './sessions.ts';
 import type { AuthSettings } from './settings.ts';
+import { ssoAdmin, type SsoAdmin } from './sso/admin.ts';
+import { systemTxtLookup, type TxtLookup } from './sso/domains.ts';
+import { JwksCache, type FetchJson } from './sso/oidc/jwks.ts';
+import { ssoRoutes } from './sso/routes.ts';
+import { ssoSecretKeys } from './sso/secrets.ts';
 import { stepUpRoutes } from './step-up.ts';
 import { switchTenantRoutes } from './switch-tenant.ts';
 import type { AuthTables } from './tables.ts';
@@ -87,6 +92,15 @@ export {
   type Inviter,
 } from './invitations.ts';
 export type { MembershipChange } from './memberships.ts';
+export type {
+  AddedDomain,
+  SsoAdmin,
+  SsoChange,
+  SsoDomain,
+  SsoProvider,
+  SsoProviderList,
+  SsoTenant,
+} from './sso/admin.ts';
 export {
   revokeAllForUser,
   revokeOthersForUser,
@@ -111,6 +125,8 @@ export interface Auth extends AuthModule {
     actor: Extract<Inviter, { kind: 'user' }>,
     input: { readonly email: string; readonly roles: readonly string[] },
   ): Promise<Invitation>;
+  /** Setting up the funder's single sign-on, for the console's SSO routes (sso/admin.ts). */
+  readonly sso: SsoAdmin;
   /** Revoke a member's sessions active in their tenant, in the change's transaction (memberships.ts). */
   revokeSessionsForMembership(trx: Transaction<unknown>, change: MembershipChange): Promise<number>;
   /**
@@ -144,6 +160,12 @@ export interface AuthDependencies {
   readonly commonPasswords?: ReadonlySet<string>;
   /** Tests only: a local fake in place of the breached-password service. */
   readonly lookUpPassword?: (password: string) => Promise<BreachAnswer>;
+  /** Tests only: stand-ins for a single sign-on provider and for DNS. */
+  readonly sso?: {
+    readonly fetcher?: typeof fetch;
+    readonly keysFetcher?: FetchJson;
+    readonly lookupTxt?: TxtLookup;
+  };
 }
 
 const READS = new Set(['GET', 'HEAD']);
@@ -312,6 +334,8 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     },
   };
   const totpKey = async () => (await betterAuth.$context).secretConfig;
+  const ssoKeys = ssoSecretKeys(settings.secrets);
+  const consoleBase = `${settings.origins.console}${settings.consolePathPrefix ?? ''}`;
   const routes = [
     ...authRoutes(routeDeps),
     ...mfaRoutes(routeDeps, totpKey),
@@ -323,6 +347,13 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     passwordChangeRoute(routeDeps),
     ...emailChangeRoutes(routeDeps),
     ...passkeyRoutes(routeDeps),
+    ...ssoRoutes({
+      ...routeDeps,
+      keys: ssoKeys,
+      jwks: new JwksCache(deps.sso?.keysFetcher),
+      totpKey,
+      ...(deps.sso?.fetcher === undefined ? {} : { fetcher: deps.sso.fetcher }),
+    }),
     ...(settings.demo === true ? demoRoutes(routeDeps) : []),
   ];
   const users = auth.$extendTables<AuthTables>();
@@ -406,6 +437,13 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     createInvitation: (trx, actor, input) => createInvitation(invitations, trx, actor, input),
     revokeSessionsForMembership: (trx, change) =>
       revokeSessionsForMembership({ api, auth, log: deps.log }, trx, change),
+    sso: ssoAdmin({
+      auth,
+      keys: ssoKeys,
+      consoleBase,
+      lookupTxt: deps.sso?.lookupTxt ?? systemTxtLookup(),
+      ...(deps.sso?.fetcher === undefined ? {} : { fetcher: deps.sso.fetcher }),
+    }),
     async revokeSessions({ userId, tenant, requestId }) {
       const { count, event } = await auth.transaction().execute(async (trx) => ({
         count: await revokeAll(trx, {

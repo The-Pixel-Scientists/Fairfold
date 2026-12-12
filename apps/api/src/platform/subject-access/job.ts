@@ -18,11 +18,11 @@
 // the requester asks again. The status reads the file id or the code, never
 // a name or a value.
 
-import { attempt, type Transaction } from '@pixel-scientists/db';
+import { attempt, tenantRoleRows, type Transaction } from '@pixel-scientists/db';
 import { SENSITIVITIES, type Sensitivity } from '@pixel-scientists/db/classification';
 import { defineQueue, JobError, type JobErrorCode } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
 import { subjectAccessRequestSchema } from '@pixel-scientists/domain/platform/subject-access';
 import { z } from 'zod';
 
@@ -89,7 +89,9 @@ async function requesterMayExport(
     .executeTakeFirst();
   return (
     member?.status === 'active' &&
-    (permissionsFor(member.roles, 'console') as string[]).includes(permission)
+    (
+      permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(tx))) as string[]
+    ).includes(permission)
   );
 }
 

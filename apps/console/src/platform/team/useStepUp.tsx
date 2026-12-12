@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { StepUpDialog, useSession } from '@pixel-scientists/ui';
+import { StepUpDialog, useLocation, useSession } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { confirmItsYou } from '../../auth/stepUp.ts';
+import { confirmItsYou, confirmThroughSso } from '../../auth/stepUp.ts';
+import { SSO_SERVED } from '../sso/paths.ts';
 import { STEP_UP_NEEDED, needsStepUp } from './change.ts';
 
 export interface StepUp {
@@ -28,6 +29,7 @@ export interface StepUp {
 
 export function useStepUp(): StepUp {
   const { state, setSession } = useSession();
+  const { pathname, search } = useLocation();
   const [answer, setAnswer] = useState<((confirmed: boolean) => void) | null>(null);
   const confirmed = useRef(false);
 
@@ -69,6 +71,10 @@ export function useStepUp(): StepUp {
         await confirmItsYou(credentials, setSession);
         confirmed.current = true;
       }}
+      {...(SSO_SERVED && {
+        onSingleSignOn: (credentials: { code: string }) =>
+          confirmThroughSso(credentials, `${pathname}${search}`),
+      })}
     />
   );
 

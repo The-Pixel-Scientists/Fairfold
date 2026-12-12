@@ -69,7 +69,31 @@ const criteria: readonly Criterion[] = [
   },
 ];
 
-const stages = [{ name: 'Intake' }, { name: 'Assessment', criteria }, { name: 'Panel' }];
+/** Asked at Assessment beside the scores, answered in words (issue 92). */
+const questions = [
+  {
+    label: 'What will change for the people this reaches?',
+    guidance: 'In a few sentences, in your own words.',
+    required: true,
+  },
+  {
+    label: 'Is there anything the panel should know?',
+    guidance: 'Concerns, links to other work, or questions to ask the applicant.',
+  },
+];
+
+const stages = [{ name: 'Intake' }, { name: 'Assessment', criteria, questions }, { name: 'Panel' }];
+
+/** Answers to the first question, given in turn to each review at Assessment. */
+const changes = [
+  'Older people in the town get a regular, friendly place to learn the basics, with the same volunteers each week.',
+  'Young carers get time away from caring and a mentor they choose. The plan for keeping in touch is clear.',
+  'Families on the estate gain a safe space after school. The numbers are modest but believable.',
+  'People leaving hospital get help settling back at home, which the local trust says it cannot offer itself.',
+  'The group reaches people other services miss, and its plan for the first three months is realistic.',
+];
+let answered = 0;
+const answer = (): string => changes[answered++ % changes.length] ?? '';
 
 const TOM = ['Tom', 'Charlton'] as const;
 const GRACE = ['Grace', 'Milburn'] as const;
@@ -83,7 +107,13 @@ const assessed = (
   need: Score,
   skills: Score,
   together: Score,
-) => ({ reviewer, scores: [need, skills, together], submitted: true, stage: 'Assessment' });
+) => ({
+  reviewer,
+  scores: [need, skills, together],
+  submitted: true,
+  stage: 'Assessment',
+  answers: [answer()],
+});
 
 const towns = [
   'Hollinsea',
@@ -546,6 +576,10 @@ const digitalInclusion: Round = {
               [4, 'A clear progression to the college taster days.'],
               [4, 'Mixes the two ends of the estate, which do not usually meet.'],
             ],
+            answers: [
+              'Teenagers on the estate get somewhere to go on weekday evenings, and a route into college.',
+              'The school is keen, but ask who runs it in the holidays.',
+            ],
             submitted: true,
           },
           {
@@ -637,6 +671,7 @@ const digitalInclusion: Round = {
               [5, 'Real, transferable skills, taught by people who used them.'],
               [5, 'Two generations working side by side.'],
             ],
+            answers: [answer()],
             submitted: true,
           },
           {

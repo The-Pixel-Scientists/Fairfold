@@ -14,10 +14,14 @@
 // are made in a savepoint, so a failure leaves neither. A request that is
 // no longer queued is left alone, since delivery is at least once.
 
-import { attempt } from '@pixel-scientists/db';
+import { attempt, tenantRoleRows } from '@pixel-scientists/db';
 import { JobError, type JobErrorCode } from '@pixel-scientists/db/jobs';
 import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
-import { permissionsFor, type Permission } from '@pixel-scientists/domain/platform';
+import {
+  funderRolesFrom,
+  permissionsFor,
+  type Permission,
+} from '@pixel-scientists/domain/platform';
 import { auditExportFiltersSchema } from '@pixel-scientists/domain/platform/audit-log';
 
 import { recordAudit } from '../../audit/writer.ts';
@@ -95,7 +99,9 @@ export function auditLogExportJob(
         .where('id', '=', request.requested_by)
         .executeTakeFirst();
       const permissions = new Set<Permission>(
-        member?.status === 'active' ? permissionsFor(member.roles, 'console') : [],
+        member?.status === 'active'
+          ? permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(trx)))
+          : [],
       );
       if (!REQUIRED.every((permission) => permissions.has(permission))) {
         return fail('precondition_failed');

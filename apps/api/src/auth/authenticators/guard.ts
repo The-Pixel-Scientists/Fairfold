@@ -10,7 +10,7 @@
 // registered with user verification (passkeys/store.ts).
 
 import { sessionMemberships, type Kysely, type Transaction } from '@pixel-scientists/db';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { isRoleOf } from '@pixel-scientists/domain/platform';
 
 import type { RequestSession } from '../../context.ts';
 import { ApiError } from '../../problems.ts';
@@ -54,7 +54,8 @@ export async function assertMayRemoveFactor(
   const memberships = await sessionMemberships(api, detailsOf(session).tokenHash);
   // No membership means the session is no longer live: fail closed.
   if (memberships.length === 0) throw new ApiError(401, undefined, { reason: 'no_session' });
-  if (memberships.some(({ roles }) => permissionsFor(roles, 'console').length > 0)) {
+  // A role of the funder's own is a console role too (issue 90).
+  if (memberships.some(({ roles }) => roles.some((name) => isRoleOf(name, 'console')))) {
     throw new ApiError(409, LAST_FACTOR, { reason: 'last_factor' });
   }
 }

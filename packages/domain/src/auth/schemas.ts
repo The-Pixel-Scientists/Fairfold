@@ -10,7 +10,7 @@ import { idSchema } from '../id.ts';
 import { permissions, type App, type Permission } from '../platform/access.ts';
 import { messages } from '../platform/messages.ts';
 import { switchableModuleIds } from '../platform/modules.ts';
-import { roles, type Role } from '../platform/roles.ts';
+import { customRoleKeySchema, roles, type Role } from '../platform/roles.ts';
 import { wordingKeySchema } from '../platform/wording.ts';
 
 /**
@@ -82,10 +82,12 @@ function permissionsIn(app: App) {
 
 function membershipIn(app: App) {
   const ids = (Object.keys(roles) as Role[]).filter((id) => roles[id].app === app);
+  const shipped = z.enum(ids as [Role, ...Role[]]);
   return z.object({
     id: idSchema,
     tenant: z.object({ slug: z.string(), name: z.string() }),
-    roles: z.array(z.enum(ids as [Role, ...Role[]])),
+    // A console member may hold a role of the funder's own (issue 90).
+    roles: z.array(app === 'console' ? z.union([shipped, customRoleKeySchema]) : shipped),
   });
 }
 

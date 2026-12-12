@@ -37,8 +37,28 @@ export {
   teamRoutes,
 } from './routes.ts';
 export {
+  changeShippedRole,
+  createTeamRole,
+  listTeamRoles,
+  ownRoleSchema,
+  removeTeamRole,
+  roleDescriptionSchema,
+  roleNameSchema,
+  rolePermissionsSchema,
+  shippedRoleChangeSchema,
+  teamRoleRoutes,
+  teamRoleSchema,
+  teamRolesAnswerSchema,
+  updateTeamRole,
+  type ShippedRoleChange,
+  type TeamRole,
+  type TeamRolesAnswer,
+} from './roles.ts';
+export {
   consoleRoleSchema,
   invitationSchema,
+  MAX_MEMBER_ROLES,
+  shippedConsoleRoleSchema,
   inviteSchema,
   memberSchema,
   memberStatuses,

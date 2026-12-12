@@ -113,6 +113,43 @@ function change(stub: TeamStub, method: string, path: string, body: unknown): Re
   return ok(target);
 }
 
+/** The roles page's answer: the shipped console roles as shipped, and one of the funder's own. */
+export const teamRoles = {
+  roles: [
+    ...(
+      [
+        ['tenant_admin', 'fixed', ['platform.members.manage', 'platform.settings.manage']],
+        ['programme_manager', 'shipped', ['grants.programmes.manage', 'grants.applications.read']],
+        ['reviewer', 'shipped', ['grants.reviews.score', 'platform.search.use']],
+        ['data_protection_lead', 'fixed', ['grants.monitoring.disclose']],
+      ] as const
+    ).map(([key, kind, permissions]) => ({
+      key,
+      id: null,
+      kind,
+      name: null,
+      description: '',
+      permissions,
+      holders: 1,
+    })),
+    {
+      key: 'custom_finance_officer',
+      id: '5b0e6f1a-2c3d-4e5f-8a9b-0c1d2e3f4a5b',
+      kind: 'own',
+      name: 'Finance officer',
+      description: 'Reads applications to check budgets.',
+      permissions: ['grants.applications.read'],
+      holders: 0,
+    },
+  ],
+  grantable: [
+    'grants.programmes.manage',
+    'grants.applications.read',
+    'grants.reviews.score',
+    'platform.search.use',
+  ],
+};
+
 /**
  * A signed-in administrator of a funder with this team. `more` replaces
  * answers, keyed like `GET /console/team`; `permissions` replaces the
@@ -167,7 +204,9 @@ export async function stubTeam(
       stub.sent.push({ key: `${request.method()} ${path}`, body });
       const reply =
         request.method() === 'GET'
-          ? ok({ members: stub.members, invitations: stub.invitations })
+          ? path === '/console/team/roles'
+            ? ok(teamRoles)
+            : ok({ members: stub.members, invitations: stub.invitations })
           : stub.recent
             ? change(stub, request.method(), path, body)
             : problem(403, STEP_UP_NEEDED);

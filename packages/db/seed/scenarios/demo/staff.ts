@@ -7,6 +7,12 @@
 // in as different people: Callum Armstrong prepares, Maeve Robson and Hannah
 // Bell approve (a run needs two approvers unless the funder sets one), and
 // Hannah Bell releases.
+//
+// The funder has also made one role of its own (issue 90), held by nobody,
+// so the Roles page shows one, and named one kind of review of its own
+// (issue 92). Rounds open now ask, optionally, where the work happens and
+// who benefits (issue 93). Report reminders stay off on purpose: the demo's
+// mail relay is a placeholder, so they would only queue mail that cannot go.
 
 import type { Role } from '@pixel-scientists/domain/platform';
 
@@ -30,4 +36,31 @@ export async function writePaymentRoles(writer: PartWriter): Promise<void> {
       [id, role],
     );
   }
+}
+
+/** A role the demo funder made itself, from permissions the shipped roles give. */
+export async function writeOwnRoles(writer: PartWriter): Promise<void> {
+  const admin = writer.member('tenant_admin');
+  await writer.insert('app.tenant_role', {
+    tenant_id: writer.tenantId,
+    key: 'custom_finance_officer',
+    name: 'Finance officer',
+    description:
+      'Reads applications to check budgets and payment schedules. Never scores or decides.',
+    permissions: ['grants.applications.read', 'platform.search.use'],
+    created_by: admin,
+    updated_by: admin,
+  });
+  await writer.insert('grants.review_kind', {
+    tenant_id: writer.tenantId,
+    key: 'community_panel',
+    name: 'Community panel',
+    created_by: admin,
+    updated_by: admin,
+  });
+  await writer.client.query(
+    `UPDATE grants.round SET countries_request = 'optional'
+      WHERE tenant_id = $1 AND opens_at <= now() AND closes_at > now()`,
+    [writer.tenantId],
+  );
 }

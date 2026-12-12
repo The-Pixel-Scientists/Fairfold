@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { defineRoute } from '../api/route.ts';
 import { idSchema } from '../id.ts';
 import { slugSchema } from '../platform/tenant.ts';
-import { emailSchema } from './schemas.ts';
+import { emailSchema, totpCodeSchema } from './schemas.ts';
 
 const common = { audience: 'auth', module: 'platform', permission: null, scope: null } as const;
 
@@ -54,13 +54,20 @@ export const startSso = defineRoute({
   responses: { 200: startSchema },
 });
 
-/** With `prompt=login` and `max_age=0`, or `ForceAuthn`: the provider must ask again. */
+/**
+ * With `prompt=login` and `max_age=0`, or `ForceAuthn`: the provider must
+ * ask again, in place of the password. An account with an authenticator
+ * app gives its code here too, as it would with the password; one without
+ * leaves it out. The url is null when the account has no identity at a
+ * provider of the session's tenant.
+ */
 export const startSsoStepUp = defineRoute({
   ...common,
   method: 'POST',
   path: '/auth/sso/step-up',
   summary: "Confirm it is you through your organisation's single sign-on",
   session: 'complete',
+  body: z.strictObject({ code: totpCodeSchema.optional() }),
   responses: { 200: startSchema },
 });
 

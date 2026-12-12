@@ -72,6 +72,19 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.membership.suspended',
   'platform.membership.reinstated',
   'platform.membership.removed',
+  // A role the funder made, or a shipped role whose permissions it changed or
+  // put back (issue 90). Values are the key, name and permissions.
+  'platform.role.created',
+  'platform.role.changed',
+  'platform.role.removed',
+  // Single sign-on set up in the console (ADR 0010, SSO). Values are names,
+  // addresses and which fields changed: never a client secret.
+  'platform.sso.provider_added',
+  'platform.sso.provider_changed',
+  'platform.sso.provider_removed',
+  'platform.sso.domain_added',
+  'platform.sso.domain_verified',
+  'platform.sso.domain_removed',
   // Teams and emergency access to restricted records (ADR 0037). Values are
   // ids and codes only: never a member's name, a reason's text or a
   // record's content.

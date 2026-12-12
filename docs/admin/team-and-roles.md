@@ -59,6 +59,31 @@ Administrators run the account. They do not decide grants. If you want one
 person to run the account and release decisions, give them both the
 **Administrator** and **Programme manager** roles.
 
+## Change what a role can do, or make your own
+
+From **Team**, choose **Change what roles can do, or add your own** to open
+**Roles**. Each role lists its permissions and how many people hold it,
+counting invitations.
+
+- **Your own roles** are roles your funder made. To make one, choose **Make a
+  role**, give it a **Name**, optionally say what it is for, tick the
+  permissions it gives and choose **Make role**. It then appears in the role
+  choices on **Team**. A finance officer who reads applications but never
+  scores them is a typical example.
+- **Shipped roles** come with Fairfold. Choose **Change** to tick a different
+  set of permissions. Everyone who holds the role gets the change at once. A
+  changed role says so, and **Put back as shipped** undoes your change.
+- **Roles that stay as shipped** are the Administrator and the Data
+  protection lead. Nobody can change them, because they guard the team and
+  personal data.
+
+Only the permissions some shipped role other than those two gives can go in a
+role, so nobody can build a second administrator. You can remove one of your
+own roles only when nobody holds it and no invitation waiting names it:
+change those people's roles first. To rename a shipped role, use **Wording**
+under **Settings** as above. Every change asks you to confirm it is you, and
+writes "Role created", "Role changed" or "Role removed" in the audit log.
+
 ## Change someone's role
 
 1. Find the person in **Members** and choose **Change roles for** their name.

@@ -6,11 +6,20 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
-import { confirmItsYou, stepUpFailed } from './stepUp.ts';
+import {
+  confirmItsYou,
+  confirmThroughSso,
+  ssoCodeNotRight,
+  ssoNotSetUp,
+  SSO_RETURN_KEY,
+  stepUpFailed,
+  takeSsoReturn,
+} from './stepUp.ts';
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.sessionStorage.clear();
 });
 
 const STEP_UP = 'POST /auth/step-up';
@@ -107,5 +116,98 @@ describe('the step-up dialog with the step-up route', () => {
 
     expect(await screen.findByRole('link', { name: stepUpFailed })).toBeTruthy();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+const SSO_STEP_UP = 'POST /auth/sso/step-up';
+const PROVIDER = 'https://login.idp.example/authorize?prompt=login';
+
+describe('confirmThroughSso', () => {
+  it('sends the code, keeps the page for this tab, and goes to the provider', async () => {
+    const sent = stubApi({ [SSO_STEP_UP]: { status: 200, body: { url: PROVIDER } } });
+    const go = vi.fn();
+
+    await confirmThroughSso({ code: '123456' }, '/team?tab=roles', go);
+
+    expect(sent).toEqual([{ key: SSO_STEP_UP, body: { code: '123456' } }]);
+    expect(go).toHaveBeenCalledWith(PROVIDER);
+    expect(takeSsoReturn()).toBe('/team?tab=roles');
+    expect(takeSsoReturn()).toBeNull();
+  });
+
+  it('leaves out an empty code', async () => {
+    const sent = stubApi({ [SSO_STEP_UP]: { status: 200, body: { url: PROVIDER } } });
+    await confirmThroughSso({ code: '' }, '/', vi.fn());
+    expect(sent).toEqual([{ key: SSO_STEP_UP, body: {} }]);
+  });
+
+  it('says so when the account does not sign in through single sign-on', async () => {
+    stubApi({ [SSO_STEP_UP]: { status: 200, body: { url: null } } });
+    const go = vi.fn();
+    await expect(confirmThroughSso({ code: '' }, '/team', go)).rejects.toThrow(ssoNotSetUp);
+    expect(go).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(SSO_RETURN_KEY)).toBeNull();
+  });
+
+  it('asks for the code when the server refuses the attempt', async () => {
+    stubApi({ [SSO_STEP_UP]: problem(401, 'Step-up failed.') });
+    await expect(confirmThroughSso({ code: '' }, '/team', vi.fn())).rejects.toMatchObject({
+      status: 401,
+      detail: ssoCodeNotRight,
+    });
+  });
+
+  it('goes back only to a path inside the app', () => {
+    window.sessionStorage.setItem(SSO_RETURN_KEY, '//elsewhere.example/steal');
+    expect(takeSsoReturn()).toBeNull();
+    expect(window.sessionStorage.getItem(SSO_RETURN_KEY)).toBeNull();
+  });
+});
+
+describe('the step-up dialog with single sign-on', () => {
+  it('confirms through the provider with the code as typed', async () => {
+    const user = userEvent.setup();
+    const onSingleSignOn = vi.fn(() => Promise.resolve());
+    render(
+      <StepUpDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={() => Promise.resolve()}
+        onSingleSignOn={onSingleSignOn}
+      />,
+    );
+
+    await user.type(
+      await screen.findByLabelText('Code from your authenticator app'),
+      credentials.code,
+    );
+    await user.click(screen.getByRole('button', { name: 'Confirm through single sign-on' }));
+
+    expect(onSingleSignOn).toHaveBeenCalledWith({ code: credentials.code });
+  });
+
+  it('shows why it could not start, and stays open', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <StepUpDialog
+        open
+        onOpenChange={onOpenChange}
+        onConfirm={() => Promise.resolve()}
+        withCode={false}
+        onSingleSignOn={() => Promise.reject(new Error(ssoNotSetUp))}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Confirm through single sign-on' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(ssoNotSetUp);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing of the kind unless the page gives it', async () => {
+    render(<StepUpDialog open onOpenChange={vi.fn()} onConfirm={() => Promise.resolve()} />);
+    await screen.findByLabelText('Password');
+    expect(screen.queryByRole('button', { name: 'Confirm through single sign-on' })).toBeNull();
   });
 });

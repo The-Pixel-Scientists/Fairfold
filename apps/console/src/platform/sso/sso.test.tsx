@@ -9,8 +9,15 @@ import type { Reply } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
 import { STEP_UP_NEEDED } from '../team/change.ts';
+import type * as Paths from './paths.ts';
 
 setUpConsoleTests();
+
+// The page's SAML forms are built and tested here, ready for when the API serves SAML.
+vi.mock('./paths.ts', async (original) => ({
+  ...(await original<typeof Paths>()),
+  SAML_SERVED: true,
+}));
 
 const LIST = 'GET /console/sso/providers';
 const STEP_UP = 'POST /auth/step-up';

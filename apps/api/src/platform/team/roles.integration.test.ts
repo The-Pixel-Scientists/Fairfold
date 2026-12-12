@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A funder's own roles (issue 90) through the whole API against the test
+// database: an administrator makes a role from chosen permissions, gives it
+// to a member, and the policy honours it on another route at once. Changing
+// a shipped role, removing a role somebody holds, and the audit events.
+
+import { randomUUID } from 'node:crypto';
+
+import type { TeamRole, TeamRolesAnswer } from '@pixel-scientists/domain/platform/team';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { connectionSettings } from '../../../../../packages/db/test/connect.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  createTestUser,
+  insertRow,
+  type TestTenant,
+} from '../../../../../packages/db/test/tenants.ts';
+import { testAuth, testSession } from '../../../test/support.ts';
+import { buildApp } from '../../app.ts';
+import { Secret } from '../../config.ts';
+import { openDatabase, type ApiDatabase } from '../../database.ts';
+import { createLogger } from '../../logger.ts';
+import { composeModules } from '../../modules.ts';
+
+interface Person {
+  readonly userId: string;
+  readonly membershipId: string;
+}
+
+let api: FastifyInstance;
+let database: ApiDatabase;
+const stand = testAuth();
+let tenant: TestTenant;
+let other: TestTenant;
+let admin: Person;
+
+async function add(target: TestTenant, roles: string[]): Promise<Person> {
+  const userId = await createTestUser();
+  const membershipId = await asMigratorIn(target.id, (client) =>
+    insertRow(client, 'app.membership', {
+      tenant_id: target.id,
+      user_id: userId,
+      roles,
+      status: 'active',
+    }),
+  );
+  return { userId, membershipId };
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+function call(
+  who: Person,
+  method: Method,
+  url: string,
+  payload?: object,
+  target = tenant,
+): Promise<LightMyRequestResponse> {
+  return api.inject({
+    method,
+    url: `/api${url}`,
+    headers: {
+      ...stand.as({
+        app: 'console',
+        session: testSession({
+          app: 'console',
+          userId: who.userId,
+          tenant: target.id,
+          recentAuthAt: new Date(Date.now() - 60_000),
+        }),
+      }),
+      'idempotency-key': randomUUID(),
+    },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+
+const actions = (target: TestTenant, entityId: string) =>
+  asMigratorIn(target.id, async (client) =>
+    (
+      await client.query<{ action: string }>(
+        'SELECT action FROM app.audit_event WHERE entity_id = $1 ORDER BY occurred_at, id',
+        [entityId],
+      )
+    ).rows.map(({ action }) => action),
+  );
+
+beforeAll(async () => {
+  const appApi = connectionSettings('app_api');
+  const logger = createLogger({ level: 'silent' });
+  database = openDatabase(
+    {
+      host: appApi.host,
+      port: appApi.port,
+      database: appApi.database,
+      password: new Secret(appApi.password),
+    },
+    logger,
+  );
+  api = await buildApp({
+    logger,
+    checkDatabase: () => Promise.resolve(),
+    inTenant: database.inTenant,
+    auth: stand.module,
+    ...composeModules({
+      publicTenants: database.publicTenants,
+      // Sessions are stand-ins here, so there are none to revoke and no invitations to send.
+      auth: {
+        revokeSessionsForMembership: () => Promise.resolve(0),
+        createInvitation: () => Promise.reject(new Error('Not used here.')),
+      },
+    }),
+  });
+  [tenant, other] = await Promise.all([createTestTenant(), createTestTenant()]);
+  admin = await add(tenant, ['tenant_admin']);
+  await asMigratorIn(tenant.id, (client) =>
+    client.query(
+      `INSERT INTO app.tenant_module (tenant_id, module, enabled, updated_by)
+       VALUES ($1, 'grants', true, $2)`,
+      [tenant.id, admin.membershipId],
+    ),
+  );
+}, 60_000);
+
+afterAll(async () => {
+  await api.close();
+  await database.close();
+});
+
+describe("a funder's own roles", { timeout: 60_000 }, () => {
+  it('makes a role, gives it to a member, and the policy honours it at once', async () => {
+    const made = await call(admin, 'POST', '/console/team/roles', {
+      name: 'Finance officer',
+      description: 'Reads applications to check budgets.',
+      permissions: ['grants.applications.read'],
+    });
+    expect(made.statusCode).toBe(201);
+    const role = made.json<TeamRole>();
+    expect(role).toMatchObject({
+      key: 'custom_finance_officer',
+      kind: 'own',
+      name: 'Finance officer',
+      holders: 0,
+    });
+
+    const member = await add(tenant, ['analyst']);
+    expect(
+      (
+        await call(admin, 'PUT', `/console/team/members/${member.membershipId}/roles`, {
+          roles: [role.key],
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    expect((await call(member, 'GET', '/console/submissions')).statusCode).toBe(200);
+    expect((await call(member, 'GET', '/console/team')).statusCode).toBe(403);
+
+    const changed = await call(admin, 'PUT', `/console/team/roles/${role.id ?? ''}`, {
+      name: 'Finance officer',
+      permissions: ['grants.reviews.score'],
+    });
+    expect(changed.statusCode).toBe(200);
+    expect((await call(member, 'GET', '/console/submissions')).statusCode).toBe(403);
+
+    expect(await actions(tenant, role.id ?? '')).toEqual([
+      'platform.role.created',
+      'platform.role.changed',
+    ]);
+  });
+
+  it('refuses to remove a role somebody holds, and removes it once nobody does', async () => {
+    const role = (
+      await call(admin, 'POST', '/console/team/roles', {
+        name: 'Panel chair',
+        permissions: ['grants.reviews.score'],
+      })
+    ).json<TeamRole>();
+    const member = await add(tenant, [role.key]);
+
+    const refused = await call(admin, 'DELETE', `/console/team/roles/${role.id ?? ''}`);
+    expect(refused.statusCode).toBe(409);
+
+    await call(admin, 'PUT', `/console/team/members/${member.membershipId}/roles`, {
+      roles: ['reviewer'],
+    });
+    expect((await call(admin, 'DELETE', `/console/team/roles/${role.id ?? ''}`)).statusCode).toBe(
+      204,
+    );
+    const listed = (await call(admin, 'GET', '/console/team/roles')).json<TeamRolesAnswer>();
+    expect(listed.roles.map(({ key }) => key)).not.toContain(role.key);
+  });
+
+  it('refuses a name another role has, and a role key that is not made', async () => {
+    const taken = await call(admin, 'POST', '/console/team/roles', {
+      name: 'finance officer',
+      permissions: ['grants.reviews.score'],
+    });
+    expect(taken.statusCode).toBe(400);
+
+    const member = await add(tenant, ['reviewer']);
+    const unknown = await call(admin, 'PUT', `/console/team/members/${member.membershipId}/roles`, {
+      roles: ['custom_nothing_here'],
+    });
+    expect(unknown.statusCode).toBe(400);
+  });
+
+  it('changes a shipped role and puts it back, and never the administrator', async () => {
+    const changed = await call(admin, 'PUT', '/console/team/roles', {
+      key: 'reviewer',
+      permissions: ['grants.reviews.score'],
+    });
+    expect(changed.statusCode).toBe(200);
+    const role = changed.json<TeamRole>();
+    expect(role).toMatchObject({ kind: 'changed', permissions: ['grants.reviews.score'] });
+
+    const reviewer = await add(tenant, ['reviewer']);
+    const session = (await call(reviewer, 'GET', '/console/team/roles')).statusCode;
+    expect(session).toBe(403);
+
+    expect((await call(admin, 'DELETE', `/console/team/roles/${role.id ?? ''}`)).statusCode).toBe(
+      204,
+    );
+    const listed = (await call(admin, 'GET', '/console/team/roles')).json<TeamRolesAnswer>();
+    expect(listed.roles.find(({ key }) => key === 'reviewer')?.kind).toBe('shipped');
+
+    const admins = await call(admin, 'PUT', '/console/team/roles', {
+      key: 'tenant_admin',
+      permissions: ['grants.reviews.score'],
+    });
+    expect(admins.statusCode).toBe(400);
+  });
+
+  it("keeps one funder's roles from another", async () => {
+    const otherAdmin = await add(other, ['tenant_admin']);
+    const listed = (
+      await call(otherAdmin, 'GET', '/console/team/roles', undefined, other)
+    ).json<TeamRolesAnswer>();
+    expect(listed.roles.filter(({ kind }) => kind === 'own')).toEqual([]);
+  });
+});

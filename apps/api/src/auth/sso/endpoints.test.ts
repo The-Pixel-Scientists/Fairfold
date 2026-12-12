@@ -67,6 +67,7 @@ describe('isAllowedEndpoint', () => {
 describe('checkDiscovery', () => {
   it('returns the endpoints of a good document', () => {
     expect(checkDiscovery(ISSUER, document)).toEqual({
+      issuer: ISSUER,
       authorizationEndpoint: `${ISSUER}/authorize`,
       tokenEndpoint: `${ISSUER}/token`,
       jwksUri: `${ISSUER}/keys`,
@@ -86,6 +87,14 @@ describe('checkDiscovery', () => {
       }
     },
   );
+
+  it("takes the document's issuer when the typed one only gained a trailing slash, as Google's does", () => {
+    const google = 'https://accounts.google.com';
+    expect(checkDiscovery(`${google}/`, { ...document, issuer: google }).issuer).toBe(google);
+    expect(
+      problemOf(() => checkDiscovery(google, { ...document, issuer: `${google}/` })).errors,
+    ).toHaveLength(1);
+  });
 
   it('refuses a document for another issuer, or without its endpoints', () => {
     expect(
@@ -108,7 +117,8 @@ describe('discover', () => {
       asked.push(url);
       return Promise.resolve(new Response(JSON.stringify(document)));
     }) as typeof fetch;
-    await expect(discover(`${ISSUER}/`, fetcher)).rejects.toThrow(ApiError);
+    // The parser adds a slash to a bare host; the document's own issuer is kept.
+    expect((await discover(`${ISSUER}/`, fetcher)).issuer).toBe(ISSUER);
     await discover(ISSUER, fetcher);
     expect(asked).toEqual([
       `${ISSUER}/.well-known/openid-configuration`,

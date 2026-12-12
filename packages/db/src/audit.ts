@@ -12,7 +12,7 @@
 // 64 KiB. The audit writer in apps/api/src/audit checks the action and the
 // actor before calling this; the database records the actor's member kind.
 
-import { tokenPaths } from '@pixel-scientists/domain/platform';
+import { permissions, tokenPaths } from '@pixel-scientists/domain/platform';
 import { sql, type Transaction } from 'kysely';
 
 import { classification } from '../classification.ts';
@@ -29,6 +29,7 @@ const MAX_CHANGES_BYTES = 65_536;
 /** A SHA-256 digest in lower-case hex. */
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const TOKEN_PATHS: ReadonlySet<string> = new Set(tokenPaths);
+const PERMISSIONS: ReadonlySet<string> = new Set(Object.keys(permissions));
 
 /** One field's change. A value left out, or not kept, is not recorded. */
 export interface FieldChange {
@@ -84,12 +85,18 @@ export function keptChanges(changes: AuditChanges): Record<string, FieldChange> 
  * values, or by the marker for stored tokens that no longer pass. A tenant's
  * own words are recorded as a short list of `key: word`, and its default
  * stages as the list of their names: both are set-up, never about a person.
+ * A role's permissions are kept in full, however many, since who can do what
+ * is what an auditor reads a role change for; each must be in the catalogue.
  */
 const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
   'app.tenant_theme.logo': (value) => typeof value === 'string' && SHA256_HEX.test(value),
   'app.tenant_theme.tokens': (value) => value === 'unusable' || isTokenMap(value),
   'app.tenant.wording': (value) => isShortList(value, WORDING_ENTRY),
   'app.tenant.default_stages': (value) => isShortList(value, STAGE_NAME),
+  'app.tenant_role.permissions': (value) =>
+    Array.isArray(value) &&
+    value.length <= PERMISSIONS.size &&
+    value.every((item) => typeof item === 'string' && PERMISSIONS.has(item)),
 };
 
 /** `role.reviewer: Assessor`: a wording key, then the word, of 60 characters at most. */

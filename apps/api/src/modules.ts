@@ -119,6 +119,7 @@ import { searchHandler } from './platform/search/index.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
+import { ssoAdminRoutes, type SsoAuth } from './platform/sso/index.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { listTeamNames } from './platform/teams/read.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
@@ -237,6 +238,19 @@ const missingAuth = (): Promise<never> =>
 const noAuth: TeamAuth = {
   createInvitation: missingAuth,
   revokeSessionsForMembership: missingAuth,
+};
+const noSso: SsoAuth = {
+  sso: {
+    list: missingAuth,
+    read: missingAuth,
+    add: missingAuth,
+    change: missingAuth,
+    remove: missingAuth,
+    addDomain: missingAuth,
+    verifyDomain: missingAuth,
+    removeDomain: missingAuth,
+    domainRecord: missingAuth,
+  },
 };
 
 /** For callers with no database or file service: using one fails, and nothing is read or stored. */
@@ -432,8 +446,8 @@ export const subjectDataContributions = (inputs: ModuleInputs = {}) =>
 export function composeModules(
   inputs: ModuleInputs & {
     publicTenants: PublicTenants;
-    /** The auth module, for the team routes. */
-    auth?: TeamAuth;
+    /** The auth module, for the team and single sign-on routes. */
+    auth?: TeamAuth & Partial<SsoAuth>;
   },
   factories: readonly ModuleFactory[] = moduleCompositions,
 ): ComposedModules {
@@ -493,6 +507,7 @@ export function composeModules(
       route(searchTerm, searchHandler()),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),
+      ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
       ...teamsRoutes(),
       ...settingsRoutes,
       ...retentionRoutes,

@@ -19,10 +19,10 @@
 // `running` once the erasure is done: the status route reads the completed
 // event, since a finished request needs an output file (migration 0029).
 
-import { attempt, type Transaction } from '@pixel-scientists/db';
+import { attempt, tenantRoleRows, type Transaction } from '@pixel-scientists/db';
 import { defineQueue, JobError, type JobErrorCode } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
 import { erasureRequestSchema } from '@pixel-scientists/domain/platform/subject-access';
 import type { ErasureTarget } from '@pixel-scientists/party/server';
 import { z } from 'zod';
@@ -84,7 +84,13 @@ async function requesterMayErase(
     .executeTakeFirst();
   return (
     member?.['status'] === 'active' &&
-    (permissionsFor(member['roles'] as string[], 'console') as string[]).includes(permission)
+    (
+      permissionsFor(
+        member['roles'] as string[],
+        'console',
+        funderRolesFrom(await tenantRoleRows(tx)),
+      ) as string[]
+    ).includes(permission)
   );
 }
 

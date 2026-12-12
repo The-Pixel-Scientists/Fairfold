@@ -44,7 +44,12 @@ export interface Round {
   readonly awardMaxMinor: number;
   readonly latePolicy: 'refuse' | 'accept_and_flag';
   /** In order. Criteria are scored on the default scale, 1 to 5. */
-  readonly stages: readonly { readonly name: string; readonly criteria?: readonly Criterion[] }[];
+  readonly stages: readonly {
+    readonly name: string;
+    readonly criteria?: readonly Criterion[];
+    /** Questions reviewers answer in words at this stage (issue 92). */
+    readonly questions?: readonly ReviewQuestion[];
+  }[];
   /** Version 1 of the application form, published the day before the round opens. */
   readonly form?: unknown;
   /** Staff in the round's reviewer pool, by given and family name, added when it closes. */
@@ -64,6 +69,14 @@ export interface Review {
   readonly submitted?: boolean;
   /** An earlier stage the review was for, by name; without one, the stage the application reached. */
   readonly stage?: string;
+  /** Answers to the stage's questions in words, in order. */
+  readonly answers?: readonly string[];
+}
+
+export interface ReviewQuestion {
+  readonly label: string;
+  readonly guidance?: string;
+  readonly required?: boolean;
 }
 
 export interface Organisation {
@@ -383,6 +396,7 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
     });
     const stages: string[] = [];
     const criteria: string[][] = [];
+    const questions: string[][] = [];
     for (const [stageIndex, stage] of round.stages.entries()) {
       const stageId = await insert('grants.stage', {
         tenant_id: tenantId,
@@ -404,9 +418,33 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
         });
         stageCriteria.push(criterionId);
       }
+      const stageQuestions: string[] = [];
+      questions.push(stageQuestions);
+      for (const [index, question] of (stage.questions ?? []).entries()) {
+        if (writer.manager === undefined)
+          throw new Error(`${writer.tenant.name} needs a programme manager.`);
+        stageQuestions.push(
+          await insert('grants.review_question', {
+            tenant_id: tenantId,
+            stage_id: stageId,
+            label: question.label,
+            guidance: question.guidance ?? '',
+            required: question.required ?? false,
+            position: index + 1,
+            created_by: writer.manager,
+            updated_by: writer.manager,
+          }),
+        );
+      }
     }
     if (round.form !== undefined) {
-      await writeApplications(writer, round, { id: roundId, stages, criteria, templates });
+      await writeApplications(writer, round, {
+        id: roundId,
+        stages,
+        criteria,
+        questions,
+        templates,
+      });
     }
   }
 }
@@ -419,6 +457,8 @@ interface WrittenRound {
   readonly stages: readonly string[];
   /** Each stage's criteria, in order. */
   readonly criteria: readonly (readonly string[])[];
+  /** Each stage's questions in words, in order. */
+  readonly questions: readonly (readonly string[])[];
   /** The programme's email template versions, by outcome. */
   readonly templates: ReadonlyMap<string, string>;
 }
@@ -576,6 +616,7 @@ async function writeApplications(
         application: applicationId,
         stage: reviewStage,
         criteria: written.criteria[at] ?? [],
+        questions: written.questions[at] ?? [],
         assignedAt: new Date(closes.getTime() + (at + 1) * DAY),
       });
     }
@@ -632,6 +673,7 @@ async function writeReview(
     readonly application: string;
     readonly stage: string;
     readonly criteria: readonly string[];
+    readonly questions: readonly string[];
     readonly assignedAt: Date;
   },
 ): Promise<void> {
@@ -640,11 +682,12 @@ async function writeReview(
   if (review.scores.length > at.criteria.length || (review.submitted && !complete)) {
     throw new Error('A review scores at most every criterion, and a submitted one all of them.');
   }
+  const reviewer = staffMember(writer, review.reviewer);
   const assignmentId = await insert('grants.assignment', {
     tenant_id: tenantId,
     round_id: at.round,
     application_id: at.application,
-    reviewer_membership_id: staffMember(writer, review.reviewer),
+    reviewer_membership_id: reviewer,
     stage_id: at.stage,
     created_at: at.assignedAt,
   });
@@ -656,6 +699,19 @@ async function writeReview(
       criterion_id: at.criteria[index],
       score,
       comment,
+    });
+  }
+  for (const [index, answer] of (review.answers ?? []).entries()) {
+    const questionId = at.questions[index];
+    if (questionId === undefined) throw new Error('A review answers at most every question.');
+    await insert('grants.review_answer', {
+      tenant_id: tenantId,
+      assignment_id: assignmentId,
+      stage_id: at.stage,
+      question_id: questionId,
+      answer,
+      created_by: reviewer,
+      updated_by: reviewer,
     });
   }
   if (review.submitted) {

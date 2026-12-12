@@ -58,7 +58,22 @@ export {
   type SwitchableModuleId,
 } from './modules.ts';
 export { currencies, formatMoney, moneySchema, type Currency, type Money } from './money.ts';
-export { permissionsFor, roleSchema, roles, type Role } from './roles.ts';
+export {
+  changeableRoles,
+  CUSTOM_ROLE_PREFIX,
+  customRoleKeySchema,
+  fixedRoles,
+  funderRolesFrom,
+  grantablePermissions,
+  isCustomRole,
+  isRoleOf,
+  permissionsFor,
+  roleSchema,
+  roles,
+  shippedRoles,
+  type FunderRoles,
+  type Role,
+} from './roles.ts';
 export { reservedSlugs, slugPattern, slugSchema } from './tenant.ts';
 export {
   capitalised,

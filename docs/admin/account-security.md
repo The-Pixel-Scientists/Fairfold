@@ -15,6 +15,11 @@ than five minutes ago, a box titled "Confirm it is you" appears. Enter your
 password and the current code from your authenticator app. The change then goes
 ahead. If you cancel, nothing changes.
 
+If you sign in through your organisation, you can instead enter the code and
+choose **Confirm through single sign-on**. Sign in to your organisation again,
+and you come back to the same page; make the change once more. See
+[Single sign-on](single-sign-on.md#what-staff-see).
+
 ## Change your password
 
 1. In **Password**, enter a new password. It needs at least 12 characters. A

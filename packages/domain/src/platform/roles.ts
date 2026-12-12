@@ -203,17 +203,91 @@ export type Role = keyof typeof roles;
 export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
 
 /**
+ * Shipped roles a funder never changes (issue 90): the administrator, so it
+ * cannot lock itself out of its own settings; the data protection lead,
+ * who holds the equality monitoring answers and nothing else (ADR 0032);
+ * and the applicant, who is never staff.
+ */
+export const fixedRoles = [
+  'tenant_admin',
+  'data_protection_lead',
+  'applicant',
+] as const satisfies readonly Role[];
+
+/** The shipped console roles whose permissions a funder may change. */
+export const changeableRoles = (Object.keys(roles) as Role[]).filter(
+  (id) => roles[id].app === 'console' && !(fixedRoles as readonly Role[]).includes(id),
+);
+
+/**
+ * The permissions a funder may put in a role: those some changeable shipped
+ * role holds. What only the administrator or the data protection lead
+ * holds, and what no role holds yet, stays out of every role but theirs.
+ */
+export const grantablePermissions: readonly Permission[] = [
+  ...new Set(changeableRoles.flatMap((id) => roles[id].permissions as readonly Permission[])),
+];
+
+/** The start of the key of every role a funder defines itself. */
+export const CUSTOM_ROLE_PREFIX = 'custom_';
+
+/** The key of a role a funder defined itself, as the database checks it (migration 0199). */
+export const customRoleKeySchema = z.string().regex(/^custom_[a-z0-9_]{1,40}$/);
+
+export const isCustomRole = (name: string): boolean => customRoleKeySchema.safeParse(name).success;
+
+/**
+ * A funder's own permissions for its roles, by key: a changed shipped role,
+ * or a role of its own. Read from app.tenant_role. A role not here keeps its
+ * shipped permissions.
+ */
+export type FunderRoles = ReadonlyMap<string, readonly string[]>;
+
+/** No changes: every role as shipped. */
+export const shippedRoles: FunderRoles = new Map();
+
+/** A funder's role rows as a lookup for permissionsFor(). */
+export function funderRolesFrom(
+  rows: readonly { readonly key: string; readonly permissions: readonly string[] }[],
+): FunderRoles {
+  return new Map(rows.map(({ key, permissions }) => [key, permissions]));
+}
+
+/** Whether a role key gives anything in an app: a shipped role of that app, or, in the console, a funder's own. */
+export function isRoleOf(name: string, app: App): boolean {
+  if (Object.hasOwn(roles, name)) return roles[name as Role].app === app;
+  return app === 'console' && isCustomRole(name);
+}
+
+/**
  * The permissions a membership's roles give in one app. Roles for the other
  * app, and names that are not roles, give nothing, so a portal session never
- * carries a staff permission.
+ * carries a staff permission. `funder` holds the funder's own permissions
+ * for a changeable shipped role or a role of its own; only permissions a
+ * funder may grant count from it, so a changed row can never reach what
+ * only the administrator holds.
  */
-export function permissionsFor(memberRoles: readonly string[], app: App): Permission[] {
+export function permissionsFor(
+  memberRoles: readonly string[],
+  app: App,
+  funder: FunderRoles = shippedRoles,
+): Permission[] {
   const granted = new Set<Permission>();
   for (const name of memberRoles) {
-    if (!Object.hasOwn(roles, name)) continue;
-    const role = roles[name as Role];
-    if (role.app !== app) continue;
-    for (const permission of role.permissions) granted.add(permission);
+    if (!isRoleOf(name, app)) continue;
+    const own = funder.get(name);
+    const shipped = Object.hasOwn(roles, name) ? roles[name as Role] : null;
+    const changeable = shipped === null || !(fixedRoles as readonly string[]).includes(name);
+    if (own !== undefined && changeable) {
+      for (const permission of own) {
+        if ((grantablePermissions as readonly string[]).includes(permission)) {
+          granted.add(permission as Permission);
+        }
+      }
+      continue;
+    }
+    if (shipped === null) continue;
+    for (const permission of shipped.permissions) granted.add(permission);
   }
   return [...granted];
 }

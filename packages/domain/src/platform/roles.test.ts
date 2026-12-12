@@ -3,7 +3,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { permissions, type Permission } from './access.ts';
-import { permissionsFor, roles, type Role } from './roles.ts';
+import {
+  funderRolesFrom,
+  grantablePermissions,
+  isRoleOf,
+  permissionsFor,
+  roles,
+  type Role,
+} from './roles.ts';
 
 const roleIds = Object.keys(roles) as Role[];
 const permissionIds = Object.keys(permissions) as Permission[];
@@ -105,5 +112,41 @@ describe('permissionsFor', () => {
       expect(permissionsFor([name], 'console')).toEqual([]);
       expect(permissionsFor([name], 'portal')).toEqual([]);
     }
+  });
+});
+
+describe("a funder's own roles (issue 90)", () => {
+  const funder = funderRolesFrom([
+    { key: 'reviewer', permissions: ['grants.reviews.score'] },
+    { key: 'custom_finance_officer', permissions: ['grants.applications.read'] },
+    { key: 'tenant_admin', permissions: ['grants.reviews.score'] },
+    { key: 'custom_sneaky', permissions: ['platform.members.manage', 'grants.applications.read'] },
+  ]);
+
+  it('lets a changed shipped role give what the funder chose instead of what ships', () => {
+    expect(permissionsFor(['reviewer'], 'console', funder)).toEqual(['grants.reviews.score']);
+  });
+
+  it('gives a role of the funder own the permissions it was made with, in the console only', () => {
+    expect(permissionsFor(['custom_finance_officer'], 'console', funder)).toEqual([
+      'grants.applications.read',
+    ]);
+    expect(permissionsFor(['custom_finance_officer'], 'portal', funder)).toEqual([]);
+    expect(isRoleOf('custom_finance_officer', 'console')).toBe(true);
+    expect(isRoleOf('custom_finance_officer', 'portal')).toBe(false);
+  });
+
+  it('never changes the administrator, and never grants what only the administrator holds', () => {
+    expect(permissionsFor(['tenant_admin'], 'console', funder)).toEqual([
+      ...roles.tenant_admin.permissions,
+    ]);
+    expect(permissionsFor(['custom_sneaky'], 'console', funder)).toEqual([
+      'grants.applications.read',
+    ]);
+    expect(grantablePermissions).not.toContain('platform.members.manage');
+  });
+
+  it('gives nothing for a role of the funder own that has no row', () => {
+    expect(permissionsFor(['custom_gone'], 'console', funder)).toEqual([]);
   });
 });

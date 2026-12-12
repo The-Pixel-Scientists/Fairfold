@@ -36,3 +36,10 @@ const functions = await import('../../../../packages/db/src/sso-functions.ts');
 const owner = 'owner_auth_sso_providers_by_key_version';
 // ok: tps-key-version-function-only-in-rotation
 await trx.selectFrom('auth.sso_provider').select(['id', 'key_version']).execute();
+
+// ruleid: tps-sign-in-tenant-only-in-auth
+import { signInTenant } from '../../../../packages/db/src/sign-in-tenant.ts';
+// ruleid: tps-sign-in-tenant-only-in-auth
+const tenant = await signInTenant(db, slug);
+// ok: tps-sign-in-tenant-only-in-auth
+const session = await sessionContext(db, tokenHash);

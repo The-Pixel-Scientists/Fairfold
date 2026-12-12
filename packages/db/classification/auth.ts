@@ -84,6 +84,7 @@ export const auth = {
     last_seen_at: session,
     reauthenticated_at: session,
     revoked_at: session,
+    sso_tenant_id: session,
     ip_address: sessionPersonal,
     user_agent: sessionPersonal,
     created_at: session,

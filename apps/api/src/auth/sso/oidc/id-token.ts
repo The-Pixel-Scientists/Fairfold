@@ -56,6 +56,10 @@ const claimsSchema = z.object({
   email_verified: z.boolean().optional(),
   amr: z.array(z.string().max(256)).max(20).optional(),
   acr: z.string().max(256).optional(),
+  /** Google: the Workspace domain of the account, absent for a personal Google account. */
+  hd: z.string().max(253).optional(),
+  /** Microsoft Entra ID, when the app asks for it: whether the email's domain is verified in the directory. */
+  xms_edov: z.unknown().optional(),
 });
 
 export type IdClaims = z.infer<typeof claimsSchema>;

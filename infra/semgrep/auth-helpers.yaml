@@ -41,6 +41,21 @@ rules:
       exclude:
         - /apps/api/src/auth/
 
+  - id: tps-sign-in-tenant-only-in-auth
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Only apps/api/src/auth may take a tenant from a sign-in or callback URL
+      (signInTenant() in packages/db/src/sign-in-tenant.ts), before anyone has
+      signed in. Take the tenant from the session or a checked job instead
+      (ADR 0003, tenant source 4).
+    pattern-regex: \bsignInTenant\b|(?<![\w-])sign-in-tenant\b
+    paths:
+      exclude:
+        - /apps/api/src/auth/
+        - /packages/db/src/sign-in-tenant.ts
+        - /packages/db/test/
+
   - id: tps-key-version-function-only-in-rotation
     languages: [typescript, javascript]
     severity: ERROR

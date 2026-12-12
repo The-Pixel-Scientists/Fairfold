@@ -11,7 +11,8 @@
 // writes no audit event; the caller writes party's created action.
 
 import type { Id } from '@pixel-scientists/domain';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { tenantRoleRows } from '@pixel-scientists/db';
+import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
 
 import {
   duplicateThresholds,
@@ -102,7 +103,9 @@ async function mayCreate(db: PartyDb, membershipId: string): Promise<boolean> {
     .executeTakeFirst();
   return (
     member?.status === 'active' &&
-    permissionsFor(member.roles, 'console').includes(newPartyTerms.create.permission)
+    permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(db))).includes(
+      newPartyTerms.create.permission,
+    )
   );
 }
 

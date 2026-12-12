@@ -55,13 +55,21 @@ export function captureLogs(): { stream: Writable; lines: () => LogLine[]; text:
 }
 
 /** A tenant id for a test, which no trusted source made. */
-/** A transaction whose every single-row read answers `row`: the policy's membership and module reads. */
+/**
+ * A transaction whose every single-row read answers `row`: the policy's
+ * membership and module reads. Every list read, such as the funder's own
+ * roles, answers none.
+ */
 export const memberTransaction = (row: unknown): TenantTransaction => {
   const chain: object = new Proxy(
     {},
     {
       get: (_target, name) =>
-        name === 'executeTakeFirst' ? () => Promise.resolve(row) : () => chain,
+        name === 'executeTakeFirst'
+          ? () => Promise.resolve(row)
+          : name === 'execute'
+            ? () => Promise.resolve([])
+            : () => chain,
     },
   );
   return { $extendTables: () => chain } as unknown as TenantTransaction;

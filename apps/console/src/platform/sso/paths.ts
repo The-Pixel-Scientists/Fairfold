@@ -4,9 +4,11 @@
 
 export const SSO_PATH = '/settings/sso';
 
+/** Whether Settings links to the page: the API serves OIDC settings and sign-in. */
+export const SSO_SERVED: boolean = true;
+
 /**
- * Whether Settings links to the page. The API does not serve single sign-on
- * yet, neither the settings nor the sign-in, so the link stays out until it
- * does: an administrator would only follow it to a page that cannot load.
+ * Whether the page offers SAML. The API refuses a SAML provider until it
+ * serves SAML sign-in, so the button stays out until then.
  */
-export const SSO_SERVED: boolean = false;
+export const SAML_SERVED: boolean = false;

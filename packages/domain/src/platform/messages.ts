@@ -81,6 +81,12 @@ export const messages = {
     'Paste the private key in PEM form, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----.',
   ssoDomainConflict:
     'Another organisation has already verified this domain. Contact support if it should be yours.',
+  ssoSamlNotYet: 'SAML providers are not available yet. Add your provider as OIDC instead.',
+  ssoKindFixed: 'A provider cannot change between OIDC and SAML. Add a new provider instead.',
+  ssoDomainTaken: 'This domain is already on one of your providers.',
+  ssoDnsNotFound:
+    'We could not find the TXT record yet. Check its name and value, and allow up to an hour for DNS to update, then try again.',
+  ssoDnsLookupFailed: 'We could not look the domain up just now. Try again in a few minutes.',
 
   // Tenants, theme and logo.
   slugFormat:
@@ -104,6 +110,13 @@ export const messages = {
 
   // Team.
   chooseRole: 'Choose at least one role.',
+  enterRoleName: 'Enter a name for the role.',
+  roleNameTooLong: 'Enter a role name of 60 characters or fewer.',
+  roleDescriptionTooLong: 'Describe the role in 200 characters or fewer.',
+  choosePermission: 'Choose at least one thing the role lets people do.',
+  roleNameTaken: 'Another role already has this name. Choose a different one.',
+  roleHeld: 'Someone holds this role or has been invited with it. Change their roles first.',
+  roleFixed: 'This role cannot be changed.',
   enterTeamName: 'Enter a team name.',
   teamNameTooLong: 'Enter a team name of 100 characters or fewer.',
 

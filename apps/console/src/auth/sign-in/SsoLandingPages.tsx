@@ -11,15 +11,26 @@ import {
   useSession,
 } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { AuthFrame } from '../AuthFrame.tsx';
 import { redirectFor, usePageSearch } from '../redirects.ts';
+import { takeSsoReturn } from '../stepUp.ts';
 
 const reasons: Record<string, string> = {
   expired: 'The sign-in took too long to finish. Try again.',
   mfa_required:
     'Your organisation did not confirm multi-factor authentication. Try again or ask your administrator.',
+  not_invited:
+    'You are not on the team yet. Ask an administrator to invite you, then sign in through your organisation again.',
+  foreign_domain:
+    'Your organisation signed you in with an email address this funder has not set up for single sign-on. Sign in with your password, or ask your administrator.',
+  email_missing:
+    'Your organisation did not share a confirmed email address. Ask your administrator to send the email claim.',
+  provider_refused: "Your organisation's sign-in did not finish. Try again in a few minutes.",
+  not_active: 'This account is not active. Ask your administrator.',
+  not_you:
+    'Your organisation signed in someone other than you. Sign out of your organisation, then try again as yourself.',
 };
 
 export const defaultReason =
@@ -83,6 +94,41 @@ export function SsoSigningInPage() {
     <AuthFrame>
       <PageHeading>Signing you in</PageHeading>
       <LoadingState label="Signing you in" />
+    </AuthFrame>
+  );
+}
+
+/**
+ * Where a step-up through single sign-on lands, with the session now
+ * confirmed: back to the page the person left, kept by this tab, or home.
+ */
+export function SsoConfirmedPage() {
+  const { state, reload } = useSession();
+  const navigate = useNavigate();
+  const [back] = useState(takeSsoReturn);
+
+  useEffect(() => {
+    if (state.status === 'signed-out') navigate('/sign-in', { replace: true });
+    else if (state.status === 'ready') navigate(back ?? '/', { replace: true });
+  }, [state.status, back, navigate]);
+
+  if (state.status === 'failed') {
+    return (
+      <AuthFrame>
+        <PageHeading>We could not check your session</PageHeading>
+        <p className="text-body text-muted">Check your connection, then try again.</p>
+        <div>
+          <Button variant="primary" onClick={reload}>
+            Try again
+          </Button>
+        </div>
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame>
+      <PageHeading>Taking you back</PageHeading>
+      <LoadingState label="Taking you back" />
     </AuthFrame>
   );
 }

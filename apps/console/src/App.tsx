@@ -27,8 +27,12 @@ import { Screen } from './auth/Screen.tsx';
 import SetUpAuthenticatorPage from './auth/SetUpAuthenticatorPage.tsx';
 import SignedOutPage from './auth/SignedOutPage.tsx';
 import SignInPage from './auth/SignInPage.tsx';
-import { SSO_FAILED_PATH, SSO_SIGNING_IN_PATH } from './auth/sign-in/paths.ts';
-import { SsoFailedPage, SsoSigningInPage } from './auth/sign-in/SsoLandingPages.tsx';
+import { SSO_CONFIRMED_PATH, SSO_FAILED_PATH, SSO_SIGNING_IN_PATH } from './auth/sign-in/paths.ts';
+import {
+  SsoConfirmedPage,
+  SsoFailedPage,
+  SsoSigningInPage,
+} from './auth/sign-in/SsoLandingPages.tsx';
 import SignUpPage from './auth/SignUpPage.tsx';
 import { APPROVALS_PATH } from './platform/approvals/paths.ts';
 import { AUDIT_LOG_PATH } from './platform/audit-log/paths.ts';
@@ -40,6 +44,7 @@ import { TenantLook } from './platform/settings/look.tsx';
 import {
   EMERGENCY_ACCESS_PATH,
   INVITATION_PATH,
+  ROLES_PATH,
   TEAM_PATH,
   TEAMS_PATH,
 } from './platform/team/paths.ts';
@@ -136,6 +141,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     },
     { path: DATA_PATH, title: 'Data', load: () => import('./platform/data/DataPage.tsx') },
     { path: TEAM_PATH, title: 'Team', load: () => import('./platform/team/TeamPage.tsx') },
+    { path: ROLES_PATH, title: 'Roles', load: () => import('./platform/team/RolesPage.tsx') },
     { path: TEAMS_PATH, title: 'Teams', load: () => import('./platform/team/TeamsPage.tsx') },
     {
       path: `${TEAMS_PATH}/:teamId`,
@@ -187,6 +193,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
   { path: '/sign-in', title: 'Sign in', component: SignInPage },
   { path: SSO_SIGNING_IN_PATH, title: 'Signing you in', component: SsoSigningInPage },
   { path: SSO_FAILED_PATH, title: 'Single sign-on did not work', component: SsoFailedPage },
+  { path: SSO_CONFIRMED_PATH, title: 'Taking you back', component: SsoConfirmedPage },
   { path: '/sign-up', title: 'Create your account', component: SignUpPage },
   { path: '/sign-up/check-email', title: 'Check your email', component: CheckEmailPage },
   { path: '/sign-up/complete', title: 'Set your password', component: CompleteSignUpPage },

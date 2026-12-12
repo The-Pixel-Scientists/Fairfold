@@ -57,6 +57,9 @@ export const app: SchemaCatalogue = {
     ['app.resolve_signature_callback(bytea)', ['app_api']],
     // The erasure job erases a subject's signature documents (ADR 0027).
     ['app.erase_subject_documents(uuid)', ['app_worker']],
+    // The role check on memberships and invitations, which each role that
+    // writes one runs (migration 0199).
+    ['app.known_role_keys(text[], text[])', ['app_api', 'app_worker']],
   ],
   definerFunctions: [
     [
@@ -294,6 +297,8 @@ export const app: SchemaCatalogue = {
           'EXECUTE on function app.destroy_subject_key(uuid)',
           'EXECUTE on function grants.clear_answer_fields(uuid,text[])',
           'EXECUTE on function app.erase_file(uuid,uuid)',
+          // Its membership updates run the role check (migration 0199).
+          'EXECUTE on function app.known_role_keys(text[],text[])',
           ...['active', 'request_id'].map(
             (column) => `SELECT on column app.restore_mode.${column}`,
           ),
