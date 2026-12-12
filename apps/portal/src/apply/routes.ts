@@ -20,6 +20,7 @@ import {
   REPORTS_PATH,
   AGREEMENT_PATH,
   SPEND_PATH,
+  FIGURES_PATH,
   MONITORING_PATH,
   OUTCOME_PATH,
   PROGRAMMES_PATH,
@@ -156,5 +157,11 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Your spending',
     params: application,
     load: () => import('./SpendPage.tsx'),
+  },
+  {
+    path: FIGURES_PATH,
+    title: 'Your figures',
+    params: application,
+    load: () => import('./FiguresPage.tsx'),
   },
 ];

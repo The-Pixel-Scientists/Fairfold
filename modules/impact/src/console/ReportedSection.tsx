@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The figures grantees sent from the portal against this framework's
+// indicators, latest period first. A member who records results accepts a
+// figure, which records it as a result from the grantee's report, or sends
+// it back with a question. An accepted figure is listed as it was accepted.
+
+import { apiBasePath, call, ProblemError } from '@pixel-scientists/domain/api';
+import {
+  Button,
+  EmptyState,
+  FormField,
+  LoadingState,
+  Tag,
+  Textarea,
+  useSubmit,
+} from '@pixel-scientists/ui';
+import { useEffect, useState } from 'react';
+
+import {
+  acceptFigure,
+  downloadReportedEvidence,
+  listReportedFigures,
+  queryFigure,
+} from '../contracts/index.ts';
+import type { Framework, ReportedFigureList, ReportedState } from '../contracts/index.ts';
+import { FormDialog, Section } from './Page.tsx';
+import { topField } from './problems.ts';
+import { formatFigure, formatPeriod } from './words.ts';
+
+type Figure = ReportedFigureList['figures'][number];
+
+const stateTags = {
+  submitted: { tone: 'info', words: 'Waiting for you' },
+  queried: { tone: 'warning', words: 'Asked the grantee' },
+  accepted: { tone: 'success', words: 'Accepted' },
+} as const satisfies Record<ReportedState, { tone: string; words: string }>;
+
+/** Where one of a figure's files downloads from, made from ids alone. */
+const evidenceHref = (figureId: string, fileId: string) =>
+  `${apiBasePath}${downloadReportedEvidence.path
+    .replace(':figureId', encodeURIComponent(figureId))
+    .replace(':fileId', encodeURIComponent(fileId))}`;
+
+function QuestionDialog({
+  figure,
+  onClose,
+  onSent,
+}: {
+  figure: Figure;
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const [question, setQuestion] = useState(figure.question);
+  const form = useSubmit(['question'], async () => {
+    try {
+      await call(queryFigure, { params: { figureId: figure.id }, body: { question } });
+    } catch (error) {
+      if (error instanceof ProblemError && error.errors.length > 0) {
+        throw new ProblemError(error.status, error.detail, {
+          errors: error.errors.map(({ field, message }) => ({ field: topField(field), message })),
+        });
+      }
+      throw error;
+    }
+    onSent();
+  });
+  return (
+    <FormDialog
+      title="Ask the grantee about this figure"
+      description="The grantee sees your question beside the figure, and can change it and send it again."
+      submit="Send question"
+      form={form}
+      onClose={onClose}
+    >
+      <FormField
+        id="question"
+        label="Your question"
+        hint="Do not name anyone."
+        error={form.errorFor('question')}
+      >
+        <Textarea
+          rows={4}
+          value={question}
+          onChange={(event) => {
+            setQuestion(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+    </FormDialog>
+  );
+}
+
+/** Grantees' figures for the framework, with accept and ask for a member who may record results. */
+export function ReportedSection({
+  framework,
+  canChange,
+  accepted,
+}: {
+  framework: Framework;
+  canChange: boolean;
+  /** Called once a figure is accepted, so progress and results read it. */
+  accepted: () => Promise<void>;
+}) {
+  const [figures, setFigures] = useState<Figure[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Figure | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [reads, setReads] = useState(0);
+  const words = (error: unknown) =>
+    error instanceof ProblemError ? error.detail : 'Something went wrong. Try again.';
+
+  useEffect(() => {
+    let current = true;
+    call(listReportedFigures, { query: { frameworkId: framework.id } }).then(
+      (list) => {
+        if (!current) return;
+        setFigures(list.figures);
+        setProblem(null);
+      },
+      (error: unknown) => {
+        if (current) setProblem(words(error));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [framework.id, reads]);
+
+  const refresh = () => {
+    setReads((count) => count + 1);
+  };
+
+  async function accept(figure: Figure) {
+    setBusy(figure.id);
+    try {
+      await call(acceptFigure, { params: { figureId: figure.id } });
+      refresh();
+      await accepted();
+    } catch (error) {
+      setProblem(words(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Section title="Figures from grantees">
+      {problem !== null && (
+        <p role="alert" className="text-body font-medium text-danger">
+          {problem}
+        </p>
+      )}
+      {figures === null ? (
+        problem === null && <LoadingState label="Loading grantees' figures" />
+      ) : figures.length === 0 ? (
+        <EmptyState title="No figures from grantees yet">
+          <p>
+            Grantees report figures from the portal for the indicators their programme has a target
+            for, once their award is released.
+          </p>
+        </EmptyState>
+      ) : (
+        <ul className="flex flex-col divide-y divide-divider rounded-lg border border-divider bg-surface">
+          {figures.map((figure) => {
+            const indicator = framework.indicators[figure.indicatorId];
+            const tag = stateTags[figure.state];
+            const label = `${indicator?.name ?? 'An indicator'}, ${formatPeriod(figure.periodStart, figure.periodEnd)}`;
+            return (
+              <li key={figure.id} className="flex flex-col gap-2 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-body font-semibold text-ink">{label}</h3>
+                  <Tag tone={tag.tone}>{tag.words}</Tag>
+                </div>
+                <p className="text-sm text-muted">{figure.grant}</p>
+                <p className="text-body text-ink">
+                  {indicator === undefined
+                    ? String(figure.value)
+                    : formatFigure(indicator, figure.value)}
+                </p>
+                {figure.note !== '' && (
+                  <p className="whitespace-pre-line text-body text-ink">{figure.note}</p>
+                )}
+                {figure.question !== '' && (
+                  <p className="whitespace-pre-line text-sm text-muted">
+                    You asked: {figure.question}
+                  </p>
+                )}
+                {figure.evidence.length > 0 && (
+                  <ul role="list" className="flex flex-wrap gap-x-4 gap-y-1">
+                    {figure.evidence.map((file) => (
+                      <li key={file.id}>
+                        <a
+                          className="text-body text-ink underline decoration-current/45 underline-offset-[0.22em]"
+                          href={evidenceHref(figure.id, file.id)}
+                        >
+                          {file.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canChange && figure.state !== 'accepted' && (
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      variant="primary"
+                      aria-disabled={busy === figure.id || undefined}
+                      onClick={() => {
+                        if (busy === null) void accept(figure);
+                      }}
+                    >
+                      Accept <span className="sr-only">{label}</span>
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setAsking(figure);
+                      }}
+                    >
+                      Ask the grantee <span className="sr-only">about {label}</span>
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {asking !== null && (
+        <QuestionDialog
+          figure={asking}
+          onClose={() => {
+            setAsking(null);
+          }}
+          onSent={() => {
+            setAsking(null);
+            refresh();
+          }}
+        />
+      )}
+    </Section>
+  );
+}

@@ -14,6 +14,7 @@ import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
 import { AgreementLink } from './agreementLink.tsx';
 import { ReportsLink } from './reportsLink.tsx';
+import { FiguresLink } from './figuresLink.tsx';
 import { SpendLink } from './spendLink.tsx';
 import { StatusTag, StatusWord } from './status.tsx';
 
@@ -94,6 +95,7 @@ export function notDraft(application: Application): View {
           <AgreementLink applicationId={application.id} />
           <ReportsLink applicationId={application.id} />
           <SpendLink applicationId={application.id} />
+          <FiguresLink applicationId={application.id} />
         </div>
         <MonitoringOffer application={application} />
       </>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the impact schema (migrations 0067, 0150 and
-// 0151, ADR 0016).
+// Field classification for the impact schema (migrations 0067, 0150, 0151
+// and 0217, ADR 0016).
 // impact holds outcomes frameworks, targets, results and what staff learned
 // from them: totals about the work, never a row about a person. No table
 // names a party, so none has a subject path. A result from a grantee's
@@ -12,6 +12,10 @@
 // a person, as a crm list's description must not; the screens say so beside
 // each box. An evidence file is classified with app.file, which reaches the
 // member who uploaded it. Nothing is personal or special category.
+//
+// A figure a grantee reports (migration 0217) is a total about its grant's
+// work, like a result, and its note and staff's question about it must not
+// name a person either; the portal and console say so beside each box.
 //
 // Every row is kept for the tenant's lifetime: a framework and its results
 // are the funder's record of what its grants achieved.
@@ -98,6 +102,28 @@ export const impact = {
     added_by: internal,
     created_at: internal,
   },
+  'impact.reported_figure': {
+    ...key,
+    ...period,
+    application_id: internal,
+    value: internal,
+    note: internal,
+    state: internal,
+    question: internal,
+    result_id: internal,
+    reported_by: internal,
+    reviewed_by: internal,
+    reviewed_at: internal,
+    ...times,
+  },
+  'impact.reported_figure_evidence': {
+    ...key,
+    framework_id: internal,
+    figure_id: internal,
+    file_id: internal,
+    added_by: internal,
+    created_at: internal,
+  },
   'impact.learning_note': {
     ...key,
     framework_id: internal,
@@ -125,5 +151,7 @@ export const impactProcessing: ProcessingRegistry<typeof impact> = {
   'impact.target': monitoring,
   'impact.result': monitoring,
   'impact.result_evidence': monitoring,
+  'impact.reported_figure': monitoring,
+  'impact.reported_figure_evidence': monitoring,
   'impact.learning_note': monitoring,
 };

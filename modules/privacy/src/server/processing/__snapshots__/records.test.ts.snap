@@ -159,6 +159,8 @@ impact.framework | impact | grant_monitoring | legitimate_interests | internal |
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.learning_note | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.outcome | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+impact.reported_figure | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+impact.reported_figure_evidence | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.result | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.result_evidence | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.target | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -

@@ -62,6 +62,37 @@ export interface ImpactOutcome {
   updated_at: Generated<Timestamp>;
 }
 
+export interface ImpactReportedFigure {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  framework_id: string;
+  id: Generated<string>;
+  indicator_id: string;
+  note: Generated<string>;
+  period_end: Timestamp;
+  period_start: Timestamp;
+  programme_id: string;
+  question: Generated<string>;
+  reported_by: string;
+  result_id: string | null;
+  reviewed_at: Timestamp | null;
+  reviewed_by: string | null;
+  state: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  value: Numeric;
+}
+
+export interface ImpactReportedFigureEvidence {
+  added_by: string;
+  created_at: Generated<Timestamp>;
+  figure_id: string;
+  file_id: string;
+  framework_id: string;
+  id: Generated<string>;
+  tenant_id: string;
+}
+
 export interface ImpactResult {
   application_id: string | null;
   created_at: Generated<Timestamp>;
@@ -112,6 +143,8 @@ export interface DB {
   'impact.indicator': ImpactIndicator;
   'impact.learning_note': ImpactLearningNote;
   'impact.outcome': ImpactOutcome;
+  'impact.reported_figure': ImpactReportedFigure;
+  'impact.reported_figure_evidence': ImpactReportedFigureEvidence;
   'impact.result': ImpactResult;
   'impact.result_evidence': ImpactResultEvidence;
   'impact.target': ImpactTarget;

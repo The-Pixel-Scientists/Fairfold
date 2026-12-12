@@ -60,6 +60,8 @@ import {
   grantsWarehouse,
   programmeExists,
   programmeTitles,
+  grantLabels,
+  ownGrant,
   submissionProgramme,
 } from '@pixel-scientists/grants/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
@@ -479,6 +481,8 @@ export function composeModules(
     programmeExists,
     programmeTitles,
     submissionProgramme,
+    ownGrant,
+    grantLabels,
   });
   const governance = governanceHandlers({
     notFound,
@@ -824,6 +828,22 @@ export function composeModules(
           impact.getLearningNote({ tx, context, input: { params: { noteId: created(id) } } }),
       }),
       route(impactRoutes.removeLearningNote, impact.removeLearningNote),
+      route(impactRoutes.getApplicantFigures, impact.getApplicantFigures),
+      route(impactRoutes.reportFigure, impact.reportFigure, {
+        replay: ({ tx, id }) => impact.replayFigure(tx, created(id)),
+      }),
+      route(impactRoutes.changeFigure, impact.changeFigure),
+      route(impactRoutes.withdrawFigure, impact.withdrawFigure),
+      route(impactRoutes.addFigureEvidence, impact.addFigureEvidence, {
+        replay: async ({ tx, input, id }) =>
+          (await impact.replayFigureEvidence(tx, input.params.figureId, created(id))) ?? missing(),
+      }),
+      route(impactRoutes.removeFigureEvidence, impact.removeFigureEvidence),
+      route(impactRoutes.downloadFigureEvidence, impact.downloadFigureEvidence),
+      route(impactRoutes.listReportedFigures, impact.listReportedFigures),
+      route(impactRoutes.acceptFigure, impact.acceptFigure),
+      route(impactRoutes.queryFigure, impact.queryFigure),
+      route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
       route(governanceRoutes.createBoard, governance.createBoard, {

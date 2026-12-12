@@ -27,4 +27,11 @@ export const impactSubjectRules: Readonly<Record<ImpactAuditAction, SubjectRule>
   'impact.result.removed': aggregate,
   'impact.learning_note.added': aggregate,
   'impact.learning_note.removed': aggregate,
+  'impact.figure.reported': aggregate,
+  'impact.figure.changed': aggregate,
+  'impact.figure.withdrawn': aggregate,
+  'impact.figure.evidence_added': aggregate,
+  'impact.figure.evidence_removed': aggregate,
+  'impact.figure.accepted': aggregate,
+  'impact.figure.queried': aggregate,
 };

@@ -2,7 +2,8 @@
 //
 // Frameworks, outcomes, indicators, targets, results, evidence and learning
 // notes (migration 0067), a reported result's application (migration 0150)
-// and an indicator's unit label (migration 0151): app_api writes only what its grants allow, the
+// an indicator's unit label (migration 0151) and grantees' reported figures
+// with their evidence (migration 0217): app_api writes only what its grants allow, the
 // database sets the times, a framework's version follows its changes (rule
 // 10), an archived framework and everything under it stay as they are, an
 // indicator in use keeps its unit and its place, and evidence links its
@@ -25,6 +26,8 @@ import {
 import {
   addImpactParts,
   evidenceRow,
+  figureEvidenceRow,
+  figureRow,
   frameworkRow,
   indicatorRow,
   insertOutcome,
@@ -43,6 +46,8 @@ const IMPACT_TABLES = [
   'impact.result',
   'impact.result_evidence',
   'impact.learning_note',
+  'impact.reported_figure',
+  'impact.reported_figure_evidence',
 ];
 
 let tenant: TestTenant;
@@ -427,6 +432,123 @@ describe('impact.result and its evidence', { timeout: 60_000 }, () => {
       await client.query('DELETE FROM impact.result_evidence WHERE id = $1', [evidence]);
       expect(await linked()).toBe(false);
       expect(await outcome(client, 'DELETE FROM impact.result WHERE id = $1', [result])).toBe('ok');
+    });
+  });
+});
+
+describe('impact.reported_figure and its evidence', { timeout: 60_000 }, () => {
+  it('checks its figure, note, state and question, and keeps what it is for', async () => {
+    const row = (change: Record<string, unknown>) =>
+      insert('reported_figure', figureRow(tenant, parts, change));
+    expect(await row({ value: 12.5 })).toBe('23514');
+    expect(await row({ note: ' padded' })).toBe('23514');
+    expect(await row({ state: 'accepted' })).toBe('42501');
+    expect(await row({ note: 'Counted at the door.' })).toBe('ok');
+
+    const figure = await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'impact.reported_figure', figureRow(tenant, parts)),
+    );
+    const update = (set: string, values: readonly unknown[] = []) =>
+      asApi(`UPDATE impact.reported_figure SET ${set} WHERE id = $1`, [figure, ...values]);
+    expect(await update("period_end = '2027-04-30'")).toBe('42501');
+    expect(await update('application_id = gen_random_uuid()')).toBe('42501');
+    expect(await update("state = 'queried'")).toBe('23514');
+    expect(await update("state = 'queried', question = 'Which sessions?'")).toBe('23514');
+    expect(
+      await update(
+        "state = 'queried', question = 'Which sessions?', reviewed_by = $2, reviewed_at = now()",
+        [parts.member],
+      ),
+    ).toBe('ok');
+    expect(
+      await update("state = 'submitted', value = 14, reviewed_by = NULL, reviewed_at = NULL"),
+    ).toBe('ok');
+  });
+
+  it('never changes once accepted, but lets its result go', async () => {
+    const own = await moreParts();
+    const [figure, result, file, spare] = await asMigratorIn(tenant.id, async (client) => {
+      const figureId = await insertRow(client, 'impact.reported_figure', figureRow(tenant, own));
+      return [
+        figureId,
+        await insertRow(client, 'impact.result', resultRow(tenant, own)),
+        await addFile(client, tenant, own.member),
+        await addFile(client, tenant, own.member),
+      ];
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const evidence = await insertRow(
+        client,
+        'impact.reported_figure_evidence',
+        figureEvidenceRow(tenant, own, figure, file),
+      );
+      expect(
+        await outcome(
+          client,
+          'UPDATE impact.reported_figure_evidence SET file_id = $2 WHERE id = $1',
+          [evidence, spare],
+        ),
+      ).toBe('42501');
+      await client.query(
+        `UPDATE impact.reported_figure
+            SET state = 'accepted', result_id = $2, reviewed_by = $3, reviewed_at = now()
+          WHERE id = $1`,
+        [figure, result, own.member],
+      );
+      expect(
+        await outcome(client, 'UPDATE impact.reported_figure SET value = 3 WHERE id = $1', [
+          figure,
+        ]),
+      ).toBe('55000');
+      expect(
+        await outcome(client, 'DELETE FROM impact.reported_figure WHERE id = $1', [figure]),
+      ).toBe('55000');
+      expect(
+        await outcome(client, 'DELETE FROM impact.reported_figure_evidence WHERE id = $1', [
+          evidence,
+        ]),
+      ).toBe('55000');
+      const more = figureEvidenceRow(tenant, own, figure, spare);
+      expect(
+        await outcome(
+          client,
+          `INSERT INTO impact.reported_figure_evidence (${Object.keys(more).join(', ')})
+           VALUES ($1, $2, $3, $4, $5)`,
+          Object.values(more),
+        ),
+      ).toBe('55000');
+      await client.query('DELETE FROM impact.result WHERE id = $1', [result]);
+      const { rows } = await client.query<{ state: string; result_id: string | null }>(
+        'SELECT state, result_id FROM impact.reported_figure WHERE id = $1',
+        [figure],
+      );
+      expect(rows[0]).toEqual({ state: 'accepted', result_id: null });
+    });
+  });
+
+  it('links its evidence once, and releases it when the figure is withdrawn', async () => {
+    const own = await moreParts();
+    const [figure, file] = await asMigratorIn(tenant.id, async (client) => [
+      await insertRow(client, 'impact.reported_figure', figureRow(tenant, own)),
+      await addFile(client, tenant, own.member),
+    ]);
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const state = async () =>
+        (
+          await client.query<{ linked: boolean; released: boolean }>(
+            `SELECT linked_at IS NOT NULL AS linked, released_at IS NOT NULL AS released
+               FROM app.file WHERE id = $1`,
+            [file],
+          )
+        ).rows[0];
+      await insertRow(
+        client,
+        'impact.reported_figure_evidence',
+        figureEvidenceRow(tenant, own, figure, file),
+      );
+      expect(await state()).toEqual({ linked: true, released: false });
+      await client.query('DELETE FROM impact.reported_figure WHERE id = $1', [figure]);
+      expect(await state()).toEqual({ linked: true, released: true });
     });
   });
 });

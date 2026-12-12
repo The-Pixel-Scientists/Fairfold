@@ -9,6 +9,7 @@ import type { ImpactDependencies } from './context.ts';
 import { frameworkHandlers } from './frameworks.ts';
 import { noteHandlers } from './notes.ts';
 import { programmeHandlers } from './programmes.ts';
+import { reportedHandlers } from './reported.ts';
 import { resultHandlers } from './results.ts';
 import { summaryHandlers } from './summary.ts';
 import { targetHandlers } from './targets.ts';
@@ -22,6 +23,7 @@ export function impactHandlers(deps: ImpactDependencies) {
     ...frameworkHandlers(deps),
     ...targetHandlers(deps),
     ...resultHandlers(deps),
+    ...reportedHandlers(deps),
     ...noteHandlers(deps),
     ...summaryHandlers(deps),
     ...programmeHandlers(deps),

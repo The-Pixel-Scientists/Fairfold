@@ -6,6 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/impact';
+import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { FrameworkChange, ImpactAuditAction } from '../contracts/index.ts';
@@ -17,6 +18,10 @@ export type Tx = Transaction<unknown>;
 type FileTables = {
   'app.file': {
     id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    created_at: Date;
     scan_state: string;
     linked_at: Date | null;
     erased_at: Date | null;
@@ -33,9 +38,10 @@ type Dated<T> = Omit<T, 'period_start' | 'period_end'> & {
   period_end: string;
 };
 
-type ImpactTables = Omit<DB, 'impact.target' | 'impact.result'> & {
+type ImpactTables = Omit<DB, 'impact.target' | 'impact.result' | 'impact.reported_figure'> & {
   'impact.target': Dated<DB['impact.target']>;
   'impact.result': Dated<DB['impact.result']>;
+  'impact.reported_figure': Dated<DB['impact.reported_figure']>;
 } & FileTables;
 
 /** The transaction typed to the impact tables. */
@@ -63,6 +69,26 @@ export interface ImpactContext {
     ): Promise<void>;
   };
   readonly membership: { readonly id: string };
+  readonly session: { readonly userId: string };
+  /** The file service, bound to the request's transaction: for a grantee's evidence. */
+  readonly files: {
+    store(input: {
+      readonly name: string;
+      readonly bytes: Uint8Array;
+      readonly allowedTypes: readonly FileType[];
+      readonly maxBytes: number;
+    }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal }>;
+    send(
+      fileId: string,
+      options: { readonly audit: boolean },
+    ): Promise<{
+      readonly type: FileType;
+      readonly body: NodeJS.ReadableStream;
+      readonly headers: Readonly<Record<string, string>>;
+    }>;
+  };
+  /** Runs `work` once the request's transaction has committed; a failure there answers the request. */
+  afterCommit(work: () => Promise<void>): void;
 }
 
 /** What the platform passes in. */
@@ -80,6 +106,22 @@ export interface ImpactDependencies {
    * has none with this id, through grants' own server (ADR 0016).
    */
   readonly submissionProgramme: (tx: Tx, applicationId: string) => Promise<string | null>;
+  /**
+   * The caller's own application with a released award, its programme and
+   * whether it is closed, or null, through grants' own server (ADR 0016).
+   * With `lock` the application is held until the transaction ends.
+   */
+  readonly ownGrant: (
+    tx: Tx,
+    userId: string,
+    applicationId: string,
+    lock?: boolean,
+  ) => Promise<{ id: string; programmeId: string; closed: boolean } | null>;
+  /** Each grant's name for staff, through grants' own server (ADR 0016). */
+  readonly grantLabels: (
+    tx: Tx,
+    applicationIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
 }
 
 export interface Args<I> {

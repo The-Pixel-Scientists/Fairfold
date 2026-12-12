@@ -18,6 +18,13 @@ it('defines impact’s audit actions, every one impact.*', () => {
     'impact.result.removed',
     'impact.learning_note.added',
     'impact.learning_note.removed',
+    'impact.figure.reported',
+    'impact.figure.changed',
+    'impact.figure.withdrawn',
+    'impact.figure.evidence_added',
+    'impact.figure.evidence_removed',
+    'impact.figure.accepted',
+    'impact.figure.queried',
   ]);
   for (const action of impactAuditActions) expect(isAuditAction(action)).toBe(true);
 });

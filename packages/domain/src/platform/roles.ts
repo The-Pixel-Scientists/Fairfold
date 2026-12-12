@@ -192,7 +192,12 @@ export const roles = {
   applicant: {
     label: 'Applicant',
     app: 'portal',
-    permissions: ['party.profile.manage', 'grants.applications.apply', 'forms.responses.submit'],
+    permissions: [
+      'party.profile.manage',
+      'grants.applications.apply',
+      'forms.responses.submit',
+      'impact.figures.report',
+    ],
   },
 } as const satisfies Record<
   string,

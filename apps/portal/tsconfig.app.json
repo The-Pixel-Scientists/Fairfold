@@ -27,6 +27,9 @@
     },
     {
       "path": "../../modules/forms/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/impact/tsconfig.web.json"
     }
   ]
 }

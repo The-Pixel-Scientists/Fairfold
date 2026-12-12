@@ -20,6 +20,7 @@ import { NotesSection } from './NotesSection.tsx';
 import { Gate, LinkButton, RemoveDialog, useCanChange, useParam } from './Page.tsx';
 import { editFrameworkPath, IMPACT_PATH } from './paths.ts';
 import { ProgressSection } from './Progress.tsx';
+import { ReportedSection } from './ReportedSection.tsx';
 import { ResultsSection } from './ResultsSection.tsx';
 import { TargetsSection } from './TargetsSection.tsx';
 
@@ -27,6 +28,8 @@ function FrameworkView({ initial }: { initial: FrameworkPageData }) {
   const [data, setData] = useState(initial);
   const [archiving, setArchiving] = useState(false);
   const [programmeId, setProgrammeId] = useState('');
+  // Bumped when a grantee's figure is accepted, so the results list reads its new result.
+  const [resultReads, setResultReads] = useState(0);
   const { framework, programmes } = data;
   const archived = framework.archivedAt !== null;
   const canSetUp = useCanChange('impact.frameworks.manage', archived);
@@ -105,7 +108,16 @@ function FrameworkView({ initial }: { initial: FrameworkPageData }) {
         canChange={canSetUp}
         reload={reload}
       />
+      <ReportedSection
+        framework={framework}
+        canChange={canRecord}
+        accepted={async () => {
+          setResultReads((count) => count + 1);
+          await reloadSummary();
+        }}
+      />
       <ResultsSection
+        key={resultReads}
         framework={framework}
         programmes={programmes}
         programmeId={programmeId}

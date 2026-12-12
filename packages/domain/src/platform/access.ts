@@ -418,6 +418,11 @@ export const permissions = {
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
   },
+  'impact.figures.report': {
+    app: 'portal',
+    label: "Report figures against your grant's indicators",
+    scopes: ['own_application'],
+  },
   'finance.payees.read': {
     app: 'console',
     label: 'View payees and the last four digits of their bank accounts',

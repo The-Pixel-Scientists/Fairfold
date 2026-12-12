@@ -20,6 +20,14 @@ export const impactAuditActions = defineAuditActions('impact', [
   'impact.result.removed',
   'impact.learning_note.added',
   'impact.learning_note.removed',
+  // A grantee's figures, from the portal, and staff's review of them.
+  'impact.figure.reported',
+  'impact.figure.changed',
+  'impact.figure.withdrawn',
+  'impact.figure.evidence_added',
+  'impact.figure.evidence_removed',
+  'impact.figure.accepted',
+  'impact.figure.queried',
 ]);
 
 export type ImpactAuditAction = (typeof impactAuditActions)[number];

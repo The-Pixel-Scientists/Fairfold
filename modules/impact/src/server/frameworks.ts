@@ -179,7 +179,13 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         .where('indicator_id', 'in', ids)
         .limit(1)
         .executeTakeFirst();
-      return target !== undefined || result !== undefined;
+      const reported = await db
+        .selectFrom('impact.reported_figure')
+        .select('id')
+        .where('indicator_id', 'in', ids)
+        .limit(1)
+        .executeTakeFirst();
+      return target !== undefined || result !== undefined || reported !== undefined;
     };
     if (await used(gone)) throw deps.refuse(409, impactRefusals.indicatorInUse);
     if (await used(newUnit)) throw deps.refuse(409, impactRefusals.unitFixed);
