@@ -7,7 +7,7 @@ into a [milestone](https://github.com/The-Pixel-Scientists/Fairfold/milestones)
 for each release. This page is the summary. These are plans, and dates can
 move. When one does, the milestone changes first and this page follows.
 
-Last updated 11 December 2026.
+Last updated 12 December 2026.
 
 ## In one minute
 
@@ -34,13 +34,13 @@ Everything in it is made up, and it is wiped every night.
 Each release is one batch of work, merged when its tests pass, tagged, signed,
 deployed to the demo and checked as every persona on the same day.
 
-| Release                                                                | Target         | What it brings                                                                                                                                                                                                                                                 |
-| ---------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [v0.4.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/1) | 18 December    | Wave 1 depth: single sign-on, roles each organisation defines, scheduled reminders, written review answers, countries of work and benefit, a real sanctions list, forms answers in the warehouse, undoing any merge. Releases deploy to the demo by themselves |
-| [v0.5.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/2) | 23 December    | Money after the award: agreements and conditions, variations, closeout, spend against budget, payments in the warehouse. Grantees enter their own impact figures. Prizes and staged challenges                                                                 |
-| [v0.6.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/3) | 30 December    | The rest of wave 2: board packs, conflicts of interest checked on votes, unsubscribe links, stories with consent, and agent tools that draft but never decide                                                                                                  |
-| [v0.9.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/4) | 5 January 2027 | Release candidate: a second security pass, every journey in every browser, a screen reader check, a copy pass on every page, up-to-date guides, and a clean install by someone following only the guides                                                       |
-| [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | 8 January 2027 | The candidate and its fixes, nothing new                                                                                                                                                                                                                       |
+| Release                                                                | Target               | What it brings                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [v0.4.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/1) | Released 12 December | Wave 1 depth: single sign-on, roles each organisation defines, scheduled reminders, written review answers, countries of work and benefit, a real sanctions list, forms answers in the warehouse, undoing any merge. Releases deploy to the demo by themselves |
+| [v0.5.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/2) | 23 December          | Money after the award: agreements and conditions, variations, closeout, spend against budget, payments in the warehouse. Grantees enter their own impact figures. Prizes and staged challenges                                                                 |
+| [v0.6.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/3) | 30 December          | The rest of wave 2: board packs, conflicts of interest checked on votes, unsubscribe links, stories with consent, and agent tools that draft but never decide                                                                                                  |
+| [v0.9.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/4) | 5 January 2027       | Release candidate: a second security pass, every journey in every browser, a screen reader check, a copy pass on every page, up-to-date guides, and a clean install by someone following only the guides                                                       |
+| [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | 8 January 2027       | The candidate and its fixes, nothing new                                                                                                                                                                                                                       |
 
 ## Self-hosting, alongside every release
 

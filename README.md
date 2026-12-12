@@ -29,23 +29,26 @@ down), a grant manager, an assessor, a funder administrator or a due
 diligence officer. Everything in it is made up, and it is wiped every night.
 
 The latest release is
-[v0.3.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.3.0),
-a pre-release for synthetic data only. It adds what a funder moving from
-another grants system needs: grants beyond the UK, project budgets,
-commitments for the accounts, progress reports that keep track, and more than
-one kind of review.
+[v0.4.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.4.0),
+a pre-release for synthetic data only. It adds depth to the tools already
+here: single sign-on, roles each organisation defines, reminders on a
+schedule, written review answers, countries of work and benefit, and the UK
+sanctions list.
 
-**Wave 1** comes next: Fairfold CRM, Due Diligence, Forms, Data Protection
-and Reporting. Each has a first version here, on synthetic data, and is being
-finished for the first live round, planned for March 2027 after independent
-security and accessibility testing. Every gap we know about is listed in
+**v1.0 is planned for 8 January 2027**, with a release candidate on
+5 January. It brings no new tools. It is the eleven that are already here,
+finished, polished and tested: Grants, then wave 1 (CRM, Due Diligence,
+Forms, Data Protection and Reporting) and wave 2 (Payments, Impact,
+Governance, Communications and Integrations). Every one has a first version
+on synthetic data and is switched on in the demo. v1.0 is a signed release
+that an organisation can install on its own servers and domain. Live use
+with real personal data follows independent security and accessibility
+testing. Every gap we know about is listed in
 [what the first release leaves out](docs/demo/mvp1-known-gaps.md).
 
-The other tools follow in three more waves through 2027, and the
-[roadmap](docs/ROADMAP.md) says when. Wave 2's first versions are already
-here and switched on in the demo: Payments, Impact, Governance,
-Communications and Integrations. Each has a folder in
-[`modules/`](modules) that says what it will do.
+The [roadmap](docs/ROADMAP.md) has a release every week or so until then.
+After v1.0, the other tools follow in two more waves through 2027. Each has
+a folder in [`modules/`](modules) that says what it will do.
 
 ## A first look
 
@@ -70,31 +73,31 @@ Every screen of a funding round, built and still in design, is in the
 
 ## The Fairfold suite
 
-| Tool                                              | What it does                                                                                    | Status                                                            |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Fairfold Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | A full round on synthetic data; live round planned for March 2027 |
-| [Fairfold CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | First version on synthetic data; launch planned for March 2027    |
-| [Fairfold Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | First version on synthetic data; launch planned for March 2027    |
-| [Fairfold Forms](modules/forms)                   | Forms and surveys                                                                               | First version on synthetic data; launch planned for March 2027    |
-| [Fairfold Data Protection](modules/privacy)       | Subject access, breaches, impact assessments and records of processing                          | First version on synthetic data; launch planned for March 2027    |
-| [Fairfold Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | First version on synthetic data; launch planned for March 2027    |
-| [Fairfold Payments](modules/finance)              | Grant payments, donations and money owed, through regulated payment providers                   | Scoped; planned for June 2027                                     |
-| [Fairfold Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | First version on synthetic data; launch planned for June 2027     |
-| [Fairfold Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | In development; planned for June 2027                             |
-| [Fairfold Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | In development; planned for June 2027                             |
-| [Fairfold Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | In development; planned for June 2027                             |
-| [Fairfold Activities](modules/dca)                | A charity's own direct charitable activities, beside its grants                                 | Planned for September 2027                                        |
-| [Fairfold Fund Accounting](modules/funds)         | Restricted funds, budgets and commitments                                                       | Planned for September 2027                                        |
-| [Fairfold Recruitment](modules/people)            | Fair recruitment, from advert to shortlist                                                      | Planned for September 2027                                        |
-| [Fairfold Volunteers](modules/volunteers)         | Recruiting, checking, scheduling and thanking volunteers                                        | Planned for September 2027                                        |
-| [Fairfold Field App](modules/field)               | A mobile app for visits and work away from the office                                           | Planned for September 2027                                        |
-| [Fairfold Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | Planned for September 2027                                        |
-| [Fairfold Fundraising](modules/fundraising)       | Supporters, donations and campaigns                                                             | Planned for December 2027                                         |
-| [Fairfold Case Management](modules/cases)         | Casework for the people a charity supports                                                      | Planned for December 2027                                         |
-| [Fairfold Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                         |
-| [Fairfold Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                         |
-| [Fairfold Funding Map](modules/atlas)             | Who funds what, and where                                                                       | Planned for December 2027                                         |
-| [Fairfold Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | Planned for December 2027                                         |
+| Tool                                              | What it does                                                                                    | Status                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Fairfold Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | A full round on synthetic data, on the demo; v1.0 planned for 8 January 2027      |
+| [Fairfold CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Forms](modules/forms)                   | Forms and surveys                                                                               | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Data Protection](modules/privacy)       | Subject access, breaches, impact assessments and records of processing                          | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Payments](modules/finance)              | Grant payments, donations and money owed, through regulated payment providers                   | First version on the demo, post-award in v0.5.0; v1.0 planned for 8 January 2027  |
+| [Fairfold Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo, board packs in v0.6.0; v1.0 planned for 8 January 2027 |
+| [Fairfold Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | First version on the demo; v1.0 planned for 8 January 2027                        |
+| [Fairfold Activities](modules/dca)                | A charity's own direct charitable activities, beside its grants                                 | Planned for September 2027                                                        |
+| [Fairfold Fund Accounting](modules/funds)         | Restricted funds, budgets and commitments                                                       | Planned for September 2027                                                        |
+| [Fairfold Recruitment](modules/people)            | Fair recruitment, from advert to shortlist                                                      | Planned for September 2027                                                        |
+| [Fairfold Volunteers](modules/volunteers)         | Recruiting, checking, scheduling and thanking volunteers                                        | Planned for September 2027                                                        |
+| [Fairfold Field App](modules/field)               | A mobile app for visits and work away from the office                                           | Planned for September 2027                                                        |
+| [Fairfold Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | Planned for September 2027                                                        |
+| [Fairfold Fundraising](modules/fundraising)       | Supporters, donations and campaigns                                                             | Planned for December 2027                                                         |
+| [Fairfold Case Management](modules/cases)         | Casework for the people a charity supports                                                      | Planned for December 2027                                                         |
+| [Fairfold Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                                         |
+| [Fairfold Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                                         |
+| [Fairfold Funding Map](modules/atlas)             | Who funds what, and where                                                                       | Planned for December 2027                                                         |
+| [Fairfold Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | Planned for December 2027                                                         |
 
 The tools are listed in launch order. Dates are plans, and can move: the
 [roadmap](docs/ROADMAP.md) has the latest.

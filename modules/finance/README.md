@@ -1,7 +1,8 @@
 # Fairfold Payments
 
-**Planned for launch in 2027.** Its first version is in the repository, on
-synthetic data only.
+**Part of v1.0, planned for 8 January 2027.** Its first version is in the
+repository and on the demo, on synthetic data only. Agreements, conditions,
+variations and closeout follow in v0.5.0.
 
 Approved grant payments, sent through the funder's own bank. It will not hold
 a ledger, card details or anyone's money

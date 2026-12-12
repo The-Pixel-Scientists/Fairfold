@@ -1,7 +1,7 @@
 # Fairfold Communications
 
-**Planned for launch in 2027.** A first version is being built on synthetic
-data.
+**Part of v1.0, planned for 8 January 2027.** A first version is on the
+demo, on synthetic data.
 
 Mailings and stories, sent and published only with consent. A mailing is
 whatever you call it: a newsletter, an announcement or an invitation. It goes
