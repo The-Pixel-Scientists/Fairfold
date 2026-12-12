@@ -22,7 +22,7 @@ export const reminderMergeFields = {
   programme_title: 'Programme title',
   round_title: 'Round title',
   portal_link: 'Link to the applicant portal',
-  closing_time: 'When the application closes, in UK time',
+  closing_time: "When the application closes, in the round's time zone",
   report_title: 'Progress report title',
   due_date: 'When the progress report was due',
   days_late: 'How late the progress report is, like 28 days',

@@ -2,8 +2,8 @@
 //
 // Fills a reminder from its template. A reminder names only what the
 // recipient already has: their own first name, the programme and round, and
-// for a draft its organisation, its closing time in UK time and the portal
-// link; for a progress report its organisation, title and due date, and
+// for a draft its organisation, its closing time in the round's zone and the
+// portal link; for a progress report its organisation, title and due date, and
 // the portal link to the grantee or how late it is to staff
 // (reminderMergeFieldsFor). Never an answer, a score or anyone else's
 // details. A template naming any other field, or with a stray `{{` or `}}`,
