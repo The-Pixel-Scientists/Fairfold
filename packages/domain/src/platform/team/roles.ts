@@ -13,7 +13,7 @@ import { defineRoute } from '../../api/route.ts';
 import { idSchema } from '../../id.ts';
 import type { Permission } from '../access.ts';
 import { messages } from '../messages.ts';
-import { grantablePermissions, roles, type Role } from '../roles.ts';
+import { changeableRoles, grantablePermissions, type Role } from '../roles.ts';
 import { consoleRoleSchema } from './schemas.ts';
 
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -45,13 +45,9 @@ export const ownRoleSchema = z.strictObject({
   permissions: rolePermissionsSchema,
 });
 
-const changeable = (Object.keys(roles) as Role[]).filter(
-  (id) => roles[id].app === 'console' && id !== 'tenant_admin' && id !== 'data_protection_lead',
-);
-
 /** A shipped role with the permissions the funder wants it to give. */
 export const shippedRoleChangeSchema = z.strictObject({
-  key: z.enum(changeable as [Role, ...Role[]]),
+  key: z.enum(changeableRoles as [Role, ...Role[]]),
   permissions: rolePermissionsSchema,
 });
 
