@@ -163,7 +163,14 @@ the console and portal (with the API and worker beside them) onto the
 tag's digests, builds the demo seed image from the tag into the seed
 image's repository, runs `demo-reset` with it, and checks that each
 address in `TPS_DEMO_ADDRESSES` serves `/release.txt` naming the tag. Run
-the workflow by hand with a tag to promote that tag again.
+the workflow by hand from the tag to promote that tag again. It must start
+from the tag, not `main`: the `demo` environment takes tags alone.
+
+Git Bash:
+
+```bash
+gh workflow run release.yml -R The-Pixel-Scientists/Fairfold --ref v0.4.0 -f tag=v0.4.0
+```
 
 The workflow changes images that OpenTofu also holds, so before any other
 step that applies the services root, take them back from the demo:
