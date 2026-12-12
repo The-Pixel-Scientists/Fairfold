@@ -67,7 +67,7 @@ refuses an install that leaves one out, except the optional ones below.
 | `appAuthPassword`         | migrate, api    | The `app_auth` role's password                                    |
 | `appWorkerPassword`       | migrate, worker | The `app_worker` role's password                                  |
 | `appQueuePassword`        | migrate, worker | The `app_queue` role's password                                   |
-| `backupReaderPassword`    | migrate         | The `backup_reader` role's password                               |
+| `backupReaderPassword`    | migrate, backup | The `backup_reader` role's password                               |
 | `authSecret`              | api             | Seals sessions and tokens; at least 32 random bytes               |
 | `requestLimitKey`         | api             | Keys the request limit counters                                   |
 | `subjectKek`              | api, worker     | Wraps each data subject's key; its version is `subjectKekVersion` |
@@ -188,13 +188,18 @@ The chart builds option 1 only.
 
 ## Where the images come from
 
-Release images are signed with cosign and carry SPDX and CycloneDX SBOMs
-(`.github/workflows/release.yml`). Where they are published for
-self-hosters is not decided yet. Verify each digest before you install:
+Each release tag publishes the images, edge included, to this repository's
+public packages, `ghcr.io/the-pixel-scientists/fairfold/<image>`, signed
+with cosign and carrying SPDX and CycloneDX SBOMs
+(`.github/workflows/release.yml`,
+[ADR 0060](../../docs/adr/0060-self-hosting-kit.md)). Verify each digest
+before you put it in your values file, as
+[docs/self-hosting/kubernetes.md](../../docs/self-hosting/kubernetes.md)
+shows:
 
 ```sh
-cosign verify <repository>@<digest> \
-  --certificate-identity https://github.com/<owner>/<repository>/.github/workflows/release.yml@refs/tags/<tag> \
+cosign verify ghcr.io/the-pixel-scientists/fairfold/<image>@<digest> \
+  --certificate-identity https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/<tag> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -208,8 +213,40 @@ helm install tps infra/helm --namespace <namespace> --values <your values file>
 changes anything. The migrate job's ServiceAccount and network policy are
 hooks, so `helm uninstall` leaves them, and the Job, in the namespace.
 
-The self-hosting hardening guide covers the rest: backups, monitoring,
-rotating secrets and the cluster's own security.
+The [hardening checklist](../../docs/self-hosting/hardening.md) and
+[backups and restores](../../docs/self-hosting/backup-and-restore.md) cover
+the rest.
+
+## Nightly backup
+
+With `backup.enabled`, the chart adds a CronJob that runs the off-site
+backup job ([infra/backup](../backup/README.md),
+[ADR 0011](../../docs/adr/0011-backups-and-recovery.md)) once a night in
+UTC, never two runs at once, from the release's `backup` image. It connects
+as `backup_reader` over verify-full TLS, so it needs a database where the
+migrate job has a true superuser (`database.adminMode: superuser`): only a
+superuser can give that role its exemption from row-level security. With a
+managed database, use the provider's own backups.
+
+It also needs:
+
+- `images.backup`, by digest, like the other images;
+- `storage.endpoint` over https, since the job sends credentials only over
+  TLS;
+- `backup.store`: an S3-compatible bucket over https with versioning and
+  object lock, at another provider, and the network policy peer that
+  reaches it, usually `{ public: true, port: 443 }`;
+- `backup.keyId` and `backup.recipients`: the key version's id and a
+  ConfigMap holding the `age` public keys, one per line;
+- two Secrets, each one AWS CLI shared-credentials file under `value`:
+  `secrets.backupStoreCredentials` for the backup bucket, and
+  `secrets.backupSourceCredentials` with read access to the file store's
+  `clean/` prefix.
+
+The schema refuses `backup.enabled` while any of these is missing.
+`backup.scratchSize` is the pod's scratch space, which must hold the
+largest encrypted dump or file. Its own network policy lets it reach the
+database, the file store and the backup store alone.
 
 ## Tests
 

@@ -1,0 +1,276 @@
+# Install Fairfold on your own server
+
+This guide takes a Linux server with Docker to a working Fairfold on your
+own domain, from the signed release images, in under an hour. You end with
+the staff console and the applicant portal on your host names, a Let's
+Encrypt certificate, email through your own mail relay, and your first
+organisation with its administrator invited.
+
+It uses the Compose kit in `infra/compose/selfhost/` and its script,
+`./fairfold`. To run Fairfold on Kubernetes instead, see
+[Kubernetes](kubernetes.md); on Google Cloud, see [Google Cloud](google-cloud.md).
+To try Fairfold on your own computer with demo data, see the
+[quickstart](quickstart.md): that is a development stack, not an install.
+
+Every command block says which shell it is for. On the server that is Bash.
+
+## What you need
+
+| You need                    | Details                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A Linux server              | 64-bit x86, 4 GB of memory or more (the virus scanner alone needs over 1 GB), 40 GB of disk, Ubuntu 24.04 or Debian 13. It runs nothing else on ports 80 and 443   |
+| Docker Engine with Compose  | Docker Engine 28 or later with the Compose plugin (`docker compose`)                                                                                               |
+| cosign                      | Version 2 or later, to check each image's signature before it runs                                                                                                 |
+| Two host names              | One for the staff console and one for the applicant portal, such as `grants.example.org` and `apply.example.org`, each with a DNS record pointing at the server    |
+| A mail relay                | Any SMTP service that offers STARTTLS or TLS and may send from your domain, such as your Microsoft 365 or Google Workspace relay, or a transactional mail provider |
+| An email address for alerts | Let's Encrypt writes to it before a certificate expires                                                                                                            |
+| For backups, later          | An S3-compatible bucket with object lock at another provider, and `age` on a second machine. See [Backups and restores](backup-and-restore.md)                     |
+
+Fairfold has no licence fee and no call home. The images come from this
+repository's public packages, `ghcr.io/the-pixel-scientists/fairfold`.
+
+## 1. Prepare the server
+
+Bash, on the server, as a user in the `docker` group (not root):
+
+```bash
+docker --version
+docker compose version
+cosign version
+openssl version
+```
+
+If cosign is missing, install it from its signed release, checking its
+checksum ([Sigstore's guide](https://docs.sigstore.dev/cosign/system_config/installation/)).
+For example, on x86 Linux:
+
+```bash
+version=3.1.3
+curl --fail --location --remote-name "https://github.com/sigstore/cosign/releases/download/v$version/cosign-linux-amd64"
+curl --fail --location --remote-name "https://github.com/sigstore/cosign/releases/download/v$version/cosign_checksums.txt"
+grep ' cosign-linux-amd64$' cosign_checksums.txt | sha256sum --check
+sudo install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
+```
+
+Open ports 80 and 443 to the internet in the server's firewall, and nothing
+else but SSH. Port 80 only redirects to HTTPS and answers Let's Encrypt.
+
+## 2. Get the kit
+
+Pick the release you are installing from the
+[releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases),
+such as `v1.0.0`, and fetch the kit at that tag.
+
+Bash, on the server:
+
+```bash
+sudo mkdir -p /opt/fairfold && sudo chown "$USER": /opt/fairfold
+git clone --depth 1 --branch v1.0.0 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
+cd /opt/fairfold/release/infra/compose/selfhost
+./fairfold install
+```
+
+`install` makes 26 random secrets in `secrets/`, each in its own file only
+you can read, and copies `fairfold.env.example` to `fairfold.env`. It never
+replaces a secret.
+
+**Copy `secrets/` somewhere safe now**, away from the server, such as your
+password manager or an encrypted USB key kept in a safe. Without
+`auth_secret` and `subject_kek`, a restored database cannot be read.
+
+## 3. Fill in your settings
+
+Open `fairfold.env` and set at least:
+
+| Setting            | Example                                            |
+| ------------------ | -------------------------------------------------- |
+| `TPS_CONSOLE_HOST` | `grants.example.org`                               |
+| `TPS_PORTAL_HOST`  | `apply.example.org`                                |
+| `TPS_SMTP_HOST`    | `smtp.office365.com`                               |
+| `TPS_SMTP_PORT`    | `587`                                              |
+| `TPS_SMTP_TLS`     | `starttls` (or `tls` for port 465)                 |
+| `TPS_SMTP_FROM`    | `grants@example.org`                               |
+| `TPS_SMTP_USER`    | The relay's login, if it needs one, or leave empty |
+
+If the relay needs a login, put its password in a file of its own.
+
+Bash, on the server:
+
+```bash
+read -rs -p 'Mail relay password: ' password && printf '%s' "$password" > secrets/smtp_password && unset password
+chmod 600 secrets/smtp_password
+```
+
+Mail always leaves encrypted: `./fairfold` refuses a relay without STARTTLS
+or TLS. If your relay's certificate comes from your own certificate
+authority, set `TPS_EXTRA_CA_FILE` to that authority's certificate.
+
+## 4. Verify and pin the release images
+
+Bash, on the server:
+
+```bash
+./fairfold pull --version v1.0.0
+```
+
+For each of the five images (api, console, portal, backup and edge) this
+pulls the tag, then checks with cosign that its digest was signed by this
+repository's release workflow for exactly that tag and carries its SBOM.
+Only then does it write the digest into `fairfold.env`. From then on every
+container runs that digest, never a tag, so nothing changes under you until
+you upgrade.
+
+If any check fails, nothing is pinned. Do not work around it: tell us
+(see `SECURITY.md`).
+
+## 5. Get a certificate and start
+
+Both DNS records must point at the server first.
+
+Bash, on the server:
+
+```bash
+./fairfold certificate letsencrypt --email it@example.org
+```
+
+This starts Fairfold with a temporary self-signed certificate, asks Let's
+Encrypt for one certificate naming both host names (answering its challenge
+on port 80), installs it and restarts the proxy. The first start takes a few
+minutes: it creates the database, runs every migration and loads the virus
+scanner's signatures.
+
+To use a certificate of your own instead, put the full chain and key in
+`certs/fullchain.pem` and `certs/privkey.pem` (or name them with
+`TPS_CERTIFICATE_FILE` and `TPS_CERTIFICATE_KEY_FILE`), then run
+`./fairfold up`.
+
+Let's Encrypt certificates last 90 days. Renew from cron, daily.
+
+Bash, on the server (`crontab -e`, one line):
+
+```bash
+17 4 * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold certificate renew >> /var/log/fairfold-renew.log 2>&1
+```
+
+Check it is running.
+
+Bash, on the server:
+
+```bash
+./fairfold status
+```
+
+Every service should be `running`, the one-off jobs `exited`, and the API
+`ready`. Open `https://grants.example.org` in a browser: the page should
+load with a valid certificate and no warning.
+
+## 6. Check the mail relay
+
+Send yourself one message through the relay before you invite anyone.
+
+Bash, on the server:
+
+```bash
+./fairfold mail-test --to you@example.org
+```
+
+It uses the same settings and mail client as every invitation and decision
+email. If the relay refuses, it says so with a short code, such as
+`rejected` or `tls_failed`, and you can fix `fairfold.env` and try again.
+Check the message arrives, and is not in junk: if it is, set up SPF, DKIM
+and DMARC for the sender's domain with your mail provider.
+
+## 7. Create your first organisation
+
+Each funder using the installation is an organisation, with its own address
+under each host name. Create the first and invite its administrator.
+
+Bash, on the server:
+
+```bash
+./fairfold first-run --slug harbour-trust --name "Harbour Trust" \
+  --admin-email alex@harbourtrust.org.uk --modules grants,crm,forms
+```
+
+- `--slug` is the short name in its addresses, such as
+  `https://grants.example.org/harbour-trust`.
+- `--modules` lists the tools to switch on. No tool is on unless you list
+  it; the command names every tool it knows if you give one it does not.
+  Administrators can switch tools on and off later in the console.
+
+The administrator gets an invitation email with a link that works once. They
+set a password and an authenticator app, then invite their own team from
+**Settings › Team**. Everything else, including the organisation's terms,
+roles, stages and branding, is set in the console: see the
+[administrator guide](../admin/README.md).
+
+The command sends the administrator a short mail check first, and stops
+with nothing created if the relay refuses it. If the relay accepts the check
+but then refuses the invitation, the command says the administrator has not
+been invited, and the organisation exists without one. Open an issue on the
+repository if that happens: resending a first invitation is not a command
+yet.
+
+That is the install done. Next:
+
+1. Set up [backups](backup-and-restore.md) and run a restore drill. Do this
+   before anyone enters real data.
+2. Work through the [hardening checklist](hardening.md).
+3. Read [Upgrades](upgrade.md) before the next release.
+
+## Everyday commands
+
+Bash, on the server, in the kit folder:
+
+| Command                               | What it does                                               |
+| ------------------------------------- | ---------------------------------------------------------- |
+| `./fairfold status`                   | Each service's state, and whether the API is ready         |
+| `./fairfold compose logs api`         | The API's log; any Compose command works after `compose`   |
+| `./fairfold create-tenant ...`        | Another organisation, with the same options as `first-run` |
+| `./fairfold backup`                   | An off-site backup now                                     |
+| `./fairfold restore-drill ...`        | A timed restore into a throwaway database                  |
+| `./fairfold upgrade --version vX.Y.Z` | Back up, verify, migrate and restart on a new release      |
+| `./fairfold down`                     | Stop everything. The data stays in Docker volumes          |
+
+Always go through `./fairfold`, not `docker compose` directly: the script
+hands Compose the secrets, which never sit in a file Compose reads.
+
+## What runs
+
+| Container           | What it is                                                                     |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `proxy`             | nginx (the `edge` image): TLS, HSTS, rate limits, the only thing on 80 and 443 |
+| `console`, `portal` | The two web apps' servers                                                      |
+| `api`               | The API                                                                        |
+| `worker`            | Background jobs, such as decision emails and scheduled reminders               |
+| `migrate`           | Runs the database roles script and every pending migration, then exits         |
+| `postgres`          | PostgreSQL 16, with data checksums, in the `postgres-data` volume              |
+| `seaweedfs`         | S3-compatible storage for uploaded files, in the `seaweedfs-data` volume       |
+| `storage-bucket`    | Makes the files bucket, then exits                                             |
+| `clamd`             | The virus scanner. Every upload is scanned before it is stored                 |
+| `freshclam`         | Keeps the scanner's signatures current; it never sees an upload                |
+
+The database, storage and scanner sit on internal networks with no way out.
+Only the API and worker reach the internet, for mail, the breached-password
+check and webhooks.
+
+## Where things are kept
+
+| Where                          | What                                                     |
+| ------------------------------ | -------------------------------------------------------- |
+| `fairfold.env`                 | Settings and the pinned image digests. Not secret        |
+| `secrets/`                     | Every secret, mode 600. Keep a copy away from the server |
+| `certs/`, `letsencrypt/`       | The certificate and Let's Encrypt's account              |
+| Docker volume `postgres-data`  | The database                                             |
+| Docker volume `seaweedfs-data` | Uploaded files                                           |
+
+## If something goes wrong
+
+- **`./fairfold up` stops at `migrate`.** Read `./fairfold compose logs migrate`.
+  Nothing else restarted.
+- **The API is not ready.** `./fairfold compose logs api` names every setting
+  it refuses, one per line.
+- **Let's Encrypt fails.** Check both DNS records point at this server and
+  port 80 reaches it from the internet.
+- **Uploads say the file could not be checked.** The scanner is still loading
+  (about a minute after a start) or short of memory.

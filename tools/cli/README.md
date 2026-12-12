@@ -145,6 +145,11 @@ secret files it needs.
 
 ## Not in v0
 
+On one server with Docker Compose, use the kit in `infra/compose/selfhost/`
+instead ([docs/self-hosting/install.md](../../docs/self-hosting/install.md)):
+it runs these steps inside the release's own images, and makes secrets with
+the same file names.
+
 - Helm inputs: `install` writes Compose inputs only, until the Helm chart
   exists.
 - Storage keys: they come from your S3 provider.

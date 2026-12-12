@@ -1,0 +1,119 @@
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+{{- if .Values.backup.enabled -}}
+{{- $c := dict "root" . "component" "backup" -}}
+{{- /*
+The nightly off-site backup (infra/backup, ADR 0011): one run a day in UTC,
+never two at once, as backup_reader over verify-full TLS, to an S3-compatible
+store with object lock. The schema allows it only where the migrate job has a
+true superuser, since only a superuser can give backup_reader its row-security
+exemption; a managed database keeps to its provider's backups.
+*/ -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  labels:
+    {{- include "tps.labels" $c | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  # A run missed by more than an hour waits for the next night.
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        {{- include "tps.labels" $c | nindent 8 }}
+    spec:
+      # A second try is safe: a run stops with already_complete once today's
+      # manifest exists, and a snapshot with no manifest is never used.
+      backoffLimit: 1
+      activeDeadlineSeconds: {{ .Values.backup.activeDeadlineSeconds }}
+      template:
+        metadata:
+          labels:
+            {{- include "tps.selector" $c | nindent 12 }}
+        spec:
+          {{- include "tps.pod" $c | nindent 10 }}
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: {{ include "tps.image" .Values.images.backup }}
+              command: [node, infra/backup/src/main.ts]
+              {{- include "tps.container" $c | nindent 14 }}
+              env:
+                - name: TPS_DB_HOST
+                  value: {{ .Values.database.host | quote }}
+                - name: TPS_DB_PORT
+                  value: {{ .Values.database.port | quote }}
+                - name: TPS_DB_TLS
+                  value: verify-full
+                - name: TPS_DB_TLS_CA_FILE
+                  value: /etc/tps/ca/database.crt
+                - name: TPS_DB_BACKUP_READER_PASSWORD_FILE
+                  value: /run/secrets/backup_reader_password
+                - name: TPS_BACKUP_DATABASES
+                  value: {{ .Values.database.name | quote }}
+                - name: TPS_BACKUP_PG_DUMP
+                  value: /usr/local/bin/pg_dump
+                - name: TPS_BACKUP_PSQL
+                  value: /usr/local/bin/psql
+                - name: TPS_BACKUP_AGE
+                  value: /usr/local/bin/age
+                - name: TPS_BACKUP_S3_CLIENT
+                  value: /usr/local/bin/aws
+                - name: TPS_BACKUP_STORE_ENDPOINT
+                  value: {{ .Values.backup.store.endpoint | quote }}
+                - name: TPS_BACKUP_STORE_REGION
+                  value: {{ .Values.backup.store.region | quote }}
+                - name: TPS_BACKUP_STORE_BUCKET
+                  value: {{ .Values.backup.store.bucket | quote }}
+                - name: TPS_BACKUP_STORE_CREDENTIALS_FILE
+                  value: /run/secrets/backup_store_credentials
+                - name: TPS_STORAGE_ENDPOINT
+                  value: {{ .Values.storage.endpoint | quote }}
+                - name: TPS_STORAGE_REGION
+                  value: {{ .Values.storage.region | quote }}
+                - name: TPS_STORAGE_BUCKET
+                  value: {{ .Values.storage.bucket | quote }}
+                - name: TPS_BACKUP_SOURCE_CREDENTIALS_FILE
+                  value: /run/secrets/backup_source_credentials
+                - name: TPS_BACKUP_RECIPIENTS_FILE
+                  value: /etc/tps/backup/recipients.txt
+                - name: TPS_BACKUP_KEY_ID
+                  value: {{ .Values.backup.keyId | quote }}
+                - name: TPS_BACKUP_SCRATCH_DIR
+                  value: /tmp
+                # The AWS CLI keeps a cache under the home folder.
+                - name: HOME
+                  value: /tmp
+              resources:
+                {{- toYaml .Values.backup.resources | nindent 16 }}
+              volumeMounts:
+                {{- include "tps.mounts" $c | nindent 16 }}
+                - name: recipients
+                  mountPath: /etc/tps/backup
+                  readOnly: true
+          volumes:
+            # Encrypted dumps and files wait here before upload, so it holds
+            # the largest of them.
+            - name: tmp
+              emptyDir:
+                sizeLimit: {{ .Values.backup.scratchSize }}
+            {{- include "tps.caVolume" $c | nindent 12 }}
+            # age public keys, which are not secret.
+            - name: recipients
+              configMap:
+                name: {{ .Values.backup.recipients.configMap }}
+                defaultMode: 292
+                items:
+                  - key: {{ .Values.backup.recipients.key }}
+                    path: recipients.txt
+            {{- $files := dict
+                  "backup_reader_password" "backupReaderPassword"
+                  "backup_store_credentials" "backupStoreCredentials"
+                  "backup_source_credentials" "backupSourceCredentials" }}
+            {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 12 }}
+{{- end }}

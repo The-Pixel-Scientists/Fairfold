@@ -1,5 +1,8 @@
 # Quickstart: run Fairfold Grants on your computer
 
+> To install Fairfold for real, on a server and your own domain, see
+> [Install](install.md). This page is for trying it out and developing it.
+
 This page takes you from a fresh clone to a running stack with demo data: a
 database, the API, the staff console, the applicant portal, a mail catcher,
 file storage and a virus scanner, all in containers on your own machine. Then

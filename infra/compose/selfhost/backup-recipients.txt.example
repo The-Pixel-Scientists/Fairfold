@@ -1,0 +1,6 @@
+# The public halves of your backup keys, one age recipient per line, such as
+# age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq
+# Make the key pairs on a machine that is not this server
+# (docs/self-hosting/backup-and-restore.md), and keep the private halves in
+# escrow, in two places, away from this server and the backup store. Copy
+# this file to backup-recipients.txt and keep only the recipient lines.

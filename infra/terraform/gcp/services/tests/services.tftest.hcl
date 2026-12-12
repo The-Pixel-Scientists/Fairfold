@@ -155,9 +155,9 @@ run "the_prepare_job_runs_the_roles_script_as_the_admin_account" {
     condition = alltrue([
       for job in ["prepare", "migrate"] :
       local.env[job]["TPS_DB_SUPERUSER"] == local.env["prepare"]["TPS_DB_SUPERUSER"] &&
-      !contains(keys(local.env[job]), "TPS_DB_BACKUPS")
+      local.env[job]["TPS_DB_BACKUPS"] == "off"
     ])
-    error_message = "The migrate job checks the roles against the same admin role, and only a demo turns backups off."
+    error_message = "The migrate job checks the roles against the same admin role, and both turn the backup role off: Cloud SQL's own backups are the cell's (ADR 0011)."
   }
 }
 

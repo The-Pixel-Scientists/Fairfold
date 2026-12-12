@@ -42,12 +42,11 @@
 # ranges beyond the named networks are refused only by the API's pinned
 # outbound client, which checks every address it connects to.
 #
-# Self-hosted installs (decided, for S12-37 and S12-83 to build on): this
-# file stays the development stack, with Mailpit, the seed tunnel and fixed
-# localhost names. Self-hosters get a separate Compose file, made in a
-# follow-up, with no development services or defaults: every setting is
-# required with ${VAR:?}, every secret comes from a file the cli generates,
-# and the proxy's certificate is the operator's, with HSTS on.
+# Self-hosted installs: this file stays the development stack, with Mailpit,
+# the seed tunnel and fixed localhost names. Self-hosters use
+# infra/compose/selfhost/ (ADR 0060), with no development services or
+# defaults: the signed release images by digest, every setting required,
+# every secret from a file, and the operator's certificate with HSTS on.
 
 # No container can gain privileges. Those without secrets also run
 # read-only: Compose cannot copy a secret into a read-only container.

@@ -151,6 +151,27 @@ spec:
     # connect's secret is set.
     {{- include "tps.peerTo" (dict "public" true "port" 443) | nindent 4 }}
     {{- end }}
+{{- if .Values.backup.enabled }}
+---
+# The nightly backup: no ingress; the database, the live file store and the
+# backup store alone.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backup
+  labels:
+    {{- include "tps.labels" (dict "root" . "component" "backup") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "tps.selector" (dict "root" . "component" "backup") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "tps.dns" . | nindent 4 }}
+    {{- include "tps.peerTo" .Values.database.networkPolicy | nindent 4 }}
+    {{- include "tps.peerTo" .Values.storage.networkPolicy | nindent 4 }}
+    {{- include "tps.peerTo" .Values.backup.store.networkPolicy | nindent 4 }}
+{{- end }}
 {{- range $app := list "console" "portal" }}
 ---
 # Served to the edge alone; DNS is the only way out.
