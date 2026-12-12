@@ -1,18 +1,42 @@
 # Single sign-on
 
-> **Not yet available.** This version of Fairfold does not serve single
-> sign-on: Settings shows no **Single sign-on** section, and staff sign in
-> with an email address and password, or a passkey. This guide describes how
-> it will work once it is switched on. The
-> [roadmap](../ROADMAP.md) says when.
-
 Single sign-on lets your staff sign in with your organisation's own identity
 provider. You need the **Administrator** role. Choose **Settings**, then
 **Single sign-on**. Only administrators see that section.
 
-The software supports two kinds of provider: **OIDC** and **SAML**. Your IT
-person will know which one your identity provider uses and can supply the
-values below.
+This version supports **OIDC** providers, which covers Microsoft Entra ID
+(formerly Azure AD), Google Workspace, Okta and most others. SAML follows in a
+later version; the [roadmap](../ROADMAP.md) says when. Your IT person can supply
+the values below.
+
+### Microsoft Entra ID
+
+1. In the Entra admin centre, open **App registrations** and choose **New
+   registration**. Any name will do, such as `Fairfold`.
+2. Under **Redirect URI**, choose **Web** and leave it blank for now: you copy
+   it from the provider card once the provider is added.
+3. Under **Certificates & secrets**, make a **client secret** and copy its
+   value.
+4. The **Issuer or discovery URL** is
+   `https://login.microsoftonline.com/<your directory (tenant) ID>/v2.0`.
+   The **Client ID** is the application (client) ID.
+5. Under **Token configuration**, add the optional claim **email** to the ID
+   token, so the provider shares each person's address.
+6. Entra sends `mfa` in `amr` when someone used multi-factor authentication, so
+   you can trust it (see below).
+
+### Google Workspace
+
+1. In the Google Cloud console, open **APIs & Services**, then
+   **Credentials**, and make an **OAuth client ID** of type **Web
+   application**.
+2. Leave **Authorised redirect URIs** blank for now, and copy it in from the
+   provider card once the provider is added.
+3. The **Issuer or discovery URL** is `https://accounts.google.com`. The
+   **Client ID** and **Client secret** come from the OAuth client.
+4. Google does not say whether someone used multi-factor authentication, so
+   choose **Ask for a code from this service as well**, unless you enforce
+   2-Step Verification for everyone in Google Workspace and accept that.
 
 ## Confirm it is you first
 
@@ -22,26 +46,22 @@ opens, so nothing you type is lost. See
 
 ## Add a provider
 
-1. Choose **Add OIDC provider** or **Add SAML provider**.
+1. Choose **Add OIDC provider**.
 2. Enter a **Display name**, for example `Example Trust sign-in`.
-3. For OIDC, enter the **Issuer or discovery URL** (an https address), the
-   **Client ID** and the **Client secret**.
-   For SAML, enter the **Identity provider entity ID**, the **Single sign-on
-   URL** (an https address) and the **Identity provider signing certificate**.
-   Paste the certificate, or choose a certificate file under 16 KB. The file is
-   read in your browser and not uploaded.
+3. Enter the **Issuer or discovery URL** (an https address), the **Client ID**
+   and the **Client secret**. The software reads the provider's discovery
+   document from that address to check it.
 4. Under **Multi-factor authentication**, choose how staff prove a second
    factor (see below).
-5. Choose **Add OIDC provider** or **Add SAML provider**.
+5. Choose **Add OIDC provider**.
 
-The provider card then shows values your identity provider needs from us. For
-OIDC that is the **Redirect URI**. For SAML it is the **Service provider
-entity ID** and the **ACS URL**. Each has a copy button. Enter them in your
-identity provider.
+The provider card then shows the **Redirect URI** your identity provider needs
+from us, with a copy button. Enter it in your identity provider as the redirect
+(or reply) address.
 
 To change a provider, open its change form. Leave **Client secret** blank to
-keep the saved one. A SAML certificate is shown as a SHA-256 fingerprint. Paste
-the certificate again to replace it. Then choose **Save provider**.
+keep the saved one. Then choose **Save provider**. The secret is stored
+encrypted and is never shown again.
 
 ### Multi-factor authentication
 
@@ -49,8 +69,8 @@ Staff who have multi-factor authentication (MFA) from neither the provider nor
 this service cannot finish signing in. Choose one of two ways:
 
 - **Trust MFA reported by this provider.** List the values your provider sends
-  when it has done MFA: `amr` or `acr` for OIDC, `AuthnContextClassRef` for
-  SAML. Staff who used MFA at the provider are not asked for a code here. Enter
+  when it has done MFA, as `amr` or `acr` values, such as `mfa` for Entra ID.
+  Staff who used MFA at the provider are not asked for a code here. Enter
   at least one value.
 - **Ask for a code from this service as well.** Staff always enter a code from
   their authenticator app after the provider.
@@ -81,12 +101,22 @@ sign-in**. If the address matches a verified domain, they go to your identity
 provider and come back signed in. If not, the page says single sign-on could
 not start and suggests the password.
 
+Only people you have let in can sign in this way: someone already on the team,
+or someone with an invitation waiting, who then accepts it as usual. Anyone
+else at the domain is told to ask an administrator for an invitation, and no
+account is made for them. The address your provider shares must be in one of
+the provider's verified domains.
+
 Password sign-in stays available. The software does not yet make staff at a
 domain use single sign-on: enforced single sign-on is not yet available.
 
-If sign-in fails, staff see "Single sign-on did not work", for example when the
-sign-in took too long or your organisation did not confirm MFA. They can try
-again or ask you.
+If sign-in fails, staff see "Single sign-on did not work", with the reason:
+for example the sign-in took too long, they are not on the team yet, or the
+provider shared no confirmed email address. They can try again or ask you.
+
+Every change to a provider or domain asks you to confirm it is you, and is
+recorded in the [audit log](audit-log.md), for example "SSO provider added".
+Each sign-in through a provider is recorded as a sign-in.
 
 ## Turn it off safely
 

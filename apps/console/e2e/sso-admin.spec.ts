@@ -207,13 +207,6 @@ const states: State[] = [
     },
   },
   {
-    name: 'the SAML form',
-    open: async (page) => {
-      await page.getByRole('button', { name: 'Add SAML provider' }).click();
-      await expect(page.getByRole('form', { name: 'Add SAML provider' })).toBeVisible();
-    },
-  },
-  {
     name: 'a page the server refused',
     more: { [`GET ${BASE}`]: problem(403, 'You cannot set up single sign-on.') },
     open: async (page) => {

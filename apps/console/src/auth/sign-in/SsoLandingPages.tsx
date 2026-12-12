@@ -20,6 +20,14 @@ const reasons: Record<string, string> = {
   expired: 'The sign-in took too long to finish. Try again.',
   mfa_required:
     'Your organisation did not confirm multi-factor authentication. Try again or ask your administrator.',
+  not_invited:
+    'You are not on the team yet. Ask an administrator to invite you, then sign in through your organisation again.',
+  foreign_domain:
+    'Your organisation signed you in with an email address this funder has not set up for single sign-on. Sign in with your password, or ask your administrator.',
+  email_missing:
+    'Your organisation did not share a confirmed email address. Ask your administrator to send the email claim.',
+  provider_refused: "Your organisation's sign-in did not finish. Try again in a few minutes.",
+  not_active: 'This account is not active. Ask your administrator.',
 };
 
 export const defaultReason =

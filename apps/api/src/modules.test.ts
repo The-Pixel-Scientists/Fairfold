@@ -49,6 +49,7 @@ import {
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
+import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
 import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
   adjustmentRoutes,
@@ -161,6 +162,7 @@ describe('composeModules', () => {
       ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),
       ...Object.values(teamRoleRoutes),
+      ...Object.values(ssoAdminRoutes),
       listTeams,
       readTeam,
       createTeam,

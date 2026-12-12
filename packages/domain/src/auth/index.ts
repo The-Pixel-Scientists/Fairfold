@@ -73,4 +73,12 @@ export {
   verifySsoDomain,
 } from './sso-admin-routes.ts';
 export { completeOidc, completeSaml, samlAcs, startSso, startSsoStepUp } from './sso-routes.ts';
-export { domainNameSchema } from './sso-schemas.ts';
+export {
+  addedDomainSchema,
+  addProviderSchema,
+  changeProviderSchema,
+  domainNameSchema,
+  ssoDomainSchema,
+  ssoProviderListSchema,
+  ssoProviderSchema,
+} from './sso-schemas.ts';

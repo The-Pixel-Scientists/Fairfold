@@ -81,6 +81,12 @@ export const messages = {
     'Paste the private key in PEM form, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----.',
   ssoDomainConflict:
     'Another organisation has already verified this domain. Contact support if it should be yours.',
+  ssoSamlNotYet: 'SAML providers are not available yet. Add your provider as OIDC instead.',
+  ssoKindFixed: 'A provider cannot change between OIDC and SAML. Add a new provider instead.',
+  ssoDomainTaken: 'This domain is already on one of your providers.',
+  ssoDnsNotFound:
+    'We could not find the TXT record yet. Check its name and value, and allow up to an hour for DNS to update, then try again.',
+  ssoDnsLookupFailed: 'We could not look the domain up just now. Try again in a few minutes.',
 
   // Tenants, theme and logo.
   slugFormat:
