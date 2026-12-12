@@ -339,6 +339,13 @@ export const cases: Record<string, Case> = {
     params: { applicationId: f.applicationId },
     json: { confirm: true },
   })),
+  'GET /portal/applications/:applicationId/spend': record((f) => ({
+    params: { applicationId: f.applicationId },
+  })),
+  'PUT /portal/applications/:applicationId/spend': record((f) => ({
+    params: { applicationId: f.applicationId },
+    json: { lines: [] },
+  })),
 
   // Data out.
   'GET /console/exports/360giving': list((f) => ({ query: { roundId: f.roundId } })),

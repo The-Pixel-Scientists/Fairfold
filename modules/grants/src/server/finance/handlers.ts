@@ -581,7 +581,7 @@ export function financeHandlers(
 
   return {
     /** Not routes: what the award handlers share with these. */
-    schedule: { readPayments, writeSchedule },
+    schedule: { readPayments, readBudget, writeSchedule },
     getSubmissionCountries,
     setSubmissionCountries,
     getBudget,

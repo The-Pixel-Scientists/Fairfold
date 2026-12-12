@@ -32,7 +32,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { rejectionSchema } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
-import { paymentsInputSchema } from '../finance/routes.ts';
+import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { awardMessages, says, type AwardMessage } from './messages.ts';
 
@@ -275,6 +275,31 @@ export const acceptAgreementSchema = z.strictObject({
 
 export type AcceptAgreement = z.infer<typeof acceptAgreementSchema>;
 
+/** What a grantee has spent on each line of its budget; null for a line with nothing spent yet. */
+export const spendInputSchema = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        id: idSchema,
+        actualMinor: z
+          .int(says(awardMessages.spendAmount))
+          .refine(
+            (value) => value >= 0 && value <= MAX_AMOUNT_MINOR,
+            says(awardMessages.spendAmount),
+          )
+          .nullable(),
+      }),
+    )
+    .max(MAX_BUDGET_LINES),
+});
+
+export type SpendInput = z.input<typeof spendInputSchema>;
+
+/** A grantee's budget as it reports spending against it, and whether the award is closed. */
+export const applicantSpendSchema = budgetSchema.extend({ closed: z.boolean() });
+
+export type ApplicantSpend = z.infer<typeof applicantSpendSchema>;
+
 const read = {
   audience: 'console',
   module: 'grants',
@@ -440,6 +465,23 @@ export const acceptApplicantAgreement = defineRoute({
   responses: { 200: applicantAgreementSchema },
 });
 
+export const getApplicantSpend = defineRoute({
+  ...own,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/spend',
+  summary: "Read the budget of one of the caller's awards, with what has been spent",
+  responses: { 200: applicantSpendSchema },
+});
+
+export const reportApplicantSpend = defineRoute({
+  ...own,
+  method: 'PUT',
+  path: '/portal/applications/:applicationId/spend',
+  summary: "Report what has been spent on each line of one of the caller's awards",
+  body: spendInputSchema,
+  responses: { 200: applicantSpendSchema },
+});
+
 export const awardRoutes = {
   getAward,
   setAgreement,
@@ -456,4 +498,6 @@ export const awardRoutes = {
   closeAward,
   getApplicantAgreement,
   acceptApplicantAgreement,
+  getApplicantSpend,
+  reportApplicantSpend,
 } as const;

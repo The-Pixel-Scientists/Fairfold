@@ -726,6 +726,8 @@ export function composeModules(
       route(awardRoutes.closeAward, grants.closeAward),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
+      route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
+      route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
       route(triageRoutes.setOwner, grants.setOwner),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels),

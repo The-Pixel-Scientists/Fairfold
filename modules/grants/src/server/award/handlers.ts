@@ -19,6 +19,9 @@ import type {
   AcceptAgreement,
   AgreementInput,
   ApplicantAgreement,
+  ApplicantSpend,
+  Budget,
+  SpendInput,
   ApprovalSummary,
   Award,
   CloseBlocker,
@@ -80,6 +83,7 @@ type AwardArgs<I> = NoteArgs<I> & { readonly context: AwardContext };
 /** The schedule functions the finance handlers share. */
 export interface ScheduleFunctions {
   readPayments(tx: Tx, applicationId: string): Promise<PaymentSchedule>;
+  readBudget(tx: Tx, applicationId: string): Promise<Budget>;
   writeSchedule(
     tx: Tx,
     context: AwardContext,
@@ -892,6 +896,54 @@ export function awardHandlers(
     };
   }
 
+  /** The caller's budget with what has been spent, as the portal shows it. */
+  async function spendView(tx: Tx, applicationId: string): Promise<ApplicantSpend> {
+    return {
+      ...(await deps.schedule.readBudget(tx, applicationId)),
+      closed: await isClosed(tx, applicationId),
+    };
+  }
+
+  async function getApplicantSpend(args: AwardArgs<Mine>): Promise<ApplicantSpend> {
+    const { application } = await ownAward(args);
+    return spendView(args.tx, application.id);
+  }
+
+  async function reportApplicantSpend(
+    args: AwardArgs<Mine & { body: SpendInput }>,
+  ): Promise<ApplicantSpend> {
+    const { tx, context, input } = args;
+    const { application } = await ownAward(args, true);
+    if (await isClosed(tx, application.id)) throw deps.refuse(409, awardMessages.closed);
+    const before = await deps.schedule.readBudget(tx, application.id);
+    const was = new Map(before.lines.map((line) => [line.id, line.actualMinor]));
+    const changed = input.body.lines.filter((line) => {
+      if (!was.has(line.id)) throw deps.refuse(409, awardMessages.spendLineGone);
+      return was.get(line.id) !== line.actualMinor;
+    });
+    for (const line of changed) {
+      await awardDb(tx)
+        .updateTable('grants.budget_line')
+        .set({ actual_minor: line.actualMinor === null ? null : String(line.actualMinor) })
+        .where('id', '=', line.id)
+        .where('application_id', '=', application.id)
+        .execute();
+    }
+    if (changed.length > 0) {
+      await context.audit.record({
+        action: 'grants.application.spend_reported',
+        entityId: application.id,
+        changes: {
+          'grants.budget_line.actual_minor': {
+            before: before.totals.actualMinor,
+            after: (await deps.schedule.readBudget(tx, application.id)).totals.actualMinor,
+          },
+        },
+      });
+    }
+    return spendView(tx, application.id);
+  }
+
   async function getApplicantAgreement(args: AwardArgs<Mine>): Promise<ApplicantAgreement> {
     const { application, awardMinor } = await ownAward(args);
     return applicantView(args.tx, application.id, awardMinor);
@@ -933,5 +985,7 @@ export function awardHandlers(
     closeAward,
     getApplicantAgreement,
     acceptApplicantAgreement,
+    getApplicantSpend,
+    reportApplicantSpend,
   };
 }

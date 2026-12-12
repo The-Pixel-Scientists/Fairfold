@@ -194,5 +194,82 @@ describe('an award after it is made', () => {
     expect(other.statusCode).toBe(404);
     const stranger = await t.send(t.ben, 'GET', mine(id, '/agreement'), undefined, 'portal');
     expect(stranger.statusCode).toBe(404);
+    const spend = await t.send(t.ben, 'GET', mine(id, '/spend'), undefined, 'portal');
+    expect(spend.statusCode).toBe(404);
+  });
+
+  it('is reported spent, line by line, by the grantee, until it is closed', async () => {
+    const { id, round } = await awarded();
+    const budget = await answer<{ lines: { id: string }[] }>(
+      t.send(t.managerA, 'PUT', staff(id, '/budget'), {
+        lines: [
+          { category: 'Staff', year: 2027, quarter: null, plannedMinor: 2_000_000 },
+          { category: 'Equipment', year: 2027, quarter: null, plannedMinor: 500_000 },
+        ].map((line) => ({ contractedMinor: null, actualMinor: null, ...line })),
+      }),
+    );
+    const [staffLine, kit] = budget.lines;
+    if (staffLine === undefined || kit === undefined) throw new Error('No budget lines.');
+
+    // Nothing to report on before the award is released.
+    const early = await t.send(t.ann, 'GET', mine(id, '/spend'), undefined, 'portal');
+    expect(early.statusCode).toBe(404);
+    await answer(t.release(round.open.round.id));
+
+    const reported = await answer<{
+      lines: { id: string; actualMinor: number | null }[];
+      totals: { actualMinor: number };
+      closed: boolean;
+    }>(
+      t.send(
+        t.ann,
+        'PUT',
+        mine(id, '/spend'),
+        { lines: [{ id: staffLine.id, actualMinor: 1_250_050 }] },
+        'portal',
+      ),
+    );
+    expect(reported.lines.map((line) => line.actualMinor)).toEqual([1_250_050, null]);
+    expect(reported.totals.actualMinor).toBe(1_250_050);
+    expect(reported.closed).toBe(false);
+
+    // Staff see it against the plan.
+    const seen = await answer<{ lines: { actualMinor: number | null }[] }>(
+      t.send(t.managerA, 'GET', staff(id, '/budget')),
+    );
+    expect(seen.lines.map((line) => line.actualMinor)).toEqual([1_250_050, null]);
+
+    // A line that is not on this budget is refused, and nothing changes.
+    const stray = await t.send(
+      t.ann,
+      'PUT',
+      mine(id, '/spend'),
+      {
+        lines: [
+          { id: kit.id, actualMinor: 1 },
+          { id: '00000000-0000-4000-8000-000000000000', actualMinor: 1 },
+        ],
+      },
+      'portal',
+    );
+    expect(stray.statusCode).toBe(409);
+    expect(stray.json<Problem>().detail).toBe(awardMessages.spendLineGone);
+
+    await answer(post(id, '/close', { underspendMinor: 0 }));
+    const late = await t.send(
+      t.ann,
+      'PUT',
+      mine(id, '/spend'),
+      { lines: [{ id: kit.id, actualMinor: 1 }] },
+      'portal',
+    );
+    expect(late.statusCode).toBe(409);
+    expect(late.json<Problem>().detail).toBe(awardMessages.closed);
+    const events = await t.rows<{ action: string }>(
+      `SELECT action FROM app.audit_event
+        WHERE entity_id = $1 AND action = 'grants.application.spend_reported'`,
+      [id],
+    );
+    expect(events).toHaveLength(1);
   });
 });

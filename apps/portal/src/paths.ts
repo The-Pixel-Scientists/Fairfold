@@ -48,6 +48,7 @@ export const MONITORING_PATH = '/applications/:applicationId/monitoring';
 export const MESSAGES_PATH = '/applications/:applicationId/messages';
 export const REPORTS_PATH = '/applications/:applicationId/progress-reports';
 export const AGREEMENT_PATH = '/applications/:applicationId/agreement';
+export const SPEND_PATH = '/applications/:applicationId/spend';
 
 /** The path of one organisation's page, from its id. */
 export function organisationPath(organisationId: string): string {
@@ -124,6 +125,11 @@ export function countriesPath(applicationId: string): string {
 /** The agreement a funder offers with an award, to read and accept. */
 export function agreementPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/agreement`;
+}
+
+/** What a grantee has spent against its budget. */
+export function spendPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/spend`;
 }
 
 /** The progress reports a grant owes the funder. */

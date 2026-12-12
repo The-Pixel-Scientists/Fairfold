@@ -14,6 +14,7 @@ import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
 import { AgreementLink } from './agreementLink.tsx';
 import { ReportsLink } from './reportsLink.tsx';
+import { SpendLink } from './spendLink.tsx';
 import { StatusTag, StatusWord } from './status.tsx';
 
 export const loadingApplication: Heading = {
@@ -92,6 +93,7 @@ export function notDraft(application: Application): View {
           <MessagesLink applicationId={application.id} />
           <AgreementLink applicationId={application.id} />
           <ReportsLink applicationId={application.id} />
+          <SpendLink applicationId={application.id} />
         </div>
         <MonitoringOffer application={application} />
       </>

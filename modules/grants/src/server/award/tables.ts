@@ -118,6 +118,7 @@ type AwardTables = {
     state: ReportState;
   };
   'grants.budget_line': {
+    id: string;
     application_id: string;
     planned_minor: string;
     contracted_minor: string | null;
