@@ -9,6 +9,7 @@ import {
   type CompiledQuery,
   type Transaction,
 } from 'kysely';
+import { permissions } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
 import { insertAuditEvent, keptChanges } from './audit.ts';
@@ -99,6 +100,18 @@ describe('keptChanges, by column and value shape', () => {
         'app.tenant.default_stages': { after: ['x'.repeat(61)] },
       }),
     ).toEqual({ 'app.tenant.wording': {}, 'app.tenant.default_stages': {} });
+  });
+
+  it('keeps a role’s whole permission list, however long, but only known permissions', () => {
+    const all = Object.keys(permissions);
+    expect(all.length).toBeGreaterThan(20);
+    const changes = { 'app.tenant_role.permissions': { before: [], after: all } };
+    expect(keptChanges(changes)).toEqual(changes);
+    expect(
+      keptChanges({
+        'app.tenant_role.permissions': { before: [], after: ['jane.smith@example.org'] },
+      }),
+    ).toEqual({ 'app.tenant_role.permissions': {} });
   });
 
   it.each([
