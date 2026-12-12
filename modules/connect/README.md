@@ -6,7 +6,7 @@ system never gets a person's password or a way round the rules. It gets a
 client of its own, which an administrator makes, and which can do only what
 that administrator allowed.
 
-**In development, for launch in June 2027.** Not ready for real personal
+**Part of v1.0, planned for 8 January 2027.** Not ready for real personal
 data yet.
 
 ## What is built

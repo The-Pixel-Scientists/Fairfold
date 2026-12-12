@@ -1,6 +1,6 @@
 # Fairfold Governance
 
-**Planned for launch in June 2027.** A first slice is built: boards and
+**Part of v1.0, planned for 8 January 2027.** A first slice is built: boards and
 groups and who sits on them, their meetings and decisions with each
 member's vote, the register of interests, and who may approve what.
 
