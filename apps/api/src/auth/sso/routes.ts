@@ -18,9 +18,17 @@
 // Every refusal of the callback ends on the console's failure page with a
 // reason code, never the provider's own words, and records sign_in_failed.
 // A portal request starts nothing: single sign-on is for staff.
+//
+// A step-up starts from a complete console session whose person has an
+// identity at one of the tenant's providers, with the code from their
+// authenticator app if they have one (step-up.ts). The provider must ask
+// again (`prompt=login`, `max_age=0`) and its `auth_time` must be recent.
+// The callback then takes the place of the password: the identity must be
+// the session's own, and the session, named in the state by its token's
+// hash, is replaced by one re-authenticated now. It makes and links nothing.
 
 import { withTenant, type TenantId, type Transaction } from '@pixel-scientists/db';
-import { completeOidc, startSso } from '@pixel-scientists/domain/auth';
+import { completeOidc, startSso, startSsoStepUp } from '@pixel-scientists/domain/auth';
 
 import { signInTenant } from '../../../../../packages/db/src/sign-in-tenant.ts';
 import { ApiError } from '../../problems.ts';
@@ -29,9 +37,11 @@ import { factorsOf } from '../authenticators/guard.ts';
 import { sessionCookie } from '../cookies.ts';
 import { copyAuthEvent, recordAuthEvent } from '../events.ts';
 import { plainAddress } from '../limits.ts';
-import type { RouteDependencies } from '../routes.ts';
-import { issueSession } from '../sessions.ts';
+import { sessionOf, type RouteDependencies } from '../routes.ts';
+import { detailsOf, issueSession, lockSession, rotateSession } from '../sessions.ts';
 import { appOf, tenantBase } from '../sign-up.ts';
+import { codeForSsoStepUp } from '../step-up.ts';
+import type { TotpKey } from '../totp.ts';
 import type { AuthTables, TenantTables } from '../tables.ts';
 import { redirectUriFor } from './admin.ts';
 import { verifyIdToken, IdTokenRefused } from './oidc/id-token.ts';
@@ -51,12 +61,19 @@ import type { SsoTables } from './tables.ts';
 
 const TOKEN_TIMEOUT_MS = 10_000;
 const TOKEN_MAX_BYTES = 64 * 1024;
+/** How long ago the provider may have asked for a step-up's sign-in, in seconds. */
+const STEP_UP_AUTH_AGE = 300;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The console page a completed step-up lands on, which goes back to where the person was. */
+export const STEP_UP_DONE_PATH = '/sign-in/sso/confirmed';
 
 export interface SsoRouteDependencies extends RouteDependencies {
   readonly keys: SsoSecretKeys;
   readonly jwks: JwksCache;
   /** Tests give a stand-in; the global fetch, through the checked dispatcher, otherwise. */
   readonly fetcher?: typeof fetch;
+  readonly totpKey: () => Promise<TotpKey>;
 }
 
 /** Why a sign-in was refused, as the console's failure page and the auth event name it. */
@@ -68,7 +85,8 @@ type Refusal =
   | 'email_missing'
   | 'foreign_domain'
   | 'not_invited'
-  | 'not_active';
+  | 'not_active'
+  | 'not_you';
 
 class SignInRefused extends Error {
   readonly reason: Refusal;
@@ -344,6 +362,72 @@ export function ssoRoutes(deps: SsoRouteDependencies): Route[] {
       return { url };
     }),
 
+    route(startSsoStepUp, async ({ context, input }) => {
+      const session = sessionOf(context);
+      if (session.app !== 'console' || session.agent !== undefined || session.client !== undefined)
+        return { url: null };
+      const { userId, tenant } = session;
+      const found = await withTenant(deps.auth, tenant, async (trx) => {
+        const db = asSso(trx);
+        const linked = await db
+          .selectFrom('auth.account')
+          .select('provider_id')
+          .where('user_id', '=', userId)
+          .execute();
+        const ids = linked.map((row) => row.provider_id).filter((id) => UUID.test(id));
+        if (ids.length === 0) return undefined;
+        const provider = await db
+          .selectFrom('auth.sso_provider')
+          .select(['id', 'client_id', 'authorization_endpoint'])
+          .where('id', 'in', ids)
+          .where('kind', '=', 'oidc')
+          .orderBy('id')
+          .executeTakeFirst();
+        if (
+          provider === undefined ||
+          provider.client_id === null ||
+          provider.authorization_endpoint === null
+        ) {
+          return undefined;
+        }
+        return {
+          id: provider.id,
+          clientId: provider.client_id,
+          endpoint: provider.authorization_endpoint,
+        };
+      });
+      if (found === undefined) return { url: null };
+      const slug = await withTenant(deps.api, tenant, async (tx) =>
+        tx
+          .$extendTables<TenantTables>()
+          .selectFrom('app.tenant')
+          .select('slug')
+          .where('id', '=', tenant)
+          .executeTakeFirst(),
+      );
+      if (slug === undefined) return { url: null };
+
+      await codeForSsoStepUp(deps, context, input.body.code, deps.totpKey);
+      const flow = newFlow();
+      await deps.auth.transaction().execute((trx) =>
+        saveState(trx, flow, {
+          tenantId: tenant,
+          providerId: found.id,
+          stepUp: { userId, session: detailsOf(session).tokenHash.toString('base64url') },
+        }),
+      );
+      deps.setHeader(context.requestId, 'set-cookie', browserCookie(flow.browser));
+      return {
+        url: authorizationUrl({
+          endpoint: found.endpoint,
+          clientId: found.clientId,
+          redirectUri: redirectUriFor(consoleBase, slug.slug, found.id),
+          flow,
+          stepUp: true,
+        }),
+      };
+    }),
+
     route(completeOidc, async ({ context, input }) => {
       const { requestId } = context;
       const { slug, providerId } = input.params;
@@ -368,11 +452,8 @@ export function ssoRoutes(deps: SsoRouteDependencies): Route[] {
         if (!taken.found) throw new SignInRefused('expired', 'state_unknown');
         if (taken.expired) throw new SignInRefused('expired');
         const { record } = taken;
-        if (
-          record.tenantId !== tenant ||
-          record.providerId !== providerId ||
-          record.stepUp !== undefined
-        ) {
+        const { stepUp } = record;
+        if (record.tenantId !== tenant || record.providerId !== providerId) {
           throw new SignInRefused('refused', 'state_mismatch');
         }
         if (query.error !== undefined || query.code === undefined) {
@@ -398,7 +479,12 @@ export function ssoRoutes(deps: SsoRouteDependencies): Route[] {
         );
         const claims = await verifyIdToken(
           idToken,
-          { issuer: provider.issuer, clientId: provider.client_id, nonce: record.nonce },
+          {
+            issuer: provider.issuer,
+            clientId: provider.client_id,
+            nonce: record.nonce,
+            ...(stepUp === undefined ? {} : { maxAuthAge: STEP_UP_AUTH_AGE }),
+          },
           deps.jwks.lookup(provider.id, provider.jwks_uri),
         ).catch((error: unknown) => {
           if (error instanceof IdTokenRefused)
@@ -416,8 +502,50 @@ export function ssoRoutes(deps: SsoRouteDependencies): Route[] {
           if (domain === undefined || !(await verifiedFor(db, provider.id, domain))) {
             throw new SignInRefused('foreign_domain');
           }
-          return personFor(deps, db, tenant, provider.id, claims.sub, email);
+          if (stepUp === undefined) {
+            return personFor(deps, db, tenant, provider.id, claims.sub, email);
+          }
+          const linked = await db
+            .selectFrom('auth.account')
+            .select('user_id')
+            .where('provider_id', '=', provider.id)
+            .where('account_id', '=', claims.sub)
+            .executeTakeFirst();
+          if (linked?.user_id !== stepUp.userId) {
+            throw new SignInRefused('not_you', 'step_up_other_person', stepUp.userId);
+          }
+          return stepUp.userId;
         });
+        if (stepUp !== undefined) {
+          const replaced = await deps.auth.transaction().execute(async (trx) => {
+            const current = await lockSession(
+              trx,
+              userId,
+              Buffer.from(stepUp.session, 'base64url'),
+            );
+            if (current?.app !== 'console' || current.active_tenant_id !== tenant) {
+              return undefined;
+            }
+            const token = await rotateSession(trx, current, {
+              reauthenticated: true,
+              ip,
+              ...(client.userAgent === undefined ? {} : { userAgent: client.userAgent }),
+            });
+            const event = await recordAuthEvent(trx, 'step_up_completed', {
+              requestId,
+              userId,
+              tenant,
+              ip,
+              reason: 'sso',
+            });
+            return { token, event };
+          });
+          if (replaced === undefined) throw new SignInRefused('expired', 'session_gone', userId);
+          await copyAuthEvent(deps, replaced.event, tenant);
+          deps.setHeader(requestId, 'set-cookie', sessionCookie('console', replaced.token));
+          go(`${pages}${STEP_UP_DONE_PATH}`);
+          return undefined;
+        }
         if (!(await letIn(deps, tenant, userId, email))) {
           throw new SignInRefused('not_invited', 'not_invited', userId);
         }

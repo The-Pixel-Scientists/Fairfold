@@ -466,3 +466,100 @@ describe('signing in through single sign-on', { timeout: 60_000 }, () => {
     expect(where(await finish(await start(email)))).toMatch(/reason=token_refused$/);
   });
 });
+
+describe('confirming it is you through single sign-on', { timeout: 60_000 }, () => {
+  const now = () => Math.floor(Date.now() / 1000);
+
+  /** A complete console session for a member who signs in through the provider. */
+  async function signedIn(subject: string, email: string) {
+    const userId = await member(email);
+    claims = person(subject, email, { amr: ['mfa'] });
+    const done = await finish(await start(email));
+    const cookie = sessionOf(done)?.split(';')[0] ?? '';
+    expect(cookie).not.toBe('');
+    return { userId, cookie };
+  }
+
+  async function stepUp(cookie: string, body: object = {}) {
+    const response = await inConsole(cookie, 'POST', '/auth/sso/step-up', body);
+    const browser = [response.headers['set-cookie']]
+      .flat()
+      .find((value) => value?.startsWith(BROWSER_COOKIE));
+    return {
+      response,
+      begun: {
+        url: response.json<{ url: string | null }>().url,
+        cookie: browser?.split(';')[0] ?? '',
+      },
+    };
+  }
+
+  const recentSessions = (userId: string) =>
+    withClient('migrator', async (client) =>
+      (
+        await client.query<{ fresh: boolean }>(
+          `SELECT reauthenticated_at > now() - interval '1 minute' AS fresh
+             FROM auth.session WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at`,
+          [userId],
+        )
+      ).rows.map(({ fresh }) => fresh),
+    );
+
+  it('makes the provider ask again, then replaces the session with one confirmed now', async () => {
+    const email = `margaret@${domain}`;
+    const { userId, cookie } = await signedIn('subject-margaret', email);
+    await withClient('migrator', (client) =>
+      client.query('UPDATE auth.session SET reauthenticated_at = NULL WHERE user_id = $1', [
+        userId,
+      ]),
+    );
+
+    const { response, begun } = await stepUp(cookie);
+    expect(response.statusCode).toBe(200);
+    const address = new URL(begun.url ?? '');
+    expect(address.searchParams.get('prompt')).toBe('login');
+    expect(address.searchParams.get('max_age')).toBe('0');
+    expect(begun.cookie).toMatch(new RegExp(`^${BROWSER_COOKIE}=`));
+
+    claims = person('subject-margaret', email, { auth_time: now() });
+    const done = await finish(begun);
+    expect(where(done)).toBe(`${CONSOLE}/${tenant.slug}/sign-in/sso/confirmed`);
+    expect(sessionOf(done)).toBeDefined();
+    expect(await recentSessions(userId)).toEqual([true]);
+  });
+
+  it('refuses a sign-in the provider did not ask for again, or another person', async () => {
+    const email = `katherine@${domain}`;
+    const { cookie } = await signedIn('subject-katherine', email);
+
+    claims = person('subject-katherine', email, { auth_time: now() - 3600 });
+    expect(where(await finish((await stepUp(cookie)).begun))).toMatch(/reason=token_refused$/);
+
+    const theirs = `dorothy@${domain}`;
+    await signedIn('subject-dorothy', theirs);
+    claims = person('subject-dorothy', theirs, { auth_time: now() });
+    const other = await finish((await stepUp(cookie)).begun);
+    expect(where(other)).toMatch(/reason=not_you$/);
+    expect(sessionOf(other)).toBeUndefined();
+  });
+
+  it('asks for the code of an account with an authenticator app', async () => {
+    const email = `mary@${domain}`;
+    const { userId, cookie } = await signedIn('subject-mary', email);
+    await withClient('app_auth', (client) =>
+      client.query(
+        'INSERT INTO auth.two_factor (user_id, secret, verified) VALUES ($1, $2, true)',
+        [userId, 'a'.repeat(80)],
+      ),
+    );
+    const { response, begun } = await stepUp(cookie);
+    expect(response.statusCode).toBe(401);
+    expect(begun.cookie).toBe('');
+  });
+
+  it('starts nothing for an account with no identity at a provider', async () => {
+    const { response, begun } = await stepUp(adminCookie);
+    expect(response.statusCode).toBe(200);
+    expect(begun.url).toBeNull();
+  });
+});

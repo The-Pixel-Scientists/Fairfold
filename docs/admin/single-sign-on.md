@@ -110,6 +110,15 @@ the provider's verified domains.
 Password sign-in stays available. The software does not yet make staff at a
 domain use single sign-on: enforced single sign-on is not yet available.
 
+When an action asks staff to confirm it is them, the box offers **Confirm
+through single sign-on** beside the password. Your identity provider asks them
+to sign in again, then they come back to the page they were on and repeat the
+action. Anyone with an authenticator app also enters its code first, just as
+they would with a password. This is how staff who joined through single sign-on,
+and so have no password, confirm it is them. The provider must sign them in
+afresh: a sign-in it remembers from earlier does not count, and a sign-in as
+someone else is refused.
+
 If sign-in fails, staff see "Single sign-on did not work", with the reason:
 for example the sign-in took too long, they are not on the team yet, or the
 provider shared no confirmed email address. They can try again or ask you.

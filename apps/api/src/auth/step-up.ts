@@ -119,3 +119,48 @@ export function stepUpRoutes(deps: RouteDependencies, totpKey: () => Promise<Tot
     ),
   ];
 }
+
+/**
+ * The part of a step-up through single sign-on that happens here, before
+ * the browser leaves for the provider (sso/routes.ts): the provider's fresh
+ * sign-in takes the password's place, and an account with a factor still
+ * gives a code. The attempt with a code is charged to sign-in's limits
+ * like any other step-up, and a wrong or missing code gets the same answer
+ * as a wrong password. An account with no factor goes on without one.
+ */
+export async function codeForSsoStepUp(
+  deps: RouteDependencies,
+  context: RequestContext,
+  code: string | undefined,
+  totpKey: () => Promise<TotpKey>,
+): Promise<void> {
+  const session = sessionOf(context);
+  const { requestId } = context;
+  const { userId, tenant } = session;
+  const factors = await deps.auth.transaction().execute((trx) => factorsOf(trx, userId));
+  if (factors.length === 0) return;
+
+  const email = await session.email();
+  const { ip } = deps.client(requestId);
+  const client = { identifier: deps.keepIdentifier(email), ip: plainAddress(ip) };
+  const counted = await countedClient(deps, requestId, session.app, email, client);
+  const charged = await chargeRateLimits(deps.auth, signInScopes(counted), counted);
+  if (charged.refused) throw tooMany(deps, requestId, charged.retryAfter);
+
+  const key = await totpKey();
+  const details = { requestId, userId, tenant, ...client };
+  const events = await deps.auth.transaction().execute(async (trx) => {
+    if (code !== undefined && (await useCode(trx, key, userId, code, 'verify'))) return [];
+    const recorded = [
+      await recordAuthEvent(trx, 'mfa_code_failed', { ...details, reason: 'step_up_sso' }),
+    ];
+    for (const scope of charged.reached) {
+      recorded.push(
+        await recordAuthEvent(trx, 'rate_limit_reached', { ...details, reason: scope }),
+      );
+    }
+    return recorded;
+  });
+  for (const event of events) await copyAuthEvent(deps, event, tenant);
+  if (events.length > 0) throw new ApiError(401, undefined, { reason: 'step_up_failed' });
+}

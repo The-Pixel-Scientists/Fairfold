@@ -351,6 +351,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       ...routeDeps,
       keys: ssoKeys,
       jwks: new JwksCache(deps.sso?.keysFetcher),
+      totpKey,
       ...(deps.sso?.fetcher === undefined ? {} : { fetcher: deps.sso.fetcher }),
     }),
     ...(settings.demo === true ? demoRoutes(routeDeps) : []),

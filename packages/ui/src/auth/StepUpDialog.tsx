@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useRef, useState } from 'react';
+
 import { Button } from '../Button.tsx';
 import { Dialog } from '../dialog/index.ts';
 import { ErrorSummary } from '../ErrorSummary.tsx';
@@ -28,6 +30,13 @@ export interface StepUpDialogProps {
    * `code` is empty.
    */
   withCode?: boolean;
+  /**
+   * Given where the person may confirm through their organisation's single
+   * sign-on instead of the password: called with the code field as typed
+   * (empty without `withCode`), it sends the browser to the provider. Throw
+   * an Error to show its message in the dialog.
+   */
+  onSingleSignOn?: (credentials: { code: string }) => Promise<void>;
 }
 
 const FIELDS = ['password', 'code'] as const;
@@ -35,14 +44,40 @@ const FIELDS = ['password', 'code'] as const;
 /** The dialog opens over any page, so its field ids must not match the page's own. */
 const fieldId = (field: string) => `step-up-${field}`;
 
-function StepUpForm({ onOpenChange, onConfirm, withCode = true }: Omit<StepUpDialogProps, 'open'>) {
+function StepUpForm({
+  onOpenChange,
+  onConfirm,
+  withCode = true,
+  onSingleSignOn,
+}: Omit<StepUpDialogProps, 'open'>) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [ssoError, setSsoError] = useState<string | null>(null);
+
+  async function startSingleSignOn() {
+    if (onSingleSignOn === undefined || leaving) return;
+    const typed =
+      withCode && formRef.current !== null ? new FormData(formRef.current).get('code') : null;
+    const code = typeof typed === 'string' ? typed.trim() : '';
+    setSsoError(null);
+    setLeaving(true);
+    try {
+      await onSingleSignOn({ code });
+    } catch (error) {
+      setSsoError(
+        error instanceof Error ? error.message : 'Single sign-on did not start. Try again.',
+      );
+      setLeaving(false);
+    }
+  }
+
   const form = useSubmit(withCode ? FIELDS : (['password'] as const), async (data) => {
     await onConfirm({ password: formText(data, 'password'), code: formText(data, 'code') });
     onOpenChange(false);
   });
 
   return (
-    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+    <form ref={formRef} noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
       <ErrorSummary
         key={form.attempt}
         errors={form.errors.map((error) => ({
@@ -62,6 +97,30 @@ function StepUpForm({ onOpenChange, onConfirm, withCode = true }: Omit<StepUpDia
         >
           <Input name="code" inputMode="numeric" autoComplete="one-time-code" spellCheck={false} />
         </FormField>
+      )}
+      {onSingleSignOn && (
+        <div className="flex flex-col gap-2 border-t border-divider pt-4">
+          <p className="text-body text-muted">
+            {withCode
+              ? 'Sign in through your organisation? Enter the code, then confirm through single sign-on instead of your password.'
+              : 'Sign in through your organisation? Confirm through single sign-on instead of your password.'}
+          </p>
+          {ssoError !== null && (
+            <p role="alert" className="text-body text-danger">
+              {ssoError}
+            </p>
+          )}
+          <div>
+            <Button
+              aria-disabled={leaving || undefined}
+              onClick={() => {
+                void startSingleSignOn();
+              }}
+            >
+              Confirm through single sign-on
+            </Button>
+          </div>
+        </div>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button
@@ -90,6 +149,7 @@ export function StepUpDialog({
   onOpenChange,
   onConfirm,
   withCode = true,
+  onSingleSignOn,
 }: StepUpDialogProps) {
   return (
     <Dialog
@@ -102,7 +162,12 @@ export function StepUpDialog({
           : 'This action needs a recent check. Enter your password.'
       }
     >
-      <StepUpForm onOpenChange={onOpenChange} onConfirm={onConfirm} withCode={withCode} />
+      <StepUpForm
+        onOpenChange={onOpenChange}
+        onConfirm={onConfirm}
+        withCode={withCode}
+        {...(onSingleSignOn === undefined ? {} : { onSingleSignOn })}
+      />
     </Dialog>
   );
 }

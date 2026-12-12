@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { consoleSession, signedOut, stubApi } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
+import { SSO_RETURN_KEY } from '../stepUp.ts';
 import { leaveFor } from './leave.ts';
 import { defaultReason, reasonText } from './SsoLandingPages.tsx';
 
@@ -77,6 +78,17 @@ describe('the pages single sign-on lands on', () => {
     await vi.waitFor(() => {
       expect(window.location.pathname).not.toBe('/northfield/sign-in/sso');
     });
+  });
+
+  it('goes back to the page kept before a step-up, once, or home', async () => {
+    stubApi({ [SESSION]: { status: 200, body: consoleSession() } });
+    window.sessionStorage.setItem(SSO_RETURN_KEY, '/team');
+    openConsole('/northfield/sign-in/sso/confirmed');
+    await vi.waitFor(() => {
+      expect(window.location.pathname).toBe('/northfield/team');
+    });
+    expect(window.sessionStorage.getItem(SSO_RETURN_KEY)).toBeNull();
+    expect(reasonText('not_you')).toMatch(/someone other than you/);
   });
 
   it('sends a person with no session to the failure page', async () => {
