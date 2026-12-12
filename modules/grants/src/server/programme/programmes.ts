@@ -23,7 +23,7 @@ export function programmeHandlers(deps: GrantsDependencies) {
   async function listProgrammes({ tx }: Args<unknown>): Promise<ProgrammeList> {
     const programmes = await grantsDb(tx)
       .selectFrom('grants.programme')
-      .select(['id', 'title', 'summary', 'status'])
+      .select(['id', 'title', 'summary', 'status', 'kind'])
       .orderBy((eb) => eb.fn('lower', ['title']))
       .orderBy('id')
       .execute();
@@ -44,6 +44,7 @@ export function programmeHandlers(deps: GrantsDependencies) {
     const db = grantsDb(tx);
     const actor = context.membership.id;
     const { title, summary, description, status } = input.body;
+    const kind = input.body.kind ?? 'grant';
     const { id } = await db
       .insertInto('grants.programme')
       .values((eb) => ({
@@ -52,6 +53,7 @@ export function programmeHandlers(deps: GrantsDependencies) {
         summary,
         description,
         status,
+        kind,
         created_by: actor,
         updated_by: actor,
       }))
@@ -72,7 +74,7 @@ export function programmeHandlers(deps: GrantsDependencies) {
       .execute();
 
     const diff = configDiff(null, {
-      ...programmeValues(input.body),
+      ...programmeValues({ ...input.body, kind }),
       ...templateValues(defaultEmailTemplates),
     });
     await recordConfig(deps, tx, context, 'grants.programme', id, diff);
@@ -81,13 +83,13 @@ export function programmeHandlers(deps: GrantsDependencies) {
       entityId: id,
       changes: columnChanges('grants.programme', programmeColumns, diff),
     });
-    return { id, title, summary, description, status };
+    return { id, title, summary, description, status, kind };
   }
 
   async function getProgramme({ tx, input }: Args<ProgrammeParams>): Promise<Programme> {
     const programme = await grantsDb(tx)
       .selectFrom('grants.programme')
-      .select(['id', 'title', 'summary', 'description', 'status'])
+      .select(['id', 'title', 'summary', 'description', 'status', 'kind'])
       .where('id', '=', input.params.programmeId)
       .executeTakeFirst();
     return programme ?? Promise.reject(deps.notFound());
@@ -101,17 +103,19 @@ export function programmeHandlers(deps: GrantsDependencies) {
     const { programmeId } = input.params;
     const found = await grantsDb(tx)
       .selectFrom('grants.programme')
-      .select(['title', 'summary', 'description', 'status'])
+      .select(['title', 'summary', 'description', 'status', 'kind'])
       .where('id', '=', programmeId)
       .forUpdate()
       .executeTakeFirst();
     if (found === undefined) throw deps.notFound();
 
-    const diff = configDiff(programmeValues(found), programmeValues(input.body));
+    const was = found;
+    const next = { ...input.body, kind: input.body.kind ?? was.kind };
+    const diff = configDiff(programmeValues(was), programmeValues(next));
     if (diff.length > 0) {
       await grantsDb(tx)
         .updateTable('grants.programme')
-        .set({ ...input.body, updated_by: context.membership.id })
+        .set({ ...next, updated_by: context.membership.id })
         .where('id', '=', programmeId)
         .execute();
       await recordConfig(deps, tx, context, 'grants.programme', programmeId, diff);
@@ -121,7 +125,7 @@ export function programmeHandlers(deps: GrantsDependencies) {
         changes: columnChanges('grants.programme', programmeColumns, diff),
       });
     }
-    return { id: programmeId, ...input.body };
+    return { id: programmeId, ...next };
   }
 
   return { listProgrammes, createProgramme, getProgramme, updateProgramme };

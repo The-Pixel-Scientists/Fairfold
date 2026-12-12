@@ -594,6 +594,7 @@ export {
   outcomeIds,
   outcomes,
   outcomeSchema,
+  programmeKindSchema,
   programmeStatuses,
   programmeStatusSchema,
   defaultReviewKinds,
@@ -606,6 +607,7 @@ export {
   type CountriesRequest,
   type LatePolicy,
   type Outcome,
+  type ProgrammeKind,
   type ProgrammeStatus,
   type ReviewKind,
 } from './programme/lists.ts';

@@ -70,6 +70,7 @@ export const grants = {
     summary: shown,
     description: internal,
     status: internal,
+    kind: internal,
   },
   'grants.round': {
     ...keyAndActors,

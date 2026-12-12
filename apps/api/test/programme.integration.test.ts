@@ -142,6 +142,7 @@ describe('programmes', () => {
       summary: 'For climate projects.',
       description: '',
       status: 'draft',
+      kind: 'grant',
     });
     expect(await answer(t.send(t.managerA, 'GET', `/console/programmes/${created.id}`))).toEqual(
       created,
@@ -155,6 +156,7 @@ describe('programmes', () => {
       { path: 'summary', from: null, to: 'For climate projects.' },
       { path: 'description', from: null, to: '' },
       { path: 'status', from: null, to: 'draft' },
+      { path: 'kind', from: null, to: 'grant' },
       ...(['accepted', 'waitlisted', 'declined'] as const).flatMap((outcome) => [
         {
           path: `emailTemplates.${outcome}.subject`,
@@ -232,6 +234,7 @@ describe('programmes', () => {
       title: 'zebra Fund',
       summary: zebra.summary,
       status: 'draft',
+      kind: 'grant',
       rounds: [],
     });
   });
@@ -333,7 +336,7 @@ describe('configuration history', () => {
       membershipId: t.managerA.membershipId,
       name: null,
     });
-    expect(history.versions[1]?.changes).toHaveLength(10);
+    expect(history.versions[1]?.changes).toHaveLength(11);
   });
 
   it('gives a round’s history with its stages and rubrics, and keeps it from other tenants', async () => {

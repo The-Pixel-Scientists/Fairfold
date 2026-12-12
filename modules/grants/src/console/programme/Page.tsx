@@ -8,12 +8,13 @@ import {
   Tag,
   useCan,
   useParams,
+  useWording,
 } from '@pixel-scientists/ui';
 import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { programmeStatuses } from '../../contracts/index.ts';
-import type { ProgrammeStatus } from '../../contracts/index.ts';
+import type { ProgrammeKind, ProgrammeStatus } from '../../contracts/index.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -39,6 +40,12 @@ const statusTones = { draft: 'neutral', open: 'info', closed: 'neutral' } as con
 
 export function StatusTag({ status }: { status: ProgrammeStatus }) {
   return <Tag tone={statusTones[status]}>{programmeStatuses[status]}</Tag>;
+}
+
+/** A prize or a challenge, in the funder's own words; a grant programme shows nothing. */
+export function KindTag({ kind }: { kind: ProgrammeKind }) {
+  const word = useWording();
+  return kind === 'grant' ? null : <Tag tone="info">{word(`kind.${kind}`)}</Tag>;
 }
 
 /** A link that looks like a button, for going to another page. */

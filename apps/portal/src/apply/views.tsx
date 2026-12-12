@@ -80,7 +80,7 @@ export function notDraft(application: Application): View {
       <>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted">
           Status
-          <StatusTag status={application.status} />
+          <StatusTag status={application.status} winners={application.round.namesWinners} />
         </p>
         <AssistedPanel application={application} />
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -111,7 +111,8 @@ export function statusView(application: Application): View {
       breadcrumbs: crumbs(application),
       intro: (
         <p>
-          {nameOf(application)}: <StatusWord status={application.status} />.
+          {nameOf(application)}:{' '}
+          <StatusWord status={application.status} winners={application.round.namesWinners} />.
         </p>
       ),
     },

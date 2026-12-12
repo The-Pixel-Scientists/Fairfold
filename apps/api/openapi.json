@@ -12892,6 +12892,15 @@
                               "applicant.organisation",
                               "applicant.organisations",
                               "applicant.registration_number",
+                              "kind.grant",
+                              "kind.prize",
+                              "kind.challenge",
+                              "kind.winner",
+                              "kind.prize.stage_1",
+                              "kind.prize.stage_2",
+                              "kind.challenge.stage_1",
+                              "kind.challenge.stage_2",
+                              "kind.challenge.stage_3",
                               "review.assessment",
                               "review.due_diligence",
                               "review.peer_review",
@@ -13102,7 +13111,7 @@
                 "type": "object",
                 "properties": {
                   "words": {
-                    "maxItems": 33,
+                    "maxItems": 42,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -13138,6 +13147,15 @@
                             "applicant.organisation",
                             "applicant.organisations",
                             "applicant.registration_number",
+                            "kind.grant",
+                            "kind.prize",
+                            "kind.challenge",
+                            "kind.winner",
+                            "kind.prize.stage_1",
+                            "kind.prize.stage_2",
+                            "kind.challenge.stage_1",
+                            "kind.challenge.stage_2",
+                            "kind.challenge.stage_3",
                             "review.assessment",
                             "review.due_diligence",
                             "review.peer_review",
@@ -13217,6 +13235,15 @@
                               "applicant.organisation",
                               "applicant.organisations",
                               "applicant.registration_number",
+                              "kind.grant",
+                              "kind.prize",
+                              "kind.challenge",
+                              "kind.winner",
+                              "kind.prize.stage_1",
+                              "kind.prize.stage_2",
+                              "kind.challenge.stage_1",
+                              "kind.challenge.stage_2",
+                              "kind.challenge.stage_3",
                               "review.assessment",
                               "review.due_diligence",
                               "review.peer_review",
@@ -25113,6 +25140,11 @@
                           "title": { "type": "string" },
                           "summary": { "type": "string" },
                           "status": { "type": "string", "enum": ["draft", "open", "closed"] },
+                          "kind": {
+                            "default": "grant",
+                            "type": "string",
+                            "enum": ["grant", "prize", "challenge"]
+                          },
                           "rounds": {
                             "type": "array",
                             "items": {
@@ -25214,7 +25246,7 @@
                             }
                           }
                         },
-                        "required": ["id", "title", "summary", "status", "rounds"],
+                        "required": ["id", "title", "summary", "status", "kind", "rounds"],
                         "additionalProperties": false
                       }
                     }
@@ -25420,7 +25452,8 @@
                     "default": "draft",
                     "type": "string",
                     "enum": ["draft", "open", "closed"]
-                  }
+                  },
+                  "kind": { "type": "string", "enum": ["grant", "prize", "challenge"] }
                 },
                 "required": ["title", "summary"],
                 "additionalProperties": false
@@ -25456,9 +25489,14 @@
                     "title": { "type": "string" },
                     "summary": { "type": "string" },
                     "description": { "type": "string" },
-                    "status": { "type": "string", "enum": ["draft", "open", "closed"] }
+                    "status": { "type": "string", "enum": ["draft", "open", "closed"] },
+                    "kind": {
+                      "default": "grant",
+                      "type": "string",
+                      "enum": ["grant", "prize", "challenge"]
+                    }
                   },
-                  "required": ["id", "title", "summary", "description", "status"],
+                  "required": ["id", "title", "summary", "description", "status", "kind"],
                   "additionalProperties": false
                 }
               }
@@ -25719,9 +25757,14 @@
                     "title": { "type": "string" },
                     "summary": { "type": "string" },
                     "description": { "type": "string" },
-                    "status": { "type": "string", "enum": ["draft", "open", "closed"] }
+                    "status": { "type": "string", "enum": ["draft", "open", "closed"] },
+                    "kind": {
+                      "default": "grant",
+                      "type": "string",
+                      "enum": ["grant", "prize", "challenge"]
+                    }
                   },
-                  "required": ["id", "title", "summary", "description", "status"],
+                  "required": ["id", "title", "summary", "description", "status", "kind"],
                   "additionalProperties": false
                 }
               }
@@ -25922,7 +25965,8 @@
                     "default": "draft",
                     "type": "string",
                     "enum": ["draft", "open", "closed"]
-                  }
+                  },
+                  "kind": { "type": "string", "enum": ["grant", "prize", "challenge"] }
                 },
                 "required": ["title", "summary"],
                 "additionalProperties": false
@@ -25958,9 +26002,14 @@
                     "title": { "type": "string" },
                     "summary": { "type": "string" },
                     "description": { "type": "string" },
-                    "status": { "type": "string", "enum": ["draft", "open", "closed"] }
+                    "status": { "type": "string", "enum": ["draft", "open", "closed"] },
+                    "kind": {
+                      "default": "grant",
+                      "type": "string",
+                      "enum": ["grant", "prize", "challenge"]
+                    }
                   },
-                  "required": ["id", "title", "summary", "description", "status"],
+                  "required": ["id", "title", "summary", "description", "status", "kind"],
                   "additionalProperties": false
                 }
               }
@@ -30051,7 +30100,8 @@
                       "properties": {
                         "title": { "type": "string", "maxLength": 120 },
                         "summary": { "type": "string", "maxLength": 300 },
-                        "description": { "default": "", "type": "string", "maxLength": 5000 }
+                        "description": { "default": "", "type": "string", "maxLength": 5000 },
+                        "kind": { "type": "string", "enum": ["grant", "prize", "challenge"] }
                       },
                       "required": ["title", "summary", "description"],
                       "additionalProperties": false
@@ -34848,7 +34898,8 @@
                     "properties": {
                       "title": { "type": "string", "maxLength": 120 },
                       "summary": { "type": "string", "maxLength": 300 },
-                      "description": { "default": "", "type": "string", "maxLength": 5000 }
+                      "description": { "default": "", "type": "string", "maxLength": 5000 },
+                      "kind": { "type": "string", "enum": ["grant", "prize", "challenge"] }
                     },
                     "required": ["title", "summary"],
                     "additionalProperties": false
@@ -53333,6 +53384,7 @@
                         },
                         "title": { "type": "string" },
                         "programmeTitle": { "type": "string" },
+                        "namesWinners": { "type": "boolean" },
                         "closesAt": { "type": "string" },
                         "timeZone": { "type": "string" }
                       },
@@ -55887,6 +55939,7 @@
                               },
                               "title": { "type": "string" },
                               "programmeTitle": { "type": "string" },
+                              "namesWinners": { "type": "boolean" },
                               "closesAt": { "type": "string" },
                               "timeZone": { "type": "string" }
                             },
@@ -56220,6 +56273,7 @@
                         },
                         "title": { "type": "string" },
                         "programmeTitle": { "type": "string" },
+                        "namesWinners": { "type": "boolean" },
                         "closesAt": { "type": "string" },
                         "timeZone": { "type": "string" }
                       },
@@ -59286,6 +59340,7 @@
                         },
                         "title": { "type": "string" },
                         "programmeTitle": { "type": "string" },
+                        "namesWinners": { "type": "boolean" },
                         "closesAt": { "type": "string" },
                         "timeZone": { "type": "string" }
                       },
@@ -61803,6 +61858,7 @@
                         },
                         "title": { "type": "string" },
                         "programmeTitle": { "type": "string" },
+                        "namesWinners": { "type": "boolean" },
                         "closesAt": { "type": "string" },
                         "timeZone": { "type": "string" }
                       },
@@ -112466,6 +112522,11 @@
                           "title": { "type": "string" },
                           "summary": { "type": "string" },
                           "status": { "type": "string", "enum": ["draft", "open", "closed"] },
+                          "kind": {
+                            "default": "grant",
+                            "type": "string",
+                            "enum": ["grant", "prize", "challenge"]
+                          },
                           "rounds": {
                             "type": "array",
                             "items": {
@@ -112567,7 +112628,7 @@
                             }
                           }
                         },
-                        "required": ["id", "title", "summary", "status", "rounds"],
+                        "required": ["id", "title", "summary", "status", "kind", "rounds"],
                         "additionalProperties": false
                       }
                     }

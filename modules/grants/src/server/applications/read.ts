@@ -41,6 +41,7 @@ const summaryRows = (db: ApplicationsDb) =>
       'r.closes_at',
       'r.timezone',
       'p.title as programme_title',
+      'p.kind as programme_kind',
       'a.organisation_id',
       'a.submission_route',
     ])
@@ -129,6 +130,7 @@ function toSummary(
       id: row.round_id,
       title: row.round_title,
       programmeTitle: row.programme_title,
+      namesWinners: row.programme_kind !== 'grant',
       closesAt: localAt(row.timezone, row.closes_at),
       timeZone: row.timezone,
     },

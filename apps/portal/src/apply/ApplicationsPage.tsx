@@ -207,7 +207,7 @@ function Card({ application, status, onWithdrawn }: CardProps) {
           </h3>
         </div>
         <span>
-          <StatusTag status={status} />
+          <StatusTag status={status} winners={round.namesWinners} />
         </span>
       </div>
       <dl className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-x-6">

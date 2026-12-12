@@ -329,6 +329,7 @@ export interface GrantsProgramme {
   created_by: string | null;
   description: Generated<string>;
   id: Generated<string>;
+  kind: Generated<string>;
   status: Generated<string>;
   summary: string;
   tenant_id: string;

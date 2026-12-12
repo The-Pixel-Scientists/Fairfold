@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { titleSuffix } from '../product.ts';
 import { problem, stubApi } from '../testing/api.ts';
+import { containing } from '../testing/names.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, heading, manager, ok, programme, reads } from './fixtures.ts';
 
@@ -53,6 +54,7 @@ describe('creating a programme', () => {
     await user.type(title(), '  Community Spaces Fund ');
     await user.type(summary(), 'Grants for places where neighbours meet.');
     await user.click(screen.getByRole('radio', { name: 'Open' }));
+    await user.click(screen.getByRole('radio', { name: containing('Prize') }));
     await user.click(screen.getByRole('button', { name: 'Create programme' }));
 
     await heading('Community Spaces Fund');
@@ -61,6 +63,7 @@ describe('creating a programme', () => {
       summary: 'Grants for places where neighbours meet.',
       description: '',
       status: 'open',
+      kind: 'prize',
     });
     expect(window.location.pathname).toBe(`/northfield/programmes/${programme.id}`);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -175,6 +178,7 @@ describe('changing a programme', () => {
       summary: 'Grants for places where neighbours meet.',
       description: programme.description,
       status: 'open',
+      kind: 'grant',
     });
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Community Places Fund' })).toBeTruthy();

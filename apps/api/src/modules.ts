@@ -465,6 +465,8 @@ export function composeModules(
     slowDown,
     tenantTimeZone,
     tenantDefaultStages,
+    tenantWords: async (tx: TenantTransaction, tenant: string) =>
+      (await tenantWording(tx, tenant)).wording,
     recordConfig: insertConfigVersion,
     configHistory: readConfigHistory,
     membersWith,

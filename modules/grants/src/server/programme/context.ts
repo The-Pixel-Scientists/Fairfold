@@ -6,7 +6,7 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { EventDefinition } from '@pixel-scientists/domain/events';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, Wording } from '@pixel-scientists/domain/platform';
 
 import type {
   ConfigDiff,
@@ -92,6 +92,11 @@ export interface GrantsDependencies {
    * settings. None, or left out, means the shipped defaultStageNames.
    */
   readonly tenantDefaultStages?: (tx: Tx, tenant: string) => Promise<readonly string[]>;
+  /**
+   * The tenant's own words (its Wording settings), for the stages a new
+   * prize or challenge round starts with. Left out, the shipped words.
+   */
+  readonly tenantWords?: (tx: Tx, tenant: string) => Promise<Wording>;
   /**
    * Publishes an event in the request's transaction (ADR 0034), so its jobs commit or roll back
    * with the change. The platform checks the data against the event and fills in the envelope.
