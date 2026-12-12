@@ -359,10 +359,7 @@ async function scanReports(
               : null,
           templateVersionId: setting.escalation_template_version_id,
         },
-        plan(
-          escalationDue(report.due_on, report.report_escalate_after_days, report.timezone),
-          now,
-        ),
+        plan(escalationDue(report.due_on, report.report_escalate_after_days, report.timezone), now),
       );
     }
   }

@@ -81,7 +81,9 @@
     "decisionId": "@absent",
     "ruleId": "@absent",
     "memberId": "@absent",
-    "interestId": "@absent"
+    "interestId": "@absent",
+    "conditionId": "@absent",
+    "variationId": "@absent"
   },
   "console": {
     "teamPath": "/team",

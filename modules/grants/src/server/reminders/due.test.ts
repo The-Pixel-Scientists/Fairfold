@@ -36,9 +36,7 @@ describe('stepping London calendar days', () => {
   });
 
   it('is a day of 24 hours in a month with no change', () => {
-    expect(iso(addZonedDays(at('2026-12-10T09:15:30.250Z'), -14))).toBe(
-      '2026-11-26T09:15:30.250Z',
-    );
+    expect(iso(addZonedDays(at('2026-12-10T09:15:30.250Z'), -14))).toBe('2026-11-26T09:15:30.250Z');
   });
 });
 

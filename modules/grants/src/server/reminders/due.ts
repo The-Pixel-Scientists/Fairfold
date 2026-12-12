@@ -94,7 +94,11 @@ export interface Due {
 }
 
 /** A draft's reminders: one for each number of days before it closes, keyed by that number. */
-export function draftDue(closesAt: Date, daysBefore: readonly number[], zone = DEFAULT_ZONE): Due[] {
+export function draftDue(
+  closesAt: Date,
+  daysBefore: readonly number[],
+  zone = DEFAULT_ZONE,
+): Due[] {
   return daysBefore.map((days) => ({
     occurrence: days,
     dueAt: addZonedDays(closesAt, -days, zone),

@@ -205,7 +205,10 @@ BEGIN
     RAISE EXCEPTION 'A variation keeps what it asked for.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'variation_fixed';
   END IF;
-  NEW.settled_at := pg_catalog.now();
+  -- Settling is the change of status; the database sets when.
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    NEW.settled_at := pg_catalog.now();
+  END IF;
   RETURN NEW;
 END
 $function$;

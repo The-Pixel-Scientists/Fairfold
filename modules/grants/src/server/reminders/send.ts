@@ -258,7 +258,9 @@ async function reportValues(
   if (recipient !== row.recipient_person_id) return { skip: 'no_recipient' };
 
   const late = Math.round(
-    (Date.parse(`${zonedDate(now, found.timezone)}T00:00:00Z`) - Date.parse(`${found.due_on}T00:00:00Z`)) / DAY_MS,
+    (Date.parse(`${zonedDate(now, found.timezone)}T00:00:00Z`) -
+      Date.parse(`${found.due_on}T00:00:00Z`)) /
+      DAY_MS,
   );
   const shared = {
     organisation_name: (await organisationName(tx, found.organisation_id)) ?? '',
