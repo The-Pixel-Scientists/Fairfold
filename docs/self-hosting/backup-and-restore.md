@@ -106,7 +106,7 @@ Then run it every night from cron.
 Bash, on the server (`crontab -e`, one line):
 
 ```bash
-30 1 * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold backup >> /var/log/fairfold-backup.log 2>&1
+30 1 * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold backup >> /opt/fairfold/backup.log 2>&1
 ```
 
 Watch for failures: an alert on the log, or your monitoring checking the

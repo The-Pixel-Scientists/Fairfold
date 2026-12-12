@@ -21,7 +21,8 @@ Every command block says which shell it is for.
   (`managed`) works for everything else.
 - S3-compatible storage with four access keys (write, read, scanner,
   removal), clamd, and a mail relay with STARTTLS or TLS.
-- Helm 4 and cosign 2 or later on your machine, and a certificate for the
+- Helm 4 and cosign 3 or later on your machine (the version the releases
+  are signed with), and a certificate for the
   two host names, as a `kubernetes.io/tls` Secret.
 
 ## 1. Verify the release's digests

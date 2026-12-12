@@ -132,8 +132,10 @@ services:
       retries: 30
 
   # Runs the roles script as the superuser, creates the database owned by
-  # migrator, then applies every pending migration as migrator. Every
-  # ./fairfold up runs it before the API and worker start on a new image.
+  # migrator, then applies every pending migration as migrator. ./fairfold
+  # runs it on its own before every start or upgrade, and changes nothing
+  # else if it fails: `up` alone would replace the API, the worker and both
+  # sites before it knew the migrations had failed.
   migrate:
     image: *api-image
     <<: *hardening
