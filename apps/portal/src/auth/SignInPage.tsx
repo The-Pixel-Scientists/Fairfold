@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { signIn } from '@pixel-scientists/domain/auth';
-import { ErrorSummary, formText, useSession, useSubmit } from '@pixel-scientists/ui';
+import {
+  DemoSignInNote,
+  ErrorSummary,
+  formText,
+  useSession,
+  useSubmit,
+} from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
@@ -50,6 +56,7 @@ function SignIn() {
             {noticeText[notice]}
           </p>
         )}
+        <DemoSignInNote />
       </PageIntro>
       <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-6">
         <ErrorSummary key={form.attempt} errors={form.errors} />
