@@ -89,6 +89,7 @@ type ApplicationTables = {
     amount_minor: string | null;
     released_at: Date | null;
   };
+  'grants.closeout': { application_id: string };
   'grants.eligibility_result': {
     tenant_id: string;
     application_id: string;

@@ -461,6 +461,64 @@ export const grants = {
     created_at: internal,
     created_by: internal,
   },
+  // The funder's own terms; the grantee who accepted is the application's applicant.
+  'grants.agreement': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    terms: internal,
+    state: internal,
+    offered_at: internal,
+    offered_by: internal,
+    accepted_at: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.award_condition': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    title: internal,
+    payment_id: internal,
+    state: internal,
+    decided_at: internal,
+    decided_by: internal,
+    position: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  // A variation's reason is staff's account of the change to the award, written as configuration is.
+  'grants.variation': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    reason: internal,
+    award_before_minor: internal,
+    award_after_minor: internal,
+    payments: internal,
+    status: internal,
+    approval_request_id: internal,
+    definition_key: internal,
+    step_id: internal,
+    settled_at: internal,
+    settled_by: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'grants.closeout': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    award_minor: internal,
+    paid_minor: internal,
+    released_minor: internal,
+    underspend_minor: internal,
+    note: internal,
+    closed_at: internal,
+    closed_by: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -496,6 +554,10 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_country': throughApplication,
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
+  'grants.agreement': throughApplication,
+  'grants.award_condition': throughApplication,
+  'grants.variation': throughApplication,
+  'grants.closeout': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
   // configuration, about no subject.
 };
@@ -589,6 +651,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.application_country': application('grant_monitoring', 'contract'),
   'grants.payment': application('decisions', 'contract'),
   'grants.progress_report': application('grant_monitoring', 'contract'),
+  'grants.agreement': application('decisions', 'contract'),
+  'grants.award_condition': application('decisions', 'contract'),
+  'grants.variation': application('decisions', 'contract'),
+  'grants.closeout': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

@@ -21,6 +21,7 @@ import { messageHandlers } from './messages/handlers.ts';
 import type { MessageDependencies } from './messages/context.ts';
 import { monitoringHandlers } from './monitoring/handlers.ts';
 import { applicantBudgetHandlers, applicantCountriesHandlers } from './finance/applicant.ts';
+import { awardHandlers } from './award/handlers.ts';
 import { financeHandlers } from './finance/handlers.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
@@ -63,6 +64,7 @@ export function grantsHandlers(
     TemplateDependencies &
     ReminderDependencies,
 ) {
+  const finance = financeHandlers(deps);
   const handlers = {
     ...programmeSetUpHandlers(deps),
     ...formHandlers(deps),
@@ -71,7 +73,8 @@ export function grantsHandlers(
     ...submissionHandlers(deps),
     ...monitoringHandlers(deps),
     ...noteHandlers(deps),
-    ...financeHandlers(deps),
+    ...finance,
+    ...awardHandlers({ ...deps, schedule: finance.schedule }),
     ...applicantBudgetHandlers(deps),
     ...applicantCountriesHandlers(deps),
     ...messageHandlers(deps),

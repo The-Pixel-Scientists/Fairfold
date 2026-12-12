@@ -1,0 +1,937 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// An award after it is made (v0.5.0, migration 0215): its agreement and
+// conditions, variations through the approval engine (ADR 0038), and its
+// closeout, matched with their contracts in apps/api/src/modules.ts. Every
+// change locks the application's row, so two changes to one award run one
+// after the other. The audit records ids and states, never the terms, a
+// reason or a note.
+//
+// A variation's request lives in app.approval_request; the variation row
+// links to it. One approved through these routes is applied at once, in the
+// same transaction. One approved from the approvals inbox waits, approved,
+// for whoever asked to apply it here. One rejected or withdrawn in the inbox
+// is settled the next time this award changes.
+
+import { personIdForUser } from '@pixel-scientists/party/server';
+
+import type {
+  AcceptAgreement,
+  AgreementInput,
+  ApplicantAgreement,
+  ApprovalSummary,
+  Award,
+  CloseBlocker,
+  CloseInput,
+  ConditionDecision,
+  ConditionsInput,
+  PaymentSchedule,
+  Variation,
+  VariationInput,
+  VariationStatus,
+} from '../../contracts/index.ts';
+import {
+  agreementInputSchema,
+  awardMessages,
+  closeInputSchema,
+  conditionsInputSchema,
+  financeMessages,
+  VARIATION_STEP,
+  VARIATION_WORKFLOW,
+  variationInputSchema,
+} from '../../contracts/index.ts';
+import type { MessageDependencies } from '../messages/context.ts';
+import { queueNotification } from '../messages/send.ts';
+import { ensureThread } from '../messages/thread.ts';
+import { submittedApplication } from '../notes/application.ts';
+import type { NoteArgs, NoteContext } from '../notes/context.ts';
+import type { Tx } from '../programme/tables.ts';
+import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
+
+type Submission = { params: { submissionId: string } };
+type ConditionParams = { params: { submissionId: string; conditionId: string } };
+type VariationParams = { params: { submissionId: string; variationId: string } };
+type Mine = { params: { applicationId: string } };
+
+type RejectionCode =
+  'incorrect_details' | 'missing_evidence' | 'outside_policy' | 'duplicate' | 'other';
+
+/** The request context, with what the approval engine needs. */
+export interface AwardContext extends NoteContext {
+  readonly session: { readonly userId: string; readonly tenant: string };
+  readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
+  readonly workflow: {
+    request(input: { definitionKey: string; stepId: string }): Promise<string>;
+    decide(
+      requestId: string,
+      decision:
+        | { readonly outcome: 'approve' }
+        | { readonly outcome: 'reject'; readonly reasonCode: RejectionCode },
+    ): Promise<{ readonly status: string }>;
+    withdraw(
+      requestId: string,
+      reasonCode: 'no_longer_needed' | 'made_in_error' | 'changes_needed',
+    ): Promise<unknown>;
+  };
+}
+
+type AwardArgs<I> = NoteArgs<I> & { readonly context: AwardContext };
+
+/** The schedule functions the finance handlers share. */
+export interface ScheduleFunctions {
+  readPayments(tx: Tx, applicationId: string): Promise<PaymentSchedule>;
+  writeSchedule(
+    tx: Tx,
+    context: AwardContext,
+    applicationId: string,
+    payments: StoredPayment[],
+    awardMinor: number | null,
+  ): Promise<PaymentSchedule>;
+}
+
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/** The schedule as a variation compares it: no ids, no paid dates, no sending. */
+const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
+  JSON.stringify(
+    payments.map(({ dueOn, amountMinor, basis, condition }) => [
+      dueOn,
+      amountMinor,
+      basis,
+      condition,
+    ]),
+  );
+
+export function awardHandlers(
+  deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> & {
+    readonly schedule: ScheduleFunctions;
+  },
+) {
+  async function staffApplication(tx: Tx, submissionId: string, lock = false) {
+    const application = await submittedApplication(tx, submissionId, { lock });
+    if (application === undefined) throw deps.notFound();
+    return application;
+  }
+
+  /** The award of a locked, open application, or a refusal. */
+  async function openAward(tx: Tx, submissionId: string) {
+    const application = await staffApplication(tx, submissionId, true);
+    if (await isClosed(tx, application.id)) throw deps.refuse(409, awardMessages.closed);
+    const award = await currentAward(tx, application.id);
+    if (award.awardMinor === null) throw deps.refuse(409, awardMessages.notAwarded);
+    return { application, award: { ...award, awardMinor: award.awardMinor } };
+  }
+
+  async function approvals(
+    tx: Tx,
+    member: AwardContext['membership'],
+    requestIds: readonly string[],
+  ): Promise<Map<string, ApprovalSummary>> {
+    const found = new Map<string, ApprovalSummary>();
+    if (requestIds.length === 0) return found;
+    const db = awardDb(tx);
+    const requests = await db
+      .selectFrom('app.approval_request')
+      .select(['id', 'status', 'requested_by', 'required_approvals'])
+      .where('id', 'in', [...requestIds])
+      .execute();
+    const decisions = await db
+      .selectFrom('app.approval_decision')
+      .select(['request_id', 'decided_by', 'outcome'])
+      .where('request_id', 'in', [...requestIds])
+      .execute();
+    const mayDecide =
+      member.permissions.has('platform.approvals.decide') &&
+      member.permissions.has('grants.variations.approve');
+    for (const request of requests) {
+      const own = decisions.filter((decision) => decision.request_id === request.id);
+      const approvers = new Set(
+        own
+          .filter((d) => d.outcome === 'approve' && d.decided_by !== request.requested_by)
+          .map((d) => d.decided_by),
+      );
+      found.set(request.id, {
+        requestId: request.id,
+        status: request.status,
+        approvals: approvers.size,
+        requiredApprovals: request.required_approvals,
+        canDecide:
+          mayDecide &&
+          request.status === 'pending' &&
+          request.requested_by !== member.id &&
+          !own.some((decision) => decision.decided_by === member.id),
+      });
+    }
+    return found;
+  }
+
+  /** Where a variation stands, from its own status and its request's. */
+  function statusOf(stored: string, approval: ApprovalSummary | undefined): VariationStatus {
+    if (stored === 'applied') return 'applied';
+    if (approval?.status === 'withdrawn') return 'withdrawn';
+    if (approval?.status === 'rejected') return 'rejected';
+    if (stored === 'cancelled') return 'withdrawn';
+    return approval?.status === 'approved' ? 'approved' : 'waiting';
+  }
+
+  async function variationsOf(
+    tx: Tx,
+    member: AwardContext['membership'],
+    applicationId: string,
+  ): Promise<Variation[]> {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.variation')
+      .select([
+        'id',
+        'reason',
+        'award_before_minor',
+        'award_after_minor',
+        'payments',
+        'status',
+        'approval_request_id',
+        'created_at',
+        'created_by',
+      ])
+      .where('application_id', '=', applicationId)
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .execute();
+    const summaries = await approvals(
+      tx,
+      member,
+      rows.map((row) => row.approval_request_id),
+    );
+    return rows.map((row) => {
+      const approval = summaries.get(row.approval_request_id);
+      return {
+        id: row.id,
+        reason: row.reason,
+        awardBeforeMinor: Number(row.award_before_minor),
+        awardAfterMinor: Number(row.award_after_minor),
+        payments: row.payments.map((payment) => ({ ...payment, paidOn: payment.paidOn ?? null })),
+        status: statusOf(row.status, approval),
+        createdAt: row.created_at.toISOString(),
+        mine: row.created_by === member.id,
+        approval: approval ?? null,
+      };
+    });
+  }
+
+  async function view(tx: Tx, context: AwardContext, applicationId: string): Promise<Award> {
+    const db = awardDb(tx);
+    const award = await currentAward(tx, applicationId);
+    const agreement = await db
+      .selectFrom('grants.agreement')
+      .select(['id', 'terms', 'state', 'offered_at', 'accepted_at'])
+      .where('application_id', '=', applicationId)
+      .executeTakeFirst();
+    const conditions = await db
+      .selectFrom('grants.award_condition')
+      .select(['id', 'title', 'payment_id', 'state', 'decided_at'])
+      .where('application_id', '=', applicationId)
+      .orderBy('position')
+      .execute();
+    const closeout = await db
+      .selectFrom('grants.closeout')
+      .select([
+        'closed_at',
+        'award_minor',
+        'paid_minor',
+        'released_minor',
+        'underspend_minor',
+        'note',
+      ])
+      .where('application_id', '=', applicationId)
+      .executeTakeFirst();
+    const schedule = await deps.schedule.readPayments(tx, applicationId);
+    const variations = await variationsOf(tx, context.membership, applicationId);
+    const lines = await db
+      .selectFrom('grants.budget_line')
+      .select(['planned_minor', 'contracted_minor', 'actual_minor'])
+      .where('application_id', '=', applicationId)
+      .execute();
+    const spent = lines.filter((line) => line.actual_minor !== null);
+    const budgetUnderspendMinor = Math.max(
+      0,
+      sum(spent.map((line) => Number(line.contracted_minor ?? line.planned_minor))) -
+        sum(spent.map((line) => Number(line.actual_minor))),
+    );
+    const reports = await db
+      .selectFrom('grants.progress_report')
+      .select('id')
+      .where('application_id', '=', applicationId)
+      .where('state', '<>', 'accepted')
+      .executeTakeFirst();
+    const blockers: CloseBlocker[] = [];
+    if (reports !== undefined) blockers.push('reports_open');
+    if (
+      schedule.payments.some(
+        (payment) =>
+          payment.sent !== null &&
+          payment.sent.status !== 'paid' &&
+          payment.sent.status !== 'cancelled',
+      )
+    ) {
+      blockers.push('payments_on_their_way');
+    }
+    if (variations.some((v) => v.status === 'waiting' || v.status === 'approved')) {
+      blockers.push('variation_waiting');
+    }
+    return {
+      currency: 'GBP',
+      awardMinor: award.awardMinor,
+      decidedMinor: award.decidedMinor,
+      released: award.released,
+      paidMinor: schedule.totals.paidMinor,
+      budgetUnderspendMinor,
+      agreement:
+        agreement === undefined
+          ? null
+          : {
+              id: agreement.id,
+              terms: agreement.terms,
+              state: agreement.state,
+              offeredAt: agreement.offered_at?.toISOString() ?? null,
+              acceptedAt: agreement.accepted_at?.toISOString() ?? null,
+            },
+      conditions: conditions.map((row) => ({
+        id: row.id,
+        title: row.title,
+        paymentId: row.payment_id,
+        state: row.state,
+        decidedAt: row.decided_at?.toISOString() ?? null,
+      })),
+      variations,
+      closeout:
+        closeout === undefined
+          ? null
+          : {
+              closedAt: closeout.closed_at.toISOString(),
+              awardMinor: Number(closeout.award_minor),
+              paidMinor: Number(closeout.paid_minor),
+              releasedMinor: Number(closeout.released_minor),
+              underspendMinor: Number(closeout.underspend_minor),
+              note: closeout.note,
+            },
+      closeBlockers: closeout === undefined && award.awardMinor !== null ? blockers : [],
+    };
+  }
+
+  async function getAward({ tx, context, input }: AwardArgs<Submission>): Promise<Award> {
+    const application = await staffApplication(tx, input.params.submissionId);
+    return view(tx, context, application.id);
+  }
+
+  async function agreementRow(tx: Tx, applicationId: string) {
+    return awardDb(tx)
+      .selectFrom('grants.agreement')
+      .select(['id', 'state'])
+      .where('application_id', '=', applicationId)
+      .executeTakeFirst();
+  }
+
+  async function setAgreement({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: AgreementInput }>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const { terms } = agreementInputSchema.parse(input.body);
+    const db = awardDb(tx);
+    const existing = await agreementRow(tx, application.id);
+    if (existing?.state === 'offered') throw deps.refuse(409, awardMessages.agreementOffered);
+    if (existing?.state === 'accepted') throw deps.refuse(409, awardMessages.agreementAccepted);
+    if (existing === undefined) {
+      await db
+        .insertInto('grants.agreement')
+        .values((eb) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          application_id: application.id,
+          terms,
+          created_by: context.membership.id,
+          updated_by: context.membership.id,
+        }))
+        .execute();
+    } else {
+      await db
+        .updateTable('grants.agreement')
+        .set({ terms, updated_by: context.membership.id })
+        .where('id', '=', existing.id)
+        .execute();
+    }
+    await context.audit.record({
+      action: 'grants.application.agreement_saved',
+      entityId: application.id,
+      changes: { 'grants.agreement.state': { after: 'draft' } },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function offerAgreement({ tx, context, input }: AwardArgs<Submission>): Promise<Award> {
+    const { application, award } = await openAward(tx, input.params.submissionId);
+    const existing = await agreementRow(tx, application.id);
+    if (existing === undefined) throw deps.refuse(409, awardMessages.noAgreement);
+    if (existing.state === 'offered') throw deps.refuse(409, awardMessages.agreementOffered);
+    if (existing.state === 'accepted') throw deps.refuse(409, awardMessages.agreementAccepted);
+    if (!award.released) throw deps.refuse(409, awardMessages.notReleased);
+    await awardDb(tx)
+      .updateTable('grants.agreement')
+      .set((eb) => ({
+        state: 'offered',
+        offered_at: eb.fn<Date>('now', []),
+        offered_by: context.membership.id,
+        updated_by: context.membership.id,
+      }))
+      .where('id', '=', existing.id)
+      .execute();
+    // The grantee hears of it as they hear of any funder message: by email, pointing to the portal.
+    const threadId = await ensureThread(tx, deps.notes, application.id);
+    const messageId = await deps.notes.addMessage(tx, {
+      threadId,
+      side: 'staff',
+      body: 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.',
+      authorId: context.membership.id,
+    });
+    await context.audit.record({
+      action: 'grants.application.message_sent',
+      entityId: application.id,
+      changes: { 'app.message.id': { after: messageId }, 'app.message.side': { after: 'staff' } },
+    });
+    await queueNotification(tx, deps, context, {
+      messageId,
+      applicationId: application.id,
+      recipientPersonId: application.applicantPersonId,
+    });
+    await context.audit.record({
+      action: 'grants.application.agreement_offered',
+      entityId: application.id,
+      changes: { 'grants.agreement.state': { before: 'draft', after: 'offered' } },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function takeBackAgreement({ tx, context, input }: AwardArgs<Submission>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const existing = await agreementRow(tx, application.id);
+    if (existing?.state !== 'offered') throw deps.refuse(409, awardMessages.notOffered);
+    await awardDb(tx)
+      .updateTable('grants.agreement')
+      .set({
+        state: 'draft',
+        offered_at: null,
+        offered_by: null,
+        updated_by: context.membership.id,
+      })
+      .where('id', '=', existing.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.agreement_taken_back',
+      entityId: application.id,
+      changes: { 'grants.agreement.state': { before: 'offered', after: 'draft' } },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function setConditions({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: ConditionsInput }>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const { conditions } = conditionsInputSchema.parse(input.body);
+    const db = awardDb(tx);
+    const before = await db
+      .selectFrom('grants.award_condition')
+      .select(['id'])
+      .where('application_id', '=', application.id)
+      .execute();
+    const current = new Set(before.map((row) => row.id));
+    const payments = new Set(
+      (
+        await db
+          .selectFrom('grants.payment')
+          .select('id')
+          .where('application_id', '=', application.id)
+          .execute()
+      ).map((row) => row.id),
+    );
+    const kept = new Set<string>();
+    for (const condition of conditions) {
+      if (condition.paymentId !== null && !payments.has(condition.paymentId)) {
+        throw deps.refuse(409, awardMessages.paymentGone);
+      }
+      if (condition.id === undefined) continue;
+      if (!current.has(condition.id) || kept.has(condition.id)) {
+        throw deps.refuse(409, awardMessages.conditionGone);
+      }
+      kept.add(condition.id);
+    }
+    const removed = [...current].filter((id) => !kept.has(id));
+    if (removed.length > 0) {
+      await db
+        .deleteFrom('grants.award_condition')
+        .where('application_id', '=', application.id)
+        .where('id', 'in', removed)
+        .execute();
+    }
+    for (const [index, condition] of conditions.entries()) {
+      if (condition.id === undefined) {
+        await db
+          .insertInto('grants.award_condition')
+          .values((eb) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            application_id: application.id,
+            title: condition.title,
+            payment_id: condition.paymentId,
+            position: index + 1,
+            created_by: context.membership.id,
+          }))
+          .execute();
+      } else {
+        await db
+          .updateTable('grants.award_condition')
+          .set({ title: condition.title, payment_id: condition.paymentId, position: index + 1 })
+          .where('id', '=', condition.id)
+          .execute();
+      }
+    }
+    await context.audit.record({
+      action: 'grants.application.conditions_changed',
+      entityId: application.id,
+      changes: { 'grants.award_condition.id': { before: before.length, after: conditions.length } },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function conditionOf(tx: Tx, applicationId: string, conditionId: string) {
+    const row = await awardDb(tx)
+      .selectFrom('grants.award_condition')
+      .select(['id', 'state'])
+      .where('application_id', '=', applicationId)
+      .where('id', '=', conditionId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return row;
+  }
+
+  async function decideCondition({
+    tx,
+    context,
+    input,
+  }: AwardArgs<ConditionParams & { body: ConditionDecision }>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const row = await conditionOf(tx, application.id, input.params.conditionId);
+    if (row.state !== 'open') throw deps.refuse(409, awardMessages.conditionDecided);
+    const { outcome } = input.body;
+    await awardDb(tx)
+      .updateTable('grants.award_condition')
+      .set((eb) => ({
+        state: outcome,
+        decided_at: eb.fn<Date>('now', []),
+        decided_by: context.membership.id,
+      }))
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.condition_decided',
+      entityId: application.id,
+      changes: {
+        'grants.award_condition.id': { after: row.id },
+        'grants.award_condition.state': { before: 'open', after: outcome },
+      },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function reopenCondition({
+    tx,
+    context,
+    input,
+  }: AwardArgs<ConditionParams>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const row = await conditionOf(tx, application.id, input.params.conditionId);
+    if (row.state === 'open') throw deps.refuse(409, awardMessages.conditionNotDecided);
+    await awardDb(tx)
+      .updateTable('grants.award_condition')
+      .set({ state: 'open', decided_at: null, decided_by: null })
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.condition_reopened',
+      entityId: application.id,
+      changes: {
+        'grants.award_condition.id': { after: row.id },
+        'grants.award_condition.state': { before: row.state, after: 'open' },
+      },
+    });
+    return view(tx, context, application.id);
+  }
+
+  /** Marks variations whose request was rejected or withdrawn elsewhere as settled. */
+  async function settleStale(tx: Tx, context: AwardContext, applicationId: string) {
+    const waiting = await awardDb(tx)
+      .selectFrom('grants.variation as v')
+      .innerJoin('app.approval_request as r', 'r.id', 'v.approval_request_id')
+      .select(['v.id'])
+      .where('v.application_id', '=', applicationId)
+      .where('v.status', '=', 'requested')
+      .where('r.status', 'in', ['rejected', 'withdrawn'])
+      .execute();
+    for (const row of waiting) {
+      await awardDb(tx)
+        .updateTable('grants.variation')
+        .set({ status: 'cancelled', settled_by: context.membership.id })
+        .where('id', '=', row.id)
+        .execute();
+    }
+  }
+
+  async function requestVariation({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: VariationInput }>): Promise<Award> {
+    const { application, award } = await openAward(tx, input.params.submissionId);
+    const { reason, awardMinor, payments } = variationInputSchema.parse(input.body);
+    await settleStale(tx, context, application.id);
+    const db = awardDb(tx);
+    const waiting = await db
+      .selectFrom('grants.variation')
+      .select('id')
+      .where('application_id', '=', application.id)
+      .where('status', '=', 'requested')
+      .executeTakeFirst();
+    if (waiting !== undefined) throw deps.refuse(409, awardMessages.variationWaiting);
+    if (sum(payments.map((payment) => payment.amountMinor)) > awardMinor) {
+      throw deps.refuse(409, awardMessages.overAward);
+    }
+    const schedule = await deps.schedule.readPayments(tx, application.id);
+    const current = new Map(schedule.payments.map((payment) => [payment.id, payment]));
+    const seen = new Set<string>();
+    for (const payment of payments) {
+      if (payment.id === undefined) continue;
+      const was = current.get(payment.id);
+      if (was === undefined || seen.has(payment.id)) {
+        throw deps.refuse(409, financeMessages.instalmentGone);
+      }
+      seen.add(payment.id);
+      if (was.sent !== null && shapeOf([was]) !== shapeOf([payment])) {
+        throw deps.refuse(409, financeMessages.sentFixed);
+      }
+    }
+    if (schedule.payments.some((payment) => payment.sent !== null && !seen.has(payment.id))) {
+      throw deps.refuse(409, financeMessages.sentFixed);
+    }
+    if (awardMinor === award.awardMinor && shapeOf(payments) === shapeOf(schedule.payments)) {
+      throw deps.refuse(409, awardMessages.variationSame);
+    }
+    const requestId = await context.workflow.request({
+      definitionKey: VARIATION_WORKFLOW,
+      stepId: VARIATION_STEP,
+    });
+    const stored: StoredPayment[] = payments.map((payment) => ({
+      ...(payment.id === undefined ? {} : { id: payment.id }),
+      dueOn: payment.dueOn,
+      amountMinor: payment.amountMinor,
+      basis: payment.basis,
+      condition: payment.condition,
+      paidOn: payment.paidOn,
+    }));
+    const { id } = await db
+      .insertInto('grants.variation')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: application.id,
+        reason,
+        award_before_minor: award.awardMinor,
+        award_after_minor: awardMinor,
+        payments: JSON.stringify(stored),
+        approval_request_id: requestId,
+        created_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'grants.application.variation_requested',
+      entityId: application.id,
+      changes: { 'grants.variation.id': { after: id } },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function waitingVariation(tx: Tx, applicationId: string, variationId: string) {
+    const row = await awardDb(tx)
+      .selectFrom('grants.variation')
+      .select([
+        'id',
+        'status',
+        'approval_request_id',
+        'award_after_minor',
+        'payments',
+        'created_by',
+      ])
+      .where('application_id', '=', applicationId)
+      .where('id', '=', variationId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.status !== 'requested') throw deps.refuse(409, awardMessages.variationNotWaiting);
+    return row;
+  }
+
+  type Waiting = Awaited<ReturnType<typeof waitingVariation>>;
+
+  /** Applies an approved variation: the award it leaves, and its schedule. */
+  async function apply(tx: Tx, context: AwardContext, applicationId: string, row: Waiting) {
+    await deps.schedule.writeSchedule(
+      tx,
+      context,
+      applicationId,
+      row.payments,
+      Number(row.award_after_minor),
+    );
+    await awardDb(tx)
+      .updateTable('grants.variation')
+      .set({ status: 'applied', settled_by: context.membership.id })
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.variation_applied',
+      entityId: applicationId,
+      changes: {
+        'grants.variation.id': { after: row.id },
+        'grants.variation.status': { before: 'requested', after: 'applied' },
+      },
+    });
+  }
+
+  async function approveVariation({
+    tx,
+    context,
+    input,
+  }: AwardArgs<VariationParams>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const row = await waitingVariation(tx, application.id, input.params.variationId);
+    const decided = await context.workflow.decide(row.approval_request_id, { outcome: 'approve' });
+    if (decided.status === 'approved') await apply(tx, context, application.id, row);
+    return view(tx, context, application.id);
+  }
+
+  async function rejectVariation({
+    tx,
+    context,
+    input,
+  }: AwardArgs<VariationParams & { body: { reasonCode: RejectionCode } }>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const row = await waitingVariation(tx, application.id, input.params.variationId);
+    await context.workflow.decide(row.approval_request_id, {
+      outcome: 'reject',
+      reasonCode: input.body.reasonCode,
+    });
+    await awardDb(tx)
+      .updateTable('grants.variation')
+      .set({ status: 'cancelled', settled_by: context.membership.id })
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.variation_rejected',
+      entityId: application.id,
+      changes: {
+        'grants.variation.id': { after: row.id },
+        'grants.variation.status': { before: 'requested', after: 'cancelled' },
+      },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function withdrawVariation({
+    tx,
+    context,
+    input,
+  }: AwardArgs<VariationParams>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const row = await waitingVariation(tx, application.id, input.params.variationId);
+    if (row.created_by !== context.membership.id) {
+      throw deps.refuse(409, awardMessages.variationNotYours);
+    }
+    const [approval] = [
+      ...(await approvals(tx, context.membership, [row.approval_request_id])).values(),
+    ];
+    if (approval?.status === 'pending') {
+      await context.workflow.withdraw(row.approval_request_id, 'no_longer_needed');
+    }
+    await awardDb(tx)
+      .updateTable('grants.variation')
+      .set({ status: 'cancelled', settled_by: context.membership.id })
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.variation_withdrawn',
+      entityId: application.id,
+      changes: {
+        'grants.variation.id': { after: row.id },
+        'grants.variation.status': { before: 'requested', after: 'cancelled' },
+      },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function applyVariation({
+    tx,
+    context,
+    input,
+  }: AwardArgs<VariationParams>): Promise<Award> {
+    const { application } = await openAward(tx, input.params.submissionId);
+    const row = await waitingVariation(tx, application.id, input.params.variationId);
+    const [approval] = [
+      ...(await approvals(tx, context.membership, [row.approval_request_id])).values(),
+    ];
+    if (approval?.status !== 'approved') {
+      throw deps.refuse(409, awardMessages.variationNotApproved);
+    }
+    await apply(tx, context, application.id, row);
+    return view(tx, context, application.id);
+  }
+
+  async function closeAward({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: CloseInput }>): Promise<Award> {
+    const { application, award } = await openAward(tx, input.params.submissionId);
+    await settleStale(tx, context, application.id);
+    const before = await view(tx, context, application.id);
+    const [blocker] = before.closeBlockers;
+    if (blocker === 'reports_open') throw deps.refuse(409, awardMessages.reportsOpen);
+    if (blocker === 'payments_on_their_way') {
+      throw deps.refuse(409, awardMessages.paymentsOnTheirWay);
+    }
+    if (blocker === 'variation_waiting') throw deps.refuse(409, awardMessages.variationWaiting);
+    const { underspendMinor, note } = closeInputSchema.parse(input.body);
+    if (underspendMinor > before.paidMinor) {
+      throw deps.refuse(400, awardMessages.underspendTooLarge, [
+        { field: 'underspendMinor', message: awardMessages.underspendTooLarge },
+      ]);
+    }
+    const { id } = await awardDb(tx)
+      .insertInto('grants.closeout')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: application.id,
+        award_minor: award.awardMinor,
+        paid_minor: before.paidMinor,
+        released_minor: Math.max(0, award.awardMinor - before.paidMinor),
+        underspend_minor: underspendMinor,
+        note,
+        closed_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'grants.application.closed',
+      entityId: application.id,
+      changes: { 'grants.closeout.id': { after: id } },
+    });
+    return view(tx, context, application.id);
+  }
+
+  /** The caller's own application with a released award, or no record. */
+  async function ownAward(args: AwardArgs<Mine>, lock = false) {
+    const { tx, context, input } = args;
+    const personId = await personIdForUser(tx, context.session.userId);
+    const application =
+      personId === null
+        ? undefined
+        : await submittedApplication(tx, input.params.applicationId, {
+            applicantPersonId: personId,
+            lock,
+          });
+    if (application === undefined) throw deps.notFound();
+    const award = await currentAward(tx, application.id);
+    if (award.awardMinor === null || !award.released) throw deps.notFound();
+    return { application, awardMinor: award.awardMinor };
+  }
+
+  async function applicantView(
+    tx: Tx,
+    applicationId: string,
+    awardMinor: number,
+  ): Promise<ApplicantAgreement> {
+    const db = awardDb(tx);
+    const agreement = await db
+      .selectFrom('grants.agreement')
+      .select(['terms', 'state', 'offered_at', 'accepted_at'])
+      .where('application_id', '=', applicationId)
+      .where('state', '<>', 'draft')
+      .executeTakeFirst();
+    const conditions = await db
+      .selectFrom('grants.award_condition')
+      .select(['id', 'title', 'state'])
+      .where('application_id', '=', applicationId)
+      .orderBy('position')
+      .execute();
+    const schedule = await deps.schedule.readPayments(tx, applicationId);
+    return {
+      currency: 'GBP',
+      awardMinor,
+      agreement:
+        agreement === undefined
+          ? null
+          : {
+              terms: agreement.terms,
+              state: agreement.state,
+              offeredAt: agreement.offered_at?.toISOString() ?? null,
+              acceptedAt: agreement.accepted_at?.toISOString() ?? null,
+            },
+      conditions: conditions.map((row) => ({ id: row.id, title: row.title, state: row.state })),
+      payments: schedule.payments.map((payment) => ({
+        dueOn: payment.dueOn,
+        amountMinor: payment.amountMinor,
+        paid: payment.paidOn !== null,
+      })),
+      closed: await isClosed(tx, applicationId),
+    };
+  }
+
+  async function getApplicantAgreement(args: AwardArgs<Mine>): Promise<ApplicantAgreement> {
+    const { application, awardMinor } = await ownAward(args);
+    return applicantView(args.tx, application.id, awardMinor);
+  }
+
+  async function acceptApplicantAgreement(
+    args: AwardArgs<Mine & { body: AcceptAgreement }>,
+  ): Promise<ApplicantAgreement> {
+    const { tx, context } = args;
+    const { application, awardMinor } = await ownAward(args, true);
+    const row = await agreementRow(tx, application.id);
+    if (row?.state !== 'offered') throw deps.refuse(409, awardMessages.notOffered);
+    await awardDb(tx)
+      .updateTable('grants.agreement')
+      .set((eb) => ({ state: 'accepted', accepted_at: eb.fn<Date>('now', []) }))
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.agreement_accepted',
+      entityId: application.id,
+      changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
+    });
+    return applicantView(tx, application.id, awardMinor);
+  }
+
+  return {
+    getAward,
+    setAgreement,
+    offerAgreement,
+    takeBackAgreement,
+    setConditions,
+    decideCondition,
+    reopenCondition,
+    requestVariation,
+    approveVariation,
+    rejectVariation,
+    withdrawVariation,
+    applyVariation,
+    closeAward,
+    getApplicantAgreement,
+    acceptApplicantAgreement,
+  };
+}

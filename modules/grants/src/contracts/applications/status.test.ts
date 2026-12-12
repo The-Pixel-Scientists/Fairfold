@@ -59,6 +59,7 @@ describe('applicantStatus', () => {
       'Submitted',
       'Under review',
       'Awarded',
+      'Closed',
       'On the waiting list',
       'Not funded',
       'Withdrawn',

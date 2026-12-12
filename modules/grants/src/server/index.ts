@@ -85,3 +85,4 @@ export type {
   CsvExportJobDependencies,
   CsvExportRequest,
 } from './csv-export/context.ts';
+export { grantsApprovalKinds } from './award/approvals.ts';

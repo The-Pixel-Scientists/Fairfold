@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// An award after it is made (v0.5.0), through the whole API against the test
+// database, as app_api: staff write and offer an agreement once the decision
+// is released, and the grantee accepts it in the portal; conditions are met
+// or waived; once agreed, the schedule changes only through a variation; and
+// the award closes, releasing what was never paid. The audit log holds ids
+// and states, never the terms or a reason. payments.integration.test.ts sends
+// instalments against an agreement and its conditions, and asks for,
+// approves and applies a variation, with real sessions.
+
+import { awardMessages } from '@pixel-scientists/grants/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { accepted } from './decisions-api.ts';
+import { startMessagesApi, type MessagesApi } from './messages-api.ts';
+import { answer, type Problem } from './programme-api.ts';
+import type { Member } from './settings-api.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+let t: MessagesApi;
+
+beforeAll(async () => {
+  t = await startMessagesApi('41161');
+}, 60_000);
+
+afterAll(async () => {
+  // Offering an agreement queues the email to the applicant; no worker runs here.
+  await t.rows("DELETE FROM pgboss.job WHERE name = 'grants.message_notification'");
+  await t.close();
+});
+
+interface Award {
+  awardMinor: number | null;
+  decidedMinor: number | null;
+  released: boolean;
+  paidMinor: number;
+  agreement: { terms: string; state: string; acceptedAt: string | null } | null;
+  conditions: { id: string; title: string; paymentId: string | null; state: string }[];
+  variations: {
+    id: string;
+    status: string;
+    awardAfterMinor: number;
+    mine: boolean;
+    approval: { canDecide: boolean } | null;
+  }[];
+  closeout: { releasedMinor: number; paidMinor: number; underspendMinor: number } | null;
+  closeBlockers: string[];
+}
+
+interface Schedule {
+  awardMinor: number | null;
+  payments: { id: string; amountMinor: number; dueOn: string; sent: { status: string } | null }[];
+}
+
+const staff = (id: string, tail = '') => `/console/submissions/${id}${tail}`;
+const mine = (id: string, tail = '') => `/portal/applications/${id}${tail}`;
+
+const read = (id: string, member: Member = t.managerA) =>
+  answer<Award>(t.send(member, 'GET', staff(id, '/award')));
+
+const post = (id: string, tail: string, body?: unknown, member: Member = t.managerA) =>
+  t.send(member, 'POST', staff(id, tail), body);
+
+const refused = async (response: ReturnType<typeof post>, detail: string, status = 409) => {
+  const answered = await response;
+  expect(answered.statusCode, answered.body).toBe(status);
+  expect(answered.json<Problem>().detail).toBe(detail);
+};
+
+/** An award of £25,000 with two instalments, its decision released. */
+async function awarded() {
+  const made = await t.submitted();
+  await t.recorded(made.id, accepted(25_000));
+  const schedule = await answer<Schedule>(
+    t.send(t.managerA, 'PUT', staff(made.id, '/payments'), {
+      payments: [
+        { dueOn: '2027-04-01', amountMinor: 1_500_000, basis: 'liability', paidOn: null },
+        { dueOn: '2027-10-01', amountMinor: 1_000_000, basis: 'liability', paidOn: null },
+      ],
+    }),
+  );
+  return { ...made, schedule };
+}
+
+describe('an award after it is made', () => {
+  it('is offered with an agreement, accepted, its condition met, and closed', async () => {
+    const { id, round, schedule } = await awarded();
+    const [first, second] = schedule.payments;
+    if (first === undefined || second === undefined) throw new Error('No instalments.');
+
+    expect(await read(id)).toMatchObject({
+      awardMinor: 2_500_000,
+      released: false,
+      agreement: null,
+      conditions: [],
+    });
+
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/agreement'), {
+        terms: 'Synthetic terms.\n\nSpend the grant on the hall roof.',
+      }),
+    );
+    // The grantee is offered nothing before they are told of the award.
+    await refused(post(id, '/agreement/offer'), awardMessages.notReleased);
+    await answer(t.release(round.open.round.id));
+    const offered = await answer<Award>(post(id, '/agreement/offer'));
+    expect(offered.agreement?.state).toBe('offered');
+    expect((await t.applicantThread(id)).messages.at(-1)?.body).toContain('Grant agreement');
+
+    // An offered agreement keeps its terms.
+    const changed = await t.send(t.managerA, 'PUT', staff(id, '/agreement'), { terms: 'Other.' });
+    expect(changed.statusCode).toBe(409);
+
+    // A condition on the first instalment.
+    const withCondition = await answer<Award>(
+      t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
+        conditions: [{ title: 'A signed bank mandate', paymentId: first.id }],
+      }),
+    );
+    const [condition] = withCondition.conditions;
+    if (condition === undefined) throw new Error('No condition.');
+
+    const seen = await answer<{ agreement: { state: string } | null; conditions: unknown[] }>(
+      t.send(t.ann, 'GET', mine(id, '/agreement'), undefined, 'portal'),
+    );
+    expect(seen.agreement?.state).toBe('offered');
+    expect(seen.conditions).toHaveLength(1);
+    const unconfirmed = await t.send(t.ann, 'POST', mine(id, '/agreement/accept'), {}, 'portal');
+    expect(unconfirmed.statusCode).toBe(400);
+    const agreed = await answer<{ agreement: { state: string } }>(
+      t.send(t.ann, 'POST', mine(id, '/agreement/accept'), { confirm: true }, 'portal'),
+    );
+    expect(agreed.agreement.state).toBe('accepted');
+
+    const met = await answer<Award>(
+      post(id, `/conditions/${condition.id}/decide`, { outcome: 'met' }),
+    );
+    expect(met.conditions[0]?.state).toBe('met');
+    await refused(
+      post(id, `/conditions/${condition.id}/decide`, { outcome: 'waived' }),
+      awardMessages.conditionDecided,
+    );
+    // An instalment with a condition stays on the schedule.
+    expect(met.conditions[0]?.paymentId).toBe(first.id);
+
+    // Once agreed, the schedule changes through a variation alone.
+    const direct = t.send(t.managerA, 'PUT', staff(id, '/payments'), { payments: [] });
+    await refused(direct, awardMessages.agreedUseVariation);
+    // (payments.integration.test.ts asks for, approves and applies a variation with real sessions.)
+
+    await refused(
+      post(id, '/close', { underspendMinor: 1 }),
+      awardMessages.underspendTooLarge,
+      400,
+    );
+    const closed = await answer<Award>(post(id, '/close', { underspendMinor: 0, note: '' }));
+    expect(closed.closeout).toMatchObject({ paidMinor: 0, releasedMinor: 2_500_000 });
+    await refused(post(id, '/close', { underspendMinor: 0 }), awardMessages.closed);
+
+    const [listed] = (
+      await answer<
+        { status: string; id: string }[] | { applications: { id: string; status: string }[] }
+      >(t.send(t.ann, 'GET', '/portal/applications', undefined, 'portal')).then((answered) =>
+        Array.isArray(answered) ? answered : answered.applications,
+      )
+    ).filter((application) => application.id === id);
+    expect(listed?.status).toBe('closed');
+
+    const events = await t.rows<{ action: string; changes: object }>(
+      `SELECT action, changes FROM app.audit_event
+        WHERE entity_id = $1 AND action LIKE 'grants.application.%'
+        ORDER BY occurred_at, id`,
+      [id],
+    );
+    const actions = events.map((event) => event.action);
+    for (const action of [
+      'agreement_saved',
+      'agreement_offered',
+      'agreement_accepted',
+      'conditions_changed',
+      'condition_decided',
+      'closed',
+    ]) {
+      expect(actions).toContain(`grants.application.${action}`);
+    }
+    expect(JSON.stringify(events)).not.toContain('Synthetic');
+  });
+
+  it('is out of reach of another funder and of another applicant', async () => {
+    const { id } = await awarded();
+    const other = await t.send(t.managerB, 'GET', staff(id, '/award'));
+    expect(other.statusCode).toBe(404);
+    const stranger = await t.send(t.ben, 'GET', mine(id, '/agreement'), undefined, 'portal');
+    expect(stranger.statusCode).toBe(404);
+  });
+});

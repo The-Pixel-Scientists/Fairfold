@@ -18,6 +18,7 @@ export const applicantStatuses = {
   submitted: 'Submitted',
   under_review: 'Under review',
   awarded: 'Awarded',
+  closed: 'Closed',
   waitlisted: 'On the waiting list',
   not_funded: 'Not funded',
   withdrawn: 'Withdrawn',
@@ -34,6 +35,8 @@ export interface ApplicantDecision {
   readonly outcome: Outcome;
   readonly amount: Money | null;
   readonly released: boolean;
+  /** Whether a released award has since been closed out (migration 0215). */
+  readonly closed?: boolean;
 }
 
 export interface ApplicantStatusInput {
@@ -57,7 +60,11 @@ export function applicantStatus({
 }: ApplicantStatusInput): ApplicantStatus {
   if (status === 'draft') return 'in_progress';
   if (status === 'withdrawn') return 'withdrawn';
-  if (decision?.released === true) return released[decision.outcome];
+  if (decision?.released === true) {
+    return decision.outcome === 'accepted' && decision.closed === true
+      ? 'closed'
+      : released[decision.outcome];
+  }
   return inFirstStage ? 'submitted' : 'under_review';
 }
 

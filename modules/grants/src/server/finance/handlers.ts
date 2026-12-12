@@ -20,11 +20,19 @@ import type {
   BudgetInput,
   CommitmentQuery,
   CommitmentSchedule,
+  PaymentBasis,
   PaymentSchedule,
   PaymentsInput,
   SentStatus,
 } from '../../contracts/index.ts';
-import { financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
+import { awardMessages, financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
+import {
+  agreementState,
+  currentAward,
+  isClosed,
+  paymentHold,
+  paymentsWithConditions,
+} from '../award/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -99,14 +107,9 @@ export function financeHandlers(
     };
   }
 
-  async function award(tx: Tx, applicationId: string) {
-    const decision = await financeDb(tx)
-      .selectFrom('grants.decision')
-      .select(['outcome', 'amount_minor'])
-      .where('application_id', '=', applicationId)
-      .executeTakeFirst();
-    return decision?.outcome === 'accepted' ? minor(decision.amount_minor) : null;
-  }
+  /** The award the application holds now: its last variation applied, or its decision. */
+  const award = async (tx: Tx, applicationId: string) =>
+    (await currentAward(tx, applicationId)).awardMinor;
 
   async function readPayments(tx: Tx, applicationId: string): Promise<PaymentSchedule> {
     const rows = await financeDb(tx)
@@ -231,9 +234,35 @@ export function financeHandlers(
     if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
       throw deps.notFound();
     }
+    if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
+    // Once the grantee has agreed to it, the schedule changes through a variation.
+    if ((await agreementState(tx, submissionId)) === 'accepted') {
+      throw deps.refuse(409, awardMessages.agreedUseVariation);
+    }
     // The route has parsed the body already; this fills in the defaults for the type.
     const { payments } = paymentsInputSchema.parse(input.body);
-    const awardMinor = await award(tx, submissionId);
+    return writeSchedule(tx, context, submissionId, payments, await award(tx, submissionId));
+  }
+
+  /**
+   * Gives an award's whole schedule against `awardMinor`, with the
+   * application locked: as staff give it, or as an applied variation leaves
+   * it. Sent instalments keep everything but their place.
+   */
+  async function writeSchedule(
+    tx: Tx,
+    context: Args<unknown>['context'],
+    submissionId: string,
+    payments: readonly {
+      id?: string | undefined;
+      dueOn: string;
+      amountMinor: number;
+      basis: PaymentBasis;
+      condition: string;
+      paidOn: string | null;
+    }[],
+    awardMinor: number | null,
+  ): Promise<PaymentSchedule> {
     if (awardMinor === null && payments.length > 0) {
       throw deps.refuse(409, financeMessages.notAwarded);
     }
@@ -262,6 +291,10 @@ export function financeHandlers(
     const removed = before.payments.filter((payment) => !kept.has(payment.id));
     if (removed.some((payment) => payment.sent !== null)) {
       throw deps.refuse(409, financeMessages.sentFixed);
+    }
+    const held = await paymentsWithConditions(tx, submissionId);
+    if (removed.some((payment) => held.has(payment.id))) {
+      throw deps.refuse(409, awardMessages.paymentHasConditions);
     }
     if (removed.length > 0) {
       await db
@@ -372,6 +405,12 @@ export function financeHandlers(
       throw deps.refuse(409, financeMessages.notAwarded);
     }
     if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
+    if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
+    if (row.requested_at === null) {
+      const hold = await paymentHold(tx, submissionId, row.id);
+      if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
+      if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
+    }
     if (row.requested_at === null) {
       await financeDb(tx)
         .updateTable('grants.payment')
@@ -451,6 +490,17 @@ export function financeHandlers(
       ])
       .where('p.paid_on', 'is', null)
       .where('d.outcome', '=', 'accepted')
+      // A closed award's unpaid instalments were released when it closed.
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('grants.closeout as c')
+              .select('c.id')
+              .whereRef('c.application_id', '=', 'p.application_id'),
+          ),
+        ),
+      )
       .execute();
     // A payment sent to Payments is made once Payments says it is paid.
     const states = await statesOf(
@@ -515,6 +565,8 @@ export function financeHandlers(
   }
 
   return {
+    /** Not routes: what the award handlers share with these. */
+    schedule: { readPayments, writeSchedule },
     getSubmissionCountries,
     setSubmissionCountries,
     getBudget,

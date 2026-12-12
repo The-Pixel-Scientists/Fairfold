@@ -36,6 +36,10 @@ export const wordingGroups = {
     title: 'Who applies',
     hint: 'How applicants are asked about the organisation they apply for. Write these in lower case, as they appear inside a sentence.',
   },
+  awards: {
+    title: 'After the award',
+    hint: 'What your team and grantees call the steps after a grant is awarded.',
+  },
   reviews: {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
@@ -92,6 +96,7 @@ export const wordingCatalogue = {
     default: 'Under review',
   },
   'status.awarded': { group: 'statuses', label: 'Funded', default: 'Awarded' },
+  'status.closed': { group: 'statuses', label: 'Funded, and the grant closed', default: 'Closed' },
   'status.waitlisted': {
     group: 'statuses',
     label: 'May be funded later',
@@ -102,6 +107,26 @@ export const wordingCatalogue = {
     group: 'statuses',
     label: 'Withdrawn by the applicant',
     default: 'Withdrawn',
+  },
+  'award.agreement': {
+    group: 'awards',
+    label: 'The terms a grantee accepts',
+    default: 'Grant agreement',
+  },
+  'award.conditions': {
+    group: 'awards',
+    label: 'What must happen before money moves',
+    default: 'Conditions',
+  },
+  'award.variation': {
+    group: 'awards',
+    label: 'A change to an agreed award',
+    default: 'Variation',
+  },
+  'award.closeout': {
+    group: 'awards',
+    label: 'Closing an award at its end',
+    default: 'Closeout',
   },
   'applicant.organisation': {
     group: 'applicants',

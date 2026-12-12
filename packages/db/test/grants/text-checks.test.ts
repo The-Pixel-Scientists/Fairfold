@@ -18,6 +18,7 @@ const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 const LINE_CHECKS = [
+  'award_condition_title_text',
   'budget_line_category_text',
   'email_template_version_subject_text',
   'payment_condition_text',
@@ -32,12 +33,15 @@ const LINE_CHECKS = [
   'stage_name_text',
 ];
 const TEXT_CHECKS = [
+  'agreement_terms_text',
+  'closeout_note_text',
   'email_template_version_body_text',
   'programme_description_text',
   'review_answer_answer_text',
   'review_question_guidance_text',
   'rubric_criterion_guidance_text',
   'score_comment_text',
+  'variation_reason_text',
 ];
 
 /** Each check in the grants schema whose name ends in _text, by name, with its pattern. */

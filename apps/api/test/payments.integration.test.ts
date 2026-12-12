@@ -12,7 +12,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import { financeRefusals } from '@pixel-scientists/finance/contracts';
-import { financeMessages as grantsMessages } from '@pixel-scientists/grants/contracts';
+import {
+  awardMessages,
+  financeMessages as grantsMessages,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
@@ -719,6 +722,106 @@ describe('an instalment of an award', () => {
       schedule(leadOff, 'POST', `/${saved.payments[0]?.id ?? ''}/send`, undefined, submissionOff),
       grantsMessages.paymentsOff,
     );
+  });
+
+  it('is held by its agreement and its conditions, varied with approval, and closed', async () => {
+    interface Award {
+      awardMinor: number;
+      conditions: { id: string; state: string }[];
+      variations: { id: string; status: string; approval: { canDecide: boolean } | null }[];
+      closeout: { releasedMinor: number } | null;
+      closeBlockers: string[];
+      detail?: string;
+    }
+    const id = await awarded(tenantA, trust);
+    const award = (method: 'GET' | 'POST' | 'PUT', path = '', payload?: object, actor = lead) =>
+      call<Award>(actor, method, `/submissions/${id}${path}`, payload, false, '/api/console');
+    const held = async (answer: Promise<Answer<{ detail?: string }>>, message: string) => {
+      const { status, body } = await answer;
+      expect(status, JSON.stringify(body)).toBe(409);
+      expect(body.detail).toBe(message);
+    };
+    const made = await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [fresh('2027-05-01', 500_000), fresh('2027-11-01', 250_000)] },
+        id,
+      ),
+    );
+    const [a, b] = made.payments;
+    if (a === undefined || b === undefined) throw new Error('The schedule was not saved.');
+
+    // An agreement offered and not yet accepted holds every instalment.
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query(
+        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by)
+         VALUES ($1, $2, 'Synthetic terms.', $3, $3)`,
+        [tenantA.id, id, lead.id],
+      );
+      await client.query(
+        `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+          WHERE application_id = $1`,
+        [id, lead.id],
+      );
+    });
+    await held(schedule(lead, 'POST', `/${b.id}/send`, undefined, id), awardMessages.notAccepted);
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `UPDATE grants.agreement SET state = 'accepted', accepted_at = now() WHERE application_id = $1`,
+        [id],
+      ),
+    );
+
+    // A condition holds its own instalment, and only that one.
+    const conditioned = await ok(
+      award('PUT', '/conditions', { conditions: [{ title: 'A signed mandate', paymentId: a.id }] }),
+    );
+    const [condition] = conditioned.conditions;
+    await held(
+      schedule(lead, 'POST', `/${a.id}/send`, undefined, id),
+      awardMessages.conditionsOpen,
+    );
+    await ok(schedule(lead, 'POST', `/${b.id}/send`, undefined, id));
+    await ok(award('POST', `/conditions/${condition?.id ?? ''}/decide`, { outcome: 'met' }));
+    await ok(schedule(lead, 'POST', `/${a.id}/send`, undefined, id));
+    await ok(schedule(lead, 'POST', `/${a.id}/take-back`, undefined, id));
+
+    // Agreed, the schedule changes through a variation, which someone else approves.
+    await says(
+      schedule(lead, 'PUT', '', { payments: [row(a), row(b)] }, id),
+      awardMessages.agreedUseVariation,
+    );
+    const before = await ok(award('GET', '/award'));
+    const sentB = (await ok(schedule(lead, 'GET', '', undefined, id))).payments.find(
+      (payment) => payment.id === b.id,
+    );
+    if (sentB === undefined) throw new Error('The second instalment is gone.');
+    const asked = await ok(
+      award('POST', '/variations', {
+        reason: 'Synthetic: a third instalment.',
+        awardMinor: before.awardMinor + 100_000,
+        payments: [row(a), row(sentB), fresh('2028-05-01', 100_000)],
+      }),
+    );
+    const [variation] = asked.variations;
+    expect(variation).toMatchObject({ status: 'waiting', approval: { canDecide: false } });
+    const second = await addActor(tenantA, ['programme_manager']);
+    const applied = await ok(
+      award('POST', `/variations/${variation?.id ?? ''}/approve`, undefined, second),
+    );
+    expect(applied.awardMinor).toBe(before.awardMinor + 100_000);
+    expect(applied.variations[0]?.status).toBe('applied');
+    expect((await ok(schedule(lead, 'GET', '', undefined, id))).payments).toHaveLength(3);
+
+    // A payment on its way stops the award closing; once it is back, the rest is released.
+    expect(applied.closeBlockers).toEqual(['payments_on_their_way']);
+    await held(award('POST', '/close', { underspendMinor: 0 }), awardMessages.paymentsOnTheirWay);
+    await ok(schedule(lead, 'POST', `/${b.id}/take-back`, undefined, id));
+    const closed = await ok(award('POST', '/close', { underspendMinor: 0 }));
+    expect(closed.closeout?.releasedMinor).toBe(applied.awardMinor);
+    await held(schedule(lead, 'POST', `/${a.id}/send`, undefined, id), awardMessages.closed);
   });
 });
 

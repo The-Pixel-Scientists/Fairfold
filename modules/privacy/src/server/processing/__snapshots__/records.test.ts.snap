@@ -104,9 +104,12 @@ grants.stage_transition | grants | assessment | contract | internal | tenant_lif
 app.signature_request | platform | decisions | contract | internal | tenant_lifetime - | - | -
 app.signature_request_file | platform | decisions | contract | internal | tenant_lifetime - | - | -
 app.signature_signer | platform | decisions | contract | personal | tenant_lifetime - | identity | app.signature_signer.person_id
+grants.agreement | grants | decisions | contract | internal | tenant_lifetime - | other | grants.agreement.application_id
+grants.award_condition | grants | decisions | contract | internal | tenant_lifetime - | other | grants.award_condition.application_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
+grants.variation | grants | decisions | contract | internal | tenant_lifetime - | other | grants.variation.application_id
 app.file | platform | file_storage | contract | personal | tenant_lifetime - | identity,other | app.file.created_by
 app.approval_decision | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_decision.decided_by
 app.approval_request | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_request.requested_by
@@ -150,6 +153,7 @@ assure.visit_attendee | assure | grant_monitoring | legitimate_interests | perso
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
 grants.application_country | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.application_country.application_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
+grants.closeout | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.closeout.application_id
 grants.progress_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.progress_report.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -

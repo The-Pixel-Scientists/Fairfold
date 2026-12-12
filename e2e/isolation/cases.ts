@@ -286,6 +286,60 @@ export const cases: Record<string, Case> = {
     params: { roundId: f.roundId },
   })),
 
+  // After the award: agreement, conditions, variations and closeout.
+  'GET /console/submissions/:submissionId/award': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/agreement': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { terms: 'Probe.' },
+  })),
+  'POST /console/submissions/:submissionId/agreement/offer': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/agreement/take-back': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/conditions': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { conditions: [] },
+  })),
+  'POST /console/submissions/:submissionId/conditions/:conditionId/decide': record((f) => ({
+    params: { submissionId: f.applicationId, conditionId: f.applicationId },
+    json: { outcome: 'met' },
+  })),
+  'POST /console/submissions/:submissionId/conditions/:conditionId/reopen': record((f) => ({
+    params: { submissionId: f.applicationId, conditionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/variations': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { reason: 'Probe.', awardMinor: 100, payments: [] },
+  })),
+  'POST /console/submissions/:submissionId/variations/:variationId/approve': record((f) => ({
+    params: { submissionId: f.applicationId, variationId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/variations/:variationId/reject': record((f) => ({
+    params: { submissionId: f.applicationId, variationId: f.applicationId },
+    json: { reasonCode: 'other' },
+  })),
+  'POST /console/submissions/:submissionId/variations/:variationId/withdraw': record((f) => ({
+    params: { submissionId: f.applicationId, variationId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/variations/:variationId/apply': record((f) => ({
+    params: { submissionId: f.applicationId, variationId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/close': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { underspendMinor: 0 },
+  })),
+  'GET /portal/applications/:applicationId/agreement': record((f) => ({
+    params: { applicationId: f.applicationId },
+  })),
+  'POST /portal/applications/:applicationId/agreement/accept': record((f) => ({
+    params: { applicationId: f.applicationId },
+    json: { confirm: true },
+  })),
+
   // Data out.
   'GET /console/exports/360giving': list((f) => ({ query: { roundId: f.roundId } })),
   'GET /console/exports/360giving/publisher': list(() => ({})),

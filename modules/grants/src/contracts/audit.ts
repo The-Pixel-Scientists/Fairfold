@@ -94,6 +94,20 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.progress_report_accepted',
   'grants.application.progress_report_returned',
   'grants.application.progress_report_reminded',
+  // An award's agreement, conditions, variations and closeout (v0.5.0). Ids
+  // and states go in the changes, never the terms, a reason or a note.
+  'grants.application.agreement_saved',
+  'grants.application.agreement_offered',
+  'grants.application.agreement_taken_back',
+  'grants.application.agreement_accepted',
+  'grants.application.conditions_changed',
+  'grants.application.condition_decided',
+  'grants.application.condition_reopened',
+  'grants.application.variation_requested',
+  'grants.application.variation_applied',
+  'grants.application.variation_withdrawn',
+  'grants.application.variation_rejected',
+  'grants.application.closed',
   'grants.application.message_sent',
   'grants.application.messages_viewed',
   // Triage, saved views, exports and test sends (S12-07). A bulk change

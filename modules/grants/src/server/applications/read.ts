@@ -91,6 +91,15 @@ async function releasedDecisions(
     .where('application_id', 'in', applicationIds)
     .where('released_at', 'is not', null)
     .execute();
+  const closed = new Set(
+    (
+      await applicationsDb(tx)
+        .selectFrom('grants.closeout')
+        .select('application_id')
+        .where('application_id', 'in', applicationIds)
+        .execute()
+    ).map((row) => row.application_id),
+  );
   return new Map(
     rows.map((row) => [
       row.application_id,
@@ -101,6 +110,7 @@ async function releasedDecisions(
             ? null
             : { amountMinor: Number(row.amount_minor), currency: 'GBP' as const },
         released: true,
+        closed: closed.has(row.application_id),
       },
     ]),
   );
