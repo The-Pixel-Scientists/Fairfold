@@ -64,8 +64,23 @@ printf 'drill-postgres:5432:tps:postgres:%s\n' "$(cat "$TPS_DRILL_POSTGRES_PASSW
 export PGPASSFILE="$work/pgpass"
 target='host=drill-postgres port=5432 dbname=tps user=postgres sslmode=disable'
 bin=/usr/lib/postgresql/17/bin
-"$bin/pg_restore" --no-owner --no-privileges --exit-on-error --dbname="$target" "$work/dump"
-"$bin/pg_restore" --data-only --disable-triggers --exit-on-error --dbname="$target" "$work/keys"
+
+# The backup image's client is PostgreSQL 17, newer than the server, as
+# pg_dump must be. Its pg_restore begins by setting transaction_timeout,
+# which PostgreSQL 16 does not have, so connecting it straight to an older
+# server stops at once. The archive goes through as SQL instead, with that
+# one line taken out of its preamble, and psql stops at the first error, as
+# --exit-on-error would. pg_restore's own result is kept, because the shell
+# reports only the last command of a pipeline.
+restore() { # pg_restore's options, then the archive
+  rm -f "$work/unpacked"
+  { "$bin/pg_restore" --file=- "$@" && : >"$work/unpacked"; } |
+    awk 'NR <= 40 && $0 == "SET transaction_timeout = 0;" { next } { print }' |
+    "$bin/psql" "$target" --no-psqlrc --quiet -v ON_ERROR_STOP=1 >/dev/null
+  [ -f "$work/unpacked" ] || { echo 'pg_restore could not read the archive.' >&2; exit 1; }
+}
+restore --no-owner --no-privileges "$work/dump"
+restore --data-only --disable-triggers "$work/keys"
 
 counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenant_id;', c.oid::regclass, c.oid::regclass)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

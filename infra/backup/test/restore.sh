@@ -83,9 +83,20 @@ counts "$RESTORE_SOURCE_URL" "$work/source.counts"
 tenants=$(cut -d'|' -f2 "$work/source.counts" | sort -u | wc -l)
 [ "$tenants" -ge 2 ] || { echo "The source needs at least two tenants." >&2; exit 1; }
 
+# pg_restore from PostgreSQL 17 begins by setting transaction_timeout, which
+# a PostgreSQL 16 server does not have, so the archive goes through as SQL
+# without that line, and psql stops at the first error.
+restore() { # url, then pg_restore's options and the archive
+  local url=$1
+  shift
+  pg_restore --file=- "$@" |
+    awk 'NR <= 40 && $0 == "SET transaction_timeout = 0;" { next } { print }' |
+    psql "$url" --no-psqlrc --quiet -v ON_ERROR_STOP=1 >/dev/null
+}
+
 for target in $RESTORE_TARGET_URLS; do
-  pg_restore --no-owner --no-privileges --exit-on-error --dbname="$target" "$work/dump"
-  pg_restore --data-only --disable-triggers --exit-on-error --dbname="$target" "$work/keys"
+  restore "$target" --no-owner --no-privileges "$work/dump"
+  restore "$target" --data-only --disable-triggers "$work/keys"
   counts "$target" "$work/target.counts"
   diff -u "$work/source.counts" "$work/target.counts"
   psql "$target" -At -c 'SHOW server_version' | sed 's/^/Row counts match on PostgreSQL /'
