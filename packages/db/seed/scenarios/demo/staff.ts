@@ -9,7 +9,10 @@
 // Hannah Bell releases.
 //
 // The funder has also made one role of its own (issue 90), held by nobody,
-// so the Roles page shows one.
+// so the Roles page shows one, and named one kind of review of its own
+// (issue 92). Rounds open now ask, optionally, where the work happens and
+// who benefits (issue 93). Report reminders stay off on purpose: the demo's
+// mail relay is a placeholder, so they would only queue mail that cannot go.
 
 import type { Role } from '@pixel-scientists/domain/platform';
 
@@ -48,4 +51,16 @@ export async function writeOwnRoles(writer: PartWriter): Promise<void> {
     created_by: admin,
     updated_by: admin,
   });
+  await writer.insert('grants.review_kind', {
+    tenant_id: writer.tenantId,
+    key: 'community_panel',
+    name: 'Community panel',
+    created_by: admin,
+    updated_by: admin,
+  });
+  await writer.client.query(
+    `UPDATE grants.round SET countries_request = 'optional'
+      WHERE tenant_id = $1 AND opens_at <= now() AND closes_at > now()`,
+    [writer.tenantId],
+  );
 }
