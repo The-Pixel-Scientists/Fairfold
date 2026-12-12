@@ -23,7 +23,7 @@ CREATE TABLE app.tenant_role (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   key text NOT NULL
     CONSTRAINT tenant_role_key_format CHECK (key ~ '^[a-z][a-z0-9_]{0,47}$')
-    CONSTRAINT tenant_role_key_not_fixed CHECK (key NOT IN ('tenant_admin', 'applicant')),
+    CONSTRAINT tenant_role_key_not_fixed CHECK (key NOT IN ('tenant_admin', 'data_protection_lead', 'applicant')),
   name text
     CONSTRAINT tenant_role_name_length CHECK (char_length(name) BETWEEN 1 AND 60)
     CONSTRAINT tenant_role_name_text CHECK (name !~ '[\u0001-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
