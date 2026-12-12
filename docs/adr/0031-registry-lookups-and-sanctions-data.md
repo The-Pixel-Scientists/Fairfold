@@ -115,8 +115,9 @@ download that has never succeeded, shows in the console as "Not set up" or
   dispatcher rule except the body size: the same address checks at connect
   time, HTTPS with certificate verification, at most 3 redirects, each a new
   checked connection and only to the configured hosts, and the same connect
-  limit. Its body cap is 64 MB and its whole download has 5 minutes; raising
-  either needs an amendment to this ADR.
+  limit. Its body cap is 160 MB and its whole download has 5 minutes; raising
+  either needs an amendment to this ADR. (Amended 12 December 2026: the cap
+  was 64 MB, and the real list had reached 50.6 MB.)
 - Every response is parsed strictly: a Zod schema per response or row, with
   types, lengths and code lists checked. A download with any row that fails
   the schema is refused whole, never loaded in part.
