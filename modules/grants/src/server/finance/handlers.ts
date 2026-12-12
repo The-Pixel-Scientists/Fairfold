@@ -14,6 +14,8 @@
 // instalment's paid date is the one Payments recorded.
 
 import type {
+  SubmissionCountries,
+  SubmissionCountriesInput,
   Budget,
   BudgetInput,
   CommitmentQuery,
@@ -26,6 +28,7 @@ import { financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { readCountries, replaceCountries } from './countries.ts';
 import { financeDb, minor } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
@@ -474,7 +477,46 @@ export function financeHandlers(
     };
   }
 
+  async function getSubmissionCountries({
+    tx,
+    input,
+  }: Args<Submission>): Promise<SubmissionCountries> {
+    const { submissionId } = input.params;
+    if ((await submittedApplication(tx, submissionId)) === undefined) throw deps.notFound();
+    return readCountries(tx, submissionId);
+  }
+
+  /** Replaces both lists whole, and audits a change by how many countries each holds. */
+  async function setSubmissionCountries({
+    tx,
+    context,
+    input,
+  }: Args<Submission & { body: SubmissionCountriesInput }>): Promise<SubmissionCountries> {
+    const { submissionId } = input.params;
+    if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
+      throw deps.notFound();
+    }
+    const before = await readCountries(tx, submissionId);
+    await replaceCountries(tx, submissionId, input.body, context.membership.id);
+    const after = await readCountries(tx, submissionId);
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+      await context.audit.record({
+        action: 'grants.application.countries_changed',
+        entityId: submissionId,
+        changes: {
+          'grants.application_country.country_code': {
+            before: [...before.work, ...before.benefit],
+            after: [...after.work, ...after.benefit],
+          },
+        },
+      });
+    }
+    return after;
+  }
+
   return {
+    getSubmissionCountries,
+    setSubmissionCountries,
     getBudget,
     setBudget,
     getPayments,

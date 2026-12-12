@@ -11,6 +11,7 @@ import { z } from 'zod';
 
 import {
   budgetRequestSchema,
+  countriesRequestSchema,
   latePolicySchema,
   programmeStatusSchema,
   reviewKindSchema,
@@ -81,6 +82,8 @@ export const roundInputSchema = z
     reportEscalateAfterDays: ladderDaysSchema.optional(),
     /** A round left without it keeps what it has, or asks for no budget when new. */
     budgetRequest: budgetRequestSchema.optional(),
+    /** Likewise: a new round asks for no countries. */
+    countriesRequest: countriesRequestSchema.optional(),
   })
   .refine(
     (round) => round.closesAt > round.opensAt,
@@ -122,6 +125,9 @@ export const MAX_STAGES = 10;
 
 /** The most criteria a stage's rubric has. */
 export const MAX_CRITERIA = 20;
+
+/** The most questions answered in words a stage's rubric has. */
+export const MAX_QUESTIONS = 10;
 
 /**
  * A round's stages in order. A stage with an id keeps it, and its
@@ -177,6 +183,31 @@ export const rubricInputSchema = z.strictObject({
     )
     .max(MAX_CRITERIA)
     .superRefine(once((criterion) => criterion.id, 'id', programmeMessages.listedOnce)),
+  /**
+   * The questions reviewers answer in words, in order, kept as they are when
+   * left out. An answer is never scored. A question with an id keeps it, and
+   * its answers; a required one must be answered before a review is sent.
+   */
+  questions: z
+    .array(
+      z.strictObject({
+        id: idSchema.optional(),
+        label: line(200, programmeMessages.questionLabel),
+        guidance: paragraphs(1000).default(''),
+        required: z.boolean().default(false),
+      }),
+    )
+    .max(MAX_QUESTIONS)
+    .superRefine(once((question) => question.id, 'id', programmeMessages.listedOnce))
+    .optional(),
 });
 
 export type RubricInput = z.infer<typeof rubricInputSchema>;
+
+/** The name a funder gives one of its own kinds of review, by the kind's key. */
+export const reviewKindNameInputSchema = z.strictObject({
+  key: reviewKindSchema,
+  name: line(60, programmeMessages.reviewKindName),
+});
+
+export type ReviewKindNameInput = z.infer<typeof reviewKindNameInputSchema>;

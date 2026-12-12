@@ -151,6 +151,45 @@ describe('a budget', () => {
   });
 });
 
+describe('the countries of a submission', () => {
+  const countriesPath = (id: string) => `/console/submissions/${id}/countries`;
+
+  it('starts empty, keeps each list in order, refuses an unknown or repeated country, and stays in its tenant', async () => {
+    const { id } = await t.submitted();
+    expect(await answer(t.send(t.managerA, 'GET', countriesPath(id)))).toEqual({
+      work: [],
+      benefit: [],
+    });
+
+    const saved = await answer(
+      t.send(t.managerA, 'PUT', countriesPath(id), { work: ['KE', 'GB'], benefit: ['UG', 'KE'] }),
+    );
+    expect(saved).toEqual({ work: ['KE', 'GB'], benefit: ['UG', 'KE'] });
+    expect(await answer(t.send(t.managerA, 'GET', countriesPath(id)))).toEqual(saved);
+
+    for (const body of [
+      { work: ['ZZ'], benefit: [] },
+      { work: ['ke'], benefit: [] },
+      { work: ['KE', 'KE'], benefit: [] },
+      { work: [] },
+    ]) {
+      expect((await t.send(t.managerA, 'PUT', countriesPath(id), body)).statusCode).toBe(400);
+    }
+    const reviewer = await addMember(t.tenantA, 'console', 'reviewer');
+    const refused = await t.send(reviewer, 'PUT', countriesPath(id), { work: [], benefit: [] });
+    expect(refused.statusCode).toBe(403);
+    expectLooksMissing(
+      await t.send(t.managerB, 'GET', countriesPath(id)),
+      await t.send(t.managerA, 'GET', countriesPath(randomUUID())),
+    );
+
+    const cleared = await answer(
+      t.send(t.managerA, 'PUT', countriesPath(id), { work: [], benefit: [] }),
+    );
+    expect(cleared).toEqual({ work: [], benefit: [] });
+  });
+});
+
 describe('a payment schedule', () => {
   it('needs an award, never adds up to more than it, and says what is left', async () => {
     const { id } = await t.submitted();

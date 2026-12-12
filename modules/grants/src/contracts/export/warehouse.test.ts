@@ -75,6 +75,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'score',
         'submitted_at',
       ],
+      grants_application_country: ['id', 'application_id', 'role', 'country_code', 'position'],
       grants_budget_line: [
         'id',
         'application_id',
@@ -114,6 +115,15 @@ describe('the warehouse columns the classification map lets through', () => {
         'route',
         'respondent_person_id',
         'submitted_at',
+      ],
+      forms_answer: [
+        'id',
+        'response_id',
+        'form_id',
+        'field_id',
+        'question',
+        'classification',
+        'value',
       ],
       impact_framework: ['id', 'name', 'version', 'archived_at', 'created_at'],
       impact_outcome: ['id', 'framework_id', 'name', 'position'],

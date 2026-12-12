@@ -23,6 +23,7 @@ const saved: Round = {
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
   budgetRequest: 'none',
+  countriesRequest: 'none',
 };
 
 function problemsOf(draft: RoundDraft): { field: string; message: string }[] {
@@ -39,6 +40,7 @@ describe('roundDraft', () => {
   it('starts a new round empty, refusing late applications', () => {
     expect(roundDraft()).toEqual({
       budgetRequest: 'none',
+      countriesRequest: 'none',
       title: '',
       opens: { date: null, time: '' },
       closes: { date: null, time: '' },
@@ -75,6 +77,7 @@ describe('roundBody', () => {
       reportDueSoonDays: 14,
       reportEscalateAfterDays: 28,
       budgetRequest: 'none',
+      countriesRequest: 'none',
     });
   });
 
@@ -100,6 +103,7 @@ describe('roundBody', () => {
       reportDueSoonDays: 30,
       reportEscalateAfterDays: 60,
       budgetRequest: 'none',
+      countriesRequest: 'none',
     });
   });
 

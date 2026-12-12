@@ -12,6 +12,7 @@ import { fieldIdSchema, formDefinitionSchema } from '@pixel-scientists/domain/fo
 import { organisationSnapshotSchema } from '@pixel-scientists/party/contracts';
 import { z } from 'zod';
 
+import { outcomeSchema } from '../programme/lists.ts';
 import {
   eligibilityOutcomeSchema,
   submissionRouteSchema,
@@ -44,6 +45,11 @@ export const submissionSummarySchema = z.object({
   late: z.boolean(),
   eligibility: eligibilityOutcomeSchema.nullable(),
   submissionRoute: submissionRouteSchema.optional(),
+  /**
+   * The decision recorded on it, if any, and whether it has been sent to the
+   * applicant. Absent from an older server, which reads as none.
+   */
+  decision: z.object({ outcome: outcomeSchema, released: z.boolean() }).nullable().optional(),
 });
 
 export type SubmissionSummary = z.infer<typeof submissionSummarySchema>;

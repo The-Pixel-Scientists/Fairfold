@@ -65,17 +65,30 @@ describe("a record's merges", () => {
     open(`/crm/organisations/${ORG}`, reader);
     expect(await screen.findByRole('heading', { name: 'Merges' })).toBeTruthy();
     expect(screen.getByText('Merged into this record')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Undo merge' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Undo merge/ })).toBeNull();
   });
 
-  it('offers nothing to undo once the latest merge is undone', async () => {
+  it('offers nothing to undo once every merge is undone', async () => {
     stubFetch(pageApi([record('unmerge', id(11), MERGE), record('merge', MERGE)]));
     open(`/crm/organisations/${ORG}`, merger);
     expect(await screen.findByText('Merge undone')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Undo merge' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Undo merge/ })).toBeNull();
   });
 
-  it('undoes the latest merge after asking, then says so and reads the record again', async () => {
+  it('offers to undo every merge not undone yet, the earlier ones too', async () => {
+    stubFetch(
+      pageApi([
+        record('merge', id(12)),
+        record('unmerge', id(11), MERGE),
+        record('merge', MERGE),
+        record('merge', id(13)),
+      ]),
+    );
+    open(`/crm/organisations/${ORG}`, merger);
+    expect(await screen.findAllByRole('button', { name: /^Undo merge/ })).toHaveLength(2);
+  });
+
+  it('undoes a merge after asking, then says so and reads the record again', async () => {
     let reads = 0;
     const sent = stubFetch({
       ...pageApi([record('merge', MERGE)]),
@@ -93,7 +106,7 @@ describe("a record's merges", () => {
     });
     open(`/crm/organisations/${ORG}`, merger);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Undo merge' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Undo merge/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Undo this merge' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Undo the merge' }));
 
@@ -111,16 +124,14 @@ describe("a record's merges", () => {
   it('shows the refusal the API gives in the dialog', async () => {
     stubFetch({
       ...pageApi([record('merge', MERGE)]),
-      [`POST /console/crm/merges/${MERGE}/reversal`]: problem(409, crmMessages.unmergeNotLatest),
+      [`POST /console/crm/merges/${MERGE}/reversal`]: problem(409, crmMessages.unmergeDone),
     });
     open(`/crm/organisations/${ORG}`, merger);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Undo merge' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Undo merge/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Undo this merge' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Undo the merge' }));
 
-    expect((await within(dialog).findByRole('alert')).textContent).toBe(
-      crmMessages.unmergeNotLatest,
-    );
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(crmMessages.unmergeDone);
   });
 });

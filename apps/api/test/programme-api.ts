@@ -51,6 +51,7 @@ export interface Round {
   awardMaximum: Money;
   latePolicy: string;
   budgetRequest: string;
+  countriesRequest: string;
 }
 
 export interface Criterion {
@@ -67,8 +68,10 @@ export interface Stage {
   name: string;
   position: number;
   reviewKind: string;
+  reviewKindName?: string | null;
   reviewsDueOn: string | null;
   criteria: Criterion[];
+  questions?: { id: string; label: string; guidance: string; required: boolean }[];
 }
 
 export interface Problem {

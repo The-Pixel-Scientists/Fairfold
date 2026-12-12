@@ -19,10 +19,11 @@ import type {
   SubmissionRoute,
   SubmitApplicationInput,
 } from '../../contracts/index.ts';
-import { financeMessages } from '../../contracts/index.ts';
+import { countryMessages, financeMessages } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { publishApplicationSubmitted } from '../events/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
+import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { stageWorkflow } from '../submissions/stage-workflow.ts';
 import { closingTime } from './closing.ts';
 import type {
@@ -123,6 +124,14 @@ export async function submitDraft(
     throw deps.refuse(400, financeMessages.budgetRequired, [
       { field: 'budget', message: financeMessages.budgetRequired },
     ]);
+  }
+  if (route === 'portal' && (await countriesRequestOf(tx, application.roundId)) === 'required') {
+    const { work, benefit } = await readCountries(tx, applicationId);
+    if (work.length === 0 || benefit.length === 0) {
+      throw deps.refuse(400, countryMessages.required, [
+        { field: 'countries', message: countryMessages.required },
+      ]);
+    }
   }
 
   const db = applicationsDb(tx);

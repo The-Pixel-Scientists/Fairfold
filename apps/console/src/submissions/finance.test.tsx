@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { stubApi } from '../testing/api.ts';
+import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, detail, manager, ok, page, programmes, stages, summary, uuid } from './fixtures.ts';
 
@@ -14,6 +15,7 @@ const one = detail();
 const PATH = `/northfield/submissions/${one.id}`;
 const BUDGET = `/console/submissions/${one.id}/budget`;
 const PAYMENTS = `/console/submissions/${one.id}/payments`;
+const COUNTRIES = `/console/submissions/${one.id}/countries`;
 
 const budget = {
   currency: 'GBP',
@@ -83,6 +85,7 @@ const reads = (more: Record<string, unknown> = {}) =>
     [api.list()]: ok(page([summary(1)])),
     [`GET ${BUDGET}`]: ok(budget),
     [`GET ${PAYMENTS}`]: ok(schedule),
+    [`GET ${COUNTRIES}`]: ok({ work: ['KE'], benefit: ['KE', 'UG'] }),
     ...more,
   });
 
@@ -90,8 +93,11 @@ async function openTab() {
   const user = userEvent.setup();
   openConsole(PATH);
   await screen.findByRole('tabpanel', { name: 'Application' });
-  await user.click(screen.getByRole('tab', { name: 'Budget and payments' }));
-  return { user, panel: within(screen.getByRole('tabpanel', { name: 'Budget and payments' })) };
+  await user.click(screen.getByRole('tab', { name: 'Budget, countries and payments' }));
+  return {
+    user,
+    panel: within(screen.getByRole('tabpanel', { name: 'Budget, countries and payments' })),
+  };
 }
 
 const rowsOf = (table: HTMLElement) =>
@@ -224,5 +230,30 @@ describe('a submission’s budget and payments', () => {
 
     expect(await panel.findByRole('heading', { name: 'No award yet' })).toBeTruthy();
     expect(panel.queryByRole('button', { name: 'Schedule payments' })).toBeNull();
+  });
+
+  it('shows the countries of work and benefit, and saves a country added', async () => {
+    const sent = reads({
+      [`PUT ${COUNTRIES}`]: (body: unknown) => ok(body),
+    });
+    const { user, panel } = await openTab();
+
+    const countries = within(await panel.findByRole('region', { name: 'Countries' }));
+    expect(await countries.findAllByText('Kenya')).toHaveLength(2);
+    expect(countries.getByText('Uganda')).toBeTruthy();
+
+    await user.click(countries.getByRole('button', { name: 'Change countries' }));
+    await user.selectOptions(
+      countries.getByRole('combobox', { name: 'Add a country to who benefits' }),
+      'TZ',
+    );
+    await user.click(countries.getByRole('button', { name: joined('Add', 'to who benefits') }));
+    await user.click(countries.getByRole('button', { name: 'Save countries' }));
+
+    expect(await countries.findByText('Countries saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${COUNTRIES}`)?.body).toEqual({
+      work: ['KE'],
+      benefit: ['KE', 'UG', 'TZ'],
+    });
   });
 });

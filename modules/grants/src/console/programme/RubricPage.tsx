@@ -3,6 +3,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   Button,
+  Checkbox,
   DateInput,
   EmptyState,
   ErrorSummary,
@@ -20,7 +21,15 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import { defaultReviewKinds, MAX_CRITERIA, setRubric } from '../../contracts/index.ts';
+import {
+  defaultReviewKinds,
+  listReviewKindNames,
+  MAX_CRITERIA,
+  MAX_QUESTIONS,
+  nameReviewKind,
+  reviewKindLabel,
+  setRubric,
+} from '../../contracts/index.ts';
 import type { Stage } from '../../contracts/index.ts';
 import { useReviewKindLabel } from '../wording.ts';
 import { FormFooter } from './FormFooter.tsx';
@@ -34,12 +43,17 @@ import {
   boxId,
   contentOf,
   itemsOf,
+  kindNameOf,
   kindOf,
   numberOf,
+  QUESTION_BOXES,
+  questionBoxId,
+  questionContentOf,
+  questionItemsOf,
   REVIEW_BOXES,
   rubricBody,
 } from './rubricDraft.ts';
-import type { Item, ReviewSettings } from './rubricDraft.ts';
+import type { Item, QuestionItem, ReviewSettings } from './rubricDraft.ts';
 
 /** The choice that opens the box for a kind of the funder's own. No key has a space, so it is never a kind. */
 const OWN_KIND = 'own kind';
@@ -48,13 +62,28 @@ const OWN_KIND = 'own kind';
 const shareOf = (weight: number, total: number) =>
   total > 0 ? `${String(Math.round((weight / total) * 100))}%` : '0%';
 
-function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
+const isDefault = (kind: string) => defaultReviewKinds.includes(kind);
+
+function RubricEditor({
+  roundId,
+  stage,
+  ownKinds,
+}: {
+  roundId: string;
+  stage: Stage;
+  /** The funder's own kinds of review, by key, with their names. */
+  ownKinds: ReadonlyMap<string, string>;
+}) {
   const [saved, setSaved] = useState(() => itemsOf(stage.criteria));
   const [items, setItems] = useState(saved);
+  const [savedQuestions, setSavedQuestions] = useState(() => questionItemsOf(stage.questions));
+  const [questions, setQuestions] = useState(savedQuestions);
+  const [names, setNames] = useState(ownKinds);
   const kindLabel = useReviewKindLabel();
-  const settingsOf = ({ reviewKind, reviewsDueOn }: Stage): ReviewSettings => ({
+  const settingsOf = ({ reviewKind, reviewKindName, reviewsDueOn }: Stage): ReviewSettings => ({
     reviewKind,
     ownKindName: null,
+    kindName: isDefault(reviewKind) ? null : (reviewKindName ?? reviewKindLabel(reviewKind)),
     reviewsDueOn,
   });
   const [savedReview, setSavedReview] = useState(() => settingsOf(stage));
@@ -66,7 +95,9 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
 
   useLeaveGuard(
     contentOf(items) !== contentOf(saved) ||
+      questionContentOf(questions) !== questionContentOf(savedQuestions) ||
       kindOf(review) !== savedReview.reviewKind ||
+      kindNameOf(review) !== savedReview.kindName ||
       review.reviewsDueOn !== savedReview.reviewsDueOn,
   );
 
@@ -74,21 +105,29 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
     if (focusAfter.current === null) return;
     document.getElementById(focusAfter.current)?.focus();
     focusAfter.current = null;
-  }, [items]);
+  }, [items, questions]);
 
   const form = useSubmit(
     [
       ...REVIEW_BOXES,
       ...items.flatMap((_, index) => BOXES.map((box) => boxId(index, box))),
       'add-criterion',
+      ...questions.flatMap((_, index) => QUESTION_BOXES.map((box) => questionBoxId(index, box))),
+      'add-question',
     ],
     naming(boxFor, async () => {
-      const result = await call(setRubric, {
-        params: { stageId: stage.id },
-        body: rubricBody(items, review),
-      });
+      const body = rubricBody(items, review, questions);
+      const name = kindNameOf(review);
+      // The name first, so the rubric's answer carries it.
+      if (!isDefault(body.reviewKind) && name !== null && name !== names.get(body.reviewKind)) {
+        const named = await call(nameReviewKind, { body: { key: body.reviewKind, name } });
+        setNames((current) => new Map([...current, [named.key, named.name]]));
+      }
+      const result = await call(setRubric, { params: { stageId: stage.id }, body });
       setSaved(itemsOf(result.criteria));
       setItems(itemsOf(result.criteria));
+      setSavedQuestions(questionItemsOf(result.questions));
+      setQuestions(questionItemsOf(result.questions));
       setSavedReview(settingsOf(result));
       setReview(settingsOf(result));
       setDone(true);
@@ -154,6 +193,76 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
     );
   }
 
+  const questionName = (item: QuestionItem, index: number) =>
+    item.label.trim() || `question ${String(index + 1)}`;
+
+  function changeQuestions(next: QuestionItem[], say: string, focus: string) {
+    setQuestions(next);
+    setDone(false);
+    setAnnouncement(say);
+    focusAfter.current = focus;
+  }
+
+  function editQuestion(key: string, patch: Partial<QuestionItem>) {
+    setQuestions((current) =>
+      current.map((item) => (item.key === key ? { ...item, ...patch } : item)),
+    );
+    setDone(false);
+  }
+
+  function moveQuestion(index: number, by: -1 | 1) {
+    const item = questions[index];
+    const target = index + by;
+    if (item === undefined || target < 0 || target >= questions.length) return;
+    const next = questions.filter((_, position) => position !== index);
+    next.splice(target, 0, item);
+    changeQuestions(
+      next,
+      `${questionName(item, index)} moved to position ${String(target + 1)} of ${String(questions.length)}`,
+      questionBoxId(target, by === -1 ? 'up' : 'down'),
+    );
+  }
+
+  function removeQuestion(index: number) {
+    const item = questions[index];
+    if (item === undefined) return;
+    changeQuestions(
+      questions.filter((_, position) => position !== index),
+      `${questionName(item, index)} removed`,
+      questions.length > 1
+        ? questionBoxId(Math.min(index, questions.length - 2), 'label')
+        : 'add-question',
+    );
+  }
+
+  function addQuestion() {
+    if (questions.length >= MAX_QUESTIONS) return;
+    nextKey.current += 1;
+    changeQuestions(
+      [
+        ...questions,
+        {
+          key: `new-question-${String(nextKey.current)}`,
+          label: '',
+          guidance: '',
+          required: false,
+        },
+      ],
+      'Question added',
+      questionBoxId(questions.length, 'label'),
+    );
+  }
+
+  const listedKinds = [
+    ...defaultReviewKinds,
+    ...[...names.keys()].sort((a, b) =>
+      (names.get(a) ?? a).localeCompare(names.get(b) ?? b, 'en-GB'),
+    ),
+    ...(isDefault(savedReview.reviewKind) || names.has(savedReview.reviewKind)
+      ? []
+      : [savedReview.reviewKind]),
+  ];
+
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
@@ -175,19 +284,21 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
               setReview((current) =>
                 chosen === OWN_KIND
                   ? { ...current, ownKindName: '' }
-                  : { ...current, reviewKind: chosen, ownKindName: null },
+                  : {
+                      ...current,
+                      reviewKind: chosen,
+                      ownKindName: null,
+                      kindName: isDefault(chosen)
+                        ? null
+                        : (names.get(chosen) ?? reviewKindLabel(chosen)),
+                    },
               );
               setDone(false);
             }}
           >
-            {[
-              ...defaultReviewKinds,
-              ...(defaultReviewKinds.includes(savedReview.reviewKind)
-                ? []
-                : [savedReview.reviewKind]),
-            ].map((kind) => (
+            {listedKinds.map((kind) => (
               <option key={kind} value={kind}>
-                {kindLabel(kind)}
+                {kindLabel(kind, names.get(kind))}
               </option>
             ))}
             <option value={OWN_KIND}>Another kind of review</option>
@@ -208,6 +319,26 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
               onChange={(event) => {
                 const ownKindName = event.currentTarget.value;
                 setReview((current) => ({ ...current, ownKindName }));
+                setDone(false);
+              }}
+            />
+          </FormField>
+        )}
+        {review.ownKindName === null && review.kindName !== null && (
+          <FormField
+            id="reviewKindName"
+            label="Name of this kind of review"
+            hint="Change it here to rename it everywhere it is used, in every round. The kinds every funder starts with are renamed in the Wording settings."
+            error={form.errorFor('reviewKindName')}
+            className="max-w-sm"
+          >
+            <Input
+              value={review.kindName}
+              autoComplete="off"
+              maxLength={60}
+              onChange={(event) => {
+                const kindName = event.currentTarget.value;
+                setReview((current) => ({ ...current, kindName }));
                 setDone(false);
               }}
             />
@@ -424,6 +555,118 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
           </p>
         </div>
       </section>
+      <section aria-labelledby="questions-heading" className="flex flex-col gap-2">
+        <h2 id="questions-heading" className="text-lg font-semibold tracking-tight text-ink">
+          Questions answered in words
+        </h2>
+        <p className="text-body text-muted">
+          Ask reviewers for their view in their own words, such as what they would ask the
+          applicant. Answers are never scored and do not count towards the total. Staff who assign
+          reviews read them beside the scores.
+        </p>
+        {questions.length === 0 ? (
+          <p className="text-body text-muted">No questions at this stage.</p>
+        ) : (
+          <ol role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
+            {questions.map((item, index) => (
+              <li key={item.key} className="flex flex-col gap-3 py-5">
+                <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                  <FormField
+                    id={questionBoxId(index, 'label')}
+                    label={
+                      <>
+                        Question<span className="sr-only"> {index + 1}</span>
+                      </>
+                    }
+                    error={form.errorFor(questionBoxId(index, 'label'))}
+                    className="min-w-64 flex-1"
+                  >
+                    <Input
+                      value={item.label}
+                      autoComplete="off"
+                      maxLength={200}
+                      onChange={(event) => {
+                        editQuestion(item.key, { label: event.currentTarget.value });
+                      }}
+                    />
+                  </FormField>
+                  <div className="flex gap-1">
+                    <Button
+                      id={questionBoxId(index, 'up')}
+                      variant="quiet"
+                      aria-disabled={index === 0 || undefined}
+                      onClick={() => {
+                        moveQuestion(index, -1);
+                      }}
+                    >
+                      Move up<span className="sr-only"> {questionName(item, index)}</span>
+                    </Button>
+                    <Button
+                      id={questionBoxId(index, 'down')}
+                      variant="quiet"
+                      aria-disabled={index === questions.length - 1 || undefined}
+                      onClick={() => {
+                        moveQuestion(index, 1);
+                      }}
+                    >
+                      Move down<span className="sr-only"> {questionName(item, index)}</span>
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      onClick={() => {
+                        removeQuestion(index);
+                      }}
+                    >
+                      Remove<span className="sr-only"> {questionName(item, index)}</span>
+                    </Button>
+                  </div>
+                </div>
+                <FormField
+                  id={questionBoxId(index, 'guidance')}
+                  label={
+                    <>
+                      Guidance for reviewers
+                      <span className="sr-only"> on {questionName(item, index)}</span>
+                    </>
+                  }
+                  optional
+                  error={form.errorFor(questionBoxId(index, 'guidance'))}
+                >
+                  <Textarea
+                    rows={2}
+                    className="resize-y"
+                    value={item.guidance}
+                    onChange={(event) => {
+                      editQuestion(item.key, { guidance: event.currentTarget.value });
+                    }}
+                  />
+                </FormField>
+                <Checkbox
+                  id={questionBoxId(index, 'required')}
+                  label={`Reviewers must answer ${questionName(item, index)} before they submit`}
+                  checked={item.required}
+                  onCheckedChange={(required) => {
+                    editQuestion(item.key, { required });
+                  }}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="flex flex-col items-start gap-1">
+          <Button
+            id="add-question"
+            aria-disabled={questions.length >= MAX_QUESTIONS || undefined}
+            aria-describedby="questions-limit"
+            onClick={addQuestion}
+          >
+            Add question
+          </Button>
+          <p id="questions-limit" className="text-sm text-muted">
+            A stage has up to {MAX_QUESTIONS} questions answered in words.
+          </p>
+        </div>
+      </section>
       <FormFooter
         save="Save rubric"
         pending={form.pending}
@@ -435,8 +678,14 @@ function RubricEditor({ roundId, stage }: { roundId: string; stage: Stage }) {
   );
 }
 
+/** A round with its stages, and the funder's own kinds of review by key. */
+async function loadRubric(roundId: string) {
+  const [round, { kinds }] = await Promise.all([loadRound(roundId), call(listReviewKindNames, {})]);
+  return { ...round, kinds: new Map(kinds.map(({ key, name }) => [key, name])) };
+}
+
 function Rubric({ roundId, stageId }: { roundId: string; stageId: string }) {
-  const { state, retry } = useLoad(loadRound, roundId);
+  const { state, retry } = useLoad(loadRubric, roundId);
   const loaded = state.status === 'ready' ? state.value : null;
   const stage = loaded?.stages.find(({ id }) => id === stageId);
 
@@ -454,10 +703,10 @@ function Rubric({ roundId, stageId }: { roundId: string; stageId: string }) {
             : undefined
         }
         title={stage ? `Rubric for ${stage.name}` : 'Rubric'}
-        description="Reviewers score each application on these criteria. The weights decide how much each one counts towards the total."
+        description="Reviewers score each application on these criteria, and answer any questions in their own words. The weights decide how much each criterion counts towards the total."
       />
       <WhenLoaded state={state} label="Loading the rubric" retry={retry}>
-        {({ stages }) => {
+        {({ stages, kinds }) => {
           const found = stages.find(({ id }) => id === stageId);
           return found === undefined ? (
             <EmptyState
@@ -467,7 +716,7 @@ function Rubric({ roundId, stageId }: { roundId: string; stageId: string }) {
               <p>It may have been removed from the round. Open the round to see its stages.</p>
             </EmptyState>
           ) : (
-            <RubricEditor roundId={roundId} stage={found} />
+            <RubricEditor roundId={roundId} stage={found} ownKinds={kinds} />
           );
         }}
       </WhenLoaded>

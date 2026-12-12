@@ -48,6 +48,7 @@ export const round: Round = {
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
   budgetRequest: 'none',
+  countriesRequest: 'none',
 };
 
 const assessment = { reviewKind: 'assessment', reviewsDueOn: null } as const;
@@ -137,6 +138,10 @@ export const api = {
   setEmails: `PUT /console/programmes/${ids.programme}/email-templates`,
   programmeHistory: `GET /console/programmes/${ids.programme}/history`,
   roundHistory: `GET /console/rounds/${ids.round}/history`,
+  reminders: `GET /console/rounds/${ids.round}/reminder-setting`,
+  setReminders: `PUT /console/rounds/${ids.round}/reminder-setting`,
+  reviewKinds: 'GET /console/review-kinds',
+  nameReviewKind: 'PUT /console/review-kinds',
 } as const;
 
 /** What a round's page reads, and the reads the programme page makes. */
@@ -148,6 +153,7 @@ export const reads = {
   [api.round]: ok(round),
   [api.stages]: ok({ stages }),
   [api.roundHistory]: ok(history),
+  [api.reviewKinds]: ok({ kinds: [] }),
 };
 
 export const heading = (name: string) => screen.findByRole('heading', { level: 1, name });

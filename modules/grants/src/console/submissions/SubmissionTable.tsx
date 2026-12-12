@@ -3,7 +3,8 @@
 import { DataTable, Link, Tag } from '@pixel-scientists/ui';
 import type { Column, RowSelection } from '@pixel-scientists/ui';
 
-import type { SubmissionSummary } from '../../contracts/index.ts';
+import type { Outcome, SubmissionSummary } from '../../contracts/index.ts';
+import { useOutcomeWord } from '../wording.ts';
 import { submissionPath } from './paths.ts';
 import { EligibilityTag, formatDay, nextStep, StatusTag } from './words.tsx';
 
@@ -19,7 +20,10 @@ export interface SubmissionTableProps {
 
 const wrap = 'block min-w-40 max-w-80 whitespace-normal';
 
-function columns(search: string): readonly Column<SubmissionSummary>[] {
+function columns(
+  search: string,
+  outcomeWord: (outcome: Outcome) => string,
+): readonly Column<SubmissionSummary>[] {
   return [
     {
       key: 'organisation',
@@ -56,7 +60,7 @@ function columns(search: string): readonly Column<SubmissionSummary>[] {
         <div className="flex flex-col items-start gap-1">
           <StatusTag status={submission.status} />
           <span className="max-w-48 min-w-32 text-sm whitespace-normal text-muted">
-            {nextStep(submission)}
+            {nextStep(submission, outcomeWord)}
           </span>
         </div>
       ),
@@ -72,11 +76,12 @@ export function SubmissionTable({
   onOpen,
   onHelp,
 }: SubmissionTableProps) {
+  const outcomeWord = useOutcomeWord();
   return (
     <DataTable
       caption="Submissions"
       captionHidden
-      columns={columns(search)}
+      columns={columns(search, outcomeWord)}
       rows={submissions}
       rowKey={(submission) => submission.id}
       onOpenRow={onOpen}

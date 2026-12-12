@@ -10,6 +10,7 @@ import type {
   AdjustmentReason,
   ApplicationStatus,
   EligibilityOutcome,
+  Outcome,
   RevokeReason,
   SubmissionRoute,
 } from '../../contracts/index.ts';
@@ -66,6 +67,13 @@ export type SubmissionTables = {
     created_by: string | null;
     updated_by: string | null;
     organisation_snapshot_id: string | null;
+  };
+  'grants.decision': {
+    id: string;
+    application_id: string;
+    outcome: Outcome;
+    recorded_at: Date;
+    released_at: Date | null;
   };
   'grants.eligibility_result': {
     id: string;

@@ -10,6 +10,7 @@
 import type { ModuleId } from '../platform/modules.ts';
 import type { WarehouseColumn } from './model.ts';
 import {
+  sourceLevel,
   warehouseTables,
   type ClassificationLookup,
   type WarehouseTableName,
@@ -74,7 +75,10 @@ export function defineDataContract<const M extends ModuleId, const V extends num
       if (value === undefined || !allowed.has(value)) {
         throw new Error(`${name}.${column} must be public or internal.`);
       }
-      if (definition.from !== 'module' && definition.from.some(forbidden)) {
+      if (
+        definition.from !== 'module' &&
+        definition.from.some((source) => forbidden(source, definition))
+      ) {
         throw new Error(`${name}.${column} names a source that never leaves.`);
       }
       columns[column] = { ...definition, class: value as DataContractClass };
@@ -87,10 +91,14 @@ export function defineDataContract<const M extends ModuleId, const V extends num
 /** The order of the classification map's levels, least sensitive first. */
 const levels = ['public', 'internal', 'personal', 'special_category'];
 
-/** A source a contract may never name: monitoring data, or answers that may hold `aggregate_only` fields. */
-function forbidden(source: string): boolean {
-  const [, table = '', column = ''] = source.split('.');
-  return table.includes('monitoring') || column === 'answers';
+/**
+ * A source a contract may never name: monitoring data, or answers whole,
+ * which may hold `aggregate_only` fields. Answers classified field by field
+ * may feed a column that says the highest class it holds.
+ */
+function forbidden(source: string, column: Pick<WarehouseColumn, 'upTo'>): boolean {
+  const [, table = '', name = ''] = source.split('.');
+  return table.includes('monitoring') || (name === 'answers' && column.upTo === undefined);
 }
 
 /**
@@ -105,7 +113,8 @@ export function dataContractProblems(
 ): string[] {
   const problems: string[] = [];
   for (const [name, table] of Object.entries(contract.tables)) {
-    for (const [column, { from, class: declared }] of Object.entries(table.columns)) {
+    for (const [column, value] of Object.entries(table.columns)) {
+      const { from, class: declared } = value;
       const where = `${name}.${column}`;
       if (!allowed.has(declared)) problems.push(`${where} must be public or internal.`);
       if (from === 'module') {
@@ -115,12 +124,9 @@ export function dataContractProblems(
       let highest = 0;
       let sound = true;
       for (const source of from) {
-        const dot = source.lastIndexOf('.');
-        const [owner, field] = [source.slice(0, dot), source.slice(dot + 1)];
-        const columns = Object.hasOwn(classification, owner) ? classification[owner] : undefined;
-        const level =
-          columns && Object.hasOwn(columns, field) ? columns[field]?.sensitivity : undefined;
-        if (forbidden(source)) problems.push(`${where} names ${source}, which never leaves.`);
+        const level = sourceLevel(source, value, classification);
+        if (forbidden(source, value))
+          problems.push(`${where} names ${source}, which never leaves.`);
         if (level === undefined) {
           problems.push(
             `${where} comes from ${source}, which the classification map does not list.`,
@@ -144,7 +150,8 @@ export function dataContractProblems(
 /** One column as a published contract records it: `type[?] class source,source`, `?` when nullable. */
 export function columnSignature(column: DataContractColumn): string {
   const sources = column.from === 'module' ? 'module' : column.from.join(',');
-  return `${column.type}${column.nullable ? '?' : ''} ${column.class} ${sources}`;
+  const upTo = column.upTo === undefined ? '' : ` up to ${column.upTo}`;
+  return `${column.type}${column.nullable ? '?' : ''} ${column.class} ${sources}${upTo}`;
 }
 
 /** A contract as it was published: each table's key and its columns' signatures. */

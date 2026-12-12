@@ -34,6 +34,13 @@ export interface WarehouseColumn {
    * a code: it is internal, and the load script fills it, not the module.
    */
   readonly from: readonly [SourceColumn, ...SourceColumn[]] | 'module';
+  /**
+   * For a column fed from answers the classification map classifies field by
+   * field (`perField`): the highest class of answer it may hold. Its
+   * contribution sends only answers to questions classified at or below it,
+   * so the column counts at that class, not the answers column's own.
+   */
+  readonly upTo?: 'public' | 'internal';
 }
 
 export interface WarehouseTable {
@@ -57,6 +64,18 @@ export function column<const T extends WarehouseType>(type: T, ...from: Sources)
 /** A column that may be null. */
 export function nullable<const T extends WarehouseType>(type: T, ...from: Sources) {
   return { type, nullable: true, from } as const;
+}
+
+/**
+ * A column holding answers classified field by field, only those at or below
+ * `upTo`. Null where the answer is empty.
+ */
+export function answerColumn<const T extends WarehouseType>(
+  type: T,
+  source: SourceColumn,
+  upTo: 'public' | 'internal',
+) {
+  return { type, nullable: true, from: [source], upTo } as const;
 }
 
 /** `source_module` on a shared table that any module may feed. */

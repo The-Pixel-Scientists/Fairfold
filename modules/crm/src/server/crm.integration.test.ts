@@ -472,7 +472,7 @@ describe('merge', () => {
       record: await handlers.reverseMerge({ tx, context, input: { params: { mergeRecordId } } }),
     }));
 
-  it("undoes the latest merge once, moving crm's rows back, and refuses an earlier, a repeated or an old one", async () => {
+  it("undoes a merge once, moving crm's rows back, and refuses a repeated or an old one", async () => {
     const [loser, survivor, third] = [await org(a), await org(a), await org(a)];
     const note = await insert(a, 'crm.interaction', noteRow(a, loser, memberA));
     const first = await merged(loser, survivor);
@@ -484,12 +484,8 @@ describe('merge', () => {
       ),
     ).toEqual([{ module: 'crm', table_name: 'crm.interaction', change: 'repointed' }]);
 
-    // A later merge into the survivor must be undone first.
+    // A later merge into the survivor is undone first here; the next test undoes out of order.
     const second = await merged(third, survivor);
-    expect(await rejection(reverse(first.id))).toMatchObject({
-      status: 409,
-      message: crmMessages.unmergeNotLatest,
-    });
     expect((await reverse(second.id)).record).toMatchObject({
       kind: 'unmerge',
       reverses: second.id,
@@ -535,6 +531,52 @@ describe('merge', () => {
       'merge',
       'merge',
     ]);
+  });
+
+  it('undoes the first of three merges, wherever its rows went since, and leaves the later two', async () => {
+    const [first, second, third, fourth] = [await org(a), await org(a), await org(a), await org(a)];
+    const firstNote = await insert(a, 'crm.interaction', noteRow(a, first, memberA));
+    const secondNote = await insert(a, 'crm.interaction', noteRow(a, second, memberA));
+    const fourthNote = await insert(a, 'crm.interaction', noteRow(a, fourth, memberA));
+    const noteOf = async (note: string) =>
+      (
+        await query<{ party_id: string }>(a, 'SELECT party_id FROM crm.interaction WHERE id = $1', [
+          note,
+        ])
+      )[0]?.party_id;
+
+    // first into second, then second into third, then fourth into third.
+    const one = await merged(first, second);
+    const two = await merged(second, third);
+    const three = await merged(fourth, third);
+    expect(await noteOf(firstNote)).toBe(third);
+
+    expect((await reverse(one.id)).record).toMatchObject({
+      kind: 'unmerge',
+      reverses: one.id,
+      counts: { crm: { 'crm.interaction': 1 } },
+    });
+    expect(await statusOf(a, first)).toBe('active');
+    expect(await noteOf(firstNote)).toBe(first);
+    // The later merges stand: second and fourth are still merged into third, with their rows.
+    expect(await statusOf(a, second)).toBe('merged');
+    expect(await statusOf(a, fourth)).toBe('merged');
+    expect(await noteOf(secondNote)).toBe(third);
+    expect(await noteOf(fourthNote)).toBe(third);
+
+    // Undoing the second merge now moves back only its own rows, not the first's.
+    expect((await reverse(two.id)).record).toMatchObject({
+      kind: 'unmerge',
+      reverses: two.id,
+      counts: { crm: { 'crm.interaction': 1 } },
+    });
+    expect(await statusOf(a, second)).toBe('active');
+    expect(await noteOf(secondNote)).toBe(second);
+    expect(await noteOf(firstNote)).toBe(first);
+    expect(await statusOf(a, first)).toBe('active');
+    expect(await noteOf(fourthNote)).toBe(third);
+    expect((await reverse(three.id)).record).toMatchObject({ reverses: three.id });
+    expect(await noteOf(fourthNote)).toBe(fourth);
   });
 
   it('refuses to undo a merge recorded before its rows were kept', async () => {

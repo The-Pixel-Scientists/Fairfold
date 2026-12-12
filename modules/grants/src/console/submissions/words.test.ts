@@ -14,6 +14,19 @@ describe('nextStep', () => {
     expect(nextStep({ status: 'submitted', eligibility: 'eligible' })).toBe('Ready to move on');
   });
 
+  it("puts a recorded decision ahead of eligibility, in the funder's own words", () => {
+    const eligible = { status: 'submitted', eligibility: 'eligible' } as const;
+    expect(nextStep({ ...eligible, decision: { outcome: 'accepted', released: true } })).toBe(
+      'Decision sent: Accepted',
+    );
+    expect(
+      nextStep({ ...eligible, decision: { outcome: 'declined', released: false } }, (outcome) =>
+        outcome === 'declined' ? 'Not funded' : outcome,
+      ),
+    ).toBe('Send the decision (Not funded) to the applicant');
+    expect(nextStep({ ...eligible, decision: null })).toBe('Ready to move on');
+  });
+
   it('says nothing needs doing for a withdrawn submission, whatever its eligibility', () => {
     expect(nextStep({ status: 'withdrawn', eligibility: 'stopped' })).toBe(
       'Nothing: the applicant withdrew it',

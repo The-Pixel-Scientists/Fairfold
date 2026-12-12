@@ -24,6 +24,8 @@ terraform {
 locals {
   name   = "tps-${var.environment}-${var.cell}"
   region = { uk = "europe-west2" }[var.cell]
+  # The GitHub environment whose runs may act as the deployer.
+  deploy_environment = coalesce(var.deploy_environment, var.environment)
 }
 
 provider "google" {

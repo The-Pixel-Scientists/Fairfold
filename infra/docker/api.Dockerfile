@@ -32,6 +32,11 @@ RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY --from=build /app /app
+# The release workflow builds each tag with --build-arg TPS_RELEASE=<tag>, so
+# GET /health names the release a deploy put there. Other builds leave it
+# empty, which the API reads as unset.
+ARG TPS_RELEASE=""
+ENV TPS_RELEASE=$TPS_RELEASE
 USER node
 EXPOSE 3000
 # Liveness only: GET /health needs no database, so a database outage leaves

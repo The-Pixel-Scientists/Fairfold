@@ -61,6 +61,32 @@ export const budgetRequestSchema = z.enum(
   Object.keys(budgetRequests) as [BudgetRequest, ...BudgetRequest[]],
 );
 
+/**
+ * Whether a round's applicants give the countries where their work happens
+ * and whose people benefit (migration 0197), with the words the console
+ * shows. Each funder chooses for each round.
+ */
+export const countriesRequests = {
+  none: {
+    label: 'Do not ask for countries',
+    hint: 'Your team can still record countries for an application once it is submitted.',
+  },
+  optional: {
+    label: 'Ask for countries, and let applicants leave them out',
+    hint: 'Applicants see a countries page in their application and can submit without filling it in.',
+  },
+  required: {
+    label: 'Ask for countries, and require them',
+    hint: 'Applicants cannot submit until they name at least one country in each list.',
+  },
+} as const;
+
+export type CountriesRequest = keyof typeof countriesRequests;
+
+export const countriesRequestSchema = z.enum(
+  Object.keys(countriesRequests) as [CountriesRequest, ...CountriesRequest[]],
+);
+
 /** A decision's outcome, each with its own email template. */
 export const outcomes = {
   accepted: 'Accepted',
@@ -117,12 +143,18 @@ const isDefaultKind = (kind: string): kind is DefaultReviewKind =>
 /**
  * The words for a kind of review: the funder's own word for a default kind
  * where `word` reads its wording, the shipped word otherwise, and for a kind
- * of the funder's own, its key in words.
+ * of the funder's own, the name it gave it, or its key in words where it
+ * has none.
  */
-export function reviewKindLabel(kind: string, word?: (key: WordingKey) => string): string {
+export function reviewKindLabel(
+  kind: string,
+  word?: (key: WordingKey) => string,
+  name?: string | null,
+): string {
   if (isDefaultKind(kind)) {
     return word === undefined ? (reviewKinds[kind] ?? kind) : word(`review.${kind}`);
   }
+  if (name !== undefined && name !== null && name !== '') return name;
   const words = kind.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

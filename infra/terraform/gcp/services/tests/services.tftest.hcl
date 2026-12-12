@@ -321,6 +321,23 @@ run "a_public_demo_with_personas_and_a_nightly_reset" {
     condition     = google_cloud_run_v2_job_iam_member.demo_reset_scheduler[0].name == google_cloud_run_v2_job.demo_reset[0].name
     error_message = "The schedule's account may run the reset job only."
   }
+
+  assert {
+    condition = (
+      toset(keys(google_cloud_run_v2_job_iam_member.deployer_demo_reset)) == toset(["deploy", "run"]) &&
+      alltrue([for grant in google_cloud_run_v2_job_iam_member.deployer_demo_reset : grant.name == google_cloud_run_v2_job.demo_reset[0].name])
+    )
+    error_message = "The deployer may change and run the demo-reset job, so a release reseeds the demo."
+  }
+
+  assert {
+    condition = (
+      google_artifact_registry_repository_iam_member.deployer_demo_seed[0].repository == "demo" &&
+      google_artifact_registry_repository_iam_member.deployer_demo_seed[0].location == "europe-west2" &&
+      google_artifact_registry_repository_iam_member.deployer_demo_seed[0].role == "roles/artifactregistry.writer"
+    )
+    error_message = "The deployer may push to the seed image's own repository and to no other."
+  }
 }
 
 run "a_demo_is_refused_in_production" {

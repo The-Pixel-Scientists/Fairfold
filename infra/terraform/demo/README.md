@@ -66,13 +66,15 @@ bash infra/terraform/demo/cell.sh release
 These three cost nothing to speak of. Then, in the repository's settings on
 GitHub, the repository owner:
 
-1. Adds the five variables `release` printed.
+1. Adds the repository variables `release` printed, leaving
+   `TPS_DEMO_PROMOTE` unset for now.
 2. Makes the environment `release`, limited to tags `v*.*.*`, and the
-   environment `staging`, with themselves as its required reviewer.
+   environment `demo`, limited to the same tags, with the variables
+   `release` printed for it.
 3. Pushes the release tag, `v0.2.0`. The release workflow builds, scans,
-   signs and pushes the images. Reject its promote job: the release
-   pipeline cannot promote into the demo layout, which has no api service
-   or worker pool. `cell.sh` rolls out each release instead.
+   signs and pushes the images. The staging promotion stays off
+   (`TPS_STAGING_PROMOTE`): it cannot promote into the demo layout, which
+   has no api service or worker pool.
 
 Then, back in Cloud Shell, the steps that cost money:
 
@@ -153,11 +155,31 @@ cron, changes when).
 
 ### Later releases
 
-Push the tag, reject the promote job, then:
+Once the demo has its seed image and has been seeded, set the repository
+variable `TPS_DEMO_PROMOTE` to `true`. From then on pushing a tag is all a
+release needs: the release workflow's `promote-demo` job, in the `demo`
+environment, checks each image's signature and SBOMs, runs `migrate`, rolls
+the console and portal (with the API and worker beside them) onto the
+tag's digests, builds the demo seed image from the tag into the seed
+image's repository, runs `demo-reset` with it, and checks that each
+address in `TPS_DEMO_ADDRESSES` serves `/release.txt` naming the tag. Run
+the workflow by hand with a tag to promote that tag again.
+
+The workflow changes images that OpenTofu also holds, so before any other
+step that applies the services root, take them back from the demo:
+
+```sh
+bash infra/terraform/demo/cell.sh follow
+```
+
+Without the job, or for a release whose roles script moved on, roll out by
+hand instead:
 
 ```sh
 TPS_DEMO_TAG=<tag> bash infra/terraform/demo/cell.sh images
+bash infra/terraform/demo/cell.sh seed-image
 bash infra/terraform/demo/cell.sh services
+bash infra/terraform/demo/cell.sh wipe
 ```
 
 `services` applies the new digests, then runs `prepare` and `migrate`.

@@ -4,12 +4,14 @@ import {
   Button,
   buttonClassName,
   ErrorSummary,
+  FormField,
   Link,
   Meter,
   SaveStatus,
+  Textarea,
   useLeaveGuard,
 } from '@pixel-scientists/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Review, ReviewSummary } from '../../contracts/index.ts';
 import { formatMoment } from '../programme/format.ts';
@@ -19,16 +21,30 @@ import { submitScores } from './loaders.ts';
 import { CONFLICT_DECLARED_PATH, REVIEWS_PATH } from './paths.ts';
 import { problemLines } from './problems.ts';
 import { firstScoreId, scoreId } from './ScoreScale.tsx';
-import { scaleOf, startingEntries, toInput, unscored, weightedTotal } from './scoring.ts';
+import {
+  scaleOf,
+  startingEntries,
+  toInput,
+  unanswered,
+  unscored,
+  weightedTotal,
+} from './scoring.ts';
 import { useReviewScores } from './useReviewScores.ts';
 import { formatScore } from './words.ts';
 
 type Phase = 'check' | 'scoring' | 'submitted';
 
 const phaseOf = (review: Review): Phase =>
-  review.status === 'submitted' ? 'submitted' : review.scores.length === 0 ? 'check' : 'scoring';
+  review.status === 'submitted'
+    ? 'submitted'
+    : review.scores.length === 0 && (review.replies ?? []).length === 0
+      ? 'check'
+      : 'scoring';
 
 const HEADING_ID = 'review-heading';
+
+/** The box for the answer to a question in words. */
+const answerId = (questionId: string) => `answer-${questionId}`;
 
 /** Moves focus to a criterion's score: the one chosen, or the first. */
 function focusScore(section: Element | undefined): void {
@@ -53,6 +69,7 @@ export interface ScorePanelProps {
  */
 export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps) {
   const { criteria } = review;
+  const questions = useMemo(() => review.questions ?? [], [review.questions]);
   const [phase, setPhase] = useState(phaseOf(review));
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -66,12 +83,14 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
   const { entries, save, unsaved, change, saveNow } = useReviewScores(
     review.id,
     criteria,
-    startingEntries(criteria, review.scores),
+    startingEntries(criteria, review.scores, questions, review.replies),
+    questions,
   );
 
   useLeaveGuard(unsaved && phase === 'scoring' && !leaving);
 
   const missing = unscored(criteria, entries);
+  const missingAnswers = unanswered(questions, entries);
   const total = weightedTotal(criteria, entries);
   const scale = scaleOf(criteria);
   const editing = phase === 'scoring';
@@ -101,7 +120,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
 
   async function submit() {
     if (submitting) return;
-    if (missing.length > 0) {
+    if (missing.length > 0 || missingAnswers.length > 0) {
       setAttempts(attempts + 1);
       return;
     }
@@ -109,7 +128,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
     setFailure([]);
     await saveNow();
     try {
-      const summary = await submitScores(review.id, toInput(criteria, entries));
+      const summary = await submitScores(review.id, toInput(criteria, entries, questions));
       setSubmittedAt(summary.submittedAt);
       setPhase('submitted');
       onSubmitted(summary);
@@ -226,6 +245,17 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
                 </div>
               );
             })}
+            {questions.map((question) => {
+              const text = entries[question.id]?.comment ?? '';
+              return (
+                <div key={question.id} className="flex flex-col gap-0.5 py-2">
+                  <dt className="text-body font-medium text-ink">{question.label}</dt>
+                  <dd className="text-body whitespace-pre-line text-muted">
+                    {text === '' ? 'Not answered' : text}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </div>
       )}
@@ -237,12 +267,22 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
             errors={
               attempts === 0
                 ? []
-                : missing.map((criterion) => ({
-                    fieldId: firstScoreId(criterion),
-                    message: `Give ${criterion.label} a score from ${String(criterion.scaleMin)} to ${String(criterion.scaleMax)}`,
-                  }))
+                : [
+                    ...missing.map((criterion) => ({
+                      fieldId: firstScoreId(criterion),
+                      message: `Give ${criterion.label} a score from ${String(criterion.scaleMin)} to ${String(criterion.scaleMax)}`,
+                    })),
+                    ...missingAnswers.map((question) => ({
+                      fieldId: answerId(question.id),
+                      message: `Answer ${question.label}`,
+                    })),
+                  ]
             }
-            title="Score every criterion to submit"
+            title={
+              questions.some((question) => question.required)
+                ? 'Score every criterion and answer every required question to submit'
+                : 'Score every criterion to submit'
+            }
           />
           {failure.length > 0 && (
             <div role="alert" className="rounded-md border-2 border-danger bg-danger-soft p-3">
@@ -266,6 +306,35 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
               />
             ))}
           </div>
+          {questions.length > 0 && (
+            <div className="flex flex-col gap-4">
+              <h3 className="text-base font-semibold text-ink">In your own words</h3>
+              {questions.map((question) => {
+                const entry = entries[question.id] ?? { score: null, comment: '' };
+                const empty = question.required && entry.comment.trim() === '';
+                return (
+                  <FormField
+                    key={question.id}
+                    id={answerId(question.id)}
+                    label={question.label}
+                    hint={question.guidance === '' ? undefined : question.guidance}
+                    optional={!question.required}
+                    error={attempts > 0 && empty ? `Answer ${question.label}` : undefined}
+                  >
+                    <Textarea
+                      rows={4}
+                      className="resize-y"
+                      maxLength={5000}
+                      value={entry.comment}
+                      onChange={(event) => {
+                        change(question.id, { score: null, comment: event.currentTarget.value });
+                      }}
+                    />
+                  </FormField>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -302,6 +371,24 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
                     }}
                   >
                     {criterion.label}
+                  </a>
+                </span>
+              ))}
+            </p>
+          ) : missingAnswers.length > 0 ? (
+            <p className="text-body">
+              <span className="font-medium text-ink">Still to answer: </span>
+              {missingAnswers.map((question, index) => (
+                <span key={question.id}>
+                  {index > 0 && (index === missingAnswers.length - 1 ? ' and ' : ', ')}
+                  <a
+                    href={`#${answerId(question.id)}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      document.getElementById(answerId(question.id))?.focus();
+                    }}
+                  >
+                    {question.label}
                   </a>
                 </span>
               ))}

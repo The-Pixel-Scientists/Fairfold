@@ -73,6 +73,7 @@ describe('warehouseSnapshotHandler', () => {
           'grants_round',
           'grants_application',
           'grants_score',
+          'grants_application_country',
           'grants_budget_line',
           'grants_payment',
         ].map((name) => [name, () => Promise.resolve([])]),
@@ -80,7 +81,11 @@ describe('warehouseSnapshotHandler', () => {
     },
     {
       module: 'forms',
-      tables: { forms_form: formsRead, forms_response: () => Promise.resolve([]) },
+      tables: {
+        forms_form: formsRead,
+        forms_response: () => Promise.resolve([]),
+        forms_answer: () => Promise.resolve([]),
+      },
     },
     {
       module: 'impact',

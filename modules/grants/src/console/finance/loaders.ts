@@ -6,12 +6,25 @@ import {
   getBudget,
   getCommitments,
   getPayments,
+  getSubmissionCountries,
+  setSubmissionCountries,
   sendPayment,
   setBudget,
   setPayments,
   takeBackPayment,
 } from '../../contracts/index.ts';
-import type { BudgetInput, CommitmentQuery, PaymentsInput } from '../../contracts/index.ts';
+import type {
+  BudgetInput,
+  CommitmentQuery,
+  PaymentsInput,
+  SubmissionCountriesInput,
+} from '../../contracts/index.ts';
+
+export const loadCountries = (submissionId: string) =>
+  call(getSubmissionCountries, { params: { submissionId } });
+
+export const saveCountries = (submissionId: string, body: SubmissionCountriesInput) =>
+  call(setSubmissionCountries, { params: { submissionId }, body });
 
 export const loadBudget = (submissionId: string) => call(getBudget, { params: { submissionId } });
 

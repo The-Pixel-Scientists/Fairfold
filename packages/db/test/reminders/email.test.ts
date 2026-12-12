@@ -288,7 +288,14 @@ describe(TABLE, { timeout: 30_000 }, () => {
           WHERE c.contype = 'f'
             AND c.conrelid IN ('grants.reminder_setting'::regclass, 'grants.reminder_email'::regclass)`,
       );
-      expect(keys.rows[0]?.actions).toBe('ra');
+      expect(keys.rows[0]?.actions).toBe('na,ra');
+      // Only the report a reminder names clears, when staff remove a report never sent (0198).
+      const cleared = await client.query<{ conname: string }>(
+        `SELECT c.conname FROM pg_catalog.pg_constraint c
+          WHERE c.contype = 'f' AND c.confdeltype <> 'r'
+            AND c.conrelid IN ('grants.reminder_setting'::regclass, 'grants.reminder_email'::regclass)`,
+      );
+      expect(cleared.rows).toEqual([{ conname: 'reminder_email_report' }]);
     }));
 
   it('has its queues and dead-letter queues, of tenant kind', () =>

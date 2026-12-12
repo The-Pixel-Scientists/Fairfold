@@ -235,6 +235,17 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
         created_by: manager,
       });
     }
+    // The demo funder's grants are all in the UK, worked and felt there.
+    for (const role of ['work', 'benefit']) {
+      await insert('grants.application_country', {
+        tenant_id: tenantId,
+        application_id: row.id,
+        role,
+        country_code: 'GB',
+        position: 1,
+        created_by: manager,
+      });
+    }
   }
 
   const application = (name: string) => {

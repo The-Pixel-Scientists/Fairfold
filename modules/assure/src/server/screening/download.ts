@@ -21,6 +21,14 @@ export type Downloaded =
 
 export type Fetcher = typeof fetch;
 
+/**
+ * The content types a list may come as: the FCDO's CSV, which some servers
+ * label as plain text or bytes, or JSON. Anything else, a web page above
+ * all, is refused before it is read.
+ */
+const LIST_TYPES =
+  /^\s*(text\/csv|text\/plain|application\/(json|csv|octet-stream|vnd\.ms-excel))\b/i;
+
 /** The configured address, or undefined when this deployment has none. Anything but plain HTTPS stops start-up. */
 export function readListUrl(env: Env): URL | undefined {
   if (!env[LIST_URL]) return undefined;
@@ -45,13 +53,11 @@ async function readBytes(
   try {
     const response = await fetcher(url, {
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'text/csv, application/json;q=0.9' },
       signal: AbortSignal.timeout(limits.ms),
     });
     if (!response.ok) return 'list_unavailable';
-    if (!(response.headers.get('content-type') ?? '').toLowerCase().includes('json')) {
-      return 'list_refused';
-    }
+    if (!LIST_TYPES.test(response.headers.get('content-type') ?? '')) return 'list_refused';
     const chunks: Uint8Array[] = [];
     let size = 0;
     for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {

@@ -14,19 +14,26 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
-import { budgetRequests, latePolicies } from '../../contracts/index.ts';
-import type { Round, Stage } from '../../contracts/index.ts';
+import { budgetRequests, countriesRequests, latePolicies } from '../../contracts/index.ts';
+import type { ReminderSetting, Round, Stage } from '../../contracts/index.ts';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { decisionsPath } from '../decisions/paths.ts';
 import { formPath } from '../forms/paths.ts';
 import { submissionsPath } from '../submissions/paths.ts';
 import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatLocal } from './format.ts';
-import { loadRound, loadRoundHistory } from './loaders.ts';
+import { loadReminders, loadRound, loadRoundHistory } from './loaders.ts';
 import { MonitoringChoice } from './MonitoringChoice.tsx';
 import { RoundAdjustments } from './RoundAdjustments.tsx';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
-import { editRoundPath, PROGRAMMES_PATH, programmePath, rubricPath, stagesPath } from './paths.ts';
+import {
+  editRoundPath,
+  PROGRAMMES_PATH,
+  programmePath,
+  remindersPath,
+  rubricPath,
+  stagesPath,
+} from './paths.ts';
 
 /** The pages that work on a round, which is where staff look for them. Each shows only to those who may open it. */
 function RoundWork({ round }: { round: Round }) {
@@ -109,6 +116,7 @@ function RoundDetails({ round }: { round: Round }) {
             ),
           },
           { term: 'Project budget', value: budgetRequests[round.budgetRequest].label },
+          { term: 'Countries', value: countriesRequests[round.countriesRequest].label },
           {
             term: 'Progress reports',
             value: `Due soon ${String(round.reportDueSoonDays)} days before the due date; escalated ${String(round.reportEscalateAfterDays)} days late`,
@@ -196,6 +204,61 @@ function StagesTab({ roundId, stages }: { roundId: string; stages: readonly Stag
   );
 }
 
+const days = (count: number) => (count === 1 ? '1 day' : `${String(count)} days`);
+
+/** What each kind of reminder does now, in a line. */
+function reminderLines(setting: ReminderSetting | null, round: Round) {
+  const off = 'Off';
+  return [
+    {
+      term: 'Applications not yet submitted',
+      value:
+        setting?.draft.enabled === true
+          ? `${setting.draft.daysBefore.map(days).join(', ')} before the round closes`
+          : off,
+    },
+    {
+      term: 'Reviews',
+      value:
+        setting?.review.enabled === true
+          ? `${days(setting.review.overdueAfterDays)} after a review is given, then every ${days(setting.review.repeatEveryDays)}`
+          : off,
+    },
+    {
+      term: 'Progress reports',
+      value:
+        setting?.report.enabled === true
+          ? `The day after a report was due, then every ${days(setting.report.repeatEveryDays)}`
+          : off,
+    },
+    {
+      term: 'Escalated progress reports',
+      value:
+        setting?.escalation.enabled === true
+          ? `Whoever asked for the report, when it is ${days(round.reportEscalateAfterDays)} late`
+          : off,
+    },
+  ];
+}
+
+function RemindersTab({ round }: { round: Round }) {
+  const { state, retry } = useLoad(loadReminders, round.id);
+  return (
+    <div className="flex max-w-4xl flex-col gap-4">
+      <TabIntro
+        title="Reminders"
+        action={<LinkButton to={remindersPath(round.id)}>Edit reminders</LinkButton>}
+      >
+        Emails that go out by themselves, to applicants, reviewers, grantees and staff about their
+        own work.
+      </TabIntro>
+      <WhenLoaded state={state} label="Loading the reminders" retry={retry}>
+        {({ setting }) => <SummaryList items={reminderLines(setting, round)} />}
+      </WhenLoaded>
+    </div>
+  );
+}
+
 function namesOf(stages: readonly Stage[]): ReadonlyMap<string, string> {
   return new Map(
     stages.flatMap((stage) => [
@@ -239,6 +302,11 @@ function RoundOverview({ roundId }: { roundId: string }) {
                 id: 'stages',
                 label: 'Stages and rubrics',
                 content: <StagesTab roundId={roundId} stages={stages} />,
+              },
+              {
+                id: 'reminders',
+                label: 'Reminders',
+                content: <RemindersTab round={round} />,
               },
               ...(adjust
                 ? [

@@ -18,8 +18,12 @@ Planned as `grants-v0.1.0`, the first release, for the wave 1 launch in March
   application for one.
 - Optional equality monitoring, answered with consent and kept apart from the
   application.
-- Reminders for applicants before a round closes, and for reviewers whose
-  reviews are overdue.
+- Reminders for applicants before a round closes, for reviewers whose
+  reviews are overdue, and for grantees whose progress reports are overdue,
+  with a note to whoever asked for a report when it is escalated. Each round
+  has a Reminders screen for the switches, the timing and the words. Staff
+  with no person record in the CRM get no reminder; the history shows it as
+  not sent, with no address.
 - Notes for staff, and messages between an applicant and the funder about an
   application.
 - Owners, labels and saved views for the submissions list.

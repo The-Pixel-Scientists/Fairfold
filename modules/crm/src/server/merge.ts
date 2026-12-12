@@ -253,9 +253,50 @@ export function mergeHandlers(deps: CrmDependencies) {
   }
 
   /**
-   * Undoes a merge: only the latest record of either party, a merge made
-   * since its rows were kept, and only once. Party's executor moves back
-   * exactly the rows the merge recorded, or refuses and nothing changes.
+   * The rows of `merge` that an undo moves back: all it recorded, less any
+   * that an earlier merge brought in and that merge's own undo, made after
+   * this one, has already taken home. A later merge recorded those rows (and
+   * the earlier loser, whose `merged_into` it moved), but they are no longer
+   * its to move.
+   */
+  async function rowsToMoveBack(tx: Tx, merge: { id: string; merged_at: Date }) {
+    const db = crmDb(tx);
+    const taken = await db
+      .selectFrom('crm.merge_record as e')
+      .innerJoin('crm.merge_record as u', 'u.reverses_id', 'e.id')
+      .select(['e.id', 'e.loser_id'])
+      .where('e.action', '=', 'merge')
+      .where('e.merged_at', '<', merge.merged_at)
+      .where('u.merged_at', '>', merge.merged_at)
+      .execute();
+    const away = new Set(taken.map(({ loser_id }) => `party|party.party|${loser_id}`));
+    if (taken.length > 0) {
+      const theirs = await db
+        .selectFrom('crm.merge_record_row')
+        .select(['module', 'table_name', 'row_id'])
+        .where(
+          'merge_record_id',
+          'in',
+          taken.map(({ id }) => id),
+        )
+        .execute();
+      for (const row of theirs) away.add(`${row.module}|${row.table_name}|${row.row_id}`);
+    }
+    const rows = await db
+      .selectFrom('crm.merge_record_row')
+      .select(['module', 'table_name', 'row_id', 'change'])
+      .where('merge_record_id', '=', merge.id)
+      .orderBy('id')
+      .execute();
+    return rows.filter((row) => !away.has(`${row.module}|${row.table_name}|${row.row_id}`));
+  }
+
+  /**
+   * Undoes a merge, any merge not undone yet and made since its rows were
+   * kept, and only once. The loser's rows go back to it from wherever later
+   * merges carried them (the record its `merged_into` now names), and those
+   * later merges stay as they are. Party's executor moves back exactly the
+   * rows the merge recorded, or refuses and nothing changes.
    */
   async function reverseMerge({
     tx,
@@ -276,40 +317,16 @@ export function mergeHandlers(deps: CrmDependencies) {
       .where('reverses_id', '=', merge.id)
       .executeTakeFirst();
     if (undone !== undefined) throw deps.refuse(409, crmMessages.unmergeDone);
-    // The latest merge of either party that is not undone yet.
-    const pair = [merge.loser_id, merge.survivor_id];
-    const latest = await db
-      .selectFrom('crm.merge_record as m')
-      .select('m.id')
-      .where('m.action', '=', 'merge')
-      .where((eb) => eb.or([eb('m.loser_id', 'in', pair), eb('m.survivor_id', 'in', pair)]))
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('crm.merge_record as u')
-              .select('u.id')
-              .whereRef('u.reverses_id', '=', 'm.id'),
-          ),
-        ),
-      )
-      .orderBy('m.merged_at', 'desc')
-      .orderBy('m.id', 'desc')
-      .limit(1)
-      .executeTakeFirstOrThrow();
-    if (latest.id !== merge.id) throw deps.refuse(409, crmMessages.unmergeNotLatest);
     const loserStatus = merge.loser_prior_status;
     if (loserStatus === null) throw deps.refuse(409, crmMessages.unmergeTooOld);
 
-    const rows = await db
-      .selectFrom('crm.merge_record_row')
-      .select(['module', 'table_name', 'row_id', 'change'])
-      .where('merge_record_id', '=', merge.id)
-      .orderBy('id')
-      .execute();
+    // Where the loser's rows are now: its survivor, or whatever that was merged into since.
+    const resolved = await deps.merges.resolveParty(partyRequest(tx, context), merge.loser_id);
+    const holder = resolved?.reachedThroughMerge === true ? resolved.id : merge.survivor_id;
+    const rows = await rowsToMoveBack(tx, merge);
     const outcome = await deps.merges.unmergeParties(partyRequest(tx, context), {
       loserId: merge.loser_id,
-      survivorId: merge.survivor_id,
+      survivorId: holder,
       kind: merge.kind,
       loserStatus,
       rows: rows.map((row) => ({

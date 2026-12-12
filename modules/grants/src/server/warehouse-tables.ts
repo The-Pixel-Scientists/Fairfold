@@ -59,6 +59,13 @@ type Sources = {
     outcome: string;
     released_at: Date | null;
   };
+  'grants.application_country': {
+    id: string;
+    application_id: string;
+    role: string;
+    country_code: string;
+    position: number;
+  };
   'grants.budget_line': {
     id: string;
     application_id: string;
@@ -89,7 +96,12 @@ const minorOrNull = (amount: string | null): number | null =>
 
 export const grantsModuleTables: Pick<
   WarehouseContribution<'grants', Tx>['tables'],
-  'grants_round' | 'grants_application' | 'grants_score' | 'grants_budget_line' | 'grants_payment'
+  | 'grants_round'
+  | 'grants_application'
+  | 'grants_score'
+  | 'grants_budget_line'
+  | 'grants_payment'
+  | 'grants_application_country'
 > = {
   async grants_round(tx) {
     const rows = await tx
@@ -227,6 +239,20 @@ export const grantsModuleTables: Pick<
         position: row.position,
       };
     });
+  },
+
+  async grants_application_country(tx) {
+    return tx
+      .$extendTables<Sources>()
+      .selectFrom('grants.application_country as c')
+      .innerJoin('grants.application as a', 'a.id', 'c.application_id')
+      .select(['c.id', 'c.application_id', 'c.role', 'c.country_code', 'c.position'])
+      .where('a.status', '<>', 'draft')
+      .orderBy('a.created_at')
+      .orderBy('c.application_id')
+      .orderBy('c.role', 'desc')
+      .orderBy('c.position')
+      .execute();
   },
 
   async grants_payment(tx) {

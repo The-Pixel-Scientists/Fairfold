@@ -6,8 +6,8 @@
 import { Tag } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 
-import { eligibilityOutcomes, submissionStatuses } from '../../contracts/index.ts';
-import type { EligibilityOutcome, SubmissionSummary } from '../../contracts/index.ts';
+import { eligibilityOutcomes, outcomes, submissionStatuses } from '../../contracts/index.ts';
+import type { EligibilityOutcome, Outcome, SubmissionSummary } from '../../contracts/index.ts';
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -36,12 +36,30 @@ export function EligibilityTag({ outcome }: { outcome: EligibilityOutcome | null
   return <Tag tone={tone}>{outcome === null ? 'Not checked' : eligibilityOutcomes[outcome]}</Tag>;
 }
 
-/** What needs doing next, from what staff can see of a submission. */
-export function nextStep({
-  status,
-  eligibility,
-}: Pick<SubmissionSummary, 'status' | 'eligibility'>): string {
+const shippedOutcome = (outcome: Outcome) => outcomes[outcome];
+
+/**
+ * What needs doing next, from what staff can see of a submission. A decision
+ * outranks eligibility: once one is recorded the next step is to send it, and
+ * once sent there is nothing left in this list. `outcomeWord` is the funder's
+ * own word for each outcome (useOutcomeWord()).
+ */
+export function nextStep(
+  {
+    status,
+    eligibility,
+    decision,
+  }: Pick<SubmissionSummary, 'status' | 'eligibility'> &
+    Partial<Pick<SubmissionSummary, 'decision'>>,
+  outcomeWord: (outcome: Outcome) => string = shippedOutcome,
+): string {
   if (status === 'withdrawn') return 'Nothing: the applicant withdrew it';
+  if (decision !== undefined && decision !== null) {
+    const word = outcomeWord(decision.outcome);
+    return decision.released
+      ? `Decision sent: ${word}`
+      : `Send the decision (${word}) to the applicant`;
+  }
   if (eligibility === null) return 'Check eligibility';
   return eligibility === 'stopped' ? 'Check why it is not eligible' : 'Ready to move on';
 }

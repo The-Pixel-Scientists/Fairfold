@@ -8,7 +8,11 @@ import { applicationStatuses } from '../applications/lists.ts';
 import { assignmentStatuses } from '../assessment/lists.ts';
 import { configDiffSchema } from '../programme/config.ts';
 import { outcomes } from '../programme/lists.ts';
-import { reminderSettingDiff, type ReminderSettingInput } from './inputs.ts';
+import {
+  reminderSettingDiff,
+  type ReminderSettingInput,
+  type StoredReminderSetting,
+} from './inputs.ts';
 import { reminderMessages } from './messages.ts';
 import * as reminders from './routes.ts';
 
@@ -18,6 +22,13 @@ const ID = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 const setting: ReminderSettingInput = {
   draft: { enabled: true, daysBefore: [7, 1], templateId: ID },
   review: { enabled: false, overdueAfterDays: 14, repeatEveryDays: 7, templateId: null },
+};
+
+const stored: StoredReminderSetting = {
+  draft: { enabled: true, daysBefore: [7, 1], templateId: ID },
+  review: { enabled: false, overdueAfterDays: 14, repeatEveryDays: 7, templateId: null },
+  report: { enabled: false, repeatEveryDays: 7, templateId: null },
+  escalation: { enabled: false, templateId: null },
 };
 
 /** Every property name (`key`) or enum value in a schema's JSON Schema, at any depth. */
@@ -80,16 +91,44 @@ describe('reminder routes', () => {
   });
 
   it('record a diff by field path, whatever order the days come in', () => {
-    const first = reminderSettingDiff(null, setting);
+    const first = reminderSettingDiff(null, stored);
     expect(configDiffSchema.parse(first)).toEqual(first);
     expect(first).toContainEqual({ path: 'draft.daysBefore', from: null, to: '7,1' });
-    const reordered = { ...setting, draft: { ...setting.draft, daysBefore: [1, 7] } };
-    expect(reminderSettingDiff(setting, reordered)).toEqual([]);
-    const later = { ...setting, review: { ...setting.review, enabled: true, templateId: ID } };
-    expect(reminderSettingDiff(setting, later)).toEqual([
+    expect(first).toContainEqual({ path: 'report.repeatEveryDays', from: null, to: 7 });
+    const reordered = { ...stored, draft: { ...stored.draft, daysBefore: [1, 7] } };
+    expect(reminderSettingDiff(stored, reordered)).toEqual([]);
+    const later = { ...stored, review: { ...stored.review, enabled: true, templateId: ID } };
+    expect(reminderSettingDiff(stored, later)).toEqual([
       { path: 'review.enabled', from: false, to: true },
       { path: 'review.templateId', from: null, to: ID },
     ]);
+  });
+
+  it('take words for a kind in place of a template, using only its own fields', () => {
+    const { body } = reminders.saveReminderSetting;
+    const words = {
+      subject: 'Your report is late',
+      body: 'Dear {{given_name}}, {{report_title}}.',
+    };
+    const report = { enabled: true, repeatEveryDays: 7, templateId: null, email: words };
+    expect(body.parse({ ...setting, report }).report).toEqual(report);
+    const messages = (value: unknown) =>
+      body.safeParse(value).error?.issues.map((issue) => issue.path.join('.'));
+    expect(
+      messages({
+        ...setting,
+        report: { ...report, email: { ...words, body: '{{closing_time}}' } },
+      }),
+    ).toEqual(['report.email.body']);
+    expect(messages({ ...setting, escalation: { enabled: true, templateId: null } })).toEqual([
+      'escalation.templateId',
+    ]);
+    expect(
+      body.parse({
+        ...setting,
+        escalation: { enabled: true, templateId: null, email: words },
+      }).escalation?.enabled,
+    ).toBe(true);
   });
 
   it('carry no status, stage or decision, so a reminder can never change one', () => {

@@ -62,6 +62,7 @@ import { submissionSubscriber } from './submission.ts';
 import { candidatesQuery, type Tx } from './store.ts';
 
 const LIST = readFileSync(new URL('./fixtures/sanctions-list.json', import.meta.url), 'utf8');
+const CSV = readFileSync(new URL('./fixtures/sanctions-list.csv', import.meta.url), 'utf8');
 const NAMES = ['Zorvan', 'Quillbright', 'Northgate', 'Mirela', 'Tavendish', 'Brightwater'];
 
 let api: ReturnType<typeof createDatabase<unknown>>;
@@ -1029,5 +1030,27 @@ describe('another tenant', () => {
       expect(error).toMatchObject({ code: 'invalid_payload' });
       expect(error?.message).not.toContain('Zorvan');
     }
+  });
+});
+
+describe('the UK Sanctions List as published, in CSV', () => {
+  it('loads as the current version, and a run flags an organisation named like an entry', async () => {
+    await ingest(() =>
+      Promise.resolve(
+        new Response(CSV, { headers: { 'content-type': 'text/csv; charset=utf-8' } }),
+      ),
+    );
+    const current = (await versions()).filter((row) => !row.superseded);
+    expect(current).toHaveLength(1);
+    expect(current[0]?.row_count).toBe(10);
+
+    const fixture = await addFixture('Northgate Invented Holdings Ltd');
+    const run = await startRun(fixture);
+    await runJob(fixture, run.id, randomUUID());
+    const raised = (await matchesOf(fixture)).filter((match) => match.run_id === run.id);
+    expect(raised.map((match) => [match.designation_id, match.name_source])).toContainEqual([
+      'TST0103',
+      'party',
+    ]);
   });
 });

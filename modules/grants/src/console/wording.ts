@@ -15,8 +15,14 @@ export function useOutcomeWord(): (outcome: Outcome) => string {
   return useCallback((outcome: Outcome) => word(`outcome.${outcome}`), [word]);
 }
 
-/** What the funder calls a kind of review: its own word for a default kind, or a kind of its own in words. */
-export function useReviewKindLabel(): (kind: string) => string {
+/**
+ * What the funder calls a kind of review: its own word for a default kind,
+ * or the name it gave a kind of its own, which the API sends beside the key.
+ */
+export function useReviewKindLabel(): (kind: string, name?: string | null) => string {
   const word = useWording();
-  return useCallback((kind: string) => reviewKindLabel(kind, word), [word]);
+  return useCallback(
+    (kind: string, name?: string | null) => reviewKindLabel(kind, word, name),
+    [word],
+  );
 }

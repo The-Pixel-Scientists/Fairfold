@@ -10,9 +10,9 @@ import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
-import { criterionSchema } from '../programme/answers.ts';
+import { criterionSchema, reviewQuestionSchema } from '../programme/answers.ts';
 import { reviewerRefSchema } from './answers.ts';
-import { scoreSchema } from './scores.ts';
+import { replySchema, scoreSchema } from './scores.ts';
 
 const stageRefSchema = z.object({ id: idSchema, name: z.string() });
 
@@ -47,6 +47,8 @@ export const submissionScoresSchema = z.object({
     z.object({
       stage: stageRefSchema,
       criteria: z.array(criterionSchema),
+      /** Questions answered in words. Absent from an older server. */
+      questions: z.array(reviewQuestionSchema).optional(),
       reviews: z.array(
         z.object({
           assignmentId: idSchema,
@@ -54,6 +56,7 @@ export const submissionScoresSchema = z.object({
           submittedAt: z.iso.datetime(),
           weightedTotal: z.number(),
           scores: z.array(scoreSchema),
+          replies: z.array(replySchema).optional(),
         }),
       ),
     }),

@@ -12,7 +12,7 @@ import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 4;
+export const warehouseModelVersion = 5;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -78,8 +78,31 @@ export interface WarehouseContribution<M extends ModuleId, Tx> {
 
 /** The classification map's shape (packages/db/classification.ts): `{ 'schema.table': { column: { sensitivity } } }`. */
 export type ClassificationLookup = Readonly<
-  Record<string, Readonly<Record<string, { readonly sensitivity: string }>>>
+  Record<
+    string,
+    Readonly<Record<string, { readonly sensitivity: string; readonly perField?: unknown }>>
+  >
 >;
+
+/**
+ * The class a column counts at for one of its sources: the source's own, or,
+ * for answers classified field by field, the highest the column holds.
+ */
+export function sourceLevel(
+  source: string,
+  column: Pick<WarehouseColumn, 'upTo'>,
+  classification: ClassificationLookup,
+): string | undefined {
+  const dot = source.lastIndexOf('.');
+  const table = source.slice(0, dot);
+  const name = source.slice(dot + 1);
+  const columns = Object.hasOwn(classification, table) ? classification[table] : undefined;
+  const entry = columns && Object.hasOwn(columns, name) ? columns[name] : undefined;
+  if (entry === undefined) return undefined;
+  return column.upTo !== undefined && entry.perField !== undefined
+    ? column.upTo
+    : entry.sensitivity;
+}
 
 /**
  * Public and internal values only. Personal data waits for a tenant's
@@ -87,12 +110,13 @@ export type ClassificationLookup = Readonly<
  */
 const allowed: ReadonlySet<string> = new Set(['public', 'internal']);
 
-function sensitivityOf(source: string, classification: ClassificationLookup, where: string) {
-  const dot = source.lastIndexOf('.');
-  const table = source.slice(0, dot);
-  const name = source.slice(dot + 1);
-  const columns = Object.hasOwn(classification, table) ? classification[table] : undefined;
-  const level = columns && Object.hasOwn(columns, name) ? columns[name]?.sensitivity : undefined;
+function sensitivityOf(
+  source: string,
+  column: WarehouseColumn,
+  classification: ClassificationLookup,
+  where: string,
+) {
+  const level = sourceLevel(source, column, classification);
   if (level === undefined) {
     throw new Error(`${where} comes from ${source}, which the classification map does not list.`);
   }
@@ -110,10 +134,11 @@ export function warehouseColumns(
 ): string[] {
   const { key, columns } = warehouseTables[table];
   const names = Object.entries(columns as Record<string, WarehouseColumn>)
-    .filter(([name, { from }]) => {
+    .filter(([name, value]) => {
+      const { from } = value;
       if (from === 'module') return true;
       const levels = from.map((source) =>
-        sensitivityOf(source, classification, `${table}.${name}`),
+        sensitivityOf(source, value, classification, `${table}.${name}`),
       );
       return levels.every((level) => allowed.has(level));
     })

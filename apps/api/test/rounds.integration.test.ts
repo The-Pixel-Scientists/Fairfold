@@ -60,6 +60,7 @@ describe('creating a round', () => {
       reportDueSoonDays: 14,
       reportEscalateAfterDays: 28,
       budgetRequest: 'none',
+      countriesRequest: 'none',
       timeZone: 'Europe/London',
     });
     expect(await answer(t.send(t.managerA, 'GET', `/console/rounds/${round.id}`))).toEqual(round);
@@ -94,6 +95,7 @@ describe('creating a round', () => {
       'reportDueSoonDays',
       'reportEscalateAfterDays',
       'budgetRequest',
+      'countriesRequest',
       ...stages.flatMap((stage) => [
         `stages.${stage.id}.name`,
         `stages.${stage.id}.position`,

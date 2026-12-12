@@ -83,6 +83,16 @@ type AssessmentTables = {
     created_by: string | null;
     updated_by: string | null;
   };
+  'grants.review_answer': {
+    id: Generated<string>;
+    tenant_id: string;
+    assignment_id: string;
+    stage_id: string;
+    question_id: string;
+    answer: string;
+    created_by: string;
+    updated_by: string;
+  };
   'app.membership': { id: string; user_id: string };
 };
 

@@ -72,6 +72,8 @@ grants.label | grants | programme_administration | contract | internal | tenant_
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reminder_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.review_kind | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.review_question | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.round | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.rubric_criterion | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.saved_view | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -94,6 +96,7 @@ grants.application_owner | grants | assessment | contract | internal | tenant_li
 grants.assignment | grants | assessment | legitimate_interests | internal | tenant_lifetime - | other | grants.assignment.application_id
 grants.conflict_declaration | grants | assessment | contract | internal | tenant_lifetime - | - | -
 grants.eligibility_result | grants | assessment | contract | internal | tenant_lifetime - | other | grants.eligibility_result.application_id
+grants.review_answer | grants | assessment | legitimate_interests | personal | tenant_lifetime - | other | grants.review_answer.assignment_id
 grants.reviewer | grants | assessment | contract | internal | tenant_lifetime - | - | -
 grants.score | grants | assessment | legitimate_interests | personal | tenant_lifetime - | other | grants.score.assignment_id
 grants.stage_transition | grants | assessment | contract | internal | tenant_lifetime - | other | grants.stage_transition.application_id
@@ -144,6 +147,7 @@ assure.screening_run | assure | sanctions_screening | legal_obligation | interna
 assure.monitoring_visit | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.monitoring_visit.organisation_id
 assure.visit_attendee | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_attendee.person_id
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
+grants.application_country | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.application_country.application_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
 grants.progress_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.progress_report.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -

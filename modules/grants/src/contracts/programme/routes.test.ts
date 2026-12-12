@@ -46,6 +46,8 @@ describe('programme routes', () => {
       'GET /console/rounds/:roundId/stages',
       'PUT /console/rounds/:roundId/stages',
       'PUT /console/stages/:stageId/rubric',
+      'GET /console/review-kinds',
+      'PUT /console/review-kinds',
       'GET /console/programmes/:programmeId/email-templates',
       'PUT /console/programmes/:programmeId/email-templates',
       'GET /console/programmes/:programmeId/history',

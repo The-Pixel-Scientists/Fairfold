@@ -5,7 +5,7 @@
 # version of each module whose tables they read. import_dashboards.py refuses
 # to import them into a warehouse loaded from another model version, and
 # test.sh fails unless these match packages/domain/src/warehouse/.
-model_version: 2
+model_version: 5
 data_contracts:
   party: 1
   grants: 1

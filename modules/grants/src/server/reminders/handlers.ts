@@ -12,14 +12,17 @@ import type { AuditChanges } from '@pixel-scientists/db';
 
 import {
   configDiffSchema,
+  defaultReminderEmails,
   reminderSettingConfigEntityType,
   reminderSettingDiff,
   type ConfigDiff,
+  type ReminderEmail,
   type ReminderHistory,
   type ReminderKind,
   type ReminderSetting,
   type ReminderSettingAnswer,
   type ReminderSettingInput,
+  type StoredReminderSetting,
 } from '../../contracts/index.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Args, GrantsDependencies } from '../programme/context.ts';
@@ -43,6 +46,23 @@ const CONFLICT = 'Someone else saved these settings at the same moment. Reload a
 
 type Round = { params: { roundId: string } };
 
+/** Each part of a setting, and the kind of reminder it sends. */
+const kindOf = {
+  draft: 'draft_closing',
+  review: 'review_overdue',
+  report: 'report_overdue',
+  escalation: 'report_escalated',
+} as const satisfies Record<keyof StoredReminderSetting, ReminderKind>;
+
+type Part = keyof typeof kindOf;
+const parts = Object.keys(kindOf) as Part[];
+
+/** What a round has before anyone saves report reminders: none. */
+const reportsOff = {
+  report: { enabled: false, repeatEveryDays: 7, templateId: null },
+  escalation: { enabled: false, templateId: null },
+} as const;
+
 interface Columns {
   draft_enabled: boolean;
   draft_days_before_1: number | null;
@@ -53,10 +73,15 @@ interface Columns {
   review_overdue_after_days: number;
   review_repeat_every_days: number;
   review_template_version_id: string | null;
+  report_enabled: boolean;
+  report_repeat_every_days: number;
+  report_template_version_id: string | null;
+  escalation_enabled: boolean;
+  escalation_template_version_id: string | null;
 }
 
 /** A setting as stored: draft days largest first. */
-function toColumns({ draft, review }: ReminderSettingInput): Columns {
+function toColumns({ draft, review, report, escalation }: StoredReminderSetting): Columns {
   const [one, two, three] = [...draft.daysBefore].sort((a, b) => b - a);
   return {
     draft_enabled: draft.enabled,
@@ -68,10 +93,15 @@ function toColumns({ draft, review }: ReminderSettingInput): Columns {
     review_overdue_after_days: review.overdueAfterDays,
     review_repeat_every_days: review.repeatEveryDays,
     review_template_version_id: review.templateId,
+    report_enabled: report.enabled,
+    report_repeat_every_days: report.repeatEveryDays,
+    report_template_version_id: report.templateId,
+    escalation_enabled: escalation.enabled,
+    escalation_template_version_id: escalation.templateId,
   };
 }
 
-function toInput(row: Columns): ReminderSettingInput {
+function toStored(row: Columns): StoredReminderSetting {
   return {
     draft: {
       enabled: row.draft_enabled,
@@ -88,6 +118,15 @@ function toInput(row: Columns): ReminderSettingInput {
       repeatEveryDays: row.review_repeat_every_days,
       templateId: row.review_template_version_id,
     },
+    report: {
+      enabled: row.report_enabled,
+      repeatEveryDays: row.report_repeat_every_days,
+      templateId: row.report_template_version_id,
+    },
+    escalation: {
+      enabled: row.escalation_enabled,
+      templateId: row.escalation_template_version_id,
+    },
   };
 }
 
@@ -102,67 +141,188 @@ const selected = [
   'review_overdue_after_days',
   'review_repeat_every_days',
   'review_template_version_id',
+  'report_enabled',
+  'report_repeat_every_days',
+  'report_template_version_id',
+  'escalation_enabled',
+  'escalation_template_version_id',
   'version',
   'updated_at',
 ] as const;
 
 export function reminderHandlers(deps: ReminderDependencies) {
+  /** The words of each template chosen, by id. */
+  async function wordsOf(tx: Tx, ids: readonly (string | null)[]) {
+    const wanted = ids.filter((id) => id !== null);
+    if (wanted.length === 0) return new Map<string, ReminderEmail>();
+    const rows = await reminderDb(tx)
+      .selectFrom('grants.email_template_version')
+      .select(['id', 'subject', 'body'])
+      .where('id', 'in', wanted)
+      .execute();
+    return new Map(rows.map(({ id, subject, body }) => [id, { subject, body }]));
+  }
+
   async function read(tx: Tx, roundId: string): Promise<ReminderSetting | null> {
     const row = await reminderDb(tx)
       .selectFrom('grants.reminder_setting')
       .select(selected)
       .where('round_id', '=', roundId)
       .executeTakeFirst();
-    return row === undefined
-      ? null
-      : { ...toInput(row), version: row.version, updatedAt: row.updated_at.toISOString() };
+    if (row === undefined) return null;
+    const stored = toStored(row);
+    const words = await wordsOf(
+      tx,
+      parts.map((part) => stored[part].templateId),
+    );
+    const email = (part: Part): ReminderEmail => {
+      const id = stored[part].templateId;
+      return (id === null ? undefined : words.get(id)) ?? defaultReminderEmails[kindOf[part]];
+    };
+    return {
+      draft: { ...stored.draft, email: email('draft') },
+      review: { ...stored.review, email: email('review') },
+      report: { ...stored.report, email: email('report') },
+      escalation: { ...stored.escalation, email: email('escalation') },
+      version: row.version,
+      updatedAt: row.updated_at.toISOString(),
+    };
   }
 
-  /** Each template chosen must be a reminder template of its kind in this tenant, which row-level security limits the search to. */
-  async function checkTemplates(tx: Tx, input: ReminderSettingInput): Promise<void> {
-    const chosen: [ReminderKind, string | null, string][] = [
-      ['draft_closing', input.draft.templateId, 'draft.templateId'],
-      ['review_overdue', input.review.templateId, 'review.templateId'],
-    ];
-    for (const [kind, id, field] of chosen) {
-      if (id === null) continue;
-      const template = await reminderDb(tx)
-        .selectFrom('grants.email_template_version')
-        .select('outcome')
-        .where('id', '=', id)
-        .executeTakeFirst();
-      if (template?.outcome !== kind) {
-        throw deps.refuse(400, NOT_A_REMINDER, [{ field, message: NOT_A_REMINDER }]);
+  /** Each template chosen without words must be a reminder template of its kind in this tenant, which row-level security limits the search to. */
+  async function checkTemplate(tx: Tx, part: Part, id: string): Promise<void> {
+    const template = await reminderDb(tx)
+      .selectFrom('grants.email_template_version')
+      .select('outcome')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (template?.outcome !== kindOf[part]) {
+      const field = `${part}.templateId`;
+      throw deps.refuse(400, NOT_A_REMINDER, [{ field, message: NOT_A_REMINDER }]);
+    }
+  }
+
+  /**
+   * The template that holds `email` for `kind` in the programme: the latest
+   * version with the same words, or a new version when none has them.
+   */
+  async function templateFor(
+    args: Args<Round>,
+    programmeId: string,
+    kind: ReminderKind,
+    email: ReminderEmail,
+  ): Promise<string> {
+    const { tx, context } = args;
+    const db = reminderDb(tx);
+    const versions = await db
+      .selectFrom('grants.email_template_version')
+      .select(['id', 'version', 'subject', 'body'])
+      .where('programme_id', '=', programmeId)
+      .where('outcome', '=', kind)
+      .orderBy('version', 'desc')
+      .execute();
+    const same = versions.find((v) => v.subject === email.subject && v.body === email.body);
+    if (same !== undefined) return same.id;
+    const before = versions[0]?.version ?? 0;
+    const { id } = await db
+      .insertInto('grants.email_template_version')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        programme_id: programmeId,
+        outcome: kind,
+        version: before + 1,
+        subject: email.subject,
+        body: email.body,
+        purpose: 'transactional',
+        created_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'grants.programme.email_templates_changed',
+      entityId: programmeId,
+      changes: {
+        'grants.email_template_version.outcome': { after: kind },
+        'grants.email_template_version.version': {
+          before: before === 0 ? null : before,
+          after: before + 1,
+        },
+      },
+    });
+    return id;
+  }
+
+  /** The setting to store: each part's words made a template, and parts left out kept. */
+  async function toSave(
+    args: Args<Round & { body: ReminderSettingInput }>,
+    programmeId: string,
+    before: StoredReminderSetting | null,
+  ): Promise<StoredReminderSetting> {
+    const { body } = args.input;
+    const given = {
+      draft: body.draft,
+      review: body.review,
+      report: body.report ?? before?.report ?? reportsOff.report,
+      escalation: body.escalation ?? before?.escalation ?? reportsOff.escalation,
+    };
+    const templateIds = {} as Record<Part, string | null>;
+    for (const part of parts) {
+      const section: { templateId: string | null; email?: ReminderEmail } = given[part];
+      if (section.email !== undefined) {
+        templateIds[part] = await templateFor(args, programmeId, kindOf[part], section.email);
+      } else {
+        if (section.templateId !== null) await checkTemplate(args.tx, part, section.templateId);
+        templateIds[part] = section.templateId;
       }
     }
+    const { draft, review, report, escalation } = given;
+    return {
+      draft: {
+        enabled: draft.enabled,
+        daysBefore: draft.daysBefore,
+        templateId: templateIds.draft,
+      },
+      review: {
+        enabled: review.enabled,
+        overdueAfterDays: review.overdueAfterDays,
+        repeatEveryDays: review.repeatEveryDays,
+        templateId: templateIds.review,
+      },
+      report: {
+        enabled: report.enabled,
+        repeatEveryDays: report.repeatEveryDays,
+        templateId: templateIds.report,
+      },
+      escalation: { enabled: escalation.enabled, templateId: templateIds.escalation },
+    };
   }
 
   async function getReminderSetting({ tx, input }: Args<Round>): Promise<ReminderSettingAnswer> {
     if ((await readRound(tx, input.params.roundId)) === undefined) throw deps.notFound();
-    return { setting: await read(tx, input.params.roundId) };
+    return { setting: await read(tx, input.params.roundId), defaults: defaultReminderEmails };
   }
 
-  async function saveReminderSetting({
-    tx,
-    context,
-    input,
-  }: Args<Round & { body: ReminderSettingInput }>): Promise<ReminderSetting> {
+  async function saveReminderSetting(
+    args: Args<Round & { body: ReminderSettingInput }>,
+  ): Promise<ReminderSetting> {
+    const { tx, context, input } = args;
     const { roundId } = input.params;
-    if ((await readRound(tx, roundId, true)) === undefined) throw deps.notFound();
-    await checkTemplates(tx, input.body);
+    const round = await readRound(tx, roundId, true);
+    if (round === undefined) throw deps.notFound();
 
     const db = reminderDb(tx);
     const actor = context.membership.id;
-    const after = toColumns(input.body);
     const found = await db
       .selectFrom('grants.reminder_setting')
       .select(selected)
       .where('round_id', '=', roundId)
       .forUpdate()
       .executeTakeFirst();
-
-    const before = found === undefined ? null : toColumns(toInput(found));
-    const diff = reminderSettingDiff(before === null ? null : toInput(before), input.body);
+    const stored = found === undefined ? null : toStored(found);
+    const before = stored === null ? null : toColumns(stored);
+    const saving = await toSave(args, round.programmeId, stored);
+    const after = toColumns(saving);
+    const diff = reminderSettingDiff(stored, saving);
     if (diff.length > 0) {
       if (found === undefined) {
         const inserted = await db
@@ -209,16 +369,34 @@ export function reminderHandlers(deps: ReminderDependencies) {
     return (await read(tx, roundId)) ?? Promise.reject(deps.notFound());
   }
 
-  /** What was done about each reminder, the latest first; one still waiting is not listed. */
+  /**
+   * What was done about each reminder, the latest first; one still waiting is
+   * not listed. An application's include those about its progress reports.
+   */
   async function history(
     tx: Tx,
     column: 'application_id' | 'assignment_id',
     id: string,
   ): Promise<ReminderHistory> {
-    const rows = await reminderDb(tx)
+    const db = reminderDb(tx);
+    const rows = await db
       .selectFrom('grants.reminder_email')
       .select(['kind', 'status', 'outcome_code', 'sent_at', 'last_attempt_at'])
-      .where(column, '=', id)
+      .where((eb) =>
+        column === 'application_id'
+          ? eb.or([
+              eb('application_id', '=', id),
+              eb(
+                'progress_report_id',
+                'in',
+                db
+                  .selectFrom('grants.progress_report')
+                  .select('id')
+                  .where('application_id', '=', id),
+              ),
+            ])
+          : eb('assignment_id', '=', id),
+      )
       .where('status', '<>', 'pending')
       .orderBy('last_attempt_at', 'desc')
       .orderBy('id')

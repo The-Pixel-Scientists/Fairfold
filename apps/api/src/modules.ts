@@ -559,6 +559,8 @@ export function composeModules(
       route(programmeRoutes.listStages, grants.listStages),
       route(programmeRoutes.setStages, grants.setStages),
       route(programmeRoutes.setRubric, grants.setRubric),
+      route(programmeRoutes.listReviewKindNames, grants.listReviewKindNames),
+      route(programmeRoutes.nameReviewKind, grants.nameReviewKind),
       route(programmeRoutes.getEmailTemplates, grants.getEmailTemplates),
       route(programmeRoutes.setEmailTemplates, grants.setEmailTemplates),
       route(programmeRoutes.getProgrammeHistory, grants.getProgrammeHistory),
@@ -639,6 +641,10 @@ export function composeModules(
       route(financeRoutes.getCommitments, grants.getCommitments),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),
       route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
+      route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
+      route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries),
+      route(financeRoutes.getApplicantCountries, grants.getApplicantCountries),
+      route(financeRoutes.setApplicantCountries, grants.setApplicantCountries),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>

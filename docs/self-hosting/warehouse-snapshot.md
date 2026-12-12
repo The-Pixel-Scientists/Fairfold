@@ -27,27 +27,29 @@ load it.
 
 ## What the snapshot holds
 
-Seventeen tables, for the one funder whose administrator downloaded it:
+Nineteen tables, for the one funder whose administrator downloaded it:
 
-| Table                | One row for                                                                        | Useful columns                                                                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `organisation`       | Every organisation                                                                 | `id`, `name`, `legal_form`, `org_id` (such as `GB-CHC-1187654`), `org_id_verified`, `website`, `status`                                      |
-| `person`             | Every person, applicants and staff alike, with no names or contact details         | `id`, `status`, `created_at`                                                                                                                 |
-| `programme`          | Every grants programme, whatever its status                                        | `id`, `title`, `summary`, `status`, `source_module`                                                                                          |
-| `commitment`         | Every released award                                                               | `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`, `source_module`                                               |
-| `date`               | Every day from the first commitment's day to the last                              | `date`, `year`, `quarter`, `month`, `fiscal_year`, `fiscal_quarter`                                                                          |
-| `grants_round`       | Every round                                                                        | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`                           |
-| `grants_application` | Every submitted or withdrawn application, without its answers                      | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
-| `grants_score`       | Each criterion's score in a submitted review                                       | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at`                                                                 |
-| `grants_budget_line` | Each line of a submitted application's project budget                              | `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`                                         |
-| `grants_payment`     | Each instalment in a released award's payment schedule                             | `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`                                      |
-| `forms_form`         | Every form in Fairfold Forms                                                       | `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                               |
-| `forms_response`     | Every submitted response not marked as spam, without its answers                   | `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                   |
-| `impact_framework`   | Every outcomes framework, archived ones included                                   | `id`, `name`, `version`, `archived_at`                                                                                                       |
-| `impact_outcome`     | Every outcome of a framework                                                       | `framework_id`, `name`, `position`                                                                                                           |
-| `impact_indicator`   | Every indicator of a framework                                                     | `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`                                                       |
-| `impact_target`      | Every target set for an indicator over a period                                    | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                           |
-| `impact_result`      | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                            |
+| Table                        | One row for                                                                        | Useful columns                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `organisation`               | Every organisation                                                                 | `id`, `name`, `legal_form`, `org_id` (such as `GB-CHC-1187654`), `org_id_verified`, `website`, `status`                                      |
+| `person`                     | Every person, applicants and staff alike, with no names or contact details         | `id`, `status`, `created_at`                                                                                                                 |
+| `programme`                  | Every grants programme, whatever its status                                        | `id`, `title`, `summary`, `status`, `source_module`                                                                                          |
+| `commitment`                 | Every released award                                                               | `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`, `source_module`                                               |
+| `date`                       | Every day from the first commitment's day to the last                              | `date`, `year`, `quarter`, `month`, `fiscal_year`, `fiscal_quarter`                                                                          |
+| `grants_round`               | Every round                                                                        | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`                           |
+| `grants_application`         | Every submitted or withdrawn application, without its answers                      | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
+| `grants_score`               | Each criterion's score in a submitted review                                       | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at`                                                                 |
+| `grants_application_country` | Each country recorded on a submitted application                                   | `application_id`, `role` (`work` or `benefit`), `country_code` (ISO 3166-1, such as `KE`), `position`                                        |
+| `grants_budget_line`         | Each line of a submitted application's project budget                              | `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`                                         |
+| `grants_payment`             | Each instalment in a released award's payment schedule                             | `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`                                      |
+| `forms_form`                 | Every form in Fairfold Forms                                                       | `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                               |
+| `forms_response`             | Every submitted response not marked as spam                                        | `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                   |
+| `forms_answer`               | Each answer in a response to a question classified public or internal              | `response_id`, `form_id`, `field_id`, `question`, `classification`, `value`                                                                  |
+| `impact_framework`           | Every outcomes framework, archived ones included                                   | `id`, `name`, `version`, `archived_at`                                                                                                       |
+| `impact_outcome`             | Every outcome of a framework                                                       | `framework_id`, `name`, `position`                                                                                                           |
+| `impact_indicator`           | Every indicator of a framework                                                     | `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`                                                       |
+| `impact_target`              | Every target set for an indicator over a period                                    | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                           |
+| `impact_result`              | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                            |
 
 The five `impact_` tables are empty unless the funder uses Fairfold Impact.
 
@@ -80,6 +82,15 @@ Things to know when you query it:
   its year starts in **Settings**, **General**; it starts as April. So an award
   made in October is in `fiscal_year` 2026, `fiscal_quarter` 3.
 - **The forms tables are empty if Forms is switched off** for the funder.
+- **A form answer is there only if its question allows it.** Whoever builds a
+  form classifies each question. `forms_answer` holds answers to questions
+  classified public or internal, one row each; answers to personal and
+  special category questions, and to questions counted only in reports, are
+  never in the file. `value` is text: a number or yes/no as written, and
+  choices, amounts, addresses and tables as JSON.
+- **Countries are codes.** `grants_application_country` holds two-letter ISO
+  3166-1 codes, `work` for where the funded work happens and `benefit` for
+  whose people benefit, each in the order staff listed them.
 - **`source_module`** says which part of the platform fed a row. Grants is
   `grants`. It lets later modules add rows to `programme` and `commitment`.
 - **The top of the file says what it is.** The header holds the
@@ -96,7 +107,9 @@ leaves out:
 
 - names, email addresses, phone numbers and postal addresses of people, and
   of organisations' contacts;
-- everything an applicant wrote: answers, budgets and uploaded files;
+- everything an applicant wrote in an application: answers and uploaded
+  files (the project budget's figures are in);
+- answers to form questions classified personal or special category;
 - reviewers' comments (their scores are in);
 - the note and evidence files on an outcome result, descriptions of
   frameworks and outcomes, and learning notes;

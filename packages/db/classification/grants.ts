@@ -87,6 +87,7 @@ export const grants = {
     report_due_soon_days: internal,
     report_escalate_after_days: internal,
     budget_request: internal,
+    countries_request: internal,
   },
   'grants.stage': {
     ...keyAndActors,
@@ -105,6 +106,24 @@ export const grants = {
     scale_min: internal,
     scale_max: internal,
     position: internal,
+  },
+  'grants.review_question': {
+    ...keyAndActors,
+    stage_id: internal,
+    label: internal,
+    guidance: internal,
+    required: internal,
+    position: internal,
+  },
+  'grants.review_kind': {
+    tenant_id: internal,
+    id: internal,
+    key: internal,
+    name: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
   },
   'grants.email_template_version': {
     tenant_id: internal,
@@ -239,6 +258,13 @@ export const grants = {
     score: internal,
     comment: personal,
   },
+  'grants.review_answer': {
+    ...keyAndActors,
+    assignment_id: internal,
+    stage_id: internal,
+    question_id: internal,
+    answer: personal,
+  },
   'grants.decision': {
     ...keyAndActors,
     application_id: internal,
@@ -332,7 +358,7 @@ export const grants = {
     sort: internal,
     columns: internal,
   },
-  // Reminders (0060, 0061 and 0068): ids, switches, whole days, versions, kinds,
+  // Reminders (0060, 0061, 0068 and 0198): ids, switches, whole days, versions, kinds,
   // statuses, codes and times, all of which may be audit values. A round's
   // setting is configuration about no subject, kept with its round. An outbox
   // row holds no address or text; it is kept as long as the application or
@@ -353,6 +379,13 @@ export const grants = {
     review_repeat_every_days: internal,
     review_template_version_id: internal,
     review_template_kind: internal,
+    report_enabled: internal,
+    report_repeat_every_days: internal,
+    report_template_version_id: internal,
+    report_template_kind: internal,
+    escalation_enabled: internal,
+    escalation_template_version_id: internal,
+    escalation_template_kind: internal,
     version: internal,
   },
   'grants.reminder_email': {
@@ -361,6 +394,7 @@ export const grants = {
     kind: internal,
     application_id: internal,
     assignment_id: internal,
+    progress_report_id: internal,
     recipient_person_id: internal,
     template_version_id: internal,
     occurrence: internal,
@@ -381,6 +415,16 @@ export const grants = {
     planned_minor: internal,
     contracted_minor: internal,
     actual_minor: internal,
+    position: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'grants.application_country': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    role: internal,
+    country_code: internal,
     position: internal,
     created_at: internal,
     created_by: internal,
@@ -439,6 +483,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_file': throughApplication,
   'grants.assignment': throughApplication,
   'grants.score': { kind: 'join', column: 'assignment_id', table: 'grants.assignment' },
+  'grants.review_answer': { kind: 'join', column: 'assignment_id', table: 'grants.assignment' },
   'grants.decision': throughApplication,
   'grants.decision_email': { kind: 'party', column: 'recipient_person_id' },
   'grants.application_note': throughApplication,
@@ -448,6 +493,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_label': throughApplication,
   'grants.reminder_email': { kind: 'party', column: 'recipient_person_id' },
   'grants.budget_line': throughApplication,
+  'grants.application_country': throughApplication,
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
@@ -487,6 +533,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.round': setUp,
   'grants.stage': setUp,
   'grants.rubric_criterion': setUp,
+  'grants.review_question': setUp,
+  'grants.review_kind': setUp,
   'grants.email_template_version': setUp,
   'grants.form_version': setUp,
   // Answers are classified per field with a special category ceiling. Special
@@ -518,6 +566,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.assignment': application('assessment', 'legitimate_interests', ['applicant', 'reviewer']),
   'grants.conflict_declaration': reviewerSetUp,
   'grants.score': application('assessment', 'legitimate_interests', ['applicant', 'reviewer']),
+  'grants.review_answer': application('assessment', 'legitimate_interests', [
+    'applicant',
+    'reviewer',
+  ]),
   'grants.decision': emailedDecision,
   'grants.decision_email': emailedDecision,
   'grants.publisher_setting': setUp,
@@ -534,6 +586,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.saved_view': setUp,
   'grants.reminder_setting': setUp,
   'grants.budget_line': application('grant_monitoring', 'contract'),
+  'grants.application_country': application('grant_monitoring', 'contract'),
   'grants.payment': application('decisions', 'contract'),
   'grants.progress_report': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.

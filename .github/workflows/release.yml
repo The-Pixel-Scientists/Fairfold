@@ -16,10 +16,12 @@
 #
 # Promotion runs only once the repository variable TPS_STAGING_PROMOTE is
 # 'true', which is set when a staging cell in the managed layout exists
-# (infra/terraform/gcp/services/). Until then a tag builds, scans, signs and
-# attests its images and stops there: the hosted demo's cell runs a
-# different layout in another region (infra/terraform/demo/), so it takes its
-# images from the registry by digest (cell.sh images) rather than from here.
+# (infra/terraform/gcp/services/). The hosted demo's cell runs a different
+# layout in another region (infra/terraform/demo/), so it has its own job,
+# promote-demo, which runs once TPS_DEMO_PROMOTE is 'true': it rolls the
+# same verified digests onto the demo, reseeds it and checks the demo names
+# the tag. With neither set, a tag builds, scans, signs and attests its
+# images and stops there.
 #
 # No credential is stored. A job that reaches Google Cloud exchanges its
 # GitHub OIDC token through Workload Identity Federation for a short-lived
@@ -172,12 +174,14 @@ jobs:
           grep " ${archive}\$" "$checksums" | sha256sum --check --strict -
           tar -xzf "$archive" syft
       # The same Dockerfiles and build arguments as infra/compose/compose.stack.yaml,
-      # and the backup job's own.
+      # and the backup job's own. The API and the web apps also learn their tag,
+      # which /health and /release.txt report.
       - name: Build the images
         run: |
-          docker build --file infra/docker/api.Dockerfile --tag "$REGISTRY/api:$TAG" .
+          docker build --file infra/docker/api.Dockerfile --build-arg "TPS_RELEASE=$TAG" --tag "$REGISTRY/api:$TAG" .
           for app in console portal; do
-            docker build --file infra/docker/web.Dockerfile --build-arg "APP=$app" --tag "$REGISTRY/$app:$TAG" .
+            docker build --file infra/docker/web.Dockerfile --build-arg "APP=$app" --build-arg "TPS_RELEASE=$TAG" \
+              --tag "$REGISTRY/$app:$TAG" .
           done
           docker build --file infra/docker/backup.Dockerfile --tag "$REGISTRY/backup:$TAG" .
       # For the licence inventory, installed before any credential exists.
@@ -306,7 +310,7 @@ jobs:
       # A run by hand finds the tag's digests once; verification then holds
       # each to a signature from this workflow on that tag.
       - name: Verify each digest's signature and SBOM attestations
-        run: |
+        run: &verify |
           read -r -a images <<< "$BUILT"
           if [ "${#images[@]}" -eq 0 ]; then
             for image in api console portal backup; do
@@ -397,6 +401,170 @@ jobs:
             echo
             echo "To roll out the backup job, apply the backup root with \`TF_VAR_image\` set to its digest."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The hosted demo's cell (infra/terraform/demo/): console and portal, each
+  # with the API beside its web server and the worker beside the console's,
+  # in the demo's region. The deployer comes from the `demo` environment
+  # (the release root's deploy_environment), whose variables name it, the
+  # project and the demo's two addresses. It checks every digest as the
+  # staging promotion does, runs the migrations, rolls out both services,
+  # builds the demo seed image from the tag (never a release image, ADR
+  # 0005) into the seed image's own repository, reseeds the demo with it,
+  # and checks both addresses now name the tag. Runs only once the
+  # repository variable TPS_DEMO_PROMOTE is 'true'.
+  promote-demo:
+    name: Verify, migrate, roll out and reseed the demo
+    needs: build
+    if: >-
+      ${{ !cancelled() && vars.TPS_DEMO_PROMOTE == 'true' && (needs.build.result == 'success'
+      || (github.event_name == 'workflow_dispatch' && needs.build.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: demo
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SERVICE_ACCOUNT: ${{ vars.TPS_DEPLOYER }}
+      PROJECT: ${{ vars.TPS_GCP_PROJECT }}
+      REGION: ${{ vars.TPS_DEMO_REGION || 'europe-west1' }}
+      # https://demo.example.org https://apply.demo.example.org
+      ADDRESSES: ${{ vars.TPS_DEMO_ADDRESSES }}
+      BUILT: >-
+        ${{ needs.build.outputs.api }} ${{ needs.build.outputs.console }}
+        ${{ needs.build.outputs.portal }} ${{ needs.build.outputs.backup }}
+    steps:
+      - name: Check the tag and the demo's settings
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "A release tag is vX.Y.Z; '$TAG' is not." >&2
+            exit 1
+          fi
+          # The cell's workloads share the deployer's prefix: tps-<environment>-<cell>.
+          if [[ ! "$SERVICE_ACCOUNT" =~ ^(tps-[a-z]+-[a-z]+)-deployer@[a-z0-9-]+\.iam\.gserviceaccount\.com$ ]]; then
+            echo "Set TPS_DEPLOYER in the demo environment to the release root's deployer." >&2
+            exit 1
+          fi
+          echo "NAME=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          : "${PROJECT:?Set TPS_GCP_PROJECT in the demo environment.}"
+          for address in $ADDRESSES; do
+            if [[ ! "$address" =~ ^https://[a-z0-9.-]+$ ]]; then
+              echo "TPS_DEMO_ADDRESSES must list the demo's https origins, separated by spaces; '$address' is not one." >&2
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Install cosign
+        run: |
+          bash .github/scripts/fetch-tool.sh \
+            "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64" \
+            "$RUNNER_TEMP/tools"
+          chmod +x "$RUNNER_TEMP/tools/cosign-linux-amd64"
+      - name: Sign in to Google Cloud as the deployer
+        run: *sign-in
+      - name: Verify each digest's signature and SBOM attestations
+        run: *verify
+      # As the staging promotion: each change is a long-running operation, and
+      # a failed one stops the run with the previous revision still serving.
+      - name: Run the migrations, roll out, then reseed the demo
+        run: |
+          : "${API_IMAGE:?}" "${CONSOLE_IMAGE:?}" "${PORTAL_IMAGE:?}"
+          run=https://run.googleapis.com/v2
+          base="$run/projects/$PROJECT/locations/$REGION"
+          call() {
+            curl --fail --silent --show-error --proto '=https' --header 'Content-Type: application/json' \
+              --header "Authorization: Bearer $(cat "$RUNNER_TEMP/google-token")" "$@"
+          }
+          settle() {
+            local operation
+            operation=$(jq --exit-status --raw-output .name "$RUNNER_TEMP/operation.json")
+            until jq --exit-status .done "$RUNNER_TEMP/operation.json" > /dev/null; do
+              sleep 10
+              call "$run/$operation" > "$RUNNER_TEMP/operation.json"
+            done
+            ! jq --exit-status '.error // empty' "$RUNNER_TEMP/operation.json" >&2
+          }
+          # collection, workload, then a jq change that may read $api, $web and $seed
+          update() {
+            call "$base/$1/$NAME-$2" | jq --arg api "$API_IMAGE" --arg web "${WEB_IMAGE:-}" \
+              --arg seed "${SEED_IMAGE:-}" "$3" > "$RUNNER_TEMP/$2.json"
+            call --request PATCH --data "@$RUNNER_TEMP/$2.json" "$base/$1/$NAME-$2" > "$RUNNER_TEMP/operation.json"
+            settle
+          }
+          # Runs a job as it is set up; fails unless every task succeeded.
+          execute() {
+            local execution
+            execution=$(call --request POST --data '{}' "$base/jobs/$NAME-$1:run" | jq --exit-status --raw-output .metadata.name)
+            rm -f "$RUNNER_TEMP/execution.json"
+            until jq --exit-status .completionTime "$RUNNER_TEMP/execution.json" > /dev/null 2>&1; do
+              sleep 15
+              call "$run/$execution" > "$RUNNER_TEMP/execution.json"
+            done
+            if ! jq --exit-status '.succeededCount == .taskCount' "$RUNNER_TEMP/execution.json" > /dev/null; then
+              echo "$1 failed ($execution)." >&2
+              exit 1
+            fi
+          }
+          latest='{type: "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST", percent: 100}'
+          # The web server takes its app's image; the API and the worker beside it take the API's.
+          roll_out() {
+            WEB_IMAGE=$2 update services "$1" '.template.containers |= map(.image =
+              (if .name == "web" then $web elif .name == "api" or .name == "worker" then $api
+               else error("unexpected container \(.name)") end))'" | .traffic = [$latest]"
+            if ! call "$base/services/$NAME-$1" | jq --exit-status ".latestReadyRevision == .latestCreatedRevision
+                and [.trafficStatuses[] | select(.percent > 0) | {type, percent}] == [$latest]" > /dev/null; then
+              echo "$1's new revision is not serving all its traffic." >&2
+              exit 1
+            fi
+          }
+
+          update jobs migrate '.template.template.containers[0].image = $api'
+          execute migrate
+          roll_out console "$CONSOLE_IMAGE"
+          roll_out portal "$PORTAL_IMAGE"
+
+          # The seed image goes where the demo-reset job's image came from.
+          seed=$(call "$base/jobs/$NAME-demo-reset" | jq --exit-status --raw-output '.template.template.containers[0].image')
+          seed=${seed%@*}
+          seed=${seed%:*}
+          if [[ ! "$seed" =~ ^[a-z0-9-]+-docker\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+/seed$ ]]; then
+            echo "The demo-reset job's image, $seed, is not a seed image in Artifact Registry." >&2
+            exit 1
+          fi
+          docker login --username oauth2accesstoken --password-stdin "${seed%%/*}" < "$RUNNER_TEMP/google-token"
+          docker build --file infra/docker/demo.Dockerfile --tag "$seed:$TAG" .
+          docker push "$seed:$TAG"
+          SEED_IMAGE="$seed@$(docker buildx imagetools inspect "$seed:$TAG" --format '{{json .Manifest}}' \
+            | jq --exit-status --raw-output .digest)"
+          update jobs demo-reset '.template.template.containers[0].image = $seed'
+          execute demo-reset
+          {
+            echo "### $TAG on the demo"
+            echo
+            echo "| Workload | Image |"
+            echo "| --- | --- |"
+            echo "| migrate, api and worker beside the web servers | \`$API_IMAGE\` |"
+            echo "| console | \`$CONSOLE_IMAGE\` |"
+            echo "| portal | \`$PORTAL_IMAGE\` |"
+            echo "| demo-reset, run once (never a release image) | \`$SEED_IMAGE\` |"
+            echo
+            echo "Before applying the services root again, run \`bash infra/terraform/demo/cell.sh follow\`, so it keeps these images."
+          } >> "$GITHUB_STEP_SUMMARY"
+      # The web image names its tag at /release.txt (infra/docker/web.Dockerfile).
+      - name: Check the demo names the tag
+        run: |
+          for address in $ADDRESSES; do
+            for attempt in 1 2 3 4 5 6; do
+              found=$(curl --silent --show-error --proto '=https' --max-time 30 "$address/release.txt" || true)
+              [ "$found" = "$TAG" ] && break
+              [ "$attempt" = 6 ] && { echo "$address names '${found:0:40}', not $TAG." >&2; exit 1; }
+              sleep 20
+            done
+            echo "$address runs $TAG."
+          done
 
   cli:
     name: Build, sign and attest the cli

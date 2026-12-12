@@ -27,6 +27,7 @@ const round = {
   reportDueSoonDays: 14,
   reportEscalateAfterDays: 28,
   budgetRequest: 'none' as const,
+  countriesRequest: 'none' as const,
 };
 
 const stage: Stage = {

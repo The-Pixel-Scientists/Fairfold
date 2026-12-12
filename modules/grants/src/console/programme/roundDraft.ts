@@ -10,7 +10,7 @@
 import type { FieldProblem, Money } from '@pixel-scientists/domain/platform';
 
 import { defaultLadderDays, roundInputSchema } from '../../contracts/index.ts';
-import type { BudgetRequest, LatePolicy, Round } from '../../contracts/index.ts';
+import type { BudgetRequest, CountriesRequest, LatePolicy, Round } from '../../contracts/index.ts';
 import { splitLocal } from './format.ts';
 import { refuseUnless, topField } from './problems.ts';
 
@@ -30,6 +30,7 @@ export interface RoundDraft {
   awardMaximum: unknown;
   latePolicy: LatePolicy;
   budgetRequest: BudgetRequest;
+  countriesRequest: CountriesRequest;
   /** The progress report ladder's days, as typed. */
   reportDueSoonDays: string;
   reportEscalateAfterDays: string;
@@ -52,6 +53,7 @@ export function roundDraft(round?: Round): RoundDraft {
     awardMaximum: round?.awardMaximum ?? null,
     latePolicy: round?.latePolicy ?? 'refuse',
     budgetRequest: round?.budgetRequest ?? 'none',
+    countriesRequest: round?.countriesRequest ?? 'none',
     reportDueSoonDays: String(round?.reportDueSoonDays ?? defaultLadderDays.dueSoonDays),
     reportEscalateAfterDays: String(
       round?.reportEscalateAfterDays ?? defaultLadderDays.escalateAfterDays,
@@ -117,6 +119,7 @@ const ORDER = [
   'awardMaximum',
   'latePolicy',
   'budgetRequest',
+  'countriesRequest',
   'reportDueSoonDays',
   'reportEscalateAfterDays',
 ];
@@ -137,6 +140,7 @@ export function roundBody(draft: RoundDraft) {
     awardMaximum: amount('awardMaximum', 'largest award', '£25,000', draft.awardMaximum, problems),
     latePolicy: draft.latePolicy,
     budgetRequest: draft.budgetRequest,
+    countriesRequest: draft.countriesRequest,
     reportDueSoonDays: days('reportDueSoonDays', draft.reportDueSoonDays, problems),
     reportEscalateAfterDays: days(
       'reportEscalateAfterDays',

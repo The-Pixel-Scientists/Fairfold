@@ -159,6 +159,7 @@ async function main(): Promise<void> {
     );
     app = await buildApp({
       logger,
+      release: config.release,
       checkDatabase: () => database.check(),
       inTenant: database.inTenant,
       files,

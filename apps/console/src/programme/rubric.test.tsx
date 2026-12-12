@@ -147,6 +147,7 @@ describe('the rubric of a stage', () => {
     expect(sent.find(({ key }) => key === api.setRubric)?.body).toEqual({
       reviewKind: 'assessment',
       reviewsDueOn: null,
+      questions: [],
       criteria: [
         {
           id: ids.need,
@@ -198,7 +199,9 @@ describe('the rubric of a stage', () => {
   it("takes a kind of review of the funder's own by name, and asks for a name it can keep", async () => {
     const user = userEvent.setup();
     const sent = await open(ids.review, {
-      [api.setRubric]: (body) => ok({ ...stages[1], ...(body as object) }),
+      [api.setRubric]: (body) =>
+        ok({ ...stages[1], ...(body as object), reviewKindName: 'Site visit' }),
+      [api.nameReviewKind]: (body) => ok(body),
     });
     await screen.findByDisplayValue('Need');
     const kind = screen.getByRole('combobox', { name: 'What reviewers do at this stage' });
@@ -217,12 +220,64 @@ describe('the rubric of a stage', () => {
     await user.click(screen.getByRole('button', { name: 'Save rubric' }));
 
     expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.nameReviewKind)?.body).toEqual({
+      key: 'site_visit',
+      name: 'Site visit',
+    });
     expect(sent.find(({ key }) => key === api.setRubric)?.body).toMatchObject({
       reviewKind: 'site_visit',
     });
-    // Once saved, the funder's own kind is one of the listed kinds, in words.
+    // Once saved, the funder's own kind is one of the listed kinds, by its name.
     expect(kind).toHaveProperty('value', 'site_visit');
     expect(screen.getByRole('option', { name: 'Site visit' })).toBeTruthy();
+  });
+
+  it("renames the funder's own kind, everywhere it is used", async () => {
+    const user = userEvent.setup();
+    const own = { ...nth(stages, 1), reviewKind: 'site_visit', reviewKindName: 'Site visit' };
+    const sent = await open(ids.review, {
+      [api.stages]: ok({ stages: stages.map((stage) => (stage.id === own.id ? own : stage)) }),
+      [api.reviewKinds]: ok({ kinds: [{ key: 'site_visit', name: 'Site visit' }] }),
+      [api.nameReviewKind]: (body) => ok(body),
+      [api.setRubric]: (body) => ok({ ...own, ...(body as object), reviewKindName: 'Visit' }),
+    });
+    const name = await screen.findByRole('textbox', { name: 'Name of this kind of review' });
+    expect(name).toHaveProperty('value', 'Site visit');
+    await user.clear(name);
+    await user.type(name, 'Visit');
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.nameReviewKind)?.body).toEqual({
+      key: 'site_visit',
+      name: 'Visit',
+    });
+  });
+
+  it('saves questions answered in words', async () => {
+    const user = userEvent.setup();
+    const sent = await open(ids.review, {
+      [api.setRubric]: (body) => {
+        const { questions = [], ...rest } = body as { questions?: object[] };
+        return ok({
+          ...stages[1],
+          ...rest,
+          questions: questions.map((question) => ({ ...question, id: ids.author })),
+        });
+      },
+    });
+    await screen.findByDisplayValue('Need');
+    await user.click(screen.getByRole('button', { name: 'Add question' }));
+    const question = screen.getByRole('textbox', { name: /^Question\s*1/ });
+    expect(document.activeElement).toBe(question);
+    await user.type(question, 'What would you ask the applicant?');
+    await user.click(screen.getByRole('checkbox', { name: /must answer/ }));
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.setRubric)?.body).toMatchObject({
+      questions: [{ label: 'What would you ask the applicant?', guidance: '', required: true }],
+    });
   });
 
   it('says what is wrong beside each box and in a summary, and sends nothing', async () => {

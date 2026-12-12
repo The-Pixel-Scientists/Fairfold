@@ -4,7 +4,8 @@
 // 0020). The job holds an outbox row's id, and everything else is read here,
 // in the job's own tenant transaction. This locks the row; leaves one already
 // dealt with alone; checks again that grants and the round's setting are
-// still on and that the draft is still open or the review still overdue;
+// still on and that the draft is still open, the review still overdue or the
+// progress report still not sent;
 // reads the recipient's address through the party contract, never keeping it;
 // fills the row's template; sends; and marks the row sent, skipped or failed
 // with a code, never a message. A connection that fails or times out is left
@@ -24,7 +25,7 @@ import {
 import type { MailSender } from '../decisions/context.ts';
 import { applicationsLink } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
-import { reviewDue } from './due.ts';
+import { escalationDue, londonDate, reportDue, reviewDue } from './due.ts';
 import { renderReminder, type ReminderValues } from './render.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
@@ -54,6 +55,7 @@ interface Row {
   readonly occurrence: number;
   readonly application_id: string | null;
   readonly assignment_id: string | null;
+  readonly progress_report_id: string | null;
   readonly recipient_person_id: string | null;
   readonly subject: string;
   readonly body: string;
@@ -184,6 +186,91 @@ async function reviewValues(
   return { values: { programme_title: found.programme_title, round_title: found.round_title } };
 }
 
+const longDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const DAY_MS = 86_400_000;
+
+/** A late report, to its grantee or, at escalation, to whoever asked for it. */
+async function reportValues(
+  tx: Tx,
+  db: ReminderDb,
+  row: Row,
+  now: Date,
+  portalOrigin: string,
+): Promise<{ skip: ReminderReason } | { values: Record<string, string> }> {
+  // A report removed since keeps its reminders, naming none.
+  if (row.progress_report_id === null) return { skip: 'not_needed' };
+  const found = await db
+    .selectFrom('grants.progress_report as p')
+    .innerJoin('grants.application as a', 'a.id', 'p.application_id')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .innerJoin('grants.programme as g', 'g.id', 'r.programme_id')
+    .innerJoin('app.membership as m', 'm.id', 'p.created_by')
+    .select((eb) => [
+      'p.title',
+      'p.state',
+      eb.cast<string>('p.due_on', 'text').as('due_on'),
+      'a.round_id',
+      'a.organisation_id',
+      'a.applicant_person_id',
+      'r.title as round_title',
+      'r.report_escalate_after_days',
+      'g.title as programme_title',
+      'm.user_id',
+      'm.status as member_status',
+    ])
+    .where('p.id', '=', row.progress_report_id)
+    .executeTakeFirst();
+  if (found === undefined || (found.state !== 'due' && found.state !== 'returned')) {
+    return { skip: 'not_needed' };
+  }
+
+  const setting = await db
+    .selectFrom('grants.reminder_setting')
+    .select(['report_enabled', 'report_repeat_every_days', 'escalation_enabled'])
+    .where('round_id', '=', found.round_id)
+    .executeTakeFirst();
+  const grantee = row.kind === 'report_overdue';
+  if (setting === undefined || !(grantee ? setting.report_enabled : setting.escalation_enabled)) {
+    return { skip: 'switched_off' };
+  }
+  const due = (
+    grantee
+      ? reportDue(found.due_on, setting.report_repeat_every_days)
+      : escalationDue(found.due_on, found.report_escalate_after_days)
+  ).find(({ occurrence }) => occurrence === row.occurrence);
+  if (due === undefined || due.dueAt > now) return { skip: 'not_needed' };
+
+  // The grantee is the application's applicant; staff are told as their own person.
+  const recipient = grantee
+    ? found.applicant_person_id
+    : found.member_status === 'active'
+      ? await personIdForUser(tx, found.user_id)
+      : null;
+  if (recipient !== row.recipient_person_id) return { skip: 'no_recipient' };
+
+  const late = Math.round(
+    (Date.parse(`${londonDate(now)}T00:00:00Z`) - Date.parse(`${found.due_on}T00:00:00Z`)) / DAY_MS,
+  );
+  const shared = {
+    organisation_name: (await organisationName(tx, found.organisation_id)) ?? '',
+    programme_title: found.programme_title,
+    round_title: found.round_title,
+    report_title: found.title,
+    due_date: longDate.format(new Date(`${found.due_on}T00:00:00Z`)),
+  };
+  return {
+    values: grantee
+      ? { ...shared, portal_link: await applicationsLink(tx, portalOrigin) }
+      : { ...shared, days_late: late === 1 ? '1 day' : `${String(late)} days` },
+  };
+}
+
 async function prepare(
   tx: Tx,
   db: ReminderDb,
@@ -201,7 +288,9 @@ async function prepare(
   const facts =
     row.kind === 'draft_closing'
       ? await draftValues(tx, db, row, now, deps.portalOrigin)
-      : await reviewValues(tx, db, row, now);
+      : row.kind === 'review_overdue'
+        ? await reviewValues(tx, db, row, now)
+        : await reportValues(tx, db, row, now, deps.portalOrigin);
   if ('skip' in facts) return facts;
 
   const contact =
@@ -227,6 +316,7 @@ export function sendReminder(deps: ReminderSendDependencies) {
         'e.occurrence',
         'e.application_id',
         'e.assignment_id',
+        'e.progress_report_id',
         'e.recipient_person_id',
         't.subject',
         't.body',
