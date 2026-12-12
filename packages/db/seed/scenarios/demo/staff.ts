@@ -7,6 +7,9 @@
 // in as different people: Callum Armstrong prepares, Maeve Robson and Hannah
 // Bell approve (a run needs two approvers unless the funder sets one), and
 // Hannah Bell releases.
+//
+// The funder has also made one role of its own (issue 90), held by nobody,
+// so the Roles page shows one.
 
 import type { Role } from '@pixel-scientists/domain/platform';
 
@@ -30,4 +33,19 @@ export async function writePaymentRoles(writer: PartWriter): Promise<void> {
       [id, role],
     );
   }
+}
+
+/** A role the demo funder made itself, from permissions the shipped roles give. */
+export async function writeOwnRoles(writer: PartWriter): Promise<void> {
+  const admin = writer.member('tenant_admin');
+  await writer.insert('app.tenant_role', {
+    tenant_id: writer.tenantId,
+    key: 'custom_finance_officer',
+    name: 'Finance officer',
+    description:
+      'Reads applications to check budgets and payment schedules. Never scores or decides.',
+    permissions: ['grants.applications.read', 'platform.search.use'],
+    created_by: admin,
+    updated_by: admin,
+  });
 }
