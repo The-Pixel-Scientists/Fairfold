@@ -135,13 +135,36 @@ check_private() { # path
   esac
 }
 
-read_secret() { # name
-  local path=$SECRETS_DIR/$1
+# The generated secrets this folder does not hold yet.
+missing_secrets() {
+  local name
+  for name in "${GENERATED[@]}"; do
+    [ -f "$SECRETS_DIR/$name" ] || printf '%s ' "$name"
+  done
+}
+
+require_secrets() {
+  [ -d "$SECRETS_DIR" ] || die "$SECRETS_DIR is missing. Run ./fairfold install first."
+  check_private "$SECRETS_DIR"
+  local missing
+  missing=$(missing_secrets)
+  [ -z "$missing" ] ||
+    die "secrets/ does not hold: ${missing% }. If this release adds them, run ./fairfold install to make them. If they were there before, copy them back from your escrow: a new value cannot read what the old one protected."
+}
+
+# The values read so far, by name. Nothing reads a secret inside another
+# command's arguments, where a refusal would be printed and then ignored.
+declare -A SECRET=()
+
+keep_secret() { # name
+  local path=$SECRETS_DIR/$1 value
   if [ ! -f "$path" ] || [ -L "$path" ]; then
     die "$path is missing. Run ./fairfold install, or copy it back from your escrow."
   fi
   check_private "$path"
-  cat "$path"
+  value=$(cat "$path") || die "$path could not be read."
+  [ -n "$value" ] || die "$path is empty."
+  SECRET[$1]=$value
 }
 
 export_secret() { # name value
@@ -155,38 +178,39 @@ storage_identities() {
   local bucket=tps-files
   printf '{"identities":['
   printf '{"name":"tps-admin","credentials":[{"accessKey":"tps-admin","secretKey":"%s"}],"actions":["Admin:%s"]},' \
-    "$(read_secret storage_admin_secret_key)" "$bucket"
+    "${SECRET[storage_admin_secret_key]}" "$bucket"
   printf '{"name":"tps-write","credentials":[{"accessKey":"tps-write","secretKey":"%s"}],"actions":["Write:%s/clean/*"]},' \
-    "$(read_secret storage_write_secret_key)" "$bucket"
+    "${SECRET[storage_write_secret_key]}" "$bucket"
   printf '{"name":"tps-read","credentials":[{"accessKey":"tps-read","secretKey":"%s"}],"actions":["Read:%s/clean/*"]},' \
-    "$(read_secret storage_read_secret_key)" "$bucket"
+    "${SECRET[storage_read_secret_key]}" "$bucket"
   printf '{"name":"tps-scanner","credentials":[{"accessKey":"tps-scanner","secretKey":"%s"}],"actions":["Read:%s/clean/*","Read:%s/withheld/*","Write:%s/withheld/*"]},' \
-    "$(read_secret storage_scanner_secret_key)" "$bucket" "$bucket" "$bucket"
+    "${SECRET[storage_scanner_secret_key]}" "$bucket" "$bucket" "$bucket"
   printf '{"name":"tps-removal","credentials":[{"accessKey":"tps-removal","secretKey":"%s"}],"actions":["List:%s/clean/*","Delete:%s/clean/*","List:%s/withheld/*","Delete:%s/withheld/*"]}' \
-    "$(read_secret storage_removal_secret_key)" "$bucket" "$bucket" "$bucket" "$bucket"
+    "${SECRET[storage_removal_secret_key]}" "$bucket" "$bucket" "$bucket" "$bucket"
   printf ']}'
 }
 
 storage_security() {
-  printf '[jwt.signing]\nkey = "%s"\n' "$(read_secret storage_jwt_write_key)"
-  printf '[jwt.signing.read]\nkey = "%s"\n' "$(read_secret storage_jwt_read_key)"
-  printf '[jwt.filer_signing]\nkey = "%s"\n' "$(read_secret storage_jwt_filer_write_key)"
-  printf '[jwt.filer_signing.read]\nkey = "%s"\n' "$(read_secret storage_jwt_filer_read_key)"
+  printf '[jwt.signing]\nkey = "%s"\n' "${SECRET[storage_jwt_write_key]}"
+  printf '[jwt.signing.read]\nkey = "%s"\n' "${SECRET[storage_jwt_read_key]}"
+  printf '[jwt.filer_signing]\nkey = "%s"\n' "${SECRET[storage_jwt_filer_write_key]}"
+  printf '[jwt.filer_signing.read]\nkey = "%s"\n' "${SECRET[storage_jwt_filer_read_key]}"
 }
 
 # Every secret Compose declares gets a value, so any command can run; one a
 # command does not use stays a placeholder that no service accepts.
 load_secrets() {
-  [ -d "$SECRETS_DIR" ] || die "$SECRETS_DIR is missing. Run ./fairfold install first."
-  check_private "$SECRETS_DIR"
+  require_secrets
   local name
   for name in "${GENERATED[@]}"; do
-    export_secret "$name" "$(read_secret "$name")"
+    keep_secret "$name"
+    export_secret "$name" "${SECRET[$name]}"
   done
   export_secret storage_identities "$(storage_identities)"
   export_secret storage_security "$(storage_security)"
   if [ -s "$SECRETS_DIR/smtp_password" ]; then
-    export_secret smtp_password "$(read_secret smtp_password)"
+    keep_secret smtp_password
+    export_secret smtp_password "${SECRET[smtp_password]}"
     export TPS_SMTP_PASSWORD_FILE=/run/secrets/smtp_password
     [ -n "$(setting TPS_SMTP_USER)" ] || die "secrets/smtp_password is set, so set TPS_SMTP_USER in $SETTINGS too."
   else
@@ -194,24 +218,27 @@ load_secrets() {
     export TPS_SMTP_PASSWORD_FILE=
     [ -z "$(setting TPS_SMTP_USER)" ] || die "TPS_SMTP_USER is set, so put the relay's password in secrets/smtp_password."
   fi
-  local certificate key
+  local certificate key value
   certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
   key=$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")
   if [ -f "$certificate" ] && [ -f "$key" ]; then
     check_private "$key"
-    export_secret proxy_certificate "$(cat "$certificate")"
-    export_secret proxy_key "$(cat "$key")"
+    value=$(cat "$certificate") || die "$certificate could not be read."
+    export_secret proxy_certificate "$value"
+    value=$(cat "$key") || die "$key could not be read."
+    export_secret proxy_key "$value"
   else
     export_secret proxy_certificate missing
     export_secret proxy_key missing
   fi
   if [ -f "$SECRETS_DIR/backup_store_credentials" ]; then
-    export_secret backup_store_credentials "$(read_secret backup_store_credentials)"
+    keep_secret backup_store_credentials
+    export_secret backup_store_credentials "${SECRET[backup_store_credentials]}"
   else
     export_secret backup_store_credentials missing
   fi
   export_secret backup_source_credentials "$(printf '[default]\naws_access_key_id = tps-read\naws_secret_access_key = %s\n' \
-    "$(read_secret storage_read_secret_key)")"
+    "${SECRET[storage_read_secret_key]}")"
   export_secret drill_postgres_password "${DRILL_PASSWORD:-unused}"
   export_secret drill_identity "${DRILL_IDENTITY:-unused}"
 }
@@ -237,26 +264,34 @@ has_certificate() {
 cmd_install() {
   command -v docker >/dev/null || die "Install Docker Engine 28 or later with the Compose plugin first."
   docker compose version >/dev/null 2>&1 || die "Install the Docker Compose plugin (docker compose) first."
-  if [ -d "$SECRETS_DIR" ]; then
-    local existing=()
-    for name in "${GENERATED[@]}"; do [ ! -e "$SECRETS_DIR/$name" ] || existing+=("$name"); done
-    [ "${#existing[@]}" -eq 0 ] ||
-      die "$SECRETS_DIR already holds ${existing[*]}. install never replaces a secret."
-  fi
   mkdir -p "$SECRETS_DIR" "$here/certs" "$here/acme"
   chmod 700 "$SECRETS_DIR" "$here/certs"
   # The proxy reads challenges as its own user.
   chmod 755 "$here/acme"
-  local name
+  # Only what is missing is made, and never over a file that is there: a
+  # later release can add a secret, and install then makes that one alone.
+  local name made=()
   for name in "${GENERATED[@]}"; do
-    (set -o noclobber && random_secret >"$SECRETS_DIR/$name")
+    [ ! -e "$SECRETS_DIR/$name" ] || continue
+    (set -o noclobber && random_secret >"$SECRETS_DIR/$name") || die "Could not write $SECRETS_DIR/$name."
+    made+=("$name")
   done
   if [ ! -f "$SETTINGS" ]; then
     cp "$here/fairfold.env.example" "$SETTINGS"
     chmod 600 "$SETTINGS"
     say "Wrote $SETTINGS: fill in the host names and the mail relay."
   fi
-  say "Made ${#GENERATED[@]} secrets in $SECRETS_DIR, each readable by you only."
+  if [ "${#made[@]}" -eq 0 ]; then
+    say "Every secret is already in $SECRETS_DIR. Nothing was changed."
+    return 0
+  fi
+  if [ "${#made[@]}" -lt "${#GENERATED[@]}" ]; then
+    say "Made what was not in $SECRETS_DIR: ${made[*]}. Every other secret was left as it was."
+    say "If any of these was there before, stop and copy it back from your escrow: a new value cannot read what the old one protected."
+    say "Otherwise add each to your copy of secrets/ kept away from this server."
+    return 0
+  fi
+  say "Made ${#made[@]} secrets in $SECRETS_DIR, each readable by you only."
   say "Copy secrets/ somewhere safe now, away from this server: without auth_secret and subject_kek, a restored database cannot be read."
   say "If your mail relay needs a login, put its password in secrets/smtp_password (chmod 600)."
   say "Next: ./fairfold pull --version <release>"
@@ -267,7 +302,7 @@ verify_image() { # reference version
   repository=$(setting TPS_RELEASE_REPOSITORY The-Pixel-Scientists/Fairfold)
   identity="https://github.com/$repository/.github/workflows/release.yml@refs/tags/$2"
   cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
-    die "The signature on $1 does not show it was built by $repository's release workflow for $2. Nothing was pinned."
+    die "The signature on $1 does not show it was built by $repository's release workflow for $2. Nothing was pinned. (The releases are signed with cosign 3: check cosign version shows 3 or later.)"
   cosign verify-attestation --type spdxjson --certificate-identity "$identity" \
     --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
     die "$1 has no SBOM attested by the release workflow for $2. Nothing was pinned."
@@ -283,7 +318,7 @@ cmd_pull() {
   done
   [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Give --version as a release tag, such as v1.0.0."
   command -v cosign >/dev/null ||
-    die "Install cosign 2 or later (docs/self-hosting/install.md shows how) to check the images' signatures."
+    die "Install cosign 3 or later (docs/self-hosting/install.md shows how) to check the images' signatures."
   local registry repository image tag reference pinned=()
   repository=$(setting TPS_RELEASE_REPOSITORY The-Pixel-Scientists/Fairfold)
   registry=$(setting TPS_RELEASE_REGISTRY "ghcr.io/$(printf '%s' "$repository" | tr '[:upper:]' '[:lower:]')")
@@ -337,7 +372,16 @@ cmd_certificate() {
       fi
       mkdir -p "$here/letsencrypt"
       chmod 700 "$here/letsencrypt"
-      cmd_up_quiet
+      # The proxy answers the challenge. A renewal from cron only needs it
+      # running: it does not start or migrate anything, so it never undoes
+      # ./fairfold down or runs an upgrade's migrations in the night.
+      if [ "$mode" = renew ]; then
+        load_secrets
+        [ -n "$(compose ps --quiet --status running proxy 2>/dev/null)" ] ||
+          die "Fairfold is not running, so the certificate was not checked. Start it with ./fairfold up."
+      else
+        cmd_up_quiet
+      fi
       # As this user, so the files it writes are this user's.
       local certbot_run=(docker run --rm --user "$(id -u):$(id -g)"
         --volume "$here/letsencrypt:/etc/letsencrypt" --volume "$here/acme:/srv/acme" "$certbot")
@@ -358,11 +402,19 @@ cmd_certificate() {
       install -m 600 "$live/fullchain.pem" "$here/certs/fullchain.pem"
       install -m 600 "$live/privkey.pem" "$here/certs/privkey.pem"
       load_secrets
-      compose up --detach --wait --force-recreate proxy
+      # The proxy alone: its dependencies stay exactly as they are.
+      compose up --detach --wait --force-recreate --no-deps proxy
       say "Installed the new certificate for $console and $portal."
       ;;
     *) die "certificate takes self-signed, letsencrypt or renew." ;;
   esac
+}
+
+# The migrations run on their own first, so that if they fail nothing else
+# has changed: with `up` alone, Compose would already have replaced the API,
+# the worker and both sites with containers that then never start.
+migrate_first() {
+  compose run --rm --no-TTY migrate
 }
 
 cmd_up_quiet() {
@@ -370,6 +422,7 @@ cmd_up_quiet() {
   [ -n "$(setting TPS_IMAGE_API)" ] || die "No images are pinned. Run ./fairfold pull --version <release> first."
   has_certificate || die "certs/ holds no certificate. Run ./fairfold certificate letsencrypt (or self-signed to try it out)."
   load_secrets
+  migrate_first || die "The migrations failed, so nothing else was started or restarted. Their messages are above."
   compose up --detach --wait --remove-orphans
 }
 
@@ -455,35 +508,57 @@ cmd_upgrade() {
       *) die "Unknown option $1. Run ./fairfold help." ;;
     esac
   done
+  [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Give --version as a release tag, such as v1.0.0."
+  require_settings
   local current
   current=$(setting TPS_VERSION)
   [ -n "$current" ] || die "No release is pinned yet. Use ./fairfold pull and ./fairfold up to install."
-  [ "$version" != "$current" ] || die "$current is already pinned."
+  [ "$version" != "$current" ] ||
+    die "$current is already pinned. ./fairfold up starts it; ./fairfold rollback goes back to the release before it."
+  # Before the backup: a release can add a secret, which install makes.
+  require_secrets
   if [ "$without_backup" = false ]; then
     backup_configured || die "Back up before you upgrade: set up backups (docs/self-hosting/backup-and-restore.md), or pass --without-backup if you have your own copy."
     say "Backing up before the upgrade."
     cmd_backup
   fi
-  # The previous pins, for ./fairfold rollback while the schema allows it.
-  cp "$SETTINGS" "$SETTINGS.previous"
-  cmd_pull --version "$version"
-  say "Upgrading $current to $version: migrations run first, and nothing restarts if they fail."
-  if ! cmd_up_quiet; then
-    say "The upgrade stopped. See ./fairfold compose logs migrate"
-    say "If the migrations failed, the services still run $current. ./fairfold rollback pins it again."
-    return 1
+  # The pins as they are now, kept for ./fairfold rollback only once the new
+  # release's images have been verified and pinned.
+  local before
+  before=$(mktemp "$SETTINGS.XXXXXX")
+  cp "$SETTINGS" "$before"
+  if ! (cmd_pull --version "$version"); then
+    rm -f "$before"
+    exit 1
   fi
+  mv "$before" "$SETTINGS.previous"
+  has_certificate || die "certs/ holds no certificate. Run ./fairfold certificate letsencrypt (or self-signed to try it out)."
+  say "Upgrading $current to $version: migrations run first, and nothing restarts if they fail."
+  load_secrets
+  if ! migrate_first; then
+    cp "$SETTINGS" "$SETTINGS.failed-upgrade"
+    cp "$SETTINGS.previous" "$SETTINGS"
+    die "The migrations failed, so nothing was restarted: $current is still running, and is pinned again. Their messages are above."
+  fi
+  compose up --detach --wait --remove-orphans ||
+    die "The services did not all start on $version. See ./fairfold status and ./fairfold compose logs. ./fairfold rollback goes back to $current if $version added no migration."
   cmd_status
   say "Upgraded to $version."
 }
 
 cmd_rollback() {
   [ -f "$SETTINGS.previous" ] || die "There is no earlier pin to go back to."
-  say "Going back to $(grep -E '^TPS_VERSION=' "$SETTINGS.previous" | tail -n 1 | cut -d= -f2)."
-  say "If the newer release ran migrations, the older images refuse the database: restore the backup taken before the upgrade instead (docs/self-hosting/upgrade.md)."
+  say "Going back to $(grep -E '^TPS_VERSION=' "$SETTINGS.previous" | tail -n 1 | cut -d= -f2), if the newer release added no migration."
   cp "$SETTINGS" "$SETTINGS.rolled-back"
   cp "$SETTINGS.previous" "$SETTINGS"
-  cmd_up
+  require_settings
+  load_secrets
+  if ! migrate_first; then
+    cp "$SETTINGS.rolled-back" "$SETTINGS"
+    die "The older release refuses this database, so nothing was changed and the newer release is still running and pinned. To go back, restore the backup taken before the upgrade (docs/self-hosting/upgrade.md)."
+  fi
+  compose up --detach --wait --remove-orphans || die "The services did not all start. See ./fairfold status and ./fairfold compose logs."
+  say "Running $(setting TPS_VERSION unknown)."
 }
 
 cmd_restore_drill() {

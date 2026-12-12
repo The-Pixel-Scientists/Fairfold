@@ -44,23 +44,33 @@ cd /opt/fairfold
 git clone --depth 1 --branch v1.1.0 https://github.com/The-Pixel-Scientists/Fairfold.git release-v1.1.0
 old=release/infra/compose/selfhost new=release-v1.1.0/infra/compose/selfhost
 cp -a "$old/fairfold.env" "$old/secrets" "$old/certs" "$old/acme" "$new/"
-[ -d "$old/letsencrypt" ] && cp -a "$old/letsencrypt" "$new/"
-[ -f "$old/backup-recipients.txt" ] && cp -a "$old/backup-recipients.txt" "$new/"
+for kept in letsencrypt backup-recipients.txt restore-drills.log; do
+  if [ -e "$old/$kept" ]; then cp -a "$old/$kept" "$new/"; fi
+done
 cd "$new"
+./fairfold install
 ./fairfold upgrade --version v1.1.0
 ```
 
+`install` makes only a secret the new release adds and the folder does not
+hold yet, and says which; it never replaces one. If it names a secret your
+old folder had, stop: copy that file across from the old folder or your
+escrow instead, because a new value cannot read what the old one protected.
+Add any new secret to your escrow copy.
+
 `upgrade`, in order:
 
-1. Runs an off-site backup, and stops if it fails. Pass `--without-backup`
+1. Checks every secret is there, and stops if one is missing.
+2. Runs an off-site backup, and stops if it fails. Pass `--without-backup`
    only if you have taken your own copy of the database volume and
    `secrets/` in the last hour.
-2. Copies `fairfold.env` to `fairfold.env.previous`.
 3. Pulls the new images and checks each signature, as `pull` does. If any
-   fails, nothing changes.
-4. Runs the migrations, all pending ones in one transaction. If any fails,
-   the database is left as it was and nothing restarts: the old release
-   keeps running.
+   fails, nothing changes. Otherwise it pins them, keeping the old pins in
+   `fairfold.env.previous`.
+4. Runs the migrations on their own, all pending ones in one transaction,
+   before anything else changes. If any fails, the database is left as it
+   was, nothing restarts, the old release keeps running and is pinned
+   again (the failed pins are kept in `fairfold.env.failed-upgrade`).
 5. Restarts the services on the new images, then checks the API is ready.
 
 When it has finished, point the folder name you use at the new kit, so cron
@@ -76,12 +86,14 @@ Then update the cron lines if they name a version folder.
 
 ## If something is wrong afterwards
 
-- **The migrations failed.** Nothing restarted. Read
-  `./fairfold compose logs migrate`, then `./fairfold rollback` pins the old
-  images again, and open an issue with the log.
+- **The migrations failed.** Nothing restarted and the old release is
+  pinned again. Open an issue with the migrations' messages, which
+  `upgrade` printed.
 - **The new release misbehaves, and its notes do not say No code-only
   rollback.** `./fairfold rollback` pins the previous images and restarts.
-  The schema stays at the new version, which the old code tolerates.
+  The schema stays at the new version, which the old code tolerates. If the
+  new release added a migration, the old images refuse the database:
+  `rollback` then says so and changes nothing.
 - **Otherwise,** restore the backup taken at step 1 into a fresh install of
   the old release ([Backups and restores](backup-and-restore.md#restore-for-real)).
 

@@ -194,6 +194,21 @@ key and compares row counts and file hashes.
    pg_restore --no-owner --no-privileges --exit-on-error --dbname=<target-url> <dump-file>
    ```
 
+   Use the `pg_restore` of the release's backup image, which wrote the dump:
+   an older one cannot read the archive. That client is PostgreSQL 17, and it
+   begins by setting `transaction_timeout`, which a PostgreSQL 16 server does
+   not have, so on a 16 server the command above stops at once. There, pass
+   the archive through as SQL without that line, as the restore drill does
+   (`infra/compose/selfhost/restore-drill.sh`):
+
+   ```
+   pg_restore --no-owner --no-privileges --file=- <dump-file> \
+     | awk 'NR <= 40 && $0 == "SET transaction_timeout = 0;" { next } { print }' \
+     | psql <target-url> --no-psqlrc --quiet -v ON_ERROR_STOP=1
+   ```
+
+   Check `pg_restore` itself ended without an error as well as `psql`.
+
    Then load the newest key snapshot for keys whose party is in the restored
    data. **No command yet:** the restore command does this. The test script
    restores the whole key snapshot with

@@ -20,7 +20,7 @@ Every command block says which shell it is for. On the server that is Bash.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A Linux server              | 64-bit x86, 4 GB of memory or more (the virus scanner alone needs over 1 GB), 40 GB of disk, Ubuntu 24.04 or Debian 13. It runs nothing else on ports 80 and 443   |
 | Docker Engine with Compose  | Docker Engine 28 or later with the Compose plugin (`docker compose`)                                                                                               |
-| cosign                      | Version 2 or later, to check each image's signature before it runs                                                                                                 |
+| cosign                      | Version 3 or later, the version the releases are signed with, to check each image's signature before it runs                                                       |
 | Two host names              | One for the staff console and one for the applicant portal, such as `grants.example.org` and `apply.example.org`, each with a DNS record pointing at the server    |
 | A mail relay                | Any SMTP service that offers STARTTLS or TLS and may send from your domain, such as your Microsoft 365 or Google Workspace relay, or a transactional mail provider |
 | An email address for alerts | Let's Encrypt writes to it before a certificate expires                                                                                                            |
@@ -144,12 +144,16 @@ To use a certificate of your own instead, put the full chain and key in
 `TPS_CERTIFICATE_FILE` and `TPS_CERTIFICATE_KEY_FILE`), then run
 `./fairfold up`.
 
-Let's Encrypt certificates last 90 days. Renew from cron, daily.
+Let's Encrypt certificates last 90 days. Renew from cron, daily. The log
+goes in `/opt/fairfold`, which is yours: cron runs the line as you, and a
+line whose log it cannot open never runs at all. Renewing only checks the
+certificate and restarts the proxy when it changes; it starts nothing that
+is stopped.
 
 Bash, on the server (`crontab -e`, one line):
 
 ```bash
-17 4 * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold certificate renew >> /var/log/fairfold-renew.log 2>&1
+17 4 * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold certificate renew >> /opt/fairfold/renew.log 2>&1
 ```
 
 Check it is running.
