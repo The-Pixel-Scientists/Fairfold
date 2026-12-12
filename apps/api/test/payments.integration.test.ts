@@ -767,6 +767,9 @@ describe('an instalment of an award', () => {
       );
     });
     await held(schedule(lead, 'POST', `/${b.id}/send`, undefined, id), awardMessages.notAccepted);
+    const offered = await ok(schedule(lead, 'GET', '', undefined, id));
+    expect(offered.payments.map((payment) => payment.held)).toEqual(['agreement', 'agreement']);
+    expect(offered.changes).toBe('directly');
     await asMigratorIn(tenantA.id, (client) =>
       client.query(
         `UPDATE grants.agreement SET state = 'accepted', accepted_at = now() WHERE application_id = $1`,
@@ -779,6 +782,9 @@ describe('an instalment of an award', () => {
       award('PUT', '/conditions', { conditions: [{ title: 'A signed mandate', paymentId: a.id }] }),
     );
     const [condition] = conditioned.conditions;
+    const holding = await ok(schedule(lead, 'GET', '', undefined, id));
+    expect(holding.payments.map((payment) => payment.held)).toEqual(['conditions', null]);
+    expect(holding.changes).toBe('by_variation');
     await held(
       schedule(lead, 'POST', `/${a.id}/send`, undefined, id),
       awardMessages.conditionsOpen,

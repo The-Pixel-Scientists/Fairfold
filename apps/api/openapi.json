@@ -79748,6 +79748,7 @@
                       ]
                     },
                     "paymentsOn": { "type": "boolean" },
+                    "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -79800,6 +79801,12 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "held": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -79809,7 +79816,8 @@
                           "basis",
                           "condition",
                           "paidOn",
-                          "sent"
+                          "sent",
+                          "held"
                         ],
                         "additionalProperties": false
                       }
@@ -79842,7 +79850,14 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["currency", "awardMinor", "paymentsOn", "payments", "totals"],
+                  "required": [
+                    "currency",
+                    "awardMinor",
+                    "paymentsOn",
+                    "changes",
+                    "payments",
+                    "totals"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -80113,6 +80128,7 @@
                       ]
                     },
                     "paymentsOn": { "type": "boolean" },
+                    "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -80165,6 +80181,12 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "held": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -80174,7 +80196,8 @@
                           "basis",
                           "condition",
                           "paidOn",
-                          "sent"
+                          "sent",
+                          "held"
                         ],
                         "additionalProperties": false
                       }
@@ -80207,7 +80230,14 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["currency", "awardMinor", "paymentsOn", "payments", "totals"],
+                  "required": [
+                    "currency",
+                    "awardMinor",
+                    "paymentsOn",
+                    "changes",
+                    "payments",
+                    "totals"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -80438,6 +80468,7 @@
                       ]
                     },
                     "paymentsOn": { "type": "boolean" },
+                    "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -80490,6 +80521,12 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "held": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -80499,7 +80536,8 @@
                           "basis",
                           "condition",
                           "paidOn",
-                          "sent"
+                          "sent",
+                          "held"
                         ],
                         "additionalProperties": false
                       }
@@ -80532,7 +80570,14 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["currency", "awardMinor", "paymentsOn", "payments", "totals"],
+                  "required": [
+                    "currency",
+                    "awardMinor",
+                    "paymentsOn",
+                    "changes",
+                    "payments",
+                    "totals"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -80763,6 +80808,7 @@
                       ]
                     },
                     "paymentsOn": { "type": "boolean" },
+                    "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -80815,6 +80861,12 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "held": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["agreement", "conditions"] },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -80824,7 +80876,8 @@
                           "basis",
                           "condition",
                           "paidOn",
-                          "sent"
+                          "sent",
+                          "held"
                         ],
                         "additionalProperties": false
                       }
@@ -80857,7 +80910,14 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["currency", "awardMinor", "paymentsOn", "payments", "totals"],
+                  "required": [
+                    "currency",
+                    "awardMinor",
+                    "paymentsOn",
+                    "changes",
+                    "payments",
+                    "totals"
+                  ],
                   "additionalProperties": false
                 }
               }

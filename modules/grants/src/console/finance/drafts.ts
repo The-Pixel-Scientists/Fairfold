@@ -5,16 +5,23 @@
 // typed when it is not an amount, or null when the box is empty. A problem
 // is named by the id of its box: `line-2-plannedMinor`, `payment-0-dueOn`.
 
+import { ProblemError } from '@pixel-scientists/domain/api';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { formatMoney } from '@pixel-scientists/domain/platform';
 
-import { budgetInputSchema, financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
+import {
+  budgetInputSchema,
+  financeMessages,
+  paymentsInputSchema,
+  variationInputSchema,
+} from '../../contracts/index.ts';
 import type {
   BudgetInput,
   BudgetLine,
   Payment,
   PaymentBasis,
   PaymentsInput,
+  VariationInput,
 } from '../../contracts/index.ts';
 import { refuseUnless } from '../programme/problems.ts';
 
@@ -169,5 +176,44 @@ export function paymentsBody(drafts: readonly PaymentDraft[]): PaymentsInput {
   });
   const body = { payments };
   refuseUnless(paymentsInputSchema, body, problems, rankPayment);
+  return body;
+}
+
+/** The boxes a variation adds above its instalments. */
+export const VARIATION_BOXES = ['variation-reason', 'variation-award'] as const;
+
+/** `body.reason` is the variation's reason box; the rest are its instalments' boxes. */
+export function variationBoxFor(field: string): string {
+  if (field === 'body.reason') return 'variation-reason';
+  if (field === 'body.awardMinor') return 'variation-award';
+  return paymentBoxFor(field);
+}
+
+function rankVariation(field: string): number {
+  if (field === 'body.reason') return 0;
+  if (field === 'body.awardMinor') return 1;
+  return 10 + rankPayment(field);
+}
+
+/** The request for a variation, or a refusal naming everything wrong with it. */
+export function variationBody(
+  reason: string,
+  award: unknown,
+  drafts: readonly PaymentDraft[],
+): VariationInput {
+  const problems: FieldProblem[] = [];
+  let payments: PaymentsInput['payments'] = [];
+  try {
+    ({ payments } = paymentsBody(drafts));
+  } catch (error) {
+    if (!(error instanceof ProblemError)) throw error;
+    problems.push(...error.errors);
+  }
+  const awardMinor = amountOf(award, 'body.awardMinor', false, problems) ?? 0;
+  const body = { reason, awardMinor, payments };
+  refuseUnless(variationInputSchema, body, problems, rankVariation, [
+    ...problems.map(({ field }) => field),
+    ...(problems.some(({ field }) => field.startsWith('body.payments')) ? ['body.payments'] : []),
+  ]);
   return body;
 }

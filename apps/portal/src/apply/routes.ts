@@ -18,6 +18,7 @@ import {
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
   REPORTS_PATH,
+  AGREEMENT_PATH,
   MONITORING_PATH,
   OUTCOME_PATH,
   PROGRAMMES_PATH,
@@ -142,5 +143,11 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Progress reports',
     params: application,
     load: () => import('./ReportsPage.tsx'),
+  },
+  {
+    path: AGREEMENT_PATH,
+    title: 'Grant agreement',
+    params: application,
+    load: () => import('./AgreementPage.tsx'),
   },
 ];

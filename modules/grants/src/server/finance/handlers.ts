@@ -31,6 +31,7 @@ import {
   currentAward,
   isClosed,
   paymentHold,
+  openConditions,
   paymentsWithConditions,
 } from '../award/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
@@ -130,8 +131,20 @@ export function financeHandlers(
       tx,
       rows.filter((row) => row.requested_at !== null).map((row) => row.id),
     );
+    const [closed, agreement, open] = await Promise.all([
+      isClosed(tx, applicationId),
+      agreementState(tx, applicationId),
+      openConditions(tx, applicationId),
+    ]);
+    const heldBy = (id: string): 'agreement' | 'conditions' | null =>
+      agreement !== null && agreement !== 'accepted'
+        ? 'agreement'
+        : open.whole || open.payments.has(id)
+          ? 'conditions'
+          : null;
     const payments = rows.map((row) => {
       const state = states.get(row.id);
+      const waiting = row.requested_at === null && row.paid_on === null;
       return {
         id: row.id,
         dueOn: row.due_on,
@@ -147,6 +160,7 @@ export function financeHandlers(
                 status: sentStatus(state),
                 at: row.requested_at.toISOString(),
               },
+        held: waiting && !closed ? heldBy(row.id) : null,
       };
     });
     const awardMinor = await award(tx, applicationId);
@@ -155,6 +169,7 @@ export function financeHandlers(
       currency: 'GBP',
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
+      changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
       payments,
       totals: {
         scheduledMinor,

@@ -212,6 +212,23 @@ export async function paymentHold(
   return open === undefined ? null : 'conditions';
 }
 
+/** The open conditions of an award: whether one holds every instalment, and the instalments the rest hold. */
+export async function openConditions(
+  tx: Tx,
+  applicationId: string,
+): Promise<{ whole: boolean; payments: ReadonlySet<string> }> {
+  const rows = await awardDb(tx)
+    .selectFrom('grants.award_condition')
+    .select('payment_id')
+    .where('application_id', '=', applicationId)
+    .where('state', '=', 'open')
+    .execute();
+  return {
+    whole: rows.some((row) => row.payment_id === null),
+    payments: new Set(rows.flatMap((row) => (row.payment_id === null ? [] : [row.payment_id]))),
+  };
+}
+
 /** The instalments of an award that hold a condition. */
 export async function paymentsWithConditions(
   tx: Tx,
