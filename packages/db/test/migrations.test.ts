@@ -163,6 +163,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       // the impact tests leave behind.
       await sql`TRUNCATE impact.framework, impact.outcome, impact.indicator, impact.target,
                          impact.result, impact.result_evidence,
+                         impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind.
@@ -198,6 +199,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'crm.import_parse%'`.execute(trx);
       // And 0174's down refuses while a mailing waits for its send job.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.mailing_send%'`.execute(trx);
+      // And 0052's down refuses while a message notification waits, which
+      // offering a grant agreement queues and no worker runs in the tests.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'grants.message_notification%'`.execute(trx);
       // And 0021's down refuses while a membership or an invitation holds a
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.
