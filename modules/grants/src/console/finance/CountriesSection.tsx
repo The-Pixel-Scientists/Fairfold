@@ -93,7 +93,15 @@ function CountriesEditor({
   const nameOf = useCountryNames();
   const choices = useMemo(() => countryChoices(), []);
   const form = useSubmit(['countries-work', 'countries-benefit'], async () => {
-    onDone(await saveCountries(submissionId, lists));
+    // A country still chosen in a box, and not yet added with "Add", is saved too.
+    const chosen = (role: Role): string[] => {
+      const code = adding[role];
+      const full = lists[role].length >= MAX_COUNTRIES;
+      return code === '' || lists[role].includes(code) || full
+        ? lists[role]
+        : [...lists[role], code];
+    };
+    onDone(await saveCountries(submissionId, { work: chosen('work'), benefit: chosen('benefit') }));
   });
 
   function add(role: Role) {

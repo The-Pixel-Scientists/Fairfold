@@ -415,6 +415,28 @@ describe('merge', () => {
     ]);
   });
 
+  it('answers two previews of the same pair asked at the same moment', async () => {
+    // The record to merge away sorts after the one kept: a rehearsal locks
+    // both in the order of their ids, and the preview's audit rows must take
+    // them in that order too, or two previews can each wait on the other.
+    const [survivor = '', loser = ''] = [
+      await org(tenantA, 'Twiceasked One'),
+      await org(tenantA, 'Twiceasked Two'),
+    ].sort();
+    await flag(tenantA, managerA, loser, survivor);
+    const choice = { loserId: loser, survivorId: survivor, kind: 'organisation' };
+    const ask = () =>
+      send(managerA, 'POST', '/console/crm/merges/preview', choice, { recent: true });
+    const answers = await Promise.all([ask(), ask(), ask(), ask(), ask(), ask()]);
+    expect(answers.map((response) => response.statusCode)).toEqual(answers.map(() => 200));
+    // Every one of them rehearsed the merge, and none made it.
+    expect(
+      await rowsOf(tenantA, 'SELECT status FROM party.party WHERE id = ANY($1) ORDER BY id', [
+        [loser, survivor],
+      ]),
+    ).toEqual([{ status: 'active' }, { status: 'active' }]);
+  });
+
   it('answers another tenant’s parties as missing', async () => {
     const [mine, theirs] = [await org(tenantA, 'Mine'), await org(tenantB, 'Theirs')];
     const response = await send(

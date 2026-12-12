@@ -6,6 +6,7 @@ export { BackupCodeList } from './BackupCodeList.tsx';
 export type { BackupCodeListProps } from './BackupCodeList.tsx';
 export { DemoPersonas } from './DemoPersonas.tsx';
 export type { DemoPersonaItem, DemoPersonasProps } from './DemoPersonas.tsx';
+export { DemoPersonasLink, DemoSignInNote, isDemoTab, markDemoTab } from './demoTab.tsx';
 export { PasskeyList } from './PasskeyList.tsx';
 export type { PasskeyItem, PasskeyListProps } from './PasskeyList.tsx';
 export {

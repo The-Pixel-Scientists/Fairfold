@@ -139,6 +139,19 @@ function ReadBack({ application, countries }: Loaded) {
   );
 }
 
+/**
+ * The lists as they are saved: a country still chosen in a box, and not yet
+ * added with "Add", is one the person meant to give, so it is saved too.
+ */
+function withChosen(lists: Lists, chosen: Record<Role, string>): Lists {
+  const one = (role: Role): string[] => {
+    const code = chosen[role];
+    const full = lists[role].length >= MAX_COUNTRIES;
+    return code === '' || lists[role].includes(code) || full ? lists[role] : [...lists[role], code];
+  };
+  return { work: one('work'), benefit: one('benefit') };
+}
+
 function Editor({ application, countries }: Loaded) {
   const navigate = useNavigate();
   const [initial] = useState(() =>
@@ -165,7 +178,7 @@ function Editor({ application, countries }: Loaded) {
     try {
       await callApi(setApplicantCountries, {
         params: { applicationId: application.id },
-        body: lists,
+        body: withChosen(lists, adding),
       });
     } catch (error) {
       if (!(error instanceof ProblemError) || error.errors.length === 0) throw error;

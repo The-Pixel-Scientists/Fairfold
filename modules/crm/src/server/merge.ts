@@ -168,7 +168,10 @@ export function mergeHandlers(deps: CrmDependencies) {
   }: Args<{ body: Choice }>): Promise<MergePreview> {
     const { loserId, survivorId, kind } = input.body;
     const basis = await basisOf(tx, context, { loserId, survivorId, kind });
-    for (const id of [loserId, survivorId]) {
+    // In the order of their ids, as a merge locks the two records: an audit
+    // row holds its record against a merge, so two previews of one pair that
+    // took them in different orders would each wait on the other for ever.
+    for (const id of [loserId, survivorId].sort()) {
       await context.audit.read({ action: 'crm.merge.previewed', entityId: id, subjectPartyId: id });
     }
     return {

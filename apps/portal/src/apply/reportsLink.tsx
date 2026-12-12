@@ -34,7 +34,9 @@ export function ReportsLink({ applicationId }: { applicationId: string }) {
       aria-label={label}
       className={buttonClassName('secondary', 'w-full sm:w-auto')}
     >
-      Progress reports
+      {/* The space keeps the words on the button the same as its name, for
+          someone who speaks to their device; the gap is the margin's. */}
+      Progress reports{' '}
       {waiting > 0 && (
         <span className="ml-2">
           <Tag tone="warning">{waiting} to send</Tag>

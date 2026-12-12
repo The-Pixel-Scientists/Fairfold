@@ -97,6 +97,31 @@ describe('the countries page', () => {
     });
   });
 
+  it('saves a country that was chosen but not yet added', async () => {
+    const user = userEvent.setup();
+    const sent = open(
+      `${home}/countries`,
+      { ...eligible, countries: { request: 'required', work: 0, benefit: 0 } },
+      {
+        [`GET ${route}`]: ok(countries({ work: ['KE'] })),
+        [`PUT ${route}`]: ok(countries({ work: ['KE'], benefit: ['UG'] })),
+      },
+    );
+
+    // The person picks a country and goes straight to "Save countries".
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Add a country to who benefits' }),
+      'UG',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save countries' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your application' })).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${route}`)?.body).toEqual({
+      work: ['KE'],
+      benefit: ['UG'],
+    });
+  });
+
   it('reads the countries back, with nothing to change, once the application is sent', async () => {
     open(
       `${home}/countries`,
