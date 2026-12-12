@@ -109,6 +109,7 @@ export const subjectTables: Readonly<
       'recipient_person_id',
       'template_version_id',
       'occurrence',
+      'progress_report_id',
       'status',
       'outcome_code',
       'attempts',
@@ -207,6 +208,8 @@ export const linkedTables: Readonly<
 export const withheld = {
   tables: {
     'grants.score': 'Scores and comments stay private until a check before release exists.',
+    'grants.review_answer':
+      "Reviewers' answers in words stay private until a check before release exists.",
     'grants.assignment':
       'Who reviews an application, and how far their reviews have gone, stays private. The row can name the reviewer and show how far the application has moved.',
     'grants.application_note':
@@ -220,6 +223,8 @@ export const withheld = {
       'Monitoring responses are a separate output (ADR 0032), not part of this export.',
     'grants.budget_line':
       "The budget is the funder's own plan for the grant, kept for the organisation and not about the person.",
+    'grants.application_country':
+      'The countries where the work happens and who benefits describe the grant and the organisation, not the person.',
     'grants.payment':
       "The payment schedule is the funder's own plan for paying the grant, kept for the organisation and not about the person.",
     'grants.progress_report':
@@ -239,7 +244,7 @@ export const withheld = {
   },
   rows: {
     'grants.reminder_email':
-      'Only reminders about a draft are included. Overdue review reminders show who reviews an application.',
+      'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
     'grants.decision': 'A decision is included only once it has been released.',
     'grants.stage_transition':
       'Only the move into the first stage is included. Later moves show how far the application has gone.',

@@ -22,6 +22,7 @@ import {
 import {
   submissionStatuses,
   type ApplicationStatus,
+  type Outcome,
   type Submission,
   type SubmissionEvent,
   type SubmissionPage,
@@ -77,6 +78,18 @@ function latestEligibility(
     .limit(1);
 }
 
+/** The latest decision recorded on an application, as outcome and release time. */
+function latestDecision(
+  eb: ExpressionBuilder<SubmissionTables & { a: SubmissionTables['grants.application'] }, 'a'>,
+) {
+  return eb
+    .selectFrom('grants.decision as d')
+    .whereRef('d.application_id', '=', 'a.id')
+    .orderBy('d.recorded_at', 'desc')
+    .orderBy('d.id', 'desc')
+    .limit(1);
+}
+
 const summaryColumns = [
   'a.id',
   'a.status',
@@ -106,6 +119,8 @@ interface SummaryRow {
   readonly stage_id: string;
   readonly stage_name: string;
   readonly eligibility: SubmissionSummary['eligibility'];
+  readonly decision_outcome: Outcome | null;
+  readonly decision_released_at: Date | null;
 }
 
 function toSummary(row: SummaryRow, organisationName: string): SubmissionSummary {
@@ -121,6 +136,10 @@ function toSummary(row: SummaryRow, organisationName: string): SubmissionSummary
     late: row.submitted_late,
     eligibility: row.eligibility,
     submissionRoute: row.submission_route,
+    decision:
+      row.decision_outcome === null
+        ? null
+        : { outcome: row.decision_outcome, released: row.decision_released_at !== null },
   };
 }
 
@@ -143,6 +162,8 @@ export async function readSubmissions(
   let query = matching(tx, filters)
     .select(summaryColumns)
     .select((eb) => latestEligibility(eb).as('eligibility'))
+    .select((eb) => latestDecision(eb).select('d.outcome').as('decision_outcome'))
+    .select((eb) => latestDecision(eb).select('d.released_at').as('decision_released_at'))
     .orderBy('a.submitted_at', 'desc')
     .orderBy('a.id', 'desc')
     .limit(PAGE_SIZE + 1);
@@ -238,6 +259,8 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       'f.definition',
     ])
     .select((eb) => latestEligibility(eb).as('eligibility'))
+    .select((eb) => latestDecision(eb).select('d.outcome').as('decision_outcome'))
+    .select((eb) => latestDecision(eb).select('d.released_at').as('decision_released_at'))
     .where('a.id', '=', id)
     .executeTakeFirst();
   const definition = definitionOf(row?.definition ?? null);

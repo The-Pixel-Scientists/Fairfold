@@ -43,7 +43,14 @@ describe('downloadList', () => {
     });
   });
 
-  it('refuses a file that is not JSON, or not UTF-8', async () => {
+  it('takes the CSV the list is published as, under the types servers give it', async () => {
+    for (const type of ['text/csv; charset=utf-8', 'application/octet-stream', 'text/plain']) {
+      const csv = answer('Report Date: 01-Dec-2026', { headers: { 'content-type': type } });
+      expect(await downloadList(csv, url, limits)).toMatchObject({ ok: true });
+    }
+  });
+
+  it('refuses a web page, or a file that is not UTF-8', async () => {
     const html = answer('<html>', { headers: { 'content-type': 'text/html' } });
     expect(await downloadList(html, url, limits)).toEqual({ ok: false, failure: 'list_refused' });
     const bytes = answer(new Uint8Array([0xff, 0xfe, 0x7b]), { headers: json });

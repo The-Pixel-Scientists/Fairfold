@@ -340,6 +340,112 @@ describe('rubrics', () => {
     expect(refused.statusCode).toBe(400);
   });
 
+  it('keeps questions answered in words, in order, and records each value', async () => {
+    const round = await t.aRound((await t.aProgramme()).id);
+    const [, review] = await t.stagesOf(round.id);
+    expect(review?.questions).toEqual([]);
+
+    const set = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), {
+        criteria: [criterionBody('Need')],
+        questions: [
+          { label: 'What would you ask the applicant?', required: true },
+          { label: 'Anything else?', guidance: 'Optional.' },
+        ],
+      }),
+    );
+    expect(set.questions).toEqual([
+      {
+        id: expect.any(String) as string,
+        label: 'What would you ask the applicant?',
+        guidance: '',
+        required: true,
+      },
+      {
+        id: expect.any(String) as string,
+        label: 'Anything else?',
+        guidance: 'Optional.',
+        required: false,
+      },
+    ]);
+    const [first, second] = set.questions ?? [];
+    const changes = (await storedVersions(t.tenantA, 'grants.round', round.id))[1]?.diff.changes;
+    expect(changes).toContainEqual({
+      path: `stages.${review?.id}.questions.${first?.id}.label`,
+      from: null,
+      to: 'What would you ask the applicant?',
+    });
+
+    // Left out, the questions stay; reordered, they keep their ids.
+    const kept = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), { criteria: set.criteria }),
+    );
+    expect(kept.questions).toEqual(set.questions);
+    const swapped = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), {
+        criteria: set.criteria,
+        questions: [second, { ...first, required: false }],
+      }),
+    );
+    expect(swapped.questions?.map(({ id, required }) => [id, required])).toEqual([
+      [second?.id, false],
+      [first?.id, false],
+    ]);
+    const removed = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), { criteria: set.criteria, questions: [] }),
+    );
+    expect(removed.questions).toEqual([]);
+
+    const unknown = await t.send(t.managerA, 'PUT', rubricUrl(review), {
+      criteria: set.criteria,
+      questions: [{ id: randomUUID(), label: 'Not here' }],
+    });
+    expect(unknown.statusCode).toBe(404);
+  });
+
+  it("names the funder's own kind of review, renames it everywhere, and refuses a default or a taken name", async () => {
+    const round = await t.aRound((await t.aProgramme()).id);
+    const [, review] = await t.stagesOf(round.id);
+    const kind = `visit_${randomUUID().slice(0, 8)}`;
+
+    const named = await answer<{ key: string; name: string }>(
+      t.send(t.managerA, 'PUT', '/console/review-kinds', { key: kind, name: `Site ${kind}` }),
+    );
+    expect(named).toEqual({ key: kind, name: `Site ${kind}` });
+    const set = await answer<Stage>(
+      t.send(t.managerA, 'PUT', rubricUrl(review), { reviewKind: kind, criteria: [] }),
+    );
+    expect(set).toMatchObject({ reviewKind: kind, reviewKindName: `Site ${kind}` });
+
+    await answer(
+      t.send(t.managerA, 'PUT', '/console/review-kinds', { key: kind, name: `Visit ${kind}` }),
+    );
+    expect((await t.stagesOf(round.id))[1]).toMatchObject({ reviewKindName: `Visit ${kind}` });
+    const list = await answer<{ kinds: { key: string; name: string }[] }>(
+      t.send(t.managerA, 'GET', '/console/review-kinds'),
+    );
+    expect(list.kinds).toContainEqual({ key: kind, name: `Visit ${kind}` });
+    const audit = await events(t.tenantA, 'grants.review_kind.named');
+    expect(audit.some((row) => JSON.stringify(row.changes).includes(`Visit ${kind}`))).toBe(true);
+
+    const other = `other_${randomUUID().slice(0, 8)}`;
+    const taken = await t.send(t.managerA, 'PUT', '/console/review-kinds', {
+      key: other,
+      name: `visit ${kind}`,
+    });
+    expect(taken.statusCode).toBe(409);
+    const shipped = await t.send(t.managerA, 'PUT', '/console/review-kinds', {
+      key: 'peer_review',
+      name: 'Friendly look',
+    });
+    expect(shipped.statusCode).toBe(409);
+    // Another funder does not see the name.
+    const theirs = await answer<{ kinds: { key: string }[] }>(
+      t.send(t.managerB, 'GET', '/console/review-kinds'),
+    );
+    expect(theirs.kinds.map(({ key }) => key)).not.toContain(kind);
+  });
+
   it('writes nothing for the rubric as it is, and removes every criterion with an empty list', async () => {
     const round = await t.aRound((await t.aProgramme()).id);
     const [, review] = await t.stagesOf(round.id);

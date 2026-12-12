@@ -49,6 +49,8 @@ export type AuthTables = {
     revoked_at: Date | null;
     ip_address: string;
     user_agent: string | null;
+    /** The funder whose single sign-on vouched for the session, which it never leaves (migration 0200). */
+    sso_tenant_id: Generated<string | null>;
   };
   'auth.audit_event': {
     id: Generated<string>;
@@ -75,6 +77,8 @@ export type AuthTables = {
 };
 
 export type TenantTables = {
+  /** A funder's own permissions for its roles (migration 0199). */
+  'app.tenant_role': { key: string; permissions: string[] };
   'app.membership': {
     id: Generated<string>;
     tenant_id: string;

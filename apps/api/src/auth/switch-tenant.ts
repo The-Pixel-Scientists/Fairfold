@@ -5,7 +5,11 @@
 // them for the live session once it is locked, and to nothing else; any
 // other id gets the same 404. The switch is a new session with a new id,
 // active in the new tenant.
-// MFA belongs to the user, so a complete console session stays complete.
+// MFA belongs to the user, so a complete console session stays complete,
+// except that a session a funder's single sign-on vouched for stays with
+// that funder: its provider stood in for the password, and perhaps for MFA,
+// there alone. Such a session is refused a switch with its own reason, and
+// the person signs in to the other funder (migration 0200 holds it too).
 
 import { sessionMemberships } from '@pixel-scientists/db';
 import { switchTenant } from '@pixel-scientists/domain/auth';
@@ -33,6 +37,13 @@ export function switchTenantRoutes(deps: RouteDependencies): Route[] {
             membershipId === input.body.membershipId && appRoles(roles, session.app).length > 0,
         );
         if (target === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
+        if (current.sso_tenant_id !== null && current.sso_tenant_id !== target.tenantId) {
+          throw new ApiError(
+            403,
+            "You signed in through your organisation's single sign-on, which counts only here. Sign out, then sign in to the other funder.",
+            { reason: 'sso_session' },
+          );
+        }
         return {
           token: await rotateSession(trx, current, { tenantId: target.tenantId, ip, userAgent }),
           event: await recordAuthEvent(trx, 'tenant_switched', {

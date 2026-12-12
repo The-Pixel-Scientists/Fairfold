@@ -9,6 +9,7 @@ import type { Transaction } from '@pixel-scientists/db';
 
 import type {
   BudgetRequest,
+  CountriesRequest,
   LatePolicy,
   Outcome,
   ProgrammeStatus,
@@ -61,6 +62,8 @@ type GrantsTables = {
     report_escalate_after_days: Generated<number>;
     /** Migration 0192: whether applicants give a project budget; `none` unless set. */
     budget_request: Generated<BudgetRequest>;
+    /** Migration 0197: whether applicants give their countries; `none` unless set. */
+    countries_request: Generated<CountriesRequest>;
     /** Migration 0121: one of the round's published versions, set by the monitoring routes only. */
     monitoring_form_version_id: Generated<string | null>;
   };
@@ -84,6 +87,20 @@ type GrantsTables = {
     scale_min: number;
     scale_max: number;
     position: number;
+  };
+  'grants.review_question': Actors & {
+    id: Generated<string>;
+    tenant_id: string;
+    stage_id: string;
+    label: string;
+    guidance: string;
+    required: boolean;
+    position: number;
+  };
+  'grants.review_kind': Actors & {
+    tenant_id: string;
+    key: string;
+    name: string;
   };
   'grants.email_template_version': {
     id: Generated<string>;

@@ -11,14 +11,17 @@ import type { MemberContext } from '../../context.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import type { TeamAuth } from './index.ts';
+import { checkRolesExist } from './roles.ts';
 
 const inviter = (context: MemberContext) =>
   ({ kind: 'user', membershipId: context.membership.id, requestId: context.requestId }) as const;
 
 export const inviteMemberHandler =
   (auth: TeamAuth): Handler<typeof inviteMember> =>
-  ({ tx, context, input }) =>
-    auth.createInvitation(tx, inviter(context), input.body);
+  async ({ tx, context, input }) => {
+    await checkRolesExist(tx, input.body.roles);
+    return auth.createInvitation(tx, inviter(context), input.body);
+  };
 
 export const revokeInvitationHandler: Handler<typeof revokeInvitation> = async ({
   tx,

@@ -10,13 +10,15 @@ obligations. For those, read the Office of Financial Sanctions Implementation
 
 ## What screening does
 
-- **The list.** Screening compares against the UK sanctions list, published
-  under the Open Government Licence. **The download of that list is not wired
-  into the running service yet.** The list is not fetched and nothing loads it
-  into the database, so screening has no list to compare against. Every run
-  is recorded as having no list until the download is built. Setting a list
-  address (`TPS_SANCTIONS_LIST_URL`) does not change this today. Do not rely
-  on screening to clear an applicant.
+- **The list.** Screening compares against the UK Sanctions List, published
+  by the Foreign, Commonwealth and Development Office under the Open
+  Government Licence. Each morning the worker downloads it from the address
+  the operator sets in `TPS_SANCTIONS_LIST_URL`: the CSV link on GOV.UK's
+  "The UK Sanctions List" page. It checks the whole file before it loads it
+  and keeps the version it had when a file is refused. A deployment with no
+  address has no list, and every run there is recorded as having no list.
+  Screening helps a person check; do not rely on it alone to clear an
+  applicant.
 - **When it runs.** When an application is submitted, for the applicant
   organisation. The submission is never held up by it. A run can also be
   started on demand through the API, for someone who holds "Run sanctions

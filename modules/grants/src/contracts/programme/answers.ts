@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import {
   budgetRequestSchema,
+  countriesRequestSchema,
   latePolicySchema,
   programmeStatusSchema,
   reviewKindSchema,
@@ -47,6 +48,8 @@ export const roundSchema = z.object({
   reportEscalateAfterDays: z.int(),
   /** Whether applicants give a project budget with their application (migration 0192). */
   budgetRequest: budgetRequestSchema,
+  /** Whether applicants give their countries of work and benefit (migration 0197). */
+  countriesRequest: countriesRequestSchema,
 });
 
 export type Round = z.infer<typeof roundSchema>;
@@ -77,6 +80,26 @@ export const criterionSchema = z.object({
 
 export type Criterion = z.infer<typeof criterionSchema>;
 
+/** A question reviewers answer in words. Its id is what answers refer to. */
+export const reviewQuestionSchema = z.object({
+  id: idSchema,
+  label: z.string(),
+  guidance: z.string(),
+  required: z.boolean(),
+});
+
+export type ReviewQuestion = z.infer<typeof reviewQuestionSchema>;
+
+/**
+ * A kind of review the funder named itself, by its key, with its name now.
+ * The five defaults are never in this list: their words are the wording's.
+ */
+export const reviewKindNameSchema = z.object({ key: z.string(), name: z.string() });
+
+export const reviewKindNameListSchema = z.object({ kinds: z.array(reviewKindNameSchema) });
+
+export type ReviewKindNameList = z.infer<typeof reviewKindNameListSchema>;
+
 /**
  * A stage and its rubric's criteria, in order; none when it has no rubric.
  * `position` counts from 1. `reviewKind` is the kind of review its rubric is
@@ -89,6 +112,10 @@ export const stageSchema = z.object({
   reviewKind: reviewKindSchema,
   reviewsDueOn: z.iso.date().nullable(),
   criteria: z.array(criterionSchema),
+  /** Questions answered in words. Absent from an older server, which has none. */
+  questions: z.array(reviewQuestionSchema).optional(),
+  /** The funder's name for its own kind of review; null or absent for a default kind. */
+  reviewKindName: z.string().nullable().optional(),
 });
 
 export type Stage = z.infer<typeof stageSchema>;

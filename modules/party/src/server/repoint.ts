@@ -10,7 +10,7 @@
 // survivor, instead of being moved. The deciding member is passed in, since
 // the contract's re-point has no member: the executor calls `repointParty`.
 
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { isRoleOf } from '@pixel-scientists/domain/platform';
 
 import type {
   MergeConflict,
@@ -86,7 +86,7 @@ async function identifierConflict(
     members
       .filter(
         (member) =>
-          member.status === 'active' && permissionsFor(member.roles, 'console').length > 0,
+          member.status === 'active' && member.roles.some((name) => isRoleOf(name, 'console')),
       )
       .map((member) => member.id),
   );
@@ -392,7 +392,8 @@ async function restoreIdentifiers(
       )
       .execute();
     const active = members.filter(
-      (member) => member.status === 'active' && permissionsFor(member.roles, 'console').length > 0,
+      (member) =>
+        member.status === 'active' && member.roles.some((name) => isRoleOf(name, 'console')),
     );
     if (!moves.every(({ by }) => active.some((member) => member.id === by))) {
       return { ok: false, conflict: 'module_refused' };

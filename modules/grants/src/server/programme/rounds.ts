@@ -65,6 +65,7 @@ export function roundHandlers(deps: GrantsDependencies) {
       ? {}
       : { report_escalate_after_days: round.reportEscalateAfterDays }),
     ...(round.budgetRequest === undefined ? {} : { budget_request: round.budgetRequest }),
+    ...(round.countriesRequest === undefined ? {} : { countries_request: round.countriesRequest }),
   });
 
   async function listRounds({ tx, input }: Args<ProgrammeParams>): Promise<RoundList> {
@@ -119,6 +120,7 @@ export function roundHandlers(deps: GrantsDependencies) {
       reportEscalateAfterDays:
         input.body.reportEscalateAfterDays ?? defaultLadderDays.escalateAfterDays,
       budgetRequest: input.body.budgetRequest ?? 'none',
+      countriesRequest: input.body.countriesRequest ?? 'none',
       timeZone: times.zone,
     };
     const stages: Stage[] = created
@@ -159,6 +161,7 @@ export function roundHandlers(deps: GrantsDependencies) {
       reportDueSoonDays: input.body.reportDueSoonDays ?? found.reportDueSoonDays,
       reportEscalateAfterDays: input.body.reportEscalateAfterDays ?? found.reportEscalateAfterDays,
       budgetRequest: input.body.budgetRequest ?? found.budgetRequest,
+      countriesRequest: input.body.countriesRequest ?? found.countriesRequest,
       timeZone: times.zone,
     };
     const diff = configDiff(roundValues(found), roundValues(round));

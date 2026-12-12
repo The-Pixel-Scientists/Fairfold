@@ -118,6 +118,8 @@ export const cases: Record<string, Case> = {
     params: { stageId: f.reviewStageId },
     json: { criteria: [{ label: 'Probe', weight: 1 }] },
   })),
+  'GET /console/review-kinds': list(() => ({})),
+  'PUT /console/review-kinds': own(OWN_FUNDER),
   'GET /console/rounds/:roundId/form-versions': record((f) => ({ params: { roundId: f.roundId } })),
   'POST /console/rounds/:roundId/form-versions': record((f) => ({
     params: { roundId: f.roundId },
@@ -160,6 +162,13 @@ export const cases: Record<string, Case> = {
   })),
   'POST /portal/applications/:applicationId/withdraw': record((f) => ({
     params: { applicationId: f.applicationId },
+  })),
+  'GET /portal/applications/:applicationId/countries': record((f) => ({
+    params: { applicationId: f.applicationId },
+  })),
+  'PUT /portal/applications/:applicationId/countries': record((f) => ({
+    params: { applicationId: f.applicationId },
+    json: { work: ['GB'], benefit: [] },
   })),
   'GET /portal/applications/:applicationId/files': record((f) => ({
     params: { applicationId: f.applicationId },
@@ -261,6 +270,13 @@ export const cases: Record<string, Case> = {
   })),
   'GET /console/submissions/:submissionId/decision/email': record((f) => ({
     params: { submissionId: f.applicationId },
+  })),
+  'GET /console/submissions/:submissionId/countries': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/countries': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { work: ['GB'], benefit: [] },
   })),
   'POST /console/rounds/:roundId/decisions/release': record((f) => ({
     params: { roundId: f.roundId },

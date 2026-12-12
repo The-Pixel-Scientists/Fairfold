@@ -332,6 +332,27 @@ describe('signed out', () => {
     expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe(
       '/northfield/sign-in',
     );
+    expect(screen.queryByRole('link', { name: 'Choose another persona' })).toBeNull();
+  });
+
+  it('points a tab that signed in as a demo persona back to the personas, here and on the sign-in page', async () => {
+    window.sessionStorage.setItem('tps.demo-tab', '1');
+    try {
+      stubApi({ 'GET /auth/session': signedOut });
+      openPortal('/northfield/signed-out');
+      await heading('You have signed out');
+
+      // Nobody in a demo has a password, so the personas are the way back in.
+      expect(
+        screen.getByRole('link', { name: 'Choose another persona' }).getAttribute('href'),
+      ).toBe('/');
+
+      await userEvent.setup().click(screen.getByRole('link', { name: 'Sign in again' }));
+      await heading('Sign in');
+      expect(screen.getByRole('link', { name: 'Choose a persona' }).getAttribute('href')).toBe('/');
+    } finally {
+      window.sessionStorage.removeItem('tps.demo-tab');
+    }
   });
 
   it('is where "Sign out" leads, after the API ends the session', async () => {

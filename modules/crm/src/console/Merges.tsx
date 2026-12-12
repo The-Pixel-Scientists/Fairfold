@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A record's merges and undone merges, newest first (ADR 0025). Members who
-// may merge can undo the latest one, after a question in a dialog and a
-// recent sign-in: the other record comes back with exactly the rows the
+// may merge can undo any merge not undone yet, after a question in a dialog
+// and a recent sign-in: the other record comes back with exactly the rows the
 // merge moved. The refusal the API gives is shown as it says it. The section
 // is history beside the record, so it appears only once its records have
 // loaded: a record with no merges, or whose merges could not be read, shows
@@ -64,6 +64,7 @@ function Undo({ record, onDone }: { record: MergeRecord; onDone: () => void }) {
         }}
       >
         Undo merge
+        <span className="sr-only"> made {formatMoment(record.decidedAt)}</span>
       </Button>
       <Dialog
         open={open && !step.asking}
@@ -124,9 +125,9 @@ export function Merges({
   }, [retry, onUndone]);
   if (state.status !== 'ready' || state.value.length === 0) return null;
   const records = state.value;
-  // The newest merge not undone yet: the server refuses it too if the other record has a later one.
+  // Any merge not undone yet; later merges stay as they are.
   const reversed = new Set(records.map(({ reverses }) => reverses));
-  const latest = records.find((row) => row.kind === 'merge' && !reversed.has(row.id));
+  const undoable = (row: MergeRecord) => row.kind === 'merge' && !reversed.has(row.id);
   const columns: Column<MergeRecord>[] = [
     { key: 'when', header: 'When', rowHeader: true, cell: (row) => formatMoment(row.decidedAt) },
     { key: 'what', header: 'What happened', cell: (row) => what(row, id) },
@@ -138,11 +139,11 @@ export function Merges({
       ),
     },
   ];
-  if (may && latest !== undefined) {
+  if (may && records.some(undoable)) {
     columns.push({
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
-      cell: (row) => (row.id === latest.id ? <Undo record={row} onDone={undone} /> : null),
+      cell: (row) => (undoable(row) ? <Undo record={row} onDone={undone} /> : null),
     });
   }
   return (

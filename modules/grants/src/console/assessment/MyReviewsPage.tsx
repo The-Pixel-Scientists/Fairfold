@@ -50,11 +50,18 @@ const shortcuts: readonly ShortcutGroup[] = [
   },
 ];
 
-/** The kind of review a stage holds, in the funder's own words. */
 /** The stage, and under it the kind of review where its name says something the stage's does not. */
-function StageAndKind({ name, kind }: { name: string; kind: string }) {
+function StageAndKind({
+  name,
+  kind,
+  kindName,
+}: {
+  name: string;
+  kind: string;
+  kindName?: string | null | undefined;
+}) {
   const label = useReviewKindLabel();
-  const words = label(kind);
+  const words = label(kind, kindName);
   return (
     <span className="flex flex-col">
       {name}
@@ -89,7 +96,13 @@ const columns: readonly Column<ReviewSummary>[] = [
   {
     key: 'stage',
     header: 'Stage',
-    cell: (review) => <StageAndKind name={review.stage.name} kind={review.stage.reviewKind} />,
+    cell: (review) => (
+      <StageAndKind
+        name={review.stage.name}
+        kind={review.stage.reviewKind}
+        kindName={review.stage.reviewKindName}
+      />
+    ),
   },
   {
     key: 'due',

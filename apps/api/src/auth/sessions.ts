@@ -138,6 +138,11 @@ export interface NewSession {
   readonly userAgent?: string;
   /** The hash of the session this one replaces, which is revoked. */
   readonly replaces?: Buffer;
+  /**
+   * The funder whose single sign-on vouched for it, which must be `tenantId`:
+   * the session never moves to another funder (migration 0200).
+   */
+  readonly ssoTenantId?: string | null;
 }
 
 /**
@@ -207,6 +212,7 @@ export async function issueSession(trx: Transaction<unknown>, next: NewSession):
       reauthenticated_at: reauthenticated === true ? eb.fn<Date>('now') : reauthenticated || null,
       ip_address: next.ip,
       user_agent: next.userAgent?.slice(0, 1024) ?? null,
+      sso_tenant_id: next.ssoTenantId ?? null,
     }))
     .execute();
   return token;
@@ -216,6 +222,8 @@ export type StoredSession = Pick<
   AuthTables['auth.session'],
   'user_id' | 'app' | 'active_tenant_id' | 'mfa_state' | 'expires_at' | 'reauthenticated_at'
 > & {
+  /** Set when a funder's single sign-on vouched for it: the only funder it may be active in. */
+  readonly sso_tenant_id: string | null;
   readonly mfa_failures: number;
   readonly token_hash: Buffer;
   /** The address it was issued to, as plainAddress() gave it. */
@@ -245,6 +253,7 @@ export async function lockSession(
       'mfa_failures',
       'expires_at',
       'reauthenticated_at',
+      'sso_tenant_id',
       eb.fn<string>('host', ['ip_address']).as('ip_address'),
     ])
     .where('token_hash', '=', tokenHash)
@@ -283,6 +292,7 @@ export function rotateSession(
     ip: change.ip,
     ...(change.userAgent === undefined ? {} : { userAgent: change.userAgent }),
     replaces: current.token_hash,
+    ssoTenantId: current.sso_tenant_id,
   });
 }
 

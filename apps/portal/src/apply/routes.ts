@@ -13,6 +13,7 @@ import {
   APPLICATIONS_PATH,
   APPLICATION_PATH,
   BUDGET_PATH,
+  COUNTRIES_PATH,
   CHECK_PATH,
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
@@ -93,6 +94,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Project budget',
     params: application,
     load: () => import('./BudgetPage.tsx'),
+  },
+  {
+    path: COUNTRIES_PATH,
+    title: 'Countries',
+    params: application,
+    load: () => import('./CountriesPage.tsx'),
   },
   {
     path: CHECK_PATH,

@@ -97,6 +97,21 @@ const teamStates: State[] = [
     },
   },
   {
+    name: 'the roles page',
+    open: async (page) => {
+      await page.goto('/northfield/team/roles');
+      await expect(page.getByRole('heading', { level: 2, name: 'Your own roles' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the dialog that makes a role',
+    open: async (page) => {
+      await page.goto('/northfield/team/roles');
+      await page.getByRole('button', { name: 'Make a role' }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Make a role' })).toBeVisible();
+    },
+  },
+  {
     name: 'the suspend confirmation',
     open: async (page) => {
       await openTeam(page);

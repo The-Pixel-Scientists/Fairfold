@@ -5,7 +5,13 @@
 // server saves only a criterion that has a score, so an entry with a comment
 // alone stays here until it is scored.
 
-import type { Criterion, Score, ScoresInput } from '../../contracts/index.ts';
+import type {
+  Criterion,
+  Reply,
+  ReviewQuestion,
+  Score,
+  ScoresInput,
+} from '../../contracts/index.ts';
 
 export interface Entry {
   score: number | null;
@@ -16,13 +22,37 @@ export type Entries = Readonly<Record<string, Entry>>;
 
 export const NO_ENTRY: Entry = { score: null, comment: '' };
 
-/** The entries for a rubric, from the scores the server holds. */
-export function startingEntries(criteria: readonly Criterion[], scores: readonly Score[]): Entries {
-  return Object.fromEntries(
-    criteria.map((criterion) => {
+/**
+ * The entries for a rubric, from the scores the server holds. A question
+ * answered in words is an entry too, keyed by its id, with its answer as the
+ * comment and never a score.
+ */
+export function startingEntries(
+  criteria: readonly Criterion[],
+  scores: readonly Score[],
+  questions: readonly ReviewQuestion[] = [],
+  replies: readonly Reply[] = [],
+): Entries {
+  const pairs: [string, Entry][] = [
+    ...criteria.map((criterion): [string, Entry] => {
       const saved = scores.find((score) => score.criterionId === criterion.id);
       return [criterion.id, saved ? { score: saved.score, comment: saved.comment } : NO_ENTRY];
     }),
+    ...questions.map((question): [string, Entry] => {
+      const saved = replies.find((reply) => reply.questionId === question.id);
+      return [question.id, { score: null, comment: saved?.text ?? '' }];
+    }),
+  ];
+  return Object.fromEntries(pairs);
+}
+
+/** The required questions with no answer yet, in order. */
+export function unanswered(
+  questions: readonly ReviewQuestion[],
+  entries: Entries,
+): ReviewQuestion[] {
+  return questions.filter(
+    (question) => question.required && (entries[question.id]?.comment.trim() ?? '') === '',
   );
 }
 
@@ -35,11 +65,21 @@ export function unscored(criteria: readonly Criterion[], entries: Entries): Crit
 }
 
 /** What the server is sent: a score for each criterion that has one, in the rubric's order. */
-export function toInput(criteria: readonly Criterion[], entries: Entries): ScoresInput {
+export function toInput(
+  criteria: readonly Criterion[],
+  entries: Entries,
+  questions: readonly ReviewQuestion[] = [],
+): ScoresInput {
+  const scores = criteria.flatMap((criterion) => {
+    const { score, comment } = entryOf(entries, criterion);
+    return score === null ? [] : [{ criterionId: criterion.id, score, comment: comment.trim() }];
+  });
+  if (questions.length === 0) return { scores };
   return {
-    scores: criteria.flatMap((criterion) => {
-      const { score, comment } = entryOf(entries, criterion);
-      return score === null ? [] : [{ criterionId: criterion.id, score, comment: comment.trim() }];
+    scores,
+    replies: questions.flatMap((question) => {
+      const text = entries[question.id]?.comment.trim() ?? '';
+      return text === '' ? [] : [{ questionId: question.id, text }];
     }),
   };
 }

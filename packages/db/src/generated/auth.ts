@@ -115,6 +115,7 @@ export interface AuthSession {
   mfa_state: string;
   reauthenticated_at: Timestamp | null;
   revoked_at: Timestamp | null;
+  sso_tenant_id: string | null;
   token_hash: Buffer;
   updated_at: Generated<Timestamp>;
   user_agent: string | null;

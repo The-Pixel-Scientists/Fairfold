@@ -55,6 +55,35 @@ run "each_account_is_impersonated_from_its_own_environment" {
   }
 }
 
+run "the_demo_cell_deploys_from_its_own_environment" {
+  variables {
+    deploy_environment = "demo"
+  }
+
+  assert {
+    condition     = endswith(google_service_account_iam_member.deployer.member, "/attribute.environment/demo")
+    error_message = "Only the demo environment may act as the demo cell's deployer."
+  }
+
+  assert {
+    condition = (
+      strcontains(google_iam_workload_identity_pool_provider.github.attribute_condition, "assertion.environment == 'demo' ||") &&
+      !strcontains(google_iam_workload_identity_pool_provider.github.attribute_condition, "assertion.environment == 'staging'")
+    )
+    error_message = "The provider must admit the demo environment in place of staging's."
+  }
+}
+
+run "the_release_environment_cannot_deploy" {
+  command = plan
+
+  variables {
+    deploy_environment = "release"
+  }
+
+  expect_failures = [var.deploy_environment]
+}
+
 run "rights_are_held_on_the_repository_not_the_project" {
   assert {
     condition = (

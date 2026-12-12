@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The forms module's warehouse contribution against the test database, as
-// app_api in one tenant's transaction: every form, and every submitted
-// response not marked as spam, signed-in and anonymous alike, without its
-// answers. A draft, a spam response and another tenant's rows stay out.
+// app_api in one tenant's transaction: every form, every submitted response
+// not marked as spam, signed-in and anonymous alike, and their answers to
+// questions classified public or internal. A draft, a spam response, a
+// personal answer and another tenant's rows stay out.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -69,10 +70,15 @@ describe('the forms warehouse contribution', { timeout: 120_000 }, () => {
       await insertRow(client, 'forms.response', responseRow(other, parts));
     });
 
-    const { forms, responses } = await withTenant(db, trustedTenantId(mine.id), async (tx) => ({
-      forms: await formsWarehouse.tables.forms_form(tx, tenant),
-      responses: await formsWarehouse.tables.forms_response(tx, tenant),
-    }));
+    const { forms, responses, answers } = await withTenant(
+      db,
+      trustedTenantId(mine.id),
+      async (tx) => ({
+        forms: await formsWarehouse.tables.forms_form(tx, tenant),
+        responses: await formsWarehouse.tables.forms_response(tx, tenant),
+        answers: await formsWarehouse.tables.forms_answer(tx, tenant),
+      }),
+    );
 
     expect(forms).toEqual([expect.objectContaining({ id: fixture.parts.form, archived_at: null })]);
     expect(new Set(responses.map(({ id }) => id))).toEqual(
@@ -100,5 +106,31 @@ describe('the forms warehouse contribution', { timeout: 120_000 }, () => {
       ]);
       expect(Number.isNaN(Date.parse(row.submitted_at))).toBe(false);
     }
+
+    // The rating (internal) and the venue (public), never the name (personal).
+    expect(answers).toHaveLength(4);
+    for (const response of [fixture.signedIn, fixture.anonymous]) {
+      expect(answers.filter((row) => row.response_id === response)).toEqual([
+        {
+          id: `${response}:f_rating`,
+          response_id: response,
+          form_id: fixture.parts.form,
+          field_id: 'f_rating',
+          question: 'Synthetic question f_rating',
+          classification: 'internal',
+          value: '4',
+        },
+        {
+          id: `${response}:f_venue`,
+          response_id: response,
+          form_id: fixture.parts.form,
+          field_id: 'f_venue',
+          question: 'Synthetic question f_venue',
+          classification: 'public',
+          value: 'north',
+        },
+      ]);
+    }
+    expect(JSON.stringify(answers)).not.toContain('Synthetic Person');
   });
 });

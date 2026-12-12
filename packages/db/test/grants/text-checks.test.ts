@@ -25,6 +25,8 @@ const LINE_CHECKS = [
   'programme_title_text',
   'progress_report_title_text',
   'publisher_setting_funder_name_text',
+  'review_kind_name_text',
+  'review_question_label_text',
   'round_title_text',
   'rubric_criterion_label_text',
   'stage_name_text',
@@ -32,6 +34,8 @@ const LINE_CHECKS = [
 const TEXT_CHECKS = [
   'email_template_version_body_text',
   'programme_description_text',
+  'review_answer_answer_text',
+  'review_question_guidance_text',
   'rubric_criterion_guidance_text',
   'score_comment_text',
 ];

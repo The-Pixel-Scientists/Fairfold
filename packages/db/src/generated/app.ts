@@ -425,6 +425,19 @@ export interface AppTenantModule {
   updated_by_kind: Generated<string>;
 }
 
+export interface AppTenantRole {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  id: Generated<string>;
+  key: string;
+  name: string | null;
+  permissions: string[];
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface AppTenantTheme {
   brand_colour: string;
   id: Generated<string>;
@@ -490,6 +503,7 @@ export interface DB {
   'app.team_member': AppTeamMember;
   'app.tenant': AppTenant;
   'app.tenant_module': AppTenantModule;
+  'app.tenant_role': AppTenantRole;
   'app.tenant_theme': AppTenantTheme;
   'app.workflow_definition': AppWorkflowDefinition;
   'app.workflow_definition_version': AppWorkflowDefinitionVersion;

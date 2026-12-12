@@ -9,7 +9,7 @@
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import { REVIEW_KIND_PATTERN, reviewKindKey, rubricInputSchema } from '../../contracts/index.ts';
-import type { Criterion, ReviewKind } from '../../contracts/index.ts';
+import type { Criterion, ReviewKind, ReviewQuestion } from '../../contracts/index.ts';
 import { refuseUnless } from './problems.ts';
 
 export interface Item {
@@ -26,6 +26,32 @@ export interface Item {
 
 export const BOXES = ['label', 'weight', 'scaleMin', 'scaleMax', 'guidance'] as const;
 
+/** A question answered in words, as the form holds it. */
+export interface QuestionItem {
+  key: string;
+  /** Left out for a question that has not been saved yet. */
+  id?: string;
+  label: string;
+  guidance: string;
+  required: boolean;
+}
+
+export const QUESTION_BOXES = ['label', 'guidance', 'required'] as const;
+
+export const questionItemsOf = (questions: readonly ReviewQuestion[] = []): QuestionItem[] =>
+  questions.map(({ id, label, guidance, required }) => ({
+    key: id,
+    id,
+    label,
+    guidance,
+    required,
+  }));
+
+export const questionContentOf = (items: readonly QuestionItem[]) =>
+  JSON.stringify(items.map(({ id, label, guidance, required }) => [id, label, guidance, required]));
+
+export const questionBoxId = (index: number, box: string) => `question-${String(index)}-${box}`;
+
 /** The kind of review a stage holds and the date its reviews are due, as the form holds them. */
 export interface ReviewSettings {
   reviewKind: ReviewKind;
@@ -35,12 +61,22 @@ export interface ReviewSettings {
    * from it, and `reviewKind` is then what the stage held before.
    */
   ownKindName: string | null;
+  /**
+   * The name of the funder's own kind the stage holds, which can be changed
+   * here; null while the stage holds a default kind, whose words are the
+   * Wording settings'.
+   */
+  kindName: string | null;
   /** `YYYY-MM-DD`, what was typed when it is not a real date, or null for no date. */
   reviewsDueOn: string | null;
 }
 
 /** The ids of the boxes for the kind of review, the name of a funder's own kind, and the due date. */
 export const REVIEW_BOXES = ['reviewKind', 'reviewKindName', 'reviewsDueOn'] as const;
+
+/** The name the form would give the kind it saves, or null where it names none. */
+export const kindNameOf = ({ ownKindName, kindName }: ReviewSettings): string | null =>
+  ownKindName === null ? kindName : ownKindName.trim();
 
 /** The kind of review the form would save: the listed one, or the key of the name typed. */
 export const kindOf = ({ reviewKind, ownKindName }: ReviewSettings): string =>
@@ -79,6 +115,11 @@ export const boxId = (index: number, box: string) => `criterion-${String(index)}
 export function boxFor(field: string): string {
   const own = REVIEW_BOXES.find((box) => field === `body.${box}`);
   if (own !== undefined) return own;
+  const [, question, questionBox = ''] = /^body\.questions\.(\d+)\.(\w+)/.exec(field) ?? [];
+  if (question !== undefined) {
+    return questionBoxId(Number(question), questionBox === 'id' ? 'label' : questionBox);
+  }
+  if (field.startsWith('body.questions')) return 'add-question';
   const [, index, box = ''] = /^body\.criteria\.(\d+)\.(\w+)/.exec(field) ?? [];
   if (index === undefined) return 'add-criterion';
   return boxId(Number(index), box === 'id' ? 'label' : box);
@@ -88,6 +129,12 @@ export function boxFor(field: string): string {
 function rank(field: string): number {
   const own = REVIEW_BOXES.findIndex((box) => field === `body.${box}`);
   if (own !== -1) return own - REVIEW_BOXES.length;
+  const [, question = '', questionBox = ''] = /^body\.questions\.(\d+)\.(\w+)/.exec(field) ?? [];
+  if (question !== '') {
+    return (
+      1000 + Number(question) * 10 + Math.max(QUESTION_BOXES.indexOf(questionBox as 'label'), 0)
+    );
+  }
   const [, index = '0', box = ''] = /^body\.criteria\.(\d+)\.(\w+)/.exec(field) ?? [];
   return Number(index) * 10 + Math.max(BOXES.indexOf(box === 'id' ? 'label' : (box as 'label')), 0);
 }
@@ -98,7 +145,11 @@ function whole(text: string, field: string, message: string, problems: FieldProb
 }
 
 /** The request for a rubric, or a refusal naming everything wrong with it. */
-export function rubricBody(items: readonly Item[], review: ReviewSettings) {
+export function rubricBody(
+  items: readonly Item[],
+  review: ReviewSettings,
+  questionItems: readonly QuestionItem[] = [],
+) {
   const problems: FieldProblem[] = [];
   const criteria = items.map((item, index) => {
     const at = (box: string) => `body.criteria.${String(index)}.${box}`;
@@ -125,7 +176,20 @@ export function rubricBody(items: readonly Item[], review: ReviewSettings) {
         'Enter a name for this kind of review. Start it with a letter and use up to 40 letters, numbers and spaces.',
     });
   }
-  const body = { reviewKind, reviewsDueOn: review.reviewsDueOn, criteria };
+  const name = kindNameOf(review);
+  if (named && review.ownKindName === null && name !== null && name.trim() === '') {
+    problems.push({
+      field: 'body.reviewKindName',
+      message: 'Enter a name for this kind of review.',
+    });
+  }
+  const questions = questionItems.map((item) => ({
+    ...(item.id === undefined ? {} : { id: item.id }),
+    label: item.label,
+    guidance: item.guidance,
+    required: item.required,
+  }));
+  const body = { reviewKind, reviewsDueOn: review.reviewsDueOn, criteria, questions };
   refuseUnless(rubricInputSchema, body, problems, rank, [
     ...problems.map(({ field }) => field),
     ...(named ? [] : ['body.reviewKind']),

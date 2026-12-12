@@ -7,10 +7,16 @@
 
 import { z } from 'zod';
 
-/** A draft whose effective closing time is near, or a review past its due point. */
+/**
+ * A draft whose effective closing time is near, a review past its due point,
+ * a progress report past its due date (to the grantee), or one that reached
+ * its round's escalate step (to the staff member who asked for it).
+ */
 export const reminderKinds = {
   draft_closing: 'Application closing soon',
   review_overdue: 'Review overdue',
+  report_overdue: 'Progress report overdue',
+  report_escalated: 'Progress report escalated',
 } as const;
 
 export type ReminderKind = keyof typeof reminderKinds;
@@ -35,7 +41,7 @@ export const reminderOutcomeSchema = z.enum(
 /** Why a reminder was not sent, or could not be. */
 export const reminderReasons = {
   superseded: 'A later reminder was sent instead',
-  not_needed: 'The application was submitted or the review was finished',
+  not_needed: 'The application was submitted, the review finished or the report sent',
   switched_off: 'Reminders or grants were switched off',
   closed: 'The application had closed',
   no_recipient: 'Nobody could be emailed',

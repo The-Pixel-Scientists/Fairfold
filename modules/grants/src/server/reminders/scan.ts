@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The reminder scan for one tenant (ADR 0009, ADR 0020), run by the worker in
-// that tenant's transaction. It finds the drafts and reviews whose reminders
-// have fallen due under each round's setting and writes one outbox row for
-// each, then queues the send job for it in the same transaction. The unique
-// index on subject, kind and occurrence makes a repeated scan, or a job
-// delivered twice, add nothing. Reminders only remind (rule 9): this reads
-// applications, assignments and adjustments and writes the outbox alone.
+// that tenant's transaction. It finds the drafts, reviews and late progress
+// reports whose reminders have fallen due under each round's setting and
+// writes one outbox row for each, then queues the send job for it in the
+// same transaction. The unique index on subject, kind and occurrence makes a
+// repeated scan, or a job delivered twice, add nothing. Reminders only
+// remind (rule 9): this reads applications, assignments, adjustments and
+// reports and writes the outbox alone. A report moves up the ladder by
+// itself, since its step is worked out from its due date whenever it is read.
 
 import { peopleByUserIds } from '@pixel-scientists/party/server';
 
@@ -16,7 +18,7 @@ import {
   type ReminderKind,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
-import { draftDue, plan, reviewDue } from './due.ts';
+import { draftDue, escalationDue, londonDate, plan, reportDue, reviewDue } from './due.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
 /** The database's clock, which closing times are compared with. */
@@ -55,6 +57,10 @@ async function record(
         kind: subject.kind,
         application_id: subject.kind === 'draft_closing' ? subject.id : null,
         assignment_id: subject.kind === 'review_overdue' ? subject.id : null,
+        progress_report_id:
+          subject.kind === 'report_overdue' || subject.kind === 'report_escalated'
+            ? subject.id
+            : null,
         recipient_person_id: subject.recipientPersonId,
         template_version_id: subject.templateVersionId,
         occurrence,
@@ -91,7 +97,8 @@ export async function scanReminders(tx: Tx, now: Date, queue: QueueReminder): Pr
   const settings = await loadSettings(db);
   return (
     (await scanDrafts(tx, db, now, queue, settings)) +
-    (await scanReviews(tx, db, now, queue, settings))
+    (await scanReviews(tx, db, now, queue, settings)) +
+    (await scanReports(tx, db, now, queue, settings))
   );
 }
 
@@ -99,7 +106,14 @@ const loadSettings = (db: ReminderDb) =>
   db
     .selectFrom('grants.reminder_setting')
     .selectAll()
-    .where((eb) => eb.or([eb('draft_enabled', '=', true), eb('review_enabled', '=', true)]))
+    .where((eb) =>
+      eb.or([
+        eb('draft_enabled', '=', true),
+        eb('review_enabled', '=', true),
+        eb('report_enabled', '=', true),
+        eb('escalation_enabled', '=', true),
+      ]),
+    )
     .orderBy('id')
     .execute();
 
@@ -238,6 +252,98 @@ async function scanReviews(
         now,
       ),
     );
+  }
+  return queued;
+}
+
+async function scanReports(
+  tx: Tx,
+  db: ReminderDb,
+  now: Date,
+  queue: QueueReminder,
+  settings: Settings,
+): Promise<number> {
+  const chasing = settings.filter(
+    (s) =>
+      (s.report_enabled && s.report_template_version_id !== null) ||
+      (s.escalation_enabled && s.escalation_template_version_id !== null),
+  );
+  if (chasing.length === 0) return 0;
+  // Reports not yet sent, or sent back, whose due date has passed.
+  const reports = await db
+    .selectFrom('grants.progress_report as p')
+    .innerJoin('grants.application as a', 'a.id', 'p.application_id')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .innerJoin('app.membership as m', 'm.id', 'p.created_by')
+    .select((eb) => [
+      'p.id',
+      eb.cast<string>('p.due_on', 'text').as('due_on'),
+      'a.round_id',
+      'a.applicant_person_id',
+      'r.report_escalate_after_days',
+      'm.user_id',
+      'm.status as member_status',
+      eb
+        .fn<boolean>('party.is_erased', [
+          eb.fn('app.current_tenant_id', []),
+          eb.ref('a.applicant_person_id'),
+        ])
+        .as('applicant_erased'),
+    ])
+    .where('p.state', 'in', ['due', 'returned'])
+    .where('p.due_on', '<', londonDate(now))
+    .where(
+      'a.round_id',
+      'in',
+      chasing.map((s) => s.round_id),
+    )
+    .orderBy('p.id')
+    .execute();
+  // Whoever asked for the report is told at escalation, while still an active member.
+  const people = await peopleByUserIds(
+    tx,
+    reports.filter((r) => r.member_status === 'active').map((r) => r.user_id),
+  );
+
+  let queued = 0;
+  for (const report of reports) {
+    const setting = chasing.find((s) => s.round_id === report.round_id);
+    if (setting === undefined) continue;
+    if (
+      setting.report_enabled &&
+      setting.report_template_version_id !== null &&
+      !report.applicant_erased
+    ) {
+      queued += await record(
+        db,
+        tx,
+        queue,
+        {
+          kind: 'report_overdue',
+          id: report.id,
+          recipientPersonId: report.applicant_person_id,
+          templateVersionId: setting.report_template_version_id,
+        },
+        plan(reportDue(report.due_on, setting.report_repeat_every_days), now),
+      );
+    }
+    if (setting.escalation_enabled && setting.escalation_template_version_id !== null) {
+      queued += await record(
+        db,
+        tx,
+        queue,
+        {
+          kind: 'report_escalated',
+          id: report.id,
+          recipientPersonId:
+            report.member_status === 'active'
+              ? (people.get(report.user_id)?.personId ?? null)
+              : null,
+          templateVersionId: setting.escalation_template_version_id,
+        },
+        plan(escalationDue(report.due_on, report.report_escalate_after_days), now),
+      );
+    }
   }
   return queued;
 }

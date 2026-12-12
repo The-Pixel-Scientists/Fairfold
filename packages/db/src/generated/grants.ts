@@ -64,6 +64,17 @@ export interface GrantsApplication {
   withdrawn_at: Timestamp | null;
 }
 
+export interface GrantsApplicationCountry {
+  application_id: string;
+  country_code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  position: number;
+  role: string;
+  tenant_id: string;
+}
+
 export interface GrantsApplicationFile {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -323,6 +334,7 @@ export interface GrantsReminderEmail {
   last_attempt_at: Timestamp | null;
   occurrence: number;
   outcome_code: string | null;
+  progress_report_id: string | null;
   recipient_person_id: string | null;
   sent_at: Timestamp | null;
   status: Generated<string>;
@@ -339,7 +351,14 @@ export interface GrantsReminderSetting {
   draft_enabled: boolean;
   draft_template_kind: Generated<string>;
   draft_template_version_id: string | null;
+  escalation_enabled: Generated<boolean>;
+  escalation_template_kind: Generated<string>;
+  escalation_template_version_id: string | null;
   id: Generated<string>;
+  report_enabled: Generated<boolean>;
+  report_repeat_every_days: Generated<number>;
+  report_template_kind: Generated<string>;
+  report_template_version_id: string | null;
   review_enabled: boolean;
   review_overdue_after_days: number;
   review_repeat_every_days: number;
@@ -352,6 +371,19 @@ export interface GrantsReminderSetting {
   version: Generated<number>;
 }
 
+export interface GrantsReviewAnswer {
+  answer: string;
+  assignment_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  question_id: string;
+  stage_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsReviewer {
   added_at: Generated<Timestamp>;
   added_by: string;
@@ -361,12 +393,38 @@ export interface GrantsReviewer {
   tenant_id: string;
 }
 
+export interface GrantsReviewKind {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  key: string;
+  name: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsReviewQuestion {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  guidance: Generated<string>;
+  id: Generated<string>;
+  label: string;
+  position: number;
+  required: Generated<boolean>;
+  stage_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsRound {
   award_max_minor: Int8;
   award_min_minor: Int8;
   budget_minor: Int8;
   budget_request: Generated<string>;
   closes_at: Timestamp;
+  countries_request: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   currency: Generated<string>;
@@ -455,6 +513,7 @@ export interface GrantsStageTransition {
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.application': GrantsApplication;
+  'grants.application_country': GrantsApplicationCountry;
   'grants.application_file': GrantsApplicationFile;
   'grants.application_label': GrantsApplicationLabel;
   'grants.application_message': GrantsApplicationMessage;
@@ -477,6 +536,9 @@ export interface DB {
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
+  'grants.review_answer': GrantsReviewAnswer;
+  'grants.review_kind': GrantsReviewKind;
+  'grants.review_question': GrantsReviewQuestion;
   'grants.reviewer': GrantsReviewer;
   'grants.round': GrantsRound;
   'grants.rubric_criterion': GrantsRubricCriterion;

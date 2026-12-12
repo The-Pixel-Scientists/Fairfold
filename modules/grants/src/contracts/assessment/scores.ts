@@ -7,7 +7,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
-import { MAX_CRITERIA } from '../programme/inputs.ts';
+import { MAX_CRITERIA, MAX_QUESTIONS } from '../programme/inputs.ts';
 import { programmeMessages, says } from '../programme/messages.ts';
 import { paragraphs } from '../programme/text.ts';
 
@@ -19,6 +19,11 @@ export const scoreSchema = z.object({
 });
 
 export type Score = z.infer<typeof scoreSchema>;
+
+/** A reviewer's answer in words to one of the stage's questions. Never scored. */
+export const replySchema = z.object({ questionId: idSchema, text: z.string() });
+
+export type Reply = z.infer<typeof replySchema>;
 
 /** The lowest and highest any rubric's scale allows; each criterion has its own scale within them. */
 const scoreValueSchema = z.int().min(0).max(10);
@@ -41,6 +46,19 @@ export const scoresInputSchema = z.strictObject({
       (scores) => new Set(scores.map((score) => score.criterionId)).size === scores.length,
       says(programmeMessages.listedOnce),
     ),
+  /**
+   * The answers in words as they stand, which replace those saved: a
+   * question left out has no answer. Left out entirely, the saved answers
+   * stay as they are.
+   */
+  replies: z
+    .array(z.strictObject({ questionId: idSchema, text: paragraphs(5000) }))
+    .max(MAX_QUESTIONS)
+    .refine(
+      (replies) => new Set(replies.map((reply) => reply.questionId)).size === replies.length,
+      says(programmeMessages.listedOnce),
+    )
+    .optional(),
 });
 
 export type ScoresInput = z.infer<typeof scoresInputSchema>;

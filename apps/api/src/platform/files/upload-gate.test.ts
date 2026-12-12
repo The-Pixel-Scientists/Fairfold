@@ -200,7 +200,11 @@ const answering = (row: unknown): TenantTransaction => {
     {},
     {
       get: (_target, name) =>
-        name === 'executeTakeFirst' ? () => Promise.resolve(row) : () => chain,
+        name === 'executeTakeFirst'
+          ? () => Promise.resolve(row)
+          : name === 'execute'
+            ? () => Promise.resolve([])
+            : () => chain,
     },
   );
   return { $extendTables: () => chain } as unknown as TenantTransaction;

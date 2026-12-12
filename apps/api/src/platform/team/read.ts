@@ -6,13 +6,31 @@
 
 import {
   consoleRoleSchema,
+  shippedConsoleRoleSchema,
   type Invitation,
   type Member,
 } from '@pixel-scientists/domain/platform/team';
 import { contactDetails, peopleByUserIds } from '@pixel-scientists/party/server';
+import type { ExpressionBuilder } from '@pixel-scientists/db';
 
 import type { TenantTransaction } from '../../database.ts';
 import { teamTables, type MembershipRow } from './tables.ts';
+
+/**
+ * Whether a membership holds a console role: a shipped one, or one of the
+ * funder's own, whose keys start custom_ (issue 90).
+ */
+export const holdsConsoleRole = (
+  eb: ExpressionBuilder<{ 'app.membership': { roles: string[] } }, 'app.membership'>,
+) =>
+  eb.or([
+    eb('roles', '&&', eb.val([...shippedConsoleRoleSchema.options])),
+    eb(
+      eb.fn<string>('pg_catalog.array_to_string', [eb.ref('roles'), eb.val(',')]),
+      '~',
+      '(^|,)custom_',
+    ),
+  ]);
 
 const isConsoleRole = (role: string): role is Member['roles'][number] =>
   consoleRoleSchema.safeParse(role).success;
@@ -27,7 +45,7 @@ export function teamMemberships(tx: TenantTransaction, options: { lock: boolean 
     .selectFrom('app.membership')
     .select(['id', 'user_id', 'roles', 'status'])
     .where('status', '<>', 'removed')
-    .where((eb) => eb('roles', '&&', eb.val([...consoleRoleSchema.options])))
+    .where(holdsConsoleRole)
     .orderBy('id');
   return options.lock ? query.forNoKeyUpdate().execute() : query.execute();
 }
@@ -85,4 +103,27 @@ export async function pendingInvitations(tx: TenantTransaction): Promise<Invitat
     roles: row.roles.filter(isConsoleRole),
     expiresAt: row.expires_at.toISOString(),
   }));
+}
+
+/** The names and descriptions of the funder's own roles, for the team page (issue 90). */
+export async function ownRoleNames(
+  tx: TenantTransaction,
+): Promise<{ key: string; name: string; description: string }[]> {
+  const rows = await tx
+    .$extendTables<{
+      'app.tenant_role': {
+        key: string;
+        name: string | null;
+        description: string;
+        created_at: Date;
+      };
+    }>()
+    .selectFrom('app.tenant_role')
+    .select(['key', 'name', 'description'])
+    .where('name', 'is not', null)
+    .orderBy('created_at')
+    .execute();
+  return rows.flatMap(({ key, name, description }) =>
+    name === null ? [] : [{ key, name, description }],
+  );
 }

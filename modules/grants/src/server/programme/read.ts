@@ -7,6 +7,7 @@
 import {
   defaultEmailTemplates,
   type Criterion,
+  type ReviewQuestion,
   type EmailTemplates,
   type Outcome,
   type Round,
@@ -33,6 +34,7 @@ const selectRounds = (db: GrantsDb) =>
       'report_due_soon_days',
       'report_escalate_after_days',
       'budget_request',
+      'countries_request',
     ]);
 
 type RoundRow = Awaited<ReturnType<ReturnType<typeof selectRounds>['execute']>>[number];
@@ -58,6 +60,7 @@ export function toRound(row: RoundRow): Round {
     reportDueSoonDays: row.report_due_soon_days,
     reportEscalateAfterDays: row.report_escalate_after_days,
     budgetRequest: row.budget_request,
+    countriesRequest: row.countries_request,
   };
 }
 
@@ -110,16 +113,46 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
     .where('round_id', '=', roundId)
     .orderBy('position')
     .execute();
-  const criteria = await readCriteria(
-    tx,
-    stages.map((stage) => stage.id),
-  );
+  const ids = stages.map((stage) => stage.id);
+  const criteria = await readCriteria(tx, ids);
+  const questions = await readQuestions(tx, ids);
+  const names = await reviewKindNames(tx);
   return stages.map(({ review_kind, reviews_due_on, ...stage }) => ({
     ...stage,
     reviewKind: review_kind,
+    reviewKindName: names.get(review_kind) ?? null,
     reviewsDueOn: reviews_due_on,
     criteria: criteria.get(stage.id) ?? [],
+    questions: questions.get(stage.id) ?? [],
   }));
+}
+
+/** The questions answered in words of the stages, in order, by stage. */
+export async function readQuestions(
+  tx: Tx,
+  stageIds: readonly string[],
+): Promise<Map<string, ReviewQuestion[]>> {
+  const byStage = new Map<string, ReviewQuestion[]>();
+  if (stageIds.length === 0) return byStage;
+  const rows = await grantsDb(tx)
+    .selectFrom('grants.review_question')
+    .select(['id', 'stage_id', 'label', 'guidance', 'required'])
+    .where('stage_id', 'in', stageIds)
+    .orderBy('position')
+    .execute();
+  for (const { stage_id, ...question } of rows) {
+    byStage.set(stage_id, [...(byStage.get(stage_id) ?? []), question]);
+  }
+  return byStage;
+}
+
+/** The names the funder gave its own kinds of review, by key. */
+export async function reviewKindNames(tx: Tx): Promise<Map<string, string>> {
+  const rows = await grantsDb(tx)
+    .selectFrom('grants.review_kind')
+    .select(['key', 'name'])
+    .execute();
+  return new Map(rows.map(({ key, name }) => [key, name]));
 }
 
 /** The criteria of the stages, in order, by stage. */

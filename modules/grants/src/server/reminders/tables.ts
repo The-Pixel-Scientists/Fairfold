@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the reminder handlers and jobs use (migrations 0060, 0061 and
-// 0068), with the columns they touch. Inserts take `tenant_id` from
+// The tables the reminder handlers and jobs use (migrations 0060, 0061, 0068
+// and 0198), with the columns they touch. Inserts take `tenant_id` from
 // `app.current_tenant_id()`, the transaction's own tenant, never from a value.
 
 import type { ReminderKind, ReminderReason } from '../../contracts/index.ts';
@@ -28,6 +28,11 @@ type ReminderTables = {
     review_overdue_after_days: number;
     review_repeat_every_days: number;
     review_template_version_id: string | null;
+    report_enabled: Generated<boolean>;
+    report_repeat_every_days: Generated<number>;
+    report_template_version_id: string | null;
+    escalation_enabled: Generated<boolean>;
+    escalation_template_version_id: string | null;
     version: Generated<number>;
     updated_at: Generated<Date>;
     created_by: string;
@@ -39,6 +44,7 @@ type ReminderTables = {
     kind: ReminderKind;
     application_id: string | null;
     assignment_id: string | null;
+    progress_report_id: string | null;
     recipient_person_id: string | null;
     template_version_id: string;
     occurrence: number;
@@ -47,13 +53,32 @@ type ReminderTables = {
     last_attempt_at: Date | null;
     sent_at: Date | null;
   };
-  'grants.email_template_version': { id: string; outcome: string; subject: string; body: string };
+  'grants.email_template_version': {
+    id: Generated<string>;
+    tenant_id: string;
+    programme_id: string;
+    outcome: string;
+    version: number;
+    subject: string;
+    body: string;
+    purpose: string;
+    created_by: string | null;
+  };
+  'grants.progress_report': {
+    id: string;
+    application_id: string;
+    title: string;
+    due_on: string;
+    state: string;
+    created_by: string;
+  };
   'grants.round': {
     id: string;
     programme_id: string;
     title: string;
     closes_at: Date;
     timezone: string;
+    report_escalate_after_days: number;
   };
   'grants.programme': { id: string; title: string };
   'grants.application': {

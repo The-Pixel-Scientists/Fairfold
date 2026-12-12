@@ -6,6 +6,7 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { listDemoPersonas, signInAsDemoPersona } from '@pixel-scientists/domain/auth';
 import type { DemoPersonaId } from '@pixel-scientists/domain/auth';
+import { markDemoTab } from '@pixel-scientists/ui';
 import type { DemoPersonaItem } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
@@ -23,5 +24,7 @@ export async function loadPersonas(): Promise<readonly DemoPersonaItem[] | null>
 /** Sign in as a portal persona, then open their first page with a fresh page. */
 export async function signInAs(persona: DemoPersonaItem): Promise<void> {
   await callApi(signInAsDemoPersona, { body: { persona: persona.id as DemoPersonaId } });
+  // So the signed-out and sign-in pages of this tab can point back to the personas.
+  markDemoTab();
   window.location.assign(`${new URL(persona.start).pathname}${persona.tenant}${persona.path}`);
 }

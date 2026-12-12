@@ -160,13 +160,14 @@ const contributions: Contribution[] = [
       grants_round: [],
       grants_application: [],
       grants_score: [],
+      grants_application_country: [],
       grants_budget_line: [],
       grants_payment: [],
     }),
   },
   {
     module: 'forms',
-    tables: fed({ forms_form: forms, forms_response: responses }),
+    tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),
   },
   {
     module: 'impact',
@@ -272,9 +273,11 @@ describe('a snapshot loaded with psql', () => {
     expect(tables).toEqual([
       'commitment',
       'date',
+      'forms_answer',
       'forms_form',
       'forms_response',
       'grants_application',
+      'grants_application_country',
       'grants_budget_line',
       'grants_payment',
       'grants_round',

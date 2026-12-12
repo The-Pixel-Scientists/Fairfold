@@ -23,6 +23,7 @@ import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import type { TeamAuth } from './index.ts';
 import { teamMemberships, toMember } from './read.ts';
+import { checkRolesExist } from './roles.ts';
 import { teamTables, type MembershipRow } from './tables.ts';
 
 const notFound = () => new ApiError(404, undefined, { reason: 'not_found' });
@@ -105,6 +106,7 @@ export const changeMemberRolesHandler =
   (auth: TeamAuth): Handler<typeof changeMemberRoles> =>
   async (args) => {
     const { roles } = args.input.body;
+    await checkRolesExist(args.tx, roles);
     const row = await change(auth, args, args.input.params.membershipId, (target) =>
       roles.length === target.roles.length && roles.every((role) => target.roles.includes(role))
         ? undefined

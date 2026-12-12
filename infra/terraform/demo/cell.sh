@@ -15,6 +15,8 @@
 #   network     the VPC, subnet and private services access, with no NAT
 #   database    Cloud SQL db-f1-micro, zonal, no backups, you its operator
 #   images      the digests of a release tag's images (TPS_DEMO_TAG, v0.2.0)
+#   follow      after the release workflow promoted a tag to the demo, the
+#               images it rolled out, so the next apply keeps them
 #   secrets     the services' secrets, filled with new random values and the
 #               SMTP password, which it asks for
 #   services    console and portal on Cloud Run, then the prepare and migrate
@@ -133,13 +135,18 @@ case $step in
   release)
     TF_VAR_repository_id=$(curl -fsSL "https://api.github.com/repos/$REPOSITORY" | sed -n 's/^  "id": \([0-9]*\),$/\1/p' | head -1)
     export TF_VAR_repository_id
-    apply release
+    # The release workflow's promote-demo job deploys from the demo environment.
+    TF_VAR_deploy_environment=demo apply release
     echo "GitHub variables for $REPOSITORY (Settings, Secrets and variables, Actions, Variables):"
     echo "  TPS_RELEASE_REGISTRY = $(output release registry)"
     echo "  TPS_WIF_PROVIDER     = $(output release workload_identity_provider)"
     echo "  TPS_PUBLISHER        = $(output release publisher)"
+    echo "  TPS_DEMO_PROMOTE     = true, once the services and seed steps have run"
+    echo "and in the demo environment (Settings, Environments, demo):"
     echo "  TPS_DEPLOYER         = $(output release deployer)"
     echo "  TPS_GCP_PROJECT      = $TF_VAR_project"
+    echo "  TPS_DEMO_REGION      = $REGION"
+    echo "  TPS_DEMO_ADDRESSES   = the console's and portal's https origins, separated by a space"
     ;;
   network)
     # Every later step must use the same region: keep it.
@@ -160,6 +167,20 @@ case $step in
       echo "$registry/$1@$(gcloud artifacts docker images describe "$registry/$1:$tag" --format='value(image_summary.digest)')"
     }
     remember TPS_DEMO_IMAGES "{ api = \"$(digest api)\", console = \"$(digest console)\", portal = \"$(digest portal)\" }"
+    echo "$TPS_DEMO_IMAGES"
+    ;;
+  follow)
+    image() {
+      gcloud run "$1" describe "$NAME-$2" --region="$REGION" --format=json |
+        jq --exit-status --raw-output "$3"
+    }
+    api=$(image services console '.spec.template.spec.containers[] | select(.name == "api") | .image')
+    console=$(image services console '.spec.template.spec.containers[] | select(.name == "web") | .image')
+    portal=$(image services portal '.spec.template.spec.containers[] | select(.name == "web") | .image')
+    remember TPS_DEMO_IMAGES "{ api = \"$api\", console = \"$console\", portal = \"$portal\" }"
+    if [ -n "${TPS_DEMO_SEED_IMAGE:-}" ]; then
+      remember TPS_DEMO_SEED_IMAGE "$(image jobs demo-reset '.spec.template.spec.template.spec.containers[0].image')"
+    fi
     echo "$TPS_DEMO_IMAGES"
     ;;
   secrets)
@@ -258,7 +279,7 @@ case $step in
     gcloud sql instances patch "$NAME-postgres" --activation-policy=ALWAYS
     ;;
   *)
-    sed -n '4,41p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,43p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

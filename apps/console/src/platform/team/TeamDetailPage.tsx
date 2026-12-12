@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { readTeam } from '@pixel-scientists/domain/platform/team';
+import { getTeam, readTeam } from '@pixel-scientists/domain/platform/team';
 import type { TeamDetail } from '@pixel-scientists/domain/platform/team';
 import {
   Button,
@@ -19,7 +19,6 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
-import { loadMembers } from '../audit-log/loaders.ts';
 import { useRoleLabel } from './roleChoices.tsx';
 import { TEAMS_PATH } from './paths.ts';
 import { AddMemberDialog, ConfirmDialog, removeDescription } from './TeamDialogs.tsx';
@@ -29,16 +28,25 @@ import { useTeamChanges } from './useTeamChanges.tsx';
 
 type Member = TeamDetail['members'][number];
 
-const load = (teamId: string) =>
-  Promise.all([callApi(readTeam, { params: { teamId } }), loadMembers()]).then(
-    ([team, members]) => ({ team, members }),
+/** The funder's members and its own roles' names, or none when they cannot be read. */
+const loadPeople = () =>
+  callApi(getTeam, {}).then(
+    ({ members, ownRoles }) => ({ members, ownRoles }),
+    () => null,
   );
+
+const load = (teamId: string) =>
+  Promise.all([callApi(readTeam, { params: { teamId } }), loadPeople()]).then(([team, people]) => ({
+    team,
+    members: people?.members ?? null,
+    ownRoles: people?.ownRoles,
+  }));
 
 type Open = { kind: 'add' } | { kind: 'remove'; member: Member };
 
 function DetailView({ teamId }: { teamId: string }) {
   const { state, retry } = useLoad(load, teamId);
-  const roleLabel = useRoleLabel();
+  const roleLabel = useRoleLabel(state.status === 'ready' ? state.value.ownRoles : undefined);
   const [changed, setChanged] = useState<TeamDetail | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
 

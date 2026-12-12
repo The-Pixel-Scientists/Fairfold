@@ -225,10 +225,12 @@ export interface ResolvedParty {
 export interface PartyMerges<Ctx> {
   mergeParties(ctx: Ctx, input: MergeInput): Promise<MergeOutcome>;
   /**
-   * Undoes a merge from the rows it recorded: the caller has checked it is
-   * the latest merge of either party. Refuses, changing nothing, when either
-   * party is erased, the loser is no longer merged into the survivor, or any
-   * module cannot move back every row it was given.
+   * Undoes a merge from the rows it recorded. `survivorId` is the record
+   * the loser's rows are with now: the merge's survivor, or the record a
+   * later merge carried them to, which the loser's `merged_into` names.
+   * Refuses, changing nothing, when either party is erased, the loser is no
+   * longer merged into that record, or any module cannot move back every row
+   * it was given.
    */
   unmergeParties(ctx: Ctx, input: UnmergeInput): Promise<UnmergeOutcome>;
   /** Staff only; a person's candidates are a sensitive read. Merged and erased parties are never candidates. */

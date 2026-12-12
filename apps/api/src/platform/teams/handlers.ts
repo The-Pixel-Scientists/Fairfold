@@ -8,7 +8,6 @@
 // team and a removed member are final; the database sets when.
 
 import {
-  consoleRoleSchema,
   type addTeamMember,
   type archiveTeam,
   type createTeam,
@@ -19,6 +18,7 @@ import {
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
+import { holdsConsoleRole } from '../team/read.ts';
 import { findTeam, readTeamSummary } from './read.ts';
 import { teamTables } from './tables.ts';
 
@@ -124,7 +124,7 @@ export const addTeamMemberHandler: Handler<typeof addTeamMember> = async ({
     .select('id')
     .where('id', '=', membershipId)
     .where('status', '<>', 'removed')
-    .where((eb) => eb('roles', '&&', eb.val([...consoleRoleSchema.options])))
+    .where(holdsConsoleRole)
     .executeTakeFirst();
   if (member === undefined) throw notFound();
   if ((await currentRow(tx, teamId, membershipId)) !== undefined) return;

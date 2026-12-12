@@ -9,18 +9,21 @@
 //                   approve what.
 //   Communications  the applicants who agreed to hear about future funding,
 //                   a mailing sent to them and one still in draft.
-//   Integrations    one API client in use and one revoked.
+//   Integrations    one API client in use and one revoked, and a paused
+//                   webhook on the one in use with a fortnight of its
+//                   delivery log.
 //   Payments        the instalments of released awards that fall due in the
 //                   next few weeks, sent to Payments and waiting to be paid.
 //
 // Nothing here needs a key the seed never holds. Bank details are sealed, so
 // bank.ts writes them only with the demo's own secret; an API client's
-// secret is random and shown to no one, and no webhook is seeded, so the
-// demo calls no outside address.
+// secret is random and shown to no one, and the webhook is paused, has no
+// signing secret and names a reserved example.org address, so the demo calls
+// no outside address.
 // Every date is counted from the day the seed runs, and every name is
 // invented.
 
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { addPerson, personEmail, type PartWriter } from '../wave1/write.ts';
 import { backdated, OFFICER } from './desk.ts';
@@ -563,6 +566,11 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
     [
       ['connect.api_client', 'set_created_at'],
       ['connect.api_client_secret', 'set_secret_times'],
+      ['connect.webhook', 'set_created_at'],
+      ['connect.webhook', 'set_updated_at'],
+      ['connect.webhook_delivery', 'set_created_at'],
+      ['connect.webhook_delivery', 'set_updated_at'],
+      ['connect.webhook_attempt', 'set_created_at'],
     ],
     async () => {
       const created = daysFromNow(-40);
@@ -586,6 +594,7 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
         created_at: created,
         created_by: admin,
       });
+      await writeWebhook(writer, clientId, admin);
       const retired = daysFromNow(-200);
       await insert('connect.api_client', {
         tenant_id: tenantId,
@@ -601,6 +610,78 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
       });
     },
   );
+}
+
+/** The events the demo webhook listens for, as the grants contracts name them. */
+const WEBHOOK_EVENTS = ['grants.application_submitted.v1', 'grants.decision_released.v1'];
+
+/**
+ * A webhook on the finance dashboard's client, paused by its administrator,
+ * and what it delivered before that: mostly delivered, one that failed twice
+ * and then went through, and one the receiver refused. Its address is under
+ * example.org, which never answers, and it has no signing secret, so nothing
+ * here can reach anyone even if someone switches it back on.
+ */
+async function writeWebhook(writer: PartWriter, clientId: string, admin: string): Promise<void> {
+  const { insert, tenantId } = writer;
+  const created = daysFromNow(-35);
+  const webhookId = await insert('connect.webhook', {
+    tenant_id: tenantId,
+    client_id: clientId,
+    url: 'https://finance.example.org/fairfold/events',
+    event_types: WEBHOOK_EVENTS,
+    paused: true,
+    created_at: created,
+    created_by: admin,
+    updated_at: daysFromNow(-2),
+    updated_by: admin,
+  });
+  type Try = readonly [status: number | null, code: string | null];
+  const log: readonly (readonly [daysAgo: number, event: number, tries: readonly Try[]])[] = [
+    [14, 0, [[204, null]]],
+    [12, 0, [[204, null]]],
+    [10, 1, [[204, null]]],
+    [
+      9,
+      0,
+      [
+        [null, 'timeout'],
+        [503, 'http_error'],
+        [204, null],
+      ],
+    ],
+    [7, 1, [[204, null]]],
+    [5, 0, [[410, 'http_error']]],
+    [3, 0, [[204, null]]],
+  ];
+  let sequence = 0;
+  for (const [daysAgo, event, tries] of log) {
+    sequence += 1;
+    const at = daysFromNow(-daysAgo);
+    const delivered = tries.at(-1)?.[1] === null;
+    const deliveryId = await insert('connect.webhook_delivery', {
+      tenant_id: tenantId,
+      webhook_id: webhookId,
+      event_id: randomUUID(),
+      event_type: WEBHOOK_EVENTS[event],
+      sequence,
+      state: delivered ? 'delivered' : 'failed',
+      code: delivered ? null : (tries.at(-1)?.[1] ?? null),
+      created_at: at,
+      updated_at: new Date(at.getTime() + tries.length * 5 * MINUTE),
+    });
+    for (const [index, [status, code]] of tries.entries()) {
+      await insert('connect.webhook_attempt', {
+        tenant_id: tenantId,
+        delivery_id: deliveryId,
+        number: index + 1,
+        http_status: status,
+        duration_ms: code === 'timeout' ? 10_000 : 180 + index * 40,
+        code,
+        created_at: new Date(at.getTime() + index * 5 * MINUTE),
+      });
+    }
+  }
 }
 
 /** How far ahead an instalment is sent to Payments. */

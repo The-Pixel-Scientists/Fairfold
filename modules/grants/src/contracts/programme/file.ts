@@ -31,6 +31,10 @@ const stageFileSchema = z.strictObject({
   reviewKind: reviewKindSchema.default('assessment'),
   /** The rubric's criteria in order; none when the stage has no rubric. An import ignores any id. */
   criteria: rubricInputSchema.shape.criteria,
+  /** Questions reviewers answer in words, in order. A file from before questions existed has none. */
+  questions: rubricInputSchema.shape.questions,
+  /** The funder's name for its own kind of review, which an import uses where it has none. */
+  reviewKindName: line(60, programmeMessages.reviewKindName).optional(),
 });
 
 const roundFileSchema = z.strictObject({

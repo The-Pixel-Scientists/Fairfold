@@ -11,9 +11,11 @@
 import type {
   ApplicantBudget,
   ApplicantBudgetInput,
+  ApplicantCountries,
   BudgetRequest,
+  SubmissionCountriesInput,
 } from '../../contracts/index.ts';
-import { financeMessages } from '../../contracts/index.ts';
+import { countryMessages, financeMessages } from '../../contracts/index.ts';
 import type {
   ApplicationArgs,
   ApplicationDependencies,
@@ -22,6 +24,7 @@ import type {
 import { lockOwn } from '../applications/lock.ts';
 import type { Tx } from '../programme/tables.ts';
 import { grantsDb } from '../programme/tables.ts';
+import { countriesRequestOf, readCountries, replaceCountries } from './countries.ts';
 import { financeDb } from './tables.ts';
 
 /** Whether the round of an application asks its applicants for a budget. */
@@ -119,4 +122,51 @@ export function applicantBudgetHandlers(deps: ApplicationDependencies) {
   }
 
   return { getApplicantBudget, setApplicantBudget };
+}
+
+/**
+ * The countries an applicant gives, where the round asks (migration 0197):
+ * where the work happens and whose people benefit, while the application is
+ * a draft. Not audited, as saving a draft's answers is not.
+ */
+export function applicantCountriesHandlers(deps: ApplicationDependencies) {
+  async function read(
+    tx: Tx,
+    application: { id: string; roundId: string; status: string },
+  ): Promise<ApplicantCountries> {
+    const request = await countriesRequestOf(tx, application.roundId);
+    return {
+      request,
+      canChange: request !== 'none' && application.status === 'draft',
+      ...(await readCountries(tx, application.id)),
+    };
+  }
+
+  async function getApplicantCountries({
+    tx,
+    context,
+    input,
+  }: ApplicationArgs<ApplicationParams>): Promise<ApplicantCountries> {
+    const { applicationId } = input.params;
+    return read(tx, await lockOwn(tx, deps, context.session.userId, applicationId, false));
+  }
+
+  async function setApplicantCountries({
+    tx,
+    context,
+    input,
+  }: ApplicationArgs<
+    ApplicationParams & { body: SubmissionCountriesInput }
+  >): Promise<ApplicantCountries> {
+    const { applicationId } = input.params;
+    const application = await lockOwn(tx, deps, context.session.userId, applicationId);
+    if (application.status !== 'draft') throw deps.refuse(409, countryMessages.fixed);
+    if ((await countriesRequestOf(tx, application.roundId)) === 'none') {
+      throw deps.refuse(409, countryMessages.notAsked);
+    }
+    await replaceCountries(tx, applicationId, input.body, context.membership.id);
+    return read(tx, application);
+  }
+
+  return { getApplicantCountries, setApplicantCountries };
 }

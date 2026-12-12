@@ -11,6 +11,7 @@ import { formatMoney } from '@pixel-scientists/domain/platform';
 
 import {
   budgetRequests,
+  countriesRequests,
   latePolicies,
   outcomes,
   programmeStatuses,
@@ -46,6 +47,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   timeZone: 'time zone',
   latePolicy: 'late applications',
   budgetRequest: 'whether applicants give a budget',
+  countriesRequest: 'whether applicants give their countries',
   reportDueSoonDays: 'days before a report is due soon',
   reportEscalateAfterDays: 'days late before a report is escalated',
   reviewKind: 'kind of review',
@@ -139,6 +141,9 @@ function valueWords(path: readonly string[], value: ConfigValue, missing: string
   }
   if (last === 'budgetRequest' && value in budgetRequests) {
     return budgetRequests[value as keyof typeof budgetRequests].label;
+  }
+  if (last === 'countriesRequest' && value in countriesRequests) {
+    return countriesRequests[value as keyof typeof countriesRequests].label;
   }
   return value;
 }

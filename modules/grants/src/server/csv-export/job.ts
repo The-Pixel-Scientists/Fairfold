@@ -12,8 +12,12 @@
 // a request that is no longer queued is left alone. Making a file changes no
 // record (rule 9).
 
-import { attempt, type AuditChanges } from '@pixel-scientists/db';
-import { permissionsFor, type Permission } from '@pixel-scientists/domain/platform';
+import { attempt, tenantRoleRows, type AuditChanges } from '@pixel-scientists/db';
+import {
+  funderRolesFrom,
+  permissionsFor,
+  type Permission,
+} from '@pixel-scientists/domain/platform';
 import {
   csvExportRequestSchema,
   EXPORT_READ_PERMISSION,
@@ -103,7 +107,9 @@ export function makeCsvExport(deps: CsvExportJobDependencies) {
       .where('id', '=', request.requested_by)
       .executeTakeFirst();
     const permissions = new Set<Permission>(
-      member?.status === 'active' ? permissionsFor(member.roles, 'console') : [],
+      member?.status === 'active'
+        ? permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(tx)))
+        : [],
     );
     if (!permissions.has('grants.data.export') || !permissions.has(EXPORT_READ_PERMISSION)) {
       return fail(REQUESTER_CANNOT_READ);

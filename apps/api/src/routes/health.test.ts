@@ -18,12 +18,17 @@ afterEach(async () => {
   app = undefined;
 });
 
-async function startApp(checkDatabase: () => Promise<void>, readinessTimeoutMs = 1000) {
+async function startApp(
+  checkDatabase: () => Promise<void>,
+  readinessTimeoutMs = 1000,
+  release?: string,
+) {
   const logs = captureLogs();
   const server = createServer(createLogger({ level: 'info', destination: logs.stream }));
   app = server;
   await server.register(healthRoutes, {
     checkReadiness: createReadinessCheck(checkDatabase, readinessTimeoutMs),
+    release,
   });
   return { app: server, logs };
 }
@@ -38,6 +43,14 @@ describe('GET /health', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: 'ok' });
     expect(checkDatabase).not.toHaveBeenCalled();
+  });
+
+  it('names the release the image was built for', async () => {
+    const { app: server } = await startApp(() => Promise.resolve(), 1000, 'v0.4.0');
+
+    const response = await server.inject({ url: '/health' });
+
+    expect(response.json()).toEqual({ status: 'ok', release: 'v0.4.0' });
   });
 });
 

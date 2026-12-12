@@ -370,8 +370,13 @@ or lose.
 A merge can be reversed by an unmerge, a named staff action with the same
 permission and re-authentication:
 
-- It runs only on the latest merge record that touches either party, and
-  only while neither party is `erased`. Merges are undone in reverse order.
+- It runs on any merge record not undone yet, and only while neither party
+  is `erased`. (Amended December 2026: it ran only on the latest merge record
+  touching either party, so merges were undone in reverse order.) Where a
+  later merge carried the loser's rows on to another record, they come back
+  from that record, which the loser's `merged_into` names, and the later
+  merge stands. An undo of that later merge then leaves out the rows an
+  earlier merge's undo has already taken home.
 - Party's executor passes each module the row ids its merge recorded, and the
   module's `restore` moves back exactly those rows that still point at the
   survivor. If any no longer does (it changed since), the module refuses and

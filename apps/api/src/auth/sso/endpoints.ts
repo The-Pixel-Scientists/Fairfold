@@ -54,6 +54,12 @@ const discoverySchema = z.object({
 });
 
 export interface OidcEndpoints {
+  /**
+   * The issuer as the document gives it, which ID tokens carry. It may lack
+   * the trailing slash the typed address gained when it was parsed, as
+   * Google's does.
+   */
+  readonly issuer: string;
   readonly authorizationEndpoint: string;
   readonly tokenEndpoint: string;
   readonly jwksUri: string;
@@ -75,7 +81,7 @@ export function checkDiscovery(issuer: string, document: unknown): OidcEndpoints
     );
   }
   const found = parsed.data;
-  if (found.issuer !== issuer) {
+  if (found.issuer !== issuer && `${found.issuer}/` !== issuer) {
     throw issuerProblem(
       "The provider's discovery document names a different issuer. Enter the issuer exactly as the provider gives it.",
     );
@@ -94,6 +100,7 @@ export function checkDiscovery(issuer: string, document: unknown): OidcEndpoints
     );
   }
   return {
+    issuer: found.issuer,
     authorizationEndpoint: found.authorization_endpoint,
     tokenEndpoint: found.token_endpoint,
     jwksUri: found.jwks_uri,

@@ -13,16 +13,16 @@ import {
 } from '@pixel-scientists/db';
 import { getSession, signOut, type Session } from '@pixel-scientists/domain/auth';
 import {
+  funderRolesFrom,
+  isRoleOf,
   moduleOn,
   moduleSchema,
   permissionsFor,
   readWording,
-  roles,
   switchableModuleIds,
   wordingEntries,
   type App,
   type Permission,
-  type Role,
   type SwitchableModuleId,
   type WordingEntry,
 } from '@pixel-scientists/domain/platform';
@@ -78,11 +78,9 @@ interface Active {
   readonly wording: WordingEntry[];
 }
 
-/** The roles in `names` that belong to `app`. */
-export function appRoles(names: readonly string[], app: App): Role[] {
-  return names.filter(
-    (name): name is Role => Object.hasOwn(roles, name) && roles[name as Role].app === app,
-  );
+/** The roles in `names` that belong to `app`: a funder's own roles belong to the console (issue 90). */
+export function appRoles(names: readonly string[], app: App): string[] {
+  return names.filter((name) => isRoleOf(name, app));
 }
 
 /**
@@ -137,9 +135,13 @@ async function activeMembership(
       .select(['module', 'enabled'])
       .execute();
     const stored = new Map(switches.map(({ module, enabled }) => [module, enabled]));
+    // The funder's own permissions for its roles (migration 0199).
+    const funder = funderRolesFrom(
+      await db.selectFrom('app.tenant_role').select(['key', 'permissions']).execute(),
+    );
     return {
       membership: { id: row.id, tenant: { slug: row.slug, name: row.name }, roles: held },
-      permissions: onModulePermissions(permissionsFor(held, app), stored),
+      permissions: onModulePermissions(permissionsFor(held, app, funder), stored),
       modules: onModules(stored),
       timeZone: row.timezone,
       wording: wordingEntries(readWording(row.wording)),

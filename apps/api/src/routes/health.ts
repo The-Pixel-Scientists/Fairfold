@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Liveness and readiness, for the platform's probes. Both are public and
-// carry no tenant data. Liveness says the process is running. Readiness says
-// it can reach its database; a probe takes the instance out of rotation while
-// it cannot.
+// carry no tenant data. Liveness says the process is running, and which
+// release it runs when the image was built for one, so a deploy can check it
+// landed. Readiness says it can reach its database; a probe takes the
+// instance out of rotation while it cannot.
 
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -15,6 +16,7 @@ export type ReadinessCheck = () => Promise<ReadinessResult>;
 
 const livenessSchema = z.object({
   status: z.literal('ok'),
+  release: z.string().optional(),
 });
 
 const readinessSchema = z.object({
@@ -57,11 +59,11 @@ export function createReadinessCheck(
   };
 }
 
-export const healthRoutes: FastifyPluginCallbackZod<{ checkReadiness: ReadinessCheck }> = (
-  app,
-  options,
-  done,
-) => {
+export const healthRoutes: FastifyPluginCallbackZod<{
+  checkReadiness: ReadinessCheck;
+  /** The release tag the image was built for. Left out, liveness names none. */
+  release?: string | undefined;
+}> = (app, options, done) => {
   let ready = true;
 
   app.get(
@@ -70,11 +72,16 @@ export const healthRoutes: FastifyPluginCallbackZod<{ checkReadiness: ReadinessC
       schema: {
         tags: ['Health'],
         summary: 'Check that the API is running',
-        description: 'Answers while the process is running. It does not check the database.',
+        description:
+          'Answers while the process is running, with the release it runs when it was built for one. ' +
+          'It does not check the database.',
         response: { 200: livenessSchema },
       },
     },
-    () => ({ status: 'ok' as const }),
+    () => ({
+      status: 'ok' as const,
+      ...(options.release === undefined ? {} : { release: options.release }),
+    }),
   );
 
   app.get(

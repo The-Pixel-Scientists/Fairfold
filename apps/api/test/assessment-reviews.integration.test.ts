@@ -75,6 +75,7 @@ describe('reading a review', () => {
         id: round.review.id,
         name: round.review.name,
         reviewKind: 'assessment',
+        reviewKindName: null,
         reviewsDueOn: null,
       },
       status: 'assigned',
@@ -352,6 +353,73 @@ describe('scoring a review', () => {
     expect((await t.readReview(t.grace, graces)).scores).toEqual([
       { criterionId: round.need.id, score: 3, comment: '' },
     ]);
+  });
+
+  it('keeps answers in words, needs the required ones to submit, and shows them to staff', async () => {
+    const { graces, round, scores, submissionId } = await setUp();
+    const rubric = await answer<{ questions: { id: string }[] }>(
+      t.send(t.managerA, 'PUT', `/console/stages/${round.review.id}/rubric`, {
+        criteria: [
+          { id: round.need.id, label: 'Need', weight: 2 },
+          { id: round.impact.id, label: 'Impact', weight: 1 },
+        ],
+        questions: [{ label: 'What would you ask?', required: true }, { label: 'Anything else?' }],
+      }),
+    );
+    const [ask, other] = rubric.questions as [{ id: string }, { id: string }];
+    const url = (tail: string) => `/console/reviews/${graces}/${tail}`;
+    const all = scores([round.need.id, 4], [round.impact.id, 2]);
+
+    const opened = await t.readReview(t.grace, graces);
+    expect(opened.questions?.map(({ id }) => id)).toEqual([ask.id, other.id]);
+    expect(opened.replies).toEqual([]);
+
+    const saved = await answer<ReviewScores>(
+      t.send(t.grace, 'PUT', url('scores'), {
+        ...all,
+        replies: [{ questionId: other.id, text: 'A strong team.' }],
+      }),
+    );
+    expect(saved.replies).toEqual([{ questionId: other.id, text: 'A strong team.' }]);
+
+    const unanswered = await t.send(t.grace, 'POST', url('submit'), all);
+    expect(unanswered.statusCode).toBe(400);
+    expect(unanswered.json<Problem>().errors).toEqual([
+      { field: 'body.replies', message: 'Answer this question before you submit.' },
+    ]);
+    const stranger = await t.send(t.grace, 'PUT', url('scores'), {
+      ...all,
+      replies: [{ questionId: randomUUID(), text: 'Lost.' }],
+    });
+    expect(stranger.statusCode).toBe(400);
+
+    await answer(
+      t.send(t.grace, 'POST', url('submit'), {
+        ...all,
+        replies: [
+          { questionId: ask.id, text: 'How will you reach older people?' },
+          { questionId: other.id, text: 'A strong team.' },
+        ],
+      }),
+    );
+    const staff = await answer<{
+      stages: { reviews: { assignmentId: string; replies?: object[] }[] }[];
+    }>(t.send(t.managerA, 'GET', `/console/submissions/${submissionId}/scores`));
+    expect(
+      staff.stages[0]?.reviews.find((review) => review.assignmentId === graces)?.replies,
+    ).toEqual([
+      { questionId: ask.id, text: 'How will you reach older people?' },
+      { questionId: other.id, text: 'A strong team.' },
+    ]);
+    // A question with answers cannot be removed.
+    const removing = await t.send(t.managerA, 'PUT', `/console/stages/${round.review.id}/rubric`, {
+      criteria: [
+        { id: round.need.id, label: 'Need', weight: 2 },
+        { id: round.impact.id, label: 'Impact', weight: 1 },
+      ],
+      questions: [],
+    });
+    expect(removing.statusCode).toBe(409);
   });
 
   it('submits only with every criterion scored, then fixes the scores and audits the submission', async () => {

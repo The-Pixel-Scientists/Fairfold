@@ -5,6 +5,7 @@ import type { Invitation, Member, Team } from '@pixel-scientists/domain/platform
 import {
   Button,
   EmptyState,
+  Link,
   PageHeader,
   PageHeading,
   ShortcutsDialog,
@@ -23,7 +24,8 @@ import type { DialogProps } from './ChangeDialogs.tsx';
 import { displayName, perform } from './change.ts';
 import type { Change } from './change.ts';
 import { InvitationsTable, MembersTable } from './MembersTable.tsx';
-import { consoleRoles, roleDescription, useRoleLabel } from './roleChoices.tsx';
+import { ROLES_PATH } from './paths.ts';
+import { consoleRoles, OwnRolesProvider, roleDescription, useRoleLabel } from './roleChoices.tsx';
 import { useStepUp } from './useStepUp.tsx';
 
 const shortcuts: readonly ShortcutGroup[] = [
@@ -79,7 +81,7 @@ function TeamView() {
     };
   }, [message.count]);
 
-  const roleLabel = useRoleLabel();
+  const roleLabel = useRoleLabel(team?.ownRoles);
 
   async function run(change: Change): Promise<void> {
     const outcome = await stepUp.run(() => perform(change, roleLabel));
@@ -127,7 +129,7 @@ function TeamView() {
       <WhenLoaded state={state} label="Loading the team" retry={retry}>
         {({ zone }) =>
           team === null ? null : (
-            <>
+            <OwnRolesProvider value={team.ownRoles}>
               <p role="status" className="min-h-6 text-body font-medium text-success">
                 {message.text}
               </p>
@@ -196,14 +198,19 @@ function TeamView() {
               </section>
 
               <section aria-labelledby="role-guide" className="flex flex-col gap-3">
-                <h2 id="role-guide" className="text-lg font-semibold tracking-tight text-ink">
-                  What each role can do
-                </h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <h2 id="role-guide" className="text-lg font-semibold tracking-tight text-ink">
+                    What each role can do
+                  </h2>
+                  <Link to={ROLES_PATH}>Change what roles can do, or add your own</Link>
+                </div>
                 <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {consoleRoles.map((role) => (
+                  {[...consoleRoles, ...team.ownRoles.map(({ key }) => key)].map((role) => (
                     <div key={role} className="flex flex-col gap-1 border-t border-divider pt-3">
                       <dt className="font-semibold text-ink">{roleLabel(role)}</dt>
-                      <dd className="text-body text-muted">{roleDescription(role)}</dd>
+                      <dd className="text-body text-muted">
+                        {roleDescription(role, team.ownRoles)}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -258,7 +265,7 @@ function TeamView() {
                 description="These work when a row of the members table has focus. Press Tab to reach the table, then Tab again to reach its first row."
               />
               {stepUp.dialog}
-            </>
+            </OwnRolesProvider>
           )
         }
       </WhenLoaded>

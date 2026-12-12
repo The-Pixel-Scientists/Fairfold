@@ -14,8 +14,20 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { budgetRequests, createRound, latePolicies, updateRound } from '../../contracts/index.ts';
-import type { BudgetRequest, LatePolicy, Programme, Round } from '../../contracts/index.ts';
+import {
+  budgetRequests,
+  countriesRequests,
+  createRound,
+  latePolicies,
+  updateRound,
+} from '../../contracts/index.ts';
+import type {
+  BudgetRequest,
+  CountriesRequest,
+  LatePolicy,
+  Programme,
+  Round,
+} from '../../contracts/index.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { programmePath, roundPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -33,6 +45,7 @@ const FIELDS = [
   'awardMaximum',
   'latePolicy',
   'budgetRequest',
+  'countriesRequest',
   'reportDueSoonDays',
   'reportEscalateAfterDays',
 ] as const;
@@ -48,6 +61,14 @@ const budgetRequestOptions = (Object.keys(budgetRequests) as BudgetRequest[]).ma
   label: budgetRequests[value].label,
   hint: budgetRequests[value].hint,
 }));
+
+const countriesRequestOptions = (Object.keys(countriesRequests) as CountriesRequest[]).map(
+  (value) => ({
+    value,
+    label: countriesRequests[value].label,
+    hint: countriesRequests[value].hint,
+  }),
+);
 
 const same = (a: RoundDraft, b: RoundDraft) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -256,6 +277,18 @@ export function RoundForm({
         error={form.errorFor('budgetRequest')}
         onValueChange={(budgetRequest) => {
           edit({ budgetRequest: budgetRequest as BudgetRequest });
+        }}
+      />
+      <RadioGroup
+        id="countriesRequest"
+        name="countriesRequest"
+        legend="Countries"
+        hint="Whether applicants say where their work happens and which countries' people benefit."
+        value={draft.countriesRequest}
+        options={countriesRequestOptions}
+        error={form.errorFor('countriesRequest')}
+        onValueChange={(countriesRequest) => {
+          edit({ countriesRequest: countriesRequest as CountriesRequest });
         }}
       />
       <fieldset className="flex flex-col gap-3">

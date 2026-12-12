@@ -119,6 +119,13 @@ async function seed() {
     );
   }
 
+  await answer(
+    t.send(t.managerA, 'PUT', `/console/submissions/${a}/countries`, {
+      work: ['KE', 'UG'],
+      benefit: ['KE'],
+    }),
+  );
+
   const scored = await t.assigned(t.grace, t.alan);
   const ids = await t.assignmentsOf(scored.submissionId);
   const scores = (comment: string) => ({
@@ -249,6 +256,23 @@ describe('the download', () => {
       paid_on: '\\N',
     });
     for (const unreleased of ['777700', '333300']) expect(text).not.toContain(unreleased);
+  });
+
+  it('holds the countries where the work happens and who benefits, in order', async () => {
+    const text = await script();
+
+    expect(
+      table(text, 'grants_application_country').map((row) => [
+        row['application_id'],
+        row['role'],
+        row['country_code'],
+        row['position'],
+      ]),
+    ).toEqual([
+      [seeded.a, 'work', 'KE', '1'],
+      [seeded.a, 'work', 'UG', '2'],
+      [seeded.a, 'benefit', 'KE', '1'],
+    ]);
   });
 
   it('holds submitted applications and reviews only, and no answer, comment, reviewer or person detail', async () => {

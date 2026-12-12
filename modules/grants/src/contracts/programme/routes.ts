@@ -12,6 +12,8 @@ import {
   emailTemplatesSchema,
   programmeListSchema,
   programmeSchema,
+  reviewKindNameListSchema,
+  reviewKindNameSchema,
   roundListSchema,
   roundSchema,
   stageListSchema,
@@ -20,6 +22,7 @@ import {
 import { configHistorySchema } from './config.ts';
 import {
   programmeInputSchema,
+  reviewKindNameInputSchema,
   roundInputSchema,
   rubricInputSchema,
   stagesInputSchema,
@@ -133,6 +136,23 @@ export const setRubric = defineRoute({
   responses: { 200: stageSchema },
 });
 
+export const listReviewKindNames = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/review-kinds',
+  summary: 'List the kinds of review the funder named itself, by name',
+  responses: { 200: reviewKindNameListSchema },
+});
+
+export const nameReviewKind = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/review-kinds',
+  summary: "Name, or rename, one of the funder's own kinds of review",
+  body: reviewKindNameInputSchema,
+  responses: { 200: reviewKindNameSchema },
+});
+
 export const getEmailTemplates = defineRoute({
   ...programme,
   method: 'GET',
@@ -178,6 +198,8 @@ export const programmeRoutes = {
   listStages,
   setStages,
   setRubric,
+  listReviewKindNames,
+  nameReviewKind,
   getEmailTemplates,
   setEmailTemplates,
   getProgrammeHistory,

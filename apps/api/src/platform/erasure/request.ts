@@ -11,7 +11,7 @@
 // count of monitoring answers unless the reader holds grants.monitoring.disclose.
 
 import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
-import { messages, permissionsFor } from '@pixel-scientists/domain/platform';
+import { isRoleOf, messages } from '@pixel-scientists/domain/platform';
 import type {
   readErasureRequest,
   requestErasure,
@@ -52,7 +52,8 @@ async function holdsStaffRole(tx: TenantTransaction, accountIds: readonly string
     .where('user_id', 'in', accountIds)
     .where('status', '<>', 'removed')
     .execute();
-  return held.some(({ roles }) => permissionsFor(roles as string[], 'console').length > 0);
+  // Every console role gives some permission, a funder's own included (issue 90).
+  return held.some(({ roles }) => (roles as string[]).some((name) => isRoleOf(name, 'console')));
 }
 
 export const requestErasureHandler =

@@ -71,7 +71,7 @@ CRM on does not backfill earlier ones.
 | Edit a record, add or remove an identifier, verify an identifier              | Yes                                             | Yes                |
 | Add a person to an organisation, end a relationship                           | No                                              | Yes                |
 | Record a note, call, meeting or email                                         | No                                              | Yes                |
-| Undo the latest merge of a record                                             | Yes                                             | Yes                |
+| Undo any merge of a record                                                    | Yes                                             | Yes                |
 | Links to other systems (Twenty, Salesforce)                                   | No                                              | Defined, not built |
 
 ## Rules that always apply

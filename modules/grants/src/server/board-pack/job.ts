@@ -13,9 +13,9 @@
 // is no longer queued is left alone. Making a pack changes no status, stage,
 // decision, owner or record (rule 9).
 
-import { attempt, type AuditChanges } from '@pixel-scientists/db';
+import { attempt, tenantRoleRows, type AuditChanges } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
 import { readOrganisationSnapshotNames } from '@pixel-scientists/party/server';
 
 import { boardPackRequestSchema, EXPORT_READ_PERMISSION } from '../../contracts/index.ts';
@@ -99,7 +99,9 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
       .where('id', '=', request.requested_by)
       .executeTakeFirst();
     const permissions = new Set<string>(
-      member?.status === 'active' ? permissionsFor(member.roles, 'console') : [],
+      member?.status === 'active'
+        ? permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(tx)))
+        : [],
     );
     if (!permissions.has('grants.data.export') || !permissions.has(EXPORT_READ_PERMISSION)) {
       return fail('precondition_failed');

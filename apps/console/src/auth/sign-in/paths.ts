@@ -5,3 +5,5 @@
 
 export const SSO_SIGNING_IN_PATH = '/sign-in/sso';
 export const SSO_FAILED_PATH = '/sign-in/sso/failed';
+/** Where a step-up through single sign-on lands; it goes back to the page kept before leaving. */
+export const SSO_CONFIRMED_PATH = '/sign-in/sso/confirmed';

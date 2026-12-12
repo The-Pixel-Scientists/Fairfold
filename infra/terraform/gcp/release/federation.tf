@@ -6,7 +6,8 @@
 # - the publisher, from the `release` environment on a vX.Y.Z tag only,
 #   pushes to the release repository and does nothing else;
 # - the deployer, from the GitHub environment named for this environment
-#   (staging, whose every run needs approval), reads the repository and
+#   (staging, whose every run needs approval), or var.deploy_environment's
+#   (demo, for the hosted demo's cell), reads the repository and
 #   Cloud Run's operations. Its rights on each workload are granted where
 #   the workload is made: the services root grants the roles below on each
 #   one it deploys, and lets it act as its service account.
@@ -33,7 +34,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 
   attribute_condition = join(" && ", [
     "assertion.repository_id == '${var.repository_id}'",
-    "(assertion.environment == '${var.environment}' || (assertion.environment == 'release' && assertion.ref_type == 'tag' && assertion.ref.matches('^refs/tags/v[0-9]+[.][0-9]+[.][0-9]+$')))",
+    "(assertion.environment == '${local.deploy_environment}' || (assertion.environment == 'release' && assertion.ref_type == 'tag' && assertion.ref.matches('^refs/tags/v[0-9]+[.][0-9]+[.][0-9]+$')))",
   ])
 
   # The audience defaults to this provider's own name, which the workflow asks for.
@@ -71,7 +72,7 @@ resource "google_service_account_iam_member" "publisher" {
 resource "google_service_account_iam_member" "deployer" {
   service_account_id = google_service_account.deployer.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "${local.principals}/${var.environment}"
+  member             = "${local.principals}/${local.deploy_environment}"
 }
 
 resource "google_artifact_registry_repository_iam_member" "publisher" {

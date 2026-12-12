@@ -9,18 +9,24 @@ import { z } from 'zod';
 import { emailSchema } from '../../auth/schemas.ts';
 import { idSchema } from '../../id.ts';
 import { messages } from '../messages.ts';
-import { roles, type Role } from '../roles.ts';
+import { customRoleKeySchema, roles, type Role } from '../roles.ts';
 
 const consoleRoles = (Object.keys(roles) as Role[]).filter((id) => roles[id].app === 'console');
 
-/** The roles a team member can hold. Applicants are never invited (out of scope in MVP1). */
-export const consoleRoleSchema = z.enum(consoleRoles as [Role, ...Role[]]);
+/** A shipped console role. Applicants are never invited (out of scope in MVP1). */
+export const shippedConsoleRoleSchema = z.enum(consoleRoles as [Role, ...Role[]]);
+
+/** The roles a team member can hold: a shipped console role or one of the funder's own (issue 90). */
+export const consoleRoleSchema = z.union([shippedConsoleRoleSchema, customRoleKeySchema]);
+
+/** The most roles one member holds. */
+export const MAX_MEMBER_ROLES = 30;
 
 /** At least one console role, each once. */
 export const teamRolesSchema = z
   .array(consoleRoleSchema)
   .min(1, { error: messages.chooseRole })
-  .max(consoleRoles.length)
+  .max(MAX_MEMBER_ROLES)
   .refine((chosen) => new Set(chosen).size === chosen.length);
 
 export const inviteSchema = z.strictObject({ email: emailSchema, roles: teamRolesSchema });
@@ -55,6 +61,10 @@ export type Invitation = z.infer<typeof invitationSchema>;
 export const teamSchema = z.object({
   members: z.array(memberSchema),
   invitations: z.array(invitationSchema),
+  /** The funder's own roles, by key, with the names it gave them (issue 90). None when left out. */
+  ownRoles: z
+    .array(z.object({ key: customRoleKeySchema, name: z.string(), description: z.string() }))
+    .default([]),
 });
 
 export type Team = z.infer<typeof teamSchema>;

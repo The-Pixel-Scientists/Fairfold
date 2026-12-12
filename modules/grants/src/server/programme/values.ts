@@ -47,12 +47,13 @@ export const roundValues = (round: Omit<Round, 'id' | 'programmeId'>): ConfigObj
   reportDueSoonDays: round.reportDueSoonDays,
   reportEscalateAfterDays: round.reportEscalateAfterDays,
   budgetRequest: round.budgetRequest,
+  countriesRequest: round.countriesRequest,
 });
 
 /** Stages and criteria by id, as a round's history records them. */
 export const stageValues = (stages: readonly Stage[]): ConfigObject => ({
   stages: Object.fromEntries(
-    stages.map(({ id, name, position, reviewKind, reviewsDueOn, criteria }) => [
+    stages.map(({ id, name, position, reviewKind, reviewsDueOn, criteria, questions = [] }) => [
       id,
       {
         name,
@@ -72,6 +73,23 @@ export const stageValues = (stages: readonly Stage[]): ConfigObject => ({
             },
           ]),
         ),
+        // Left out when there are none, so a round's history before
+        // questions existed reads the same.
+        ...(questions.length === 0
+          ? {}
+          : {
+              questions: Object.fromEntries(
+                questions.map((question, index) => [
+                  question.id,
+                  {
+                    label: question.label,
+                    guidance: question.guidance,
+                    required: question.required,
+                    position: index + 1,
+                  },
+                ]),
+              ),
+            }),
       },
     ]),
   ),
@@ -98,6 +116,7 @@ export const roundColumns = {
   reportDueSoonDays: 'report_due_soon_days',
   reportEscalateAfterDays: 'report_escalate_after_days',
   budgetRequest: 'budget_request',
+  countriesRequest: 'countries_request',
 } as const;
 
 /** Audit changes with the old and new values of the columns a diff changed. */
@@ -120,7 +139,12 @@ export function stageFields(diff: ConfigDiff): AuditChanges {
     diff.map(({ path }) => {
       const names = path.split('.');
       const column = (names.at(-1) ?? '').replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-      return [`grants.${names.includes('criteria') ? 'rubric_criterion' : 'stage'}.${column}`, {}];
+      const table = names.includes('criteria')
+        ? 'rubric_criterion'
+        : names.includes('questions')
+          ? 'review_question'
+          : 'stage';
+      return [`grants.${table}.${column}`, {}];
     }),
   );
 }

@@ -107,6 +107,37 @@ function ScoresTable({ stage, organisation }: { stage: Stage; organisation: stri
   );
 }
 
+/** Each reviewer's answers to the stage's questions in words, question by question. */
+function Replies({ stage }: { stage: Stage }) {
+  const questions = stage.questions ?? [];
+  if (questions.length === 0) return null;
+  return (
+    <section aria-labelledby="replies-heading" className="flex flex-col gap-3">
+      <h3 id="replies-heading" className="text-base font-semibold text-ink">
+        Answers in words
+      </h3>
+      {questions.map((question) => (
+        <div key={question.id} className="flex flex-col gap-1">
+          <h4 className="text-body font-medium text-ink">{question.label}</h4>
+          <dl className="flex flex-col divide-y divide-divider border-y border-divider">
+            {stage.reviews.map((review) => {
+              const text = review.replies?.find((reply) => reply.questionId === question.id)?.text;
+              return (
+                <div key={review.assignmentId} className="flex flex-col gap-0.5 py-2">
+                  <dt className="text-sm font-medium text-muted">{nameOf(review.reviewer.name)}</dt>
+                  <dd className="text-body whitespace-pre-line text-ink">
+                    {text ?? 'Not answered'}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Scores({ row, onClose }: { row: SpreadRow; onClose: () => void }) {
   const { state, retry } = useLoad(loadScores, row.submissionId);
   return (
@@ -120,7 +151,10 @@ function Scores({ row, onClose }: { row: SpreadRow; onClose: () => void }) {
                 <p>Scores appear here when a reviewer submits their review.</p>
               </EmptyState>
             ) : (
-              <ScoresTable stage={stage} organisation={row.organisation.name} />
+              <>
+                <ScoresTable stage={stage} organisation={row.organisation.name} />
+                <Replies stage={stage} />
+              </>
             )}
             <div className="flex justify-end">
               <Button variant="primary" data-autofocus onClick={onClose}>

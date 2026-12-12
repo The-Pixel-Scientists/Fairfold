@@ -32,6 +32,7 @@ import { useStepUp } from '../team/useStepUp.tsx';
 import type { DnsRecord, Domain, Provider } from './change.ts';
 import { ProviderCard } from './ProviderCard.tsx';
 import type { ProviderActions } from './ProviderCard.tsx';
+import { SAML_SERVED } from './paths.ts';
 import { ProviderForm } from './ProviderForm.tsx';
 import type { ProviderBody } from './ProviderForm.tsx';
 
@@ -235,13 +236,15 @@ function Providers({ initial }: { initial: Provider[] }) {
             >
               Add OIDC provider
             </Button>
-            <Button
-              onClick={() => {
-                choose('saml');
-              }}
-            >
-              Add SAML provider
-            </Button>
+            {SAML_SERVED && (
+              <Button
+                onClick={() => {
+                  choose('saml');
+                }}
+              >
+                Add SAML provider
+              </Button>
+            )}
           </span>
         </div>
         {open !== null && (
@@ -256,8 +259,9 @@ function Providers({ initial }: { initial: Provider[] }) {
         {providers.length === 0 && open === null ? (
           <EmptyState title="No single sign-on providers" headingLevel="h3">
             <p>
-              Add an OIDC or SAML provider, then add and verify your email domains. Staff with a
-              verified domain can then sign in through their organisation.
+              Add an OIDC provider, such as Microsoft Entra ID or Google, then add and verify your
+              email domains. Staff with a verified domain can then sign in through their
+              organisation.
             </p>
           </EmptyState>
         ) : (

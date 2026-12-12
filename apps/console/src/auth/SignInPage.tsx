@@ -3,6 +3,7 @@
 import { signIn } from '@pixel-scientists/domain/auth';
 import {
   Button,
+  DemoSignInNote,
   ErrorSummary,
   FormField,
   Input,
@@ -52,6 +53,7 @@ function SignIn() {
   return (
     <>
       <PageHeading>Sign in</PageHeading>
+      <DemoSignInNote />
       {notice !== null && (
         <p className="rounded-md border border-divider bg-accent-soft p-3 text-body text-ink">
           {noticeText[notice]}

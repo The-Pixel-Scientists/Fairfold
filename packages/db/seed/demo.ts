@@ -36,7 +36,7 @@ import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
-import { writePaymentRoles } from './scenarios/demo/staff.ts';
+import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
@@ -75,6 +75,7 @@ export async function writeDemo(
     await writeChecks(writer);
     await writeAwards(writer);
     await writePaymentRoles(writer);
+    await writeOwnRoles(writer);
     await writeSurvey(writer);
     await writeImpact(writer);
     await writeTools(writer);

@@ -33,6 +33,8 @@ import {
 } from './fixtures.ts';
 
 const MIGRATION = join(MIGRATIONS_FOLDER, '0068_grants_reminder_template_kind');
+/** Report reminders (0198) lean on 0068's keys, so they come off first and go back last. */
+const REPORTS = join(MIGRATIONS_FOLDER, '0198_grants_report_reminders');
 
 let tenant: TestTenant;
 let to: Reminded;
@@ -118,6 +120,8 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
   it('keeps reminder templates and the rows using them on the way down, then applies again', async () => {
     const down = await readFile(join(MIGRATION, 'down.sql'), 'utf8');
     const up = await readFile(join(MIGRATION, 'up.sql'), 'utf8');
+    const reportsDown = await readFile(join(REPORTS, 'down.sql'), 'utf8');
+    const reportsUp = await readFile(join(REPORTS, 'up.sql'), 'utf8');
     const other = await createTestTenant();
     await asMigratorRolledBack(async (client) => {
       await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [other.id]);
@@ -133,6 +137,19 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
           )
         ).rows[0]?.convalidated;
 
+      await client.query(reportsDown);
+      // Other tests leave report reminders in other tenants, which 0068's up would refuse.
+      // Only here, in a transaction that is rolled back, does the owner look past the policies.
+      for (const [table, column] of [
+        ['grants.reminder_email', 'kind'],
+        ['grants.email_template_version', 'outcome'],
+      ]) {
+        await client.query(`ALTER TABLE ${table} NO FORCE ROW LEVEL SECURITY`);
+        await client.query(
+          `DELETE FROM ${table} WHERE ${column} IN ('report_overdue', 'report_escalated')`,
+        );
+        await client.query(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
+      }
       await client.query(down);
       expect(await validated()).toBe(false);
       const kept = await client.query(
@@ -150,6 +167,7 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
       expect(await outcome(client, text, values)).toBe('23514');
 
       await client.query(up);
+      await client.query(reportsUp);
       expect(await validated()).toBe(true);
       expect(
         await outcome(

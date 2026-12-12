@@ -17,10 +17,11 @@ import {
   type ApplicationSummary,
 } from '../../contracts/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
+import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
-import type { Tx } from '../programme/tables.ts';
+import { grantsDb, type Tx } from '../programme/tables.ts';
 import { localAt } from '../programme/time.ts';
 import { applicationsDb, type ApplicationsDb } from './tables.ts';
 
@@ -187,6 +188,23 @@ export async function answersWithFiles(
   return { ...(saved as Answers), ...Object.fromEntries(files) };
 }
 
+/** Whether the round asks for countries, and how many the application names in each list. */
+async function countriesSummary(tx: Tx, roundId: string, applicationId: string) {
+  const request = await countriesRequestOf(tx, roundId);
+  const { work, benefit } = await readCountries(tx, applicationId);
+  return { request, work: work.length, benefit: benefit.length };
+}
+
+/** Whether the round of an application has equality monitoring questions. */
+export async function roundHasMonitoring(tx: Tx, roundId: string): Promise<boolean> {
+  const round = await grantsDb(tx)
+    .selectFrom('grants.round')
+    .select('monitoring_form_version_id')
+    .where('id', '=', roundId)
+    .executeTakeFirst();
+  return (round?.monitoring_form_version_id ?? null) !== null;
+}
+
 /** One of the applicant's applications, or undefined where it is not theirs. */
 export async function readApplication(
   tx: Tx,
@@ -224,6 +242,8 @@ export async function readApplication(
       request: await budgetRequestOf(tx, row.round_id),
       lines: await budgetLineCount(tx, row.id),
     },
+    countries: await countriesSummary(tx, row.round_id, row.id),
+    optionalQuestions: await roundHasMonitoring(tx, row.round_id),
   };
 }
 

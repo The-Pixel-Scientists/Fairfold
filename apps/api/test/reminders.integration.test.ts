@@ -10,10 +10,11 @@ import { randomUUID } from 'node:crypto';
 
 import { withTenant } from '@pixel-scientists/db';
 import { sendJob } from '@pixel-scientists/db/jobs';
-import type {
-  ReminderHistory,
-  ReminderSetting,
-  ReminderSettingAnswer,
+import {
+  defaultReminderEmails,
+  type ReminderHistory,
+  type ReminderSetting,
+  type ReminderSettingAnswer,
 } from '@pixel-scientists/grants/contracts';
 import {
   scanReminders,
@@ -24,10 +25,11 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { templateRow } from '../../../packages/db/test/grants/fixtures.ts';
 import { asMigratorIn, insertRow, type TestTenant } from '../../../packages/db/test/tenants.ts';
 import { reminderScanJob, reminderSendQueue } from '../src/reminders.ts';
-import { startDecisionsApi, PORTAL, type DecisionsApi } from './decisions-api.ts';
+import { accepted, startDecisionsApi, PORTAL, type DecisionsApi } from './decisions-api.ts';
 import { switchModule } from './modules-on.ts';
 import { reviewAnswers } from './assessment-api.ts';
 import { answer, rowsOf, type Problem } from './programme-api.ts';
@@ -162,11 +164,15 @@ interface Outbox {
   assignment_id: string | null;
 }
 
-const outbox = (tenant: TestTenant, column: 'application_id' | 'assignment_id', id: string) =>
+const outbox = (
+  tenant: TestTenant,
+  column: 'application_id' | 'assignment_id' | 'progress_report_id',
+  id: string,
+) =>
   rowsIn<Outbox>(
     tenant,
     `SELECT id, kind, occurrence, status, outcome_code, recipient_person_id, application_id, assignment_id
-       FROM grants.reminder_email WHERE ${column} = $1 ORDER BY occurrence`,
+       FROM grants.reminder_email WHERE ${column} = $1 ORDER BY kind, occurrence`,
     [id],
   );
 
@@ -184,6 +190,7 @@ describe('saving a reminder setting', () => {
       await answer<ReminderSettingAnswer>(t.send(t.managerA, 'GET', settingPath(r.roundId))),
     ).toEqual({
       setting: null,
+      defaults: defaultReminderEmails,
     });
 
     const setting = await saved(r);
@@ -196,6 +203,7 @@ describe('saving a reminder setting', () => {
       await answer<ReminderSettingAnswer>(t.send(t.managerA, 'GET', settingPath(r.roundId))),
     ).toEqual({
       setting,
+      defaults: defaultReminderEmails,
     });
 
     const [row] = await t.rows<{ created_by: string; updated_by: string }>(
@@ -557,6 +565,196 @@ describe('the review reminder', () => {
       status: 'skipped',
       outcome_code: 'no_recipient',
     });
+  });
+});
+
+describe('the progress report reminder', () => {
+  const words = {
+    report: {
+      subject: '{{report_title}} is overdue',
+      body: 'Dear {{given_name}},\n\n{{report_title}} was due on {{due_date}}.\n\n{{portal_link}}',
+    },
+    escalation: {
+      subject: 'Escalated: {{report_title}}',
+      body: 'Dear {{given_name}},\n\n{{organisation_name}} is {{days_late}} late with {{report_title}}.',
+    },
+  };
+
+  /** An award with a report due in ten days, and the reminders for it switched on in words. */
+  async function late() {
+    const r = await reminderRound();
+    const submissionId = await t.submission(r.round, t.ann);
+    const email = `ada-${randomUUID()}@example.org`;
+    await t.personOf(t.ann, 'Ada', email);
+    const staff = `mia-${randomUUID()}@example.org`;
+    const [known] = await t.rows('SELECT id FROM party.person WHERE user_id = $1', [
+      t.managerA.userId,
+    ]);
+    if (known === undefined) {
+      await asMigratorIn(t.tenantA.id, (client) =>
+        addPerson(client, t.tenantA, { user_id: t.managerA.userId, given_name: 'Mia' }),
+      );
+    }
+    await t.personOf(t.managerA, 'Mia', staff);
+    await t.recorded(submissionId, accepted(25_000));
+    const dueOn = new Date(Date.now() + 10 * DAY).toISOString().slice(0, 10);
+    const report = await answer<{ id: string }>(
+      t.send(
+        t.managerA,
+        'POST',
+        `/console/submissions/${submissionId}/progress-reports`,
+        { title: 'Year 1 report', dueOn },
+        'console',
+        null,
+        randomUUID(),
+      ),
+      201,
+    );
+    const setting = await answer<ReminderSetting>(
+      putSetting(r.roundId, {
+        ...settingBody(r),
+        report: { enabled: true, repeatEveryDays: 7, templateId: null, email: words.report },
+        escalation: { enabled: true, templateId: null, email: words.escalation },
+      }),
+    );
+    /** 10am UK time, `days` after the report was due. */
+    const after = (days: number) => new Date(Date.parse(`${dueOn}T10:00:00Z`) + days * DAY);
+    return { r, submissionId, reportId: report.id, email, staff, setting, after };
+  }
+
+  it('keeps the words as reminder templates of the programme, reused while they stay the same', async () => {
+    const { r, setting } = await late();
+    expect(setting.report).toMatchObject({ enabled: true, email: words.report });
+    const templates = await t.rows<{ outcome: string; version: number; purpose: string }>(
+      `SELECT outcome, version, purpose FROM grants.email_template_version
+        WHERE id = ANY($1) ORDER BY outcome`,
+      [[setting.report.templateId, setting.escalation.templateId]],
+    );
+    expect(templates).toEqual([
+      { outcome: 'report_escalated', version: 1, purpose: 'transactional' },
+      { outcome: 'report_overdue', version: 1, purpose: 'transactional' },
+    ]);
+    const again = await answer<ReminderSetting>(
+      putSetting(r.roundId, {
+        ...settingBody(r),
+        report: { enabled: true, repeatEveryDays: 7, templateId: null, email: words.report },
+      }),
+    );
+    expect(again.version).toBe(setting.version);
+    expect(again.escalation).toEqual(setting.escalation);
+
+    const changed = await answer<ReminderSetting>(
+      putSetting(r.roundId, {
+        ...settingBody(r),
+        report: {
+          enabled: true,
+          repeatEveryDays: 7,
+          templateId: setting.report.templateId,
+          email: { ...words.report, subject: 'A reminder about {{report_title}}' },
+        },
+      }),
+    );
+    expect(changed.report.templateId).not.toBe(setting.report.templateId);
+    expect(changed.report.email.subject).toBe('A reminder about {{report_title}}');
+
+    expect(
+      (
+        await t.send(t.managerA, 'PUT', settingPath(r.roundId), {
+          ...settingBody(r),
+          report: {
+            enabled: true,
+            repeatEveryDays: 7,
+            templateId: null,
+            email: { ...words.report, body: '{{closing_time}}' },
+          },
+        })
+      ).statusCode,
+    ).toBe(400);
+  });
+
+  it('reminds the grantee from the day after it was due, and tells staff once at escalation', async () => {
+    const { reportId, email, staff, after } = await late();
+
+    await scan(t.tenantA, after(0));
+    expect(await outbox(t.tenantA, 'progress_report_id', reportId)).toEqual([]);
+    await scan(t.tenantA, after(1));
+    await scan(t.tenantA, after(1));
+    await scan(t.tenantA, after(8));
+    let rows = await outbox(t.tenantA, 'progress_report_id', reportId);
+    expect(rows.map(({ kind, occurrence }) => [kind, occurrence])).toEqual([
+      ['report_overdue', 1],
+      ['report_overdue', 2],
+    ]);
+
+    t.sent.length = 0;
+    expect(await send(t.tenantA, rows[1]?.id ?? '', after(8))).toBe('done');
+    const [mine] = t.sent.filter((message) => message.to === email);
+    expect(mine?.subject).toBe('Year 1 report is overdue');
+    expect(mine?.text).toContain('Dear Ada,');
+    expect(mine?.text).toContain(PORTAL);
+
+    await scan(t.tenantA, after(28));
+    rows = await outbox(t.tenantA, 'progress_report_id', reportId);
+    const escalated = rows.find(({ kind }) => kind === 'report_escalated');
+    expect(escalated).toMatchObject({ occurrence: 1, status: 'pending' });
+    const overdue = rows.find(({ kind }) => kind === 'report_overdue');
+    expect(escalated?.recipient_person_id).toEqual(expect.stringMatching(UUID));
+    expect(escalated?.recipient_person_id).not.toBe(overdue?.recipient_person_id);
+    t.sent.length = 0;
+    expect(await send(t.tenantA, escalated?.id ?? '', after(28))).toBe('done');
+    const [notice] = t.sent.filter((message) => message.to === staff);
+    expect(notice?.subject).toBe('Escalated: Year 1 report');
+    expect(notice?.text).toContain('Dear Mia,');
+    expect(notice?.text).toContain('28 days late');
+
+    await scan(t.tenantA, after(40));
+    expect(
+      (await outbox(t.tenantA, 'progress_report_id', reportId)).filter(
+        ({ kind }) => kind === 'report_escalated',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('stops once the report is sent, and keeps its reminders when it is removed', async () => {
+    const { submissionId, reportId, after } = await late();
+    await scan(t.tenantA, after(1));
+    const [row] = await outbox(t.tenantA, 'progress_report_id', reportId);
+    await answer(
+      t.send(
+        t.ann,
+        'POST',
+        `/portal/applications/${submissionId}/progress-reports/${reportId}/submission`,
+        { body: 'Synthetic report: the hall roof is mended' },
+        'portal',
+        null,
+        randomUUID(),
+      ),
+    );
+    expect(await send(t.tenantA, row?.id ?? '', after(1))).toBe('done');
+    expect((await outbox(t.tenantA, 'progress_report_id', reportId))[0]).toMatchObject({
+      status: 'skipped',
+      outcome_code: 'not_needed',
+    });
+
+    const other = await late();
+    await scan(t.tenantA, other.after(1));
+    const removed = await t.send(
+      t.managerA,
+      'DELETE',
+      `/console/submissions/${other.submissionId}/progress-reports/${other.reportId}`,
+      undefined,
+      'console',
+      null,
+      randomUUID(),
+    );
+    expect(removed.statusCode, removed.body).toBe(204);
+    const kept = await t.rows<{ kind: string; progress_report_id: string | null }>(
+      `SELECT kind, progress_report_id FROM grants.reminder_email
+        WHERE recipient_person_id = (SELECT applicant_person_id FROM grants.application WHERE id = $1)
+          AND kind = 'report_overdue'`,
+      [other.submissionId],
+    );
+    expect(kept).toContainEqual({ kind: 'report_overdue', progress_report_id: null });
   });
 });
 

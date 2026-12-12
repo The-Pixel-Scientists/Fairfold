@@ -193,6 +193,8 @@ const RELEASE_EMAIL_RIGHTS = [
     'recipient_person_id',
     'template_version_id',
     'occurrence',
+    // A progress report's reminders (migration 0198).
+    'progress_report_id',
   ].map((column) => `INSERT on column grants.reminder_email.${column}`),
   ...['status', 'outcome_code'].map((column) => `UPDATE on column grants.reminder_email.${column}`),
   'SELECT on column grants.round.closes_at',
@@ -209,6 +211,15 @@ const RELEASE_EMAIL_RIGHTS = [
     'revoked_at',
   ].map((column) => `SELECT on column grants.adjustment.${column}`),
   'SELECT on column grants.assignment.reviewer_membership_id',
+  // Each report not yet accepted, and how late its round escalates (0198).
+  ...['tenant_id', 'id', 'application_id', 'title', 'due_on', 'state', 'created_by'].map(
+    (column) => `SELECT on column grants.progress_report.${column}`,
+  ),
+  'SELECT on column grants.round.report_escalate_after_days',
+  // A funder's own name for a kind of review, in a decision email (0195).
+  ...['tenant_id', 'id', 'key', 'name'].map(
+    (column) => `SELECT on column grants.review_kind.${column}`,
+  ),
   'EXECUTE on function grants.erase_reminders(uuid)',
   // The consent check and bounces in the sender, and subject access
   // (migration 0072).

@@ -3,6 +3,7 @@
 import { cx } from '@pixel-scientists/ui';
 
 import type { Stage, Submission } from '../../../contracts/index.ts';
+import { useOutcomeWord } from '../../wording.ts';
 import { nextStep } from '../words.tsx';
 
 type StageState = 'done' | 'current' | 'upcoming';
@@ -43,6 +44,7 @@ export function StagePath({
   stages: readonly Stage[];
   submission: Submission;
 }) {
+  const outcomeWord = useOutcomeWord();
   const ordered = [...stages].sort((a, b) => a.position - b.position);
   const current = ordered.findIndex(({ id }) => id === submission.stage.id);
   if (current === -1) return null;
@@ -89,7 +91,7 @@ export function StagePath({
       </ol>
       <p className="max-w-prose text-body">
         <span className="font-semibold text-ink">Next step: </span>
-        <span className="text-muted">{nextStep(submission)}</span>
+        <span className="text-muted">{nextStep(submission, outcomeWord)}</span>
       </p>
     </div>
   );
