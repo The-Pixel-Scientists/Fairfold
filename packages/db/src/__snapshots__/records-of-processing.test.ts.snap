@@ -6368,6 +6368,16 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "sso_tenant_id",
+        "perField": false,
+        "retention": {
+          "days": 90,
+          "from": "last_seen_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "token_hash",
         "perField": false,
         "retention": {

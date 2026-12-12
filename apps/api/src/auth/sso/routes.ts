@@ -65,6 +65,17 @@ const TOKEN_MAX_BYTES = 64 * 1024;
 const STEP_UP_AUTH_AGE = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Google signs in every Google account under one issuer, so an address is
+ * not enough: a personal account made with a work address would pass. Only
+ * an account of a Workspace whose `hd` domain the funder verified counts.
+ */
+const GOOGLE_ISSUER = 'https://accounts.google.com';
+
+/** Entra ID's optional `xms_edov` claim, when it says the email's domain is not verified. */
+const domainUnverified = (value: unknown): boolean =>
+  value === false || value === 0 || value === 'false' || value === '0';
+
 /** The console page a completed step-up lands on, which goes back to where the person was. */
 export const STEP_UP_DONE_PATH = '/sign-in/sso/confirmed';
 
@@ -496,11 +507,20 @@ export function ssoRoutes(deps: SsoRouteDependencies): Route[] {
         if (email === undefined || email === '' || claims.email_verified === false) {
           throw new SignInRefused('email_missing');
         }
+        if (domainUnverified(claims.xms_edov)) {
+          throw new SignInRefused('email_missing', 'email_domain_unverified');
+        }
         const domain = domainOf(email);
         const userId = await withTenant(deps.auth, tenant, async (trx) => {
           const db = asSso(trx);
           if (domain === undefined || !(await verifiedFor(db, provider.id, domain))) {
             throw new SignInRefused('foreign_domain');
+          }
+          if (provider.issuer === GOOGLE_ISSUER) {
+            const workspace = claims.hd?.toLowerCase();
+            if (workspace === undefined || !(await verifiedFor(db, provider.id, workspace))) {
+              throw new SignInRefused('foreign_domain', 'google_workspace_missing');
+            }
           }
           if (stepUp === undefined) {
             return personFor(deps, db, tenant, provider.id, claims.sub, email);
@@ -566,6 +586,7 @@ export function ssoRoutes(deps: SsoRouteDependencies): Route[] {
               reauthenticated: true,
               ip,
               ...(client.userAgent === undefined ? {} : { userAgent: client.userAgent }),
+              ssoTenantId: tenant,
             });
           } catch {
             throw new SignInRefused('not_active', 'not_active', userId);

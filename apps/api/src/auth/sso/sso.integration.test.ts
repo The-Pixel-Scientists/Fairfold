@@ -34,6 +34,8 @@ const ISSUER = 'https://login.idp.example/tenant/v2.0';
 const TOKEN_ENDPOINT = 'https://login.idp.example/tenant/oauth2/v2.0/token';
 const CLIENT_ID = 'fairfold-console';
 const CLIENT_SECRET = 'a client secret';
+const GOOGLE = 'https://accounts.google.com';
+const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 
 let app: FastifyInstance;
 let auth: Auth;
@@ -72,7 +74,15 @@ function provider(url: string, body: string): Response {
       jwks_uri: 'https://login.idp.example/tenant/discovery/v2.0/keys',
     });
   }
-  if (url === TOKEN_ENDPOINT) {
+  if (url === `${GOOGLE}/.well-known/openid-configuration`) {
+    return json({
+      issuer: GOOGLE,
+      authorization_endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+      token_endpoint: GOOGLE_TOKEN,
+      jwks_uri: 'https://www.googleapis.com/oauth2/v3/certs',
+    });
+  }
+  if (url === TOKEN_ENDPOINT || url === GOOGLE_TOKEN) {
     const form = new URLSearchParams(body);
     tokenRequests.push(form);
     if (form.get('client_secret') !== CLIENT_SECRET) return json({ error: 'invalid_client' }, 401);
@@ -561,5 +571,119 @@ describe('confirming it is you through single sign-on', { timeout: 60_000 }, () 
     const { response, begun } = await stepUp(adminCookie);
     expect(response.statusCode).toBe(200);
     expect(begun.url).toBeNull();
+  });
+});
+
+describe('a session single sign-on vouched for', { timeout: 60_000 }, () => {
+  it('stays with its funder, even for a person who is a member elsewhere too', async () => {
+    const email = `ida@${domain}`;
+    const userId = await member(email);
+    await asMigratorIn(other.id, (client) =>
+      insertRow(client, 'app.membership', {
+        tenant_id: other.id,
+        user_id: userId,
+        roles: ['tenant_admin'],
+        status: 'active',
+      }),
+    );
+    claims = person('subject-ida', email, { amr: ['mfa'] });
+    const cookie = sessionOf(await finish(await start(email)))?.split(';')[0] ?? '';
+
+    const session = await inConsole(cookie, 'GET', '/auth/session');
+    const elsewhere = session
+      .json<{ memberships: { id: string; tenant: { slug: string } }[] }>()
+      .memberships.find(({ tenant: { slug } }) => slug === other.slug);
+    expect(elsewhere).toBeDefined();
+
+    const switched = await inConsole(cookie, 'POST', '/auth/switch-tenant', {
+      membershipId: elsewhere?.id,
+    });
+    expect(switched.statusCode).toBe(403);
+    expect(switched.json<{ detail: string }>().detail).toMatch(/single sign-on/);
+    expect(sessionOf(switched)).toBeUndefined();
+
+    // The database holds it too, whatever the code does.
+    await expect(
+      withClient('migrator', (client) =>
+        client.query(
+          'UPDATE auth.session SET active_tenant_id = $1 WHERE user_id = $2 AND sso_tenant_id IS NOT NULL',
+          [other.id, userId],
+        ),
+      ),
+    ).rejects.toThrow(/session_sso_tenant/);
+  });
+});
+
+describe('single sign-on through Google', { timeout: 60_000 }, () => {
+  it('lets in only accounts of a Workspace on a verified domain, not personal ones', async () => {
+    const workspace = `${testSlug()}.example`;
+    const added = await inConsole(otherAdminCookie, 'POST', '/console/sso/providers', {
+      ...oidcProvider,
+      name: 'Google Workspace',
+      issuer: GOOGLE,
+    });
+    expect(added.statusCode).toBe(201);
+    const googleId = added.json<{ id: string }>().id;
+    const claim = (
+      await inConsole(otherAdminCookie, 'POST', `/console/sso/providers/${googleId}/domains`, {
+        domain: workspace,
+      })
+    ).json<{ id: string; dnsRecord: { name: string; value: string } }>();
+    txt.set(claim.dnsRecord.name, [[claim.dnsRecord.value]]);
+    expect(
+      (
+        await inConsole(
+          otherAdminCookie,
+          'POST',
+          `/console/sso/providers/${googleId}/domains/${claim.id}/verify`,
+        )
+      ).statusCode,
+    ).toBe(200);
+
+    const email = `rosalind@${workspace}`;
+    const userId = await withClient('app_auth', async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        'INSERT INTO auth."user" (email, email_verified) VALUES ($1, true) RETURNING id',
+        [email],
+      );
+      return rows[0]?.id ?? '';
+    });
+    await asMigratorIn(other.id, (client) =>
+      insertRow(client, 'app.membership', {
+        tenant_id: other.id,
+        user_id: userId,
+        roles: ['reviewer'],
+        status: 'active',
+      }),
+    );
+
+    const signIn = async () => {
+      const begun = await start(email, other.slug);
+      const address = new URL(begun.url ?? '');
+      return app.inject({
+        method: 'GET',
+        url: `/api/auth/tenants/${other.slug}/sso/oidc/${googleId}/callback?state=${address.searchParams.get('state') ?? ''}&code=${address.searchParams.get('nonce') ?? ''}`,
+        headers: { host: 'console.example.org', cookie: begun.cookie },
+      });
+    };
+    const google = (more: object) => (nonce: string) => ({
+      ...person('google-rosalind', email, more)(nonce),
+      iss: GOOGLE,
+      email_verified: true,
+    });
+
+    claims = google({});
+    expect(where(await signIn())).toMatch(/reason=foreign_domain$/);
+    claims = google({ hd: 'gmail-lookalike.example' });
+    expect(where(await signIn())).toMatch(/reason=foreign_domain$/);
+    claims = google({ hd: workspace });
+    expect(where(await signIn())).toBe(`${CONSOLE}/${other.slug}/sign-in/sso`);
+  });
+
+  it('refuses an Entra address whose domain the directory has not verified', async () => {
+    const email = `chien-shiung@${domain}`;
+    await member(email);
+    claims = person('subject-chien-shiung', email, { xms_edov: false });
+    expect(where(await finish(await start(email)))).toMatch(/reason=email_missing$/);
   });
 });

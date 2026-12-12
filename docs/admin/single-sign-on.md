@@ -20,21 +20,35 @@ the values below.
 4. The **Issuer or discovery URL** is
    `https://login.microsoftonline.com/<your directory (tenant) ID>/v2.0`.
    The **Client ID** is the application (client) ID.
-5. Under **Token configuration**, add the optional claim **email** to the ID
-   token, so the provider shares each person's address.
+5. Under **Token configuration**, add the optional claims **email** and
+   **xms_edov** to the ID token, so the provider shares each person's address
+   and whether its domain is verified in your directory. Entra does not
+   otherwise say whether an address is confirmed: it sends whatever an
+   administrator typed for the person. Fairfold refuses an address that
+   `xms_edov` says is unverified, and only ever accepts addresses on the
+   domains you verify here, so the people who can change addresses in your
+   directory are the people you are trusting.
 6. Entra sends `mfa` in `amr` when someone used multi-factor authentication, so
    you can trust it (see below).
 
 ### Google Workspace
 
-1. In the Google Cloud console, open **APIs & Services**, then
-   **Credentials**, and make an **OAuth client ID** of type **Web
+1. In the Google Cloud console, open **APIs & Services**, then **OAuth consent
+   screen**, and set **User type** to **Internal**, so only accounts in your
+   Workspace can use it.
+2. Open **Credentials** and make an **OAuth client ID** of type **Web
    application**.
-2. Leave **Authorised redirect URIs** blank for now, and copy it in from the
+3. Leave **Authorised redirect URIs** blank for now, and copy it in from the
    provider card once the provider is added.
-3. The **Issuer or discovery URL** is `https://accounts.google.com`. The
+4. The **Issuer or discovery URL** is `https://accounts.google.com`. The
    **Client ID** and **Client secret** come from the OAuth client.
-4. Google does not say whether someone used multi-factor authentication, so
+5. Google signs in every Google account under that one address, including
+   personal accounts made with a work email address. So Fairfold also checks
+   that the account belongs to a Workspace whose primary domain you have
+   verified here. Verify that domain even if your staff use other ones too.
+   A personal account, or a leaver whose Workspace account is suspended, is
+   refused.
+6. Google does not say whether someone used multi-factor authentication, so
    choose **Ask for a code from this service as well**, unless you enforce
    2-Step Verification for everyone in Google Workspace and accept that.
 
@@ -106,6 +120,10 @@ or someone with an invitation waiting, who then accepts it as usual. Anyone
 else at the domain is told to ask an administrator for an invitation, and no
 account is made for them. The address your provider shares must be in one of
 the provider's verified domains.
+
+A sign-in through your provider counts only at your funder. Someone who is
+also on another funder's team cannot switch to it from that sign-in: they sign
+out and sign in to the other funder its own way.
 
 Password sign-in stays available. The software does not yet make staff at a
 domain use single sign-on: enforced single sign-on is not yet available.
