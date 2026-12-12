@@ -25,4 +25,22 @@ describe('the funder home page', () => {
   it('keeps a member whom nothing opens for, so the page can say so', () => {
     expect(homeFor({ permissions: [] }, items)).toBeNull();
   });
+
+  it('prefers a page whose main permission the member holds over one opened for a setting', () => {
+    const withForms: NavigationItem[] = [
+      items[0] as NavigationItem,
+      {
+        to: '/forms',
+        label: 'Forms',
+        permission: 'forms.forms.manage',
+        or: ['forms.retention.manage'],
+      },
+      { to: '/team', label: 'Team', permission: 'platform.members.manage' },
+    ];
+    expect(
+      homeFor({ permissions: ['forms.retention.manage', 'platform.members.manage'] }, withForms),
+    ).toBe('/team');
+    // With nothing else, the settings page is still somewhere to go.
+    expect(homeFor({ permissions: ['forms.retention.manage'] }, withForms)).toBe('/forms');
+  });
 });

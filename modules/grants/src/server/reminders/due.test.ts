@@ -2,7 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addLondonDays, draftDue, plan, reviewDue } from './due.ts';
+import {
+  addZonedDays,
+  draftDue,
+  escalationDue,
+  latestDate,
+  plan,
+  reportDue,
+  reviewDue,
+  zonedDate,
+} from './due.ts';
 
 const at = (text: string) => new Date(text);
 const iso = (date: Date) => date.toISOString();
@@ -10,24 +19,24 @@ const iso = (date: Date) => date.toISOString();
 describe('stepping London calendar days', () => {
   it('keeps the clock time across the end of British Summer Time (25 October 2026)', () => {
     // 12:00 on 27 October is GMT; seven days earlier is 20 October, still BST.
-    expect(iso(addLondonDays(at('2026-10-27T12:00:00Z'), -7))).toBe('2026-10-20T11:00:00.000Z');
+    expect(iso(addZonedDays(at('2026-10-27T12:00:00Z'), -7))).toBe('2026-10-20T11:00:00.000Z');
     // 12:00 BST on 20 October, seven days on, is 12:00 GMT.
-    expect(iso(addLondonDays(at('2026-10-20T11:00:00Z'), 7))).toBe('2026-10-27T12:00:00.000Z');
+    expect(iso(addZonedDays(at('2026-10-20T11:00:00Z'), 7))).toBe('2026-10-27T12:00:00.000Z');
   });
 
   it('keeps the clock time across the start of British Summer Time (28 March 2027)', () => {
-    expect(iso(addLondonDays(at('2027-03-31T11:00:00Z'), -3))).toBe('2027-03-28T11:00:00.000Z');
-    expect(iso(addLondonDays(at('2027-03-31T11:00:00Z'), -4))).toBe('2027-03-27T12:00:00.000Z');
-    expect(iso(addLondonDays(at('2027-03-30T11:00:00Z'), -7))).toBe('2027-03-23T12:00:00.000Z');
+    expect(iso(addZonedDays(at('2027-03-31T11:00:00Z'), -3))).toBe('2027-03-28T11:00:00.000Z');
+    expect(iso(addZonedDays(at('2027-03-31T11:00:00Z'), -4))).toBe('2027-03-27T12:00:00.000Z');
+    expect(iso(addZonedDays(at('2027-03-30T11:00:00Z'), -7))).toBe('2027-03-23T12:00:00.000Z');
   });
 
   it('moves a time that does not exist forward rather than failing', () => {
     // 01:30 on 28 March 2027 never happens in London.
-    expect(iso(addLondonDays(at('2027-03-29T00:30:00Z'), -1))).toBe('2027-03-28T01:30:00.000Z');
+    expect(iso(addZonedDays(at('2027-03-29T00:30:00Z'), -1))).toBe('2027-03-28T01:30:00.000Z');
   });
 
   it('is a day of 24 hours in a month with no change', () => {
-    expect(iso(addLondonDays(at('2026-12-10T09:15:30.250Z'), -14))).toBe(
+    expect(iso(addZonedDays(at('2026-12-10T09:15:30.250Z'), -14))).toBe(
       '2026-11-26T09:15:30.250Z',
     );
   });
@@ -80,5 +89,31 @@ describe('what a run does', () => {
   it('sends only the one nearest the closing time when several are due, superseding the rest', () => {
     expect(plan(due, at('2027-01-10T09:00:00Z'))).toEqual({ send: 7, superseded: [14] });
     expect(plan(due, at('2027-01-14T12:00:00Z'))).toEqual({ send: 1, superseded: [7, 14] });
+  });
+});
+
+describe('reminders counted in the round’s own time zone', () => {
+  it('fall at 9am there, the day after a report was due', () => {
+    const [first] = reportDue('2027-03-01', 7, 'America/New_York');
+    // 9am in New York in March before summer time is 14:00 UTC.
+    expect(iso(first?.dueAt as Date)).toBe('2027-03-02T14:00:00.000Z');
+    const [london] = reportDue('2027-03-01', 7);
+    expect(iso(london?.dueAt as Date)).toBe('2027-03-02T09:00:00.000Z');
+  });
+
+  it('step calendar days there, so a day near midnight is not lost', () => {
+    // 23:30 on 10 March in Auckland is 10:30 UTC the same day; 14 days earlier is 24 February there.
+    const closes = at('2027-03-10T10:30:00Z');
+    const [due] = draftDue(closes, [14], 'Pacific/Auckland');
+    expect(zonedDate(due?.dueAt as Date, 'Pacific/Auckland')).toBe('2027-02-24');
+  });
+
+  it('escalate after the round’s days, in its zone', () => {
+    const [due] = escalationDue('2027-06-30', 28, 'Asia/Kolkata');
+    expect(iso(due?.dueAt as Date)).toBe('2027-07-28T03:30:00.000Z');
+  });
+
+  it('read the latest date anywhere, ahead of every round’s own', () => {
+    expect(latestDate(at('2027-01-01T11:00:00Z'))).toBe('2027-01-02');
   });
 });

@@ -25,7 +25,7 @@ import {
 import type { MailSender } from '../decisions/context.ts';
 import { applicationsLink } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
-import { escalationDue, londonDate, reportDue, reviewDue } from './due.ts';
+import { escalationDue, reportDue, reviewDue, zonedDate } from './due.ts';
 import { renderReminder, type ReminderValues } from './render.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
@@ -155,6 +155,7 @@ async function reviewValues(
       'a.round_id',
       'a.created_at',
       'r.title as round_title',
+      'r.timezone',
       'p.title as programme_title',
       'm.user_id',
       'm.status as member_status',
@@ -173,6 +174,7 @@ async function reviewValues(
     found.created_at,
     setting.review_overdue_after_days,
     setting.review_repeat_every_days,
+    found.timezone,
   ).find(({ occurrence }) => occurrence === row.occurrence);
   if (due === undefined || due.dueAt > now) return { skip: 'not_needed' };
 
@@ -219,6 +221,7 @@ async function reportValues(
       'a.organisation_id',
       'a.applicant_person_id',
       'r.title as round_title',
+      'r.timezone',
       'r.report_escalate_after_days',
       'g.title as programme_title',
       'm.user_id',
@@ -241,8 +244,8 @@ async function reportValues(
   }
   const due = (
     grantee
-      ? reportDue(found.due_on, setting.report_repeat_every_days)
-      : escalationDue(found.due_on, found.report_escalate_after_days)
+      ? reportDue(found.due_on, setting.report_repeat_every_days, found.timezone)
+      : escalationDue(found.due_on, found.report_escalate_after_days, found.timezone)
   ).find(({ occurrence }) => occurrence === row.occurrence);
   if (due === undefined || due.dueAt > now) return { skip: 'not_needed' };
 
@@ -255,7 +258,7 @@ async function reportValues(
   if (recipient !== row.recipient_person_id) return { skip: 'no_recipient' };
 
   const late = Math.round(
-    (Date.parse(`${londonDate(now)}T00:00:00Z`) - Date.parse(`${found.due_on}T00:00:00Z`)) / DAY_MS,
+    (Date.parse(`${zonedDate(now, found.timezone)}T00:00:00Z`) - Date.parse(`${found.due_on}T00:00:00Z`)) / DAY_MS,
   );
   const shared = {
     organisation_name: (await organisationName(tx, found.organisation_id)) ?? '',

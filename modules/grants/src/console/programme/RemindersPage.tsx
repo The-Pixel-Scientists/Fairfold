@@ -479,8 +479,8 @@ function ReminderEditor({ round, answer }: { round: Round; answer: ReminderSetti
         timing={
           <DaysBox
             boxId={id('report', 'every')}
-            label="Then every"
-            hint="Days, 1 to 30"
+            label="Remind again every"
+            hint="Days after the last reminder, 1 to 30, up to three reminders"
             value={values.report.every}
             error={form.errorFor(id('report', 'every'))}
             onChange={(every) => {
