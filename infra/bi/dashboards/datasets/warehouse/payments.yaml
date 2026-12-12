@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Every released award with its programme, what it is committed at now and
+# what has been paid. An award is committed at its last applied variation,
+# or its decision, less what its closeout released. An instalment counts as
+# paid once staff record it paid, or once the bank pays it through
+# Payments. Amounts are in major units.
+table_name: payments
+schema: warehouse
+description: Money committed and paid on released awards, by programme.
+sql: |-
+  SELECT p.title AS programme,
+         c.currency AS currency,
+         (COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0)) / 100.0 AS committed,
+         COALESCE(paid.amount_minor, 0) / 100.0 AS paid,
+         (COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0) - COALESCE(paid.amount_minor, 0)) / 100.0 AS to_pay,
+         x.id IS NOT NULL AS closed
+    FROM warehouse.commitment AS c
+    JOIN warehouse.programme AS p ON p.id = c.programme_id
+    JOIN warehouse.grants_application AS a ON a.commitment_id = c.id
+    LEFT JOIN warehouse.grants_closeout AS x ON x.application_id = a.id
+    LEFT JOIN LATERAL (
+      SELECT g.award_after_minor
+        FROM warehouse.grants_variation AS g
+       WHERE g.application_id = a.id AND g.status = 'applied'
+       ORDER BY g.settled_at DESC, g.id DESC
+       LIMIT 1
+    ) AS v ON true
+    LEFT JOIN LATERAL (
+      SELECT SUM(i.amount_minor) AS amount_minor
+        FROM warehouse.grants_payment AS i
+        LEFT JOIN warehouse.finance_payment AS f
+          ON f.source_module = 'grants' AND f.source_id = i.id AND f.paid_on IS NOT NULL
+       WHERE i.application_id = a.id AND (i.paid_on IS NOT NULL OR f.id IS NOT NULL)
+    ) AS paid ON true
+main_dttm_col: null
+filter_select_enabled: true
+uuid: 0e885041-1c26-4184-9f4d-3a7f20e8bd64
+database_uuid: 7abde56f-93f9-4e34-b8b0-b8781f25df49
+version: 1.0.0
+metrics:
+  - metric_name: awards
+    verbose_name: Awards
+    metric_type: count
+    expression: COUNT(*)
+    d3format: ',d'
+  - metric_name: amount_committed
+    verbose_name: Committed
+    metric_type: sum
+    expression: SUM(committed)
+    d3format: ',.0f'
+  - metric_name: amount_paid
+    verbose_name: Paid
+    metric_type: sum
+    expression: SUM(paid)
+    d3format: ',.0f'
+  - metric_name: amount_to_pay
+    verbose_name: Still to pay
+    metric_type: sum
+    expression: SUM(to_pay)
+    d3format: ',.0f'
+columns:
+  - column_name: programme
+    verbose_name: Programme
+    type: TEXT
+    groupby: true
+    filterable: true
+  - column_name: currency
+    verbose_name: Currency
+    type: TEXT
+    groupby: true
+    filterable: true
+  - column_name: committed
+    verbose_name: Committed
+    type: NUMERIC
+    groupby: false
+    filterable: false
+  - column_name: paid
+    verbose_name: Paid
+    type: NUMERIC
+    groupby: false
+    filterable: false
+  - column_name: to_pay
+    verbose_name: Still to pay
+    type: NUMERIC
+    groupby: false
+    filterable: false
+  - column_name: closed
+    verbose_name: Closed
+    type: BOOLEAN
+    groupby: true
+    filterable: true

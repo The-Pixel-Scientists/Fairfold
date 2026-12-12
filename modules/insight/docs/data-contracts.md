@@ -36,9 +36,10 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Four tools fill their contract today: the people and organisations tool
-(`party`), the grants tool (`grants`), Fairfold Forms (`forms`) and the
-outcomes tool (`impact`). Other tools join as their contributions are built.
+Five tools fill their contract today: the people and organisations tool
+(`party`), the grants tool (`grants`), Fairfold Forms (`forms`), the
+outcomes tool (`impact`) and Fairfold Payments (`finance`). Other tools join
+as their contributions are built.
 
 ### `party`, version 1
 
@@ -54,15 +55,19 @@ identifier. All of these columns are internal.
 
 ### `grants`, version 1
 
-| Table                | One row for                                                                  | Columns                                                                                                                                                          |
-| -------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `programme`          | Every programme, whatever its status                                         | `id`, `source_module`, `title`, `summary`, `status`, `created_at`                                                                                                |
-| `commitment`         | Every released award                                                         | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`                                                             |
-| `grants_round`       | Every round                                                                  | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at`                           |
-| `grants_application` | Every submitted or withdrawn application, without its answers                | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
-| `grants_score`       | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at`                                  |
-| `grants_budget_line` | Each line of a submitted application's project budget                        | `id`, `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`, `position`                                           |
-| `grants_payment`     | Each instalment in a released award's payment schedule                       | `id`, `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`, `position`                                        |
+| Table                    | One row for                                                                  | Columns                                                                                                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `programme`              | Every programme, whatever its status                                         | `id`, `source_module`, `title`, `summary`, `status`, `created_at`                                                                                                |
+| `commitment`             | Every released award                                                         | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`                                                             |
+| `grants_round`           | Every round                                                                  | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at`                           |
+| `grants_application`     | Every submitted or withdrawn application, without its answers                | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
+| `grants_score`           | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at`                                  |
+| `grants_budget_line`     | Each line of a submitted application's project budget                        | `id`, `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`, `position`                                           |
+| `grants_payment`         | Each instalment in a released award's payment schedule                       | `id`, `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`, `position`                                        |
+| `grants_agreement`       | Each released award's agreement once offered, without its terms              | `id`, `application_id`, `state`, `offered_at`, `accepted_at`                                                                                                     |
+| `grants_award_condition` | Each condition on a released award                                           | `id`, `application_id`, `title`, `payment_id`, `state`, `decided_at`, `position`                                                                                 |
+| `grants_variation`       | Each variation asked for on a released award, without its reason             | `id`, `application_id`, `award_before_minor`, `award_after_minor`, `status`, `created_at`, `settled_at`                                                          |
+| `grants_closeout`        | Each closed award, without its note                                          | `id`, `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                           |
 
 What the less obvious columns mean:
 
@@ -75,7 +80,7 @@ What the less obvious columns mean:
   decision is released.
 - `submitted_late` is true when the application came in after the deadline.
 - `criterion` is the label of the scoring criterion, and `weight` its weight.
-- `grants_budget_line` and `grants_payment` joined version 1 on 7 December 2026. A new table does not change the version.
+- `grants_budget_line` and `grants_payment` joined version 1 on 7 December 2026, and the four award tables in v0.5.0. A new table does not change the version.
 - A budget line is a category of spending in a `year`, or in one `quarter` of
   it; `quarter` is empty when the line covers the whole year.
   `planned_minor` is what the application asked for. `contracted_minor` and
@@ -85,8 +90,11 @@ What the less obvious columns mean:
   `liability` or `contingent`, and `condition` says what a contingent
   instalment depends on. `paid_on` is the day staff recorded it as paid. An
   instalment sent to Fairfold Payments has a time in `sent_at` and an empty
-  `paid_on`: Payments holds the day the bank paid, and has no tables here
-  yet.
+  `paid_on`: the day the bank paid is on its row in `finance_payment`.
+- An award's amount now is the `award_after_minor` of its last `applied`
+  variation, or the commitment's `amount_minor`. An agreement shows once
+  offered: `state` is `offered` or `accepted`. A condition with an empty
+  `payment_id` holds back every instalment.
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
@@ -107,6 +115,19 @@ What the less obvious columns mean:
   sending only the public and internal ones is still to build.
 - Every column is internal. A funder with Forms switched off gets both tables
   empty.
+
+### `finance`, version 1
+
+| Table                      | One row for                                             | Columns                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finance_payment`          | Each payment asked of Payments, cancelled ones included | `id`, `payee_party_id`, `source_module`, `source_kind`, `source_id`, `amount_minor`, `currency`, `due_on`, `status`, `requested_at`, `paid_on`, `cancelled_at` |
+| `finance_payment_run`      | Each payment run, cancelled ones included               | `id`, `status`, `created_at`, `submitted_at`, `released_at`, `paid_on`, `cancelled_at`                                                                         |
+| `finance_payment_run_item` | Each payment in a payment run                           | `id`, `run_id`, `payment_id`, `amount_minor`, `currency`                                                                                                       |
+
+Bank details, the payment file a run released, and who asked for, approved
+or released a payment never reach the warehouse. `source_id` of a payment
+the grants tool asked for is the `id` of its row in `grants_payment`. Every
+column is internal.
 
 ### `impact`, version 1
 

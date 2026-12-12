@@ -50,6 +50,7 @@ import {
   publicationFigures,
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
+import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
@@ -70,6 +71,7 @@ const contributions: readonly Contribution[] = [
   grantsWarehouse,
   formsWarehouse,
   impactWarehouse,
+  financeWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */

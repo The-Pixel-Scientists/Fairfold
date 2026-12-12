@@ -27,6 +27,7 @@ import { formsWarehouse } from '../../modules/forms-warehouse.ts';
 import { countField } from './handler.ts';
 import { buildSnapshot } from './snapshot.ts';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
+import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
@@ -118,6 +119,21 @@ async function seed() {
       }),
     );
   }
+
+  // An agreement and a condition on both; only the released award's offer and condition show.
+  for (const id of [a, d]) {
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${id}/agreement`, {
+        terms: 'Synthetic agreement terms.',
+      }),
+    );
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${id}/conditions`, {
+        conditions: [{ title: 'A signed mandate', paymentId: null }],
+      }),
+    );
+  }
+  await answer(t.send(t.managerA, 'POST', `/console/submissions/${a}/agreement/offer`));
 
   await answer(
     t.send(t.managerA, 'PUT', `/console/submissions/${a}/countries`, {
@@ -256,6 +272,25 @@ describe('the download', () => {
       paid_on: '\\N',
     });
     for (const unreleased of ['777700', '333300']) expect(text).not.toContain(unreleased);
+  });
+
+  it('holds the offered agreement of a released award and its conditions, never the terms', async () => {
+    const text = await script();
+
+    const agreements = table(text, 'grants_agreement');
+    expect(agreements).toHaveLength(1);
+    expect(agreements[0]).toMatchObject({
+      application_id: seeded.a,
+      state: 'offered',
+      accepted_at: '\\N',
+    });
+    expect(text).not.toContain('Synthetic agreement terms.');
+    const conditions = table(text, 'grants_award_condition');
+    expect(conditions.map((row) => [row['application_id'], row['title'], row['state']])).toEqual([
+      [seeded.a, 'A signed mandate', 'open'],
+    ]);
+    expect(table(text, 'grants_variation')).toEqual([]);
+    expect(table(text, 'grants_closeout')).toEqual([]);
   });
 
   it('holds the countries where the work happens and who benefits, in order', async () => {
@@ -419,7 +454,13 @@ describe('the classification map', () => {
         const { script: text } = await buildSnapshot(tx, {
           tenantId: t.tenantA.id,
           tenant: { timezone: 'Europe/London', fiscalYearStartMonth: 4 },
-          contributions: [partyWarehouse, grantsWarehouse, formsWarehouse, impactWarehouse],
+          contributions: [
+            partyWarehouse,
+            grantsWarehouse,
+            formsWarehouse,
+            impactWarehouse,
+            financeWarehouse,
+          ],
           classification: map,
           at: new Date(),
           maxBytes: 5 * 1024 * 1024,

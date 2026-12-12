@@ -185915,6 +185915,10 @@
                           "grants_application_country",
                           "grants_budget_line",
                           "grants_payment",
+                          "grants_agreement",
+                          "grants_award_condition",
+                          "grants_variation",
+                          "grants_closeout",
                           "forms_form",
                           "forms_response",
                           "forms_answer",
@@ -185922,7 +185926,10 @@
                           "impact_outcome",
                           "impact_indicator",
                           "impact_target",
-                          "impact_result"
+                          "impact_result",
+                          "finance_payment",
+                          "finance_payment_run",
+                          "finance_payment_run_item"
                         ]
                       },
                       "measures": {
@@ -186105,6 +186112,10 @@
                             "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
+                            "grants_agreement",
+                            "grants_award_condition",
+                            "grants_variation",
+                            "grants_closeout",
                             "forms_form",
                             "forms_response",
                             "forms_answer",
@@ -186112,7 +186123,10 @@
                             "impact_outcome",
                             "impact_indicator",
                             "impact_target",
-                            "impact_result"
+                            "impact_result",
+                            "finance_payment",
+                            "finance_payment_run",
+                            "finance_payment_run_item"
                           ]
                         },
                         "measures": {
@@ -186600,6 +186614,10 @@
                             "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
+                            "grants_agreement",
+                            "grants_award_condition",
+                            "grants_variation",
+                            "grants_closeout",
                             "forms_form",
                             "forms_response",
                             "forms_answer",
@@ -186607,7 +186625,10 @@
                             "impact_outcome",
                             "impact_indicator",
                             "impact_target",
-                            "impact_result"
+                            "impact_result",
+                            "finance_payment",
+                            "finance_payment_run",
+                            "finance_payment_run_item"
                           ]
                         },
                         "measures": {
@@ -187036,6 +187057,10 @@
                           "grants_application_country",
                           "grants_budget_line",
                           "grants_payment",
+                          "grants_agreement",
+                          "grants_award_condition",
+                          "grants_variation",
+                          "grants_closeout",
                           "forms_form",
                           "forms_response",
                           "forms_answer",
@@ -187043,7 +187068,10 @@
                           "impact_outcome",
                           "impact_indicator",
                           "impact_target",
-                          "impact_result"
+                          "impact_result",
+                          "finance_payment",
+                          "finance_payment_run",
+                          "finance_payment_run_item"
                         ]
                       },
                       "measures": {
@@ -187226,6 +187254,10 @@
                             "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
+                            "grants_agreement",
+                            "grants_award_condition",
+                            "grants_variation",
+                            "grants_closeout",
                             "forms_form",
                             "forms_response",
                             "forms_answer",
@@ -187233,7 +187265,10 @@
                             "impact_outcome",
                             "impact_indicator",
                             "impact_target",
-                            "impact_result"
+                            "impact_result",
+                            "finance_payment",
+                            "finance_payment_run",
+                            "finance_payment_run_item"
                           ]
                         },
                         "measures": {
@@ -187677,6 +187712,10 @@
                             "grants_application_country",
                             "grants_budget_line",
                             "grants_payment",
+                            "grants_agreement",
+                            "grants_award_condition",
+                            "grants_variation",
+                            "grants_closeout",
                             "forms_form",
                             "forms_response",
                             "forms_answer",
@@ -187684,7 +187723,10 @@
                             "impact_outcome",
                             "impact_indicator",
                             "impact_target",
-                            "impact_result"
+                            "impact_result",
+                            "finance_payment",
+                            "finance_payment_run",
+                            "finance_payment_run_item"
                           ]
                         },
                         "measures": {

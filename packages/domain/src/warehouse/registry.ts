@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The data contract registry (ADR 0016): one slot for each module that
-// feeds the warehouse. Party and grants feed it in MVP1, and forms and impact since
-// December 2026; each other module's slot stays empty until its
-// contribution task fills it. Every
+// feeds the warehouse. Party and grants feed it in MVP1, forms and impact since
+// December 2026, and finance (Payments) since v0.5.0; each other module's
+// slot stays empty until its contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
 // which the insight contracts' tests check.
 
@@ -109,6 +109,40 @@ const grantsContract = defineDataContract('grants', 1, {
     sent_at: 'internal',
     position: 'internal',
   },
+  grants_agreement: {
+    id: 'internal',
+    application_id: 'internal',
+    state: 'internal',
+    offered_at: 'internal',
+    accepted_at: 'internal',
+  },
+  grants_award_condition: {
+    id: 'internal',
+    application_id: 'internal',
+    title: 'internal',
+    payment_id: 'internal',
+    state: 'internal',
+    decided_at: 'internal',
+    position: 'internal',
+  },
+  grants_variation: {
+    id: 'internal',
+    application_id: 'internal',
+    award_before_minor: 'internal',
+    award_after_minor: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    settled_at: 'internal',
+  },
+  grants_closeout: {
+    id: 'internal',
+    application_id: 'internal',
+    award_minor: 'internal',
+    paid_minor: 'internal',
+    released_minor: 'internal',
+    underspend_minor: 'internal',
+    closed_at: 'internal',
+  },
 });
 
 const formsContract = defineDataContract('forms', 1, {
@@ -189,6 +223,39 @@ const impactContract = defineDataContract('impact', 1, {
   },
 });
 
+const financeContract = defineDataContract('finance', 1, {
+  finance_payment: {
+    id: 'internal',
+    payee_party_id: 'internal',
+    source_module: 'internal',
+    source_kind: 'internal',
+    source_id: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    due_on: 'internal',
+    status: 'internal',
+    requested_at: 'internal',
+    paid_on: 'internal',
+    cancelled_at: 'internal',
+  },
+  finance_payment_run: {
+    id: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    submitted_at: 'internal',
+    released_at: 'internal',
+    paid_on: 'internal',
+    cancelled_at: 'internal',
+  },
+  finance_payment_run_item: {
+    id: 'internal',
+    run_id: 'internal',
+    payment_id: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
@@ -199,7 +266,7 @@ export const dataContracts = {
   privacy: null,
   insight: null,
   impact: impactContract,
-  finance: null,
+  finance: financeContract,
   governance: null,
   engage: null,
   connect: null,

@@ -6,10 +6,13 @@
 // only once released; a score comes only from a submitted review, without
 // its comment or its reviewer. A budget line shows what the applicant
 // planned; what was contracted and spent, and every instalment of an award,
-// show only once the award is released.
+// show only once the award is released, as do its agreement once offered,
+// its conditions, variations and closeout: never its terms, a variation's
+// reason or a closeout's note.
 
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
 
+import { awardDb } from './award/tables.ts';
 import type { Tx } from './programme/tables.ts';
 import { iso, isoOrNull, required } from './warehouse-values.ts';
 
@@ -102,6 +105,10 @@ export const grantsModuleTables: Pick<
   | 'grants_budget_line'
   | 'grants_payment'
   | 'grants_application_country'
+  | 'grants_agreement'
+  | 'grants_award_condition'
+  | 'grants_variation'
+  | 'grants_closeout'
 > = {
   async grants_round(tx) {
     const rows = await tx
@@ -289,6 +296,102 @@ export const grantsModuleTables: Pick<
       paid_on: row.paid_on,
       sent_at: isoOrNull(row.requested_at),
       position: row.position,
+    }));
+  },
+
+  async grants_agreement(tx) {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.agreement as g')
+      .innerJoin('grants.decision as d', 'd.application_id', 'g.application_id')
+      .select(['g.id', 'g.application_id', 'g.state', 'g.offered_at', 'g.accepted_at'])
+      .where('d.outcome', '=', 'accepted')
+      .where('d.released_at', 'is not', null)
+      .where('g.state', '<>', 'draft')
+      .orderBy('g.offered_at')
+      .orderBy('g.id')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      application_id: row.application_id,
+      state: row.state,
+      offered_at: iso(required(row.offered_at)),
+      accepted_at: isoOrNull(row.accepted_at),
+    }));
+  },
+
+  async grants_award_condition(tx) {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.award_condition as c')
+      .innerJoin('grants.decision as d', 'd.application_id', 'c.application_id')
+      .select([
+        'c.id',
+        'c.application_id',
+        'c.title',
+        'c.payment_id',
+        'c.state',
+        'c.decided_at',
+        'c.position',
+      ])
+      .where('d.outcome', '=', 'accepted')
+      .where('d.released_at', 'is not', null)
+      .orderBy('c.application_id')
+      .orderBy('c.position')
+      .execute();
+    return rows.map((row) => ({ ...row, decided_at: isoOrNull(row.decided_at) }));
+  },
+
+  async grants_variation(tx) {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.variation as v')
+      .innerJoin('grants.decision as d', 'd.application_id', 'v.application_id')
+      .select([
+        'v.id',
+        'v.application_id',
+        'v.award_before_minor',
+        'v.award_after_minor',
+        'v.status',
+        'v.created_at',
+        'v.settled_at',
+      ])
+      .where('d.outcome', '=', 'accepted')
+      .where('d.released_at', 'is not', null)
+      .orderBy('v.created_at')
+      .orderBy('v.id')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      application_id: row.application_id,
+      award_before_minor: Number(row.award_before_minor),
+      award_after_minor: Number(row.award_after_minor),
+      status: row.status,
+      created_at: iso(row.created_at),
+      settled_at: isoOrNull(row.settled_at),
+    }));
+  },
+
+  async grants_closeout(tx) {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.closeout')
+      .select([
+        'id',
+        'application_id',
+        'award_minor',
+        'paid_minor',
+        'released_minor',
+        'underspend_minor',
+        'closed_at',
+      ])
+      .orderBy('closed_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      application_id: row.application_id,
+      award_minor: Number(row.award_minor),
+      paid_minor: Number(row.paid_minor),
+      released_minor: Number(row.released_minor),
+      underspend_minor: Number(row.underspend_minor),
+      closed_at: iso(row.closed_at),
     }));
   },
 };

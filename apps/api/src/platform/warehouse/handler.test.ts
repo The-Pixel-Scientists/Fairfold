@@ -76,6 +76,10 @@ describe('warehouseSnapshotHandler', () => {
           'grants_application_country',
           'grants_budget_line',
           'grants_payment',
+          'grants_agreement',
+          'grants_award_condition',
+          'grants_variation',
+          'grants_closeout',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
@@ -97,6 +101,15 @@ describe('warehouseSnapshotHandler', () => {
           'impact_target',
           'impact_result',
         ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
+      module: 'finance',
+      tables: Object.fromEntries(
+        ['finance_payment', 'finance_payment_run', 'finance_payment_run_item'].map((name) => [
+          name,
+          () => Promise.resolve([]),
+        ]),
       ),
     },
   ];

@@ -512,7 +512,9 @@ describe('an instalment of an award', () => {
       condition: string;
       paidOn: string | null;
       sent: { status: string; at: string } | null;
+      held: 'agreement' | 'conditions' | null;
     }[];
+    changes: 'directly' | 'by_variation' | 'never';
     totals: { paidMinor: number };
     detail?: string;
   }

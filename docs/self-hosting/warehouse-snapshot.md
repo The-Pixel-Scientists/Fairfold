@@ -27,7 +27,7 @@ load it.
 
 ## What the snapshot holds
 
-Nineteen tables, for the one funder whose administrator downloaded it:
+Twenty-six tables, for the one funder whose administrator downloaded it:
 
 | Table                        | One row for                                                                        | Useful columns                                                                                                                               |
 | ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,10 @@ Nineteen tables, for the one funder whose administrator downloaded it:
 | `grants_application_country` | Each country recorded on a submitted application                                   | `application_id`, `role` (`work` or `benefit`), `country_code` (ISO 3166-1, such as `KE`), `position`                                        |
 | `grants_budget_line`         | Each line of a submitted application's project budget                              | `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`                                         |
 | `grants_payment`             | Each instalment in a released award's payment schedule                             | `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`                                      |
+| `grants_agreement`           | Each released award's agreement once offered, without its terms                    | `application_id`, `state` (`offered` or `accepted`), `offered_at`, `accepted_at`                                                             |
+| `grants_award_condition`     | Each condition on a released award                                                 | `application_id`, `title`, `payment_id` (empty for every instalment), `state` (`open`, `met` or `waived`), `decided_at`                      |
+| `grants_variation`           | Each variation asked for on a released award, without its reason                   | `application_id`, `award_before_minor`, `award_after_minor`, `status` (`requested`, `applied` or `cancelled`), `settled_at`                  |
+| `grants_closeout`            | Each closed award, without its note                                                | `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                             |
 | `forms_form`                 | Every form in Fairfold Forms                                                       | `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                               |
 | `forms_response`             | Every submitted response not marked as spam                                        | `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                   |
 | `forms_answer`               | Each answer in a response to a question classified public or internal              | `response_id`, `form_id`, `field_id`, `question`, `classification`, `value`                                                                  |
@@ -51,7 +55,12 @@ Nineteen tables, for the one funder whose administrator downloaded it:
 | `impact_target`              | Every target set for an indicator over a period                                    | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                           |
 | `impact_result`              | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                            |
 
-The five `impact_` tables are empty unless the funder uses Fairfold Impact.
+| `finance_payment` | Each payment asked of Fairfold Payments, without bank details | `source_module`, `source_id` (a `grants_payment` id for an instalment), `payee_party_id`, `amount_minor`, `due_on`, `status`, `paid_on` |
+| `finance_payment_run` | Each payment run | `status`, `created_at`, `submitted_at`, `released_at`, `paid_on`, `cancelled_at` |
+| `finance_payment_run_item` | Each payment in a payment run | `run_id`, `payment_id`, `amount_minor`, `currency` |
+
+The five `impact_` tables are empty unless the funder uses Fairfold Impact,
+and the three `finance_` tables unless it uses Fairfold Payments.
 
 Things to know when you query it:
 
@@ -75,9 +84,14 @@ Things to know when you query it:
   empty until the award is released. `grants_payment` has an award's
   instalments only once it is released: `basis` is `liability` or
   `contingent`, and `paid_on` is the day staff recorded the payment. An
-  instalment sent to Fairfold Payments has `sent_at` and an empty `paid_on`,
-  because Payments holds the day the bank paid and has no tables in the file
-  yet.
+  instalment sent to Fairfold Payments has `sent_at` and an empty `paid_on`:
+  the day the bank paid is `paid_on` in `finance_payment`, whose `source_id`
+  is the instalment's `id`.
+- **An award can change after it is made.** Its amount now is the
+  `award_after_minor` of its last `applied` variation, or the commitment's
+  `amount_minor` if it has none. A closed award released `released_minor` of
+  that. The starter dashboard **Paid and committed by programme** does this
+  sum for you.
 - **`date` follows the funder's financial year.** The funder sets the month
   its year starts in **Settings**, **General**; it starts as April. So an award
   made in October is in `fiscal_year` 2026, `fiscal_quarter` 3.
