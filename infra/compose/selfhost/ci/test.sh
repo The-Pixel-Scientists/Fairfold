@@ -214,7 +214,22 @@ SETTINGS
   fail "The backup store refused the bucket."
 # Nothing writes while the snapshot is taken and counted, so the drill's counts can be compared.
 (cd "$kit" && ./fairfold compose stop api worker >/dev/null) || fail "Could not stop the api and worker."
-(cd "$kit" && ./fairfold backup) >"$work/backup.out" || { cat "$work/backup.out" >&2; fail "./fairfold backup"; }
+# On a failure the job prints only a code, so the same calls are made again here with their errors shown.
+store_diagnosis() {
+  # shellcheck disable=SC2016 # Expanded in the container.
+  (cd "$kit" && ./fairfold compose run --rm --no-deps --entrypoint /bin/sh backup -c '
+    echo "Store authority: ${TPS_BACKUP_STORE_CA_FILE:-none}"
+    s3() { env -i HOME=/tmp AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
+      AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE" /usr/local/bin/aws s3api "$@" --bucket ci-backups \
+      --endpoint-url https://backup-store:8333 --region us-east-1 --output json; }
+    s3 get-bucket-versioning
+    s3 get-object-lock-configuration
+    echo probe >/tmp/probe
+    s3 put-object --key probes/ci --body /tmp/probe --object-lock-mode COMPLIANCE \
+      --object-lock-retain-until-date "$(date -u -d "+1 hour" +%Y-%m-%dT%H:%M:%S.000Z)" --metadata key-id=ci') >&2 || true
+}
+(cd "$kit" && ./fairfold backup) >"$work/backup.out" ||
+  { cat "$work/backup.out" >&2; store_diagnosis; fail "./fairfold backup"; }
 grep -q '"outcome":"ok"' "$work/backup.out" || fail "The backup did not finish: $(cat "$work/backup.out")"
 counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenant_id;', c.oid::regclass, c.oid::regclass)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
