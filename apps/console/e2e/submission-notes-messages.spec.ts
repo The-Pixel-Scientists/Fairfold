@@ -237,7 +237,7 @@ test.describe('notes and messages against the real API', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByLabel('Code from your app').fill(await nextCode(TOTP_KEY ?? '', null));
     await page.getByRole('button', { name: 'Confirm code' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Programmes' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
     await page.goto('/northfield/submissions');
     await page.getByRole('table').getByRole('link').first().click();

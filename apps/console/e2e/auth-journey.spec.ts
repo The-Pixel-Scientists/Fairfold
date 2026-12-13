@@ -62,7 +62,7 @@ async function signIn(page: Page, address: string, password: string): Promise<vo
 const afterMfa = (page: Page) =>
   page
     .getByRole('heading', { level: 1 })
-    .filter({ hasText: /^(Programmes|You do not have access to northfield)$/ });
+    .filter({ hasText: /^(Home|You do not have access to northfield)$/ });
 
 test.describe('authenticator codes', () => {
   // The test values of RFC 6238, appendix B, for the SHA-1 key "12345678901234567890", as six digits.
