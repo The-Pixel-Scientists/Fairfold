@@ -131,6 +131,16 @@ export const getMeeting = defineRoute({
   responses: { 200: meetingSchema },
 });
 
+export const downloadMeetingPack = defineRoute({
+  ...read,
+  ...meeting,
+  method: 'GET',
+  path: '/console/board-meetings/:meetingId/pack',
+  summary:
+    'Download the board pack for a meeting as an accessible PDF, made from the current records',
+  responses: { 200: { raw: ['application/pdf'] } },
+});
+
 export const createMeeting = defineRoute({
   ...meetings,
   method: 'POST',
@@ -336,6 +346,7 @@ export const governanceRoutes = {
   archiveBoard,
   listMeetings,
   getMeeting,
+  downloadMeetingPack,
   createMeeting,
   updateMeeting,
   approveMinutes,

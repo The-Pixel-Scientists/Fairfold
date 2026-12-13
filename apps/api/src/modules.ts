@@ -87,6 +87,7 @@ import {
 } from '@pixel-scientists/party/server';
 
 import type { SubjectRules } from './audit/writer.ts';
+import { meetingPackHandler } from './modules/governance-pack.ts';
 import type { ModuleSettings } from './config.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
@@ -859,6 +860,7 @@ export function composeModules(
       route(governanceRoutes.archiveBoard, governance.archiveBoard),
       route(governanceRoutes.listMeetings, governance.listMeetings),
       route(governanceRoutes.getMeeting, governance.getMeeting),
+      route(governanceRoutes.downloadMeetingPack, meetingPackHandler(governance.meetingPack)),
       route(governanceRoutes.createMeeting, governance.createMeeting, {
         replay: ({ tx, context, id }) =>
           governance.getMeeting({ tx, context, input: { params: { meetingId: created(id) } } }),

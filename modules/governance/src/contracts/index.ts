@@ -108,6 +108,7 @@ export {
   createDelegationRule,
   createInterest,
   createMeeting,
+  downloadMeetingPack,
   getBoard,
   getMeeting,
   governanceRoutes,

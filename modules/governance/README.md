@@ -44,6 +44,12 @@ Code name: `governance`.
   member can only be recorded as taking no part. The vote keeps the
   interest it was checked against, and that interest can then be ended but
   not removed.
+- **Board packs.** Each meeting's page downloads its board pack as an
+  accessible PDF made from the records as they stand: the meeting, who sits
+  on the group that day, the agenda and its notes, each decision with the
+  organisations it is about and how the vote fell, the approved minutes,
+  and, for a member who may read applications, the funding figures behind
+  those organisations. The pack is made on request and never stored.
 - **Delegated authority.** Rules that say who may approve what, up to what
   amount, and how many approvers it takes. A rule is held by a role, a team
   or a board, never by a named person, so it survives people moving on
@@ -55,7 +61,6 @@ Code name: `governance`.
 
 - A check of declared interests against the applications a reviewer is
   asked to score.
-- Board packs. Their PDF output needs a dependency that is not yet approved.
 - A view for trustees in the portal.
 - Risks, policies and incidents.
 - Rows in the data warehouse.

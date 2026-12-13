@@ -306,6 +306,34 @@ describe('meetings and decisions', () => {
     expect(listed.meetings).toMatchObject([{ id: meeting.id, decisionCount: 1 }]);
   });
 
+  it('makes a board pack PDF from the meeting as it stands, for anyone who reads governance', async () => {
+    const board = await aBoard();
+    const meeting = await aMeeting(board.id);
+    await answer(send('POST', DECISIONS, decisionBody(board.id, meeting.id)), 201);
+    const url = `${MEETINGS}/${meeting.id}/pack`;
+
+    const pack = await send('GET', url, undefined, analyst);
+    expect(pack.statusCode).toBe(200);
+    expect(pack.headers['content-type']).toBe('application/pdf');
+    expect(pack.headers['content-disposition']).toBe('attachment; filename="board-pack-2026-12-01.pdf"');
+    expect(pack.rawPayload.subarray(0, 8).toString('latin1')).toBe('%PDF-1.7');
+    // Tagged, in UK English, with its title shown: what a screen reader needs.
+    const text = pack.rawPayload.toString('latin1');
+    for (const marker of ['/StructTreeRoot', '/MarkInfo', '/Lang', '/DisplayDocTitle']) {
+      expect(text).toContain(marker);
+    }
+    const [read] = (await events(t.tenantA, 'governance.meeting.pack_downloaded')).filter(
+      (row) => row.entity_id === meeting.id,
+    );
+    expect(read).toBeDefined();
+
+    expect((await send('GET', url, undefined, t.reviewerA)).statusCode).toBe(403);
+    expectLooksMissing(
+      await t.send(t.managerB, 'GET', url),
+      await t.send(t.managerB, 'GET', `${MEETINGS}/${randomUUID()}/pack`),
+    );
+  });
+
   it('approves minutes only for a held meeting, and then nothing about it changes', async () => {
     const board = await aBoard();
     const meeting = await aMeeting(board.id);

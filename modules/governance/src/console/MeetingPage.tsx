@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { call } from '@pixel-scientists/domain/api';
+import { apiBasePath, call } from '@pixel-scientists/domain/api';
 import {
   Button,
+  buttonClassName,
   EmptyState,
   FormField,
   Notice,
@@ -16,7 +17,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { approveMinutes, updateMeeting } from '../contracts/index.ts';
+import { approveMinutes, downloadMeetingPack, updateMeeting } from '../contracts/index.ts';
 import type { Meeting } from '../contracts/index.ts';
 import { DecisionsSection } from './DecisionsSection.tsx';
 import { loadMeetingPage } from './loaders.ts';
@@ -117,15 +118,24 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
         }
         eyebrow={<Tag tone={statusTones[meeting.status]}>{statusWords[meeting.status]}</Tag>}
         actions={
-          canRun && (
-            <Button
-              onClick={() => {
-                setOpen('edit');
-              }}
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`${apiBasePath}${downloadMeetingPack.path.replace(':meetingId', meeting.id)}`}
+              download
+              className={buttonClassName('secondary')}
             >
-              Change this meeting
-            </Button>
-          )
+              Download board pack (PDF)
+            </a>
+            {canRun && (
+              <Button
+                onClick={() => {
+                  setOpen('edit');
+                }}
+              >
+                Change this meeting
+              </Button>
+            )}
+          </div>
         }
       />
       {approved && (
