@@ -98,6 +98,13 @@ export const messages = {
   wordVisible: 'Enter words that include at least one letter or number.',
   wordOnce: 'Send each word once.',
   stageOnce: 'Give each stage a different name.',
+  sectionName: 'Give the section a name.',
+  sectionNameLength: 'Keep the section name to 40 characters.',
+  sectionNameHidden: 'Remove the hidden characters from the section name.',
+  sectionKey: 'Use lower-case letters, digits and underscores for a section key.',
+  sectionOnce: 'List each section once.',
+  pageOnce: 'Put each page in one section.',
+  chooseSection: 'Choose one of the sections.',
   brandColourFormat: 'Enter the colour as a hex code, like #1f4bb8.',
   brandColourContrast: (suggestion: string) =>
     `This colour is too light to read on the page or behind white text. Use ${suggestion} or a darker colour.`,

@@ -98,6 +98,7 @@ export const configDiffSchemas = {
         change('fiscalYearStartMonth', z.int().min(1).max(12)),
         wordChange,
         change('defaultStages', z.array(z.string().max(MAX_WORD_LENGTH)).max(10)),
+        change('navigation', z.array(z.string().max(120)).max(40)),
       ]),
     )
     .min(1),

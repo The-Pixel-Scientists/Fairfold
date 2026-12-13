@@ -7,7 +7,7 @@
 // extend both lists.
 
 import { idSchema } from '@pixel-scientists/domain';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import type { NavigationPage, Permission } from '@pixel-scientists/domain/platform';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 import { lazy } from 'react';
 
@@ -175,12 +175,37 @@ export const grantsRoutes: readonly RouteDefinition[] = [
 
 /** What the console's navigation lists for grants, each shown only to a session that holds its permission. */
 export const grantsNavigation = [
-  { to: PROGRAMMES_PATH, label: 'Programmes', permission: 'grants.programmes.manage' },
-  { to: SUBMISSIONS_PATH, label: 'Submissions', permission: 'grants.applications.read' },
-  { to: COMMITMENTS_PATH, label: 'Commitments', permission: 'grants.applications.read' },
-  { to: PROGRESS_REPORTS_PATH, label: 'Progress reports', permission: 'grants.applications.read' },
-  { to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
-] as const satisfies readonly { to: string; label: string; permission: Permission }[];
+  {
+    page: 'programmes',
+    to: PROGRAMMES_PATH,
+    label: 'Programmes',
+    permission: 'grants.programmes.manage',
+  },
+  {
+    page: 'submissions',
+    to: SUBMISSIONS_PATH,
+    label: 'Submissions',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'commitments',
+    to: COMMITMENTS_PATH,
+    label: 'Commitments',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'progress_reports',
+    to: PROGRESS_REPORTS_PATH,
+    label: 'Progress reports',
+    permission: 'grants.applications.read',
+  },
+  { page: 'my_reviews', to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
+] as const satisfies readonly {
+  page: NavigationPage;
+  to: string;
+  label: string;
+  permission: Permission;
+}[];
 
 /** The 360Giving part of the Data page, for a member with `grants.data.export`. Its code loads when the page shows it. */
 export const ThreeSixtyGivingSection = lazy(() => import('./export/ThreeSixtyGivingSection.tsx'));

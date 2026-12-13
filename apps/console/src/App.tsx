@@ -182,6 +182,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     load: () => import('./platform/settings/WordingPage.tsx'),
   },
   {
+    path: '/settings/menu',
+    title: 'Menu settings',
+    load: () => import('./platform/settings/MenuPage.tsx'),
+  },
+  {
     path: '/settings/modules',
     title: 'Modules',
     load: () => import('./platform/settings/ModulesPage.tsx'),

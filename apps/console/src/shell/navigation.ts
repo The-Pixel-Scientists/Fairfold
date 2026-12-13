@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { modules, moduleOn, permissions } from '@pixel-scientists/domain/platform';
-import type { Permission, SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import {
+  modules,
+  moduleOn,
+  permissions,
+  readNavigation,
+  resolveNavigation,
+} from '@pixel-scientists/domain/platform';
+import type {
+  NavigationPage,
+  Permission,
+  SwitchableModuleId,
+} from '@pixel-scientists/domain/platform';
 import { grantsNavigation } from '@pixel-scientists/grants/console';
 import { consoleModules } from '../modules.ts';
 import type { ConsoleModule } from '../modules.ts';
@@ -13,6 +23,8 @@ import { hasPermission } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
 export interface NavigationItem {
+  /** Which page of the menu layout this is (navigation.ts in the domain), for the section it sits in. */
+  page?: NavigationPage;
   /** A path inside the funder's address. */
   to: string;
   label: string;
@@ -25,7 +37,7 @@ export interface NavigationItem {
 }
 
 /** What the navigation needs of a session. `modules` is what is switched on for the funder, once the server reports it. */
-export type NavigationSession = Pick<SessionData, 'permissions'> & {
+export type NavigationSession = Pick<SessionData, 'permissions' | 'navigation'> & {
   readonly modules?: readonly string[];
 };
 
@@ -41,6 +53,21 @@ const opensNoPage: ReadonlySet<Permission> = new Set<Permission>([
   'forms.responses.export',
 ]);
 
+/** The menu page each tool's one link is. */
+const modulePages: Readonly<Record<SwitchableModuleId, NavigationPage>> = {
+  grants: 'programmes',
+  crm: 'crm',
+  assure: 'assure',
+  forms: 'forms',
+  privacy: 'privacy',
+  insight: 'insight',
+  impact: 'impact',
+  finance: 'payments',
+  governance: 'governance',
+  engage: 'engage',
+  connect: 'connect',
+};
+
 /** A tool's one link: shown to a member who holds any of the console permissions that open its pages. */
 export function moduleItem({ id, path }: ConsoleModule): NavigationItem {
   const [permission, ...rest] = (Object.keys(permissions) as Permission[]).filter(
@@ -48,7 +75,14 @@ export function moduleItem({ id, path }: ConsoleModule): NavigationItem {
       name.startsWith(`${id}.`) && permissions[name].app === 'console' && !opensNoPage.has(name),
   );
   if (permission === undefined) throw new Error(`The ${id} module has no console permission.`);
-  return { to: path, label: modules[id].label, permission, or: rest, module: id };
+  return {
+    page: modulePages[id],
+    to: path,
+    label: modules[id].label,
+    permission,
+    or: rest,
+    module: id,
+  };
 }
 
 function sectionItems(entry: ConsoleModule): NavigationItem[] {
@@ -59,16 +93,22 @@ function sectionItems(entry: ConsoleModule): NavigationItem[] {
 
 export const navigationItems: readonly NavigationItem[] = [
   ...consoleModules.flatMap(sectionItems),
-  { to: APPROVALS_PATH, label: 'Approvals', permission: 'platform.approvals.read' },
-  { to: TEAM_PATH, label: 'Team', permission: 'platform.members.manage' },
   {
+    page: 'approvals',
+    to: APPROVALS_PATH,
+    label: 'Approvals',
+    permission: 'platform.approvals.read',
+  },
+  { page: 'team', to: TEAM_PATH, label: 'Team', permission: 'platform.members.manage' },
+  {
+    page: 'data',
     to: DATA_PATH,
     label: 'Data',
     permission: 'platform.warehouse.export',
     or: 'grants.data.export',
   },
-  { to: AUDIT_LOG_PATH, label: 'Audit log', permission: 'platform.audit.read' },
-  { to: '/settings', label: 'Settings', permission: 'platform.settings.manage' },
+  { page: 'audit_log', to: AUDIT_LOG_PATH, label: 'Audit log', permission: 'platform.audit.read' },
+  { page: 'settings', to: '/settings', label: 'Settings', permission: 'platform.settings.manage' },
 ];
 
 /**
@@ -91,4 +131,35 @@ export function visibleItems(
       hasPermission(session, name),
     );
   });
+}
+
+/** A menu section as the shell shows it: its name and the links in it this session may use. */
+export interface NavigationGroup {
+  readonly key: string;
+  readonly name: string;
+  readonly items: readonly NavigationItem[];
+}
+
+/**
+ * The links this session may use, in the funder's menu sections (its own
+ * layout, or the shipped one), in section order. A link sits in its page's
+ * section; one with no page sits in the first. Empty sections are left out.
+ */
+export function groupedItems(
+  session: NavigationSession,
+  items: readonly NavigationItem[] = visibleItems(session),
+): NavigationGroup[] {
+  const sections = resolveNavigation(readNavigation(session.navigation));
+  const first = sections[0]?.key;
+  return sections
+    .map((section) => ({
+      key: section.key,
+      name: section.name,
+      items: items.filter((item) =>
+        item.page === undefined
+          ? section.key === first
+          : (section.pages as readonly string[]).includes(item.page),
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
 }

@@ -84,7 +84,8 @@ export function keptChanges(changes: AuditChanges): Record<string, FieldChange> 
  * its SHA-256 digest, and theme tokens by the changed token paths and their
  * values, or by the marker for stored tokens that no longer pass. A tenant's
  * own words are recorded as a short list of `key: word`, and its default
- * stages as the list of their names: both are set-up, never about a person.
+ * stages as the list of their names, and its menu layout as a short list of
+ * changed sections and pages: all are set-up, never about a person.
  * A role's permissions are kept in full, however many, since who can do what
  * is what an auditor reads a role change for; each must be in the catalogue.
  */
@@ -93,6 +94,7 @@ const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
   'app.tenant_theme.tokens': (value) => value === 'unusable' || isTokenMap(value),
   'app.tenant.wording': (value) => isShortList(value, WORDING_ENTRY),
   'app.tenant.default_stages': (value) => isShortList(value, STAGE_NAME),
+  'app.tenant.navigation': (value) => isShortList(value, NAVIGATION_ENTRY),
   'app.tenant_role.permissions': (value) =>
     Array.isArray(value) &&
     value.length <= PERMISSIONS.size &&
@@ -102,6 +104,8 @@ const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
 /** `role.reviewer: Assessor`: a wording key, then the word, of 60 characters at most. */
 const WORDING_ENTRY = /^[a-z][a-z0-9_.]{0,163}: .{1,60}$/u;
 const STAGE_NAME = /^.{1,60}$/u;
+/** `section admin: Ops` or `page crm: relationships`: a menu section's name or a page's section. */
+const NAVIGATION_ENTRY = /^(?:section|page) [a-z][a-z0-9_]{0,39}: .{1,40}$/u;
 
 /** A list of at most MAX_LIST_ITEMS strings, each of the shape given. */
 function isShortList(value: unknown, shape: RegExp): boolean {

@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
+import { navigationLayoutSchema, navigationSettingsResponseSchema } from '../navigation.ts';
 import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
 import {
   logoUploadSchema,
@@ -62,6 +63,23 @@ export const updateWording = defineRoute({
   summary: "Save the tenant's own words and the stages its new rounds start with",
   body: wordingSettingsSchema,
   responses: { 200: wordingSettingsResponseSchema },
+});
+
+export const getNavigation = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/settings/navigation',
+  summary: "Read how the tenant's console menu is grouped into sections",
+  responses: { 200: navigationSettingsResponseSchema },
+});
+
+export const updateNavigation = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/settings/navigation',
+  summary: "Save the tenant's menu sections, their names and order, and the pages in each",
+  body: navigationLayoutSchema,
+  responses: { 200: navigationSettingsResponseSchema },
 });
 
 export const getTheme = defineRoute({
@@ -167,6 +185,8 @@ export const settingsRoutes = {
   updateSettings,
   getWording,
   updateWording,
+  getNavigation,
+  updateNavigation,
   getTheme,
   updateTheme,
   updateThemeTokens,

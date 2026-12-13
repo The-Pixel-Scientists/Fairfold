@@ -74,6 +74,24 @@ export {
   type FunderRoles,
   type Role,
 } from './roles.ts';
+export {
+  defaultLayout,
+  defaultSections,
+  MAX_SECTION_NAME,
+  MAX_SECTIONS,
+  navigationLayoutSchema,
+  navigationPageKeys,
+  navigationPages,
+  navigationSettingsResponseSchema,
+  placedLayout,
+  readNavigation,
+  resolveNavigation,
+  sectionKeySchema,
+  type DefaultSection,
+  type NavigationLayout,
+  type NavigationPage,
+  type NavigationSection,
+} from './navigation.ts';
 export { reservedSlugs, slugPattern, slugSchema } from './tenant.ts';
 export {
   capitalised,

@@ -365,6 +365,8 @@ export const cases: Record<string, Case> = {
   'PUT /console/settings': own(OWN_FUNDER),
   'GET /console/settings/wording': list(() => ({})),
   'PUT /console/settings/wording': own(OWN_FUNDER),
+  'GET /console/settings/navigation': list(() => ({})),
+  'PUT /console/settings/navigation': own(OWN_FUNDER),
   'GET /console/settings/theme': list(() => ({})),
   'PUT /console/settings/theme': own(OWN_FUNDER),
   'PUT /console/settings/theme/tokens': own(OWN_FUNDER),

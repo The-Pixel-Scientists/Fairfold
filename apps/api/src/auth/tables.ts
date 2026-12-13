@@ -108,6 +108,8 @@ export type TenantTables = {
     timezone: string;
     /** Unchecked jsonb: read it with readWording() before use. */
     wording: unknown;
+    /** Unchecked jsonb: read it with readNavigation() before use. */
+    navigation: unknown;
   };
   'app.tenant_module': { module: string; enabled: boolean };
 };

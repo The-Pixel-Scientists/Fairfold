@@ -18,10 +18,12 @@ import {
   moduleOn,
   moduleSchema,
   permissionsFor,
+  readNavigation,
   readWording,
   switchableModuleIds,
   wordingEntries,
   type App,
+  type NavigationLayout,
   type Permission,
   type SwitchableModuleId,
   type WordingEntry,
@@ -76,6 +78,7 @@ interface Active {
   readonly modules: SwitchableModuleId[];
   readonly timeZone: string;
   readonly wording: WordingEntry[];
+  readonly navigation: NavigationLayout;
 }
 
 /** The roles in `names` that belong to `app`: a funder's own roles belong to the console (issue 90). */
@@ -122,7 +125,7 @@ async function activeMembership(
     const row = await db
       .selectFrom('app.membership as m')
       .innerJoin('app.tenant as t', 't.id', 'm.tenant_id')
-      .select(['m.id', 'm.roles', 't.slug', 't.name', 't.timezone', 't.wording'])
+      .select(['m.id', 'm.roles', 't.slug', 't.name', 't.timezone', 't.wording', 't.navigation'])
       .where('m.user_id', '=', userId)
       .where('m.status', '=', 'active')
       .where('t.status', '=', 'active')
@@ -145,6 +148,7 @@ async function activeMembership(
       modules: onModules(stored),
       timeZone: row.timezone,
       wording: wordingEntries(readWording(row.wording)),
+      navigation: readNavigation(row.navigation),
     };
   });
 }
@@ -211,7 +215,11 @@ export async function sessionBody(api: Kysely<unknown>, view: SessionView): Prom
     memberships,
     permissions: active?.permissions ?? [],
     modules: active?.modules ?? [],
-    ...(active && { timeZone: active.timeZone, wording: active.wording }),
+    ...(active && {
+      timeZone: active.timeZone,
+      wording: active.wording,
+      navigation: active.navigation,
+    }),
   } as Session;
 }
 

@@ -4,6 +4,7 @@
 // contracts. The logo routes are in logo.ts.
 
 import {
+  getNavigation,
   getSettings,
   getTheme,
   getWording,
@@ -11,6 +12,7 @@ import {
   removeLogo,
   removeThemeTokens,
   switchModule,
+  updateNavigation,
   updateSettings,
   updateTheme,
   updateThemeTokens,
@@ -23,6 +25,7 @@ import { embedOriginRoutes } from './embed-origins/index.ts';
 import { LOGO_BODY_LIMIT_BYTES, removeLogoHandler, uploadLogoHandler } from './logo.ts';
 import { listModulesHandler, switchModuleHandler } from './modules.ts';
 import { getSettingsHandler, updateSettingsHandler } from './tenant.ts';
+import { getNavigationHandler, updateNavigationHandler } from './navigation.ts';
 import { getThemeHandler, updateThemeHandler } from './theme.ts';
 import { removeThemeTokensHandler, updateThemeTokensHandler } from './tokens.ts';
 import { getWordingHandler, updateWordingHandler } from './wording.ts';
@@ -32,6 +35,8 @@ export const settingsRoutes: readonly Route[] = [
   route(updateSettings, updateSettingsHandler),
   route(getWording, getWordingHandler),
   route(updateWording, updateWordingHandler),
+  route(getNavigation, getNavigationHandler),
+  route(updateNavigation, updateNavigationHandler),
   route(getTheme, getThemeHandler),
   route(updateTheme, updateThemeHandler),
   route(updateThemeTokens, updateThemeTokensHandler),

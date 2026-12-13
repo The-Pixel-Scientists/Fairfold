@@ -408,6 +408,7 @@ export interface AppTenant {
   fiscal_year_start_month: Generated<number>;
   id: Generated<string>;
   name: string;
+  navigation: Generated<Json>;
   slug: string;
   status: Generated<string>;
   timezone: Generated<string>;

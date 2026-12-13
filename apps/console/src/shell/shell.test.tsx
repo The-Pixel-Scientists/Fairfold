@@ -2,12 +2,13 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { switchableModuleIds } from '@pixel-scientists/domain/platform';
 import { describe, expect, it, vi } from 'vitest';
 
 import { eastmere, consoleSession, northfield, problem, stubApi } from '../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { openFunder } from './openFunder.ts';
-import { navigationItems, visibleItems } from './navigation.ts';
+import { groupedItems, navigationItems, visibleItems } from './navigation.ts';
 
 vi.mock('./openFunder.ts', () => ({ openFunder: vi.fn() }));
 
@@ -53,6 +54,45 @@ describe('visibleItems', () => {
   });
 });
 
+describe('groupedItems', () => {
+  const all = {
+    permissions: navigationItems.map((item) => item.permission),
+    modules: switchableModuleIds,
+  };
+
+  it('groups the menu into the shipped sections by job, leaving out empty ones', () => {
+    const groups = groupedItems(all, visibleItems(all));
+    expect(groups.map(({ name }) => name)).toEqual([
+      'Grant-making',
+      'Relationships',
+      'Insight',
+      'Running the organisation',
+      'Administration',
+    ]);
+    expect(groups[0]?.items.map(({ label }) => label)).toContain('Submissions');
+    expect(groups.at(-1)?.items.map(({ label }) => label)).toContain('Settings');
+  });
+
+  it('follows the funder’s own names, order and placements', () => {
+    const navigation = {
+      sections: [
+        { key: 'admin', name: 'Ops' },
+        { key: 'grant_making', name: null },
+      ],
+      pages: [{ page: 'team', section: 'grant_making' }],
+    } as const;
+    const groups = groupedItems({ ...all, navigation }, visibleItems(all));
+    expect(groups.map(({ name }) => name)).toEqual(['Ops', 'Grant-making']);
+    expect(groups[1]?.items.map(({ label }) => label)).toContain('Team');
+    expect(groups[0]?.items.map(({ label }) => label)).toContain('Settings');
+    expect(groups[0]?.items.map(({ label }) => label)).toContain('Approvals');
+  });
+
+  it('gives every menu link a page of the layout', () => {
+    for (const item of navigationItems) expect(item.page).toBeDefined();
+  });
+});
+
 describe('the console shell', () => {
   it('shows the funder, who is signed in, and the pages their permissions open', async () => {
     stubApi(session(consoleSession()));
@@ -64,6 +104,7 @@ describe('the console shell', () => {
     expect(within(banner).getByText('Northfield Foundation')).toBeTruthy();
     expect(within(banner).getByText('ada@example.org')).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(navigation).getByRole('list', { name: 'Grant-making' })).toBeTruthy();
     const link = within(navigation).getByRole('link', { name: 'Programmes' });
     expect(link.getAttribute('href')).toBe('/northfield/');
     expect(link.getAttribute('aria-current')).toBe('page');
