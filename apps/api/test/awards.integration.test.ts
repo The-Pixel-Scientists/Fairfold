@@ -188,6 +188,66 @@ describe('an award after it is made', () => {
     expect(JSON.stringify(events)).not.toContain('Synthetic');
   });
 
+  it('is in the grants register with what it is worth, what is paid and what is due next', async () => {
+    const { id, schedule } = await awarded();
+    const [first, second] = schedule.payments;
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/payments'), {
+        payments: [
+          {
+            id: first?.id,
+            dueOn: '2027-04-01',
+            amountMinor: 1_500_000,
+            basis: 'liability',
+            paidOn: '2027-04-02',
+          },
+          {
+            id: second?.id,
+            dueOn: '2027-10-01',
+            amountMinor: 1_000_000,
+            basis: 'liability',
+            paidOn: null,
+          },
+        ],
+      }),
+    );
+    type Register = {
+      totals: { grants: number; awardedMinor: number; paidMinor: number };
+      grants: {
+        id: string;
+        status: string;
+        awardMinor: number;
+        paidMinor: number;
+        remainingMinor: number;
+        nextPayment: { dueOn: string; amountMinor: number } | null;
+      }[];
+      pages: number;
+    };
+    const register = await answer<Register>(
+      t.send(t.managerA, 'GET', '/console/grants?sort=decided'),
+    );
+    const row = register.grants.find((grant) => grant.id === id);
+    // The decision is recorded but not yet sent to the applicant.
+    expect(row).toMatchObject({
+      status: 'to_release',
+      awardMinor: 2_500_000,
+      paidMinor: 1_500_000,
+      remainingMinor: 1_000_000,
+      nextPayment: { dueOn: '2027-10-01', amountMinor: 1_000_000 },
+    });
+    expect(register.totals.grants).toBeGreaterThanOrEqual(1);
+    expect(register.totals.paidMinor).toBeGreaterThanOrEqual(1_500_000);
+
+    const closed = await answer<Register>(
+      t.send(t.managerA, 'GET', '/console/grants?status=closed'),
+    );
+    expect(closed.grants.map((grant) => grant.id)).not.toContain(id);
+    const other = await answer<Register>(t.send(t.managerB, 'GET', '/console/grants'));
+    expect(other.grants.map((grant) => grant.id)).not.toContain(id);
+    const bad = await t.send(t.managerA, 'GET', '/console/grants?status=paused');
+    expect(bad.statusCode).toBe(400);
+  });
+
   it('is out of reach of another funder and of another applicant', async () => {
     const { id } = await awarded();
     const other = await t.send(t.managerB, 'GET', staff(id, '/award'));

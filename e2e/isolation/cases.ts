@@ -197,6 +197,7 @@ export const cases: Record<string, Case> = {
   })),
 
   // Triage.
+  'GET /console/grants': list((f) => ({ query: { programme: f.programmeId } })),
   'GET /console/submissions': list((f) => ({ query: { roundId: f.roundId } })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },

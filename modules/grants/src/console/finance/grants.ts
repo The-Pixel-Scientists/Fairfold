@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The grants register and one grant's page (#172): what they read, and what
+// the page works out from it. A grant's page reads the same routes the
+// submission's own tabs change, so the two never disagree; what needs doing
+// next is worked out here, in one place the tests can reach.
+
+import { call } from '@pixel-scientists/domain/api';
+import type { TagTone } from '@pixel-scientists/ui';
+
+import { getSubmission, listGrants } from '../../contracts/index.ts';
+import type {
+  Award,
+  Budget,
+  GrantQuery,
+  GrantStatus,
+  Payment,
+  PaymentSchedule,
+  Report,
+  Submission,
+} from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { loadReports } from '../reports/loaders.ts';
+import { pounds } from './drafts.ts';
+import { loadAward, loadBudget, loadPayments } from './loaders.ts';
+
+export const loadGrants = (query: GrantQuery) => call(listGrants, { query });
+
+/** Everything one grant's page shows, read side by side. */
+export async function loadGrant(submissionId: string) {
+  const params = { submissionId };
+  const [submission, award, schedule, budget, { reports }] = await Promise.all([
+    call(getSubmission, { params }),
+    loadAward(submissionId),
+    loadPayments(submissionId),
+    loadBudget(submissionId),
+    loadReports(submissionId),
+  ]);
+  return { submission, award, schedule, budget, reports };
+}
+
+export interface Grant {
+  readonly submission: Submission;
+  readonly award: Award;
+  readonly schedule: PaymentSchedule;
+  readonly budget: Budget;
+  readonly reports: readonly Report[];
+}
+
+export const statusTones: Record<GrantStatus, TagTone> = {
+  to_release: 'info',
+  agreement: 'warning',
+  live: 'success',
+  closed: 'neutral',
+};
+
+/** Where a grant stands, from what its page reads, as the register works it out. */
+export function statusOf({ award }: Pick<Grant, 'award'>): GrantStatus {
+  if (award.closeout !== null) return 'closed';
+  if (!award.released) return 'to_release';
+  if (award.agreement !== null && award.agreement.state !== 'accepted') return 'agreement';
+  return 'live';
+}
+
+/** The tab of the submission page where a step is done. */
+export type StepPlace = 'decision' | 'finance' | 'reports';
+
+export interface Step {
+  readonly tone: 'danger' | 'warning' | 'info' | 'success';
+  readonly title: string;
+  readonly detail?: string;
+  readonly place: StepPlace;
+  /** What the link to it says, such as "Review the report". */
+  readonly action: string;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Whole days from `from` to `to`, both `YYYY-MM-DD`. */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
+const days = (count: number) => (count === 1 ? '1 day' : `${String(count)} days`);
+
+/** Lower-cases a sentence's first letter, unless it starts a name or an acronym. */
+const lowerFirst = (text: string) =>
+  /^[A-Z][a-z]/.test(text) ? `${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
+
+/** Whether an instalment has been paid, by staff's record or by Payments. */
+export const isPaid = (payment: Payment) => payment.paidOn !== null;
+
+/** The first instalment not paid yet. */
+export const nextPayment = (schedule: PaymentSchedule) => schedule.payments.find((p) => !isPaid(p));
+
+/**
+ * What needs doing on a grant, most urgent first: late reports, then what
+ * blocks money reaching the grantee, then reviews and the rest. `today` is
+ * `YYYY-MM-DD`. A closed grant needs nothing.
+ */
+export function stepsFor(grant: Grant, today: string): Step[] {
+  const { award, schedule, reports } = grant;
+  if (award.awardMinor === null || award.closeout !== null) return [];
+  const steps: Step[] = [];
+
+  if (!award.released) {
+    steps.push({
+      tone: 'info',
+      title: 'Send the decision to the applicant',
+      detail: `The award of ${pounds(award.awardMinor)} is recorded but the applicant has not been told.`,
+      place: 'decision',
+      action: 'Send the decision',
+    });
+  }
+
+  for (const report of reports) {
+    if (report.state === 'accepted') continue;
+    const late = daysBetween(report.dueOn, today);
+    if (report.state === 'submitted') {
+      steps.push({
+        tone: 'warning',
+        title: `Review the progress report “${report.title}”`,
+        detail: 'The grantee has sent it and it is waiting for you.',
+        place: 'reports',
+        action: 'Review the report',
+      });
+    } else if (late > 0) {
+      steps.push({
+        tone: 'danger',
+        title: `“${report.title}” is ${days(late)} late`,
+        detail: `It was due on ${formatDate(report.dueOn)}. ${
+          report.reminders === 0
+            ? 'No reminder has been sent.'
+            : `${String(report.reminders)} reminder${report.reminders === 1 ? '' : 's'} sent.`
+        }`,
+        place: 'reports',
+        action: 'Send a reminder',
+      });
+    }
+  }
+
+  if (award.released) {
+    if (award.agreement === null) {
+      steps.push({
+        tone: 'info',
+        title: 'Write the grant agreement',
+        detail:
+          'There is none on record. Once one is offered, payments wait until the grantee accepts it.',
+        place: 'finance',
+        action: 'Write the agreement',
+      });
+    } else if (award.agreement.state === 'draft') {
+      steps.push({
+        tone: 'warning',
+        title: 'Offer the agreement to the grantee',
+        detail: 'It is written but the grantee cannot see it yet.',
+        place: 'finance',
+        action: 'Offer the agreement',
+      });
+    } else if (award.agreement.state === 'offered') {
+      steps.push({
+        tone: 'info',
+        title: 'Waiting for the grantee to accept the agreement',
+        ...(award.agreement.offeredAt !== null && {
+          detail: `Offered ${days(daysBetween(award.agreement.offeredAt.slice(0, 10), today))} ago.`,
+        }),
+        place: 'finance',
+        action: 'See the agreement',
+      });
+    }
+  }
+
+  for (const variation of award.variations) {
+    if (variation.status === 'waiting') {
+      steps.push({
+        tone: 'warning',
+        title: 'A variation is waiting for approval',
+        detail: `From ${pounds(variation.awardBeforeMinor)} to ${pounds(variation.awardAfterMinor)}: ${variation.reason}`,
+        place: 'finance',
+        action: 'Decide on the variation',
+      });
+    } else if (variation.status === 'approved') {
+      steps.push({
+        tone: 'warning',
+        title: 'Apply the approved variation',
+        detail: `The award becomes ${pounds(variation.awardAfterMinor)} once it is applied.`,
+        place: 'finance',
+        action: 'Apply the variation',
+      });
+    }
+  }
+
+  const next = nextPayment(schedule);
+  if (next !== undefined && next.sent === null) {
+    const until = daysBetween(today, next.dueOn);
+    const when =
+      until < 0
+        ? `was due ${days(-until)} ago`
+        : until === 0
+          ? 'is due today'
+          : `is due in ${days(until)}`;
+    if (next.held === 'conditions') {
+      const open = award.conditions.filter((condition) => condition.state === 'open').length;
+      steps.push({
+        tone: until <= 14 ? 'warning' : 'info',
+        title: `Check the conditions on the next payment`,
+        detail: `${pounds(next.amountMinor)} ${when}, and ${String(open)} condition${open === 1 ? ' is' : 's are'} not met yet.`,
+        place: 'finance',
+        action: 'Check the conditions',
+      });
+    } else if (next.held === null && until <= 14 && next.basis === 'contingent') {
+      steps.push({
+        tone: 'warning',
+        title: 'Check whether the next payment can go',
+        detail: `${pounds(next.amountMinor)} ${when}. It depends on this: ${lowerFirst(next.condition).replace(/[.]?$/, '.')}`,
+        place: 'finance',
+        action: schedule.paymentsOn ? 'Send the payment' : 'Record the payment',
+      });
+    } else if (next.held === null && until <= 14) {
+      steps.push({
+        tone: until < 0 ? 'danger' : 'warning',
+        title: schedule.paymentsOn
+          ? `Send the next payment to Payments`
+          : `Record the next payment when it is made`,
+        detail: `${pounds(next.amountMinor)} ${when}.`,
+        place: 'finance',
+        action: schedule.paymentsOn ? 'Send the payment' : 'Record the payment',
+      });
+    }
+  }
+
+  if (award.released && award.closeBlockers.length === 0 && next === undefined) {
+    steps.push({
+      tone: 'success',
+      title: 'Ready to close',
+      detail: 'Every payment is made and every report accepted.',
+      place: 'finance',
+      action: 'Close the grant',
+    });
+  }
+
+  const order = { danger: 0, warning: 1, info: 2, success: 3 } as const;
+  return steps
+    .map((step, index) => ({ step, index }))
+    .sort((a, b) => order[a.step.tone] - order[b.step.tone] || a.index - b.index)
+    .map(({ step }) => step);
+}
+
+/** A payment's state in words, as the grant's schedule shows it. */
+export function paymentWords(payment: Payment, today: string): { text: string; tone: TagTone } {
+  if (payment.paidOn !== null)
+    return { text: `Paid ${formatDate(payment.paidOn)}`, tone: 'success' };
+  if (payment.sent !== null) {
+    return payment.sent.status === 'cancelled'
+      ? { text: 'Cancelled in Payments', tone: 'danger' }
+      : { text: 'With Payments', tone: 'info' };
+  }
+  if (payment.held === 'agreement') return { text: 'Waits for the agreement', tone: 'neutral' };
+  if (payment.held === 'conditions') return { text: 'Waits for conditions', tone: 'neutral' };
+  return payment.dueOn < today
+    ? { text: 'Late', tone: 'danger' }
+    : { text: 'Scheduled', tone: 'neutral' };
+}
+
+/** A report's state in words, with lateness. */
+export function reportWords(report: Report, today: string): { text: string; tone: TagTone } {
+  if (report.state === 'accepted') return { text: 'Accepted', tone: 'success' };
+  if (report.state === 'submitted') return { text: 'To review', tone: 'warning' };
+  const late = daysBetween(report.dueOn, today);
+  if (late > 0) return { text: `${days(late)} late`, tone: 'danger' };
+  return report.state === 'returned'
+    ? { text: 'Sent back', tone: 'warning' }
+    : { text: 'Not due yet', tone: 'neutral' };
+}
+
+/** Budget lines added up by category, in the order categories first appear. */
+export function budgetByCategory(budget: Budget) {
+  const categories = new Map<
+    string,
+    { committedMinor: number; spentMinor: number; reported: boolean }
+  >();
+  for (const line of budget.lines) {
+    const entry = categories.get(line.category) ?? {
+      committedMinor: 0,
+      spentMinor: 0,
+      reported: false,
+    };
+    entry.committedMinor += line.contractedMinor ?? line.plannedMinor;
+    entry.spentMinor += line.actualMinor ?? 0;
+    entry.reported ||= line.actualMinor !== null;
+    categories.set(line.category, entry);
+  }
+  return [...categories].map(([category, entry]) => ({ category, ...entry }));
+}

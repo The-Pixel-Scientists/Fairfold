@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The grants register (#172): every award the funder has made, one row each,
+// with what it is worth, what has been paid, what is due next and what is
+// late. A grant is a submission whose decision accepted it with an amount;
+// its id is the submission's, so the grant page reads the same records the
+// submission's own tabs change. Rows carry ids, names, amounts and dates,
+// which are internal; no answer or personal detail is in them.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { defineRoute } from '@pixel-scientists/domain/api';
+import { z } from 'zod';
+
+/** Where a grant stands, in the order a grant moves through them. */
+export const grantStatuses = {
+  to_release: 'Decision not sent',
+  agreement: 'Agreement not accepted',
+  live: 'Live',
+  closed: 'Closed',
+} as const;
+
+export type GrantStatus = keyof typeof grantStatuses;
+
+export const grantStatusSchema = z.enum(
+  Object.keys(grantStatuses) as [GrantStatus, ...GrantStatus[]],
+);
+
+/** How the register can be ordered. */
+export const grantSorts = {
+  next_payment: 'Next payment due',
+  awarded: 'Largest award',
+  remaining: 'Most still to pay',
+  organisation: 'Organisation A to Z',
+  decided: 'Most recent decision',
+} as const;
+
+export type GrantSort = keyof typeof grantSorts;
+
+export const grantSortSchema = z.enum(Object.keys(grantSorts) as [GrantSort, ...GrantSort[]]);
+
+export const GRANT_PAGE_SIZE = 50;
+
+/**
+ * Filters for the register, all optional. `q` matches the organisation's
+ * name; `officer` is a membership id, or `me`; `late` keeps grants with a
+ * progress report overdue. `page` counts from 1.
+ */
+export const grantQuerySchema = z.strictObject({
+  q: z.string().trim().max(100).optional(),
+  programme: idSchema.optional(),
+  status: grantStatusSchema.optional(),
+  officer: z.union([idSchema, z.literal('me')]).optional(),
+  late: z.literal('yes').optional(),
+  sort: grantSortSchema.optional(),
+  page: z
+    .string()
+    .regex(/^[1-9][0-9]{0,3}$/)
+    .optional(),
+});
+
+export type GrantQuery = z.infer<typeof grantQuerySchema>;
+
+const named = z.object({ id: idSchema, title: z.string() });
+
+/** One grant in the register. Amounts are in pence; `remainingMinor` is nought once closed. */
+export const grantRowSchema = z.object({
+  id: idSchema,
+  organisation: z.object({ id: idSchema, name: z.string() }),
+  programme: named,
+  round: named,
+  status: grantStatusSchema,
+  awardMinor: z.int(),
+  paidMinor: z.int(),
+  remainingMinor: z.int(),
+  /** The first instalment not yet paid. */
+  nextPayment: z.object({ dueOn: z.iso.date(), amountMinor: z.int() }).nullable(),
+  /** The first progress report not yet accepted, and whether it is past its date. */
+  nextReport: z.object({ dueOn: z.iso.date(), title: z.string(), late: z.boolean() }).nullable(),
+  reportsLate: z.int(),
+  officer: z.object({ membershipId: idSchema, name: z.string().nullable() }).nullable(),
+  decidedAt: z.iso.datetime(),
+});
+
+export type GrantRow = z.infer<typeof grantRowSchema>;
+
+/** Totals over every grant the filters match, not just the page shown. */
+export const grantTotalsSchema = z.object({
+  grants: z.int(),
+  live: z.int(),
+  awardedMinor: z.int(),
+  paidMinor: z.int(),
+  remainingMinor: z.int(),
+  /** Instalments due in the next 90 days and not yet paid. */
+  dueSoonMinor: z.int(),
+  reportsLate: z.int(),
+});
+
+export type GrantTotals = z.infer<typeof grantTotalsSchema>;
+
+export const grantRegisterSchema = z.object({
+  currency: z.literal('GBP'),
+  totals: grantTotalsSchema,
+  grants: z.array(grantRowSchema),
+  page: z.int(),
+  pages: z.int(),
+  /** Every programme with a grant, to filter by. */
+  programmes: z.array(named),
+});
+
+export type GrantRegister = z.infer<typeof grantRegisterSchema>;
+
+export const listGrants = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/grants',
+  summary: 'List every grant made, filtered and sorted, with totals and what is due or late',
+  query: grantQuerySchema,
+  responses: { 200: grantRegisterSchema },
+});

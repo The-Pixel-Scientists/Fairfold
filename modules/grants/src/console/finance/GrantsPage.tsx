@@ -1,0 +1,331 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+  Button,
+  Checkbox,
+  DataTable,
+  EmptyState,
+  FormField,
+  Input,
+  Link,
+  PageHeader,
+  Select,
+  Stats,
+  Tag,
+  useLoad,
+  useNavigate,
+  useSearch,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import {
+  grantQuerySchema,
+  grantSorts,
+  grantSortSchema,
+  grantStatuses,
+  grantStatusSchema,
+} from '../../contracts/index.ts';
+import type { GrantQuery, GrantRegister, GrantRow } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { ReadPage } from '../submissions/ReadPage.tsx';
+import { pounds } from './drafts.ts';
+import { loadGrants, statusTones } from './grants.ts';
+import { GRANTS_PATH, grantPath } from './paths.ts';
+
+const NO_QUERY: GrantQuery = {};
+
+const loadGrantsFor = (search: string) => {
+  const parsed = grantQuerySchema.safeParse(Object.fromEntries(new URLSearchParams(search)));
+  return loadGrants(parsed.success ? parsed.data : NO_QUERY);
+};
+
+/** The register's address for these filters, leaving out what is not set. */
+export function grantsSearch(query: GrantQuery): string {
+  const entries = Object.entries(query).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+  );
+  return entries.length === 0 ? '' : `?${new URLSearchParams(entries).toString()}`;
+}
+
+const wrap = 'block min-w-40 max-w-64 whitespace-normal';
+
+const columns: readonly Column<GrantRow>[] = [
+  {
+    key: 'organisation',
+    header: 'Grantee',
+    rowHeader: true,
+    cell: (row) => (
+      <span className={wrap}>
+        <Link to={grantPath(row.id)}>
+          {row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name}
+        </Link>
+        <span className="block text-sm text-muted">
+          {row.programme.title}, {row.round.title}
+        </span>
+      </span>
+    ),
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (row) => <Tag tone={statusTones[row.status]}>{grantStatuses[row.status]}</Tag>,
+  },
+  { key: 'award', header: 'Awarded', align: 'end', cell: (row) => pounds(row.awardMinor) },
+  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
+  {
+    key: 'remaining',
+    header: 'Still to pay',
+    align: 'end',
+    cell: (row) => pounds(row.remainingMinor),
+  },
+  {
+    key: 'payment',
+    header: 'Next payment',
+    cell: (row) =>
+      row.nextPayment === null ? (
+        <span className="text-muted">None due</span>
+      ) : (
+        <span className="block whitespace-nowrap">
+          {formatDate(row.nextPayment.dueOn)}
+          <span className="block text-sm text-muted">{pounds(row.nextPayment.amountMinor)}</span>
+        </span>
+      ),
+  },
+  {
+    key: 'report',
+    header: 'Next report',
+    cell: (row) =>
+      row.nextReport === null ? (
+        <span className="text-muted">None open</span>
+      ) : (
+        <span className="block min-w-36 whitespace-normal">
+          {row.nextReport.late ? (
+            <Tag tone="danger">
+              {row.reportsLate === 1 ? '1 late' : `${String(row.reportsLate)} late`}
+            </Tag>
+          ) : (
+            formatDate(row.nextReport.dueOn)
+          )}
+          <span className="block text-sm text-muted">{row.nextReport.title}</span>
+        </span>
+      ),
+  },
+  {
+    key: 'officer',
+    header: 'Grants officer',
+    cell: (row) =>
+      row.officer === null ? (
+        <span className="text-muted">Nobody yet</span>
+      ) : (
+        (row.officer.name ?? 'Unnamed member')
+      ),
+  },
+];
+
+function Filters({ query, register }: { query: GrantQuery; register: GrantRegister }) {
+  const navigate = useNavigate();
+  const [words, setWords] = useState(query.q ?? '');
+  const go = (change: Partial<GrantQuery>) => {
+    // A new filter starts again from the first page.
+    navigate(`${GRANTS_PATH}${grantsSearch({ ...query, page: undefined, ...change })}`);
+  };
+  return (
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <form
+        role="search"
+        className="flex items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          go({ q: words.trim() === '' ? undefined : words.trim() });
+        }}
+      >
+        <FormField id="grants-q" label="Grantee" className="w-60">
+          <Input
+            type="search"
+            value={words}
+            onChange={(event) => {
+              setWords(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+        <Button type="submit" variant="secondary">
+          Search
+        </Button>
+      </form>
+      <FormField id="grants-programme" label="Programme" className="w-56">
+        <Select
+          value={query.programme ?? ''}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            go({ programme: value === '' ? undefined : value });
+          }}
+        >
+          <option value="">Every programme</option>
+          {register.programmes.map((programme) => (
+            <option key={programme.id} value={programme.id}>
+              {programme.title}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FormField id="grants-status" label="Status" className="w-56">
+        <Select
+          value={query.status ?? ''}
+          onChange={(event) => {
+            const chosen = grantStatusSchema.safeParse(event.currentTarget.value);
+            go({ status: chosen.success ? chosen.data : undefined });
+          }}
+        >
+          <option value="">Every status</option>
+          {grantStatusSchema.options.map((status) => (
+            <option key={status} value={status}>
+              {grantStatuses[status]}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FormField id="grants-sort" label="Order by" className="w-56">
+        <Select
+          value={query.sort ?? 'next_payment'}
+          onChange={(event) => {
+            const chosen = grantSortSchema.safeParse(event.currentTarget.value);
+            go({
+              sort: chosen.success && chosen.data !== 'next_payment' ? chosen.data : undefined,
+            });
+          }}
+        >
+          {grantSortSchema.options.map((sort) => (
+            <option key={sort} value={sort}>
+              {grantSorts[sort]}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <div className="flex min-h-control flex-wrap items-center gap-x-5 gap-y-2">
+        <Checkbox
+          label="Only mine"
+          checked={query.officer === 'me'}
+          onCheckedChange={(checked) => {
+            go({ officer: checked ? 'me' : undefined });
+          }}
+        />
+        <Checkbox
+          label="Only with a late report"
+          checked={query.late === 'yes'}
+          onCheckedChange={(checked) => {
+            go({ late: checked ? 'yes' : undefined });
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Pager({ query, register }: { query: GrantQuery; register: GrantRegister }) {
+  if (register.pages <= 1) return null;
+  const to = (page: number) =>
+    `${GRANTS_PATH}${grantsSearch({ ...query, page: page === 1 ? undefined : String(page) })}`;
+  return (
+    <nav aria-label="Pages of grants" className="flex flex-wrap items-center gap-4 text-body">
+      {register.page > 1 && <Link to={to(register.page - 1)}>Previous page</Link>}
+      <span className="text-muted">
+        Page {register.page} of {register.pages}
+      </span>
+      {register.page < register.pages && <Link to={to(register.page + 1)}>Next page</Link>}
+    </nav>
+  );
+}
+
+const filtered = (query: GrantQuery) =>
+  Object.keys(query).some(
+    (key) =>
+      key !== 'sort' &&
+      key !== 'page' &&
+      grantsSearch({ [key]: query[key as keyof GrantQuery] }) !== '',
+  );
+
+function Register({ query, register }: { query: GrantQuery; register: GrantRegister }) {
+  const { totals } = register;
+  return (
+    <div className="flex flex-col gap-5">
+      <Stats
+        label="Grant totals"
+        items={[
+          {
+            label: 'Grants',
+            value: String(totals.grants),
+            detail: `${String(totals.live)} live`,
+          },
+          { label: 'Awarded', value: pounds(totals.awardedMinor) },
+          {
+            label: 'Paid',
+            value: pounds(totals.paidMinor),
+            detail:
+              totals.awardedMinor === 0
+                ? undefined
+                : `${String(Math.round((totals.paidMinor / totals.awardedMinor) * 100))}% of the total awarded`,
+          },
+          {
+            label: 'Still to pay',
+            value: pounds(totals.remainingMinor),
+            detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
+          },
+          {
+            label: 'Late reports',
+            value: String(totals.reportsLate),
+            detail: totals.reportsLate === 0 ? 'Nothing to chase' : 'Across every grant shown',
+          },
+        ]}
+      />
+      <Filters query={query} register={register} />
+      {register.grants.length === 0 ? (
+        <EmptyState title={filtered(query) ? 'No grants match' : 'No grants yet'} headingLevel="h2">
+          <p>
+            {filtered(query)
+              ? 'Clear a filter to see more grants.'
+              : 'A grant appears here once a decision awards an application an amount.'}
+          </p>
+        </EmptyState>
+      ) : (
+        <>
+          <DataTable
+            caption="Grants"
+            columns={columns}
+            rows={register.grants}
+            rowKey={(row) => row.id}
+          />
+          <Pager query={query} register={register} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Grants() {
+  const search = useSearch(grantQuerySchema);
+  const query = search.success ? search.data : NO_QUERY;
+  // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
+  const { state, retry } = useLoad(loadGrantsFor, grantsSearch(query));
+  return (
+    <>
+      <PageHeader
+        title="Grants"
+        description="Every grant you have made: what it is worth, what has been paid, what is due next and what is late. Open a grant to see it whole."
+      />
+      <WhenLoaded state={state} label="Loading the grants" retry={retry}>
+        {(register) => <Register query={query} register={register} />}
+      </WhenLoaded>
+    </>
+  );
+}
+
+/** The grants register, for anyone who can read submissions. */
+export default function GrantsPage() {
+  return (
+    <ReadPage title="Grants">
+      <Grants />
+    </ReadPage>
+  );
+}

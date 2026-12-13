@@ -34,6 +34,7 @@ export type DefaultSection = keyof typeof defaultSections;
 export const navigationPages = {
   programmes: 'grant_making',
   submissions: 'grant_making',
+  grants: 'grant_making',
   my_reviews: 'grant_making',
   progress_reports: 'grant_making',
   payments: 'grant_making',

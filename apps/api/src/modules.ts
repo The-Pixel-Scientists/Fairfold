@@ -661,6 +661,7 @@ export function composeModules(
       route(financeRoutes.sendPayment, grants.sendPayment),
       route(financeRoutes.takeBackPayment, grants.takeBackPayment),
       route(financeRoutes.getCommitments, grants.getCommitments),
+      route(financeRoutes.listGrants, grants.listGrants),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),
       route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
       route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
