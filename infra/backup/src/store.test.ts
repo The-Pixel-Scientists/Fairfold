@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { BackupError } from './codes.ts';
 import type { Settings, StoreSettings } from './settings.ts';
-import { createStore, sourceStage, type Exec } from './store.ts';
+import { clientConfig, createStore, sourceStage, type Exec } from './store.ts';
 import { describe, it } from './testing.ts';
 
 const STORE: StoreSettings = {
@@ -150,6 +150,13 @@ describe('listVersions', () => {
   it('fails when the client prints something other than JSON', async () => {
     const store = createStore(STORE, () => Promise.resolve('not json'));
     await assert.rejects(store.listVersions('a'), BackupError);
+  });
+});
+
+describe('the client settings', () => {
+  it('send and check a checksum only where the operation needs one, as S3-compatible stores accept', () => {
+    assert.match(clientConfig, /^request_checksum_calculation = when_required$/m);
+    assert.match(clientConfig, /^response_checksum_validation = when_required$/m);
   });
 });
 

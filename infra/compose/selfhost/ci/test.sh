@@ -219,19 +219,13 @@ store_diagnosis() {
   # shellcheck disable=SC2016 # Expanded in the container.
   (cd "$kit" && ./fairfold compose run --rm --no-deps --entrypoint /bin/sh backup -c '
     /usr/local/bin/aws --version
-    echo "Store authority: ${TPS_BACKUP_STORE_CA_FILE:-none}"
+    printf "[default]\nrequest_checksum_calculation = when_required\n" >/tmp/client-config
     echo probe >/tmp/probe
-    printf "[default]\nrequest_checksum_calculation = when_required\n" >/tmp/when-required
-    printf "[default]\ns3 =\n  payload_signing_enabled = true\n" >/tmp/signed
-    printf "[default]\nrequest_checksum_calculation = when_required\ns3 =\n  payload_signing_enabled = true\n" >/tmp/both
-    for config in /dev/null /tmp/when-required /tmp/signed /tmp/both; do
-      for extra in "" "--object-lock-mode COMPLIANCE --object-lock-retain-until-date $(date -u -d "+1 hour" +%Y-%m-%dT%H:%M:%S.000Z) --metadata key-id=ci"; do
-        printf "put with %s, %s: " "$config" "${extra:-nothing else}"
-        env -i HOME=/tmp AWS_CONFIG_FILE="$config" AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
-          AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE" /usr/local/bin/aws s3api put-object --bucket ci-backups \
-          --key probes/ci --body /tmp/probe $extra --endpoint-url https://backup-store:8333 \
-          --region us-east-1 --output text >/dev/null 2>/tmp/err && echo ok || tail -n 1 /tmp/err
-      done
+    for call in get-bucket-versioning get-object-lock-configuration "put-object --key probes/ci --body /tmp/probe"; do
+      echo "$call:"
+      env -i HOME=/tmp AWS_CONFIG_FILE=/tmp/client-config AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
+        AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE" /usr/local/bin/aws s3api $call --bucket ci-backups \
+        --endpoint-url https://backup-store:8333 --region us-east-1 --output json
     done') >&2 || true
 }
 (cd "$kit" && ./fairfold backup) >"$work/backup.out" ||

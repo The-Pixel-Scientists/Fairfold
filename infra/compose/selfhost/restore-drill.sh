@@ -17,6 +17,12 @@ umask 077
 # A store with a private certificate authority (compose.backup-ca.yaml).
 if [ -n "${TPS_BACKUP_STORE_CA_FILE:-}" ]; then export AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE"; fi
 
+# As the backup job sets its client (infra/backup/src/store.ts): a checksum
+# only where an operation needs one, which every S3-compatible store accepts.
+printf '[default]\nrequest_checksum_calculation = when_required\nresponse_checksum_validation = when_required\n' \
+  >"$work/client-config"
+export AWS_CONFIG_FILE="$work/client-config"
+
 store() {
   AWS_SHARED_CREDENTIALS_FILE="$TPS_BACKUP_STORE_CREDENTIALS_FILE" \
     aws --endpoint-url "$TPS_BACKUP_STORE_ENDPOINT" --region "$TPS_BACKUP_STORE_REGION" "$@"
