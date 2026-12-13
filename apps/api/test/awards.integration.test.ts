@@ -254,6 +254,13 @@ describe('an award after it is made', () => {
       ),
     );
     expect(nobody.totals.grants).toBe(0);
+    const applied = await answer<{ submissions: { id: string; organisation: { id: string } }[] }>(
+      t.send(t.managerA, 'GET', `/console/submissions?organisationId=${organisationId}`),
+    );
+    expect(applied.submissions.map((submission) => submission.id)).toContain(id);
+    expect(
+      applied.submissions.every((submission) => submission.organisation.id === organisationId),
+    ).toBe(true);
 
     const closed = await answer<Register>(
       t.send(t.managerA, 'GET', '/console/grants?status=closed'),

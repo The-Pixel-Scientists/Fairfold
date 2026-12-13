@@ -7,6 +7,7 @@ import {
   EmptyState,
   Link,
   LoadingState,
+  Notice,
   PageHeader,
   ShortcutsDialog,
   useCan,
@@ -326,6 +327,27 @@ function Submissions({ query }: { query: SubmissionQuery }) {
         }}
         onClear={clear}
       />
+      {query.organisationId !== undefined && (
+        <Notice
+          tone="info"
+          title={`Submissions from ${
+            (state.status === 'ready'
+              ? state.value.submissions[0]?.organisation.name
+              : undefined) ?? 'one organisation'
+          }`}
+          action={
+            <Link
+              to={submissionsPath(
+                searchOf({ ...query, organisationId: undefined, cursor: undefined }),
+              )}
+            >
+              Show every submission
+            </Link>
+          }
+        >
+          Only this organisation&apos;s submissions are shown.
+        </Notice>
+      )}
       {state.status === 'loading' && (
         <LoadingState label="Loading submissions" className="rounded-lg bg-surface" />
       )}

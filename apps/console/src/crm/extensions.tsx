@@ -5,11 +5,16 @@
 // part shows only while its tool is on for the funder and the member may read
 // what it shows; otherwise nothing is asked of the API.
 
+import { OrganisationChecksPanel } from '@pixel-scientists/assure/console';
 import { CrmExtensions } from '@pixel-scientists/crm/console';
 import type { OrganisationExtension, RecordPartProps } from '@pixel-scientists/crm/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
-import { OrganisationFunding, OrganisationGrantsPanel } from '@pixel-scientists/grants/console';
+import {
+  OrganisationApplicationsPanel,
+  OrganisationFunding,
+  OrganisationGrantsPanel,
+} from '@pixel-scientists/grants/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy } from 'react';
@@ -25,6 +30,16 @@ function useMay(module: SwitchableModuleId, permission: string): boolean {
   return moduleOn(module, modules?.includes(module)) && hasPermission(state.session, permission);
 }
 
+/** Grants first, then the applications that led to them. */
+function GrantsPanels(props: RecordPartProps) {
+  return (
+    <>
+      <OrganisationGrantsPanel {...props} />
+      <OrganisationApplicationsPanel {...props} />
+    </>
+  );
+}
+
 function onlyWhen(
   module: SwitchableModuleId,
   permission: string,
@@ -37,12 +52,31 @@ function onlyWhen(
   return Allowed;
 }
 
+/** Only while the tool is on: the part asks for each permission it needs itself. */
+function onlyWhenOn(
+  module: SwitchableModuleId,
+  Part: ComponentType<RecordPartProps>,
+): ComponentType<RecordPartProps> {
+  function On(props: RecordPartProps) {
+    const { state } = useSession();
+    if (state.status !== 'ready') return null;
+    const modules = (state.session as NavigationSession).modules;
+    return moduleOn(module, modules?.includes(module)) ? <Part {...props} /> : null;
+  }
+  On.displayName = `When(${module})`;
+  return On;
+}
+
 /** What the console adds to an organisation's record, in the order it shows. */
 export const organisationExtensions: readonly OrganisationExtension[] = [
   {
     key: 'grants',
     Summary: onlyWhen('grants', 'grants.applications.read', OrganisationFunding),
-    Panels: onlyWhen('grants', 'grants.applications.read', OrganisationGrantsPanel),
+    Panels: onlyWhen('grants', 'grants.applications.read', GrantsPanels),
+  },
+  {
+    key: 'assure',
+    Panels: onlyWhenOn('assure', OrganisationChecksPanel),
   },
 ];
 

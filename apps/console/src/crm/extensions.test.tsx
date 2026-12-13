@@ -69,13 +69,37 @@ const register = (grants: ReturnType<typeof grant>[]) => ({
   programmes: [{ id: uuid(300), title: 'Community Fund' }],
 });
 
+const submission = (n: number, decision: { outcome: string; released: boolean } | null) => ({
+  id: uuid(800 + n),
+  programme: { id: uuid(300), title: 'Community Fund' },
+  round: { id: uuid(301), title: `Round ${String(n)}` },
+  stage: { id: uuid(302), name: 'Assessment' },
+  organisation: { id: ORGANISATION, name: 'Riverside Trust' },
+  status: 'submitted',
+  submittedAt: '2026-10-01T09:00:00.000Z',
+  late: false,
+  eligibility: 'eligible',
+  decision,
+});
+
+const applications = {
+  submissions: [
+    submission(1, null),
+    submission(2, { outcome: 'accepted', released: true }),
+    submission(3, { outcome: 'declined', released: false }),
+  ],
+  total: 3,
+  nextCursor: null,
+};
+
 const page = `/northfield/crm/organisations/${ORGANISATION}`;
 const recordKey = `GET /console/crm/organisations/${ORGANISATION}`;
 const timelineKey = `GET /console/crm/parties/${ORGANISATION}/timeline`;
 const grantsKey = `GET /console/grants?organisation=${ORGANISATION}&sort=decided`;
+const submissionsKey = `GET /console/submissions?organisationId=${ORGANISATION}`;
 
 describe("an organisation's record in CRM", () => {
-  it('shows its funding at a glance and its grants, each linking to the grant', async () => {
+  it('shows its funding at a glance, its grants and its applications, each linking to its page', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ modules: ['grants', 'crm'] })),
       [recordKey]: ok(record),
@@ -90,11 +114,14 @@ describe("an organisation's record in CRM", () => {
           }),
         ]),
       ),
+      [submissionsKey]: ok(applications),
     });
     openConsole(page);
 
     const glance = await screen.findByRole('group', { name: 'Funding at a glance' });
-    expect(glance.textContent).toContain('Grants21 live');
+    expect(glance.textContent).toContain('Applications32 decided');
+    expect(glance.textContent).toContain('Success rate50%1 of 2 decided were funded');
+    expect(glance.textContent).toContain('Awarded£20,0002 grants, 1 live');
     expect(glance.textContent).toContain('Paid£5,00025% of the awards');
     expect(glance.textContent).toContain('Still to pay£15,000£6,000 due in the next 90 days');
 
@@ -109,8 +136,20 @@ describe("an organisation's record in CRM", () => {
     expect(
       within(panel).getByRole('link', { name: 'Open in the register' }).getAttribute('href'),
     ).toBe(`/northfield/grants?organisation=${ORGANISATION}`);
-    // The summary and the panel share one read.
+
+    const applied = screen.getByRole('region', { name: 'Applications' });
+    const rows = within(applied).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Ready to move on') as string,
+      expect.stringContaining('Decision sent: Accepted') as string,
+      expect.stringContaining('Send the decision (Declined) to the applicant') as string,
+    ]);
+    expect(
+      within(applied).getByRole('link', { name: 'Open in submissions' }).getAttribute('href'),
+    ).toBe(`/northfield/submissions?organisationId=${ORGANISATION}`);
+    // The summary and the panels share one read.
     expect(sent.filter((request) => request.key === grantsKey)).toHaveLength(1);
+    expect(sent.filter((request) => request.key === submissionsKey)).toHaveLength(1);
   });
 
   it('adds nothing, and asks nothing, while grants is off for the funder', async () => {
@@ -125,6 +164,7 @@ describe("an organisation's record in CRM", () => {
     expect(screen.queryByRole('group', { name: 'Funding at a glance' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Grants' })).toBeNull();
     expect(sent.some((request) => request.key.startsWith('GET /console/grants'))).toBe(false);
+    expect(sent.some((request) => request.key.startsWith('GET /console/submissions'))).toBe(false);
   });
 
   it('adds nothing for an organisation with no grants', async () => {
@@ -133,11 +173,65 @@ describe("an organisation's record in CRM", () => {
       [recordKey]: ok(record),
       [timelineKey]: ok({ interactions: [], nextCursor: null }),
       [grantsKey]: ok(register([])),
+      [submissionsKey]: ok({ submissions: [], total: 0, nextCursor: null }),
     });
     openConsole(page);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Funding at a glance' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Grants' })).toBeNull();
+  });
+
+  it('lists the due diligence checks kept on it, with their age', async () => {
+    const now = Date.now();
+    const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString();
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['crm', 'assure'] })),
+      [recordKey]: ok(record),
+      [timelineKey]: ok({ interactions: [], nextCursor: null }),
+      [`GET /console/organisations/${ORGANISATION}/lookups`]: ok({
+        snapshots: [
+          {
+            id: uuid(40),
+            registry: 'charity_commission',
+            identifier: '1234567',
+            fetchedAt: daysAgo(45),
+            outcome: 'found',
+            details: {
+              status: 'registered',
+              registeredName: 'Riverside Trust',
+              registeredAddress: null,
+              registeredOn: '1998-04-01',
+              removedOn: null,
+              accounts: null,
+              accountsOverdue: true,
+              officerCount: 4,
+            },
+          },
+        ],
+        notSetUp: [],
+      }),
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: ok({ runs: [] }),
+      [`GET /console/screening-matches?status=open&partyId=${ORGANISATION}`]: ok({
+        matches: [],
+        nextCursor: null,
+      }),
+      [`GET /console/visits?organisationId=${ORGANISATION}`]: ok({ visits: [], nextCursor: null }),
+    });
+    openConsole(page);
+
+    const panel = await screen.findByRole('region', { name: 'Due diligence' });
+    const rows = within(panel)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent);
+    expect(rows).toEqual([
+      'Charity Commission 1234567RegisteredAccounts overdueOut of date45 days ago',
+      'Sanctions screeningNever screenedNever',
+      'Monitoring visitNone recordedNever',
+    ]);
+    expect(within(panel).getByRole('link', { name: 'Registry details' }).getAttribute('href')).toBe(
+      `/northfield/assure/organisations/${ORGANISATION}`,
+    );
   });
 });

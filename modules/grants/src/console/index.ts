@@ -229,8 +229,10 @@ export const ThreeSixtyGivingSection = lazy(() => import('./export/ThreeSixtyGiv
 
 /** An organisation's funding and grants, for its record in CRM. */
 export {
+  OrganisationApplicationsPanel,
   OrganisationFunding,
   OrganisationGrantsPanel,
   organisationGrantsPath,
+  organisationSubmissionsPath,
 } from './finance/OrganisationGrants.tsx';
 export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';

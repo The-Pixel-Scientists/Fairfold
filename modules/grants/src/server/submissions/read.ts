@@ -58,6 +58,9 @@ function matching(tx: Tx, filters: Filters) {
   if (filters.stageId !== undefined) query = query.where('s.id', '=', filters.stageId);
   if (filters.status !== undefined) query = query.where('a.status', '=', filters.status);
   if (filters.late !== undefined) query = query.where('a.submitted_late', '=', filters.late);
+  if (filters.organisationId !== undefined) {
+    query = query.where('a.organisation_id', '=', filters.organisationId);
+  }
   if (filters.eligibility !== undefined) {
     const outcome = filters.eligibility;
     query = query.where((eb) => eb(latestEligibility(eb), '=', outcome));

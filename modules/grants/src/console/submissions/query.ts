@@ -9,7 +9,15 @@ import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { SubmissionQuery } from '../../contracts/index.ts';
 
 /** In the order they appear in the address. A page's `cursor` comes last. */
-const FILTER_KEYS = ['programmeId', 'roundId', 'stageId', 'status', 'eligibility', 'late'] as const;
+const FILTER_KEYS = [
+  'programmeId',
+  'roundId',
+  'stageId',
+  'status',
+  'eligibility',
+  'late',
+  'organisationId',
+] as const;
 
 type FilterKey = (typeof FILTER_KEYS)[number];
 

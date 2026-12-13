@@ -1,17 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What grant-making adds to an organisation's record in CRM (issue 177): its
-// funding at a glance under the record's heading, and its grants in a panel,
-// newest decision first, each linking to the grant's own page. The console
-// app puts both on the record; each shows nothing when the organisation has
-// no grants or they cannot be read.
+// funding at a glance under the record's heading, then its grants, newest
+// decision first, and its applications, latest first, each linking to its
+// own page. The console app puts these on the record; each shows nothing when
+// the organisation has none or they cannot be read.
 
 import { DataTable, Link, Panel, Stats, Tag, useLoad } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import { grantStatuses } from '../../contracts/index.ts';
-import type { GrantRegister, GrantRow } from '../../contracts/index.ts';
+import type {
+  GrantRegister,
+  GrantRow,
+  Outcome,
+  SubmissionPage,
+  SubmissionSummary,
+} from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
+import { loadSubmissionPage } from '../submissions/loaders.ts';
+import { SUBMISSIONS_PATH, submissionPath } from '../submissions/paths.ts';
+import { formatDay, nextStep, StatusTag } from '../submissions/words.tsx';
+import { useOutcomeWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
 import { loadGrants, statusTones } from './grants.ts';
 import { GRANTS_PATH, grantPath } from './paths.ts';
@@ -20,22 +30,42 @@ export interface OrganisationGrantsProps {
   organisationId: string;
 }
 
-const reading = new Map<string, Promise<GrantRegister | null>>();
+/** What an organisation's record shows of grant-making; a part is null when it cannot be read. */
+interface Funding {
+  register: GrantRegister | null;
+  applications: SubmissionPage | null;
+}
+
+const reading = new Map<string, Promise<Funding>>();
 
 /**
- * One organisation's grants, or null when they cannot be read. The summary
- * and the panel mount together, so they share one read while it is under way.
+ * One organisation's grants and applications. The summary and the panels
+ * mount together, so they share one read while it is under way.
  */
-function loadGrantsOf(organisationId: string): Promise<GrantRegister | null> {
+function loadFundingOf(organisationId: string): Promise<Funding> {
   const underWay = reading.get(organisationId);
   if (underWay !== undefined) return underWay;
-  const read = loadGrants({ organisation: organisationId, sort: 'decided' })
-    .catch(() => null)
+  const read = Promise.all([
+    loadGrants({ organisation: organisationId, sort: 'decided' }).catch(() => null),
+    loadSubmissionPage({ organisationId }).catch(() => null),
+  ])
+    .then(([register, applications]) => ({ register, applications }))
     .finally(() => {
       reading.delete(organisationId);
     });
   reading.set(organisationId, read);
   return read;
+}
+
+/** Decisions among the applications shown: how many, and how many were funded. */
+function decisionsIn(page: SubmissionPage): { decided: number; funded: number } {
+  const outcomes = page.submissions.flatMap(({ decision }) =>
+    decision === undefined || decision === null ? [] : [decision.outcome],
+  );
+  return {
+    decided: outcomes.length,
+    funded: outcomes.filter((outcome: Outcome) => outcome === 'accepted').length,
+  };
 }
 
 const count = (value: number) => value.toLocaleString('en-GB');
@@ -46,43 +76,60 @@ const share = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((pa
 export const organisationGrantsPath = (organisationId: string) =>
   `${GRANTS_PATH}?organisation=${encodeURIComponent(organisationId)}`;
 
-/** Headline figures for an organisation's funding, for the top of its record. */
+/** The submissions list filtered to one organisation. */
+export const organisationSubmissionsPath = (organisationId: string) =>
+  `${SUBMISSIONS_PATH}?organisationId=${encodeURIComponent(organisationId)}`;
+
+/** Headline figures for an organisation's applications and funding, for the top of its record. */
 export function OrganisationFunding({ organisationId }: OrganisationGrantsProps) {
-  const { state } = useLoad(loadGrantsOf, organisationId);
-  if (state.status !== 'ready' || state.value === null || state.value.totals.grants === 0) {
-    return null;
+  const { state } = useLoad(loadFundingOf, organisationId);
+  if (state.status !== 'ready') return null;
+  const { register, applications } = state.value;
+  const totals = register?.totals;
+  const applied = applications?.total ?? 0;
+  if (applied === 0 && (totals === undefined || totals.grants === 0)) return null;
+  const items = [];
+  if (applications !== null && applied > 0) {
+    const { decided, funded } = decisionsIn(applications);
+    const latest = applications.submissions.length < applied;
+    items.push({
+      label: 'Applications',
+      value: count(applied),
+      detail: `${count(decided)} decided${latest ? ' of the latest 50' : ''}`,
+    });
+    if (decided > 0) {
+      items.push({
+        label: 'Success rate',
+        value: `${String(share(funded, decided))}%`,
+        detail: `${count(funded)} of ${count(decided)} decided were funded`,
+      });
+    }
   }
-  const { totals } = state.value;
-  return (
-    <Stats
-      label="Funding at a glance"
-      items={[
-        {
-          label: 'Grants',
-          value: count(totals.grants),
-          detail: `${count(totals.live)} live`,
-        },
-        { label: 'Awarded', value: pounds(totals.awardedMinor) },
-        {
-          label: 'Paid',
-          value: pounds(totals.paidMinor),
-          detail: `${String(share(totals.paidMinor, totals.awardedMinor))}% of the awards`,
-        },
-        {
-          label: 'Still to pay',
-          value: pounds(totals.remainingMinor),
-          detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
-        },
-        {
-          label: 'Late reports',
-          value: count(totals.reportsLate),
-          detail:
-            totals.reportsLate === 0 ? 'Every report is on time' : 'Chase them from the grant',
-        },
-      ]}
-    />
-  );
+  if (totals !== undefined && totals.grants > 0) {
+    items.push(
+      { label: 'Awarded', value: pounds(totals.awardedMinor), detail: grantsWords(totals) },
+      {
+        label: 'Paid',
+        value: pounds(totals.paidMinor),
+        detail: `${String(share(totals.paidMinor, totals.awardedMinor))}% of the awards`,
+      },
+      {
+        label: 'Still to pay',
+        value: pounds(totals.remainingMinor),
+        detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
+      },
+      {
+        label: 'Late reports',
+        value: count(totals.reportsLate),
+        detail: totals.reportsLate === 0 ? 'Every report is on time' : 'Chase them from the grant',
+      },
+    );
+  }
+  return <Stats label="Funding at a glance" items={items} />;
 }
+
+const grantsWords = ({ grants, live }: GrantRegister['totals']) =>
+  `${count(grants)} ${grants === 1 ? 'grant' : 'grants'}, ${count(live)} live`;
 
 const columns: readonly Column<GrantRow>[] = [
   {
@@ -131,11 +178,9 @@ const columns: readonly Column<GrantRow>[] = [
 
 /** An organisation's grants, newest decision first, for a panel on its record. */
 export function OrganisationGrantsPanel({ organisationId }: OrganisationGrantsProps) {
-  const { state } = useLoad(loadGrantsOf, organisationId);
-  if (state.status !== 'ready' || state.value === null || state.value.totals.grants === 0) {
-    return null;
-  }
-  const register = state.value;
+  const { state } = useLoad(loadFundingOf, organisationId);
+  const register = state.status === 'ready' ? state.value.register : null;
+  if (register === null || register.totals.grants === 0) return null;
   const more = register.totals.grants - register.grants.length;
   return (
     <Panel
@@ -151,6 +196,68 @@ export function OrganisationGrantsPanel({ organisationId }: OrganisationGrantsPr
         captionHidden
         columns={columns}
         rows={register.grants}
+        rowKey={(row) => row.id}
+      />
+    </Panel>
+  );
+}
+
+/** The most applications the record lists; the rest are a click away. */
+const APPLICATIONS_SHOWN = 10;
+
+/** An organisation's applications, latest first, for a panel on its record. */
+export function OrganisationApplicationsPanel({ organisationId }: OrganisationGrantsProps) {
+  const { state } = useLoad(loadFundingOf, organisationId);
+  const outcomeWord = useOutcomeWord();
+  const applications = state.status === 'ready' ? state.value.applications : null;
+  if (applications === null || applications.total === 0) return null;
+  const applicationColumns: readonly Column<SubmissionSummary>[] = [
+    {
+      key: 'application',
+      header: 'Application',
+      rowHeader: true,
+      cell: (row) => (
+        <span className="block min-w-40 max-w-72 whitespace-normal">
+          <Link to={submissionPath(row.id)}>{row.programme.title}</Link>
+          <span className="block text-sm text-muted">{row.round.title}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'submitted',
+      header: 'Submitted',
+      cell: (row) => <span className="whitespace-nowrap">{formatDay(row.submittedAt)}</span>,
+    },
+    { key: 'stage', header: 'Stage', cell: (row) => row.stage.name },
+    {
+      key: 'status',
+      header: 'Where it stands',
+      cell: (row) => (
+        <span className="flex flex-col items-start gap-1">
+          <StatusTag status={row.status} />
+          <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
+            {nextStep(row, outcomeWord)}
+          </span>
+        </span>
+      ),
+    },
+  ];
+  return (
+    <Panel
+      title="Applications"
+      actions={
+        <Link to={organisationSubmissionsPath(organisationId)}>
+          {applications.total > APPLICATIONS_SHOWN
+            ? `See all ${count(applications.total)}`
+            : 'Open in submissions'}
+        </Link>
+      }
+    >
+      <DataTable
+        caption="Applications from this organisation"
+        captionHidden
+        columns={applicationColumns}
+        rows={applications.submissions.slice(0, APPLICATIONS_SHOWN)}
         rowKey={(row) => row.id}
       />
     </Panel>
