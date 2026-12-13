@@ -34,13 +34,17 @@ export interface ObjectStore {
 
 export type Exec = (args: readonly string[]) => Promise<string>;
 
-/** An environment holding the path to the credentials, never their values. */
-function clientEnv(scratch: string, credentialsFile: string): Record<string, string> {
+/**
+ * An environment holding the path to the credentials, never their values,
+ * and to the store's own certificate authority where it has one.
+ */
+function clientEnv(scratch: string, store: StoreSettings): Record<string, string> {
   return {
+    ...(store.caFile === null ? {} : { AWS_CA_BUNDLE: store.caFile }),
     HOME: scratch,
     LC_ALL: 'C',
     TZ: 'UTC',
-    AWS_SHARED_CREDENTIALS_FILE: credentialsFile,
+    AWS_SHARED_CREDENTIALS_FILE: store.credentialsFile,
     AWS_CONFIG_FILE: join(scratch, 'client-config'),
     AWS_EC2_METADATA_DISABLED: 'true',
     AWS_PAGER: '',
@@ -67,7 +71,7 @@ export function sourceStage(settings: Settings, scratch: string, storageKey: str
       '--only-show-errors',
       ...connection(settings.source),
     ],
-    env: clientEnv(scratch, settings.source.credentialsFile),
+    env: clientEnv(scratch, settings.source),
     failure: 'source_failed',
   };
 }
@@ -77,7 +81,7 @@ export function storeExec(settings: Settings, scratch: string): Exec {
     runTool({
       path: settings.tools.s3,
       args,
-      env: clientEnv(scratch, settings.store.credentialsFile),
+      env: clientEnv(scratch, settings.store),
       failure: 'store_failed',
     });
 }

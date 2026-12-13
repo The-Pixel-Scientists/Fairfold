@@ -85,6 +85,11 @@ printf '[default]\naws_access_key_id = %s\naws_secret_access_key = %s\n' "$id" "
 unset id key && chmod 600 secrets/backup_store_credentials
 ```
 
+If the store has a certificate from a private certificate authority, such
+as an object store on your own network, set `TPS_BACKUP_STORE_CA_FILE` in
+`fairfold.env` to that authority's certificate (a PEM file). The backup job
+and the restore drill then trust it for the backup store alone.
+
 **Test with a bucket you can throw away first.** A compliance-mode lock
 cannot be shortened by anyone: an object written on 1 January is kept, and
 charged, for 7 years.

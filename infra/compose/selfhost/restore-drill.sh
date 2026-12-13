@@ -14,6 +14,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 umask 077
 
+# A store with a private certificate authority (compose.backup-ca.yaml).
+if [ -n "${TPS_BACKUP_STORE_CA_FILE:-}" ]; then export AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE"; fi
+
 store() {
   AWS_SHARED_CREDENTIALS_FILE="$TPS_BACKUP_STORE_CREDENTIALS_FILE" \
     aws --endpoint-url "$TPS_BACKUP_STORE_ENDPOINT" --region "$TPS_BACKUP_STORE_REGION" "$@"

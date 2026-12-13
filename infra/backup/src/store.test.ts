@@ -12,6 +12,7 @@ const STORE: StoreSettings = {
   region: 'uk-1',
   bucket: 'backups',
   credentialsFile: '/run/secrets/store',
+  caFile: null,
 };
 
 function recording(responses: Record<string, unknown> = {}) {
@@ -164,6 +165,16 @@ describe('sourceStage', () => {
     assert.deepEqual(stage.args.slice(0, 4), ['s3', 'cp', `s3://files/${key}`, '-']);
     assert.equal(stage.env['AWS_SHARED_CREDENTIALS_FILE'], '/run/secrets/source');
     assert.ok(!Object.keys(stage.env).includes('AWS_SECRET_ACCESS_KEY'));
+    assert.ok(!Object.keys(stage.env).includes('AWS_CA_BUNDLE'));
+  });
+
+  it("trusts the store's own authority where one is named", () => {
+    const stage = sourceStage(
+      { ...settings, source: { ...settings.source, caFile: '/etc/ca.pem' } },
+      '/scratch',
+      key,
+    );
+    assert.equal(stage.env['AWS_CA_BUNDLE'], '/etc/ca.pem');
   });
 
   it('refuses any other key', () => {
