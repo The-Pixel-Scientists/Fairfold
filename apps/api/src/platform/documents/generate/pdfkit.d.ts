@@ -24,7 +24,9 @@ declare module 'pdfkit' {
     readonly textIndent?: number;
   }
 
-  type TableCell = string | { readonly text: string; readonly type?: 'TH' | 'TD'; readonly scope?: 'Column' | 'Row' };
+  type TableCell =
+    | string
+    | { readonly text: string; readonly type?: 'TH' | 'TD'; readonly scope?: 'Column' | 'Row' };
 
   interface TableOptions {
     readonly structParent?: StructureElement;
@@ -44,12 +46,20 @@ declare module 'pdfkit' {
     readonly margin?: number;
     readonly autoFirstPage?: boolean;
     readonly bufferPages?: boolean;
-    readonly info?: { readonly Title?: string; readonly CreationDate?: Date; readonly Producer?: string; readonly Creator?: string };
+    readonly info?: {
+      readonly Title?: string;
+      readonly CreationDate?: Date;
+      readonly Producer?: string;
+      readonly Creator?: string;
+    };
   }
 
   class PDFDocument extends Readable {
     constructor(options?: DocumentOptions);
-    readonly page: { readonly width: number; readonly margins: { readonly left: number; readonly right: number } };
+    readonly page: {
+      readonly width: number;
+      readonly margins: { readonly left: number; readonly right: number };
+    };
     registerFont(name: string, source: Uint8Array): this;
     font(name: string): this;
     fontSize(size: number): this;

@@ -235,7 +235,7 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
     expect(await stored(b, 'governance.vote')).toEqual(before);
   });
 
-  it("moves interests in the losing organisation and the decisions about it, unless the decision already names the survivor", async () => {
+  it('moves interests in the losing organisation and the decisions about it, unless the decision already names the survivor', async () => {
     const fixture = await addFixture();
     const [loser, survivor] = await asMigratorIn(fixture.tenant.id, async (client) => {
       const ids = [

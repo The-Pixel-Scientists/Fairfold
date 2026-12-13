@@ -394,7 +394,8 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       { board_id: boardId, meeting_id: meetingId, ...values },
       ['body'],
     );
-    if (input.body.subjectIds.length > 0) changes['governance.decision_subject.organisation_id'] = {};
+    if (input.body.subjectIds.length > 0)
+      changes['governance.decision_subject.organisation_id'] = {};
     // Named without its values: that a vote was checked against an interest, not whose.
     if (conflicts.size > 0) changes['governance.vote.conflict_interest_id'] = {};
     await context.audit.record({

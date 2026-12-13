@@ -315,7 +315,9 @@ describe('meetings and decisions', () => {
     const pack = await send('GET', url, undefined, analyst);
     expect(pack.statusCode).toBe(200);
     expect(pack.headers['content-type']).toBe('application/pdf');
-    expect(pack.headers['content-disposition']).toBe('attachment; filename="board-pack-2026-12-01.pdf"');
+    expect(pack.headers['content-disposition']).toBe(
+      'attachment; filename="board-pack-2026-12-01.pdf"',
+    );
     expect(pack.rawPayload.subarray(0, 8).toString('latin1')).toBe('%PDF-1.7');
     // Tagged, in UK English, with its title shown: what a screen reader needs.
     const text = pack.rawPayload.toString('latin1');
@@ -694,7 +696,7 @@ describe('the people in governance', () => {
     expect((await send('DELETE', `${DECISIONS}/${made.id}`)).statusCode).toBe(204);
   });
 
-  it('checks named votes against interests in the organisations a decision is about, by the group\'s rule', async () => {
+  it("checks named votes against interests in the organisations a decision is about, by the group's rule", async () => {
     const board = await aBoard();
     const [member, other] = await Promise.all([
       aPerson('Rosalind', 'Franklin'),
@@ -743,11 +745,17 @@ describe('the people in governance', () => {
     ]);
 
     const confirmed = await answer<Decision>(
-      send('POST', DECISIONS, decisionBody(board.id, null, { ...voting, conflictsConfirmed: true })),
+      send(
+        'POST',
+        DECISIONS,
+        decisionBody(board.id, null, { ...voting, conflictsConfirmed: true }),
+      ),
       201,
     );
     expect(confirmed.subjects).toEqual([{ id: applicant, name: 'Synthetic Harbour Trust' }]);
-    expect(new Map(confirmed.namedVotes.map((vote) => [vote.personId, vote.declaredInterest]))).toEqual(
+    expect(
+      new Map(confirmed.namedVotes.map((vote) => [vote.personId, vote.declaredInterest])),
+    ).toEqual(
       new Map([
         [member, true],
         [other, false],

@@ -98,7 +98,12 @@ export const renderPdf: DocumentRenderer = (model, createdAt) => {
       lang: DOCUMENT_LANGUAGE,
       size: 'A4',
       margin: 56,
-      info: { Title: checked.title, CreationDate: createdAt, Producer: 'Fairfold', Creator: 'Fairfold' },
+      info: {
+        Title: checked.title,
+        CreationDate: createdAt,
+        Producer: 'Fairfold',
+        Creator: 'Fairfold',
+      },
     });
     const { body, bold } = await fontBytes();
     doc.registerFont('body', body);

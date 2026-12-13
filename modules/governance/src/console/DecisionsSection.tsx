@@ -445,7 +445,8 @@ export function DecisionsSection({
                 </p>
                 {decision.subjects.length > 0 && (
                   <p className="text-sm text-muted">
-                    About {decision.subjects.map(({ name }) => name ?? 'an organisation').join(', ')}
+                    About{' '}
+                    {decision.subjects.map(({ name }) => name ?? 'an organisation').join(', ')}
                   </p>
                 )}
                 {decision.text !== '' && (

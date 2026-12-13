@@ -160,7 +160,10 @@ export function packHandlers(deps: GovernanceDependencies) {
       },
     ];
     if (meeting.minutesApprovedAt !== null && meeting.minutes !== '') {
-      sections.push({ heading: 'Approved minutes', blocks: [{ type: 'paragraph', text: meeting.minutes }] });
+      sections.push({
+        heading: 'Approved minutes',
+        blocks: [{ type: 'paragraph', text: meeting.minutes }],
+      });
     }
     return {
       title: `${board.name}: ${meeting.title}`,
