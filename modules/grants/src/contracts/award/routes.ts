@@ -1,0 +1,503 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What happens to an award after it is made (v0.5.0, migration 0215): its
+// agreement and conditions, changes to it through variations, and closing
+// it. Staff who view applications read it; staff who record decisions change
+// it; staff who approve variations approve them.
+//
+// - An agreement is the funder's terms, written for each award. Staff offer
+//   it once the decision is released, and may take an offer back while the
+//   grantee has not answered. The grantee accepts it in the portal. While an
+//   award has an agreement that is not accepted, none of its instalments is
+//   sent to be paid. An award with no agreement is paid as before.
+// - A condition is something that must happen before money moves: about one
+//   instalment, or, with none named, every instalment. Staff mark it met, or
+//   waive it, and may reopen it. An instalment is not sent to Payments while
+//   a condition on it, or on the whole award, is open.
+// - Once the grantee has accepted, the schedule changes only through a
+//   variation: a new award amount and the instalments not yet sent, with a
+//   reason, approved under the organisation's approval rules (ADR 0038). It
+//   is applied as soon as its last approval is given through these routes;
+//   one approved from the approvals inbox is applied here by whoever asked.
+// - An award is closed once every progress report is accepted and no
+//   payment is still with Payments. Instalments not sent are removed and
+//   their amount released; the underspend the grantee reported is kept.
+//   Nothing about a closed award changes.
+//
+// Each change records a `grants.application.*` audit event with ids and
+// states, never the terms, a reason or a note. Amounts are in pence.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { defineRoute } from '@pixel-scientists/domain/api';
+import { rejectionSchema } from '@pixel-scientists/domain/workflow';
+import { z } from 'zod';
+
+import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
+import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
+import { awardMessages, says, type AwardMessage } from './messages.ts';
+
+/** The most conditions one award holds. */
+export const MAX_CONDITIONS = 40;
+
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+
+/** Writing of up to `max` characters, line breaks allowed, trimmed, free of hidden characters. */
+const writing = (max: number, empty: AwardMessage | null, tooLong: AwardMessage) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => empty === null || value !== '', {
+      ...says(empty ?? awardMessages.terms),
+      abort: true,
+    })
+    .refine((value) => value.length <= max, { ...says(tooLong), abort: true })
+    .refine((value) => !HIDDEN_IN_TEXT.test(value), says(awardMessages.hiddenCharacters));
+
+/** An agreement's state, with the words the console and portal show. */
+export const agreementStates = {
+  draft: 'Not offered yet',
+  offered: 'Waiting for the grantee',
+  accepted: 'Accepted',
+} as const;
+
+export type AgreementState = keyof typeof agreementStates;
+
+export const agreementStateSchema = z.enum(
+  Object.keys(agreementStates) as [AgreementState, ...AgreementState[]],
+);
+
+/** A condition's state, with the words the console and portal show. */
+export const conditionStates = {
+  open: 'Not met yet',
+  met: 'Met',
+  waived: 'Waived',
+} as const;
+
+export type ConditionState = keyof typeof conditionStates;
+
+export const conditionStateSchema = z.enum(
+  Object.keys(conditionStates) as [ConditionState, ...ConditionState[]],
+);
+
+/** Where a variation stands, with the words the console shows. */
+export const variationStatuses = {
+  waiting: 'Waiting for approval',
+  approved: 'Approved, not applied yet',
+  applied: 'Applied',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn',
+} as const;
+
+export type VariationStatus = keyof typeof variationStatuses;
+
+export const variationStatusSchema = z.enum(
+  Object.keys(variationStatuses) as [VariationStatus, ...VariationStatus[]],
+);
+
+export const agreementInputSchema = z.strictObject({
+  terms: writing(20000, awardMessages.terms, awardMessages.termsTooLong),
+});
+
+export type AgreementInput = z.input<typeof agreementInputSchema>;
+
+const conditionInputSchema = z.strictObject({
+  /** The condition this row already is. Left out, the row is a new condition. */
+  id: idSchema.optional(),
+  title: z
+    .string()
+    .trim()
+    .refine((value) => value !== '', { ...says(awardMessages.conditionTitle), abort: true })
+    .refine((value) => value.length <= 200, {
+      ...says(awardMessages.conditionTooLong),
+      abort: true,
+    })
+    .refine((value) => !HIDDEN.test(value), says(awardMessages.lineBreaks)),
+  /** The instalment it holds back; null for every instalment of the award. */
+  paymentId: idSchema.nullable(),
+});
+
+/** The award's whole list of conditions, in the order staff see them. */
+export const conditionsInputSchema = z.strictObject({
+  conditions: z.array(conditionInputSchema).max(MAX_CONDITIONS),
+});
+
+export type ConditionsInput = z.input<typeof conditionsInputSchema>;
+
+export const conditionDecisionSchema = z.strictObject({
+  outcome: z.enum(['met', 'waived']),
+});
+
+export type ConditionDecision = z.infer<typeof conditionDecisionSchema>;
+
+const awardAmount = z
+  .int(says(awardMessages.underspend))
+  .refine((value) => value >= 1 && value <= MAX_AMOUNT_MINOR, says(awardMessages.underspend));
+
+/** A variation: why, the award it leaves, and the whole schedule it leaves, as the payments route takes one. */
+export const variationInputSchema = z.strictObject({
+  reason: writing(2000, awardMessages.reason, awardMessages.reasonTooLong),
+  awardMinor: awardAmount,
+  payments: paymentsInputSchema.shape.payments,
+});
+
+export type VariationInput = z.input<typeof variationInputSchema>;
+
+export const closeInputSchema = z.strictObject({
+  underspendMinor: z
+    .int(says(awardMessages.underspend))
+    .refine((value) => value >= 0 && value <= MAX_AMOUNT_MINOR, says(awardMessages.underspend)),
+  note: writing(2000, null, awardMessages.noteTooLong).default(''),
+});
+
+export type CloseInput = z.input<typeof closeInputSchema>;
+
+/** Where a variation's approval request stands, and whether the member reading may decide it now. */
+export const approvalSummarySchema = z.object({
+  requestId: idSchema,
+  status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']),
+  approvals: z.int(),
+  requiredApprovals: z.int(),
+  canDecide: z.boolean(),
+});
+
+export type ApprovalSummary = z.infer<typeof approvalSummarySchema>;
+
+export const conditionSchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  paymentId: idSchema.nullable(),
+  state: conditionStateSchema,
+  decidedAt: z.iso.datetime().nullable(),
+});
+
+export type Condition = z.infer<typeof conditionSchema>;
+
+export const agreementSchema = z.object({
+  id: idSchema,
+  terms: z.string(),
+  state: agreementStateSchema,
+  offeredAt: z.iso.datetime().nullable(),
+  acceptedAt: z.iso.datetime().nullable(),
+});
+
+export type Agreement = z.infer<typeof agreementSchema>;
+
+/** One instalment a variation leaves, as it asked. */
+const variationPaymentSchema = z.object({
+  id: idSchema.optional(),
+  dueOn: z.iso.date(),
+  amountMinor: z.int(),
+  basis: z.enum(['liability', 'contingent']),
+  condition: z.string(),
+  paidOn: z.iso.date().nullable(),
+});
+
+export const variationSchema = z.object({
+  id: idSchema,
+  reason: z.string(),
+  awardBeforeMinor: z.int(),
+  awardAfterMinor: z.int(),
+  payments: z.array(variationPaymentSchema),
+  status: variationStatusSchema,
+  createdAt: z.iso.datetime(),
+  /** Whether the caller asked for it, and so may withdraw or apply it. */
+  mine: z.boolean(),
+  approval: approvalSummarySchema.nullable(),
+});
+
+export type Variation = z.infer<typeof variationSchema>;
+
+export const closeoutSchema = z.object({
+  closedAt: z.iso.datetime(),
+  awardMinor: z.int(),
+  paidMinor: z.int(),
+  releasedMinor: z.int(),
+  underspendMinor: z.int(),
+  note: z.string(),
+});
+
+export type Closeout = z.infer<typeof closeoutSchema>;
+
+/** What stands in the way of closing an award, with the words the console shows. */
+export const closeBlockers = {
+  reports_open: 'A progress report is not accepted yet.',
+  payments_on_their_way: 'A payment is still with Payments.',
+  variation_waiting: 'A variation is waiting.',
+} as const;
+
+export type CloseBlocker = keyof typeof closeBlockers;
+
+/** An award after it is made: its amount, agreement, conditions, variations and closeout. */
+export const awardSchema = z.object({
+  currency: z.literal('GBP'),
+  /** The award the grantee holds now: the last variation applied, or the decision. Null with no award. */
+  awardMinor: z.int().nullable(),
+  /** The amount the decision recorded. */
+  decidedMinor: z.int().nullable(),
+  /** Whether the decision has been released to the applicant. */
+  released: z.boolean(),
+  paidMinor: z.int(),
+  /** The underspend the budget shows, to start a closeout from. */
+  budgetUnderspendMinor: z.int(),
+  agreement: agreementSchema.nullable(),
+  conditions: z.array(conditionSchema),
+  variations: z.array(variationSchema),
+  closeout: closeoutSchema.nullable(),
+  /** What stands in the way of closing it now; empty when it can be closed. */
+  closeBlockers: z.array(z.enum(Object.keys(closeBlockers) as [CloseBlocker, ...CloseBlocker[]])),
+});
+
+export type Award = z.infer<typeof awardSchema>;
+
+/** An award's agreement as its grantee sees it, once offered. */
+export const applicantAgreementSchema = z.object({
+  currency: z.literal('GBP'),
+  awardMinor: z.int(),
+  agreement: agreementSchema.omit({ id: true }).nullable(),
+  conditions: z.array(conditionSchema.omit({ paymentId: true, decidedAt: true })),
+  payments: z.array(
+    z.object({
+      dueOn: z.iso.date(),
+      amountMinor: z.int(),
+      paid: z.boolean(),
+    }),
+  ),
+  closed: z.boolean(),
+});
+
+export type ApplicantAgreement = z.infer<typeof applicantAgreementSchema>;
+
+export const acceptAgreementSchema = z.strictObject({
+  /** The grantee's confirmation that their organisation accepts the terms. */
+  confirm: z.literal(true, says(awardMessages.accept)),
+});
+
+export type AcceptAgreement = z.infer<typeof acceptAgreementSchema>;
+
+/** What a grantee has spent on each line of its budget; null for a line with nothing spent yet. */
+export const spendInputSchema = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        id: idSchema,
+        actualMinor: z
+          .int(says(awardMessages.spendAmount))
+          .refine(
+            (value) => value >= 0 && value <= MAX_AMOUNT_MINOR,
+            says(awardMessages.spendAmount),
+          )
+          .nullable(),
+      }),
+    )
+    .max(MAX_BUDGET_LINES),
+});
+
+export type SpendInput = z.input<typeof spendInputSchema>;
+
+/** A grantee's budget as it reports spending against it, and whether the award is closed. */
+export const applicantSpendSchema = budgetSchema.extend({ closed: z.boolean() });
+
+export type ApplicantSpend = z.infer<typeof applicantSpendSchema>;
+
+const read = {
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+} as const;
+
+const change = { ...read, permission: 'grants.decisions.record' } as const;
+const approve = { ...read, permission: 'grants.variations.approve', stepUp: true } as const;
+
+const submission = z.strictObject({ submissionId: idSchema });
+const condition = z.strictObject({ submissionId: idSchema, conditionId: idSchema });
+const variation = z.strictObject({ submissionId: idSchema, variationId: idSchema });
+
+const responses = { 200: awardSchema } as const;
+
+export const getAward = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/award',
+  summary: "Read an award's agreement, conditions, variations and closeout",
+  params: submission,
+  responses,
+});
+
+export const setAgreement = defineRoute({
+  ...change,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/agreement',
+  summary: "Write or change an award's agreement while it is not offered",
+  params: submission,
+  body: agreementInputSchema,
+  responses,
+});
+
+export const offerAgreement = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/agreement/offer',
+  summary: 'Offer the agreement to the grantee to accept in the portal',
+  params: submission,
+  responses,
+});
+
+export const takeBackAgreement = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/agreement/take-back',
+  summary: 'Take back an offered agreement the grantee has not accepted',
+  params: submission,
+  responses,
+});
+
+export const setConditions = defineRoute({
+  ...change,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/conditions',
+  summary: "Replace an award's conditions",
+  params: submission,
+  body: conditionsInputSchema,
+  responses,
+});
+
+export const decideCondition = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/conditions/:conditionId/decide',
+  summary: 'Mark a condition met, or waive it',
+  params: condition,
+  body: conditionDecisionSchema,
+  responses,
+});
+
+export const reopenCondition = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/conditions/:conditionId/reopen',
+  summary: 'Open a condition that was met or waived again',
+  params: condition,
+  responses,
+});
+
+export const requestVariation = defineRoute({
+  ...change,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/submissions/:submissionId/variations',
+  summary: 'Ask for a variation of an agreed award',
+  params: submission,
+  body: variationInputSchema,
+  responses,
+});
+
+export const approveVariation = defineRoute({
+  ...approve,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/variations/:variationId/approve',
+  summary: 'Approve a variation someone else asked for, and apply it once approved',
+  params: variation,
+  responses,
+});
+
+export const rejectVariation = defineRoute({
+  ...approve,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/variations/:variationId/reject',
+  summary: 'Reject a variation someone else asked for',
+  params: variation,
+  body: rejectionSchema,
+  responses,
+});
+
+export const withdrawVariation = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/variations/:variationId/withdraw',
+  summary: 'Withdraw a variation you asked for while it waits',
+  params: variation,
+  responses,
+});
+
+export const applyVariation = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/variations/:variationId/apply',
+  summary: 'Apply a variation approved from the approvals inbox',
+  params: variation,
+  responses,
+});
+
+export const closeAward = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/close',
+  summary: 'Close an award, releasing what was never paid',
+  params: submission,
+  body: closeInputSchema,
+  responses,
+});
+
+const own = {
+  audience: 'portal',
+  module: 'grants',
+  permission: 'grants.applications.apply',
+  scope: 'own_application',
+  params: z.strictObject({ applicationId: idSchema }),
+} as const;
+
+export const getApplicantAgreement = defineRoute({
+  ...own,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/agreement',
+  summary: "Read the agreement offered with one of the caller's awards, and its conditions",
+  responses: { 200: applicantAgreementSchema },
+});
+
+export const acceptApplicantAgreement = defineRoute({
+  ...own,
+  method: 'POST',
+  path: '/portal/applications/:applicationId/agreement/accept',
+  summary: "Accept the agreement offered with one of the caller's awards",
+  body: acceptAgreementSchema,
+  responses: { 200: applicantAgreementSchema },
+});
+
+export const getApplicantSpend = defineRoute({
+  ...own,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/spend',
+  summary: "Read the budget of one of the caller's awards, with what has been spent",
+  responses: { 200: applicantSpendSchema },
+});
+
+export const reportApplicantSpend = defineRoute({
+  ...own,
+  method: 'PUT',
+  path: '/portal/applications/:applicationId/spend',
+  summary: "Report what has been spent on each line of one of the caller's awards",
+  body: spendInputSchema,
+  responses: { 200: applicantSpendSchema },
+});
+
+export const awardRoutes = {
+  getAward,
+  setAgreement,
+  offerAgreement,
+  takeBackAgreement,
+  setConditions,
+  decideCondition,
+  reopenCondition,
+  requestVariation,
+  approveVariation,
+  rejectVariation,
+  withdrawVariation,
+  applyVariation,
+  closeAward,
+  getApplicantAgreement,
+  acceptApplicantAgreement,
+  getApplicantSpend,
+  reportApplicantSpend,
+} as const;

@@ -8,4 +8,4 @@ export type {
 } from './ApprovalDecisionDialog.tsx';
 export { ApprovalPanel } from './ApprovalPanel.tsx';
 export type { ApprovalPanelProps } from './ApprovalPanel.tsx';
-export { formatTime, statusLabels, stepLabel } from './labels.ts';
+export { formatTime, rejectionReasonLabels, statusLabels, stepLabel } from './labels.ts';

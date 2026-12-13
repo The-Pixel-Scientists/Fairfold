@@ -21,7 +21,8 @@ export const programmeValues = ({
   summary,
   description,
   status,
-}: Omit<Programme, 'id'>): ConfigObject => ({ title, summary, description, status });
+  kind,
+}: Omit<Programme, 'id'>): ConfigObject => ({ title, summary, description, status, kind });
 
 export const templateValues = (
   templates: Record<Outcome, { subject: string; body: string }>,
@@ -101,6 +102,7 @@ export const programmeColumns = {
   summary: 'summary',
   description: 'description',
   status: 'status',
+  kind: 'kind',
 } as const;
 
 export const roundColumns = {

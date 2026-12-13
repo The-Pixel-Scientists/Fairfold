@@ -15,6 +15,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { fileTypes, fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './frameworks.ts';
@@ -27,6 +28,15 @@ import {
   resultSchema,
   resultUpdateSchema,
 } from './results.ts';
+import {
+  applicantFiguresSchema,
+  figureQuestionSchema,
+  reportedFigureInputSchema,
+  reportedFigureListSchema,
+  reportedFigureQuerySchema,
+  reportedFigureSchema,
+  reportedFigureUpdateSchema,
+} from './reported.ts';
 import { frameworkSummarySchema, summaryQuerySchema } from './summary.ts';
 import {
   targetInputSchema,
@@ -44,6 +54,23 @@ const framework = { params: z.strictObject({ frameworkId: idSchema }) } as const
 const target = { params: z.strictObject({ targetId: idSchema }) } as const;
 const result = { params: z.strictObject({ resultId: idSchema }) } as const;
 const note = { params: z.strictObject({ noteId: idSchema }) } as const;
+
+/** A grantee reporting for its own grant (ADR 0004): the platform checks the permission, the handler the grant. */
+const mine = {
+  audience: 'portal',
+  module: 'impact',
+  permission: 'impact.figures.report',
+  scope: 'own_application',
+} as const;
+const grant = { params: z.strictObject({ applicationId: idSchema }) } as const;
+const ownFigure = {
+  params: z.strictObject({ applicationId: idSchema, figureId: idSchema }),
+} as const;
+const ownEvidence = {
+  params: z.strictObject({ applicationId: idSchema, figureId: idSchema, fileId: idSchema }),
+} as const;
+const figure = { params: z.strictObject({ figureId: idSchema }) } as const;
+const figureFile = { params: z.strictObject({ figureId: idSchema, fileId: idSchema }) } as const;
 
 export const listFrameworks = defineRoute({
   ...read,
@@ -222,6 +249,111 @@ export const removeLearningNote = defineRoute({
   responses: { 204: null },
 });
 
+export const getApplicantFigures = defineRoute({
+  ...mine,
+  ...grant,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/figures',
+  summary: 'Read the indicators a grantee reports against and the figures it has reported',
+  responses: { 200: applicantFiguresSchema },
+});
+
+export const reportFigure = defineRoute({
+  ...mine,
+  ...grant,
+  method: 'POST',
+  idempotent: true,
+  path: '/portal/applications/:applicationId/figures',
+  summary: "Report a figure for one of the grant's indicators over a period",
+  body: reportedFigureInputSchema,
+  responses: { 201: reportedFigureSchema },
+});
+
+export const changeFigure = defineRoute({
+  ...mine,
+  ...ownFigure,
+  method: 'PUT',
+  path: '/portal/applications/:applicationId/figures/:figureId',
+  summary: 'Change a figure that is not yet accepted, and send it again',
+  body: reportedFigureUpdateSchema,
+  responses: { 200: reportedFigureSchema },
+});
+
+export const withdrawFigure = defineRoute({
+  ...mine,
+  ...ownFigure,
+  method: 'DELETE',
+  path: '/portal/applications/:applicationId/figures/:figureId',
+  summary: 'Withdraw a figure that is not yet accepted, with its evidence',
+  responses: { 204: null },
+});
+
+export const addFigureEvidence = defineRoute({
+  ...mine,
+  ...ownFigure,
+  method: 'POST',
+  idempotent: true,
+  path: '/portal/applications/:applicationId/figures/:figureId/evidence',
+  summary: 'Add an evidence file to a figure that is not yet accepted, scanned before it is stored',
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: fileViewSchema },
+});
+
+export const removeFigureEvidence = defineRoute({
+  ...mine,
+  ...ownEvidence,
+  method: 'DELETE',
+  path: '/portal/applications/:applicationId/figures/:figureId/evidence/:fileId',
+  summary: 'Remove an evidence file from a figure that is not yet accepted',
+  responses: { 204: null },
+});
+
+export const downloadFigureEvidence = defineRoute({
+  ...mine,
+  ...ownEvidence,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/figures/:figureId/evidence/:fileId',
+  summary: "Download an evidence file from one of the grant's figures",
+  responses: { 200: { raw: fileTypes } },
+});
+
+export const listReportedFigures = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/reported-figures',
+  summary: "List the figures grantees reported against a framework's indicators, latest first",
+  query: reportedFigureQuerySchema,
+  responses: { 200: reportedFigureListSchema },
+});
+
+export const acceptFigure = defineRoute({
+  ...record,
+  ...figure,
+  method: 'POST',
+  path: '/console/reported-figures/:figureId/accept',
+  summary: "Accept a grantee's figure, recording it as a result from the grantee's report",
+  responses: { 200: reportedFigureSchema },
+});
+
+export const queryFigure = defineRoute({
+  ...record,
+  ...figure,
+  method: 'POST',
+  path: '/console/reported-figures/:figureId/query',
+  summary: "Send a grantee's figure back with a question",
+  body: figureQuestionSchema,
+  responses: { 200: reportedFigureSchema },
+});
+
+export const downloadReportedEvidence = defineRoute({
+  ...read,
+  ...figureFile,
+  method: 'GET',
+  path: '/console/reported-figures/:figureId/evidence/:fileId',
+  summary: "Download an evidence file from a grantee's figure",
+  responses: { 200: { raw: fileTypes } },
+});
+
 export const impactRoutes = {
   listFrameworks,
   getFramework,
@@ -242,4 +374,15 @@ export const impactRoutes = {
   listLearningNotes,
   createLearningNote,
   removeLearningNote,
+  getApplicantFigures,
+  reportFigure,
+  changeFigure,
+  withdrawFigure,
+  addFigureEvidence,
+  removeFigureEvidence,
+  downloadFigureEvidence,
+  listReportedFigures,
+  acceptFigure,
+  queryFigure,
+  downloadReportedEvidence,
 } as const;

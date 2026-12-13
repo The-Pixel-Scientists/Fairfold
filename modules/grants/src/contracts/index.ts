@@ -516,6 +516,14 @@ export {
   type ReportSubmission,
 } from './reports/routes.ts';
 export { reportMessages, type ReportMessage } from './reports/messages.ts';
+export * from './award/routes.ts';
+export { awardMessages, type AwardMessage } from './award/messages.ts';
+export {
+  grantsWorkflows,
+  VARIATION_STEP,
+  VARIATION_WORKFLOW,
+  variationWorkflow,
+} from './award/workflows.ts';
 export {
   criterionSchema,
   emailTemplateSchema,
@@ -586,6 +594,7 @@ export {
   outcomeIds,
   outcomes,
   outcomeSchema,
+  programmeKindSchema,
   programmeStatuses,
   programmeStatusSchema,
   defaultReviewKinds,
@@ -598,6 +607,7 @@ export {
   type CountriesRequest,
   type LatePolicy,
   type Outcome,
+  type ProgrammeKind,
   type ProgrammeStatus,
   type ReviewKind,
 } from './programme/lists.ts';

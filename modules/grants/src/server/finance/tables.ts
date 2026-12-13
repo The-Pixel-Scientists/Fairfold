@@ -74,6 +74,7 @@ type FinanceTables = {
     outcome: Outcome;
     amount_minor: NullableInt8;
   };
+  'grants.closeout': { id: string; application_id: string };
 };
 
 export const financeDb = (tx: Tx) => tx.$extendTables<FinanceTables>();

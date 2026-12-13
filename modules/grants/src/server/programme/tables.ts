@@ -6,6 +6,7 @@
 // `app.current_tenant_id()`, the transaction's own tenant, never from a value.
 
 import type { Transaction } from '@pixel-scientists/db';
+import type { ProgrammeKind } from '@pixel-scientists/domain/platform';
 
 import type {
   BudgetRequest,
@@ -43,6 +44,7 @@ type GrantsTables = {
     summary: string;
     description: string;
     status: ProgrammeStatus;
+    kind: Generated<ProgrammeKind>;
   };
   'grants.round': Actors & {
     id: Generated<string>;

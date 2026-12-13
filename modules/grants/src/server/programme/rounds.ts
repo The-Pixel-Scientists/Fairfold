@@ -5,7 +5,7 @@
 // the zone it was saved in. A new round starts with the tenant's default
 // stages, or the shipped ones if it has set none.
 
-import { messages } from '@pixel-scientists/domain/platform';
+import { kindStageNames, messages } from '@pixel-scientists/domain/platform';
 
 import {
   configDiff,
@@ -80,7 +80,12 @@ export function roundHandlers(deps: GrantsDependencies) {
     input,
   }: Args<ProgrammeParams & { body: RoundInput }>): Promise<Round> {
     const { programmeId } = input.params;
-    if (!(await programmeExists(tx, programmeId))) throw deps.notFound();
+    const programme = await grantsDb(tx)
+      .selectFrom('grants.programme')
+      .select('kind')
+      .where('id', '=', programmeId)
+      .executeTakeFirst();
+    if (programme === undefined) throw deps.notFound();
     const times = await instants(tx, context.session.tenant, input.body);
     const db = grantsDb(tx);
     const actor = context.membership.id;
@@ -95,8 +100,14 @@ export function roundHandlers(deps: GrantsDependencies) {
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
+    // A prize or a challenge starts with its kind's stages; a grant round with the tenant's own.
+    const kindStages = kindStageNames(
+      (await deps.tenantWords?.(tx, context.session.tenant)) ?? {},
+      programme.kind,
+    );
     const own = (await deps.tenantDefaultStages?.(tx, context.session.tenant)) ?? [];
-    const stageNames = own.length > 0 ? own : defaultStageNames;
+    const stageNames =
+      kindStages.length > 0 ? kindStages : own.length > 0 ? own : defaultStageNames;
     const created = await db
       .insertInto('grants.stage')
       .values((eb) =>

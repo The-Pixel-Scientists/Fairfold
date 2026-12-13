@@ -41,6 +41,21 @@ export interface GrantsAdjustment {
   tenant_id: string;
 }
 
+export interface GrantsAgreement {
+  accepted_at: Timestamp | null;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  offered_at: Timestamp | null;
+  offered_by: string | null;
+  state: Generated<string>;
+  tenant_id: string;
+  terms: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsApplication {
   answers: Generated<Json>;
   answers_version: Generated<number>;
@@ -134,6 +149,20 @@ export interface GrantsAssignment {
   updated_by: string | null;
 }
 
+export interface GrantsAwardCondition {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  payment_id: string | null;
+  position: number;
+  state: Generated<string>;
+  tenant_id: string;
+  title: string;
+}
+
 export interface GrantsBudgetLine {
   actual_minor: Int8 | null;
   application_id: string;
@@ -147,6 +176,19 @@ export interface GrantsBudgetLine {
   quarter: number | null;
   tenant_id: string;
   year: number;
+}
+
+export interface GrantsCloseout {
+  application_id: string;
+  award_minor: Int8;
+  closed_at: Generated<Timestamp>;
+  closed_by: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  paid_minor: Int8;
+  released_minor: Int8;
+  tenant_id: string;
+  underspend_minor: Int8;
 }
 
 export interface GrantsConflictDeclaration {
@@ -287,6 +329,7 @@ export interface GrantsProgramme {
   created_by: string | null;
   description: Generated<string>;
   id: Generated<string>;
+  kind: Generated<string>;
   status: Generated<string>;
   summary: string;
   tenant_id: string;
@@ -510,8 +553,27 @@ export interface GrantsStageTransition {
   to_stage_id: string;
 }
 
+export interface GrantsVariation {
+  application_id: string;
+  approval_request_id: string;
+  award_after_minor: Int8;
+  award_before_minor: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  definition_key: Generated<string>;
+  id: Generated<string>;
+  payments: Json;
+  reason: string;
+  settled_at: Timestamp | null;
+  settled_by: string | null;
+  status: Generated<string>;
+  step_id: Generated<string>;
+  tenant_id: string;
+}
+
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
+  'grants.agreement': GrantsAgreement;
   'grants.application': GrantsApplication;
   'grants.application_country': GrantsApplicationCountry;
   'grants.application_file': GrantsApplicationFile;
@@ -520,7 +582,9 @@ export interface DB {
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
   'grants.assignment': GrantsAssignment;
+  'grants.award_condition': GrantsAwardCondition;
   'grants.budget_line': GrantsBudgetLine;
+  'grants.closeout': GrantsCloseout;
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
   'grants.decision_email': GrantsDecisionEmail;
@@ -546,4 +610,5 @@ export interface DB {
   'grants.score': GrantsScore;
   'grants.stage': GrantsStage;
   'grants.stage_transition': GrantsStageTransition;
+  'grants.variation': GrantsVariation;
 }

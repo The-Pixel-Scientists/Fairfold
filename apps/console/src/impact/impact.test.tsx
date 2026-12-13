@@ -91,6 +91,7 @@ const api = {
   notes: `GET /console/outcome-frameworks/${FRAMEWORK}/learning-notes`,
   programmes: 'GET /console/outcome-programmes',
   results: `GET /console/indicator-results?frameworkId=${FRAMEWORK}`,
+  reported: `GET /console/reported-figures?frameworkId=${FRAMEWORK}`,
   createFramework: 'POST /console/outcome-frameworks',
   createTarget: 'POST /console/indicator-targets',
   createResult: 'POST /console/indicator-results',
@@ -131,6 +132,7 @@ const pageReads = () => ({
   [api.notes]: ok({ notes: [note] }),
   [api.programmes]: ok({ programmes: [] }),
   [api.results]: ok({ results: [result], nextCursor: null }),
+  [api.reported]: ok({ figures: [] }),
 });
 
 const PROGRAMME = uuid(40);
@@ -348,6 +350,70 @@ describe('a framework', () => {
 
     expect(await screen.findByText('No learning notes yet')).toBeTruthy();
     expect(sent.some(({ key }) => key === api.removeNote)).toBe(true);
+  });
+
+  it("accepts a grantee's figure, and asks the grantee about another", async () => {
+    const user = userEvent.setup();
+    const reported = (id: number, change: object = {}) => ({
+      id: uuid(id),
+      frameworkId: FRAMEWORK,
+      indicatorId: WALKS,
+      applicationId: uuid(60),
+      programmeId: uuid(61),
+      periodStart: '2026-04-01',
+      periodEnd: '2026-09-30',
+      value: 18,
+      note: 'Counted at each walk.',
+      state: 'submitted',
+      question: '',
+      resultId: null as string | null,
+      evidence: [],
+      reportedAt: stamp,
+      updatedAt: stamp,
+      grant: 'Harbour Walkers, Spring 2026',
+      ...change,
+    });
+    let figures = [
+      reported(50),
+      reported(51, { periodStart: '2026-10-01', periodEnd: '2027-03-31' }),
+    ];
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.reported]: () => ok({ figures }),
+      [`POST /console/reported-figures/${uuid(50)}/accept`]: () => {
+        figures = figures.map((item) =>
+          item.id === uuid(50) ? { ...item, state: 'accepted', resultId: uuid(70) } : item,
+        );
+        return ok(figures[0]);
+      },
+      [`POST /console/reported-figures/${uuid(51)}/query`]: (body) => {
+        figures = figures.map((item) =>
+          item.id === uuid(51) ? { ...item, ...(body as object), state: 'queried' } : item,
+        );
+        return ok(figures[1]);
+      },
+    });
+    openConsole(page);
+
+    const section = await screen.findByRole('region', { name: 'Figures from grantees' });
+    expect(await within(section).findAllByText('Harbour Walkers, Spring 2026')).toHaveLength(2);
+    await user.click(
+      within(section).getByRole('button', { name: /^Accept Walks led, 1 April 2026/ }),
+    );
+    expect(await within(section).findByText('Accepted')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === api.summary).length).toBeGreaterThan(1);
+
+    await user.click(within(section).getByRole('button', { name: /^Ask the grantee about/ }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Ask the grantee about this figure',
+    });
+    await user.type(within(dialog).getByLabelText('Your question'), 'Which walks were these?');
+    await user.click(within(dialog).getByRole('button', { name: 'Send question' }));
+    expect(await within(section).findByText('You asked: Which walks were these?')).toBeTruthy();
+    expect(
+      sent.find(({ key }) => key === `POST /console/reported-figures/${uuid(51)}/query`)?.body,
+    ).toEqual({ question: 'Which walks were these?' });
   });
 
   it('gives a reader no controls to change anything', async () => {

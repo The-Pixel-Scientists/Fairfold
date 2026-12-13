@@ -54,6 +54,7 @@ export const programme: Programme = {
   summary: 'Grants for places where neighbours meet.',
   description: 'Funds repairs, equipment and running costs.',
   status: 'draft',
+  kind: 'grant',
 };
 
 export const round: Round = {

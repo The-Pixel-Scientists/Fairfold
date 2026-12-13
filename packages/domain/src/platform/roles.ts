@@ -62,6 +62,7 @@ export const roles = {
       'grants.decisions.record',
       'grants.decisions.release',
       'grants.payments.request',
+      'grants.variations.approve',
       'platform.search.use',
       'platform.approvals.read',
       'platform.approvals.decide',
@@ -191,7 +192,12 @@ export const roles = {
   applicant: {
     label: 'Applicant',
     app: 'portal',
-    permissions: ['party.profile.manage', 'grants.applications.apply', 'forms.responses.submit'],
+    permissions: [
+      'party.profile.manage',
+      'grants.applications.apply',
+      'forms.responses.submit',
+      'impact.figures.report',
+    ],
   },
 } as const satisfies Record<
   string,

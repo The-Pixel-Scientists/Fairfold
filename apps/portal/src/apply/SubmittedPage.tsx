@@ -89,7 +89,7 @@ function Sent({ application }: { application: Application }) {
         <div className="flex flex-col gap-1">
           <dt className="text-sm font-medium text-muted">Status</dt>
           <dd className="text-body text-ink">
-            <StatusWord status={application.status} />
+            <StatusWord status={application.status} winners={application.round.namesWinners} />
           </dd>
         </div>
       </dl>

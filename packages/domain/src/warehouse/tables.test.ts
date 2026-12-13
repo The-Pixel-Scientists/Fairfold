@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms and impact tables, and no payment table yet', () => {
+  it('has the shared tables, then the grants, forms, impact and Payments tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'person',
@@ -49,6 +49,10 @@ describe('the warehouse model', () => {
       'grants_application_country',
       'grants_budget_line',
       'grants_payment',
+      'grants_agreement',
+      'grants_award_condition',
+      'grants_variation',
+      'grants_closeout',
       'forms_form',
       'forms_response',
       'forms_answer',
@@ -57,6 +61,9 @@ describe('the warehouse model', () => {
       'impact_indicator',
       'impact_target',
       'impact_result',
+      'finance_payment',
+      'finance_payment_run',
+      'finance_payment_run_item',
     ]);
   });
 
@@ -76,7 +83,7 @@ describe('the warehouse model', () => {
         if (from === 'module') continue;
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
-          expect(source).toMatch(/^(?:app|party|grants|forms|impact)\.[a-z_]+\.[a-z_]+$/);
+          expect(source).toMatch(/^(?:app|party|grants|forms|impact|finance)\.[a-z_]+\.[a-z_]+$/);
       }
     }
   });
@@ -186,6 +193,13 @@ describe('the warehouse model', () => {
       | 'grants_budget_line'
       | 'grants_payment'
       | 'grants_application_country'
+      | 'grants_agreement'
+      | 'grants_award_condition'
+      | 'grants_variation'
+      | 'grants_closeout'
+    >();
+    expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
+      'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
     >();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
       number | null

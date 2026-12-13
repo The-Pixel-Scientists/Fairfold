@@ -221,6 +221,11 @@ export const permissions = {
     label: 'Send award payments to be paid',
     scopes: ['tenant'],
   },
+  'grants.variations.approve': {
+    app: 'console',
+    label: 'Approve variations of agreed awards',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',
@@ -413,6 +418,11 @@ export const permissions = {
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
   },
+  'impact.figures.report': {
+    app: 'portal',
+    label: "Report figures against your grant's indicators",
+    scopes: ['own_application'],
+  },
   'finance.payees.read': {
     app: 'console',
     label: 'View payees and the last four digits of their bank accounts',
@@ -543,6 +553,7 @@ export const permissionSchema = z.enum(Object.keys(permissions) as [Permission, 
 export const decidingPermissions = [
   'grants.decisions.record',
   'grants.decisions.release',
+  'grants.variations.approve',
   'platform.approvals.decide',
   'platform.members.manage',
   'platform.teams.manage',

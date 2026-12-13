@@ -16,7 +16,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
-import { financeHandlers, financeSubjectRules } from '@pixel-scientists/finance/server';
+import {
+  financeHandlers,
+  financeSubjectRules,
+  financeWarehouse,
+} from '@pixel-scientists/finance/server';
 import { organisationNames, partyNames } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
@@ -103,5 +107,6 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
     ],
     subjectRules: financeSubjectRules,
     repoints: [financeRepoint],
+    warehouse: [financeWarehouse],
   };
 };

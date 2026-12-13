@@ -7,7 +7,9 @@
 // application shows its decision only once released; scores come only from
 // submitted reviews, without the reviewer's comment. A budget shows what the
 // applicant planned; what was contracted and spent, and the instalments of
-// the award, show only once the award is released.
+// the award, show only once the award is released, as do its agreement,
+// conditions, variations and closeout, without the terms, a variation's
+// reason or a closeout's note.
 
 import { column, nullable, type WarehouseTable } from './model.ts';
 
@@ -123,6 +125,64 @@ export const grantsTables = {
       // When it was sent to Payments; null if it was not.
       sent_at: nullable('timestamptz', 'grants.payment.requested_at'),
       position: column('integer', 'grants.payment.position'),
+    },
+  },
+  grants_agreement: {
+    module: 'grants',
+    rows: "Each released award's agreement once offered to the grantee. Never the terms.",
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.agreement.id', ...released),
+      application_id: column('uuid', 'grants.agreement.application_id'),
+      // offered or accepted; a draft never shows.
+      state: column('text', 'grants.agreement.state'),
+      offered_at: column('timestamptz', 'grants.agreement.offered_at'),
+      accepted_at: nullable('timestamptz', 'grants.agreement.accepted_at'),
+    },
+  },
+  grants_award_condition: {
+    module: 'grants',
+    rows: 'Each condition on a released award: what must happen before money moves.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.award_condition.id', ...released),
+      application_id: column('uuid', 'grants.award_condition.application_id'),
+      title: column('text', 'grants.award_condition.title'),
+      // The instalment it holds back; null for every instalment.
+      payment_id: nullable('uuid', 'grants.award_condition.payment_id'),
+      // open, met or waived.
+      state: column('text', 'grants.award_condition.state'),
+      decided_at: nullable('timestamptz', 'grants.award_condition.decided_at'),
+      position: column('integer', 'grants.award_condition.position'),
+    },
+  },
+  grants_variation: {
+    module: 'grants',
+    rows: 'Each variation asked for on a released award, with the award before and after. Never the reason.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.variation.id', ...released),
+      application_id: column('uuid', 'grants.variation.application_id'),
+      award_before_minor: column('bigint', 'grants.variation.award_before_minor'),
+      award_after_minor: column('bigint', 'grants.variation.award_after_minor'),
+      // requested, applied or cancelled.
+      status: column('text', 'grants.variation.status'),
+      created_at: column('timestamptz', 'grants.variation.created_at'),
+      settled_at: nullable('timestamptz', 'grants.variation.settled_at'),
+    },
+  },
+  grants_closeout: {
+    module: 'grants',
+    rows: 'Each closed award: what it ended at, what was paid, released and reported unspent. Never the note.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.closeout.id', ...released),
+      application_id: column('uuid', 'grants.closeout.application_id'),
+      award_minor: column('bigint', 'grants.closeout.award_minor'),
+      paid_minor: column('bigint', 'grants.closeout.paid_minor'),
+      released_minor: column('bigint', 'grants.closeout.released_minor'),
+      underspend_minor: column('bigint', 'grants.closeout.underspend_minor'),
+      closed_at: column('timestamptz', 'grants.closeout.closed_at'),
     },
   },
 } as const satisfies Record<string, WarehouseTable>;

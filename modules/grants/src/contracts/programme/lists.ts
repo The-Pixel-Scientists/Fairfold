@@ -3,7 +3,11 @@
 // The programme set-up's checked lists. The database checks the same
 // values, so adding one is a contract change and a migration.
 
-import { wordingCatalogue, type WordingKey } from '@pixel-scientists/domain/platform';
+import {
+  programmeKinds,
+  wordingCatalogue,
+  type WordingKey,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** Whether a programme takes applications, with the words the console shows for it. */
@@ -18,6 +22,11 @@ export type ProgrammeStatus = keyof typeof programmeStatuses;
 export const programmeStatusSchema = z.enum(
   Object.keys(programmeStatuses) as [ProgrammeStatus, ...ProgrammeStatus[]],
 );
+
+/** A programme's kind: grants, a prize or a staged challenge (migration 0218). Its words are the funder's own. */
+export const programmeKindSchema = z.enum(programmeKinds);
+
+export type { ProgrammeKind } from '@pixel-scientists/domain/platform';
 
 /** What happens to an application submitted after a round closes, in the words the console shows. */
 export const latePolicies = {

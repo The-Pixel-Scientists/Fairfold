@@ -2,7 +2,12 @@
 
 The grants module runs a funding round end to end: programme set-up,
 applications, eligibility, assessment, private decisions, release and data
-export. It is on by default, and a tenant admin can switch it off; its data
+export. After the award it keeps the grant agreement and its conditions,
+which the grantee accepts in the portal, variations to the award or its
+payments, spend against each budget line, and closeout. A programme is a
+grant programme, a prize or a staged challenge: each kind runs on the same
+rounds, stages, reviews and decisions, starts its rounds with its own
+stages, and names its winners, in words each organisation can change. It is on by default, and a tenant admin can switch it off; its data
 stays and returns when it is switched back on
 ([ADR 0016](../../docs/adr/0016-modular-suite-and-shared-warehouse.md)).
 

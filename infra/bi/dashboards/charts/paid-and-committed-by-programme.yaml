@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+slice_name: Paid and committed by programme
+description: For each programme, what released awards are committed at now, and what has been paid. Each bar shows its amount.
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  x_axis: programme
+  metrics: [amount_committed, amount_paid]
+  groupby: []
+  adhoc_filters: []
+  row_limit: 10000
+  orientation: horizontal
+  show_value: true
+  show_legend: true
+  legendOrientation: top
+  x_axis_title: Programme
+  y_axis_title: Amount
+  y_axis_format: ',.0f'
+  color_scheme: supersetColors
+query_context: null
+cache_timeout: null
+uuid: cd90281c-219e-4889-8f4b-95f2af788dad
+version: 1.0.0
+dataset_uuid: 0e885041-1c26-4184-9f4d-3a7f20e8bd64

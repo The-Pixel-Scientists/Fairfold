@@ -21,6 +21,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import {
   MAX_PAYMENTS,
@@ -41,6 +42,12 @@ import {
 } from './drafts.ts';
 import type { PaymentDraft } from './drafts.ts';
 import { loadPayments, savePayments, sendToPayments, takeBackFromPayments } from './loaders.ts';
+
+/** Why an instalment is not sent to Payments yet. */
+const heldWords = {
+  agreement: 'Held until the agreement is accepted',
+  conditions: 'Held until its conditions are met',
+} as const;
 
 const columns: readonly Column<Payment>[] = [
   { key: 'due', header: 'Due', rowHeader: true, cell: (payment) => formatDate(payment.dueOn) },
@@ -65,6 +72,7 @@ const columns: readonly Column<Payment>[] = [
     cell: (payment) => (
       <span className="flex flex-col items-start gap-1">
         {payment.paidOn === null ? 'Not yet' : formatDate(payment.paidOn)}
+        {payment.held !== null && <Tag tone="warning">{heldWords[payment.held]}</Tag>}
         {payment.sent !== null && payment.sent.status !== 'paid' && (
           <Tag tone={payment.sent.status === 'cancelled' ? 'warning' : 'info'}>
             {sentStatuses[payment.sent.status]}
@@ -75,25 +83,39 @@ const columns: readonly Column<Payment>[] = [
   },
 ];
 
-function PaymentsEditor({
-  submissionId,
-  schedule,
-  onDone,
-}: {
-  submissionId: string;
+export interface ScheduleEditorProps {
   schedule: PaymentSchedule;
-  onDone: (saved: PaymentSchedule | null) => void;
-}) {
+  /** Saves the instalments as drafted; throws the problems to show. */
+  save: (drafts: readonly PaymentDraft[]) => Promise<void>;
+  onCancel: () => void;
+  /** The save button's words. */
+  submit: string;
+  /** Boxes above the instalments, such as a variation's reason, given each box's problem; and their ids. */
+  lead?: (errorFor: (box: string) => string | undefined) => ReactNode;
+  leadBoxes?: readonly string[];
+  /** Names the box of a problem the API names by its field. */
+  rename?: (field: string) => string;
+}
+
+/** A payment schedule as a form: each instalment's due date, amount, basis and paid date. */
+export function ScheduleEditor({
+  schedule,
+  save,
+  onCancel,
+  submit,
+  lead,
+  leadBoxes = [],
+  rename = paymentBoxFor,
+}: ScheduleEditorProps) {
   const [drafts, setDrafts] = useState(() => paymentDraftsOf(schedule.payments));
   const nextKey = useRef(0);
   const form = useSubmit(
     [
+      ...leadBoxes,
       ...drafts.flatMap((_, index) => PAYMENT_BOXES.map((box) => paymentBox(index, box))),
       'add-payment',
     ],
-    naming(paymentBoxFor, async () => {
-      onDone(await savePayments(submissionId, paymentsBody(drafts)));
-    }),
+    naming(rename, () => save(drafts)),
   );
 
   function edit(key: string, patch: Partial<PaymentDraft>) {
@@ -121,6 +143,7 @@ function PaymentsEditor({
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      {lead !== undefined && <div className="flex flex-col gap-4">{lead(form.errorFor)}</div>}
       {drafts.length === 0 ? (
         <p className="text-body text-muted">No payments yet. Add one for each instalment.</p>
       ) : (
@@ -259,22 +282,24 @@ function PaymentsEditor({
         </Button>
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button
-          onClick={() => {
-            onDone(null);
-          }}
-        >
-          Cancel
-        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
-          Save payments
+          {submit}
         </Button>
       </div>
     </form>
   );
 }
 
-function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: PaymentSchedule }) {
+function PaymentsView({
+  submissionId,
+  loaded,
+  onChanged,
+}: {
+  submissionId: string;
+  loaded: PaymentSchedule;
+  onChanged: (() => void) | undefined;
+}) {
   const [schedule, setSchedule] = useState(loaded);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
@@ -312,7 +337,7 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
         setConfirming(null);
       });
     if (payment.sent === null) {
-      if (payment.paidOn !== null) return null;
+      if (payment.paidOn !== null || payment.held !== null) return null;
       if (confirming === payment.id) {
         return (
           <span className="flex flex-col items-start gap-2">
@@ -365,14 +390,16 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
 
   if (editing) {
     return (
-      <PaymentsEditor
-        submissionId={submissionId}
+      <ScheduleEditor
         schedule={schedule}
-        onDone={(saved) => {
-          if (saved !== null) {
-            setSchedule(saved);
-            setNotice('Payments saved.');
-          }
+        submit="Save payments"
+        save={async (drafts) => {
+          setSchedule(await savePayments(submissionId, paymentsBody(drafts)));
+          setNotice('Payments saved.');
+          setEditing(false);
+          onChanged?.();
+        }}
+        onCancel={() => {
           setEditing(false);
         }}
       />
@@ -419,7 +446,12 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
           rowKey={(payment) => payment.id}
         />
       )}
-      {canChange && schedule.awardMinor !== null && (
+      {schedule.changes === 'by_variation' && (
+        <p className="text-body text-muted">
+          The grantee has accepted the agreement, so the payments change only through a variation.
+        </p>
+      )}
+      {canChange && schedule.awardMinor !== null && schedule.changes === 'directly' && (
         <div>
           <Button
             onClick={() => {
@@ -437,7 +469,14 @@ function PaymentsView({ submissionId, loaded }: { submissionId: string; loaded: 
 }
 
 /** A submission's payment schedule, against its award: liabilities and contingent payments. */
-export function PaymentsSection({ submissionId }: { submissionId: string }) {
+export function PaymentsSection({
+  submissionId,
+  onChanged,
+}: {
+  submissionId: string;
+  /** Told when the schedule is saved, so what reads it can read it again. */
+  onChanged?: () => void;
+}) {
   const { state, retry } = useLoad(loadPayments, submissionId);
   return (
     <Panel title="Payments">
@@ -447,7 +486,9 @@ export function PaymentsSection({ submissionId }: { submissionId: string }) {
         organisation uses Payments, send a payment there when it is ready to be paid.
       </p>
       <WhenLoaded state={state} label="Loading the payments" retry={retry}>
-        {(schedule) => <PaymentsView submissionId={submissionId} loaded={schedule} />}
+        {(schedule) => (
+          <PaymentsView submissionId={submissionId} loaded={schedule} onChanged={onChanged} />
+        )}
       </WhenLoaded>
     </Panel>
   );

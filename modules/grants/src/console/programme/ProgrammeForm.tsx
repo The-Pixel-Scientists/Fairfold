@@ -10,16 +10,26 @@ import {
   useLeaveGuard,
   useNavigate,
   useSubmit,
+  useWording,
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 import { createProgramme, programmeStatuses, updateProgramme } from '../../contracts/index.ts';
-import type { Programme, ProgrammeStatus } from '../../contracts/index.ts';
+import type { Programme, ProgrammeKind, ProgrammeStatus } from '../../contracts/index.ts';
 import { FormFooter } from './FormFooter.tsx';
 import { naming, topField } from './problems.ts';
 import { PROGRAMMES_PATH, programmePath } from './paths.ts';
 
-const FIELDS = ['title', 'summary', 'description', 'status'] as const;
+const FIELDS = ['title', 'summary', 'description', 'status', 'kind'] as const;
+
+const kindHints = {
+  grant: 'Applicants apply, and the programme funds the applications it accepts.',
+  prize: 'Entrants apply, a panel judges, and the programme names and pays its winners.',
+  challenge:
+    'Entrants apply, panels score them at each stage, and they move on or out until the winners are named.',
+} as const satisfies Record<ProgrammeKind, string>;
+
+const kinds = Object.keys(kindHints) as ProgrammeKind[];
 
 const statusHints = {
   draft: 'Applicants cannot see it yet. Use this while you set it up.',
@@ -33,7 +43,13 @@ const statusOptions = (Object.keys(programmeStatuses) as ProgrammeStatus[]).map(
   hint: statusHints[value],
 }));
 
-const blank = { title: '', summary: '', description: '', status: 'draft' } as const;
+const blank = {
+  title: '',
+  summary: '',
+  description: '',
+  status: 'draft',
+  kind: 'grant',
+} as const;
 
 /**
  * Creates a programme or, given one, changes it. A new programme opens its
@@ -54,6 +70,8 @@ export function ProgrammeForm({
   const [summary, setSummary] = useState(initial.summary);
   const [description, setDescription] = useState(initial.description);
   const [status, setStatus] = useState<ProgrammeStatus>(initial.status);
+  const [kind, setKind] = useState<ProgrammeKind>(initial.kind);
+  const word = useWording();
   const [done, setDone] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
 
@@ -61,7 +79,8 @@ export function ProgrammeForm({
     title !== initial.title ||
     summary !== initial.summary ||
     description !== initial.description ||
-    status !== initial.status;
+    status !== initial.status ||
+    kind !== initial.kind;
   useLeaveGuard(dirty && createdId === null);
 
   // Leave once the guard has gone: it goes when the page draws again without it.
@@ -72,7 +91,7 @@ export function ProgrammeForm({
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
-      const body = { title, summary, description, status };
+      const body = { title, summary, description, status, kind };
       if (saved === undefined) {
         setCreatedId((await call(createProgramme, { body })).id);
         return;
@@ -83,6 +102,7 @@ export function ProgrammeForm({
       setSummary(result.summary);
       setDescription(result.description);
       setStatus(result.status);
+      setKind(result.kind);
       setDone(true);
       onSaved?.(result);
     }),
@@ -155,6 +175,23 @@ export function ProgrammeForm({
         onValueChange={(value) => {
           edit(() => {
             setStatus(value as ProgrammeStatus);
+          });
+        }}
+      />
+      <RadioGroup
+        id="kind"
+        name="kind"
+        legend="Kind of programme"
+        value={kind}
+        options={kinds.map((value) => ({
+          value,
+          label: word(`kind.${value}`),
+          hint: kindHints[value],
+        }))}
+        error={form.errorFor('kind')}
+        onValueChange={(value) => {
+          edit(() => {
+            setKind(value as ProgrammeKind);
           });
         }}
       />

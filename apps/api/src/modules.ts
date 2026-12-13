@@ -37,6 +37,7 @@ import {
   monitoringRoutes,
   financeRoutes,
   reportRoutes,
+  awardRoutes,
   noteRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
@@ -59,6 +60,8 @@ import {
   grantsWarehouse,
   programmeExists,
   programmeTitles,
+  grantLabels,
+  ownGrant,
   submissionProgramme,
 } from '@pixel-scientists/grants/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
@@ -462,6 +465,8 @@ export function composeModules(
     slowDown,
     tenantTimeZone,
     tenantDefaultStages,
+    tenantWords: async (tx: TenantTransaction, tenant: string) =>
+      (await tenantWording(tx, tenant)).wording,
     recordConfig: insertConfigVersion,
     configHistory: readConfigHistory,
     membersWith,
@@ -478,6 +483,8 @@ export function composeModules(
     programmeExists,
     programmeTitles,
     submissionProgramme,
+    ownGrant,
+    grantLabels,
   });
   const governance = governanceHandlers({
     notFound,
@@ -708,6 +715,25 @@ export function composeModules(
             (r) => r.id === id,
           ) ?? missing(),
       }),
+      route(awardRoutes.getAward, grants.getAward),
+      route(awardRoutes.setAgreement, grants.setAgreement),
+      route(awardRoutes.offerAgreement, grants.offerAgreement),
+      route(awardRoutes.takeBackAgreement, grants.takeBackAgreement),
+      route(awardRoutes.setConditions, grants.setConditions),
+      route(awardRoutes.decideCondition, grants.decideCondition),
+      route(awardRoutes.reopenCondition, grants.reopenCondition),
+      route(awardRoutes.requestVariation, grants.requestVariation, {
+        replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
+      }),
+      route(awardRoutes.approveVariation, grants.approveVariation),
+      route(awardRoutes.rejectVariation, grants.rejectVariation),
+      route(awardRoutes.withdrawVariation, grants.withdrawVariation),
+      route(awardRoutes.applyVariation, grants.applyVariation),
+      route(awardRoutes.closeAward, grants.closeAward),
+      route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
+      route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
+      route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
+      route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
       route(triageRoutes.setOwner, grants.setOwner),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels),
@@ -804,6 +830,22 @@ export function composeModules(
           impact.getLearningNote({ tx, context, input: { params: { noteId: created(id) } } }),
       }),
       route(impactRoutes.removeLearningNote, impact.removeLearningNote),
+      route(impactRoutes.getApplicantFigures, impact.getApplicantFigures),
+      route(impactRoutes.reportFigure, impact.reportFigure, {
+        replay: ({ tx, id }) => impact.replayFigure(tx, created(id)),
+      }),
+      route(impactRoutes.changeFigure, impact.changeFigure),
+      route(impactRoutes.withdrawFigure, impact.withdrawFigure),
+      route(impactRoutes.addFigureEvidence, impact.addFigureEvidence, {
+        replay: async ({ tx, input, id }) =>
+          (await impact.replayFigureEvidence(tx, input.params.figureId, created(id))) ?? missing(),
+      }),
+      route(impactRoutes.removeFigureEvidence, impact.removeFigureEvidence),
+      route(impactRoutes.downloadFigureEvidence, impact.downloadFigureEvidence),
+      route(impactRoutes.listReportedFigures, impact.listReportedFigures),
+      route(impactRoutes.acceptFigure, impact.acceptFigure),
+      route(impactRoutes.queryFigure, impact.queryFigure),
+      route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
       route(governanceRoutes.createBoard, governance.createBoard, {

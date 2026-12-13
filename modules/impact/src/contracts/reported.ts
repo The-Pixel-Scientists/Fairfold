@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Figures a grantee reports against its indicators, from the portal. A
+// grantee whose award is released reports for the indicators its
+// programme has a target for, over a period, with a note and evidence
+// files. Staff accept a figure, which records it as a result from a
+// grantee's report, or send back a question, which the grantee answers by
+// changing the figure and sending it again. An accepted figure never
+// changes; staff correct its result instead.
+//
+// Like a result, a figure is a total about the funded work and names no
+// party; its note and the question must not name a person either.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { fileViewSchema } from '@pixel-scientists/domain/files';
+import { z } from 'zod';
+
+import { figureSchema } from './figures.ts';
+import { indicatorUnits } from './frameworks.ts';
+import { impactMessages, says } from './messages.ts';
+import {
+  itemIdSchema,
+  paragraphs,
+  periodInOrder,
+  periodShape,
+  timestampSchema,
+} from './schemas.ts';
+
+export const reportedStates = ['submitted', 'queried', 'accepted'] as const;
+
+export type ReportedState = (typeof reportedStates)[number];
+
+/** Evidence files a figure may carry. */
+export const MAX_FIGURE_EVIDENCE = 10;
+
+/** A new figure: the indicator and period, which never change, with the figure and a note. */
+export const reportedFigureInputSchema = z
+  .strictObject({
+    frameworkId: idSchema,
+    indicatorId: itemIdSchema,
+    ...periodShape,
+    value: figureSchema,
+    note: paragraphs(2000),
+  })
+  .refine(periodInOrder, { ...says(impactMessages.periodOrder), path: ['periodEnd'] });
+
+export type ReportedFigureInput = z.infer<typeof reportedFigureInputSchema>;
+
+/** A changed figure, sent again: the indicator and period stay. */
+export const reportedFigureUpdateSchema = z.strictObject({
+  value: figureSchema,
+  note: paragraphs(2000),
+});
+
+export type ReportedFigureUpdate = z.infer<typeof reportedFigureUpdateSchema>;
+
+export const reportedFigureSchema = z.object({
+  id: idSchema,
+  frameworkId: idSchema,
+  indicatorId: itemIdSchema,
+  applicationId: idSchema,
+  programmeId: idSchema,
+  ...periodShape,
+  value: z.number(),
+  note: z.string(),
+  state: z.enum(reportedStates),
+  /** What staff asked when they sent it back; empty until they do. */
+  question: z.string(),
+  /** The result it was accepted as, until staff remove that result. */
+  resultId: idSchema.nullable(),
+  evidence: z.array(fileViewSchema),
+  reportedAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+
+export type ReportedFigure = z.infer<typeof reportedFigureSchema>;
+
+/** An indicator the grantee reports against, with the targets its programme has for it. */
+export const reportableIndicatorSchema = z.object({
+  frameworkId: idSchema,
+  id: itemIdSchema,
+  name: z.string(),
+  outcome: z.string(),
+  unit: z.enum(indicatorUnits),
+  unitLabel: z.string(),
+  targets: z.array(z.object({ ...periodShape, value: z.number() })),
+});
+
+export type ReportableIndicator = z.infer<typeof reportableIndicatorSchema>;
+
+/** What the portal's figures page shows: the indicators and the grantee's figures, latest first. */
+export const applicantFiguresSchema = z.object({
+  indicators: z.array(reportableIndicatorSchema),
+  figures: z.array(reportedFigureSchema),
+  /** Closed awards take no more figures. */
+  closed: z.boolean(),
+});
+
+export type ApplicantFigures = z.infer<typeof applicantFiguresSchema>;
+
+/** Staff's list of a framework's reported figures, waiting first. */
+export const reportedFigureQuerySchema = z.strictObject({
+  frameworkId: idSchema,
+  state: z.enum(reportedStates).optional(),
+});
+
+export type ReportedFigureQuery = z.infer<typeof reportedFigureQuerySchema>;
+
+export const reportedFigureListSchema = z.object({
+  figures: z.array(
+    reportedFigureSchema.extend({
+      /** The grant's reference and the organisation or person it was made by, through grants. */
+      grant: z.string(),
+    }),
+  ),
+});
+
+export type ReportedFigureList = z.infer<typeof reportedFigureListSchema>;
+
+/** Staff's question, sent back with the figure. */
+export const figureQuestionSchema = z.strictObject({
+  question: paragraphs(2000).refine((value) => value !== '', says(impactMessages.question)),
+});
+
+export type FigureQuestion = z.infer<typeof figureQuestionSchema>;

@@ -73,7 +73,7 @@ describe('grants.budget_line', { timeout: 30_000 }, () => {
     });
   });
 
-  it('lets app_api insert and delete lines, never change one', async () => {
+  it('lets app_api insert and delete lines, and change only what was spent', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const id = await insertRow(
         client,
@@ -85,6 +85,15 @@ describe('grants.budget_line', { timeout: 30_000 }, () => {
           id,
         ]),
       ).toBe('42501');
+      // A grantee reports spending against a line (migration 0216).
+      expect(
+        await outcome(client, 'UPDATE grants.budget_line SET actual_minor = 5 WHERE id = $1', [id]),
+      ).toBe('ok');
+      expect(
+        await outcome(client, 'UPDATE grants.budget_line SET actual_minor = -1 WHERE id = $1', [
+          id,
+        ]),
+      ).toBe('23514');
       expect(await outcome(client, 'DELETE FROM grants.budget_line WHERE id = $1', [id])).toBe(
         'ok',
       );

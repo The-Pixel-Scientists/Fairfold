@@ -36,6 +36,14 @@ export const wordingGroups = {
     title: 'Who applies',
     hint: 'How applicants are asked about the organisation they apply for. Write these in lower case, as they appear inside a sentence.',
   },
+  awards: {
+    title: 'After the award',
+    hint: 'What your team and grantees call the steps after a grant is awarded.',
+  },
+  kinds: {
+    title: 'Kinds of programme',
+    hint: 'What each kind of programme is called, what a prize or a challenge calls an entry it awards, and the stages a new round of each kind starts with. Staff can still rename, add and remove the stages of any round.',
+  },
   reviews: {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
@@ -92,6 +100,7 @@ export const wordingCatalogue = {
     default: 'Under review',
   },
   'status.awarded': { group: 'statuses', label: 'Funded', default: 'Awarded' },
+  'status.closed': { group: 'statuses', label: 'Funded, and the grant closed', default: 'Closed' },
   'status.waitlisted': {
     group: 'statuses',
     label: 'May be funded later',
@@ -102,6 +111,26 @@ export const wordingCatalogue = {
     group: 'statuses',
     label: 'Withdrawn by the applicant',
     default: 'Withdrawn',
+  },
+  'award.agreement': {
+    group: 'awards',
+    label: 'The terms a grantee accepts',
+    default: 'Grant agreement',
+  },
+  'award.conditions': {
+    group: 'awards',
+    label: 'What must happen before money moves',
+    default: 'Conditions',
+  },
+  'award.variation': {
+    group: 'awards',
+    label: 'A change to an agreed award',
+    default: 'Variation',
+  },
+  'award.closeout': {
+    group: 'awards',
+    label: 'Closing an award at its end',
+    default: 'Closeout',
   },
   'applicant.organisation': {
     group: 'applicants',
@@ -117,6 +146,51 @@ export const wordingCatalogue = {
     group: 'applicants',
     label: 'The number a register gave it',
     default: 'registration number',
+  },
+  'kind.grant': {
+    group: 'kinds',
+    label: 'A programme that funds applications',
+    default: 'Grant programme',
+  },
+  'kind.prize': {
+    group: 'kinds',
+    label: 'A programme that names winners, judged by a panel',
+    default: 'Prize',
+  },
+  'kind.challenge': {
+    group: 'kinds',
+    label: 'A programme that moves entrants on or out through its stages',
+    default: 'Staged challenge',
+  },
+  'kind.winner': {
+    group: 'kinds',
+    label: 'What a prize or a challenge tells an entrant it awards',
+    default: 'Winner',
+  },
+  'kind.prize.stage_1': {
+    group: 'kinds',
+    label: "A prize round's first stage",
+    default: 'Entries',
+  },
+  'kind.prize.stage_2': {
+    group: 'kinds',
+    label: "A prize round's second stage",
+    default: 'Judging',
+  },
+  'kind.challenge.stage_1': {
+    group: 'kinds',
+    label: "A challenge round's first stage",
+    default: 'Entries',
+  },
+  'kind.challenge.stage_2': {
+    group: 'kinds',
+    label: "A challenge round's second stage",
+    default: 'First round of judging',
+  },
+  'kind.challenge.stage_3': {
+    group: 'kinds',
+    label: "A challenge round's third stage",
+    default: 'Final judging',
   },
   'review.assessment': {
     group: 'reviews',
@@ -144,6 +218,35 @@ export const wordingCatalogue = {
     default: 'Closeout',
   },
 } as const satisfies Record<string, Word>;
+
+/** The kinds of programme a funder runs. Every kind uses the same rounds, stages, reviews, decisions and payments. */
+export const programmeKinds = ['grant', 'prize', 'challenge'] as const;
+
+export type ProgrammeKind = (typeof programmeKinds)[number];
+
+/** The stage words each kind's new rounds start with, in order; a grant programme uses the tenant's default stages. */
+const kindStageKeys = {
+  grant: [],
+  prize: ['kind.prize.stage_1', 'kind.prize.stage_2'],
+  challenge: ['kind.challenge.stage_1', 'kind.challenge.stage_2', 'kind.challenge.stage_3'],
+} as const satisfies Record<ProgrammeKind, readonly WordingKey[]>;
+
+/**
+ * The stages a new round of a prize or a challenge starts with, in the
+ * tenant's own words where it has set them; none for a grant programme, which
+ * starts with the tenant's default stages. Two stages that read the same are
+ * kept once.
+ */
+export function kindStageNames(wording: Wording, kind: ProgrammeKind): string[] {
+  const names: string[] = [];
+  for (const key of kindStageKeys[kind]) {
+    const name = wording[key] ?? wordingCatalogue[key].default;
+    if (!names.some((kept) => kept.toLocaleLowerCase('en') === name.toLocaleLowerCase('en'))) {
+      names.push(name);
+    }
+  }
+  return names;
+}
 
 /** What the word for `key` names, for the settings page; nothing where its default says enough. */
 export function wordingLabel(key: WordingKey): string | undefined {

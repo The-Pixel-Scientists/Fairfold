@@ -27,6 +27,7 @@ grants.reviews.score (console; assigned_review)
 grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
 grants.payments.request (console; tenant)
+grants.variations.approve (console; tenant)
 grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
@@ -70,6 +71,7 @@ insight.disclosure_rules.manage (console; tenant)
 impact.frameworks.read (console; tenant, an API client may hold it)
 impact.frameworks.manage (console; tenant)
 impact.results.manage (console; tenant)
+impact.figures.report (portal; own_application)
 finance.payees.read (console; tenant)
 finance.bank_details.propose (console; tenant, step-up for changes)
 finance.bank_details.approve (console; tenant)
@@ -137,6 +139,7 @@ programme_manager (console, "Programme manager"):
   grants.decisions.record
   grants.decisions.release
   grants.payments.request
+  grants.variations.approve
   platform.search.use
   platform.approvals.read
   platform.approvals.decide
@@ -237,3 +240,4 @@ applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
   forms.responses.submit
+  impact.figures.report

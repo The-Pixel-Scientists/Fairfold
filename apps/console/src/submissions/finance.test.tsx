@@ -16,6 +16,7 @@ const PATH = `/northfield/submissions/${one.id}`;
 const BUDGET = `/console/submissions/${one.id}/budget`;
 const PAYMENTS = `/console/submissions/${one.id}/payments`;
 const COUNTRIES = `/console/submissions/${one.id}/countries`;
+const AWARD = `/console/submissions/${one.id}`;
 
 const budget = {
   currency: 'GBP',
@@ -51,6 +52,7 @@ const schedule = {
   currency: 'GBP',
   awardMinor: 1_000_000,
   paymentsOn: false,
+  changes: 'directly',
   payments: [
     {
       id: uuid(911),
@@ -60,6 +62,7 @@ const schedule = {
       condition: '',
       paidOn: '2027-04-14',
       sent: null,
+      held: null,
     },
     {
       id: uuid(912),
@@ -69,9 +72,24 @@ const schedule = {
       condition: 'Progress report accepted',
       paidOn: null,
       sent: null,
+      held: null,
     },
   ],
   totals: { scheduledMinor: 1_000_000, paidMinor: 600_000, unscheduledMinor: 0 },
+};
+
+const award = {
+  currency: 'GBP',
+  awardMinor: 1_000_000,
+  decidedMinor: 1_000_000,
+  released: true,
+  paidMinor: 600_000,
+  budgetUnderspendMinor: 50_000,
+  agreement: null,
+  conditions: [],
+  variations: [],
+  closeout: null,
+  closeBlockers: ['reports_open'],
 };
 
 const reads = (more: Record<string, unknown> = {}) =>
@@ -85,6 +103,7 @@ const reads = (more: Record<string, unknown> = {}) =>
     [api.list()]: ok(page([summary(1)])),
     [`GET ${BUDGET}`]: ok(budget),
     [`GET ${PAYMENTS}`]: ok(schedule),
+    [`GET ${AWARD}/award`]: ok(award),
     [`GET ${COUNTRIES}`]: ok({ work: ['KE'], benefit: ['KE', 'UG'] }),
     ...more,
   });
@@ -219,6 +238,7 @@ describe('a submission’s budget and payments', () => {
 
   it('says there is no award yet, and offers no payments to schedule', async () => {
     reads({
+      [`GET ${AWARD}/award`]: ok({ ...award, awardMinor: null, decidedMinor: null }),
       [`GET ${PAYMENTS}`]: ok({
         ...schedule,
         awardMinor: null,
@@ -276,5 +296,144 @@ describe('a submission’s budget and payments', () => {
       work: ['KE', 'TZ'],
       benefit: ['KE', 'UG'],
     });
+  });
+});
+
+describe('an award after it is made', () => {
+  it('writes an agreement and offers it to the grantee', async () => {
+    const draft = {
+      id: uuid(960),
+      terms: 'Spend the grant on the project.',
+      state: 'draft',
+      offeredAt: null,
+      acceptedAt: null,
+    };
+    const sent = reads({
+      [`PUT ${AWARD}/agreement`]: ok({ ...award, agreement: draft }),
+      [`POST ${AWARD}/agreement/offer`]: ok({
+        ...award,
+        agreement: { ...draft, state: 'offered', offeredAt: '2027-01-04T10:00:00.000Z' },
+      }),
+    });
+    const { user, panel } = await openTab();
+
+    const region = within(await panel.findByRole('region', { name: 'Grant agreement' }));
+    await user.click(region.getByRole('button', { name: 'Write the agreement' }));
+    await user.type(
+      region.getByRole('textbox', { name: /Terms/ }),
+      'Spend the grant on the project.',
+    );
+    await user.click(region.getByRole('button', { name: 'Save the terms' }));
+    await user.click(await region.findByRole('button', { name: 'Offer to the grantee' }));
+
+    expect(await region.findByText('Offered on 4 January 2027')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${AWARD}/agreement`)?.body).toEqual({
+      terms: 'Spend the grant on the project.',
+    });
+  });
+
+  it('adds a condition on one payment and marks it met', async () => {
+    const condition = {
+      id: uuid(961),
+      title: 'Bank details checked',
+      paymentId: uuid(912),
+      state: 'open',
+      decidedAt: null,
+    };
+    const sent = reads({
+      [`PUT ${AWARD}/conditions`]: ok({ ...award, conditions: [condition] }),
+      [`POST ${AWARD}/conditions/${uuid(961)}/decide`]: ok({
+        ...award,
+        conditions: [{ ...condition, state: 'met', decidedAt: '2027-01-05T10:00:00.000Z' }],
+      }),
+    });
+    const { user, panel } = await openTab();
+
+    const region = within(await panel.findByRole('region', { name: 'Conditions' }));
+    await user.click(region.getByRole('button', { name: 'Add conditions' }));
+    await user.click(region.getByRole('button', { name: 'Add a condition' }));
+    await user.type(
+      region.getByRole('textbox', { name: /What must happen/ }),
+      'Bank details checked',
+    );
+    await user.selectOptions(
+      region.getByRole('combobox', { name: /Payment it holds back/ }),
+      uuid(912),
+    );
+    await user.click(region.getByRole('button', { name: 'Save the conditions' }));
+    expect(sent.find(({ key }) => key === `PUT ${AWARD}/conditions`)?.body).toEqual({
+      conditions: [{ title: 'Bank details checked', paymentId: uuid(912) }],
+    });
+
+    await user.click(await region.findByRole('button', { name: 'Mark met: Bank details checked' }));
+    expect(await region.findByRole('status')).toHaveProperty(
+      'textContent',
+      'Condition marked met.',
+    );
+  });
+
+  it('asks for a variation once the agreement is accepted, and shows it waiting', async () => {
+    const accepted = {
+      id: uuid(960),
+      terms: 'Spend the grant on the project.',
+      state: 'accepted',
+      offeredAt: '2027-01-04T10:00:00.000Z',
+      acceptedAt: '2027-01-06T10:00:00.000Z',
+    };
+    const sent = reads({
+      [`GET ${PAYMENTS}`]: ok({ ...schedule, changes: 'by_variation' }),
+      [`GET ${AWARD}/award`]: ok({ ...award, agreement: accepted }),
+      [`POST ${AWARD}/variations`]: ok({
+        ...award,
+        agreement: accepted,
+        variations: [
+          {
+            id: uuid(962),
+            reason: 'The project grew.',
+            awardBeforeMinor: 1_000_000,
+            awardAfterMinor: 1_200_000,
+            payments: [],
+            status: 'waiting',
+            createdAt: '2027-01-07T10:00:00.000Z',
+            mine: true,
+            approval: {
+              requestId: uuid(963),
+              status: 'pending',
+              approvals: 0,
+              requiredApprovals: 1,
+              canDecide: false,
+            },
+          },
+        ],
+      }),
+    });
+    const { user, panel } = await openTab();
+
+    expect(
+      await panel.findByText(
+        'The grantee has accepted the agreement, so the payments change only through a variation.',
+      ),
+    ).toBeTruthy();
+    expect(panel.queryByRole('button', { name: 'Change the payments' })).toBeNull();
+    const region = within(await panel.findByRole('region', { name: 'Variation' }));
+    await user.click(region.getByRole('button', { name: 'Ask for a variation' }));
+    await user.type(
+      region.getByRole('textbox', { name: /Why the award is changing/ }),
+      'The project grew.',
+    );
+    const amount = region.getByRole('textbox', { name: /The award after the change/ });
+    await user.clear(amount);
+    await user.type(amount, '12000');
+    await user.click(region.getByRole('button', { name: 'Ask for approval' }));
+
+    expect(await region.findByText('Someone else approves it: you asked for it.')).toBeTruthy();
+    const body = sent.find(({ key }) => key === `POST ${AWARD}/variations`)?.body as {
+      reason: string;
+      awardMinor: number;
+      payments: { id?: string }[];
+    };
+    expect(body.reason).toBe('The project grew.');
+    expect(body.awardMinor).toBe(1_200_000);
+    expect(body.payments.map((payment) => payment.id)).toEqual([uuid(911), uuid(912)]);
   });
 });

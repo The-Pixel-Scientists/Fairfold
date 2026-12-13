@@ -34,9 +34,18 @@ describe('impact routes', () => {
     for (const route of impactRoutes) expect(checkRoute(route), route.path).toEqual([]);
   });
 
-  it('are console routes over the whole tenant, under impact permissions only', () => {
+  it('are console routes over the whole tenant, or portal routes over one grant of the caller, under impact permissions only', () => {
     for (const route of impactRoutes) {
-      expect(route).toMatchObject({ audience: 'console', module: 'impact', scope: 'tenant' });
+      if (route.audience === 'portal') {
+        expect(route).toMatchObject({
+          module: 'impact',
+          permission: 'impact.figures.report',
+          scope: 'own_application',
+        });
+        expect(route.path).toMatch(/^\/portal\/applications\/:applicationId\/figures/);
+      } else {
+        expect(route).toMatchObject({ audience: 'console', module: 'impact', scope: 'tenant' });
+      }
       expect(Object.keys(permissions)).toContain(route.permission);
       expect(route.permission).toMatch(/^impact\./);
     }
@@ -57,6 +66,8 @@ describe('impact routes', () => {
         'GET /console/indicator-results',
         'GET /console/indicator-results/:resultId',
         'GET /console/outcome-frameworks/:frameworkId/learning-notes',
+        'GET /console/reported-figures',
+        'GET /console/reported-figures/:figureId/evidence/:fileId',
       ],
       'impact.frameworks.manage': [
         'POST /console/outcome-frameworks',
@@ -72,12 +83,23 @@ describe('impact routes', () => {
         'DELETE /console/indicator-results/:resultId',
         'POST /console/learning-notes',
         'DELETE /console/learning-notes/:noteId',
+        'POST /console/reported-figures/:figureId/accept',
+        'POST /console/reported-figures/:figureId/query',
+      ],
+      'impact.figures.report': [
+        'GET /portal/applications/:applicationId/figures',
+        'POST /portal/applications/:applicationId/figures',
+        'PUT /portal/applications/:applicationId/figures/:figureId',
+        'DELETE /portal/applications/:applicationId/figures/:figureId',
+        'POST /portal/applications/:applicationId/figures/:figureId/evidence',
+        'DELETE /portal/applications/:applicationId/figures/:figureId/evidence/:fileId',
+        'GET /portal/applications/:applicationId/figures/:figureId/evidence/:fileId',
       ],
     });
   });
 
-  it('let only a read permission read, and every read is a GET', () => {
-    for (const route of impactRoutes) {
+  it('let only a read permission read in the console, and every read is a GET', () => {
+    for (const route of impactRoutes.filter(({ audience }) => audience === 'console')) {
       expect(route.method === 'GET', route.path).toBe(
         route.permission === 'impact.frameworks.read',
       );
@@ -91,6 +113,8 @@ describe('impact routes', () => {
       routes.createTarget,
       routes.createResult,
       routes.createLearningNote,
+      routes.reportFigure,
+      routes.addFigureEvidence,
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
@@ -106,7 +130,7 @@ describe('impact routes', () => {
     }
   });
 
-  it('give programme managers every impact permission and analysts the read alone', () => {
+  it('give programme managers every staff impact permission, analysts the read alone and grantees the reporting', () => {
     const impact = (role: keyof typeof roles) =>
       roles[role].permissions.filter((permission) => permission.startsWith('impact.'));
     expect(impact('programme_manager')).toEqual([
@@ -115,12 +139,12 @@ describe('impact routes', () => {
       'impact.results.manage',
     ]);
     expect(impact('analyst')).toEqual(['impact.frameworks.read']);
+    expect(impact('applicant')).toEqual(['impact.figures.report']);
     for (const role of [
       'tenant_admin',
       'reviewer',
       'due_diligence_officer',
       'data_protection_lead',
-      'applicant',
     ] as const) {
       expect(impact(role), role).toEqual([]);
     }

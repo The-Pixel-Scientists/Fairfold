@@ -20,6 +20,8 @@ import {
 import {
   addImpactParts,
   evidenceRow,
+  figureEvidenceRow,
+  figureRow,
   frameworkRow,
   indicatorRow,
   insertOutcome,
@@ -56,6 +58,13 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   },
   'impact.learning_note': async (client, tenant) =>
     noteRow(tenant, await addImpactParts(client, tenant)),
+  'impact.reported_figure': async (client, tenant) =>
+    figureRow(tenant, await addImpactParts(client, tenant)),
+  'impact.reported_figure_evidence': async (client, tenant) => {
+    const parts = await addImpactParts(client, tenant);
+    const figure = await insertRow(client, 'impact.reported_figure', figureRow(tenant, parts));
+    return figureEvidenceRow(tenant, parts, figure, await addFile(client, tenant, parts.member));
+  },
 };
 
 describe('impact cross-tenant denial', { timeout: 120_000 }, () => {

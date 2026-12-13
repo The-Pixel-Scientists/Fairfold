@@ -20,7 +20,7 @@ import { useState } from 'react';
 import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatAwards, formatLocalDay } from './format.ts';
 import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
-import { LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
+import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
 import { DownloadSetUp, FileProblem } from './ProgrammeFile.tsx';
 import {
   editProgrammePath,
@@ -166,7 +166,14 @@ function Programme({ programmeId }: { programmeId: string }) {
           { label: 'Programmes', to: PROGRAMMES_PATH },
           { label: programme?.title ?? 'Programme' },
         ]}
-        eyebrow={programme && <StatusTag status={programme.status} />}
+        eyebrow={
+          programme && (
+            <span className="flex flex-wrap gap-2">
+              <StatusTag status={programme.status} />
+              <KindTag kind={programme.kind} />
+            </span>
+          )
+        }
         title={programme?.title ?? 'Programme'}
         description={programme?.summary}
         actions={

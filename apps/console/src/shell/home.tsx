@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useNavigate, useSession } from '@pixel-scientists/ui';
+import { hasPermission, useNavigate, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { useEffect } from 'react';
 import type { ComponentType } from 'react';
@@ -11,8 +11,12 @@ import type { NavigationItem, NavigationSession } from './navigation.ts';
 /**
  * Where a member lands at the funder's own address. The page there is the
  * first one the navigation lists, so a member who cannot use it is sent to
- * the first page that their roles do open instead. Null keeps them where
- * they are: they may use the page there, or nothing else opens for them.
+ * the first page that their roles do open instead. A page the member holds
+ * the main permission for comes before one they reach only through another
+ * of its permissions, so a tool opened for one of its settings alone (how
+ * long a form keeps its responses, say) is nobody's first sight of the
+ * console. Null keeps them where they are: they may use the page there, or
+ * nothing else opens for them.
  */
 export function homeFor(
   session: NavigationSession,
@@ -20,7 +24,8 @@ export function homeFor(
 ): string | null {
   const open = visibleItems(session, items);
   if (open.some((item) => item.to === '/')) return null;
-  return open[0]?.to ?? null;
+  const main = open.find((item) => hasPermission(session, item.permission));
+  return (main ?? open[0])?.to ?? null;
 }
 
 function atHome(Page: ComponentType): ComponentType {

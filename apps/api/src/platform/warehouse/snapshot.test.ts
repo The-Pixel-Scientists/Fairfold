@@ -33,6 +33,10 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'grants_application_country',
         'grants_budget_line',
         'grants_payment',
+        'grants_agreement',
+        'grants_award_condition',
+        'grants_variation',
+        'grants_closeout',
       ]),
     },
     { module: 'forms', tables: feed(['forms_form', 'forms_response', 'forms_answer']) },
@@ -45,6 +49,10 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'impact_target',
         'impact_result',
       ]),
+    },
+    {
+      module: 'finance',
+      tables: feed(['finance_payment', 'finance_payment_run', 'finance_payment_run_item']),
     },
   ] satisfies Contribution[];
 }
@@ -91,13 +99,14 @@ describe('buildSnapshot', () => {
 
   it('reads a table only from the module that owns it', async () => {
     const stray = vi.fn(() => Promise.resolve([]));
-    const [party, grants, forms, impact] = contributions();
+    const [party, grants, forms, impact, finance] = contributions();
 
     await build([
       { module: 'party', tables: { ...party?.tables, programme: stray } },
       grants as Contribution,
       forms as Contribution,
       impact as Contribution,
+      finance as Contribution,
     ]);
 
     expect(stray).not.toHaveBeenCalled();

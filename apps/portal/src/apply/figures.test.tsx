@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A grantee's figures against its indicators: each indicator with its
+// target, the check before sending, the figure sent, the funder's question
+// answered by changing the figure, an accepted figure left as it is, and
+// the link from the application.
+
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { stubApi } from '../testing/api.ts';
+import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
+import { ok, signedIn } from '../testing/party.ts';
+import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+
+setUpPortalTests();
+
+const home = `/northfield/applications/${APPLICATION_ID}`;
+const route = `/portal/applications/${APPLICATION_ID}/figures`;
+const submitted = application({ status: 'submitted', submittedAt: '2026-10-21T12:00:00.000Z' });
+
+const FRAMEWORK = '00000000-0000-4000-8000-000000000a01';
+const INDICATOR = '00000000-0000-4000-8000-000000000b01';
+const FIGURE = '00000000-0000-4000-8000-000000000c01';
+
+const indicator = {
+  frameworkId: FRAMEWORK,
+  id: INDICATOR,
+  name: 'People taking part',
+  outcome: 'Better wellbeing',
+  unit: 'people',
+  unitLabel: '',
+  targets: [{ periodStart: '2027-04-01', periodEnd: '2028-03-31', value: 400 }],
+};
+
+const figure = (change: object = {}) => ({
+  id: FIGURE,
+  frameworkId: FRAMEWORK,
+  indicatorId: INDICATOR,
+  applicationId: APPLICATION_ID,
+  programmeId: '00000000-0000-4000-8000-000000000d01',
+  periodStart: '2027-04-01',
+  periodEnd: '2027-09-30',
+  value: 180,
+  note: '',
+  state: 'submitted',
+  question: '',
+  resultId: null,
+  evidence: [],
+  reportedAt: '2027-10-02T09:00:00.000Z',
+  updatedAt: '2027-10-02T09:00:00.000Z',
+  ...change,
+});
+
+const figures = (sent: object[], closed = false) => ({
+  indicators: [indicator],
+  figures: sent,
+  closed,
+});
+
+function open(path: string, answer: object, extra = {}) {
+  const sent = stubApi({
+    ...signedIn,
+    ...applicationServer(submitted).handlers,
+    [`GET /portal/applications/${APPLICATION_ID}/messages`]: ok({ messages: [], unreadCount: 0 }),
+    [`GET /portal/applications/${APPLICATION_ID}/progress-reports`]: ok({ reports: [] }),
+    [`GET ${route}`]: ok(answer),
+    ...extra,
+  });
+  openPortal(path);
+  return sent;
+}
+
+describe('the figures page', () => {
+  it('sends a figure for a period, after checking the boxes', async () => {
+    const user = userEvent.setup();
+    const sent = open(`${home}/figures`, figures([]), {
+      [`POST ${route}`]: { status: 201, body: figure() },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'People taking part' })).toBeTruthy();
+    expect(screen.getByText(/Target 400, 1 April 2027 to 31 March 2028\./)).toBeTruthy();
+    const form = screen.getByRole('form', { name: 'Report a figure for People taking part' });
+    await user.click(within(form).getByRole('button', { name: /^Send/ }));
+    expect(
+      await screen.findByText('Enter the date the period starts.', { selector: 'a' }),
+    ).toBeTruthy();
+    expect(sent.some(({ key }) => key === `POST ${route}`)).toBe(false);
+
+    await user.type(within(form).getByLabelText('Period starts'), '2027-04-01');
+    await user.type(within(form).getByLabelText('Period ends'), '2027-09-30');
+    await user.type(within(form).getByRole('textbox', { name: /^Figure for People/ }), '180');
+    await user.click(within(form).getByRole('button', { name: /^Send/ }));
+
+    expect(await screen.findByText('Your figure is sent. The funder will check it.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${route}`)?.body).toEqual({
+      frameworkId: FRAMEWORK,
+      indicatorId: INDICATOR,
+      periodStart: '2027-04-01',
+      periodEnd: '2027-09-30',
+      value: 180,
+      note: '',
+    });
+    expect(screen.getByText('180. Sent to the funder.')).toBeTruthy();
+  });
+
+  it('shows the funder’s question, and sends the changed figure again', async () => {
+    const user = userEvent.setup();
+    const sent = open(
+      `${home}/figures`,
+      figures([figure({ state: 'queried', question: 'Does this count anyone twice?' })]),
+      { [`PUT ${route}/${FIGURE}`]: ok(figure({ value: 165, state: 'submitted' })) },
+    );
+
+    expect(await screen.findByText('Does this count anyone twice?')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^Change/ }));
+    const box = screen.getAllByRole('textbox', { name: /^Figure for People/ })[0];
+    if (box === undefined) throw new Error('No box.');
+    await user.clear(box);
+    await user.type(box, '165');
+    await user.click(screen.getByRole('button', { name: 'Send it again' }));
+
+    expect(
+      await screen.findByText('Your figure is sent again. The funder will check it.'),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${route}/${FIGURE}`)?.body).toEqual({
+      value: 165,
+      note: '',
+    });
+  });
+
+  it('leaves an accepted figure as it is', async () => {
+    open(`${home}/figures`, figures([figure({ state: 'accepted', resultId: FIGURE })]));
+    expect(await screen.findByText('180. Accepted.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Change/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Withdraw/ })).toBeNull();
+    expect(screen.queryByLabelText(/^Add a file as evidence/)).toBeNull();
+  });
+
+  it('is linked from the application once there are figures to report', async () => {
+    open(home, figures([]));
+    expect(await screen.findByRole('link', { name: 'Your figures' })).toBeTruthy();
+  });
+});

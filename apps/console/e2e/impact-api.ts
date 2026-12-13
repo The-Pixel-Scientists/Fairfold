@@ -138,6 +138,7 @@ export async function stubImpact(
     },
     // Keyed by path alone, as every stubbed answer is; the framework is in the query.
     'GET /console/indicator-results': () => ok({ results, nextCursor: null }),
+    'GET /console/reported-figures': ok({ figures: [] }),
     'POST /console/indicator-results': (body) => {
       const { note, evidence, ...rest } = body as Body & { note: string; evidence: unknown[] };
       const result = {

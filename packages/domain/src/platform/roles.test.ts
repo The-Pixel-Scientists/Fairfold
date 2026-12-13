@@ -98,6 +98,7 @@ describe('permissionsFor', () => {
       'party.profile.manage',
       'grants.applications.apply',
       'forms.responses.submit',
+      'impact.figures.report',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

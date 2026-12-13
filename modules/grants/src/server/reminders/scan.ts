@@ -18,7 +18,7 @@ import {
   type ReminderKind,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
-import { draftDue, escalationDue, londonDate, plan, reportDue, reviewDue } from './due.ts';
+import { draftDue, escalationDue, latestDate, plan, reportDue, reviewDue } from './due.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
 /** The database's clock, which closing times are compared with. */
@@ -132,7 +132,14 @@ async function scanDrafts(
   const applications = await db
     .selectFrom('grants.application as a')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
-    .select(['a.id', 'a.round_id', 'a.organisation_id', 'a.applicant_person_id', 'r.closes_at'])
+    .select([
+      'a.id',
+      'a.round_id',
+      'a.organisation_id',
+      'a.applicant_person_id',
+      'r.closes_at',
+      'r.timezone',
+    ])
     .where('a.status', '=', 'draft')
     .where('a.round_id', 'in', rounds)
     // An erased applicant's draft stays a draft, but nothing is sent to them, and the outbox refuses their id.
@@ -191,7 +198,7 @@ async function scanDrafts(
         recipientPersonId: app.applicant_person_id,
         templateVersionId: setting.draft_template_version_id,
       },
-      plan(draftDue(closes, days), now),
+      plan(draftDue(closes, days, app.timezone), now),
     );
   }
   return queued;
@@ -211,7 +218,15 @@ async function scanReviews(
   const assignments = await db
     .selectFrom('grants.assignment as a')
     .innerJoin('app.membership as m', 'm.id', 'a.reviewer_membership_id')
-    .select(['a.id', 'a.round_id', 'a.created_at', 'm.user_id', 'm.status as member_status'])
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .select([
+      'a.id',
+      'a.round_id',
+      'a.created_at',
+      'r.timezone',
+      'm.user_id',
+      'm.status as member_status',
+    ])
     .where('a.status', '=', 'assigned')
     .where(
       'a.round_id',
@@ -248,6 +263,7 @@ async function scanReviews(
           assignment.created_at,
           setting.review_overdue_after_days,
           setting.review_repeat_every_days,
+          assignment.timezone,
         ),
         now,
       ),
@@ -281,6 +297,7 @@ async function scanReports(
       'a.round_id',
       'a.applicant_person_id',
       'r.report_escalate_after_days',
+      'r.timezone',
       'm.user_id',
       'm.status as member_status',
       eb
@@ -291,7 +308,8 @@ async function scanReports(
         .as('applicant_erased'),
     ])
     .where('p.state', 'in', ['due', 'returned'])
-    .where('p.due_on', '<', londonDate(now))
+    // Read up to the latest date anywhere; each round's own zone decides below.
+    .where('p.due_on', '<', latestDate(now))
     .where(
       'a.round_id',
       'in',
@@ -324,7 +342,7 @@ async function scanReports(
           recipientPersonId: report.applicant_person_id,
           templateVersionId: setting.report_template_version_id,
         },
-        plan(reportDue(report.due_on, setting.report_repeat_every_days), now),
+        plan(reportDue(report.due_on, setting.report_repeat_every_days, report.timezone), now),
       );
     }
     if (setting.escalation_enabled && setting.escalation_template_version_id !== null) {
@@ -341,7 +359,7 @@ async function scanReports(
               : null,
           templateVersionId: setting.escalation_template_version_id,
         },
-        plan(escalationDue(report.due_on, report.report_escalate_after_days), now),
+        plan(escalationDue(report.due_on, report.report_escalate_after_days, report.timezone), now),
       );
     }
   }

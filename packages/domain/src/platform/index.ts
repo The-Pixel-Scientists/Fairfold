@@ -77,6 +77,9 @@ export {
 export { reservedSlugs, slugPattern, slugSchema } from './tenant.ts';
 export {
   capitalised,
+  kindStageNames,
+  programmeKinds,
+  type ProgrammeKind,
   MAX_DEFAULT_STAGES,
   MAX_WORD_LENGTH,
   readDefaultStages,

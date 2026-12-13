@@ -74,6 +74,12 @@ export const applicationSummarySchema = z.object({
     id: idSchema,
     title: z.string(),
     programmeTitle: z.string(),
+    /**
+     * Whether the programme names winners, as a prize or a staged challenge
+     * does, so that an award reads as a win. Absent from a server older than
+     * migration 0218, which names none.
+     */
+    namesWinners: z.boolean().optional(),
     closesAt: z.string(),
     timeZone: z.string(),
   }),

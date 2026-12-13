@@ -12,7 +12,10 @@ import { APPLICATIONS_PATH, applicationPath, outcomePath, submittedPath } from '
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
+import { AgreementLink } from './agreementLink.tsx';
 import { ReportsLink } from './reportsLink.tsx';
+import { FiguresLink } from './figuresLink.tsx';
+import { SpendLink } from './spendLink.tsx';
 import { StatusTag, StatusWord } from './status.tsx';
 
 export const loadingApplication: Heading = {
@@ -77,7 +80,7 @@ export function notDraft(application: Application): View {
       <>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted">
           Status
-          <StatusTag status={application.status} />
+          <StatusTag status={application.status} winners={application.round.namesWinners} />
         </p>
         <AssistedPanel application={application} />
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -89,7 +92,10 @@ export function notDraft(application: Application): View {
             See your application
           </Link>
           <MessagesLink applicationId={application.id} />
+          <AgreementLink applicationId={application.id} />
           <ReportsLink applicationId={application.id} />
+          <SpendLink applicationId={application.id} />
+          <FiguresLink applicationId={application.id} />
         </div>
         <MonitoringOffer application={application} />
       </>
@@ -105,7 +111,8 @@ export function statusView(application: Application): View {
       breadcrumbs: crumbs(application),
       intro: (
         <p>
-          {nameOf(application)}: <StatusWord status={application.status} />.
+          {nameOf(application)}:{' '}
+          <StatusWord status={application.status} winners={application.round.namesWinners} />.
         </p>
       ),
     },

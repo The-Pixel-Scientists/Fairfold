@@ -145,7 +145,25 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         grants_application_country: [],
         grants_budget_line: [],
         grants_payment: [],
+        grants_agreement: [],
+        grants_award_condition: [],
+        grants_variation: [],
+        grants_closeout: [],
       }),
+    },
+    {
+      module: 'impact',
+      tables: fed({
+        impact_framework: [],
+        impact_outcome: [],
+        impact_indicator: [],
+        impact_target: [],
+        impact_result: [],
+      }),
+    },
+    {
+      module: 'finance',
+      tables: fed({ finance_payment: [], finance_payment_run: [], finance_payment_run_item: [] }),
     },
     {
       module: 'forms',

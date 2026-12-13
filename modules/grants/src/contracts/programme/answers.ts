@@ -12,6 +12,7 @@ import {
   budgetRequestSchema,
   countriesRequestSchema,
   latePolicySchema,
+  programmeKindSchema,
   programmeStatusSchema,
   reviewKindSchema,
 } from './lists.ts';
@@ -23,6 +24,8 @@ export const programmeSchema = z.object({
   summary: z.string(),
   description: z.string(),
   status: programmeStatusSchema,
+  /** A grant programme, a prize or a staged challenge. Absent from a server older than migration 0218, which is a grant programme. */
+  kind: programmeKindSchema.default('grant'),
 });
 
 export type Programme = z.infer<typeof programmeSchema>;

@@ -32,6 +32,7 @@ export const programme: Programme = {
   description:
     'Funds repairs, equipment and running costs.\n\nOpen to charities and community groups.',
   status: 'draft',
+  kind: 'grant',
 };
 
 export const round: Round = {

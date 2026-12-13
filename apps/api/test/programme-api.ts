@@ -32,6 +32,7 @@ export interface Programme {
   summary: string;
   description: string;
   status: string;
+  kind: string;
 }
 
 export interface Money {

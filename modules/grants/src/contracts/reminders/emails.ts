@@ -98,7 +98,7 @@ export const defaultReminderEmails = {
     body: [
       'Dear {{given_name}},',
       '',
-      'The progress report {{report_title}} from {{organisation_name}}, for {{programme_title}} ({{round_title}}), was due on {{due_date}}. It is now {{days_late}} late, so it has moved to Escalate.',
+      'The progress report {{report_title}} from {{organisation_name}}, for {{programme_title}} ({{round_title}}), was due on {{due_date}}. It is now {{days_late}} late, and it has reached the point where your organisation asks staff to step in.',
       '',
       'Open Progress reports in the console to decide what happens next.',
     ].join('\n'),

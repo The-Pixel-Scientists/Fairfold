@@ -5,7 +5,8 @@
 // `financeApprovalKinds` is for the platform's list of approval kinds, and
 // `financeSubjectRules` for its audit writer. `financePayments` is the
 // contract other tools call to ask for a payment and to read where it
-// stands, in their own request's transaction.
+// stands, in their own request's transaction. `financeWarehouse` feeds the
+// warehouse snapshot.
 
 import { bankDetailsHandlers } from './bank-details.ts';
 import type { FinanceDependencies } from './context.ts';
@@ -14,6 +15,7 @@ import { runHandlers } from './runs.ts';
 
 export { financeApprovalKinds } from './approvals.ts';
 export { financeSubjectRules } from './audit.ts';
+export { financeWarehouse } from './warehouse.ts';
 export type {
   BankDetailsVault,
   FinanceContext,

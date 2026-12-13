@@ -261,6 +261,11 @@ export const paymentSchema = z.object({
       at: z.iso.datetime(),
     })
     .nullable(),
+  /**
+   * What holds an unsent, unpaid instalment back from Payments: an agreement
+   * the grantee has not accepted, or a condition still open. Null otherwise.
+   */
+  held: z.enum(['agreement', 'conditions']).nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;
@@ -271,6 +276,11 @@ export const paymentScheduleSchema = z.object({
   awardMinor: z.int().nullable(),
   /** Whether Payments is switched on, so a payment can be sent to it. */
   paymentsOn: z.boolean(),
+  /**
+   * How the schedule changes: directly, through a variation once the grantee
+   * has accepted the agreement, or not at all once the award is closed.
+   */
+  changes: z.enum(['directly', 'by_variation', 'never']),
   payments: z.array(paymentSchema),
   totals: z.object({
     scheduledMinor: z.int(),

@@ -121,6 +121,49 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  finance: {
+    1: {
+      finance_payment: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.payment_request.id',
+          payee_party_id: 'uuid internal finance.payment_request.payee_party_id',
+          source_module: 'text internal finance.payment_request.source_module',
+          source_kind: 'text internal finance.payment_request.source_kind',
+          source_id: 'uuid internal finance.payment_request.source_id',
+          amount_minor: 'bigint internal finance.payment_request.amount_minor',
+          currency: 'text internal finance.payment_request.currency',
+          due_on: 'date internal finance.payment_request.due_on',
+          status: 'text internal finance.payment_request.status',
+          requested_at: 'timestamptz internal finance.payment_request.requested_at',
+          paid_on: 'date? internal finance.payment_request.paid_on',
+          cancelled_at: 'timestamptz? internal finance.payment_request.cancelled_at',
+        },
+      },
+      finance_payment_run: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.payment_run.id',
+          status: 'text internal finance.payment_run.status',
+          created_at: 'timestamptz internal finance.payment_run.created_at',
+          submitted_at: 'timestamptz? internal finance.payment_run.submitted_at',
+          released_at: 'timestamptz? internal finance.payment_run.released_at',
+          paid_on: 'date? internal finance.payment_run.paid_on',
+          cancelled_at: 'timestamptz? internal finance.payment_run.cancelled_at',
+        },
+      },
+      finance_payment_run_item: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.payment_run_item.id',
+          run_id: 'uuid internal finance.payment_run_item.run_id',
+          payment_id: 'uuid internal finance.payment_run_item.request_id',
+          amount_minor: 'bigint internal finance.payment_run_item.amount_minor',
+          currency: 'text internal finance.payment_run_item.currency',
+        },
+      },
+    },
+  },
   forms: {
     1: {
       forms_form: {
@@ -218,7 +261,17 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
 /** Tables and columns a version took after it was published, by module and version. */
 const additions: Record<string, Record<number, string[]>> = {
   // An application's budget lines, and a released award's instalments.
-  grants: { 1: ['grants_application_country', 'grants_budget_line', 'grants_payment'] },
+  grants: {
+    1: [
+      'grants_application_country',
+      'grants_budget_line',
+      'grants_payment',
+      'grants_agreement',
+      'grants_award_condition',
+      'grants_variation',
+      'grants_closeout',
+    ],
+  },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
 };
@@ -282,7 +335,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms and impact at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact and finance at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -301,6 +354,16 @@ describe('the data contract registry', () => {
       'grants_application_country',
       'grants_budget_line',
       'grants_payment',
+      'grants_agreement',
+      'grants_award_condition',
+      'grants_variation',
+      'grants_closeout',
+    ]);
+    expect(dataContracts.finance.version).toBe(1);
+    expect(Object.keys(dataContracts.finance.tables)).toEqual([
+      'finance_payment',
+      'finance_payment_run',
+      'finance_payment_run_item',
     ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
@@ -315,7 +378,6 @@ describe('the data contract registry', () => {
       'assure',
       'privacy',
       'insight',
-      'finance',
       'governance',
       'engage',
       'connect',

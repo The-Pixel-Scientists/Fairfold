@@ -115,7 +115,7 @@ describe("a round's reminders", () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Remind grantees of overdue progress reports' }),
     );
-    const every = box('Progress reports', /^Then every/);
+    const every = box('Progress reports', /^Remind again every/);
     await user.clear(every);
     await user.type(every, '5');
     await user.click(screen.getByRole('button', { name: 'Save reminders' }));

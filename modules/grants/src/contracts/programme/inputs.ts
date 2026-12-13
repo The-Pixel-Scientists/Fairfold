@@ -13,6 +13,7 @@ import {
   budgetRequestSchema,
   countriesRequestSchema,
   latePolicySchema,
+  programmeKindSchema,
   programmeStatusSchema,
   reviewKindSchema,
 } from './lists.ts';
@@ -25,6 +26,8 @@ export const programmeInputSchema = z.strictObject({
   summary: line(300, programmeMessages.programmeSummary),
   description: paragraphs(5000).default(''),
   status: programmeStatusSchema.default('draft'),
+  /** A new programme is a grant programme unless it says otherwise; a change left without it keeps the kind. */
+  kind: programmeKindSchema.optional(),
 });
 
 export type ProgrammeInput = z.infer<typeof programmeInputSchema>;

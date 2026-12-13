@@ -1,8 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 
 import {
+  applyVariation,
+  approveVariation,
+  closeAward,
+  decideCondition,
+  getAward,
+  offerAgreement,
+  rejectVariation,
+  reopenCondition,
+  requestVariation,
+  setAgreement,
+  setConditions,
+  takeBackAgreement,
+  withdrawVariation,
   getBudget,
   getCommitments,
   getPayments,
@@ -14,6 +28,11 @@ import {
   takeBackPayment,
 } from '../../contracts/index.ts';
 import type {
+  AgreementInput,
+  CloseInput,
+  ConditionDecision,
+  ConditionsInput,
+  VariationInput,
   BudgetInput,
   CommitmentQuery,
   PaymentsInput,
@@ -44,3 +63,53 @@ export const takeBackFromPayments = (submissionId: string, paymentId: string) =>
   call(takeBackPayment, { params: { submissionId, paymentId } });
 
 export const loadCommitments = (query: CommitmentQuery = {}) => call(getCommitments, { query });
+
+export const loadAward = (submissionId: string) => call(getAward, { params: { submissionId } });
+
+export const saveAgreement = (submissionId: string, body: AgreementInput) =>
+  call(setAgreement, { params: { submissionId }, body });
+
+export const offerTheAgreement = (submissionId: string) =>
+  call(offerAgreement, { params: { submissionId } });
+
+export const takeBackTheAgreement = (submissionId: string) =>
+  call(takeBackAgreement, { params: { submissionId } });
+
+export const saveConditions = (submissionId: string, body: ConditionsInput) =>
+  call(setConditions, { params: { submissionId }, body });
+
+export const decideTheCondition = (
+  submissionId: string,
+  conditionId: string,
+  body: ConditionDecision,
+) => call(decideCondition, { params: { submissionId, conditionId }, body });
+
+export const reopenTheCondition = (submissionId: string, conditionId: string) =>
+  call(reopenCondition, { params: { submissionId, conditionId } });
+
+export const askForVariation = (submissionId: string, body: VariationInput) =>
+  call(requestVariation, { params: { submissionId }, body });
+
+type RejectionReason = (typeof rejectionReasons)[number];
+
+type VariationAction = 'approve' | 'withdraw' | 'apply';
+const variationRoutes = {
+  approve: approveVariation,
+  withdraw: withdrawVariation,
+  apply: applyVariation,
+} as const;
+
+export const actOnVariation = (
+  submissionId: string,
+  variationId: string,
+  action: VariationAction,
+) => call(variationRoutes[action], { params: { submissionId, variationId } });
+
+export const rejectTheVariation = (
+  submissionId: string,
+  variationId: string,
+  reasonCode: RejectionReason,
+) => call(rejectVariation, { params: { submissionId, variationId }, body: { reasonCode } });
+
+export const closeTheAward = (submissionId: string, body: CloseInput) =>
+  call(closeAward, { params: { submissionId }, body });

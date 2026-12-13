@@ -30,7 +30,6 @@ and shows no bank details and releases no payment file.
 
 ## What comes later
 
-- Agreements and conditions, variations and closeout for an award.
 - A link to the funder's accounting system, and money owed to the funder.
 - Confirmation of Payee, once a provider is connected.
 - Erasure and subject access for the tool's own records.

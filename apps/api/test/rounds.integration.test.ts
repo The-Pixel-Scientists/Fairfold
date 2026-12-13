@@ -217,6 +217,37 @@ describe('local times', () => {
     ]);
   });
 
+  it('start a prize or a challenge with its own stages, in the tenant’s words for them', async () => {
+    const tenant = await createGrantsTenant();
+    const owner = await addMember(tenant, 'console', 'programme_manager');
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    await answer(
+      t.send(admin, 'PUT', '/console/settings/wording', {
+        words: [{ key: 'kind.challenge.stage_3', text: 'Demo day' }],
+        defaultStages: ['Sift', 'Panel'],
+      }),
+    );
+    const stagesOf = async (kind: string) => {
+      const programme = await answer<Programme>(
+        t.send(owner, 'POST', '/console/programmes', programmeBody({ kind })),
+        201,
+      );
+      expect(programme.kind).toBe(kind);
+      const round = await answer<Round>(
+        t.send(owner, 'POST', `/console/programmes/${programme.id}/rounds`, roundBody()),
+        201,
+      );
+      const { stages } = await answer<{ stages: { name: string }[] }>(
+        t.send(owner, 'GET', `/console/rounds/${round.id}/stages`),
+      );
+      return stages.map(({ name }) => name);
+    };
+
+    expect(await stagesOf('prize')).toEqual(['Entries', 'Judging']);
+    expect(await stagesOf('challenge')).toEqual(['Entries', 'First round of judging', 'Demo day']);
+    expect(await stagesOf('grant')).toEqual(['Sift', 'Panel']);
+  });
+
   it('are read in the zone the round was saved in, and saved again in the tenant’s zone of the day', async () => {
     const tenant = await createGrantsTenant();
     const owner = await addMember(tenant, 'console', 'programme_manager');

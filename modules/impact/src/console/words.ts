@@ -2,16 +2,19 @@
 //
 // Figures, periods and choices in the words the screens use.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
-
-import { figureProblem } from '../contracts/index.ts';
+import { figureLabel, figureText, formatFigure, parseFigure } from '../contracts/index.ts';
 import type {
+  Figure,
   IndicatorAggregation,
   IndicatorDirection,
   IndicatorSummary,
   IndicatorUnit,
+  Measure,
   ResultSource,
 } from '../contracts/index.ts';
+
+export { figureLabel, figureText, formatFigure, parseFigure };
+export type { Figure, Measure };
 
 export const unitWords = {
   count: 'Count',
@@ -37,65 +40,6 @@ export const sourceWords = {
   manual: 'Our own measurement',
   monitoring_report: "A grantee's report",
 } as const satisfies Record<ResultSource, string>;
-
-/** What a figure is of: its indicator's unit and, for a count or another number, the funder's word for it. */
-export interface Measure {
-  readonly unit: IndicatorUnit;
-  readonly unitLabel: string;
-}
-
-const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
-
-/**
- * A stored figure as people read it: money in pounds, a percentage with its
- * sign, and a count with the funder's own word for it where it has one.
- */
-export function formatFigure({ unit, unitLabel }: Measure, value: number): string {
-  switch (unit) {
-    case 'money':
-      return formatMoney({ amountMinor: value, currency: 'GBP' });
-    case 'percentage':
-      return `${numbers.format(value)}%`;
-    case 'hours':
-      return `${numbers.format(value)} ${value === 1 ? 'hour' : 'hours'}`;
-    default:
-      return unitLabel === '' ? numbers.format(value) : `${numbers.format(value)} ${unitLabel}`;
-  }
-}
-
-/** A figure as it is typed into a box: money in pounds, without a sign or separators. */
-export function figureText(unit: IndicatorUnit, value: number): string {
-  return unit === 'money' ? String(value / 100) : String(value);
-}
-
-export type Figure = { value: number } | { problem: string };
-
-/** What was typed in a box, as a stored figure, or the words about what is wrong with it. */
-export function parseFigure(unit: IndicatorUnit, text: string): Figure {
-  const clean = text.replace(/[,\s]/g, '');
-  const pattern = unit === 'money' ? /^\d+(\.\d{1,2})?$/ : /^\d+(\.\d+)?$/;
-  if (clean === '') return { problem: 'Enter a figure, such as 120.' };
-  if (!pattern.test(clean)) {
-    return {
-      problem:
-        unit === 'money'
-          ? 'Enter an amount in pounds, with up to 2 decimal places, such as 2500.50.'
-          : 'Enter a figure using digits only, such as 120.',
-    };
-  }
-  const value = unit === 'money' ? Math.round(Number(clean) * 100) : Number(clean);
-  const problem = figureProblem(unit, value);
-  return problem === null ? { value } : { problem };
-}
-
-/** What a figure's box is called, with its unit where that helps. */
-export function figureLabel(name: string, measure: Measure | undefined): string {
-  if (measure?.unit === 'money') return `${name} (£)`;
-  if (measure?.unit === 'percentage') return `${name} (%)`;
-  if (measure?.unit === 'hours') return `${name} (hours)`;
-  if (measure !== undefined && measure.unitLabel !== '') return `${name} (${measure.unitLabel})`;
-  return name;
-}
 
 /** Whose work a target or result is about, by the programme's title. */
 export function scopeWords(

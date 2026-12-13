@@ -117,6 +117,29 @@ export const evidenceRow = (
   ...change,
 });
 
+/** A grantee's figure: the application and programme are ids alone, as grants does not publish its keys. */
+export const figureRow = (tenant: TestTenant, parts: ImpactParts, change: Row = {}): Row => ({
+  ...period(tenant, parts),
+  application_id: '00000000-0000-4000-8000-0000000000a1',
+  programme_id: '00000000-0000-4000-8000-0000000000b1',
+  value: 12,
+  reported_by: parts.member,
+  ...change,
+});
+
+export const figureEvidenceRow = (
+  tenant: TestTenant,
+  parts: ImpactParts,
+  figure: string,
+  file: string,
+): Row => ({
+  tenant_id: tenant.id,
+  framework_id: parts.framework,
+  figure_id: figure,
+  file_id: file,
+  added_by: parts.member,
+});
+
 export const noteRow = (tenant: TestTenant, parts: ImpactParts, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   framework_id: parts.framework,

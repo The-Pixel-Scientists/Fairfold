@@ -40,7 +40,7 @@ function ResultPanel({
     >
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-muted">
         {label}
-        <StatusTag status={application.status} />
+        <StatusTag status={application.status} winners={application.round.namesWinners} />
       </p>
       {children}
       <p className={cx('max-w-prose text-body text-ink', wrap)}>

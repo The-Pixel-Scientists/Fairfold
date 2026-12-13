@@ -229,6 +229,14 @@ export const withheld = {
       "The payment schedule is the funder's own plan for paying the grant, kept for the organisation and not about the person.",
     'grants.progress_report':
       "A progress report's text, and why it was sent back, are messages on the application, which this export includes. The row holds only its title, due date and state.",
+    'grants.agreement':
+      "The grant agreement is the funder's terms for the organisation's grant, not about the person.",
+    'grants.award_condition':
+      "The conditions of a grant are the funder's terms for the organisation, not about the person.",
+    'grants.variation':
+      "A variation is the funder's own change to the organisation's grant, not about the person.",
+    'grants.closeout':
+      "Closing a grant is the funder's own record of the organisation's grant, not about the person.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

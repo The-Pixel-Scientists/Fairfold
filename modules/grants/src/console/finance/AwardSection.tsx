@@ -1,0 +1,963 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What happens to an award after it is made (v0.5.0): its agreement, the
+// conditions that hold its instalments back, variations of it, and closing
+// it. Each panel is named in the funder's own words.
+
+import { rejectionReasons } from '@pixel-scientists/domain/workflow';
+import {
+  asProblem,
+  Button,
+  CurrencyInput,
+  DataTable,
+  ErrorSummary,
+  FormField,
+  Input,
+  Panel,
+  rejectionReasonLabels,
+  Select,
+  Stats,
+  Tag,
+  Textarea,
+  useCan,
+  useLoad,
+  useSubmit,
+  useWording,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+import { useRef, useState } from 'react';
+
+import {
+  agreementStates,
+  closeBlockers,
+  conditionStates,
+  MAX_CONDITIONS,
+  variationStatuses,
+} from '../../contracts/index.ts';
+import type { Award, Condition, PaymentSchedule, Variation } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { useStepUp } from '../decisions/useStepUp.tsx';
+import { naming, topField } from '../programme/problems.ts';
+import { moneyOf, pounds, VARIATION_BOXES, variationBody, variationBoxFor } from './drafts.ts';
+import {
+  actOnVariation,
+  askForVariation,
+  closeTheAward,
+  decideTheCondition,
+  loadAward,
+  loadPayments,
+  offerTheAgreement,
+  rejectTheVariation,
+  reopenTheCondition,
+  saveAgreement,
+  saveConditions,
+  takeBackTheAgreement,
+} from './loaders.ts';
+import { ScheduleEditor } from './PaymentsSection.tsx';
+
+type RejectionReason = (typeof rejectionReasons)[number];
+
+/** "15 October 2027" from a timestamp. */
+const dayOf = (at: string | null) => (at === null ? '' : formatDate(at.slice(0, 10)));
+
+interface Loaded {
+  award: Award;
+  schedule: PaymentSchedule;
+}
+
+const loadBoth = async (submissionId: string): Promise<Loaded> => {
+  const [award, schedule] = await Promise.all([
+    loadAward(submissionId),
+    loadPayments(submissionId),
+  ]);
+  return { award, schedule };
+};
+
+/** Says what happened, or what went wrong, after an action on the award. */
+function useOutcome() {
+  const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
+  const messages = (
+    <>
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
+      {problem !== '' && (
+        <p role="alert" className="text-body text-danger">
+          {problem}
+        </p>
+      )}
+    </>
+  );
+  async function run<T>(action: () => Promise<T | null>, done: string): Promise<T | null> {
+    setNotice('');
+    setProblem('');
+    try {
+      const result = await action();
+      if (result !== null) setNotice(done);
+      return result;
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+      return null;
+    }
+  }
+  function clear() {
+    setNotice('');
+    setProblem('');
+  }
+  return { messages, run, clear };
+}
+
+/** Shows the award an action gave back, if it gave one. */
+const showing =
+  (setAward: (award: Award) => void) =>
+  (next: Award | null): void => {
+    if (next !== null) setAward(next);
+  };
+
+interface PanelProps {
+  submissionId: string;
+  award: Award;
+  schedule: PaymentSchedule;
+  setAward: (award: Award) => void;
+}
+
+function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
+  const words = useWording();
+  const canChange = useCan('grants.decisions.record');
+  const agreement = award.agreement;
+  const [editing, setEditing] = useState(false);
+  const [terms, setTerms] = useState(agreement?.terms ?? '');
+  const outcome = useOutcome();
+  const form = useSubmit(
+    ['agreement-terms'],
+    naming(
+      () => 'agreement-terms',
+      async () => {
+        setAward(await saveAgreement(submissionId, { terms }));
+        setEditing(false);
+      },
+    ),
+  );
+  const closed = award.closeout !== null;
+
+  const body = (() => {
+    if (editing) {
+      return (
+        <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+          <ErrorSummary key={form.attempt} errors={form.errors} />
+          <FormField
+            id="agreement-terms"
+            label="Terms"
+            hint="Write the terms for this award. The grantee reads them in full before accepting."
+            error={form.errorFor('agreement-terms')}
+          >
+            <Textarea
+              rows={10}
+              value={terms}
+              onChange={(event) => {
+                setTerms(event.currentTarget.value);
+              }}
+            />
+          </FormField>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              onClick={() => {
+                setEditing(false);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+              Save the terms
+            </Button>
+          </div>
+        </form>
+      );
+    }
+    if (agreement === null) {
+      return (
+        <>
+          <p className="text-body text-muted">
+            No agreement yet. Without one, the payments go ahead as scheduled.
+          </p>
+          {canChange && !closed && (
+            <div>
+              <Button
+                onClick={() => {
+                  outcome.clear();
+                  setEditing(true);
+                }}
+              >
+                Write the agreement
+              </Button>
+            </div>
+          )}
+        </>
+      );
+    }
+    return (
+      <>
+        <p className="flex flex-wrap items-center gap-2 text-body text-ink">
+          <Tag tone={agreement.state === 'accepted' ? 'success' : 'info'}>
+            {agreementStates[agreement.state]}
+          </Tag>
+          {agreement.state === 'offered' && <span>Offered on {dayOf(agreement.offeredAt)}</span>}
+          {agreement.state === 'accepted' && <span>Accepted on {dayOf(agreement.acceptedAt)}</span>}
+        </p>
+        <div className="whitespace-pre-line rounded border border-divider p-4 text-body text-ink">
+          {agreement.terms}
+        </div>
+        {agreement.state === 'offered' && (
+          <p className="text-sm text-muted">
+            No payment goes to Payments until the grantee accepts.
+          </p>
+        )}
+        {canChange && !closed && agreement.state !== 'accepted' && (
+          <div className="flex flex-wrap gap-2">
+            {agreement.state === 'draft' && (
+              <>
+                <Button
+                  onClick={() => {
+                    outcome.clear();
+                    setTerms(agreement.terms);
+                    setEditing(true);
+                  }}
+                >
+                  Change the terms
+                </Button>
+                <Button
+                  variant="primary"
+                  aria-disabled={!award.released || undefined}
+                  onClick={() =>
+                    void outcome
+                      .run(
+                        () => offerTheAgreement(submissionId),
+                        'Agreement offered. The grantee can accept it in the portal.',
+                      )
+                      .then(showing(setAward))
+                  }
+                >
+                  Offer to the grantee
+                </Button>
+              </>
+            )}
+            {agreement.state === 'offered' && (
+              <Button
+                onClick={() =>
+                  void outcome
+                    .run(
+                      () => takeBackTheAgreement(submissionId),
+                      'Offer taken back. You can change the terms.',
+                    )
+                    .then(showing(setAward))
+                }
+              >
+                Take back the offer
+              </Button>
+            )}
+          </div>
+        )}
+        {agreement.state === 'draft' && !award.released && (
+          <p className="text-sm text-muted">You can offer it once the decision is released.</p>
+        )}
+      </>
+    );
+  })();
+
+  return (
+    <Panel title={words('award.agreement')}>
+      <div className="flex flex-col gap-4">
+        {outcome.messages}
+        {body}
+      </div>
+    </Panel>
+  );
+}
+
+interface ConditionDraft {
+  key: string;
+  id?: string;
+  title: string;
+  /** '' for every instalment. */
+  paymentId: string;
+}
+
+const conditionBox = (index: number, box: string) => `condition-${String(index)}-${box}`;
+
+function conditionBoxFor(field: string): string {
+  const [, index, box = 'title'] = /^body\.conditions\.(\d+)\.?(\w+)?/.exec(field) ?? [];
+  return index === undefined ? 'add-condition' : conditionBox(Number(index), box);
+}
+
+function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps) {
+  const words = useWording();
+  const canChange = useCan('grants.decisions.record');
+  const [drafts, setDrafts] = useState<ConditionDraft[] | null>(null);
+  const nextKey = useRef(0);
+  const outcome = useOutcome();
+  const closed = award.closeout !== null;
+  const instalment = (paymentId: string | null) => {
+    if (paymentId === null) return 'Every payment';
+    const index = schedule.payments.findIndex((payment) => payment.id === paymentId);
+    const payment = schedule.payments[index];
+    return payment === undefined
+      ? 'A payment no longer scheduled'
+      : `Payment ${String(index + 1)}, ${pounds(payment.amountMinor)} due ${formatDate(payment.dueOn)}`;
+  };
+  const form = useSubmit(
+    [
+      ...(drafts ?? []).flatMap((_, index) => [
+        conditionBox(index, 'title'),
+        conditionBox(index, 'paymentId'),
+      ]),
+      'add-condition',
+    ],
+    naming(conditionBoxFor, async () => {
+      const conditions = (drafts ?? []).map((draft) => ({
+        ...(draft.id === undefined ? {} : { id: draft.id }),
+        title: draft.title,
+        paymentId: draft.paymentId === '' ? null : draft.paymentId,
+      }));
+      setAward(await saveConditions(submissionId, { conditions }));
+      setDrafts(null);
+    }),
+  );
+
+  const columns: readonly Column<Condition>[] = [
+    { key: 'title', header: 'Condition', rowHeader: true, cell: (condition) => condition.title },
+    { key: 'holds', header: 'Holds back', cell: (condition) => instalment(condition.paymentId) },
+    {
+      key: 'state',
+      header: 'State',
+      cell: (condition) => (
+        <span className="flex flex-col items-start gap-2">
+          <Tag tone={condition.state === 'open' ? 'warning' : 'success'}>
+            {conditionStates[condition.state]}
+          </Tag>
+          {canChange && !closed && (
+            <span className="flex flex-wrap gap-2">
+              {condition.state === 'open' ? (
+                <>
+                  <Button onClick={() => void decide(condition, 'met')}>
+                    Mark met<span className="sr-only">: {condition.title}</span>
+                  </Button>
+                  <Button variant="quiet" onClick={() => void decide(condition, 'waived')}>
+                    Waive<span className="sr-only">: {condition.title}</span>
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="quiet"
+                  onClick={() =>
+                    void outcome
+                      .run(
+                        () => reopenTheCondition(submissionId, condition.id),
+                        'Condition reopened.',
+                      )
+                      .then(showing(setAward))
+                  }
+                >
+                  Reopen<span className="sr-only">: {condition.title}</span>
+                </Button>
+              )}
+            </span>
+          )}
+        </span>
+      ),
+    },
+  ];
+
+  async function decide(condition: Condition, how: 'met' | 'waived') {
+    const next = await outcome.run(
+      () => decideTheCondition(submissionId, condition.id, { outcome: how }),
+      how === 'met' ? 'Condition marked met.' : 'Condition waived.',
+    );
+    if (next !== null) setAward(next);
+  }
+
+  function edit(key: string, patch: Partial<ConditionDraft>) {
+    setDrafts((current) =>
+      (current ?? []).map((draft) => (draft.key === key ? { ...draft, ...patch } : draft)),
+    );
+  }
+
+  if (drafts !== null) {
+    return (
+      <Panel title={words('award.conditions')}>
+        <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+          <ErrorSummary key={form.attempt} errors={form.errors} />
+          {drafts.length === 0 ? (
+            <p className="text-body text-muted">No conditions. Add one for each.</p>
+          ) : (
+            <ol
+              role="list"
+              className="flex flex-col divide-y divide-divider border-y border-divider"
+            >
+              {drafts.map((draft, index) => {
+                const which = `condition ${String(index + 1)}`;
+                return (
+                  <li key={draft.key} className="flex flex-col gap-3 py-4">
+                    <h3 className="text-body font-semibold text-ink">Condition {index + 1}</h3>
+                    <FormField
+                      id={conditionBox(index, 'title')}
+                      label={
+                        <>
+                          What must happen<span className="sr-only"> for {which}</span>
+                        </>
+                      }
+                      error={form.errorFor(conditionBox(index, 'title'))}
+                    >
+                      <Input
+                        value={draft.title}
+                        autoComplete="off"
+                        onChange={(event) => {
+                          edit(draft.key, { title: event.currentTarget.value });
+                        }}
+                      />
+                    </FormField>
+                    <FormField
+                      id={conditionBox(index, 'paymentId')}
+                      label={
+                        <>
+                          Payment it holds back<span className="sr-only"> for {which}</span>
+                        </>
+                      }
+                      error={form.errorFor(conditionBox(index, 'paymentId'))}
+                    >
+                      <Select
+                        value={draft.paymentId}
+                        onChange={(event) => {
+                          edit(draft.key, { paymentId: event.currentTarget.value });
+                        }}
+                      >
+                        <option value="">Every payment</option>
+                        {schedule.payments.map((payment) => (
+                          <option key={payment.id} value={payment.id}>
+                            {instalment(payment.id)}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                    <div>
+                      <Button
+                        variant="quiet"
+                        onClick={() => {
+                          setDrafts(drafts.filter((other) => other.key !== draft.key));
+                        }}
+                      >
+                        Remove<span className="sr-only"> {which}</span>
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <div>
+            <Button
+              id="add-condition"
+              aria-disabled={drafts.length >= MAX_CONDITIONS || undefined}
+              onClick={() => {
+                if (drafts.length >= MAX_CONDITIONS) return;
+                nextKey.current += 1;
+                setDrafts([
+                  ...drafts,
+                  { key: `new-${String(nextKey.current)}`, title: '', paymentId: '' },
+                ]);
+              }}
+            >
+              Add a condition
+            </Button>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              onClick={() => {
+                setDrafts(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+              Save the conditions
+            </Button>
+          </div>
+        </form>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel title={words('award.conditions')}>
+      <div className="flex flex-col gap-4">
+        <p className="-mt-2 text-sm text-muted">
+          A condition holds back one payment, or every payment, until you mark it met or waive it.
+        </p>
+        {outcome.messages}
+        {award.conditions.length === 0 ? (
+          <p className="text-body text-muted">No conditions.</p>
+        ) : (
+          <DataTable
+            caption={words('award.conditions')}
+            captionHidden
+            columns={columns}
+            rows={award.conditions}
+            rowKey={(condition) => condition.id}
+          />
+        )}
+        {canChange && !closed && (
+          <div>
+            <Button
+              onClick={() => {
+                outcome.clear();
+                setDrafts(
+                  award.conditions.map((condition) => ({
+                    key: condition.id,
+                    id: condition.id,
+                    title: condition.title,
+                    paymentId: condition.paymentId ?? '',
+                  })),
+                );
+              }}
+            >
+              {award.conditions.length === 0 ? 'Add conditions' : 'Change the conditions'}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+const reasonOptions = rejectionReasons.map((code) => ({
+  value: code,
+  label: rejectionReasonLabels[code],
+}));
+
+function VariationRow({
+  submissionId,
+  variation,
+  setAward,
+  outcome,
+}: {
+  submissionId: string;
+  variation: Variation;
+  setAward: (award: Award) => void;
+  outcome: ReturnType<typeof useOutcome>;
+}) {
+  const canApprove = useCan('grants.variations.approve');
+  const canChange = useCan('grants.decisions.record');
+  const stepUp = useStepUp();
+  const [reason, setReason] = useState<RejectionReason | ''>('');
+  const decidable =
+    canApprove && variation.status === 'waiting' && variation.approval?.canDecide === true;
+  const act = (action: 'approve' | 'withdraw' | 'apply', done: string) =>
+    void outcome
+      .run(() => stepUp.run(() => actOnVariation(submissionId, variation.id, action)), done)
+      .then(showing(setAward));
+
+  return (
+    <li className="flex flex-col gap-3 py-4">
+      <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
+        {pounds(variation.awardBeforeMinor)} to {pounds(variation.awardAfterMinor)}
+        <Tag
+          tone={
+            variation.status === 'applied'
+              ? 'success'
+              : variation.status === 'rejected' || variation.status === 'withdrawn'
+                ? 'neutral'
+                : 'warning'
+          }
+        >
+          {variationStatuses[variation.status]}
+        </Tag>
+      </h3>
+      <p className="whitespace-pre-line text-body text-ink">{variation.reason}</p>
+      <p className="text-sm text-muted">
+        Asked for on {dayOf(variation.createdAt)}, leaving {variation.payments.length}{' '}
+        {variation.payments.length === 1 ? 'payment' : 'payments'}.
+        {variation.approval !== null &&
+          variation.status === 'waiting' &&
+          ` ${String(variation.approval.approvals)} of ${String(variation.approval.requiredApprovals)} approvals.`}
+      </p>
+      {decidable && (
+        <div className="flex flex-col gap-3">
+          <div>
+            <Button
+              variant="primary"
+              onClick={() => {
+                act('approve', 'Your approval is recorded.');
+              }}
+            >
+              Approve this variation
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <FormField id={`reject-${variation.id}`} label="Or reject it, with a reason">
+              <Select
+                value={reason}
+                onChange={(event) => {
+                  const code = rejectionReasons.find((c) => c === event.currentTarget.value);
+                  setReason(code ?? '');
+                }}
+              >
+                <option value="">Choose a reason</option>
+                {reasonOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <Button
+              aria-disabled={reason === '' || undefined}
+              onClick={() => {
+                if (reason === '') return;
+                void outcome
+                  .run(
+                    () => stepUp.run(() => rejectTheVariation(submissionId, variation.id, reason)),
+                    'Variation rejected. The award is unchanged.',
+                  )
+                  .then(showing(setAward));
+              }}
+            >
+              Reject this variation
+            </Button>
+          </div>
+        </div>
+      )}
+      {!decidable && variation.status === 'waiting' && (
+        <p className="text-sm text-muted">
+          {variation.mine
+            ? 'Someone else approves it: you asked for it.'
+            : 'It is waiting for its approvers.'}
+        </p>
+      )}
+      {canChange && variation.mine && (
+        <div className="flex flex-wrap gap-2">
+          {variation.status === 'waiting' && (
+            <Button
+              variant="quiet"
+              onClick={() => {
+                act('withdraw', 'Variation withdrawn. The award is unchanged.');
+              }}
+            >
+              Withdraw it
+            </Button>
+          )}
+          {variation.status === 'approved' && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                act('apply', 'Variation applied. The award and payments have changed.');
+              }}
+            >
+              Apply it
+            </Button>
+          )}
+        </div>
+      )}
+      {stepUp.dialog}
+    </li>
+  );
+}
+
+function VariationsPanel({
+  submissionId,
+  award,
+  schedule,
+  setAward,
+  onSchedule,
+}: PanelProps & { onSchedule: () => void }) {
+  const words = useWording();
+  const canChange = useCan('grants.decisions.record');
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [amount, setAmount] = useState<unknown>(moneyOf(award.awardMinor));
+  const outcome = useOutcome();
+  const agreed = award.agreement?.state === 'accepted';
+  const waiting = award.variations.some(
+    (variation) => variation.status === 'waiting' || variation.status === 'approved',
+  );
+  if (!agreed && award.variations.length === 0) return null;
+
+  const settle = (next: Award) => {
+    setAward(next);
+    onSchedule();
+  };
+
+  if (asking) {
+    return (
+      <Panel title={words('award.variation')}>
+        <ScheduleEditor
+          schedule={schedule}
+          submit="Ask for approval"
+          leadBoxes={VARIATION_BOXES}
+          rename={variationBoxFor}
+          lead={(errorFor) => (
+            <>
+              <FormField
+                id="variation-reason"
+                label="Why the award is changing"
+                hint="Approvers read this. Say what changed and what the grantee asked for."
+                error={errorFor('variation-reason')}
+              >
+                <Textarea
+                  rows={4}
+                  value={reason}
+                  onChange={(event) => {
+                    setReason(event.currentTarget.value);
+                  }}
+                />
+              </FormField>
+              <FormField
+                id="variation-award"
+                label="The award after the change"
+                hint={`It is ${pounds(award.awardMinor)} now.`}
+                error={errorFor('variation-award')}
+                className="w-56"
+              >
+                <CurrencyInput value={amount} onChange={setAmount} />
+              </FormField>
+              <p className="text-body text-ink">The payments after the change:</p>
+            </>
+          )}
+          save={async (drafts) => {
+            const next = await askForVariation(submissionId, variationBody(reason, amount, drafts));
+            setAsking(false);
+            settle(next);
+          }}
+          onCancel={() => {
+            setAsking(false);
+          }}
+        />
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel title={words('award.variation')}>
+      <div className="flex flex-col gap-4">
+        <p className="-mt-2 text-sm text-muted">
+          Once the grantee has accepted the agreement, the award and its payments change only
+          through a variation, which someone else approves.
+        </p>
+        {outcome.messages}
+        {award.variations.length === 0 ? (
+          <p className="text-body text-muted">No variations.</p>
+        ) : (
+          <ol role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
+            {award.variations.map((variation) => (
+              <VariationRow
+                key={variation.id}
+                submissionId={submissionId}
+                variation={variation}
+                setAward={settle}
+                outcome={outcome}
+              />
+            ))}
+          </ol>
+        )}
+        {canChange && agreed && award.closeout === null && !waiting && (
+          <div>
+            <Button
+              onClick={() => {
+                outcome.clear();
+                setReason('');
+                setAmount(moneyOf(award.awardMinor));
+                setAsking(true);
+              }}
+            >
+              Ask for a variation
+            </Button>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function CloseoutPanel({
+  submissionId,
+  award,
+  setAward,
+  onSchedule,
+}: PanelProps & { onSchedule: () => void }) {
+  const words = useWording();
+  const canChange = useCan('grants.decisions.record');
+  const [closing, setClosing] = useState(false);
+  const [underspend, setUnderspend] = useState<unknown>(moneyOf(award.budgetUnderspendMinor));
+  const [note, setNote] = useState('');
+  const form = useSubmit(
+    ['closeout-underspend', 'closeout-note'],
+    naming(
+      (field) => (topField(field) === 'note' ? 'closeout-note' : 'closeout-underspend'),
+      async () => {
+        const amountMinor =
+          typeof underspend === 'object' && underspend !== null && 'amountMinor' in underspend
+            ? Number(underspend.amountMinor)
+            : underspend === null
+              ? 0
+              : Number.NaN;
+        setAward(await closeTheAward(submissionId, { underspendMinor: amountMinor, note }));
+        setClosing(false);
+        onSchedule();
+      },
+    ),
+  );
+
+  if (award.awardMinor === null || !award.released) return null;
+  const closeout = award.closeout;
+
+  return (
+    <Panel title={words('award.closeout')}>
+      <div className="flex flex-col gap-4">
+        {closeout !== null ? (
+          <>
+            <p className="text-body text-ink">Closed on {dayOf(closeout.closedAt)}.</p>
+            <Stats
+              label="Closeout"
+              items={[
+                { label: 'Award', value: pounds(closeout.awardMinor) },
+                { label: 'Paid', value: pounds(closeout.paidMinor) },
+                { label: 'Released', value: pounds(closeout.releasedMinor) },
+                { label: 'Underspend reported', value: pounds(closeout.underspendMinor) },
+              ]}
+            />
+            {closeout.note !== '' && (
+              <p className="whitespace-pre-line text-body text-ink">{closeout.note}</p>
+            )}
+          </>
+        ) : closing ? (
+          <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+            <ErrorSummary key={form.attempt} errors={form.errors} />
+            <p className="text-body text-ink">
+              Closing removes the payments not yet made and releases{' '}
+              {pounds(award.awardMinor - award.paidMinor)} from your commitments. Nothing about the
+              award changes after.
+            </p>
+            <FormField
+              id="closeout-underspend"
+              label="Underspend the grantee reported"
+              hint="What they did not spend of what was paid. The budget shows this from its actual spend."
+              error={form.errorFor('closeout-underspend')}
+              className="w-56"
+            >
+              <CurrencyInput value={underspend} onChange={setUnderspend} />
+            </FormField>
+            <FormField
+              id="closeout-note"
+              label="Note (optional)"
+              error={form.errorFor('closeout-note')}
+            >
+              <Textarea
+                rows={3}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.currentTarget.value);
+                }}
+              />
+            </FormField>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                onClick={() => {
+                  setClosing(false);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+                Close the award
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <Stats
+              label="Award so far"
+              items={[
+                { label: 'Award', value: pounds(award.awardMinor) },
+                { label: 'Paid', value: pounds(award.paidMinor) },
+              ]}
+            />
+            {award.closeBlockers.length > 0 ? (
+              <>
+                <p className="text-body text-ink">It cannot be closed yet:</p>
+                <ul className="list-disc pl-6 text-body text-ink">
+                  {award.closeBlockers.map((blocker) => (
+                    <li key={blocker}>{closeBlockers[blocker]}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              canChange && (
+                <div>
+                  <Button
+                    onClick={() => {
+                      setUnderspend(moneyOf(award.budgetUnderspendMinor));
+                      setNote('');
+                      setClosing(true);
+                    }}
+                  >
+                    Close the award
+                  </Button>
+                </div>
+              )
+            )}
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * An award's agreement, conditions, variations and closeout. `onSchedule`
+ * is told when a change here changes the payment schedule.
+ */
+export function AwardSection({
+  submissionId,
+  onSchedule,
+}: {
+  submissionId: string;
+  onSchedule: () => void;
+}) {
+  const { state, retry } = useLoad(loadBoth, submissionId);
+  return (
+    <WhenLoaded state={state} label="Loading the award" retry={retry}>
+      {(loaded) => (
+        <AwardPanels submissionId={submissionId} loaded={loaded} onSchedule={onSchedule} />
+      )}
+    </WhenLoaded>
+  );
+}
+
+function AwardPanels({
+  submissionId,
+  loaded,
+  onSchedule,
+}: {
+  submissionId: string;
+  loaded: Loaded;
+  onSchedule: () => void;
+}) {
+  const [award, setShown] = useState(loaded.award);
+  const [schedule, setSchedule] = useState(loaded.schedule);
+  /** Shows the award as the API gave it back, and reads its payments again, which a change may move. */
+  const setAward = (next: Award) => {
+    setShown(next);
+    void loadPayments(submissionId).then(setSchedule, () => undefined);
+  };
+  // The payments panel already says there is no award yet.
+  if (award.awardMinor === null) return null;
+  const props = { submissionId, award, schedule, setAward };
+  return (
+    <>
+      <AgreementPanel {...props} />
+      <ConditionsPanel {...props} />
+      <VariationsPanel {...props} onSchedule={onSchedule} />
+      <CloseoutPanel {...props} onSchedule={onSchedule} />
+    </>
+  );
+}

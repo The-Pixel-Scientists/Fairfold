@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+slice_name: Committed, paid and still to pay
+description: Awards, the amount committed, paid and still to pay for each programme and currency.
+viz_type: table
+params:
+  viz_type: table
+  query_mode: aggregate
+  groupby: [programme, currency]
+  metrics: [awards, amount_committed, amount_paid, amount_to_pay]
+  adhoc_filters: []
+  row_limit: 10000
+  server_page_length: 25
+  include_search: true
+  show_cell_bars: false
+  color_pn: false
+query_context: null
+cache_timeout: null
+uuid: c4a2ac2c-56f1-4d03-ae98-633f6c3e6bdc
+version: 1.0.0
+dataset_uuid: 0e885041-1c26-4184-9f4d-3a7f20e8bd64

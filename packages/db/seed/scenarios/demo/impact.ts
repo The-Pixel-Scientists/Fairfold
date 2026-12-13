@@ -4,7 +4,8 @@
 // nine indicators, the year's targets for the funder and for two of its
 // programmes, the figures its programme manager recorded for the last two
 // full quarters, the first figures from the group whose award was released,
-// and three learning notes. Every date is counted from the day the seed
+// three learning notes, and figures two grantees reported in the portal: one
+// accepted, one the programme manager asked about, one waiting. Every date is counted from the day the seed
 // runs, and no note names a person.
 
 import { randomUUID } from 'node:crypto';
@@ -46,6 +47,47 @@ function financialYear() {
 const DIGITAL = 'Digital Inclusion Fund';
 const SKILLS = 'Skills for Tomorrow Fund';
 const REPORTING_GROUP = 'Brantmoor Digital Den';
+
+/**
+ * Figures grantees sent from the portal (issue 116), by group: the
+ * indicator, the figure, the grantee's note, and what has happened to it.
+ */
+const fromGrantees: readonly (readonly [
+  group: string,
+  indicator: string,
+  value: number,
+  note: string,
+  state:
+    | { readonly state: 'submitted' }
+    | { readonly state: 'queried'; readonly question: string }
+    | { readonly state: 'accepted' },
+])[] = [
+  [
+    'Hollinsea Men’s Shed',
+    'devices',
+    34,
+    'Laptops and tablets handed over at the café since it opened, counted from our loan book.',
+    { state: 'accepted' },
+  ],
+  [
+    'Hollinsea Men’s Shed',
+    'reached',
+    27,
+    'People who came back for a second session this quarter.',
+    { state: 'submitted' },
+  ],
+  [
+    'Low Fellgate Young Carers',
+    'reached',
+    40,
+    'Young carers with a tablet from us.',
+    {
+      state: 'queried',
+      question:
+        'Is that forty young carers in all since the grant began, or forty new this quarter? We count each person once a quarter.',
+    },
+  ],
+];
 
 type Unit = 'count' | 'people' | 'percentage' | 'money' | 'hours' | 'number';
 
@@ -313,6 +355,7 @@ export async function writeImpact(writer: PartWriter): Promise<void> {
     [
       ['impact.result', 'set_created_at'],
       ['impact.learning_note', 'set_created_at'],
+      ['impact.reported_figure', 'set_created_at'],
     ],
     async () => {
       const recorded = { recorded_by: manager, updated_by: manager };
@@ -352,6 +395,56 @@ export async function writeImpact(writer: PartWriter): Promise<void> {
           note: 'Early figures the group sent by email after its first four weeks. The written report is still to come.',
           ...recorded,
           created_at: daysFromNow(-5),
+        });
+      }
+      // What grantees reported in the portal, each against its own released award.
+      for (const [group, key, value, note, review] of fromGrantees) {
+        const { rows: grantee } = await client.query<{ id: string; membership: string }>(
+          `SELECT a.id, m.id AS membership
+             FROM grants.application a
+             JOIN grants.round r ON r.id = a.round_id
+             JOIN grants.programme p ON p.id = r.programme_id
+             JOIN party.organisation o ON o.id = a.organisation_id
+             JOIN grants.decision d ON d.application_id = a.id
+             JOIN party.person pe ON pe.id = a.applicant_person_id
+             JOIN app.membership m ON m.user_id = pe.user_id AND m.tenant_id = a.tenant_id
+            WHERE o.name = $1 AND p.title = $2 AND d.outcome = 'accepted'
+              AND d.released_at IS NOT NULL AND 'applicant' = ANY (m.roles)`,
+          [group, DIGITAL],
+        );
+        const own = grantee[0];
+        if (own === undefined)
+          throw new Error(`The demo funder has released no award to ${group}.`);
+        const sent = daysFromNow(review.state === 'submitted' ? -2 : -9);
+        const reviewedAt = review.state === 'submitted' ? null : daysFromNow(-6);
+        let resultId: string | null = null;
+        if (review.state === 'accepted') {
+          resultId = await insert('impact.result', {
+            ...figure(key),
+            programme_id: programme(DIGITAL),
+            application_id: own.id,
+            source: 'monitoring_report',
+            ...second,
+            value,
+            note,
+            ...recorded,
+            created_at: reviewedAt,
+          });
+        }
+        await insert('impact.reported_figure', {
+          ...figure(key),
+          application_id: own.id,
+          programme_id: programme(DIGITAL),
+          ...second,
+          value,
+          note,
+          state: review.state,
+          question: review.state === 'queried' ? review.question : '',
+          result_id: resultId,
+          reported_by: own.membership,
+          reviewed_by: reviewedAt === null ? null : manager,
+          reviewed_at: reviewedAt,
+          created_at: sent,
         });
       }
       for (const [outcome, days, body] of notes) {

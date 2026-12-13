@@ -23,13 +23,15 @@ planned for 8 January 2027.
 - Progress for each indicator against its target, for every programme or
   one.
 - Learning notes on a framework or one of its outcomes.
+- Figures grantees report in the applicant portal against the indicators
+  their programme has targets for, with up to ten evidence files each. Staff
+  accept a figure, which records it as a result linked to the grant, or ask
+  the grantee about it; an accepted figure never changes.
 - Five tables in the [warehouse](../insight/docs/data-contracts.md), so
   results can be reported on with everything else.
 
 ## What comes later
 
-- Grantees entering their own figures in the applicant portal, as part of a
-  monitoring report.
 - A link from a result to the monitoring report it came from, and not only
   to the application.
 - Uploading evidence files from the staff console. The record of evidence is
