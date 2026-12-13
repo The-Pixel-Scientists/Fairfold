@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Cross-tenant denial for both engage tables (architecture rule 2), and
+// Cross-tenant denial for every engage table (architecture rule 2), and
 // each composite foreign key refusing another tenant's membership, mailing
 // or person.
 
+import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
+import { addPerson } from '../party/fixtures.ts';
 import {
   addMember,
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type Row,
   type TestTenant,
 } from '../tenants.ts';
@@ -22,11 +25,38 @@ import {
   type EngageParts,
 } from './fixtures.ts';
 
+/** A draft story, written and last changed by the member. */
+const storyRow = (tenant: TestTenant, member: string): Row => ({
+  tenant_id: tenant.id,
+  title: 'Synthetic story',
+  body: 'A plainly synthetic story.',
+  created_by: member,
+  updated_by: member,
+});
+
+const addStory = async (client: pg.ClientBase, tenant: TestTenant) => {
+  const member = await addMember(client, tenant);
+  return { member, story: await insertRow(client, 'engage.story', storyRow(tenant, member)) };
+};
+
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'engage.mailing': async (client, tenant) => mailingRow(tenant, await addMember(client, tenant)),
   'engage.delivery': async (client, tenant) => {
     const parts = await addEngageParts(client, tenant);
     return deliveryRow(tenant, parts.mailing, parts.person);
+  },
+  'engage.story': async (client, tenant) => storyRow(tenant, await addMember(client, tenant)),
+  'engage.story_consent': async (client, tenant) => {
+    const { member, story } = await addStory(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      story_id: story,
+      person_id: await addPerson(client, tenant),
+      given_on: '2026-12-01',
+      given_how: 'in_writing',
+      created_by: member,
+      updated_by: member,
+    };
   },
 };
 

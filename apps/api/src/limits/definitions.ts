@@ -39,6 +39,10 @@ const limits = {
   general_ip: { bucket: 'general', windowSeconds: 60, max: 1200, metric: 'api' },
   // 5 requests a second from one signed-in user: a screen makes about ten.
   general_session: { bucket: 'general', windowSeconds: 60, max: 300, metric: 'api' },
+  // An API client, as many requests a minute as an administrator set for it
+  // (migration 0221), at most a member's own limit. The max is the ceiling;
+  // each client's own number is passed when it is charged.
+  api_client: { bucket: 'general', windowSeconds: 60, max: 300, metric: 'api' },
   // A search runs a query for every provider and writes an audit row for each
   // person it returns, up to 10. 30 a minute, one every two seconds, is a
   // person typing with pauses; it caps one user at about 300 audit rows a minute.

@@ -143,25 +143,34 @@ describe('connect routes', () => {
         'PUT /console/agent-tools',
         'POST /console/agent-clients',
         'POST /console/agent-clients/:agentClientId/remove',
+        'PUT /console/agent-clients/:agentClientId/limit',
         'POST /console/agent-connections/:connectionId/revoke',
       ],
       'connect.agents.authorise': [
         'GET /console/my-agent-connections',
         'POST /console/my-agent-connections/:connectionId/revoke',
+        'GET /console/my-agent-drafts',
+        'POST /console/my-agent-drafts/:draftId/use',
+        'POST /console/my-agent-drafts/:draftId/discard',
         'GET /console/agent-consent',
         'POST /console/agent-consent',
       ],
     });
   });
 
-  it('need step-up for every change but ending a connection of your own, and only administrators set anything up', () => {
+  it('need step-up for every change but settling your own connections and drafts, and only administrators set anything up', () => {
+    // Ending what you allowed takes access away, and settling a draft does nothing beyond it, so neither asks for a fresh sign-in.
+    const own: readonly unknown[] = [
+      routes.revokeMyAgentConnection,
+      routes.markMyAgentDraftUsed,
+      routes.discardMyAgentDraft,
+    ];
     for (const route of connectRoutes) {
-      // Ending what you allowed takes access away, so it asks for no fresh sign-in.
-      if (route.method !== 'GET' && route !== routes.revokeMyAgentConnection) {
+      if (route.method !== 'GET' && !own.includes(route)) {
         expect(route, route.path).toMatchObject({ stepUp: true });
       }
     }
-    expect(routes.revokeMyAgentConnection).not.toHaveProperty('stepUp');
+    for (const route of own) expect(route).not.toHaveProperty('stepUp');
     const held: Record<string, string[]> = {};
     for (const [name, role] of Object.entries(roles)) {
       const own = (role.permissions as readonly string[]).filter((p) => p.startsWith('connect.'));

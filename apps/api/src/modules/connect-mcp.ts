@@ -24,11 +24,19 @@
 // memory and never sent anywhere, and the policy holds the session it
 // carries to the one route the tool wraps. An agent's own token works here
 // and on no other route.
+//
+// One tool is not a route: connect's drafting tool (issue #127). It saves
+// a draft note, email or summary for the member the agent acts for, and
+// nothing else. The draft waits for that member, who reads it and uses it
+// or discards it in the console. No tool can award, reject, release or pay.
 
 import { randomBytes } from 'node:crypto';
 
+import { agentDraftInputSchema } from '@pixel-scientists/connect/contracts';
 import {
+  DRAFT_TOOL,
   MCP_VERSION,
+  OVER_LIMIT,
   answerMcp,
   type AgentCaller,
   type McpTool,
@@ -56,13 +64,33 @@ declare module 'fastify' {
 }
 
 /** A tool in the catalogue, with the route it wraps and what it takes. */
-export interface CatalogueTool extends ToolEntry {
+/** A tool that wraps a console read. */
+export interface RouteTool extends ToolEntry {
+  readonly kind: 'read';
   readonly contract: RouteContract;
   /** A JSON Schema for its arguments: the route's path and query parameters. */
   readonly inputSchema: Readonly<Record<string, unknown>>;
   /** The arguments that go in the path; every other one goes in the query. */
   readonly params: readonly string[];
 }
+
+/** The drafting tool: it writes a draft for the member and nothing else. */
+export interface DraftingTool extends ToolEntry {
+  readonly kind: 'draft';
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+}
+
+export type CatalogueTool = RouteTool | DraftingTool;
+
+const draftingTool: DraftingTool = {
+  kind: 'draft',
+  name: DRAFT_TOOL,
+  title: 'Save a draft note, email or summary for the person you act for',
+  module: 'connect',
+  // It sends nothing out: it answers with the new draft's id alone.
+  carries: 'internal',
+  inputSchema: z.toJSONSchema(agentDraftInputSchema, { io: 'input' }),
+};
 
 const PATH_PARAMETER = /:([A-Za-z][A-Za-z0-9_]*)/g;
 
@@ -72,7 +100,7 @@ interface ObjectSchema {
 }
 
 /** What a tool takes: the route's path parameters and query, as one flat object. */
-function inputOf(contract: RouteContract): Pick<CatalogueTool, 'inputSchema' | 'params'> {
+function inputOf(contract: RouteContract): Pick<RouteTool, 'inputSchema' | 'params'> {
   const properties: Record<string, unknown> = {};
   const required: string[] = [];
   const params: string[] = [];
@@ -103,12 +131,13 @@ function inputOf(contract: RouteContract): Pick<CatalogueTool, 'inputSchema' | '
  * start-up.
  */
 export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[] {
-  const tools = routes.flatMap(({ contract }): CatalogueTool[] => {
+  const reads = routes.flatMap(({ contract }): CatalogueTool[] => {
     const name = toolName(contract);
     const carries = toolReach(contract);
     if (name === null || carries === null) return [];
     return [
       {
+        kind: 'read',
         name,
         title: contract.summary,
         module: contract.module,
@@ -118,6 +147,7 @@ export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[
       },
     ];
   });
+  const tools = [...reads, draftingTool];
   const seen = new Set<string>();
   for (const { name } of tools) {
     if (seen.has(name)) throw new Error(`The agent tool ${name} is defined twice.`);
@@ -126,15 +156,21 @@ export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[
   return tools.toSorted((a, b) => (a.name < b.name ? -1 : 1));
 }
 
-const describe = (tool: CatalogueTool): string =>
+const describeRead = (tool: RouteTool): string =>
   `${tool.title}. Read only. It answers with what the person you act for may see, ` +
   (tool.carries === 'personal'
     ? 'and may include personal data.'
     : 'and carries no personal data.');
 
+const describe = (tool: CatalogueTool): string =>
+  tool.kind === 'draft'
+    ? `${tool.title}. It changes no record and decides nothing: the draft waits for that person, ` +
+      'who reads it and then uses it or discards it.'
+    : describeRead(tool);
+
 /** The path and query of the wrapped route for these arguments, or the argument that is missing. */
 function addressOf(
-  tool: CatalogueTool,
+  tool: RouteTool,
   args: Readonly<Record<string, unknown>>,
 ): { readonly url: string } | { readonly missing: string } {
   let missing: string | undefined;
@@ -183,6 +219,15 @@ function parsed(payload: string): unknown {
     return null;
   }
 }
+
+/** The answer to a tool call over its connection's limit (issue #128), in words a model can pass on. */
+const overLimit = (perHour: number): ToolOutcome => ({
+  status: OVER_LIMIT,
+  body: {
+    title: 'Too many tool calls',
+    detail: `This connection may make ${String(perHour)} tool calls an hour, the limit an administrator set for this agent. Try again later, or ask them to raise it.`,
+  },
+});
 
 /** The scheme of the key that carries one tool call to its route, inside this process. */
 const HANDOFF = 'fch_';
@@ -251,7 +296,7 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
   async function call(
     request: FastifyRequest,
     caller: AgentCaller,
-    tool: CatalogueTool,
+    tool: RouteTool,
     args: Readonly<Record<string, unknown>>,
   ): Promise<ToolOutcome> {
     const address = addressOf(tool, args);
@@ -336,7 +381,12 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         call: async (name, args) => {
           const tool = allowed.find((candidate) => candidate.name === name);
           if (tool === undefined) return { status: 404, body: null };
-          const outcome = await call(request, caller, tool, args);
+          const outcome =
+            caller.callsInHour >= caller.callsPerHour
+              ? overLimit(caller.callsPerHour)
+              : tool.kind === 'draft'
+                ? await agents.saveDraft(caller, args)
+                : await call(request, caller, tool, args);
           await agents.recordCall(caller, {
             tool: name,
             status: outcome.status,

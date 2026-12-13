@@ -10,6 +10,7 @@ import type {
   AgentConnection,
   DeliveryCode,
   DeliveryState,
+  DraftState,
   RevokeReason,
   WebhookStatus,
 } from '../contracts/index.ts';
@@ -128,3 +129,11 @@ export const deliveryCodeWords: Readonly<Record<DeliveryCode, string>> = {
   event_gone: 'The event is no longer kept',
   webhook_stopped: 'The webhook was paused, switched off or removed',
 };
+
+/** Where an agent's draft has got to. */
+export const draftWords = (state: DraftState): { label: string; tone: TagTone } =>
+  ({
+    waiting: { label: 'Waiting for you', tone: 'warning' as const },
+    used: { label: 'Used', tone: 'success' as const },
+    discarded: { label: 'Discarded', tone: 'neutral' as const },
+  })[state];

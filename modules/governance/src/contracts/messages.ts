@@ -42,6 +42,13 @@ export const governanceMessages = {
   interestEnd: 'Enter an end date that is on or after the date it was declared.',
   voteChoice: 'Choose for, against, abstained or took no part.',
   namedVotes: 'Choose each person once, from the people who sit on this group.',
+  organisation: 'Choose an organisation from the search results.',
+  subjects: 'Choose each organisation once, up to 20.',
+  conflictRule: 'Choose what happens when a member has declared an interest.',
+  conflictWarn:
+    'Someone you named as voting has declared an interest in an organisation this decision is about. Record them as taking no part, or confirm that they voted.',
+  conflictStop:
+    "Someone you named as voting has declared an interest in an organisation this decision is about. This group's rule is that they take no part, so record them as taking no part.",
 } as const;
 
 export type GovernanceMessage = (typeof governanceMessages)[keyof typeof governanceMessages];
@@ -64,4 +71,6 @@ export const governanceRefusals = {
     'This person already has an open seat on this group. End that seat first, or change it.',
   personGone:
     "This person's record was merged or erased. Search for them again and choose the current record.",
+  interestWeighed:
+    'A recorded vote was checked against this interest, so it stays on the register. End it instead.',
 } as const;

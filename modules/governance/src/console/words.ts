@@ -94,7 +94,10 @@ export function namedVotesLines(votes: Decision['namedVotes']): string[] {
   return voteChoices.flatMap((choice) => {
     const names = votes
       .filter((vote) => vote.choice === choice)
-      .map((vote) => personWords(vote.personName));
+      .map(
+        (vote) =>
+          `${personWords(vote.personName)}${vote.declaredInterest ? ' (declared an interest)' : ''}`,
+      );
     return names.length === 0 ? [] : [`${voteChoiceLabels[choice]}: ${names.join(', ')}`];
   });
 }

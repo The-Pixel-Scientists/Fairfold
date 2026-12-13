@@ -37,3 +37,11 @@ apps/api/src/auth/common-passwords.txt
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
   IN THE SOFTWARE.
+
+apps/api/src/platform/documents/generate/fonts/atkinson-hyperlegible-next-*.ttf
+packages/ui/src/fonts/atkinson-hyperlegible-next-latin.woff2
+  Atkinson Hyperlegible Next (https://github.com/googlefonts/atkinson-hyperlegible-next),
+  the PDF renderer's static regular and bold cuts from Google Fonts (v7) and
+  the console's Latin subset.
+  Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors.
+  SIL Open Font License, Version 1.1 (see fonts/OFL.txt beside each file).

@@ -15,6 +15,8 @@ export const governanceAuditActions = defineAuditActions('governance', [
   'governance.meeting.planned',
   'governance.meeting.changed',
   'governance.meeting.minutes_approved',
+  // A board pack made for someone: a read, with the meeting's id.
+  'governance.meeting.pack_downloaded',
   'governance.decision_record.recorded',
   // A correction keeps the decision's id; the event names the fields changed.
   'governance.decision_record.corrected',

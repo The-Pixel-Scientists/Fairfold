@@ -111,6 +111,23 @@ describe('connect cross-tenant denial', { timeout: 120_000 }, () => {
       ),
     ));
 
+  // A waiting draft's settle trigger stamps settled_at on any update, so the
+  // denial test's update of state to itself runs with it off.
+  it('connect.agent_draft', () =>
+    withTriggerOff('agent_draft', 'check_agent_draft', () =>
+      expectCrossTenantDenial('connect.agent_draft', async (client, tenant) => {
+        const parts = await addAgentParts(client, tenant);
+        return {
+          tenant_id: tenant.id,
+          connection_id: parts.connection,
+          membership_id: parts.member,
+          kind: 'note',
+          title: 'Synthetic draft',
+          body: 'A plainly synthetic draft.',
+        };
+      }),
+    ));
+
   it('connect.webhook_delivery', () =>
     withTriggerOff('webhook_delivery', 'set_created_at', () =>
       expectCrossTenantDenial('connect.webhook_delivery', async (client, tenant) =>

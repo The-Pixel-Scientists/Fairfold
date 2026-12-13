@@ -249,6 +249,7 @@ compose() {
     files+=(--file "$here/compose.extra-ca.yaml")
     export TPS_NODE_EXTRA_CA_CERTS=/etc/fairfold/extra-ca.pem
   fi
+  [ -z "$(setting TPS_BACKUP_STORE_CA_FILE)" ] || files+=(--file "$here/compose.backup-ca.yaml")
   # Only for this kit's own tests (ci/test.sh).
   [ -z "${TPS_COMPOSE_TEST_FILE:-}" ] || files+=(--file "$TPS_COMPOSE_TEST_FILE")
   docker compose --project-directory "$here" "${files[@]}" --env-file "$SETTINGS" "$@"

@@ -1,19 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The party the module's audit events are about (ADR 0027): none. A mailing
-// is the funder's own message to many people, and its events hold ids,
-// states and counts. Who it went to is each delivery row, which a person's
-// subject access reads. See the party module's audit.ts for the rules the
-// platform applies.
+// The party the module's audit events are about (ADR 0027). A mailing is
+// the funder's own message to many people, and its events hold ids, states
+// and counts; who it went to is each delivery row, which a person's subject
+// access reads. A story's events are about the story, and who is in it is
+// each consent row. A consent's events are about the person the row names,
+// read in the request's transaction, never taken from the request. See the
+// party module's audit.ts for the rules the platform applies.
 
 import type { EngageAuditAction } from '../contracts/index.ts';
+import { engageDb, type Tx } from './context.ts';
 
-/** The no-subject half of the party module's SubjectRule: the reason there is none. */
-interface SubjectRule {
-  readonly none: string;
-}
+/** The party module's SubjectRule: how an action finds its subject, or why it has none. */
+type SubjectRule =
+  | {
+      readonly subject: (tx: Tx, event: { readonly entityId: string }) => Promise<string | null>;
+    }
+  | { readonly none: string };
 
 const mailing: SubjectRule = { none: "The funder's own message to many people, not one person." };
+const story: SubjectRule = {
+  none: 'A story as a whole; each person in it is a consent row with its own events.',
+};
+
+/** The consent's person. A removal is recorded before the row goes. */
+const consent: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await engageDb(tx)
+        .selectFrom('engage.story_consent')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
 
 export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>> = {
   'engage.mailing.created': mailing,
@@ -21,4 +41,12 @@ export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>
   'engage.mailing.removed': mailing,
   'engage.mailing.queued': mailing,
   'engage.mailing.cancelled': mailing,
+  'engage.story.created': story,
+  'engage.story.changed': story,
+  'engage.story.removed': story,
+  'engage.story.published': story,
+  'engage.story.withdrawn': story,
+  'engage.story_consent.recorded': consent,
+  'engage.story_consent.removed': consent,
+  'engage.story_consent.withdrawn': consent,
 };

@@ -635,3 +635,31 @@ ADR 0002 asks. What they must confirm (GK):
 | Chromium with Puppeteer (not chosen) | BSD-3-Clause, Apache-2.0                       | Google                                             | Weekly                            | Frequent, as for any browser     | Hundreds of megabytes                    | Largest attack surface                                                                                                                                                  |
 | Documenso (chosen, a service)        | AGPL-3.0; `ee` code under a commercial licence | Documenso, a company, and community                | Frequent                          | To check at pin                  | One container and a database             | Separate service; not linked                                                                                                                                            |
 | DocuSeal (fallback, a service)       | AGPL-3.0; paid edition features                | DocuSeal, a company                                | Frequent                          | To check at pin                  | One container                            | Separate service; not linked                                                                                                                                            |
+
+## Amendment, 13 December 2026: meeting board packs
+
+Governance's board pack for a meeting (issue #121) is the first document
+built. It differs from the job described above in one way: it is made in
+the request, from live data, and streamed to the member, never stored as
+an `app.file`. It holds governance's own records and, for a member who may
+read applications, released funding figures, and it renders in well under
+a second, so a job, a stored file and its 7-day retention add nothing. Each
+download is audited as `governance.meeting.pack_downloaded`. The renderer is
+pdfkit 0.21.0 in PDF/UA mode, in `apps/api/src/platform/documents/generate/pdf.ts`,
+with the full regular and bold cuts of Atkinson Hyperlegible Next embedded
+and subset. A letter outside that typeface (for example, a script other
+than Latin, Greek or Cyrillic) is not yet drawn from a fallback font; that
+and the PDF/UA validator in CI stay open. Grants' selected-applications pack
+keeps the job design above.
+
+The pin's ADR 0002 record (checked 13 December 2026, `pnpm check:licences`
+passes; no install scripts; no advisories in GitHub's database):
+
+| Package | Version | Licence | Released | Why |
+| --- | --- | --- | --- | --- |
+| pdfkit | 0.21.0 | MIT | 2026-11-20 | The renderer, in `apps/api` only |
+| fontkit | 3.0.0 | MIT | 2026-11-11 | pdfkit's font reader and subsetter |
+| linebreak | 2.1.0 | MIT | 2026-11-29 | pdfkit's line breaking |
+| png-js | 3.0.0 | MIT | 2026-11-11 | pdfkit's PNG reader (unused here) |
+| fflate | 0.8.3 | MIT | 2026-05-16 | pdfkit's compression |
+| brotli, dfa, restructure, unicode-properties, unicode-trie | 2.2.0, 2.0.0, 3.0.2, 2.0.2, 3.0.0 | MIT | 2024-06 to 2026-11 | fontkit's own |

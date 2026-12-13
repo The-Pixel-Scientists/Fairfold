@@ -14,6 +14,8 @@ export interface StoreSettings {
   region: string;
   bucket: string;
   credentialsFile: string;
+  /** A private certificate authority the store's certificate comes from, or null for the system's own. */
+  caFile: string | null;
 }
 
 export interface Settings {
@@ -75,6 +77,7 @@ function readStore(env: Env, prefix: string, credentials: string): StoreSettings
     region: readSetting(env, `${prefix}_REGION`),
     bucket: readSetting(env, `${prefix}_BUCKET`),
     credentialsFile: readPath(env, credentials),
+    caFile: env[`${prefix}_CA_FILE`] ? readPath(env, `${prefix}_CA_FILE`) : null,
   };
 }
 

@@ -13,6 +13,8 @@
 // the server once, in the address the browser is sent to, and only its
 // hash is kept. Audit events hold ids, codes and tool names.
 
+import { moduleIds, moduleOn, type ModuleId } from '@pixel-scientists/domain/platform';
+
 import {
   MAX_AGENT_CLIENTS,
   connectRefusals,
@@ -22,6 +24,7 @@ import {
   type AgentClient,
   type AgentClientInput,
   type AgentConnection,
+  type AgentLimitInput,
   type AgentTool,
   type AgentToolInput,
   type Authorisation,
@@ -58,6 +61,17 @@ export async function agentAccessOn(tx: Tx): Promise<boolean> {
   return row?.enabled === true;
 }
 
+/**
+ * Whether a tool's module is on, from the tenant's switched-on modules: the
+ * platform and party are always on, so their tools need no switch.
+ */
+function isOn(switchedOn: readonly { readonly module: string }[]): (module: string) => boolean {
+  const on = new Set(switchedOn.map((row) => row.module));
+  return (module) =>
+    (moduleIds as readonly string[]).includes(module) &&
+    moduleOn(module as ModuleId, on.has(module));
+}
+
 /** A tool that is on for the tenant, and whether it may carry personal data there. */
 export interface ToolHere extends ToolEntry {
   readonly personal: boolean;
@@ -75,11 +89,11 @@ export async function toolsOn(tx: Tx, catalogue: readonly ToolEntry[]): Promise<
     .select('module')
     .where('enabled', '=', true)
     .execute();
-  const on = new Set(modules.map((row) => row.module));
+  const on = isOn(modules);
   const rows = await db.selectFrom(TOOL).select(['tool', 'personal']).execute();
   const enabled = new Map(rows.map((row) => [row.tool, row.personal]));
   return catalogue
-    .filter((tool) => on.has(tool.module) && enabled.has(tool.name))
+    .filter((tool) => on(tool.module) && enabled.has(tool.name))
     .map((tool) => ({
       ...tool,
       personal: tool.carries === 'personal' && enabled.get(tool.name) === true,
@@ -109,7 +123,7 @@ export function agentHandlers(deps: ConnectDependencies) {
   const selectClients = (tx: Tx) =>
     connectDb(tx)
       .selectFrom(CLIENT)
-      .select(['id', 'name', 'redirect_uris', 'removed_at', 'created_at']);
+      .select(['id', 'name', 'redirect_uris', 'calls_per_hour', 'removed_at', 'created_at']);
 
   type ClientRow = Awaited<ReturnType<ReturnType<typeof selectClients>['executeTakeFirstOrThrow']>>;
 
@@ -117,6 +131,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     id: row.id,
     name: row.name,
     redirectUris: row.redirect_uris,
+    callsPerHour: row.calls_per_hour,
     removedAt: isoOrNull(row.removed_at),
     createdAt: iso(row.created_at),
   });
@@ -169,12 +184,12 @@ export function agentHandlers(deps: ConnectDependencies) {
       .select('module')
       .where('enabled', '=', true)
       .execute();
-    const on = new Set(modules.map((row) => row.module));
+    const on = isOn(modules);
     const rows = await db.selectFrom(TOOL).select(['tool', 'personal']).execute();
     const enabled = new Map(rows.map((row) => [row.tool, row.personal]));
     return deps
       .tools()
-      .filter((tool) => on.has(tool.module))
+      .filter((tool) => on(tool.module))
       .map((tool) => ({
         ...tool,
         enabled: enabled.has(tool.name),
@@ -330,6 +345,7 @@ export function agentHandlers(deps: ConnectDependencies) {
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           name: input.body.name,
           redirect_uris: [...input.body.redirectUris],
+          calls_per_hour: input.body.callsPerHour,
           created_by: actor,
           updated_by: actor,
         }))
@@ -349,6 +365,38 @@ export function agentHandlers(deps: ConnectDependencies) {
       id === null ? undefined : await selectClients(tx).where('id', '=', id).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return toClient(row);
+  }
+
+  /** Changes how many tool calls an hour each connection of a live agent may make. */
+  async function setAgentLimit({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { agentClientId: string }; body: AgentLimitInput }>): Promise<AgentClient> {
+    const { agentClientId } = input.params;
+    const row = await selectClients(tx)
+      .where('id', '=', agentClientId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.removed_at !== null) throw deps.refuse(409, connectRefusals.agentRemoved);
+    const { callsPerHour } = input.body;
+    if (row.calls_per_hour === callsPerHour) return toClient(row);
+    await connectDb(tx)
+      .updateTable(CLIENT)
+      .set({ calls_per_hour: callsPerHour, updated_by: context.membership.id })
+      .where('id', '=', agentClientId)
+      .execute();
+    await context.audit.record({
+      action: 'connect.agent_client.changed',
+      entityId: agentClientId,
+      changes: {
+        [`${CLIENT}.calls_per_hour`]: { before: row.calls_per_hour, after: callsPerHour },
+      },
+    });
+    return toClient(
+      await selectClients(tx).where('id', '=', agentClientId).executeTakeFirstOrThrow(),
+    );
   }
 
   /** Removes a registered agent and ends every connection made through it. */
@@ -535,6 +583,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     createAgentClient,
     replayAgentClient,
     removeAgentClient,
+    setAgentLimit,
     revokeAgentConnection,
     listMyAgentConnections,
     revokeMyAgentConnection,

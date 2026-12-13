@@ -32,6 +32,10 @@ export const MAX_LIVE_SECRETS = 2;
 export const SECRET_DAYS = 365;
 /** How long an access token lasts, in seconds (ADR 0044). */
 export const TOKEN_SECONDS = 15 * 60;
+/** The most requests a minute an administrator may let one client make: a signed-in member's own limit. */
+export const MAX_CLIENT_REQUESTS_PER_MINUTE = 300;
+/** A new client's limit, enough for a script that syncs records. */
+export const DEFAULT_CLIENT_REQUESTS_PER_MINUTE = 120;
 
 /** A permission from the list an API client may hold, refused with a message when it is not. */
 // nosemgrep: tps-contracts-meta-claims-no-checks -- the enum lists exactly the permissions the refine() checks, for the OpenAPI document
@@ -56,6 +60,12 @@ export const clientInputSchema = z.strictObject({
     .refine(...listedOnce),
   /** `internal` keeps personal data out; `personal` lets it through where a route carries it. */
   ceiling: choice(outsideCeilings, connectMessages.ceiling),
+  /** The most requests the client may make in a minute. */
+  requestsPerMinute: z
+    .int(says(connectMessages.requestsPerMinute))
+    .min(1, says(connectMessages.requestsPerMinute))
+    .max(MAX_CLIENT_REQUESTS_PER_MINUTE, says(connectMessages.requestsPerMinute))
+    .default(DEFAULT_CLIENT_REQUESTS_PER_MINUTE),
 });
 
 export type ClientInput = z.infer<typeof clientInputSchema>;
@@ -75,6 +85,7 @@ export const clientSchema = z.object({
   name: z.string(),
   permissions: z.array(permissionSchema),
   ceiling: z.enum(outsideCeilings),
+  requestsPerMinute: z.int(),
   /** When the client last exchanged a secret for a token; null if never. */
   lastUsedAt: timestampSchema.nullable(),
   revokedAt: timestampSchema.nullable(),
@@ -99,14 +110,15 @@ export type NewClientSecret = z.infer<typeof newClientSecretSchema>;
 
 /** What changed between two versions of a client, as the audit event names it. */
 export function clientChanges(
-  before: Pick<Client, 'name' | 'permissions' | 'ceiling'>,
+  before: Pick<Client, 'name' | 'permissions' | 'ceiling' | 'requestsPerMinute'>,
   after: ClientInput,
-): ('name' | 'permissions' | 'ceiling')[] {
-  const changed: ('name' | 'permissions' | 'ceiling')[] = [];
+): ('name' | 'permissions' | 'ceiling' | 'requestsPerMinute')[] {
+  const changed: ('name' | 'permissions' | 'ceiling' | 'requestsPerMinute')[] = [];
   if (before.name !== after.name) changed.push('name');
   if ([...before.permissions].sort().join() !== [...after.permissions].sort().join()) {
     changed.push('permissions');
   }
   if (before.ceiling !== after.ceiling) changed.push('ceiling');
+  if (before.requestsPerMinute !== after.requestsPerMinute) changed.push('requestsPerMinute');
   return changed;
 }

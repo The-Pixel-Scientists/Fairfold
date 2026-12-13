@@ -11,6 +11,7 @@ import {
   listDeliveries,
   listEventTypes,
   listMyAgentConnections,
+  listMyAgentDrafts,
   listWebhooks,
 } from '../contracts/index.ts';
 import type { ConsentQuery, DeliveryState } from '../contracts/index.ts';
@@ -46,6 +47,8 @@ export async function loadAgentAccess(withNames: boolean) {
 export type AgentAccessData = Awaited<ReturnType<typeof loadAgentAccess>>;
 
 export const loadMyConnections = () => call(listMyAgentConnections, {});
+
+export const loadMyDrafts = () => call(listMyAgentDrafts, {});
 
 export const loadConsent = (query: ConsentQuery) => call(getAgentConsent, { query });
 

@@ -32,19 +32,23 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
+  DEFAULT_CLIENT_REQUESTS_PER_MINUTE,
+  MAX_CLIENT_REQUESTS_PER_MINUTE,
   createClient,
   createClientSecret,
   createWebhook,
   removeWebhook,
   revokeClient,
   rotateWebhookSecret,
+  updateClient,
   updateWebhook,
 } from '../contracts/index.ts';
 import type { Client, Webhook } from '../contracts/index.ts';
 import { AgentAccess } from './AgentAccess.tsx';
 import { loadIntegrations, type Integrations } from './loaders.ts';
 import { MyConnections } from './MyConnections.tsx';
-import { ActionDialog, problemWords, text, texts, useStepUp } from './parts.tsx';
+import { MyDrafts } from './MyDrafts.tsx';
+import { ActionDialog, problemWords, text, texts, useStepUp, wholeNumber } from './parts.tsx';
 import { deliveriesPath } from './paths.ts';
 import {
   ceilingOptions,
@@ -59,6 +63,7 @@ type Open =
   | { kind: 'client' }
   | { kind: 'webhook' }
   | { kind: 'revoke'; client: Client }
+  | { kind: 'limit'; client: Client }
   | { kind: 'remove'; webhook: Webhook }
   | null;
 
@@ -105,7 +110,34 @@ function ClientFields({ errorFor }: { errorFor: (field: string) => string | unde
         options={ceilingOptions}
         error={errorFor('ceiling')}
       />
+      <LimitField errorFor={errorFor} value={DEFAULT_CLIENT_REQUESTS_PER_MINUTE} />
     </>
+  );
+}
+
+/** How many requests a minute a client may make, at most a member's own limit. */
+function LimitField({
+  errorFor,
+  value,
+}: {
+  errorFor: (field: string) => string | undefined;
+  value: number;
+}) {
+  return (
+    <FormField
+      label="Requests a minute"
+      id="requestsPerMinute"
+      hint={`Up to ${String(MAX_CLIENT_REQUESTS_PER_MINUTE)}. A request over it is refused with a message saying so, and the client can try again a minute later.`}
+      error={errorFor('requestsPerMinute')}
+    >
+      <Input
+        name="requestsPerMinute"
+        inputMode="numeric"
+        defaultValue={String(value)}
+        autoComplete="off"
+        className="max-w-32"
+      />
+    </FormField>
   );
 }
 
@@ -211,6 +243,9 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
           <li className="text-sm text-muted">
             {row.ceiling === 'personal' ? 'Including personal data' : 'No personal data'}
           </li>
+          <li className="text-sm text-muted">
+            Up to {row.requestsPerMinute.toLocaleString('en-GB')} requests a minute
+          </li>
         </ul>
       ),
     },
@@ -256,6 +291,14 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                     }
                   >
                     Make a secret
+                  </Button>
+                  <Button
+                    aria-label={`Change limit for ${row.name}`}
+                    onClick={() => {
+                      setOpen({ kind: 'limit', client: row });
+                    }}
+                  >
+                    Change limit
                   </Button>
                   <Button
                     variant="danger"
@@ -442,7 +485,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
         title="New API client"
         description="You make its secret next. The client can then read what you choose here."
         submit="Make client"
-        fields={['name', 'permissions', 'ceiling']}
+        fields={['name', 'permissions', 'ceiling', 'requestsPerMinute']}
         action={(form) =>
           send(() =>
             call(createClient, {
@@ -450,6 +493,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                 name: text(form, 'name'),
                 permissions: texts(form, 'permissions'),
                 ceiling: text(form, 'ceiling'),
+                requestsPerMinute: wholeNumber(form, 'requestsPerMinute'),
               },
             }),
           )
@@ -457,6 +501,31 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
       >
         {(errorFor) => <ClientFields errorFor={errorFor} />}
       </ActionDialog>
+      {open?.kind === 'limit' && (
+        <ActionDialog
+          open
+          onClose={close}
+          title={`Change the limit for ${open.client.name}`}
+          description="The new limit counts from its next request."
+          submit="Save limit"
+          fields={['requestsPerMinute']}
+          action={(form) =>
+            send(() =>
+              call(updateClient, {
+                params: { clientId: open.client.id },
+                body: {
+                  name: open.client.name,
+                  permissions: [...open.client.permissions],
+                  ceiling: open.client.ceiling,
+                  requestsPerMinute: wholeNumber(form, 'requestsPerMinute'),
+                },
+              }),
+            )
+          }
+        >
+          {(errorFor) => <LimitField errorFor={errorFor} value={open.client.requestsPerMinute} />}
+        </ActionDialog>
+      )}
       <ActionDialog
         open={open?.kind === 'webhook'}
         onClose={close}
@@ -544,6 +613,7 @@ export default function IntegrationsPage() {
       {reads && <Integrations />}
       {reads && <AgentAccess />}
       {connects && <MyConnections />}
+      {connects && <MyDrafts />}
     </div>
   );
 }

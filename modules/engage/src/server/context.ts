@@ -59,6 +59,14 @@ export interface Audiences {
   ): Promise<readonly string[] | null>;
 }
 
+/** A person as the shared record names them. */
+export interface PersonLabel {
+  /** Null for a person with no name on record, as an erased one has none. */
+  readonly name: string | null;
+  /** False once the record is merged into another or erased. */
+  readonly current: boolean;
+}
+
 /** What the platform passes in. */
 export interface EngageDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -75,6 +83,14 @@ export interface EngageDependencies {
       readonly message: MessageKind;
     },
   ) => Promise<ReadonlyMap<string, MayContact>>;
+  /**
+   * Names by person id from the shared record, through the party module
+   * (ADR 0016). An id the tenant has no person for is left out.
+   */
+  readonly people: (
+    tx: Tx,
+    personIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, PersonLabel>>;
   /** Whether this server is set up to send marketing email: both secrets are set. */
   readonly canSend: boolean;
   /** Queues the worker's send job for the mailing, in the request's transaction. */
@@ -89,6 +105,14 @@ export interface Args<I> {
   readonly tx: Tx;
   readonly context: EngageContext;
   readonly input: I;
+}
+
+export interface StoryParams {
+  readonly params: { readonly storyId: string };
+}
+
+export interface ConsentParams {
+  readonly params: { readonly storyId: string; readonly consentId: string };
 }
 
 export interface MailingParams {
