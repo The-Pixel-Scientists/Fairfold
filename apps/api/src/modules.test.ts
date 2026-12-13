@@ -51,6 +51,7 @@ import {
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
+import { recordListDownload } from '@pixel-scientists/domain/platform';
 import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
 import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
@@ -194,6 +195,7 @@ describe('composeModules', () => {
       requestErasure,
       readErasureRequest,
       getWarehouseSnapshot,
+      recordListDownload,
       getPublicTenant,
       getThemeCss,
       getLogo,

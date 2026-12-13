@@ -12,6 +12,7 @@ import {
   Panel,
   Tag,
   useCan,
+  useListView,
   useLoad,
   useNavigate,
   useSubmit,
@@ -111,14 +112,16 @@ function Payments({
       key: 'payee',
       header: 'Payee',
       rowHeader: true,
+      sortable: true,
       cell: (request) => <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>,
     },
     { key: 'for', header: 'For', cell: (request) => sourceWords(request.source) },
-    { key: 'due', header: 'Due', cell: (request) => formatDate(request.dueOn) },
+    { key: 'due', header: 'Due', sortable: true, cell: (request) => formatDate(request.dueOn) },
     {
       key: 'amount',
       header: 'Amount',
       align: 'end',
+      sortable: true,
       cell: (request) => pounds(request.amountMinor),
     },
     {
@@ -160,10 +163,55 @@ function Payments({
       : []),
   ];
 
+  const sources = [...new Set(requests.map((request) => request.source.kind))];
+  const view = useListView({
+    list: 'payments_waiting',
+    noun: { one: 'payment', other: 'payments' },
+    fileName: 'payments-waiting',
+    rows: requests,
+    search: { label: 'Payee', text: (request) => request.payeeName },
+    filters: [
+      {
+        key: 'for',
+        label: 'For',
+        all: 'Anything',
+        options: sources.map((kind) => ({ value: kind, label: sourceWords({ kind }) })),
+        matches: (request, value) => request.source.kind === value,
+      },
+      {
+        key: 'ready',
+        label: 'Bank details',
+        all: 'Ready or not',
+        options: [
+          { value: 'yes', label: 'Ready to pay' },
+          { value: 'no', label: 'None in use' },
+        ],
+        matches: (request, value) => request.payable === (value === 'yes'),
+      },
+    ],
+    sorts: {
+      payee: (request) => request.payeeName,
+      due: (request) => request.dueOn,
+      amount: (request) => request.amountMinor,
+    },
+    defaultSort: { key: 'due', direction: 'ascending' },
+    csv: [
+      { header: 'Payee', value: (request) => request.payeeName },
+      { header: 'For', value: (request) => sourceWords(request.source) },
+      { header: 'Due', value: (request) => request.dueOn },
+      { header: 'Amount (£)', value: (request) => (request.amountMinor / 100).toFixed(2) },
+      {
+        header: 'Bank details',
+        value: (request) => (request.payable ? 'Ready to pay' : 'None in use'),
+      },
+    ],
+  });
+
   return (
     <>
       <Said action={action} />
       <Panel title="Waiting to be paid">
+        {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (
           <EmptyState title="Nothing is waiting" headingLevel="h3">
             <p>
@@ -176,10 +224,14 @@ function Payments({
             caption="Payments waiting to be paid"
             captionHidden
             columns={waitingColumns}
-            rows={requests}
+            rows={view.rows}
             rowKey={(request) => request.id}
+            sort={view.sort}
+            onSortChange={view.onSortChange}
+            empty={<p className="text-body text-muted">No payments match.</p>}
           />
         )}
+        {view.pager}
       </Panel>
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
       <Panel title="Payment runs">

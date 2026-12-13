@@ -125,6 +125,7 @@ import { tenantWording } from './platform/settings/wording.ts';
 import { ssoAdminRoutes, type SsoAuth } from './platform/sso/index.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { listTeamNames } from './platform/teams/read.ts';
+import { listRoutes } from './platform/lists/index.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
@@ -520,6 +521,7 @@ export function composeModules(
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
       route(getWarehouseSnapshot, warehouseSnapshotHandler({ contributions: composed.warehouse })),
+      ...listRoutes,
       ...publicRoutes(inputs.publicTenants, inputs.log),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),

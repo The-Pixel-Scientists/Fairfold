@@ -7,6 +7,7 @@ import {
   PageHeader,
   Tag,
   useCan,
+  useListView,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -23,6 +24,7 @@ const columns: readonly Column<MailingSummary>[] = [
     key: 'name',
     header: 'Mailing',
     rowHeader: true,
+    sortable: true,
     cell: (row) => (
       <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
         <Link to={mailingPath(row.id)}>{row.name}</Link>
@@ -41,6 +43,7 @@ const columns: readonly Column<MailingSummary>[] = [
     key: 'sent',
     header: 'Sent to',
     align: 'end',
+    sortable: true,
     cell: (row) =>
       row.state === 'draft' ? (
         <None words="Not sent" />
@@ -59,8 +62,66 @@ const columns: readonly Column<MailingSummary>[] = [
         (row.deliveries.skipped + row.deliveries.failed).toLocaleString('en-GB')
       ),
   },
-  { key: 'updated', header: 'Last changed', cell: (row) => formatMoment(row.updatedAt) },
+  {
+    key: 'updated',
+    header: 'Last changed',
+    sortable: true,
+    cell: (row) => formatMoment(row.updatedAt),
+  },
 ];
+
+const states = Object.keys(stateWords) as MailingSummary['state'][];
+
+function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
+  const view = useListView({
+    list: 'mailings',
+    noun: { one: 'mailing', other: 'mailings' },
+    rows: mailings,
+    search: { label: 'Mailing or subject', text: (row) => `${row.name} ${row.subject}` },
+    filters: [
+      {
+        key: 'status',
+        label: 'Status',
+        all: 'Every status',
+        options: states.map((state) => ({ value: state, label: stateWords[state].label })),
+        matches: (row, value) => row.state === value,
+      },
+    ],
+    sorts: {
+      name: (row) => row.name,
+      sent: (row) => row.deliveries.sent,
+      updated: (row) => row.updatedAt,
+    },
+    csv: [
+      { header: 'Mailing', value: (row) => row.name },
+      { header: 'Subject', value: (row) => row.subject },
+      { header: 'Status', value: (row) => stateWords[row.state].label },
+      { header: 'Sent to', value: (row) => (row.state === 'draft' ? '' : row.deliveries.sent) },
+      {
+        header: 'Left out',
+        value: (row) =>
+          row.state === 'draft' ? '' : row.deliveries.skipped + row.deliveries.failed,
+      },
+      { header: 'Last changed', value: (row) => row.updatedAt },
+    ],
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      {view.toolbar}
+      <DataTable
+        caption="Mailings"
+        captionHidden
+        columns={columns}
+        rows={view.rows}
+        rowKey={(row) => row.id}
+        sort={view.sort}
+        onSortChange={view.onSortChange}
+        empty={<p className="text-body text-muted">No mailings match.</p>}
+      />
+      {view.pager}
+    </div>
+  );
+}
 
 function Mailings() {
   const { state, retry } = useLoad(loadMailings);
@@ -92,13 +153,7 @@ function Mailings() {
               </p>
             </EmptyState>
           ) : (
-            <DataTable
-              caption="Mailings"
-              captionHidden
-              columns={columns}
-              rows={mailings}
-              rowKey={(row) => row.id}
-            />
+            <MailingList mailings={mailings} />
           )
         }
       </WhenLoaded>

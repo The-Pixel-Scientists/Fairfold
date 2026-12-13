@@ -353,6 +353,7 @@ export const cases: Record<string, Case> = {
   'GET /console/exports/360giving/publisher': list(() => ({})),
   'PUT /console/exports/360giving/publisher': own(OWN_FUNDER),
   'GET /console/warehouse/snapshot': list(() => ({})),
+  'POST /console/list-downloads': own(OWN_FUNDER),
 
   // People and organisations, read by staff.
   'GET /console/organisations': list(() => ({ query: { search: 'Eastmere' } })),

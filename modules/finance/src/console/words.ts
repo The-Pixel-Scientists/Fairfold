@@ -37,7 +37,7 @@ export const ending = (last4: string | null): string =>
 const sourceKinds: Record<string, string> = { award_payment: 'Grant award' };
 
 /** What a payment is for, from the tool that asked for it: "Grant award", or the kind in words. */
-export function sourceWords({ kind }: PaymentRequest['source']): string {
+export function sourceWords({ kind }: Pick<PaymentRequest['source'], 'kind'>): string {
   const known = sourceKinds[kind];
   if (known !== undefined) return known;
   const words = kind.replaceAll('_', ' ');

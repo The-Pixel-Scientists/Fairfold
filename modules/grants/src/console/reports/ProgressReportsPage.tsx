@@ -5,19 +5,18 @@ import {
   Button,
   DataTable,
   EmptyState,
-  FormField,
   Link,
   PageHeader,
-  Select,
   Stats,
   Tag,
+  useListView,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { ladderStepSchema, ladderSteps, reportStates } from '../../contracts/index.ts';
+import { ladderSteps, reportStates } from '../../contracts/index.ts';
 import type { Ladder, LadderEntry, LadderStep } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
@@ -38,6 +37,7 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
       key: 'organisation',
       header: 'Organisation',
       rowHeader: true,
+      sortable: true,
       cell: (entry) => (
         <Link to={submissionPath(entry.submissionId)} className={wrap}>
           {entry.organisation.name === '' ? 'Unnamed organisation' : entry.organisation.name}
@@ -49,7 +49,7 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
       header: 'Report',
       cell: (entry) => <span className={narrow}>{entry.title}</span>,
     },
-    { key: 'due', header: 'Due', cell: (entry) => formatDate(entry.dueOn) },
+    { key: 'due', header: 'Due', sortable: true, cell: (entry) => formatDate(entry.dueOn) },
     {
       key: 'step',
       header: 'Step',
@@ -58,12 +58,14 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
     {
       key: 'late',
       header: 'How late',
+      sortable: true,
       cell: (entry) =>
         entry.state === 'submitted' ? reportStates.submitted : lateness(entry.daysLate),
     },
     {
       key: 'reminders',
       header: 'Reminders',
+      sortable: true,
       cell: (entry) => (
         <span className={narrow}>{remindersWords(entry.reminders, entry.remindedAt)}</span>
       ),
@@ -94,11 +96,43 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
   ];
 }
 
+const named = (entry: LadderEntry) =>
+  entry.organisation.name === '' ? 'Unnamed organisation' : entry.organisation.name;
+
 function LadderView({ ladder }: { ladder: Ladder }) {
-  const [step, setStep] = useState<LadderStep | 'all'>('all');
   const [reports, setReports] = useState(ladder.reports);
   const [notice, setNotice] = useState('');
-  const rows = reports.filter((entry) => step === 'all' || entry.step === step);
+  const view = useListView({
+    list: 'progress_reports',
+    noun: { one: 'report', other: 'reports' },
+    fileName: 'progress-reports',
+    rows: reports,
+    search: { label: 'Organisation or report', text: (entry) => `${named(entry)} ${entry.title}` },
+    filters: [
+      {
+        key: 'step',
+        label: 'Step',
+        all: 'Every report not yet accepted',
+        options: SHOWN.map((shown) => ({ value: shown, label: ladderSteps[shown] })),
+        matches: (entry, value) => entry.step === value,
+      },
+    ],
+    sorts: {
+      organisation: named,
+      due: (entry) => entry.dueOn,
+      late: (entry) => entry.daysLate,
+      reminders: (entry) => entry.reminders,
+    },
+    csv: [
+      { header: 'Organisation', value: named },
+      { header: 'Report', value: (entry) => entry.title },
+      { header: 'Due', value: (entry) => entry.dueOn },
+      { header: 'Step', value: (entry) => ladderSteps[entry.step] },
+      { header: 'Days late', value: (entry) => Math.max(0, entry.daysLate) },
+      { header: 'Reminders sent', value: (entry) => entry.reminders },
+      { header: 'Last reminded', value: (entry) => entry.remindedAt?.slice(0, 10) ?? '' },
+    ],
+  });
 
   function onRemind(entry: LadderEntry) {
     setNotice('');
@@ -131,34 +165,30 @@ function LadderView({ ladder }: { ladder: Ladder }) {
           value: String(ladder.counts[shown]),
         }))}
       />
-      <FormField id="step" label="Show" className="w-60">
-        <Select
-          value={step}
-          onChange={(event) => {
-            const chosen = ladderStepSchema.safeParse(event.currentTarget.value);
-            setStep(chosen.success ? chosen.data : 'all');
-          }}
+      {view.toolbar}
+      {view.rows.length === 0 ? (
+        <EmptyState
+          title={view.narrowed ? 'No reports match' : 'No reports to chase'}
+          headingLevel="h2"
         >
-          <option value="all">Every report not yet accepted</option>
-          {SHOWN.map((shown) => (
-            <option key={shown} value={shown}>
-              {ladderSteps[shown]}
-            </option>
-          ))}
-        </Select>
-      </FormField>
-      {rows.length === 0 ? (
-        <EmptyState title="No reports on this step" headingLevel="h2">
-          <p>Reports appear here once they are scheduled on an award.</p>
+          <p>
+            {view.narrowed
+              ? 'Try other words, or clear the search and filters.'
+              : 'Reports appear here once they are scheduled on an award.'}
+          </p>
         </EmptyState>
       ) : (
         <DataTable
           caption="Progress reports to chase"
+          captionHidden
           columns={columnsFor(onRemind)}
-          rows={rows}
+          rows={view.rows}
           rowKey={(entry) => entry.id}
+          sort={view.sort}
+          onSortChange={view.onSortChange}
         />
       )}
+      {view.pager}
     </div>
   );
 }
