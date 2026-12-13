@@ -54,6 +54,7 @@ export const listMailings = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/mailings',
+  outside: { carries: 'internal', tool: 'list_mailings' },
   summary: 'List mailings, newest first',
   responses: { 200: mailingListSchema },
 });
@@ -145,6 +146,7 @@ export const listStories = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/stories',
+  outside: { carries: 'internal', tool: 'list_stories' },
   summary:
     'List stories, newest first, with how many of the people in each have consent that holds',
   responses: { 200: storyListSchema },

@@ -38,8 +38,14 @@ data yet.
   registers each agent. A member then approves an agent for themselves,
   on a page of the console, and chooses which tools it may use. The agent
   acts for that member, sees no more than they can, and stops when they
-  lose access. Every tool reads; none changes anything. The first two
-  tools are the list of submissions and one submission.
+  lose access. Every tool reads; none changes anything. Each module offers
+  its own: submissions, commitments and progress reports in Grants; people,
+  organisations, lists, segments and timelines in CRM; checklists and
+  visits in Due Diligence; forms and responses in Forms; reports in
+  Reporting; frameworks, results and reported figures in Impact; boards,
+  meetings, decisions and declared interests in Governance; mailings and
+  stories in Communications; and organisations in the shared record. A
+  tool of a module that is off does not exist for the funder.
 - **One screen in the console,** under Integrations, for clients, secrets,
   webhooks and agent access, with each member's own agent connections.
 - **Audit.** Every change to a client, a webhook or agent access is in the

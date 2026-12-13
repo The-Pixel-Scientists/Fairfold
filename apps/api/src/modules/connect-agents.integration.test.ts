@@ -248,12 +248,24 @@ describe('finding out how to be authorised', () => {
       method: 'GET',
       url: `/api/mcp/${a.slug}/.well-known/oauth-protected-resource`,
     });
-    expect(resource.json()).toMatchObject({
+    const found = resource.json<{ scopes_supported: string[] }>();
+    expect(found).toMatchObject({
       resource: endpointOf(a),
       authorization_servers: [endpointOf(a)],
       bearer_methods_supported: ['header'],
-      scopes_supported: [LIST, READ, 'personal'],
     });
+    // Every tool in the catalogue, from every module, and the personal scope.
+    for (const scope of [
+      LIST,
+      READ,
+      'crm_read_person',
+      'engage_list_published_stories',
+      'governance_list_decisions',
+      'party_list_organisations',
+      'personal',
+    ]) {
+      expect(found.scopes_supported).toContain(scope);
+    }
     for (const name of ['openid-configuration', 'oauth-authorization-server']) {
       const issuer = await t.api.inject({
         method: 'GET',
@@ -545,6 +557,27 @@ describe('calling tools', () => {
     expect(result.isError).toBe(inConsole.statusCode !== 200);
     if (inConsole.statusCode !== 200) {
       expect(result.content[0]?.text).toContain(`(${String(inConsole.statusCode)})`);
+    }
+  });
+
+  it("offers the read tools of other modules, each with the member's own permissions", async () => {
+    const ORGANISATIONS = 'party_list_organisations';
+    await answer(
+      asMember(adminA, 'PUT', '/console/agent-tools', {
+        tool: ORGANISATIONS,
+        enabled: true,
+        personal: true,
+      }),
+    );
+    for (const member of [managerA, adminA]) {
+      const { access_token: token } = await connect(member, agentA, [LIST, ORGANISATIONS]);
+      expect(await toolNames(token)).toEqual([LIST, ORGANISATIONS]);
+      const inConsole = await t.send(member, 'GET', '/console/organisations');
+      const result = await callTool(token, ORGANISATIONS);
+      expect(result.isError).toBe(inConsole.statusCode !== 200);
+      if (inConsole.statusCode === 200) {
+        expect(result.structuredContent).toEqual(inConsole.json());
+      }
     }
   });
 

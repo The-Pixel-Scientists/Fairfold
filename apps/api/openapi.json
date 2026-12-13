@@ -21686,6 +21686,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -81176,6 +81177,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "internal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -87010,6 +87012,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -114551,6 +114554,7 @@
       "get": {
         "summary": "List outcomes frameworks by name, archived frameworks last",
         "tags": ["Impact"],
+        "x-api-client": { "carries": "internal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -116191,6 +116195,7 @@
             "required": true
           }
         ],
+        "x-api-client": { "carries": "internal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -117824,6 +117829,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -122235,6 +122241,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -132135,6 +132142,7 @@
             "required": true
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -132519,6 +132527,7 @@
             "required": true
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -132900,6 +132909,7 @@
             "required": true
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -135768,6 +135778,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "internal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -136806,6 +136817,7 @@
             "required": true
           }
         ],
+        "x-api-client": { "carries": "personal" },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -137617,6 +137629,7 @@
             "required": false
           }
         ],
+        "x-api-client": { "carries": "internal" },
         "responses": {
           "200": {
             "description": "Default Response",

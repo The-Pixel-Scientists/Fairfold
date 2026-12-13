@@ -71,6 +71,7 @@ export const listBoards = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/boards',
+  outside: { carries: 'internal', tool: 'list_boards' },
   summary: 'List boards and other groups by name, archived groups last',
   responses: { 200: boardListSchema },
 });
@@ -127,6 +128,7 @@ export const getMeeting = defineRoute({
   ...meeting,
   method: 'GET',
   path: '/console/board-meetings/:meetingId',
+  outside: { carries: 'personal', tool: 'read_meeting' },
   summary: 'Read a meeting with its agenda and minutes',
   responses: { 200: meetingSchema },
 });
@@ -175,6 +177,7 @@ export const listDecisions = defineRoute({
   ...board,
   method: 'GET',
   path: '/console/boards/:boardId/decisions',
+  outside: { carries: 'personal', tool: 'list_decisions' },
   summary: "List a group's decisions, latest first",
   responses: { 200: decisionListSchema },
 });
@@ -305,6 +308,7 @@ export const listInterests = defineRoute({
   ...register,
   method: 'GET',
   path: '/console/declared-interests',
+  outside: { carries: 'personal', tool: 'list_declared_interests' },
   summary: 'Read the register of interests, those that still hold first',
   responses: { 200: interestListSchema },
 });

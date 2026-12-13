@@ -13,6 +13,8 @@
 // the server once, in the address the browser is sent to, and only its
 // hash is kept. Audit events hold ids, codes and tool names.
 
+import { moduleIds, moduleOn, type ModuleId } from '@pixel-scientists/domain/platform';
+
 import {
   MAX_AGENT_CLIENTS,
   connectRefusals,
@@ -58,6 +60,17 @@ export async function agentAccessOn(tx: Tx): Promise<boolean> {
   return row?.enabled === true;
 }
 
+/**
+ * Whether a tool's module is on, from the tenant's switched-on modules: the
+ * platform and party are always on, so their tools need no switch.
+ */
+function isOn(switchedOn: readonly { readonly module: string }[]): (module: string) => boolean {
+  const on = new Set(switchedOn.map((row) => row.module));
+  return (module) =>
+    (moduleIds as readonly string[]).includes(module) &&
+    moduleOn(module as ModuleId, on.has(module));
+}
+
 /** A tool that is on for the tenant, and whether it may carry personal data there. */
 export interface ToolHere extends ToolEntry {
   readonly personal: boolean;
@@ -75,11 +88,11 @@ export async function toolsOn(tx: Tx, catalogue: readonly ToolEntry[]): Promise<
     .select('module')
     .where('enabled', '=', true)
     .execute();
-  const on = new Set(modules.map((row) => row.module));
+  const on = isOn(modules);
   const rows = await db.selectFrom(TOOL).select(['tool', 'personal']).execute();
   const enabled = new Map(rows.map((row) => [row.tool, row.personal]));
   return catalogue
-    .filter((tool) => on.has(tool.module) && enabled.has(tool.name))
+    .filter((tool) => on(tool.module) && enabled.has(tool.name))
     .map((tool) => ({
       ...tool,
       personal: tool.carries === 'personal' && enabled.get(tool.name) === true,
@@ -169,12 +182,12 @@ export function agentHandlers(deps: ConnectDependencies) {
       .select('module')
       .where('enabled', '=', true)
       .execute();
-    const on = new Set(modules.map((row) => row.module));
+    const on = isOn(modules);
     const rows = await db.selectFrom(TOOL).select(['tool', 'personal']).execute();
     const enabled = new Map(rows.map((row) => [row.tool, row.personal]));
     return deps
       .tools()
-      .filter((tool) => on.has(tool.module))
+      .filter((tool) => on(tool.module))
       .map((tool) => ({
         ...tool,
         enabled: enabled.has(tool.name),

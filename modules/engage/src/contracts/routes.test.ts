@@ -132,9 +132,10 @@ describe('engage routes', () => {
   });
 });
 
-it('let an agent or an API client read only the stories published now', () => {
+it('let an agent read mailings and stories, and nothing that writes or sends', () => {
   const marked = engageRoutes.filter((route) => 'outside' in route);
-  expect(marked).toEqual([routes.listPublishedStories]);
+  expect(marked).toEqual([routes.listMailings, routes.listStories, routes.listPublishedStories]);
+  for (const route of marked) expect(route.method).toBe('GET');
   expect(routes.listPublishedStories.outside).toEqual({
     carries: 'personal',
     tool: 'list_published_stories',
