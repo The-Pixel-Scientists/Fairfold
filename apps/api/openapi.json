@@ -123475,6 +123475,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "conflictRule": { "type": "string", "enum": ["warn", "stop"] },
                           "archivedAt": {
                             "anyOf": [
                               {
@@ -123503,6 +123504,7 @@
                           "parentId",
                           "description",
                           "quorum",
+                          "conflictRule",
                           "archivedAt",
                           "createdAt",
                           "updatedAt"
@@ -123718,7 +123720,8 @@
                     ]
                   },
                   "description": { "type": "string", "maxLength": 2000 },
-                  "quorum": { "type": ["number", "null"] }
+                  "quorum": { "type": ["number", "null"] },
+                  "conflictRule": { "default": "warn", "type": "string", "enum": ["warn", "stop"] }
                 },
                 "required": ["name", "kind", "parentId", "description", "quorum"],
                 "additionalProperties": false
@@ -123774,6 +123777,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "conflictRule": { "type": "string", "enum": ["warn", "stop"] },
                     "archivedAt": {
                       "anyOf": [
                         {
@@ -123802,6 +123806,7 @@
                     "parentId",
                     "description",
                     "quorum",
+                    "conflictRule",
                     "archivedAt",
                     "createdAt",
                     "updatedAt"
@@ -124086,6 +124091,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "conflictRule": { "type": "string", "enum": ["warn", "stop"] },
                     "archivedAt": {
                       "anyOf": [
                         {
@@ -124114,6 +124120,7 @@
                     "parentId",
                     "description",
                     "quorum",
+                    "conflictRule",
                     "archivedAt",
                     "createdAt",
                     "updatedAt"
@@ -124324,7 +124331,8 @@
                     ]
                   },
                   "description": { "type": "string", "maxLength": 2000 },
-                  "quorum": { "type": ["number", "null"] }
+                  "quorum": { "type": ["number", "null"] },
+                  "conflictRule": { "default": "warn", "type": "string", "enum": ["warn", "stop"] }
                 },
                 "required": ["name", "kind", "parentId", "description", "quorum"],
                 "additionalProperties": false
@@ -124380,6 +124388,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "conflictRule": { "type": "string", "enum": ["warn", "stop"] },
                     "archivedAt": {
                       "anyOf": [
                         {
@@ -124408,6 +124417,7 @@
                     "parentId",
                     "description",
                     "quorum",
+                    "conflictRule",
                     "archivedAt",
                     "createdAt",
                     "updatedAt"
@@ -124648,6 +124658,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "conflictRule": { "type": "string", "enum": ["warn", "stop"] },
                     "archivedAt": {
                       "anyOf": [
                         {
@@ -124676,6 +124687,7 @@
                     "parentId",
                     "description",
                     "quorum",
+                    "conflictRule",
                     "archivedAt",
                     "createdAt",
                     "updatedAt"
@@ -125715,6 +125727,206 @@
         }
       }
     },
+    "/console/board-meetings/{meetingId}/pack": {
+      "get": {
+        "summary": "Download the board pack for a meeting as an accessible PDF, made from the current records",
+        "tags": ["Governance"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "meetingId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes as they are.",
+            "content": { "application/pdf": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/board-meetings": {
       "post": {
         "summary": "Plan a meeting of a group, with its agenda",
@@ -126451,9 +126663,26 @@
                                 "choice": {
                                   "type": "string",
                                   "enum": ["for", "against", "abstained", "recused"]
-                                }
+                                },
+                                "declaredInterest": { "type": "boolean" }
                               },
-                              "required": ["personId", "personName", "choice"],
+                              "required": ["personId", "personName", "choice", "declaredInterest"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subjects": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": ["string", "null"] }
+                              },
+                              "required": ["id", "name"],
                               "additionalProperties": false
                             }
                           },
@@ -126478,6 +126707,7 @@
                           "decidedOn",
                           "votes",
                           "namedVotes",
+                          "subjects",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -126738,7 +126968,18 @@
                       "required": ["personId", "choice"],
                       "additionalProperties": false
                     }
-                  }
+                  },
+                  "subjectIds": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "conflictsConfirmed": { "default": false, "type": "boolean" }
                 },
                 "required": [
                   "boardId",
@@ -126844,9 +127085,26 @@
                           "choice": {
                             "type": "string",
                             "enum": ["for", "against", "abstained", "recused"]
-                          }
+                          },
+                          "declaredInterest": { "type": "boolean" }
                         },
-                        "required": ["personId", "personName", "choice"],
+                        "required": ["personId", "personName", "choice", "declaredInterest"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "subjects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": ["string", "null"] }
+                        },
+                        "required": ["id", "name"],
                         "additionalProperties": false
                       }
                     },
@@ -126871,6 +127129,7 @@
                     "decidedOn",
                     "votes",
                     "namedVotes",
+                    "subjects",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -127155,7 +127414,18 @@
                       "required": ["personId", "choice"],
                       "additionalProperties": false
                     }
-                  }
+                  },
+                  "subjectIds": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "conflictsConfirmed": { "default": false, "type": "boolean" }
                 },
                 "required": ["title", "text", "outcome", "decidedOn", "votes", "namedVotes"],
                 "additionalProperties": false
@@ -127252,9 +127522,26 @@
                           "choice": {
                             "type": "string",
                             "enum": ["for", "against", "abstained", "recused"]
-                          }
+                          },
+                          "declaredInterest": { "type": "boolean" }
                         },
-                        "required": ["personId", "personName", "choice"],
+                        "required": ["personId", "personName", "choice", "declaredInterest"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "subjects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": ["string", "null"] }
+                        },
+                        "required": ["id", "name"],
                         "additionalProperties": false
                       }
                     },
@@ -127279,6 +127566,7 @@
                     "decidedOn",
                     "votes",
                     "namedVotes",
+                    "subjects",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -130466,6 +130754,17 @@
                               { "type": "null" }
                             ]
                           },
+                          "organisationId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "organisationName": { "type": ["string", "null"] },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -130485,6 +130784,8 @@
                           "summary",
                           "declaredOn",
                           "endedOn",
+                          "organisationId",
+                          "organisationName",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -130707,6 +131008,17 @@
                       },
                       { "type": "null" }
                     ]
+                  },
+                  "organisationId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      { "type": "null" }
+                    ]
                   }
                 },
                 "required": ["personId", "nature", "summary", "declaredOn", "endedOn"],
@@ -130763,6 +131075,17 @@
                         { "type": "null" }
                       ]
                     },
+                    "organisationId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "organisationName": { "type": ["string", "null"] },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -130782,6 +131105,8 @@
                     "summary",
                     "declaredOn",
                     "endedOn",
+                    "organisationId",
+                    "organisationName",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -131040,6 +131365,17 @@
                       },
                       { "type": "null" }
                     ]
+                  },
+                  "organisationId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      { "type": "null" }
+                    ]
                   }
                 },
                 "required": ["nature", "summary", "declaredOn", "endedOn"],
@@ -131096,6 +131432,17 @@
                         { "type": "null" }
                       ]
                     },
+                    "organisationId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "organisationName": { "type": ["string", "null"] },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -131115,6 +131462,8 @@
                     "summary",
                     "declaredOn",
                     "endedOn",
+                    "organisationId",
+                    "organisationName",
                     "createdAt",
                     "updatedAt"
                   ],
