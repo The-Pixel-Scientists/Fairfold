@@ -24,6 +24,7 @@
 import { DELIVERY_TIMEOUT_MS, connectRoutes as routes } from '@pixel-scientists/connect/contracts';
 import {
   agentHandlers,
+  draftHandlers,
   connectHandlers,
   connectSubjectRules,
   deliveryJobs,
@@ -122,6 +123,7 @@ export const connectComposition: ModuleFactory = ({
   } satisfies Parameters<typeof connectHandlers>[0];
   const handlers = connectHandlers(dependencies);
   const agent = agentHandlers(dependencies);
+  const drafts = draftHandlers(dependencies);
 
   const refuseToken = (): ApiError =>
     new ApiError(401, undefined, { reason: 'bad_client_credentials' });
@@ -244,6 +246,9 @@ export const connectComposition: ModuleFactory = ({
       route(routes.revokeAgentConnection, agent.revokeAgentConnection),
       route(routes.listMyAgentConnections, agent.listMyAgentConnections),
       route(routes.revokeMyAgentConnection, agent.revokeMyAgentConnection),
+      route(routes.listMyAgentDrafts, drafts.listMyAgentDrafts),
+      route(routes.markMyAgentDraftUsed, drafts.markMyAgentDraftUsed),
+      route(routes.discardMyAgentDraft, drafts.discardMyAgentDraft),
       route(routes.getAgentConsent, agent.getAgentConsent),
       route(routes.authoriseAgent, agent.authoriseAgent),
       route(routes.issueClientToken, tokens.issueClientToken),
@@ -254,6 +259,7 @@ export const connectComposition: ModuleFactory = ({
       consoleBase: agents.consoleBase,
       readAccess: grants.readAccess,
       recordCall: grants.recordCall,
+      saveDraft: grants.saveDraft,
       tools,
     },
   };

@@ -36,6 +36,8 @@ export const connectAuditActions = defineAuditActions('connect', [
   'connect.agent_connection.revoked',
   // One tool call through a connection; the call's own row holds the tool and the status.
   'connect.agent_call.made',
+  // The member used or discarded a draft an agent wrote for them; the draft's row says which.
+  'connect.agent_draft.settled',
 ]);
 
 export type ConnectAuditAction = (typeof connectAuditActions)[number];

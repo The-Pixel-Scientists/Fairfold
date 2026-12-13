@@ -47,6 +47,7 @@ import type { Client, Webhook } from '../contracts/index.ts';
 import { AgentAccess } from './AgentAccess.tsx';
 import { loadIntegrations, type Integrations } from './loaders.ts';
 import { MyConnections } from './MyConnections.tsx';
+import { MyDrafts } from './MyDrafts.tsx';
 import { ActionDialog, problemWords, text, texts, useStepUp, wholeNumber } from './parts.tsx';
 import { deliveriesPath } from './paths.ts';
 import {
@@ -612,6 +613,7 @@ export default function IntegrationsPage() {
       {reads && <Integrations />}
       {reads && <AgentAccess />}
       {connects && <MyConnections />}
+      {connects && <MyDrafts />}
     </div>
   );
 }

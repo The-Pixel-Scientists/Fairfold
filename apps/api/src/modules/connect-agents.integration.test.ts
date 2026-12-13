@@ -610,6 +610,87 @@ describe('calling tools', () => {
     ]);
   });
 
+  it('drafts for the member it acts for, and the draft waits for that member alone', async () => {
+    const DRAFT = 'connect_save_draft';
+    await answer(
+      asMember(adminA, 'PUT', '/console/agent-tools', {
+        tool: DRAFT,
+        enabled: true,
+        personal: false,
+      }),
+    );
+    const { access_token: token } = await connect(managerA, agentA, [LIST, DRAFT], false);
+    const listed = await mcp(token, 'tools/list');
+    const drafting = listed
+      .json<{ result: { tools: { name: string; description: string }[] } }>()
+      .result.tools.find((tool) => tool.name === DRAFT);
+    expect(drafting?.description).toContain('decides nothing');
+
+    const saved = await callTool(token, DRAFT, {
+      kind: 'summary',
+      title: 'Synthetic summary of a submission',
+      body: 'A synthetic summary.\nIt has two lines.',
+      recordId: submissionA,
+    });
+    expect(saved.isError).toBe(false);
+    const draftId = saved.structuredContent?.id ?? '';
+    // Words that do not fit are refused, naming the argument and none of its value.
+    const wrong = await callTool(token, DRAFT, { kind: 'decision', title: 'x', body: 'y' });
+    expect(wrong.isError).toBe(true);
+    expect(wrong.content[0]?.text).toContain('Check kind');
+
+    const mine = await answer<{ drafts: { id: string; state: string; recordId: string }[] }>(
+      asMember(managerA, 'GET', '/console/my-agent-drafts'),
+    );
+    expect(mine.drafts).toEqual([
+      expect.objectContaining({ id: draftId, state: 'waiting', recordId: submissionA }),
+    ]);
+    // Nobody else sees it or settles it, an administrator included.
+    const theirs = await answer<{ drafts: unknown[] }>(
+      asMember(adminA, 'GET', '/console/my-agent-drafts'),
+    );
+    expect(theirs.drafts).toEqual([]);
+    const notTheirs = await asMember(adminA, 'POST', `/console/my-agent-drafts/${draftId}/use`);
+    expect(notTheirs.statusCode).toBe(404);
+
+    const used = await asMember(managerA, 'POST', `/console/my-agent-drafts/${draftId}/use`);
+    expect(used.statusCode, used.body).toBe(200);
+    expect(used.json<{ state: string; settledAt: string | null }>()).toMatchObject({
+      state: 'used',
+    });
+    const again = await asMember(managerA, 'POST', `/console/my-agent-drafts/${draftId}/discard`);
+    expect(again.statusCode).toBe(409);
+
+    const events = await rowsOf<{ action: string; changes: Record<string, unknown> }>(
+      a,
+      `SELECT action, changes FROM app.audit_event WHERE entity_id = $1`,
+      [draftId],
+    );
+    expect(events).toEqual([
+      {
+        action: 'connect.agent_draft.settled',
+        changes: { 'connect.agent_draft.state': { before: 'waiting', after: 'used' } },
+      },
+    ]);
+    // The call itself is recorded with the draft's id, as any call is with the records it gave.
+    const calls = await rowsOf<{ record_ids: string[] }>(
+      a,
+      `SELECT record_ids FROM connect.agent_call WHERE tool = $1 AND status = 200`,
+      [DRAFT],
+    );
+    expect(calls).toEqual([{ record_ids: [draftId] }]);
+
+    // A connection that has ended drafts nothing.
+    await answer(
+      asMember(
+        managerA,
+        'POST',
+        `/console/my-agent-connections/${(await connectionOf(a, token)).id}/revoke`,
+      ),
+    );
+    expect((await mcp(token, 'tools/call', { name: DRAFT, arguments: {} })).statusCode).toBe(401);
+  });
+
   it("works on its own funder's endpoint and on no other route", async () => {
     const { access_token: token } = await connect(managerA, agentA);
     expect((await mcp(token, 'tools/list')).statusCode).toBe(200);

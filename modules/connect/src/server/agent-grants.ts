@@ -25,6 +25,7 @@ import type { ClientToken } from '@pixel-scientists/domain/api';
 import { AGENT_TOKEN_SECONDS, type RevokeReason } from '../contracts/index.ts';
 import { agentAccessOn, endConnection, toolsOn, type ToolHere } from './agents.ts';
 import { connectDb, funderOf, type ToolEntry, type Tx } from './context.ts';
+import { saveDraft as writeDraft, type DraftOutcome } from './drafts.ts';
 
 const CONNECTION = 'connect.agent_connection';
 const CODE = 'connect.agent_code';
@@ -350,7 +351,16 @@ export function grantHandlers(deps: GrantDependencies) {
     });
   }
 
-  return { exchangeCode, refresh, readAccess, recordCall };
+  /**
+   * The drafting tool (issue #127): saves a draft for the caller's member,
+   * in the caller's tenant. The draft waits for that member and changes
+   * nothing else.
+   */
+  function saveDraft(caller: AgentCaller, args: unknown): Promise<DraftOutcome> {
+    return deps.inTenant(caller.tenantId, (tx) => writeDraft(tx, caller, args));
+  }
+
+  return { exchangeCode, refresh, readAccess, recordCall, saveDraft };
 }
 
 export type GrantHandlers = ReturnType<typeof grantHandlers>;

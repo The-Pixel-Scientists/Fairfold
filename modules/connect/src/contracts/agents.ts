@@ -248,3 +248,60 @@ export type AuthorisationInput = z.infer<typeof authorisationInputSchema>;
 export const authorisationSchema = z.object({ redirectTo: z.string() });
 
 export type Authorisation = z.infer<typeof authorisationSchema>;
+
+/** What an agent may draft for its member (issue #127): words a person reads before anything is done with them. */
+export const draftKinds = ['note', 'email', 'summary'] as const;
+
+export type DraftKind = (typeof draftKinds)[number];
+
+/** Where a draft has got to: waiting for its member, or used or discarded by them. */
+export const draftStates = ['waiting', 'used', 'discarded'] as const;
+
+export type DraftState = (typeof draftStates)[number];
+
+export const MAX_DRAFT_TITLE_LENGTH = 200;
+export const MAX_DRAFT_BODY_LENGTH = 20_000;
+/** The most drafts a member's list shows, the newest first. */
+export const LISTED_DRAFTS = 100;
+
+/** The drafting tool's arguments, as the agent sends them. */
+export const agentDraftInputSchema = z.strictObject({
+  kind: z.enum(draftKinds).describe('note, email or summary'),
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_DRAFT_TITLE_LENGTH)
+    .describe('A short title the person will see in their list of drafts'),
+  body: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_DRAFT_BODY_LENGTH)
+    .describe('The words of the draft, as plain text'),
+  recordId: idSchema
+    .optional()
+    .describe('The id of the record the draft is about, from an answer of another tool'),
+});
+
+export type AgentDraftInput = z.infer<typeof agentDraftInputSchema>;
+
+/** A draft an agent wrote, as its member sees it. */
+export const agentDraftSchema = z.object({
+  id: idSchema,
+  kind: z.enum(draftKinds),
+  title: z.string(),
+  body: z.string(),
+  recordId: idSchema.nullable(),
+  agent: z.object({ id: idSchema, name: z.string() }),
+  connectionId: idSchema,
+  state: z.enum(draftStates),
+  createdAt: timestampSchema,
+  settledAt: timestampSchema.nullable(),
+});
+
+export type AgentDraft = z.infer<typeof agentDraftSchema>;
+
+export const myDraftsSchema = z.object({ drafts: z.array(agentDraftSchema) });
+
+export type MyDrafts = z.infer<typeof myDraftsSchema>;

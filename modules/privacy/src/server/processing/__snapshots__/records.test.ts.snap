@@ -84,6 +84,7 @@ app.message | platform | grant_applications | contract | personal | tenant_lifet
 app.message_thread | platform | grant_applications | contract | internal | tenant_lifetime - | - | -
 app.note | platform | grant_applications | contract | personal | tenant_lifetime - | other | app.note.author_id
 app.note_mention | platform | grant_applications | contract | internal | tenant_lifetime - | - | -
+connect.agent_draft | connect | grant_applications | contract | personal | tenant_lifetime - | other | -
 grants.adjustment | grants | grant_applications | legal_obligation | special_category | tenant_lifetime - | other | grants.adjustment.organisation_id
 grants.application | grants | grant_applications | contract | special_category | tenant_lifetime - | identity,contact,other | grants.application.applicant_person_id
 grants.application_file | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_file.application_id

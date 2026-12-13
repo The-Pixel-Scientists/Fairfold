@@ -54,6 +54,7 @@ export const connectRefusals = {
     'This event is more than 90 days old, so it can no longer be sent. The receiver can read the record through the API.',
   noSecret: 'Make a signing secret for this webhook first, so the receiver can check what it gets.',
   agentNameTaken: 'Another agent already has this name. Enter a different name.',
+  draftSettled: 'This draft has already been used or discarded.',
   agentRemoved:
     'This agent has been removed, so its limit cannot change. Register it again instead.',
   tooManyAgentClients:

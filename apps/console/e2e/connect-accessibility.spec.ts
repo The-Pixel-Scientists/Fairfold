@@ -36,6 +36,16 @@ const states = [
     },
   },
   {
+    name: 'a draft from an agent, waiting to be used',
+    open: async (page: Page) => {
+      await integrations(page);
+      await expect(page.getByRole('table', { name: /^Drafts from your agents/ })).toBeVisible();
+      await page.getByRole('button', { name: 'Read Summary of a synthetic application' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Summary of a synthetic application' });
+      await expect(dialog.getByRole('button', { name: 'Mark as used' })).toBeVisible();
+    },
+  },
+  {
     name: "a member's own agent connections",
     open: async (page: Page) => {
       await stubConnect(page, { permissions: member });
