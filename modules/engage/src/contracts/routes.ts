@@ -11,6 +11,10 @@
 // - Members who send mailings queue one for its audience, and cancel one
 //   that has not finished. Sending is its own permission, so the member who
 //   writes need not be the member who sends.
+// - Members who view mailings also read stories and the consent behind
+//   them; the stories published now are a read an API client or an agent
+//   may make. Members who manage stories write them, record and withdraw
+//   consent, publish them and take them down.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -25,13 +29,26 @@ import {
   mailingListSchema,
   mailingSchema,
 } from './mailings.ts';
+import {
+  consentEndInputSchema,
+  consentInputSchema,
+  publishedStoriesSchema,
+  storyInputSchema,
+  storyListSchema,
+  storySchema,
+} from './stories.ts';
 
 const base = { audience: 'console', module: 'engage', scope: 'tenant' } as const;
 const read = { ...base, permission: 'engage.mailings.read' } as const;
 const manage = { ...base, permission: 'engage.mailings.manage' } as const;
 const send = { ...base, permission: 'engage.mailings.send' } as const;
+const stories = { ...base, permission: 'engage.stories.manage' } as const;
 
 const mailing = { params: z.strictObject({ mailingId: idSchema }) } as const;
+const story = { params: z.strictObject({ storyId: idSchema }) } as const;
+const consent = {
+  params: z.strictObject({ storyId: idSchema, consentId: idSchema }),
+} as const;
 
 export const listMailings = defineRoute({
   ...read,
@@ -124,6 +141,110 @@ export const cancelMailing = defineRoute({
   responses: { 200: mailingSchema },
 });
 
+export const listStories = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/stories',
+  summary:
+    'List stories, newest first, with how many of the people in each have consent that holds',
+  responses: { 200: storyListSchema },
+});
+
+export const listPublishedStories = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/published-stories',
+  summary: 'List the stories published now, newest first, with their words',
+  // A published story may name the people who agreed to be in it.
+  outside: { carries: 'personal', tool: 'list_published_stories' },
+  responses: { 200: publishedStoriesSchema },
+});
+
+export const getStory = defineRoute({
+  ...read,
+  ...story,
+  method: 'GET',
+  path: '/console/stories/:storyId',
+  summary: 'Read a story with the consent of each person in it',
+  responses: { 200: storySchema },
+});
+
+export const createStory = defineRoute({
+  ...stories,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/stories',
+  summary: 'Write a draft story',
+  body: storyInputSchema,
+  responses: { 201: storySchema },
+});
+
+export const updateStory = defineRoute({
+  ...stories,
+  ...story,
+  method: 'PUT',
+  path: '/console/stories/:storyId',
+  summary: 'Change a draft story',
+  body: storyInputSchema,
+  responses: { 200: storySchema },
+});
+
+export const removeStory = defineRoute({
+  ...stories,
+  ...story,
+  method: 'DELETE',
+  path: '/console/stories/:storyId',
+  summary: 'Remove a draft story',
+  responses: { 204: null },
+});
+
+export const addStoryConsent = defineRoute({
+  ...stories,
+  ...story,
+  method: 'POST',
+  path: '/console/stories/:storyId/consents',
+  summary: "Record a person's consent to be in a draft story",
+  body: consentInputSchema,
+  responses: { 200: storySchema },
+});
+
+export const removeStoryConsent = defineRoute({
+  ...stories,
+  ...consent,
+  method: 'DELETE',
+  path: '/console/stories/:storyId/consents/:consentId',
+  summary: 'Remove a consent recorded in error against a draft story',
+  responses: { 200: storySchema },
+});
+
+export const withdrawStoryConsent = defineRoute({
+  ...stories,
+  ...consent,
+  method: 'POST',
+  path: '/console/stories/:storyId/consents/:consentId/withdraw',
+  summary: 'Record that a person withdrew consent, which takes a published story down',
+  body: consentEndInputSchema,
+  responses: { 200: storySchema },
+});
+
+export const publishStory = defineRoute({
+  ...stories,
+  ...story,
+  method: 'POST',
+  path: '/console/stories/:storyId/publish',
+  summary: 'Publish a draft story whose people all have consent that holds',
+  responses: { 200: storySchema },
+});
+
+export const withdrawStory = defineRoute({
+  ...stories,
+  ...story,
+  method: 'POST',
+  path: '/console/stories/:storyId/withdraw',
+  summary: 'Take a published story down',
+  responses: { 200: storySchema },
+});
+
 export const engageRoutes = {
   listMailings,
   listAudienceOptions,
@@ -135,4 +256,15 @@ export const engageRoutes = {
   removeMailing,
   sendMailing,
   cancelMailing,
+  listStories,
+  listPublishedStories,
+  getStory,
+  createStory,
+  updateStory,
+  removeStory,
+  addStoryConsent,
+  removeStoryConsent,
+  withdrawStoryConsent,
+  publishStory,
+  withdrawStory,
 } as const;

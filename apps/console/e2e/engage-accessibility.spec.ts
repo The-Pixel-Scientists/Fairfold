@@ -9,7 +9,7 @@ import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
-import { mailingId, stubEngage } from './engage-api.ts';
+import { mailingId, storyId, stubEngage } from './engage-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
@@ -41,6 +41,23 @@ async function withSent(page: Page) {
 }
 
 const states = [
+  {
+    name: 'the stories list',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto('/northfield/communications/stories');
+      await expect(page.getByRole('link', { name: 'A harbour that sings again' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a published story with the withdraw consent dialog',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto(`/northfield/communications/stories/${storyId}`);
+      await page.getByRole('button', { name: "Withdraw Ffion Synthetic's consent" }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
   {
     name: 'the empty mailings list',
     open: async (page: Page) => {

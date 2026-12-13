@@ -12,6 +12,14 @@ it('defines engage’s audit actions, every one engage.*', () => {
     'engage.mailing.removed',
     'engage.mailing.queued',
     'engage.mailing.cancelled',
+    'engage.story.created',
+    'engage.story.changed',
+    'engage.story.removed',
+    'engage.story.published',
+    'engage.story.withdrawn',
+    'engage.story_consent.recorded',
+    'engage.story_consent.removed',
+    'engage.story_consent.withdrawn',
   ]);
   for (const action of engageAuditActions) expect(isAuditAction(action)).toBe(true);
 });

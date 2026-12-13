@@ -10,9 +10,13 @@ import type { TagTone } from '@pixel-scientists/ui';
 import type {
   Audience,
   AudienceOptions,
+  ConsentEnding,
+  ConsentWay,
   DeliveryState,
   Mailing,
   MailingState,
+  StoryEnding,
+  StoryState,
 } from '../contracts/index.ts';
 
 export const stateWords: Readonly<Record<MailingState, { label: string; tone: TagTone }>> = {
@@ -83,4 +87,42 @@ export function formatMoment(iso: string): string {
   const minutes = parts['minute'] === '00' ? '' : `:${parts['minute'] ?? ''}`;
   const period = (parts['dayPeriod'] ?? '').toLowerCase();
   return `${parts['day'] ?? ''} ${parts['month'] ?? ''} ${parts['year'] ?? ''} at ${parts['hour'] ?? ''}${minutes}${period}`;
+}
+
+export const storyStateWords: Readonly<Record<StoryState, { label: string; tone: TagTone }>> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  published: { label: 'Published', tone: 'success' },
+  withdrawn: { label: 'Taken down', tone: 'warning' },
+};
+
+export const consentWayLabels: Readonly<Record<ConsentWay, string>> = {
+  in_writing: 'In writing',
+  by_email: 'By email',
+  online_form: 'On an online form',
+  verbally: 'Spoken, and noted at the time',
+};
+
+export const consentEndingLabels: Readonly<Record<ConsentEnding, string>> = {
+  person_asked: 'They asked to withdraw it',
+  no_longer_accurate: 'The story no longer describes them accurately',
+  recorded_in_error: 'It was recorded in error',
+};
+
+export const storyEndingLabels: Readonly<Record<StoryEnding, string>> = {
+  consent_withdrawn: 'Someone in it withdrew their consent',
+  person_gone: 'Someone in it is no longer on record',
+  staff_decision: 'Taken down by a member of staff',
+};
+
+const days = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** `2026-04-01` as "1 April 2026". Anything else comes back as it was. */
+export function formatDay(date: string): string {
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
+  return parsed === null || Number.isNaN(parsed.getTime()) ? date : days.format(parsed);
 }

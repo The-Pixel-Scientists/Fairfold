@@ -8,14 +8,20 @@ import { call, ProblemError } from '@pixel-scientists/domain/api';
 import {
   estimateAudience,
   getMailing,
+  getStory,
   listAudienceOptions,
   listMailings,
+  listStories,
 } from '../contracts/index.ts';
 import type { AudienceEstimate, Mailing } from '../contracts/index.ts';
 
 export const loadMailings = () => call(listMailings, {});
 
 export const loadAudienceOptions = () => call(listAudienceOptions, {});
+
+export const loadStories = () => call(listStories, {});
+
+export const loadStory = (storyId: string) => call(getStory, { params: { storyId } });
 
 /** A mailing with the lists and segments it could go to, which also name the one it does. */
 export async function loadMailingPage(mailingId: string) {

@@ -61,8 +61,18 @@ them.
 - **What happened.** Each delivery keeps how it ended: sent, left out with
   the reason, or failed. The mailing's page counts them by reason and names
   no one. Deliveries hold a person's id and never an address.
-- **Data protection.** A person's deliveries are in their subject access
-  export, and move with them when two records are merged.
+- **Stories with consent.** Staff write a story about work the funder
+  supports and record, for each person in it, the day they agreed and how.
+  A story is published only while everyone recorded against it has consent
+  that holds and is still on the shared record. Withdrawing someone's
+  consent takes a published story down at once, and the story keeps why.
+  Published words never change, and a story taken down stays down.
+- **Published stories outside the product.** The stories published now are
+  a read an agent tool (`engage_list_published_stories`) can make, so a
+  funder's own website or assistant can show them. A story whose person has
+  since been erased drops out of that list straight away.
+- **Data protection.** A person's deliveries and story consents are in their
+  subject access export, and move with them when two records are merged.
 
 A server sends mailings only when the unsubscribe and suppression secrets are
 set (`TPS_UNSUBSCRIBE_SECRET` and `TPS_SUPPRESSION_SECRET`). Without them the
@@ -74,4 +84,6 @@ screens work and the send button says why it cannot send.
   record's own list of purposes.
 - A second try for an email that failed.
 - The names of the people behind each delivery on the mailing's page.
-- Stories, and the public page of what a funder funds.
+- A public page of what a funder funds, on the portal. Published stories
+  are ready for it.
+- Pictures in stories.

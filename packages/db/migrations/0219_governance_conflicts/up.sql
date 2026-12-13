@@ -52,6 +52,9 @@ CREATE INDEX decision_subject_organisation
 SELECT app.enable_tenant_rls('governance.decision_subject');
 CREATE TRIGGER set_created_at BEFORE INSERT ON governance.decision_subject
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF organisation_id
+  ON governance.decision_subject
+  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('organisation_id');
 CREATE TRIGGER refuse_approved BEFORE INSERT OR DELETE ON governance.decision_subject
   FOR EACH ROW EXECUTE FUNCTION governance.refuse_approved_vote();
 GRANT SELECT, DELETE, INSERT (tenant_id, decision_id, organisation_id), UPDATE (organisation_id)

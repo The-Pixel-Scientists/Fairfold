@@ -65,7 +65,6 @@ async function repoint(
       ],
     };
   }
-  if (kind !== 'person') return { ok: true, rows: [] };
   const seats = await db
     .updateTable('governance.board_member')
     .set({ person_id: survivorId })

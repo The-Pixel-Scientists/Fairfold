@@ -149,12 +149,13 @@ export async function stubGovernance(
       return ok(meeting);
     },
     'POST /console/board-decisions': (body) => {
-      const {
-        namedVotes,
-        subjectIds: _subjects,
-        conflictsConfirmed: _confirmed,
-        ...rest
-      } = body as Row & { namedVotes: Row[] };
+      const { namedVotes, ...input } = body as Row & { namedVotes: Row[] };
+      // The request's own fields, which the answer gives back in other shapes.
+      const rest = Object.fromEntries(
+        Object.entries(input).filter(
+          ([key]) => key !== 'subjectIds' && key !== 'conflictsConfirmed',
+        ),
+      );
       const decision = {
         ...rest,
         namedVotes: namedVotes.map((vote) => ({

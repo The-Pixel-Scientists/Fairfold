@@ -7,7 +7,9 @@
 // delivery is the record that one person was sent a mailing or left out,
 // and why: ids, a state, a code and times. It holds a person id and never an
 // address, a name or the message, so nothing in it is personal, and its
-// subject path is the person. Nothing is special category.
+// subject path is the person. A story is staff's words about funded work,
+// published only with the consent of the people in it; each consent row
+// names its person and holds dates and codes. Nothing is special category.
 //
 // Every row is kept for the tenant's lifetime: a mailing and its deliveries
 // are the funder's record of what it sent to whom, and of the consent check
@@ -56,11 +58,43 @@ export const engage = {
     attempted_at: internal,
     ...times,
   },
+  'engage.story': {
+    ...key,
+    title: internal,
+    body: internal,
+    state: internal,
+    published_at: internal,
+    published_by: internal,
+    withdrawn_at: internal,
+    withdrawn_by: internal,
+    withdrawal_reason: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.story_consent': {
+    ...key,
+    story_id: internal,
+    person_id: internal,
+    given_on: internal,
+    given_how: internal,
+    withdrawn_on: internal,
+    withdrawal_reason: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
 } satisfies ClassificationRegistry;
 
 /** A mailing is about no person; a delivery is about the person it went to. */
 export const engageSubjects: SubjectPathRegistry = {
   'engage.delivery': { kind: 'party', column: 'person_id' },
+  'engage.story': {
+    kind: 'none',
+    reason:
+      "Staff's words about funded work, published with consent; who is in it is each consent row.",
+  },
+  'engage.story_consent': { kind: 'party', column: 'person_id' },
 };
 
 const communications = (
@@ -79,6 +113,17 @@ export const engageProcessing: ProcessingRegistry<typeof engage> = {
   }),
   // Marketing is sent only with the person's consent (ADR 0033).
   'engage.delivery': communications({
+    legalBasis: 'consent',
+    dataSubjects: ['applicant', 'applicant_contact'],
+    dataCategories: ['other'],
+  }),
+  'engage.story': communications({
+    legalBasis: 'consent',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // The record of a person's consent to appear in a story, and its end.
+  'engage.story_consent': communications({
     legalBasis: 'consent',
     dataSubjects: ['applicant', 'applicant_contact'],
     dataCategories: ['other'],

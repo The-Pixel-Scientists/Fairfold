@@ -70,7 +70,7 @@ export function mailingSender(sendChecked: SendChecked) {
 
     // The funder's address, for the visible unsubscribe link (migration 0193 lets the worker read it).
     const { slug: portalSlug } = await tx
-      .withTables<{ 'app.tenant': { slug: string } }>()
+      .$extendTables<{ 'app.tenant': { slug: string } }>()
       .selectFrom('app.tenant')
       .select('slug')
       .executeTakeFirstOrThrow();

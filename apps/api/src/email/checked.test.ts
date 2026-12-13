@@ -19,12 +19,15 @@ const tx = await offlineTransaction();
 const tenantId = randomUUID();
 const personId = randomUUID();
 const marketing = { kind: 'marketing', purpose: 'future_funding' } as const;
-const message = (kind: CheckedMessage['message']): CheckedMessage => ({
+const message = (
+  kind: CheckedMessage['message'],
+  portalSlug: string | undefined = kind.kind === 'marketing' ? 'northfield' : undefined,
+): CheckedMessage => ({
   personId,
   message: kind,
   subject: 'News from the fund',
   text: 'Hello.',
-  ...(kind.kind === 'marketing' ? { portalSlug: 'northfield' } : {}),
+  ...(portalSlug === undefined ? {} : { portalSlug }),
   requestId: 'request-1',
 });
 
@@ -98,7 +101,7 @@ describe('sendChecked for marketing', () => {
     });
   });
 
-  it('ends the message with a visible link to the funder\'s unsubscribe page', async () => {
+  it("ends the message with a visible link to the funder's unsubscribe page", async () => {
     const { sendChecked, send } = setup();
 
     await sendChecked(tx, message(marketing));
@@ -114,11 +117,11 @@ describe('sendChecked for marketing', () => {
     'fails closed and sends nothing with the slug %s',
     async (portalSlug) => {
       const { sendChecked, send } = setup();
-      const { portalSlug: _, ...rest } = message(marketing);
-
-      expect(
-        await sendChecked(tx, { ...rest, ...(portalSlug === undefined ? {} : { portalSlug }) }),
-      ).toEqual({ sent: false, skipped: false, code: 'failed' });
+      expect(await sendChecked(tx, message(marketing, portalSlug))).toEqual({
+        sent: false,
+        skipped: false,
+        code: 'failed',
+      });
       expect(send).not.toHaveBeenCalled();
     },
   );

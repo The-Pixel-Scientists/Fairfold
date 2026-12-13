@@ -698,3 +698,203 @@ describe('a merge', () => {
     expect(outside).toEqual({ ok: true, rows: [] });
   });
 });
+
+interface Story {
+  id: string;
+  title: string;
+  body: string;
+  state: string;
+  people: number;
+  consenting: number;
+  publishedAt: string | null;
+  withdrawnAt: string | null;
+  withdrawalReason: string | null;
+  consents: {
+    id: string;
+    personId: string;
+    personName: string | null;
+    current: boolean;
+    givenOn: string;
+    givenHow: string;
+    withdrawnOn: string | null;
+    withdrawalReason: string | null;
+  }[];
+}
+
+const STORIES = '/console/stories';
+const aStory = (member: Member = t.managerA) =>
+  answer<Story>(
+    send(
+      'POST',
+      STORIES,
+      { title: `Harbour Arts ${randomUUID()}`, body: 'Synthetic words about funded work.' },
+      member,
+    ),
+    201,
+  );
+const consentTo = (storyId: string, personId: string, givenOn = '2026-12-01') =>
+  send('POST', `${STORIES}/${storyId}/consents`, { personId, givenOn, givenHow: 'in_writing' });
+const published = async () =>
+  (
+    await answer<{ stories: { id: string }[] }>(send('GET', '/console/published-stories'))
+  ).stories.map(({ id }) => id);
+
+describe('a story', () => {
+  it('lets a programme manager write and publish, an analyst only read, and no one else in', async () => {
+    const { id } = await aStory();
+    const routes: [Method, string, unknown, 'read' | 'write'][] = [
+      ['GET', STORIES, undefined, 'read'],
+      ['GET', '/console/published-stories', undefined, 'read'],
+      ['GET', `${STORIES}/${id}`, undefined, 'read'],
+      ['POST', STORIES, { title: 'A story', body: '' }, 'write'],
+      ['PUT', `${STORIES}/${id}`, { title: 'A story', body: '' }, 'write'],
+      ['POST', `${STORIES}/${id}/publish`, undefined, 'write'],
+    ];
+    for (const [method, url, body, needs] of routes) {
+      expect((await send(method, url, body, t.reviewerA)).statusCode, url).toBe(403);
+      const reader = await send(method, url, body, analyst);
+      expect(reader.statusCode, `${method} ${url}`).toBe(needs === 'write' ? 403 : 200);
+    }
+  });
+
+  it('is published only once everyone in it has consent that holds, and its words then stay', async () => {
+    const story = await aStory();
+    const [one, two] = await Promise.all([
+      aPerson(t.tenantA, t.managerA),
+      aPerson(t.tenantA, t.managerA),
+    ]);
+    const none = await answer<Problem>(send('POST', `${STORIES}/${story.id}/publish`), 409);
+    expect(none.detail).toBe(engageRefusals.noConsent);
+
+    await answer<Story>(consentTo(story.id, one.id));
+    const twice = await answer<Problem>(consentTo(story.id, one.id), 400);
+    expect(twice.detail).toBe(engageRefusals.alreadyInStory);
+    const withTwo = await answer<Story>(consentTo(story.id, two.id, '2026-12-02'));
+    expect(withTwo).toMatchObject({ people: 2, consenting: 2, state: 'draft' });
+    expect(withTwo.consents.map(({ personName }) => personName)).toEqual([
+      'Synthetic',
+      'Synthetic',
+    ]);
+    expect(await published()).not.toContain(story.id);
+
+    const live = await answer<Story>(send('POST', `${STORIES}/${story.id}/publish`));
+    expect(live.state).toBe('published');
+    expect(live.publishedAt).not.toBeNull();
+    expect(await published()).toContain(story.id);
+
+    const change = await answer<Problem>(
+      send('PUT', `${STORIES}/${story.id}`, { title: 'New words', body: '' }),
+      409,
+    );
+    expect(change.detail).toBe(engageRefusals.storyNotDraft);
+    const more = await answer<Problem>(
+      consentTo(story.id, (await aPerson(t.tenantA, t.managerA)).id),
+      409,
+    );
+    expect(more.detail).toBe(engageRefusals.storyPublished);
+    expect(JSON.stringify(await events(t.tenantA, 'engage.story.published'))).toContain(story.id);
+  });
+
+  it('comes down at once when someone withdraws consent, and says why', async () => {
+    const story = await aStory();
+    const person = await aPerson(t.tenantA, t.managerA);
+    const { consents } = await answer<Story>(consentTo(story.id, person.id));
+    const consentId = consents[0]?.id ?? '';
+    await answer<Story>(send('POST', `${STORIES}/${story.id}/publish`));
+
+    const early = await answer<Problem>(
+      send('POST', `${STORIES}/${story.id}/consents/${consentId}/withdraw`, {
+        withdrawnOn: '2026-11-30',
+        reason: 'person_asked',
+      }),
+      400,
+    );
+    expect(early.detail).toBe(engageRefusals.consentBefore);
+    const down = await answer<Story>(
+      send('POST', `${STORIES}/${story.id}/consents/${consentId}/withdraw`, {
+        withdrawnOn: '2026-12-05',
+        reason: 'person_asked',
+      }),
+    );
+    expect(down).toMatchObject({
+      state: 'withdrawn',
+      withdrawalReason: 'consent_withdrawn',
+      consenting: 0,
+    });
+    expect(down.consents[0]).toMatchObject({
+      withdrawnOn: '2026-12-05',
+      withdrawalReason: 'person_asked',
+    });
+    expect(await published()).not.toContain(story.id);
+    // The consent's event is about its person.
+    const subjects = await rowsOf<{ subject_party_id: string | null }>(
+      t.tenantA,
+      'SELECT subject_party_id FROM app.audit_event WHERE action = $1 AND entity_id = $2',
+      ['engage.story_consent.withdrawn', consentId],
+    );
+    expect(subjects).toEqual([{ subject_party_id: person.id }]);
+  });
+
+  it('leaves the published list once a person in it is erased, and cannot be published after', async () => {
+    const [kept, erased] = await Promise.all([
+      aPerson(t.tenantA, t.managerA),
+      aPerson(t.tenantA, t.managerA),
+    ]);
+    const live = await aStory();
+    const draft = await aStory();
+    for (const story of [live, draft]) {
+      await answer<Story>(consentTo(story.id, kept.id));
+      await answer<Story>(consentTo(story.id, erased.id));
+    }
+    await answer<Story>(send('POST', `${STORIES}/${live.id}/publish`));
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, t.adminA.membershipId, erased.id),
+    );
+    expect((await erase(t.tenantA, erased.id, request)).code).toBeUndefined();
+
+    expect(await published()).not.toContain(live.id);
+    const lapsed = await answer<Problem>(send('POST', `${STORIES}/${draft.id}/publish`), 409);
+    expect(lapsed.detail).toBe(engageRefusals.consentLapsed);
+    const gone = await answer<Problem>(consentTo(draft.id, erased.id), 400);
+    expect(gone.detail).toBe(engageRefusals.noPerson);
+  });
+
+  it('is taken down by a member, removed only as a draft, and out of reach of another funder', async () => {
+    const story = await aStory();
+    const person = await aPerson(t.tenantA, t.managerA);
+    await answer<Story>(consentTo(story.id, person.id));
+    await answer<Story>(send('POST', `${STORIES}/${story.id}/publish`));
+    const down = await answer<Story>(send('POST', `${STORIES}/${story.id}/withdraw`));
+    expect(down).toMatchObject({ state: 'withdrawn', withdrawalReason: 'staff_decision' });
+    const again = await answer<Problem>(send('POST', `${STORIES}/${story.id}/withdraw`), 409);
+    expect(again.detail).toBe(engageRefusals.notPublished);
+    const kept = await answer<Problem>(send('DELETE', `${STORIES}/${story.id}`), 409);
+    expect(kept.detail).toBe(engageRefusals.storyNotDraft);
+
+    const draft = await aStory();
+    await answer<Story>(consentTo(draft.id, person.id));
+    expect((await send('DELETE', `${STORIES}/${draft.id}`)).statusCode).toBe(204);
+    const missing = await send('GET', `${STORIES}/${randomUUID()}`);
+    expectLooksMissing(await send('GET', `${STORIES}/${draft.id}`), missing);
+    const elsewhere = await send('GET', `${STORIES}/${randomUUID()}`, undefined, t.managerB);
+    expectLooksMissing(
+      await send('GET', `${STORIES}/${story.id}`, undefined, t.managerB),
+      elsewhere,
+    );
+  });
+
+  it('moves a merged person’s consent to the survivor', async () => {
+    const [loser, survivor] = await Promise.all([
+      aPerson(t.tenantA, t.managerA),
+      aPerson(t.tenantA, t.managerA),
+    ]);
+    const story = await aStory();
+    await answer<Story>(consentTo(story.id, loser.id));
+    const result = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      engageRepoint.repoint(tx, { loserId: loser.id, survivorId: survivor.id, kind: 'person' }),
+    );
+    expect(result).toMatchObject({ ok: true, rows: [{ table: 'engage.story_consent' }] });
+    const after = await answer<Story>(send('GET', `${STORIES}/${story.id}`));
+    expect(after.consents.map(({ personId }) => personId)).toEqual([survivor.id]);
+  });
+});

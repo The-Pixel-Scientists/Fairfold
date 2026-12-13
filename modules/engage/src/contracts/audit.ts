@@ -15,6 +15,16 @@ export const engageAuditActions = defineAuditActions('engage', [
   // A member asked for the mailing to go to its audience.
   'engage.mailing.queued',
   'engage.mailing.cancelled',
+  'engage.story.created',
+  'engage.story.changed',
+  'engage.story.removed',
+  'engage.story.published',
+  // Taken down by a member, or because a consent was withdrawn.
+  'engage.story.withdrawn',
+  // A consent's events are about its person.
+  'engage.story_consent.recorded',
+  'engage.story_consent.removed',
+  'engage.story_consent.withdrawn',
 ]);
 
 export type EngageAuditAction = (typeof engageAuditActions)[number];
