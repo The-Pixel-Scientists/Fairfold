@@ -84,7 +84,10 @@
     "interestId": "@absent",
     "conditionId": "@absent",
     "variationId": "@absent",
-    "figureId": "@absent"
+    "figureId": "@absent",
+    "storyId": "@absent",
+    "consentId": "@absent",
+    "draftId": "@absent"
   },
   "console": {
     "teamPath": "/team",
