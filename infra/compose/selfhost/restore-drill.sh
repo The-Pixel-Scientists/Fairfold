@@ -88,7 +88,11 @@ restore() { # pg_restore's options, then the archive
     "$bin/psql" "$target" --no-psqlrc --quiet -v ON_ERROR_STOP=1 >/dev/null
   [ -f "$work/unpacked" ] || { echo 'pg_restore could not read the archive.' >&2; exit 1; }
 }
-restore --no-owner --no-privileges "$work/dump"
+# The roles script has already made schema ext and pg_trgm in it, as it does
+# for every database, so the dump's own entries for them are left out.
+"$bin/pg_restore" --list "$work/dump" |
+  grep -v -E '^[0-9]+; [0-9]+ [0-9]+ (SCHEMA - ext |EXTENSION - pg_trgm |COMMENT - EXTENSION pg_trgm )' >"$work/dump.list"
+restore --no-owner --no-privileges --use-list="$work/dump.list" "$work/dump"
 restore --data-only --disable-triggers "$work/keys"
 
 counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenant_id;', c.oid::regclass, c.oid::regclass)
