@@ -528,6 +528,19 @@ export interface GrantsScore {
   updated_by: string | null;
 }
 
+export interface GrantsSpendReport {
+  actual_minor: Int8;
+  application_id: string;
+  committed_minor: Int8;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  lines: Json;
+  period_end: Timestamp;
+  reported_by: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface GrantsStage {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -608,6 +621,7 @@ export interface DB {
   'grants.rubric_criterion': GrantsRubricCriterion;
   'grants.saved_view': GrantsSavedView;
   'grants.score': GrantsScore;
+  'grants.spend_report': GrantsSpendReport;
   'grants.stage': GrantsStage;
   'grants.stage_transition': GrantsStageTransition;
   'grants.variation': GrantsVariation;
