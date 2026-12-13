@@ -240,6 +240,7 @@ export const connectComposition: ModuleFactory = ({
         replay: agent.replayAgentClient,
       }),
       route(routes.removeAgentClient, agent.removeAgentClient),
+      route(routes.setAgentLimit, agent.setAgentLimit),
       route(routes.revokeAgentConnection, agent.revokeAgentConnection),
       route(routes.listMyAgentConnections, agent.listMyAgentConnections),
       route(routes.revokeMyAgentConnection, agent.revokeMyAgentConnection),

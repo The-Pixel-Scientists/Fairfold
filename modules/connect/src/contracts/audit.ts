@@ -27,6 +27,8 @@ export const connectAuditActions = defineAuditActions('connect', [
   'connect.agent_tool.enabled',
   'connect.agent_tool.disabled',
   'connect.agent_client.created',
+  // Its limit for each connection changed.
+  'connect.agent_client.changed',
   'connect.agent_client.removed',
   // A member let an agent act for them, with the tools named.
   'connect.agent_connection.created',

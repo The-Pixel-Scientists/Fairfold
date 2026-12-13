@@ -61,6 +61,7 @@ describe('an API client', () => {
       name: 'Finance system',
       permissions: ['party.records.read', 'grants.applications.read'] as Permission[],
       ceiling: 'internal' as const,
+      requestsPerMinute: 120,
     };
     const same = { ...before, permissions: [...before.permissions].reverse() };
     expect(clientChanges(before, same)).toEqual([]);
@@ -69,8 +70,9 @@ describe('an API client', () => {
         name: 'Ledger',
         permissions: ['party.records.read'],
         ceiling: 'personal',
+        requestsPerMinute: 30,
       }),
-    ).toEqual(['name', 'permissions', 'ceiling']);
+    ).toEqual(['name', 'permissions', 'ceiling', 'requestsPerMinute']);
   });
 });
 

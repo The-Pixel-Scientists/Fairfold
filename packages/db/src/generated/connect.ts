@@ -24,6 +24,7 @@ export interface ConnectAgentCall {
 }
 
 export interface ConnectAgentClient {
+  calls_per_hour: Generated<number>;
   created_at: Generated<Timestamp>;
   created_by: string;
   id: Generated<string>;
@@ -99,6 +100,7 @@ export interface ConnectApiClient {
   last_used_at: Timestamp | null;
   name: string;
   permissions: string[];
+  requests_per_minute: Generated<number>;
   revoked_at: Timestamp | null;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

@@ -29,6 +29,7 @@ import { randomBytes } from 'node:crypto';
 
 import {
   MCP_VERSION,
+  OVER_LIMIT,
   answerMcp,
   type AgentCaller,
   type McpTool,
@@ -184,6 +185,15 @@ function parsed(payload: string): unknown {
   }
 }
 
+/** The answer to a tool call over its connection's limit (issue #128), in words a model can pass on. */
+const overLimit = (perHour: number): ToolOutcome => ({
+  status: OVER_LIMIT,
+  body: {
+    title: 'Too many tool calls',
+    detail: `This connection may make ${String(perHour)} tool calls an hour, the limit an administrator set for this agent. Try again later, or ask them to raise it.`,
+  },
+});
+
 /** The scheme of the key that carries one tool call to its route, inside this process. */
 const HANDOFF = 'fch_';
 const BEARER = 'Bearer ';
@@ -336,7 +346,10 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         call: async (name, args) => {
           const tool = allowed.find((candidate) => candidate.name === name);
           if (tool === undefined) return { status: 404, body: null };
-          const outcome = await call(request, caller, tool, args);
+          const outcome =
+            caller.callsInHour >= caller.callsPerHour
+              ? overLimit(caller.callsPerHour)
+              : await call(request, caller, tool, args);
           await agents.recordCall(caller, {
             tool: name,
             status: outcome.status,

@@ -26,7 +26,10 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
+  DEFAULT_AGENT_CALLS_PER_HOUR,
+  MAX_AGENT_CALLS_PER_HOUR,
   createAgentClient,
+  setAgentLimit,
   removeAgentClient,
   revokeAgentConnection,
   setAgentAccess,
@@ -34,7 +37,7 @@ import {
 } from '../contracts/index.ts';
 import type { AgentClient, AgentConnection, AgentTool } from '../contracts/index.ts';
 import { loadAgentAccess, type AgentAccessData } from './loaders.ts';
-import { ActionDialog, text, useChanges } from './parts.tsx';
+import { ActionDialog, text, useChanges, wholeNumber } from './parts.tsx';
 import { connectionWords, formatDay, moduleWords } from './words.ts';
 
 type Open =
@@ -42,6 +45,7 @@ type Open =
   | { kind: 'personal'; tool: AgentTool }
   | { kind: 'register' }
   | { kind: 'remove'; client: AgentClient }
+  | { kind: 'limit'; client: AgentClient }
   | { kind: 'end'; connection: AgentConnection }
   | null;
 
@@ -155,6 +159,12 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
       ),
     },
     {
+      key: 'limit',
+      header: 'Limit',
+      cell: (row) =>
+        `${row.callsPerHour.toLocaleString('en-GB')} tool calls an hour for each connection`,
+    },
+    {
       key: 'status',
       header: 'Status',
       cell: (row) =>
@@ -171,15 +181,25 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
             header: 'Actions',
             cell: (row: AgentClient) =>
               row.removedAt === null && (
-                <Button
-                  variant="danger"
-                  aria-label={`Remove ${row.name}`}
-                  onClick={() => {
-                    setOpen({ kind: 'remove', client: row });
-                  }}
-                >
-                  Remove
-                </Button>
+                <span className="flex flex-wrap gap-2">
+                  <Button
+                    aria-label={`Change limit for ${row.name}`}
+                    onClick={() => {
+                      setOpen({ kind: 'limit', client: row });
+                    }}
+                  >
+                    Change limit
+                  </Button>
+                  <Button
+                    variant="danger"
+                    aria-label={`Remove ${row.name}`}
+                    onClick={() => {
+                      setOpen({ kind: 'remove', client: row });
+                    }}
+                  >
+                    Remove
+                  </Button>
+                </span>
               ),
           } satisfies Column<AgentClient>,
         ]
@@ -410,13 +430,14 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
         title="Register an agent"
         description="An agent has no secret. It is known by its client ID and may send a member back only to the addresses you list here."
         submit="Register agent"
-        fields={['name', 'redirectUris']}
+        fields={['name', 'redirectUris', 'callsPerHour']}
         action={(form) =>
           send(() =>
             call(createAgentClient, {
               body: {
                 name: text(form, 'name'),
                 redirectUris: lines(text(form, 'redirectUris')),
+                callsPerHour: wholeNumber(form, 'callsPerHour'),
               },
             }),
           )
@@ -440,9 +461,30 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
             >
               <Textarea name="redirectUris" rows={3} autoComplete="off" spellCheck={false} />
             </FormField>
+            <CallsField errorFor={errorFor} value={DEFAULT_AGENT_CALLS_PER_HOUR} />
           </>
         )}
       </ActionDialog>
+      {open?.kind === 'limit' && (
+        <ActionDialog
+          open
+          onClose={close}
+          title={`Change the limit for ${open.client.name}`}
+          description="Each connection's calls in the last hour count against the new limit at once."
+          submit="Save limit"
+          fields={['callsPerHour']}
+          action={(form) =>
+            send(() =>
+              call(setAgentLimit, {
+                params: { agentClientId: open.client.id },
+                body: { callsPerHour: wholeNumber(form, 'callsPerHour') },
+              }),
+            )
+          }
+        >
+          {(errorFor) => <CallsField errorFor={errorFor} value={open.client.callsPerHour} />}
+        </ActionDialog>
+      )}
       <ActionDialog
         open={open?.kind === 'remove'}
         onClose={close}
@@ -487,6 +529,32 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
 }
 
 /** Agent access for someone who may read Integrations. Whoever may also see the team gets members' names. */
+/** How many tool calls an hour each connection of an agent may make. */
+function CallsField({
+  errorFor,
+  value,
+}: {
+  errorFor: (field: string) => string | undefined;
+  value: number;
+}) {
+  return (
+    <FormField
+      label="Tool calls an hour, for each connection"
+      id="callsPerHour"
+      hint={`Up to ${MAX_AGENT_CALLS_PER_HOUR.toLocaleString('en-GB')}. A call over it is refused with a message the agent can pass on to its member.`}
+      error={errorFor('callsPerHour')}
+    >
+      <Input
+        name="callsPerHour"
+        inputMode="numeric"
+        defaultValue={String(value)}
+        autoComplete="off"
+        className="max-w-32"
+      />
+    </FormField>
+  );
+}
+
 export function AgentAccess() {
   const { state, retry } = useLoad(loadAgentAccess, useCan('platform.members.manage'));
   return (

@@ -143,6 +143,7 @@ describe('connect routes', () => {
         'PUT /console/agent-tools',
         'POST /console/agent-clients',
         'POST /console/agent-clients/:agentClientId/remove',
+        'PUT /console/agent-clients/:agentClientId/limit',
         'POST /console/agent-connections/:connectionId/revoke',
       ],
       'connect.agents.authorise': [

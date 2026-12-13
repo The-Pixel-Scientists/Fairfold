@@ -24,6 +24,7 @@ import {
   type AgentClient,
   type AgentClientInput,
   type AgentConnection,
+  type AgentLimitInput,
   type AgentTool,
   type AgentToolInput,
   type Authorisation,
@@ -122,7 +123,7 @@ export function agentHandlers(deps: ConnectDependencies) {
   const selectClients = (tx: Tx) =>
     connectDb(tx)
       .selectFrom(CLIENT)
-      .select(['id', 'name', 'redirect_uris', 'removed_at', 'created_at']);
+      .select(['id', 'name', 'redirect_uris', 'calls_per_hour', 'removed_at', 'created_at']);
 
   type ClientRow = Awaited<ReturnType<ReturnType<typeof selectClients>['executeTakeFirstOrThrow']>>;
 
@@ -130,6 +131,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     id: row.id,
     name: row.name,
     redirectUris: row.redirect_uris,
+    callsPerHour: row.calls_per_hour,
     removedAt: isoOrNull(row.removed_at),
     createdAt: iso(row.created_at),
   });
@@ -343,6 +345,7 @@ export function agentHandlers(deps: ConnectDependencies) {
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           name: input.body.name,
           redirect_uris: [...input.body.redirectUris],
+          calls_per_hour: input.body.callsPerHour,
           created_by: actor,
           updated_by: actor,
         }))
@@ -362,6 +365,38 @@ export function agentHandlers(deps: ConnectDependencies) {
       id === null ? undefined : await selectClients(tx).where('id', '=', id).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return toClient(row);
+  }
+
+  /** Changes how many tool calls an hour each connection of a live agent may make. */
+  async function setAgentLimit({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { agentClientId: string }; body: AgentLimitInput }>): Promise<AgentClient> {
+    const { agentClientId } = input.params;
+    const row = await selectClients(tx)
+      .where('id', '=', agentClientId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.removed_at !== null) throw deps.refuse(409, connectRefusals.agentRemoved);
+    const { callsPerHour } = input.body;
+    if (row.calls_per_hour === callsPerHour) return toClient(row);
+    await connectDb(tx)
+      .updateTable(CLIENT)
+      .set({ calls_per_hour: callsPerHour, updated_by: context.membership.id })
+      .where('id', '=', agentClientId)
+      .execute();
+    await context.audit.record({
+      action: 'connect.agent_client.changed',
+      entityId: agentClientId,
+      changes: {
+        [`${CLIENT}.calls_per_hour`]: { before: row.calls_per_hour, after: callsPerHour },
+      },
+    });
+    return toClient(
+      await selectClients(tx).where('id', '=', agentClientId).executeTakeFirstOrThrow(),
+    );
   }
 
   /** Removes a registered agent and ends every connection made through it. */
@@ -548,6 +583,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     createAgentClient,
     replayAgentClient,
     removeAgentClient,
+    setAgentLimit,
     revokeAgentConnection,
     listMyAgentConnections,
     revokeMyAgentConnection,

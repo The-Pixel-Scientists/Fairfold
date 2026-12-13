@@ -38,6 +38,8 @@ export interface RequestClient {
   readonly permissions: readonly Permission[];
   /** The most sensitive data a response to it may carry. */
   readonly ceiling: OutsideCeiling;
+  /** The most requests it may make in a minute, as an administrator set it (migration 0221). */
+  readonly requestsPerMinute: number;
 }
 
 /**

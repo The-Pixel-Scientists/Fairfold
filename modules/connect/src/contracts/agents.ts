@@ -27,6 +27,10 @@ export const MAX_CONNECTION_TOOLS = 50;
 export const CONNECTION_DAYS = 90;
 /** How long a connection may go unused. A refresh token lasts this long. */
 export const CONNECTION_IDLE_DAYS = 30;
+/** The most tool calls an hour an administrator may let each connection of one agent make. */
+export const MAX_AGENT_CALLS_PER_HOUR = 2000;
+/** A new agent's limit for each connection: a busy morning's work for one person. */
+export const DEFAULT_AGENT_CALLS_PER_HOUR = 200;
 /** How long an agent's access token works, in seconds. */
 export const AGENT_TOKEN_SECONDS = 900;
 
@@ -112,6 +116,8 @@ export const agentClientSchema = z.object({
   id: idSchema,
   name: z.string(),
   redirectUris: z.array(z.string()),
+  /** The most tool calls each connection of the agent may make in an hour. */
+  callsPerHour: z.int(),
   removedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
 });
@@ -125,9 +131,19 @@ export const agentClientInputSchema = z.strictObject({
     .min(1, says(connectMessages.redirectUris))
     .max(MAX_REDIRECT_URIS, says(connectMessages.redirectUris))
     .refine(...listedOnce),
+  callsPerHour: z
+    .int(says(connectMessages.callsPerHour))
+    .min(1, says(connectMessages.callsPerHour))
+    .max(MAX_AGENT_CALLS_PER_HOUR, says(connectMessages.callsPerHour))
+    .default(DEFAULT_AGENT_CALLS_PER_HOUR),
 });
 
 export type AgentClientInput = z.infer<typeof agentClientInputSchema>;
+
+/** Changing the limit of each of an agent's connections. */
+export const agentLimitInputSchema = agentClientInputSchema.pick({ callsPerHour: true });
+
+export type AgentLimitInput = z.infer<typeof agentLimitInputSchema>;
 
 /** One member's grant to one agent. `mine` says whether the reader made it. */
 export const agentConnectionSchema = z.object({

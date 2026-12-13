@@ -15,6 +15,8 @@ export const connectMessages = {
   permissions: 'Choose from 1 to 20 things the client may read.',
   permission: 'Choose only from the list of what an API client may read.',
   ceiling: 'Choose whether the client may read personal data.',
+  requestsPerMinute: 'Enter a whole number of requests a minute, from 1 to 300.',
+  callsPerHour: 'Enter a whole number of tool calls an hour, from 1 to 2,000.',
   url: 'Enter a web address that starts with https:// and has no user name, password or fragment.',
   eventTypes: 'Choose from 1 to 50 events.',
   eventType: 'Choose only events from the list.',
@@ -52,6 +54,8 @@ export const connectRefusals = {
     'This event is more than 90 days old, so it can no longer be sent. The receiver can read the record through the API.',
   noSecret: 'Make a signing secret for this webhook first, so the receiver can check what it gets.',
   agentNameTaken: 'Another agent already has this name. Enter a different name.',
+  agentRemoved:
+    'This agent has been removed, so its limit cannot change. Register it again instead.',
   tooManyAgentClients:
     'You have 20 agents registered. Remove one you no longer use, then try again.',
   agentClientRemoved: 'This agent has been removed. Register it again instead.',

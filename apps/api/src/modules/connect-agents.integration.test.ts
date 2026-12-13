@@ -581,6 +581,35 @@ describe('calling tools', () => {
     }
   });
 
+  it('holds each connection to the calls an hour its administrator set for the agent', async () => {
+    const limited = await setUp(adminA);
+    const set = await asMember(adminA, 'PUT', `/console/agent-clients/${limited}/limit`, {
+      callsPerHour: 2,
+    });
+    expect(set.statusCode, set.body).toBe(200);
+    expect(set.json<{ callsPerHour: number }>().callsPerHour).toBe(2);
+    const { access_token: token } = await connect(managerA, limited);
+    expect((await callTool(token, LIST)).isError).toBe(false);
+    expect((await callTool(token, LIST)).isError).toBe(false);
+    const refused = await callTool(token, LIST);
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]?.text).toContain('2 tool calls an hour');
+    expect(refused.content[0]?.text).toContain('(429)');
+    // Each connection has its own count.
+    const { access_token: second } = await connect(managerA, limited);
+    expect((await callTool(second, LIST)).isError).toBe(false);
+
+    const events = await rowsOf<{ changes: Record<string, unknown> }>(
+      a,
+      `SELECT changes FROM app.audit_event
+        WHERE action = 'connect.agent_client.changed' AND entity_id = $1`,
+      [limited],
+    );
+    expect(events).toEqual([
+      { changes: { 'connect.agent_client.calls_per_hour': { before: 200, after: 2 } } },
+    ]);
+  });
+
   it("works on its own funder's endpoint and on no other route", async () => {
     const { access_token: token } = await connect(managerA, agentA);
     expect((await mcp(token, 'tools/list')).statusCode).toBe(200);

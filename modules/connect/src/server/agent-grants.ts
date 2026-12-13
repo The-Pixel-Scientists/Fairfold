@@ -85,7 +85,14 @@ export interface AgentCaller {
   readonly ceiling: 'internal' | 'personal';
   /** The tools granted, still on for the tenant, and within the ceiling. */
   readonly tools: readonly ToolHere[];
+  /** The most tool calls the connection may make in an hour, as an administrator set it for the agent. */
+  readonly callsPerHour: number;
+  /** The tool calls it has made in the last hour, not counting those refused for the limit. */
+  readonly callsInHour: number;
 }
+
+/** The status a tool call over its connection's limit is recorded with. */
+export const OVER_LIMIT = 429;
 
 interface CodeGrant {
   readonly code: string;
@@ -139,6 +146,7 @@ export function grantHandlers(deps: GrantDependencies) {
         'n.tools',
         'n.ceiling',
         'n.created_at',
+        'c.calls_per_hour',
         'm.user_id',
         'm.status',
       ])
@@ -288,6 +296,13 @@ export function grantHandlers(deps: GrantDependencies) {
           connection.tools.includes(tool.name) &&
           (tool.carries === 'internal' || (tool.personal && ceiling === 'personal')),
       );
+      const { calls } = await connectDb(tx)
+        .selectFrom('connect.agent_call')
+        .select((eb) => eb.fn.countAll<string>().as('calls'))
+        .where('connection_id', '=', connection.id)
+        .where('created_at', '>', new Date(deps.now().getTime() - 3_600_000))
+        .where('status', '<>', OVER_LIMIT)
+        .executeTakeFirstOrThrow();
       return {
         tenantId: connection.tenant_id,
         connectionId: connection.id,
@@ -296,6 +311,8 @@ export function grantHandlers(deps: GrantDependencies) {
         funder,
         ceiling,
         tools,
+        callsPerHour: connection.calls_per_hour,
+        callsInHour: Number(calls),
       };
     });
   }

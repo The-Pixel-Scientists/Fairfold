@@ -38,6 +38,7 @@ import {
   agentAccessStateSchema,
   agentClientInputSchema,
   agentClientSchema,
+  agentLimitInputSchema,
   agentConnectionSchema,
   agentToolInputSchema,
   agentToolSchema,
@@ -281,6 +282,16 @@ export const removeAgentClient = defineRoute({
   responses: { 200: agentClientSchema },
 });
 
+export const setAgentLimit = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/agent-clients/:agentClientId/limit',
+  summary: 'Change how many tool calls an hour each connection of a registered agent may make',
+  params: z.strictObject({ agentClientId: idSchema }),
+  body: agentLimitInputSchema,
+  responses: { 200: agentClientSchema },
+});
+
 export const revokeAgentConnection = defineRoute({
   ...manage,
   method: 'POST',
@@ -348,6 +359,7 @@ export const connectRoutes = {
   setAgentTool,
   createAgentClient,
   removeAgentClient,
+  setAgentLimit,
   revokeAgentConnection,
   listMyAgentConnections,
   revokeMyAgentConnection,
