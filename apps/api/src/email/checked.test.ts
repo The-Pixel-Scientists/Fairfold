@@ -19,15 +19,16 @@ const tx = await offlineTransaction();
 const tenantId = randomUUID();
 const personId = randomUUID();
 const marketing = { kind: 'marketing', purpose: 'future_funding' } as const;
+/** A message; marketing names the northfield portal unless `portalSlug` says otherwise, null for none. */
 const message = (
   kind: CheckedMessage['message'],
-  portalSlug: string | undefined = kind.kind === 'marketing' ? 'northfield' : undefined,
+  portalSlug: string | null = kind.kind === 'marketing' ? 'northfield' : null,
 ): CheckedMessage => ({
   personId,
   message: kind,
   subject: 'News from the fund',
   text: 'Hello.',
-  ...(portalSlug === undefined ? {} : { portalSlug }),
+  ...(portalSlug === null ? {} : { portalSlug }),
   requestId: 'request-1',
 });
 
@@ -113,7 +114,7 @@ describe('sendChecked for marketing', () => {
     expect(email?.text).toContain('To stop these emails, open this link: https://');
   });
 
-  it.each([undefined, 'Not a slug', '../admin'])(
+  it.each([null, 'Not a slug', '../admin'])(
     'fails closed and sends nothing with the slug %s',
     async (portalSlug) => {
       const { sendChecked, send } = setup();

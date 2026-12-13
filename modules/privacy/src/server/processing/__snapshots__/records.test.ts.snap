@@ -45,6 +45,7 @@ governance.agenda_item | governance | tenant_administration | legitimate_interes
 governance.board | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
 governance.board_member | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.board_member.person_id
 governance.decision_record | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.decision_subject | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | governance.decision_subject.organisation_id
 governance.declared_interest | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | governance.declared_interest.person_id
 governance.delegation_rule | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.meeting | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
@@ -190,5 +191,7 @@ finance.payment_run | finance | payments | contract | internal | tenant_lifetime
 finance.payment_run_approval | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id
 engage.delivery | engage | communications | consent | internal | tenant_lifetime - | other | engage.delivery.person_id
-engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -"
+engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
+engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
+engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id"
 `;
