@@ -26,6 +26,7 @@ export type SendChecked = (
     readonly message: MessageKind;
     readonly subject: string;
     readonly text: string;
+    readonly portalSlug?: string;
     readonly requestId?: string;
   },
 ) => Promise<
@@ -67,6 +68,13 @@ export function mailingSender(sendChecked: SendChecked) {
         .execute();
     }
 
+    // The funder's address, for the visible unsubscribe link (migration 0193 lets the worker read it).
+    const { slug: portalSlug } = await tx
+      .withTables<{ 'app.tenant': { slug: string } }>()
+      .selectFrom('app.tenant')
+      .select('slug')
+      .executeTakeFirstOrThrow();
+
     const waiting = await db
       .selectFrom('engage.delivery')
       .select(['id', 'person_id'])
@@ -81,6 +89,7 @@ export function mailingSender(sendChecked: SendChecked) {
         message: { kind: 'marketing', purpose: mailing.purpose as ConsentPurpose },
         subject: mailing.subject,
         text: mailing.body,
+        portalSlug,
         requestId: job.requestId,
       });
       await db

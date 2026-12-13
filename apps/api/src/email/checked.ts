@@ -4,7 +4,9 @@
 // caller's tenant transaction it asks party whether the person may be
 // contacted for this kind of message, reads the address from party, and only
 // then sends; a marketing message carries the one-click unsubscribe headers
-// and a transactional one carries none. A refusal sends nothing and answers
+// and a transactional one carries none. A marketing message also ends with
+// a visible unsubscribe link to the portal's page for the funder, so a
+// person whose mail client shows no button can still stop it. A refusal sends nothing and answers
 // with a skip code, a list of its own so a report can tell "not allowed"
 // from "failed". Anything the check cannot tell is refused or failed, never
 // sent. This only reads: it records no consent, suppression or decision. The
@@ -47,7 +49,26 @@ export interface CheckedMessage {
   readonly message: MessageKind;
   readonly subject: string;
   readonly text: string;
+  /**
+   * Marketing only: the funder's slug, for the visible link to the portal's
+   * unsubscribe page at `/<slug>/unsubscribe`. A marketing message without one fails.
+   */
+  readonly portalSlug?: string;
   readonly requestId?: string;
+}
+
+/** A funder's slug as the portal's paths hold it. */
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/** The words after a marketing message: the link, on a line of its own. */
+export function unsubscribeFooter(link: string): string {
+  return [
+    '',
+    '',
+    '--',
+    'You are getting this because you agreed to hear from us.',
+    `To stop these emails, open this link: ${link}`,
+  ].join('\n');
 }
 
 export type CheckedResult =
@@ -82,7 +103,9 @@ export function createCheckedSender(deps: CheckedDependencies) {
     if (recipient === null) return skip('no_contact_point');
 
     let unsubscribe;
+    let text = input.text;
     if (input.message.kind === 'marketing') {
+      if (input.portalSlug === undefined || !SLUG.test(input.portalSlug)) return failed();
       try {
         unsubscribe = {
           origin: deps.portalOrigin,
@@ -97,11 +120,14 @@ export function createCheckedSender(deps: CheckedDependencies) {
       } catch {
         return failed();
       }
+      text += unsubscribeFooter(
+        `${deps.portalOrigin}/${input.portalSlug}/unsubscribe?token=${unsubscribe.token}`,
+      );
     }
     const sent = await deps.sender.send({
       to: recipient.address,
       subject: input.subject,
-      text: input.text,
+      text,
       ...(unsubscribe === undefined ? {} : { unsubscribe }),
       ...(requestId === undefined ? {} : { requestId }),
     });

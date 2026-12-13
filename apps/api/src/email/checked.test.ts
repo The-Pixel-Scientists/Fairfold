@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { captureLogs } from '../../test/support.ts';
 import { createLogger } from '../logger.ts';
-import { createCheckedSender, type CheckedMessage } from './checked.ts';
+import { createCheckedSender, unsubscribeFooter, type CheckedMessage } from './checked.ts';
 import type { Email, SendResult } from './sender.ts';
 import { addressHash, suppressionKeys } from './suppression-hash.ts';
 import { unsubscribeKeys, verifyUnsubscribeToken } from './unsubscribe-token.ts';
@@ -24,6 +24,7 @@ const message = (kind: CheckedMessage['message']): CheckedMessage => ({
   message: kind,
   subject: 'News from the fund',
   text: 'Hello.',
+  ...(kind.kind === 'marketing' ? { portalSlug: 'northfield' } : {}),
   requestId: 'request-1',
 });
 
@@ -97,6 +98,31 @@ describe('sendChecked for marketing', () => {
     });
   });
 
+  it('ends the message with a visible link to the funder\'s unsubscribe page', async () => {
+    const { sendChecked, send } = setup();
+
+    await sendChecked(tx, message(marketing));
+    const email = send.mock.calls[0]?.[0];
+    const token = email?.unsubscribe?.token ?? '';
+    expect(email?.text).toBe(
+      `Hello.${unsubscribeFooter(`https://portal.example.org/northfield/unsubscribe?token=${token}`)}`,
+    );
+    expect(email?.text).toContain('To stop these emails, open this link: https://');
+  });
+
+  it.each([undefined, 'Not a slug', '../admin'])(
+    'fails closed and sends nothing with the slug %s',
+    async (portalSlug) => {
+      const { sendChecked, send } = setup();
+      const { portalSlug: _, ...rest } = message(marketing);
+
+      expect(
+        await sendChecked(tx, { ...rest, ...(portalSlug === undefined ? {} : { portalSlug }) }),
+      ).toEqual({ sent: false, skipped: false, code: 'failed' });
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
   it('fails closed when the address cannot be hashed, and sends nothing', async () => {
     const { sendChecked, send } = setup(
       { allowed: true },
@@ -155,6 +181,7 @@ describe('sendChecked for a transactional message', () => {
       expect.objectContaining({ message: { kind: 'transactional' } }),
     );
     expect(send.mock.calls[0]?.[0]).not.toHaveProperty('unsubscribe');
+    expect(send.mock.calls[0]?.[0]?.text).toBe('Hello.');
   });
 
   it('is still refused for an erased person', async () => {

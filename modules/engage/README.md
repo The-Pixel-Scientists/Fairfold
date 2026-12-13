@@ -53,6 +53,11 @@ them.
   shared record about each person at that moment, so someone who withdraws
   after the mailing was queued is not written to. A mailing can be stopped
   while it waits.
+- **A way out in every message.** Each mailing ends with a visible link to
+  the portal's unsubscribe page for the funder, and carries the one-click
+  unsubscribe headers mail programs show as a button. Either one withdraws
+  the person's agreement for that purpose, so the next mailing leaves them
+  out with the reason.
 - **What happened.** Each delivery keeps how it ended: sent, left out with
   the reason, or failed. The mailing's page counts them by reason and names
   no one. Deliveries hold a person's id and never an address.
@@ -65,9 +70,6 @@ screens work and the send button says why it cannot send.
 
 ## Not built yet
 
-- A visible unsubscribe link in the message. Each email carries the
-  one-click unsubscribe headers mail programs show as a button, and the link
-  in the words themselves comes before any real mailing is sent.
 - Purposes a funder defines for itself. Today a mailing uses the shared
   record's own list of purposes.
 - A second try for an email that failed.

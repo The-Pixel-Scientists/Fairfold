@@ -479,8 +479,11 @@ describe('sending', () => {
       const [email] = emailsTo(person.email);
       expect(email?.subject).toBe(SUBJECT);
       expect(email?.text).toContain(BODY);
-      // Marketing email carries the one-click unsubscribe headers' token.
+      // Marketing email carries the one-click unsubscribe headers' token, and the same token in a visible link.
       expect(email?.unsubscribe?.origin).toBe('https://apply.example.org');
+      expect(email?.text).toContain(
+        `https://apply.example.org/${t.tenantA.slug}/unsubscribe?token=${email?.unsubscribe?.token ?? ''}`,
+      );
       expect(emailsTo(person.email)).toHaveLength(1);
     }
     expect(emailsTo(silent.email)).toEqual([]);
