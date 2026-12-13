@@ -233,7 +233,7 @@ export default function Check() {
             options={declarations}
           />
         </Section>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button type="submit" variant="primary" className="w-full sm:w-auto">
             Submit application
           </Button>

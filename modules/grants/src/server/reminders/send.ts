@@ -25,7 +25,7 @@ import {
 import type { MailSender } from '../decisions/context.ts';
 import { applicationsLink } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
-import { escalationDue, reportDue, reviewDue, zonedDate } from './due.ts';
+import { escalationDue, openDue, reportDue, reviewDue, zonedDate } from './due.ts';
 import { renderReminder, type ReminderValues } from './render.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
@@ -197,7 +197,7 @@ const longDate = new Intl.DateTimeFormat('en-GB', {
 
 const DAY_MS = 86_400_000;
 
-/** A late report, to its grantee or, at escalation, to whoever asked for it. */
+/** A report that has opened or is late, to its grantee, or, at escalation, to whoever asked for it. */
 async function reportValues(
   tx: Tx,
   db: ReminderDb,
@@ -222,6 +222,7 @@ async function reportValues(
       'a.applicant_person_id',
       'r.title as round_title',
       'r.timezone',
+      'r.report_due_soon_days',
       'r.report_escalate_after_days',
       'g.title as programme_title',
       'm.user_id',
@@ -229,23 +230,33 @@ async function reportValues(
     ])
     .where('p.id', '=', row.progress_report_id)
     .executeTakeFirst();
-  if (found === undefined || (found.state !== 'due' && found.state !== 'returned')) {
+  const opening = row.kind === 'report_open';
+  // A report that was sent back has opened already.
+  if (found === undefined || !(found.state === 'due' || (!opening && found.state === 'returned'))) {
     return { skip: 'not_needed' };
   }
 
   const setting = await db
     .selectFrom('grants.reminder_setting')
-    .select(['report_enabled', 'report_repeat_every_days', 'escalation_enabled'])
+    .select(['report_enabled', 'report_repeat_every_days', 'escalation_enabled', 'open_enabled'])
     .where('round_id', '=', found.round_id)
     .executeTakeFirst();
-  const grantee = row.kind === 'report_overdue';
-  if (setting === undefined || !(grantee ? setting.report_enabled : setting.escalation_enabled)) {
-    return { skip: 'switched_off' };
-  }
+  const grantee = row.kind === 'report_overdue' || opening;
+  const on =
+    setting === undefined
+      ? false
+      : opening
+        ? setting.open_enabled
+        : grantee
+          ? setting.report_enabled
+          : setting.escalation_enabled;
+  if (setting === undefined || !on) return { skip: 'switched_off' };
   const due = (
-    grantee
-      ? reportDue(found.due_on, setting.report_repeat_every_days, found.timezone)
-      : escalationDue(found.due_on, found.report_escalate_after_days, found.timezone)
+    opening
+      ? openDue(found.due_on, found.report_due_soon_days, found.timezone)
+      : grantee
+        ? reportDue(found.due_on, setting.report_repeat_every_days, found.timezone)
+        : escalationDue(found.due_on, found.report_escalate_after_days, found.timezone)
   ).find(({ occurrence }) => occurrence === row.occurrence);
   if (due === undefined || due.dueAt > now) return { skip: 'not_needed' };
 

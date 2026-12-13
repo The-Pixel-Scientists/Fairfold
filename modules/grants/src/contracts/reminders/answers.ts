@@ -22,6 +22,7 @@ export const reminderSettingSchema = z.object({
     repeatEveryDays: z.int(),
     ...chosenEmail,
   }),
+  opening: z.object({ enabled: z.boolean(), ...chosenEmail }),
   report: z.object({ enabled: z.boolean(), repeatEveryDays: z.int(), ...chosenEmail }),
   escalation: z.object({ enabled: z.boolean(), ...chosenEmail }),
   version: z.int(),

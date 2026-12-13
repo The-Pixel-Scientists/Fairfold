@@ -130,6 +130,15 @@ export function reportDue(dueOn: string, everyDays: number, zone = DEFAULT_ZONE)
   }));
 }
 
+/**
+ * The one notice to a grantee, keyed 1, the morning a report opens for
+ * writing: its round's due-soon days before its due date, where the ladder
+ * puts it on due soon.
+ */
+export function openDue(dueOn: string, dueSoonDays: number, zone = DEFAULT_ZONE): Due[] {
+  return [{ occurrence: 1, dueAt: addZonedDays(zonedMorning(dueOn, zone), -dueSoonDays, zone) }];
+}
+
 /** The one notice to staff, keyed 1, the day a report reaches its round's escalate step. */
 export function escalationDue(
   dueOn: string,

@@ -21,7 +21,10 @@ import type {
   ApplicantAgreement,
   ApplicantSpend,
   Budget,
+  SpendHistory,
   SpendInput,
+  SpendReport,
+  SpendReportLine,
   ApprovalSummary,
   Award,
   CloseBlocker,
@@ -231,7 +234,7 @@ export function awardHandlers(
       .executeTakeFirst();
     const conditions = await db
       .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'payment_id', 'state', 'decided_at'])
+      .select(['id', 'title', 'payment_id', 'report_id', 'state', 'decided_at'])
       .where('application_id', '=', applicationId)
       .orderBy('position')
       .execute();
@@ -262,12 +265,13 @@ export function awardHandlers(
     );
     const reports = await db
       .selectFrom('grants.progress_report')
-      .select('id')
+      .select((eb) => ['id', 'title', eb.cast<string>('due_on', 'text').as('due_on'), 'state'])
       .where('application_id', '=', applicationId)
-      .where('state', '<>', 'accepted')
-      .executeTakeFirst();
+      .orderBy('due_on')
+      .orderBy('created_at')
+      .execute();
     const blockers: CloseBlocker[] = [];
-    if (reports !== undefined) blockers.push('reports_open');
+    if (reports.some((report) => report.state !== 'accepted')) blockers.push('reports_open');
     if (
       schedule.payments.some(
         (payment) =>
@@ -302,8 +306,15 @@ export function awardHandlers(
         id: row.id,
         title: row.title,
         paymentId: row.payment_id,
+        reportId: row.report_id,
         state: row.state,
         decidedAt: row.decided_at?.toISOString() ?? null,
+      })),
+      reports: reports.map((report) => ({
+        id: report.id,
+        title: report.title,
+        dueOn: report.due_on,
+        state: report.state,
       })),
       variations,
       closeout:
@@ -459,10 +470,22 @@ export function awardHandlers(
           .execute()
       ).map((row) => row.id),
     );
+    const reports = new Set(
+      (
+        await db
+          .selectFrom('grants.progress_report')
+          .select('id')
+          .where('application_id', '=', application.id)
+          .execute()
+      ).map((row) => row.id),
+    );
     const kept = new Set<string>();
     for (const condition of conditions) {
       if (condition.paymentId !== null && !payments.has(condition.paymentId)) {
         throw deps.refuse(409, awardMessages.paymentGone);
+      }
+      if (condition.reportId !== null && !reports.has(condition.reportId)) {
+        throw deps.refuse(409, awardMessages.reportGone);
       }
       if (condition.id === undefined) continue;
       if (!current.has(condition.id) || kept.has(condition.id)) {
@@ -487,6 +510,7 @@ export function awardHandlers(
             application_id: application.id,
             title: condition.title,
             payment_id: condition.paymentId,
+            report_id: condition.reportId,
             position: index + 1,
             created_by: context.membership.id,
           }))
@@ -494,7 +518,12 @@ export function awardHandlers(
       } else {
         await db
           .updateTable('grants.award_condition')
-          .set({ title: condition.title, payment_id: condition.paymentId, position: index + 1 })
+          .set({
+            title: condition.title,
+            payment_id: condition.paymentId,
+            report_id: condition.reportId,
+            position: index + 1,
+          })
           .where('id', '=', condition.id)
           .execute();
       }
@@ -869,7 +898,7 @@ export function awardHandlers(
       .executeTakeFirst();
     const conditions = await db
       .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'state'])
+      .select(['id', 'title', 'report_id', 'state'])
       .where('application_id', '=', applicationId)
       .orderBy('position')
       .execute();
@@ -886,7 +915,12 @@ export function awardHandlers(
               offeredAt: agreement.offered_at?.toISOString() ?? null,
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
             },
-      conditions: conditions.map((row) => ({ id: row.id, title: row.title, state: row.state })),
+      conditions: conditions.map((row) => ({
+        id: row.id,
+        title: row.title,
+        reportId: row.report_id,
+        state: row.state,
+      })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
         amountMinor: payment.amountMinor,
@@ -896,13 +930,45 @@ export function awardHandlers(
     };
   }
 
-  /** The caller's budget with what has been spent, as the portal shows it. */
+  /** An award's spending reports, earliest first. */
+  async function spendReports(tx: Tx, applicationId: string): Promise<SpendReport[]> {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.spend_report')
+      .select((eb) => [
+        eb.cast<string>('period_end', 'text').as('period_end'),
+        'updated_at',
+        'actual_minor',
+        'committed_minor',
+        'lines',
+      ])
+      .where('application_id', '=', applicationId)
+      .orderBy('period_end')
+      .execute();
+    return rows.map((row) => ({
+      periodEnd: row.period_end,
+      reportedAt: row.updated_at.toISOString(),
+      actualMinor: Number(row.actual_minor),
+      committedMinor: Number(row.committed_minor),
+      lines: row.lines,
+    }));
+  }
+
+  /** The caller's budget with what has been spent, and when, as the portal shows it. */
   async function spendView(tx: Tx, applicationId: string): Promise<ApplicantSpend> {
     return {
       ...(await deps.schedule.readBudget(tx, applicationId)),
       closed: await isClosed(tx, applicationId),
+      history: await spendReports(tx, applicationId),
     };
   }
+
+  async function getSpendHistory({ tx, input }: AwardArgs<Submission>): Promise<SpendHistory> {
+    const application = await staffApplication(tx, input.params.submissionId);
+    return { currency: 'GBP', reports: await spendReports(tx, application.id) };
+  }
+
+  /** A date as YYYY-MM-DD, at UTC. */
+  const dateOf = (time: number) => new Date(time).toISOString().slice(0, 10);
 
   async function getApplicantSpend(args: AwardArgs<Mine>): Promise<ApplicantSpend> {
     const { application } = await ownAward(args);
@@ -921,6 +987,13 @@ export function awardHandlers(
       if (!was.has(line.id)) throw deps.refuse(409, awardMessages.spendLineGone);
       return was.get(line.id) !== line.actualMinor;
     });
+    // A grantee's today may run ahead of UTC's, by up to 14 hours.
+    const periodEnd = input.body.periodEnd ?? dateOf(Date.now());
+    if (periodEnd > dateOf(Date.now() + 14 * 60 * 60 * 1000)) {
+      throw deps.refuse(400, awardMessages.spendDate, [
+        { field: 'periodEnd', message: awardMessages.spendDate },
+      ]);
+    }
     for (const line of changed) {
       await awardDb(tx)
         .updateTable('grants.budget_line')
@@ -929,18 +1002,46 @@ export function awardHandlers(
         .where('application_id', '=', application.id)
         .execute();
     }
-    if (changed.length > 0) {
-      await context.audit.record({
-        action: 'grants.application.spend_reported',
-        entityId: application.id,
-        changes: {
-          'grants.budget_line.actual_minor': {
-            before: before.totals.actualMinor,
-            after: (await deps.schedule.readBudget(tx, application.id)).totals.actualMinor,
-          },
+    const after = await deps.schedule.readBudget(tx, application.id);
+    // Every save is a report up to its date, so the history shows spending
+    // over time even when nothing changed since the last one.
+    const lines: SpendReportLine[] = after.lines.map((line) => ({
+      category: line.category,
+      year: line.year,
+      quarter: line.quarter,
+      committedMinor: line.contractedMinor ?? line.plannedMinor,
+      actualMinor: line.actualMinor,
+    }));
+    const committedMinor = lines.reduce((sum, line) => sum + line.committedMinor, 0);
+    const report = {
+      actual_minor: after.totals.actualMinor,
+      committed_minor: committedMinor,
+      lines: JSON.stringify(lines),
+      reported_by: context.membership.id,
+    };
+    await awardDb(tx)
+      .insertInto('grants.spend_report')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: application.id,
+        period_end: periodEnd,
+        ...report,
+      }))
+      .onConflict((conflict) =>
+        conflict.columns(['tenant_id', 'application_id', 'period_end']).doUpdateSet(report),
+      )
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.spend_reported',
+      entityId: application.id,
+      changes: {
+        'grants.budget_line.actual_minor': {
+          before: before.totals.actualMinor,
+          after: after.totals.actualMinor,
         },
-      });
-    }
+        'grants.spend_report.period_end': { before: null, after: periodEnd },
+      },
+    });
     return spendView(tx, application.id);
   }
 
@@ -983,6 +1084,7 @@ export function awardHandlers(
     withdrawVariation,
     applyVariation,
     closeAward,
+    getSpendHistory,
     getApplicantAgreement,
     acceptApplicantAgreement,
     getApplicantSpend,

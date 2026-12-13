@@ -50,6 +50,7 @@ const FIELDS: Readonly<Record<string, string>> = {
   countriesRequest: 'whether applicants give their countries',
   reportDueSoonDays: 'days before a report is due soon',
   reportEscalateAfterDays: 'days late before a report is escalated',
+  reportForm: 'progress report form',
   reviewKind: 'kind of review',
   reviewsDueOn: 'reviews due',
   name: 'name',

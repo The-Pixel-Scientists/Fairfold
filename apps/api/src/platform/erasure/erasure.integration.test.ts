@@ -669,6 +669,7 @@ describe('across tenants', () => {
       'grants.application': 0,
       'app.file': 0,
       'grants.monitoring_response': 0,
+      'grants.progress_report': 0,
       'grants.reminder_email': 0,
     });
     expect(await personRow(t.tenantA, person)).toMatchObject({ given_name: 'Ada' });

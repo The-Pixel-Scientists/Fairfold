@@ -21,7 +21,7 @@ function Welcome() {
         </p>
         <p>Setting up takes a few minutes. You only need your email address.</p>
       </PageIntro>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link to={SIGN_UP_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
           Create an account
         </Link>

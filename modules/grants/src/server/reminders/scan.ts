@@ -18,7 +18,16 @@ import {
   type ReminderKind,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
-import { draftDue, escalationDue, latestDate, plan, reportDue, reviewDue } from './due.ts';
+import {
+  draftDue,
+  escalationDue,
+  latestDate,
+  openDue,
+  plan,
+  reportDue,
+  reviewDue,
+  zonedDate,
+} from './due.ts';
 import { reminderDb, type ReminderDb } from './tables.ts';
 
 /** The database's clock, which closing times are compared with. */
@@ -58,7 +67,9 @@ async function record(
         application_id: subject.kind === 'draft_closing' ? subject.id : null,
         assignment_id: subject.kind === 'review_overdue' ? subject.id : null,
         progress_report_id:
-          subject.kind === 'report_overdue' || subject.kind === 'report_escalated'
+          subject.kind === 'report_overdue' ||
+          subject.kind === 'report_escalated' ||
+          subject.kind === 'report_open'
             ? subject.id
             : null,
         recipient_person_id: subject.recipientPersonId,
@@ -98,7 +109,8 @@ export async function scanReminders(tx: Tx, now: Date, queue: QueueReminder): Pr
   return (
     (await scanDrafts(tx, db, now, queue, settings)) +
     (await scanReviews(tx, db, now, queue, settings)) +
-    (await scanReports(tx, db, now, queue, settings))
+    (await scanReports(tx, db, now, queue, settings)) +
+    (await scanOpenings(tx, db, now, queue, settings))
   );
 }
 
@@ -112,6 +124,7 @@ const loadSettings = (db: ReminderDb) =>
         eb('review_enabled', '=', true),
         eb('report_enabled', '=', true),
         eb('escalation_enabled', '=', true),
+        eb('open_enabled', '=', true),
       ]),
     )
     .orderBy('id')
@@ -362,6 +375,79 @@ async function scanReports(
         plan(escalationDue(report.due_on, report.report_escalate_after_days, report.timezone), now),
       );
     }
+  }
+  return queued;
+}
+
+/** The most days before its due date that a report can open (migration 0133). */
+const MAX_DUE_SOON_DAYS = 365;
+
+/**
+ * Reports not yet sent that have opened for writing, each told to its
+ * grantee once. A report already past its due date is left to the overdue
+ * reminders, so nobody is told that a late report has just opened.
+ */
+async function scanOpenings(
+  tx: Tx,
+  db: ReminderDb,
+  now: Date,
+  queue: QueueReminder,
+  settings: Settings,
+): Promise<number> {
+  const telling = settings.filter((s) => s.open_enabled && s.open_template_version_id !== null);
+  if (telling.length === 0) return 0;
+  const furthest = new Date(
+    Date.parse(`${latestDate(now)}T00:00:00Z`) + MAX_DUE_SOON_DAYS * 86_400_000,
+  )
+    .toISOString()
+    .slice(0, 10);
+  const reports = await db
+    .selectFrom('grants.progress_report as p')
+    .innerJoin('grants.application as a', 'a.id', 'p.application_id')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .select((eb) => [
+      'p.id',
+      eb.cast<string>('p.due_on', 'text').as('due_on'),
+      'a.round_id',
+      'a.applicant_person_id',
+      'r.report_due_soon_days',
+      'r.timezone',
+    ])
+    .where('p.state', '=', 'due')
+    .where('p.due_on', '<=', furthest)
+    .where(
+      'a.round_id',
+      'in',
+      telling.map((s) => s.round_id),
+    )
+    .where((eb) =>
+      eb.not(
+        eb.fn<boolean>('party.is_erased', [
+          eb.fn('app.current_tenant_id', []),
+          eb.ref('a.applicant_person_id'),
+        ]),
+      ),
+    )
+    .orderBy('p.id')
+    .execute();
+
+  let queued = 0;
+  for (const report of reports) {
+    const setting = telling.find((s) => s.round_id === report.round_id);
+    if (!setting?.open_template_version_id) continue;
+    if (report.due_on < zonedDate(now, report.timezone)) continue;
+    queued += await record(
+      db,
+      tx,
+      queue,
+      {
+        kind: 'report_open',
+        id: report.id,
+        recipientPersonId: report.applicant_person_id,
+        templateVersionId: setting.open_template_version_id,
+      },
+      plan(openDue(report.due_on, report.report_due_soon_days, report.timezone), now),
+    );
   }
   return queued;
 }

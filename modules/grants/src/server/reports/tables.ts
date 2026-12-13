@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the progress report handlers use (migration 0133, and the
-// decision of migration 0013). Inserts take `tenant_id` from
+// The tables the progress report handlers use (migrations 0133 and
+// 0231, and the decision of migration 0013). Inserts take `tenant_id` from
 // `app.current_tenant_id()`, never from a value. Dates are read cast to
 // text, `YYYY-MM-DD`.
+
+import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
 
 import type { Outcome, ReportState } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -13,6 +15,20 @@ type Generated<T> = {
   readonly __select__: T;
   readonly __insert__: T | undefined;
   readonly __update__: T;
+};
+
+/** A JSON column: read as its value, written as its JSON text. */
+type Json<T> = {
+  readonly __select__: T;
+  readonly __insert__: string;
+  readonly __update__: string;
+};
+
+/** A JSON column the database fills in when an insert leaves it out. */
+type JsonWithDefault<T> = {
+  readonly __select__: T;
+  readonly __insert__: string | undefined;
+  readonly __update__: string;
 };
 
 type ReportTables = {
@@ -31,6 +47,17 @@ type ReportTables = {
     reminded_at: Date | null;
     created_at: Generated<Date>;
     created_by: string;
+    definition: Json<FormDefinition | null> | null;
+    answers: JsonWithDefault<Answers>;
+    answers_saved_at: Date | null;
+  };
+  'grants.award_condition': {
+    id: string;
+    application_id: string;
+    report_id: string | null;
+    state: Generated<'open' | 'met' | 'waived'>;
+    decided_at: Date | null;
+    decided_by: string | null;
   };
   'grants.application': {
     id: string;
@@ -42,6 +69,7 @@ type ReportTables = {
     id: string;
     report_due_soon_days: number;
     report_escalate_after_days: number;
+    report_form: Json<FormDefinition | null> | null;
   };
   'grants.decision': {
     application_id: string;

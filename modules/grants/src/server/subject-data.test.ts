@@ -17,7 +17,11 @@ describe('grants subject tables', () => {
     '%s lists every classified column with its sensitivity, but for the answers and those withheld',
     (table, { columns }) => {
       const mapped = Object.entries(classification[table] ?? {})
-        .filter(([column]) => column !== 'answers' && !(`${table}.${column}` in withheld.columns))
+        .filter(
+          ([column]) =>
+            !(table === 'grants.application' && column === 'answers') &&
+            !(`${table}.${column}` in withheld.columns),
+        )
         .map(([column, { sensitivity }]) => [column, sensitivity]);
       expect([...columns].sort()).toEqual(mapped.sort());
     },

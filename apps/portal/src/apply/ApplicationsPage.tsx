@@ -21,8 +21,15 @@ import type { ReactNode } from 'react';
 import { callApi } from '../api.ts';
 import { ReadPage, homeCrumb } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import { PROGRAMMES_PATH, applicationPath, outcomePath, submittedPath } from '../paths.ts';
+import {
+  PROGRAMMES_PATH,
+  applicationPath,
+  outcomePath,
+  sentPath,
+  submittedPath,
+} from '../paths.ts';
 import { dateOf, deadlineOf, hasMoreTime } from './format.ts';
+import { GrantLink, hasGrant } from './grantLink.tsx';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyScreen, Block } from './parts.tsx';
 import { StatusTag } from './status.tsx';
@@ -38,7 +45,8 @@ const notes: Partial<Record<ApplicantStatus, string>> = {
   in_progress: 'Not sent yet. Everything you have written is saved.',
   submitted: 'We have your application. We will email you when there is news.',
   under_review: 'We are reading your application. We will email you when there is news.',
-  awarded: 'Your application was successful. Read your outcome to see what happens next.',
+  awarded:
+    'Your application was successful. Your grant page shows what is due and everything you have sent.',
   waitlisted: 'You are on our waiting list. Read your outcome to see what this means.',
   not_funded:
     'We could not offer you a grant this time. Read your outcome to see what you can do next.',
@@ -173,6 +181,7 @@ function factsOf(application: ApplicationSummary, status: ApplicantStatus): Fact
 function Card({ application, status, onWithdrawn }: CardProps) {
   const { round } = application;
   const facts = factsOf(application, status);
+  const granted = hasGrant({ status, outcome: application.outcome });
   const action =
     status === 'in_progress' ? (
       <Link
@@ -226,8 +235,17 @@ function Card({ application, status, onWithdrawn }: CardProps) {
       <div className="flex flex-col gap-4 border-t border-divider pt-4">
         {notes[status] && <p className="max-w-prose text-body text-muted">{notes[status]}</p>}
         {(action || canWithdraw(status) || status !== 'in_progress') && (
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {granted && <GrantLink applicationId={application.id} of={nameOf(application)} />}
             {action}
+            {status !== 'in_progress' && application.submittedAt !== null && (
+              <Link
+                to={sentPath(application.id)}
+                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+              >
+                See your application <span className="sr-only">for {nameOf(application)}</span>
+              </Link>
+            )}
             {status !== 'in_progress' && (
               <MessagesLink applicationId={application.id} of={nameOf(application)} />
             )}

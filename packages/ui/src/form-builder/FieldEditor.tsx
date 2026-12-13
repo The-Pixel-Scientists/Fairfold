@@ -32,7 +32,15 @@ export interface FieldEditorProps {
   onChange: (field: FormField) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
+  /**
+   * What the form is for. An application form can stop applicants and hide answers from blind
+   * reviewers; a progress report form, which a grantee answers, does neither.
+   */
+  purpose?: FormPurpose;
 }
+
+/** An application form, or a progress report form a grantee answers. */
+export type FormPurpose = 'application' | 'report';
 
 /**
  * How sensitive the answer is. A question stored before this existed shows the
@@ -80,11 +88,14 @@ function Visibility({
   question,
   errors,
   onChange,
+  purpose,
 }: {
   question: Question;
   errors: Errors;
   onChange: (question: Question) => void;
+  purpose: FormPurpose;
 }) {
+  const who = purpose === 'report' ? 'grantee' : 'applicant';
   const viewing = viewingOf(question.audiences);
   // Files are never kept out of sight of staff and reviewers by being counted only in totals.
   const choices =
@@ -95,7 +106,7 @@ function Visibility({
       <Field
         id="field-audiences"
         label="Who sees the answer"
-        hint={`The applicant always sees their own answer. ${viewing.hint}`}
+        hint={`The ${who} always sees their own answer. ${viewing.hint}`}
         error={errors.get('audiences')}
       >
         <Select
@@ -116,17 +127,19 @@ function Visibility({
           ))}
         </Select>
       </Field>
-      <CheckboxGroup
-        id="field-identity"
-        legend="Blind review"
-        name="identity"
-        values={question.identity ? ['identity'] : []}
-        onValuesChange={(values) => {
-          onChange({ ...question, identity: values.includes('identity') });
-        }}
-        options={[{ value: 'identity', label: 'Identity field: hide from blind reviewers' }]}
-        hint="Tick this for answers that name or identify the applicant, such as a name, address or contact details."
-      />
+      {purpose === 'application' && (
+        <CheckboxGroup
+          id="field-identity"
+          legend="Blind review"
+          name="identity"
+          values={question.identity ? ['identity'] : []}
+          onValuesChange={(values) => {
+            onChange({ ...question, identity: values.includes('identity') });
+          }}
+          options={[{ value: 'identity', label: 'Identity field: hide from blind reviewers' }]}
+          hint="Tick this for answers that name or identify the applicant, such as a name, address or contact details."
+        />
+      )}
     </Settings>
   );
 }
@@ -192,6 +205,7 @@ export function FieldEditor({
   onChange,
   onMove,
   onRemove,
+  purpose = 'application',
 }: FieldEditorProps) {
   const arrange = (name: string) => (
     <Arrange
@@ -274,13 +288,18 @@ export function FieldEditor({
         onValuesChange={(values) => {
           onChange({ ...field, required: values.includes('required') });
         }}
-        options={[{ value: 'required', label: 'Applicants must answer this question' }]}
+        options={[
+          {
+            value: 'required',
+            label: `${purpose === 'report' ? 'Grantees' : 'Applicants'} must answer this question`,
+          },
+        ]}
         error={errors.get('required')}
       />
       <TypeSettings question={field} errors={errors} onChange={onChange} />
-      <Visibility question={field} errors={errors} onChange={onChange} />
+      <Visibility question={field} errors={errors} onChange={onChange} purpose={purpose} />
       <Conditions field={field} sources={sources} errors={errors} onChange={onChange} />
-      {(field.type === 'yes_no' || field.type === 'single_choice') && (
+      {purpose === 'application' && (field.type === 'yes_no' || field.type === 'single_choice') && (
         <Eligibility question={field} errors={errors} onChange={onChange} />
       )}
       {arrange(field.label === '' ? 'this question' : field.label)}

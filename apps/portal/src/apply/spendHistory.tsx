@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A grant's spending over time, as the spending page and the grant's own
+// page show it: a chart of what had been spent by each date reported
+// against what the budget planned, and a table of the same figures, which
+// is how a screen reader or a printout reads them.
+
+import { formatMoney } from '@pixel-scientists/domain/platform';
+import { plannedSeries, spentSeries } from '@pixel-scientists/grants/contracts';
+import type { BudgetLine, SpendReport } from '@pixel-scientists/grants/contracts';
+import { RunningTotalChart, cx } from '@pixel-scientists/ui';
+
+export const pounds = (amountMinor: number | null) =>
+  amountMinor === null ? 'Not set' : formatMoney({ amountMinor, currency: 'GBP' });
+
+const dates = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A date as people read it: "30 November 2026". */
+export const dateWords = (date: string) => dates.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
+
+/** What was committed to a line: what the award contracted, or what was planned while nothing is. */
+export const committedOf = (line: BudgetLine) => line.contractedMinor ?? line.plannedMinor;
+
+/** A share as a whole percentage, or a dash with nothing committed. */
+export const used = (spent: number, committed: number) =>
+  committed === 0 ? '–' : `${String(Math.round((spent / committed) * 100))}%`;
+
+export const cell = 'px-3 py-2 align-middle';
+export const number = `${cell} text-right tabular-nums whitespace-nowrap`;
+
+/** Every spending report so far, with a chart of spending against the plan and a table of the same figures. */
+export function SpendHistory({
+  history,
+  lines,
+  agreedMinor,
+}: {
+  history: readonly SpendReport[];
+  lines: readonly BudgetLine[];
+  agreedMinor: number;
+}) {
+  if (history.length === 0) {
+    return (
+      <p className="max-w-prose text-body text-muted">
+        No spending has been reported yet. Each time you save, we keep what you had spent by the
+        date you give, so you and the funder can see your spending over time.
+      </p>
+    );
+  }
+  const latestFirst = [...history].reverse();
+  return (
+    <div className="flex flex-col gap-5">
+      <RunningTotalChart
+        title="Spent so far, against the plan"
+        points={spentSeries(history)}
+        pointsLabel="Spent"
+        plan={plannedSeries(lines.map((line) => ({ ...line, committedMinor: committedOf(line) })))}
+        planLabel="Planned"
+        ceiling={{ value: agreedMinor, label: 'Agreed' }}
+        format={pounds}
+        formatDate={dateWords}
+      />
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-body text-ink">
+          <caption className="sr-only">Spending reports, latest first</caption>
+          <thead>
+            <tr className="border-b border-divider text-left text-sm text-muted">
+              <th scope="col" className={cx(cell, 'pl-0 font-medium')}>
+                Spending up to
+              </th>
+              <th scope="col" className={cx(number, 'font-medium')}>
+                Spent so far
+              </th>
+              <th scope="col" className={cx(number, 'hidden font-medium sm:table-cell')}>
+                Since the report before
+              </th>
+              <th scope="col" className={cx(number, 'hidden pr-0 font-medium sm:table-cell')}>
+                Sent
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {latestFirst.map((report, index) => {
+              const before = latestFirst[index + 1];
+              return (
+                <tr key={report.periodEnd} className="border-b border-divider">
+                  <th scope="row" className={cx(cell, 'pl-0 text-left font-normal')}>
+                    {dateWords(report.periodEnd)}
+                  </th>
+                  <td className={number}>
+                    {pounds(report.actualMinor)}{' '}
+                    <span className="text-sm text-muted">
+                      ({used(report.actualMinor, report.committedMinor)})
+                    </span>
+                  </td>
+                  <td className={cx(number, 'hidden sm:table-cell')}>
+                    {before === undefined
+                      ? '–'
+                      : `${report.actualMinor >= before.actualMinor ? '+' : '−'}${pounds(Math.abs(report.actualMinor - before.actualMinor))}`}
+                  </td>
+                  <td className={cx(number, 'hidden pr-0 text-muted sm:table-cell')}>
+                    {dateWords(report.reportedAt.slice(0, 10))}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

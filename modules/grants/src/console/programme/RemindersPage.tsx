@@ -2,7 +2,7 @@
 //
 // A round's reminders: which go out by themselves, when, and in what words.
 // Drafts are reminded before the round closes, reviewers once a review is
-// overdue, grantees once a progress report is overdue, and whoever asked for
+// overdue, grantees when a progress report opens and once it is overdue, and whoever asked for
 // a report is told when it reaches the round's escalate step. The hourly scan
 // sends them; nobody presses Send. Words that change become a new version of
 // the programme's reminder email for that kind.
@@ -45,11 +45,12 @@ import { ManagePage, useParam } from './Page.tsx';
 import { PROGRAMMES_PATH, programmePath, roundPath } from './paths.ts';
 import { naming } from './problems.ts';
 
-type Part = 'draft' | 'review' | 'report' | 'escalation';
+type Part = 'draft' | 'review' | 'opening' | 'report' | 'escalation';
 
 const kindOf: Record<Part, ReminderKind> = {
   draft: 'draft_closing',
   review: 'review_overdue',
+  opening: 'report_open',
   report: 'report_overdue',
   escalation: 'report_escalated',
 };
@@ -63,6 +64,7 @@ interface Words {
 interface Values {
   draft: { enabled: boolean; days: string[]; words: Words };
   review: { enabled: boolean; after: string; every: string; words: Words };
+  opening: { enabled: boolean; words: Words };
   report: { enabled: boolean; every: string; words: Words };
   escalation: { enabled: boolean; words: Words };
 }
@@ -91,6 +93,13 @@ const valuesOf = ({ setting, defaults }: ReminderSettingAnswer): Values => {
       words: wordsOf(
         setting?.review.templateId ?? null,
         setting?.review.email ?? defaults.review_overdue,
+      ),
+    },
+    opening: {
+      enabled: setting?.opening.enabled ?? false,
+      words: wordsOf(
+        setting?.opening.templateId ?? null,
+        setting?.opening.email ?? defaults.report_open,
       ),
     },
     report: {
@@ -127,6 +136,9 @@ const FIELDS = [
   id('review', 'every'),
   id('review', 'subject'),
   id('review', 'body'),
+  id('opening', 'enabled'),
+  id('opening', 'subject'),
+  id('opening', 'body'),
   id('report', 'enabled'),
   id('report', 'every'),
   id('report', 'subject'),
@@ -173,6 +185,10 @@ function bodyOf(values: Values, saved: Values) {
       overdueAfterDays: whole(values.review.after),
       repeatEveryDays: whole(values.review.every),
       ...emailFor(values.review.enabled, values.review.words, saved.review.words),
+    },
+    opening: {
+      enabled: values.opening.enabled,
+      ...emailFor(values.opening.enabled, values.opening.words, saved.opening.words),
     },
     report: {
       enabled: values.report.enabled,
@@ -466,6 +482,19 @@ function ReminderEditor({ round, answer }: { round: Round; answer: ReminderSetti
         words={values.review.words}
         errorFor={form.errorFor}
         onWords={words('review')}
+      />
+      <Section
+        part="opening"
+        title="Progress reports opening"
+        about={`Tells the grantee, once, that a progress report is ready to write, ${String(round.reportDueSoonDays)} days before it is due, when it moves to Due soon. Change when that is in the round's details.`}
+        switchLabel="Tell grantees when a progress report opens"
+        enabled={values.opening.enabled}
+        onEnabled={(enabled) => {
+          change('opening', { enabled });
+        }}
+        words={values.opening.words}
+        errorFor={form.errorFor}
+        onWords={words('opening')}
       />
       <Section
         part="report"

@@ -29,6 +29,11 @@ const saved: ReminderSetting = {
     templateId: null,
     email: defaultReminderEmails.review_overdue,
   },
+  opening: {
+    enabled: false,
+    templateId: null,
+    email: defaultReminderEmails.report_open,
+  },
   report: {
     enabled: false,
     repeatEveryDays: 7,
@@ -129,6 +134,7 @@ describe("a round's reminders", () => {
         email: saved.draft.email,
       },
       review: { enabled: false, overdueAfterDays: 14, repeatEveryDays: 7, templateId: null },
+      opening: { enabled: false, templateId: null },
       report: {
         enabled: true,
         repeatEveryDays: 5,
@@ -184,7 +190,7 @@ describe("the round page's Reminders tab", () => {
     await user.click(screen.getByRole('tab', { name: 'Reminders' }));
 
     expect(await screen.findByText('7 days, 1 day before the round closes')).toBeTruthy();
-    expect(screen.getAllByText('Off')).toHaveLength(3);
+    expect(screen.getAllByText('Off')).toHaveLength(4);
     expect(screen.getByRole('link', { name: 'Edit reminders' }).getAttribute('href')).toBe(
       `/northfield/rounds/${ids.round}/reminders`,
     );

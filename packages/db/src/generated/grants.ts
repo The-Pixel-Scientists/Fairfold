@@ -158,6 +158,7 @@ export interface GrantsAwardCondition {
   id: Generated<string>;
   payment_id: string | null;
   position: number;
+  report_id: string | null;
   state: Generated<string>;
   tenant_id: string;
   title: string;
@@ -339,9 +340,12 @@ export interface GrantsProgramme {
 }
 
 export interface GrantsProgressReport {
+  answers: Generated<Json>;
+  answers_saved_at: Timestamp | null;
   application_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
+  definition: Json | null;
   due_on: Timestamp;
   id: Generated<string>;
   reminded_at: Timestamp | null;
@@ -398,6 +402,9 @@ export interface GrantsReminderSetting {
   escalation_template_kind: Generated<string>;
   escalation_template_version_id: string | null;
   id: Generated<string>;
+  open_enabled: Generated<boolean>;
+  open_template_kind: Generated<string>;
+  open_template_version_id: string | null;
   report_enabled: Generated<boolean>;
   report_repeat_every_days: Generated<number>;
   report_template_kind: Generated<string>;
@@ -478,6 +485,7 @@ export interface GrantsRound {
   programme_id: string;
   report_due_soon_days: Generated<number>;
   report_escalate_after_days: Generated<number>;
+  report_form: Json | null;
   tenant_id: string;
   timezone: string;
   title: string;
@@ -526,6 +534,19 @@ export interface GrantsScore {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsSpendReport {
+  actual_minor: Int8;
+  application_id: string;
+  committed_minor: Int8;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  lines: Json;
+  period_end: Timestamp;
+  reported_by: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsStage {
@@ -608,6 +629,7 @@ export interface DB {
   'grants.rubric_criterion': GrantsRubricCriterion;
   'grants.saved_view': GrantsSavedView;
   'grants.score': GrantsScore;
+  'grants.spend_report': GrantsSpendReport;
   'grants.stage': GrantsStage;
   'grants.stage_transition': GrantsStageTransition;
   'grants.variation': GrantsVariation;

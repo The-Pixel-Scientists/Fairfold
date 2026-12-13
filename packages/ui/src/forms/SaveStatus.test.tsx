@@ -38,6 +38,27 @@ describe('SaveStatus', () => {
     expect(screen.getByRole('status').textContent).toBe('Saved at 12pm');
   });
 
+  it('names the day of a save before today when dated, and not of one today', () => {
+    const today = new Date();
+    const { rerender } = render(
+      <SaveStatus
+        dated
+        state={{ status: 'saved', at: new Date(today.getFullYear(), 0, 1, 14, 14) }}
+      />,
+    );
+    const firstOfJanuary = today.getMonth() === 0 && today.getDate() === 1;
+    expect(screen.getByRole('status').textContent).toBe(
+      firstOfJanuary ? 'Saved at 2:14pm' : 'Saved on 1 January at 2:14pm',
+    );
+
+    rerender(<SaveStatus dated state={{ status: 'saved', at: new Date(2025, 9, 20, 9, 5) }} />);
+    expect(screen.getByRole('status').textContent).toBe('Saved on 20 October 2025 at 9:05am');
+
+    const now = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 17, 0);
+    rerender(<SaveStatus dated state={{ status: 'saved', at: now }} />);
+    expect(screen.getByRole('status').textContent).toBe('Saved at 5pm');
+  });
+
   it('says it did not save, and what to do', () => {
     render(<SaveStatus state={{ status: 'failed' }} />);
 

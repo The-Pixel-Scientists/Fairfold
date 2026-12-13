@@ -3,7 +3,8 @@
 // Migration 0133: the progress reports an award owes. Each tenant sees only
 // its own; app_api schedules, updates the state of and removes them, but
 // never changes a title or due date; and the checks keep a report's state
-// in step with when it was sent and reviewed.
+// in step with when it was sent and reviewed. Migration 0231: app_api saves
+// a grantee's answers; app_worker only takes them from an erased grantee's.
 
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -103,6 +104,24 @@ describe('grants.progress_report', { timeout: 30_000 }, () => {
       expect(returned.rowCount).toBe(1);
       const removed = await client.query('DELETE FROM grants.progress_report WHERE id = $1', [id]);
       expect(removed.rowCount).toBe(1);
+    });
+  });
+
+  it("lets app_api save a live grantee's answers, and app_worker never change them", async () => {
+    const id = await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'grants.progress_report',
+        reportRow(tenant, application, member, { answers: JSON.stringify({ f_report: 'Draft' }) }),
+      ),
+    );
+    const write = `UPDATE grants.progress_report SET answers = '{"f_report": "Going well"}' WHERE id = $1`;
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, write, [id])).toBe('ok');
+    });
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      const drop = `UPDATE grants.progress_report SET answers = answers - 'f_report' WHERE id = $1`;
+      expect(await outcome(client, drop, [id])).toBe('55000');
     });
   });
 

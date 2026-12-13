@@ -15,12 +15,15 @@
 // until it is submitted or removed. A progress report's grantee is reminded
 // the day after it was due, and every `repeatEveryDays` after, up to
 // MAX_OVERDUE_REMINDERS times, until it is sent; the staff member who asked
-// for it is told once, the day it reaches the round's escalate step.
+// for it is told once, the day it reaches the round's escalate step. The
+// grantee may also be told once that a report is open for writing, the day it
+// becomes due soon under the round's ladder.
 //
 // Each kind names its email by `templateId`, a reminder template of its
 // kind, or by `email`, its words: saving words that differ from the chosen
 // template's writes a new version of the programme's template for that kind
-// and chooses it. `report` and `escalation` left out keep what is saved.
+// and chooses it. `opening`, `report` and `escalation` left out keep what is
+// saved.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
@@ -82,6 +85,10 @@ export const reminderSettingInputSchema = z.strictObject({
       ...emailFor('review_overdue'),
     })
     .refine(hasEmail, chooseEmail),
+  opening: z
+    .strictObject({ enabled: z.boolean(), ...emailFor('report_open') })
+    .refine(hasEmail, chooseEmail)
+    .optional(),
   report: z
     .strictObject({
       enabled: z.boolean(),
@@ -107,6 +114,7 @@ export interface StoredReminderSetting {
     repeatEveryDays: number;
     templateId: string | null;
   };
+  readonly opening: { enabled: boolean; templateId: string | null };
   readonly report: { enabled: boolean; repeatEveryDays: number; templateId: string | null };
   readonly escalation: { enabled: boolean; templateId: string | null };
 }
@@ -121,9 +129,10 @@ export function reminderSettingDiff(
   before: StoredReminderSetting | null,
   after: StoredReminderSetting,
 ): ConfigDiff {
-  const flat = ({ draft, review, report, escalation }: StoredReminderSetting) => ({
+  const flat = ({ draft, review, opening, report, escalation }: StoredReminderSetting) => ({
     draft: { ...draft, daysBefore: [...draft.daysBefore].sort((a, b) => b - a).join(',') },
     review,
+    opening,
     report,
     escalation,
   });

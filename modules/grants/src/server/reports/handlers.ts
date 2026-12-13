@@ -1,42 +1,65 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Progress reports an award owes and the overdue ladder (v0.3.0), matched
-// with their contracts in apps/api/src/modules.ts. A report's text and the
-// reason it was sent back are messages on the application's thread (ADR
-// 0030), written as the messages routes write them, so the report row holds
-// ids, dates and its state only. Sending one back queues the email that
-// tells the applicant a message is waiting (ADR 0033). Every change locks
-// the application's row, so two changes to its reports run one after the
-// other. The audit records the report id, never its text.
+// with their contracts in apps/api/src/modules.ts. A report asks the form
+// copied from its round when it was scheduled (migration 0231); the
+// grantee's answers are kept on the report, saved as a draft as they go,
+// and sending it leaves a message on the application's thread (ADR 0030)
+// saying so. Reports sent before 0231 were their message's text. The reason
+// one was sent back is a message, and queues the email that tells the
+// applicant a message is waiting (ADR 0033). Accepting a report meets the
+// conditions of the award that wait for it. Every change locks the
+// application's row, so two changes to its reports run one after the other.
+// The audit records the report id, never its answers; draft saves are the
+// grantee's own unsent work and are not audited, as an application's are not.
 
+import {
+  cleanAnswers,
+  projectAnswers,
+  validateAnswers,
+  type Answers,
+  type FormDefinition,
+} from '@pixel-scientists/domain/forms';
+import { messages } from '@pixel-scientists/domain/platform';
 import { organisationSummaries, personIdForUser } from '@pixel-scientists/party/server';
 
 import type {
   ApplicantReport,
+  ApplicantReportDetail,
   ApplicantReportList,
+  ConfigDiff,
   Ladder,
   LadderQuery,
   LadderStep,
   Report,
   ReportInput,
   ReportList,
+  ReportAnswers,
+  ReportDraftSaved,
+  ReportForm,
+  ReportFormInput,
   ReportReturn,
   ReportState,
-  ReportSubmission,
 } from '../../contracts/index.ts';
 import {
+  defaultReportForm,
   ladderStep,
+  storedReportForm,
+  asReportForm,
   ladderSteps,
   MAX_REPORTS,
+  reportFormInputSchema,
   reportMessages,
   reportReturnSchema,
-  reportSubmissionSchema,
 } from '../../contracts/index.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { queueNotification } from '../messages/send.ts';
 import { ensureThread, threadOf } from '../messages/thread.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
+import { recordConfig } from '../programme/change.ts';
+import type { GrantsDependencies } from '../programme/context.ts';
+import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { reportDb } from './tables.ts';
 
@@ -44,6 +67,7 @@ type Submission = { params: { submissionId: string } };
 type SubmissionReport = { params: { submissionId: string; reportId: string } };
 type Mine = { params: { applicationId: string } };
 type MineReport = { params: { applicationId: string; reportId: string } };
+type RoundParams = { params: { roundId: string } };
 
 type Row = {
   id: string;
@@ -56,9 +80,38 @@ type Row = {
   reviewed_at: Date | null;
   reminders: number;
   reminded_at: Date | null;
+  definition: FormDefinition | null;
+  answers: Answers;
+  answers_saved_at: Date | null;
   due_soon_days: number;
   escalate_after_days: number;
 };
+
+/** The form a report asks: the one it was scheduled with, or the default for a report from before 0231. */
+const definitionOf = (row: Pick<Row, 'definition'>): FormDefinition =>
+  storedReportForm(row.definition) ?? defaultReportForm;
+
+/** `date` moved by `days`, both `YYYY-MM-DD`. */
+const addDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/** The day a report opens for writing: its round's due-soon days before it is due. */
+const opensOn = (row: Pick<Row, 'due_on' | 'due_soon_days'>) =>
+  addDays(row.due_on, -row.due_soon_days);
+
+/** Whether the grantee can write and send a report on `day`: open and not sent, or sent back. */
+const writable = (row: Pick<Row, 'state' | 'due_on' | 'due_soon_days'>, day: string) =>
+  row.state === 'returned' || (row.state === 'due' && day >= opensOn(row));
+
+/** A short account of a report form for the round's history: its questions, or the default. */
+function formSummary(definition: FormDefinition | null): string | null {
+  if (definition === null) return null;
+  const labels = definition.sections.flatMap((section) =>
+    section.fields.flatMap((field) => (field.type === 'content' ? [] : [field.label])),
+  );
+  const text = `${String(labels.length)} ${labels.length === 1 ? 'question' : 'questions'}: ${labels.join('; ')}`;
+  return text.length > 300 ? `${text.slice(0, 299)}…` : text;
+}
 
 /** The ladder of the round a report's award came through. */
 const ladderOf = (row: { due_soon_days: number; escalate_after_days: number }) => ({
@@ -102,6 +155,9 @@ function selectRows(tx: Tx) {
       'p.reviewed_at',
       'p.reminders',
       'p.reminded_at',
+      'p.definition',
+      'p.answers',
+      'p.answers_saved_at',
       'o.report_due_soon_days as due_soon_days',
       'o.report_escalate_after_days as escalate_after_days',
     ]);
@@ -125,10 +181,27 @@ function applicantView(row: Row, day: string): ApplicantReport {
     state: row.state,
     step: ladderStep(row.state, daysBetween(row.due_on, day), ladderOf(row)),
     submittedAt: row.submitted_at?.toISOString() ?? null,
+    opensOn: opensOn(row),
+    writable: writable(row, day),
   };
 }
 
-export function reportHandlers(deps: MessageDependencies) {
+function applicantDetail(row: Row, day: string): ApplicantReportDetail {
+  return {
+    ...applicantView(row, day),
+    definition: definitionOf(row),
+    answers: projectAnswers(
+      definitionOf(row),
+      row.answers,
+      'applicant',
+    ) as ApplicantReportDetail['answers'],
+    savedAt: row.answers_saved_at?.toISOString() ?? null,
+  };
+}
+
+export function reportHandlers(
+  deps: MessageDependencies & Pick<GrantsDependencies, 'recordConfig'>,
+) {
   async function staffApplication(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
     if (application === undefined) throw deps.notFound();
@@ -176,11 +249,20 @@ export function reportHandlers(deps: MessageDependencies) {
   }
 
   function staffView(row: Row, day: string, texts: Map<string, string>): Report {
+    // Answers show once sent; a report sent as text before 0231 has none, and its text is its message.
+    const answered = row.state !== 'due' && Object.keys(row.answers).length > 0;
+    const definition = definitionOf(row);
     return {
       ...applicantView(row, day),
       daysLate: daysBetween(row.due_on, day),
       body:
-        row.submitted_message_id === null ? null : (texts.get(row.submitted_message_id) ?? null),
+        answered || row.submitted_message_id === null
+          ? null
+          : (texts.get(row.submitted_message_id) ?? null),
+      definition: answered ? definition : null,
+      answers: (answered
+        ? projectAnswers(definition, row.answers, 'staff')
+        : {}) as Report['answers'],
       reviewedAt: row.reviewed_at?.toISOString() ?? null,
       reminders: row.reminders,
       remindedAt: row.reminded_at?.toISOString() ?? null,
@@ -248,6 +330,13 @@ export function reportHandlers(deps: MessageDependencies) {
       .where('application_id', '=', application.id)
       .executeTakeFirstOrThrow();
     if (Number(count) >= MAX_REPORTS) throw deps.refuse(409, reportMessages.tooMany);
+    // The report keeps the round's form as it is now, so a later change to it changes no report owed.
+    const round = await db
+      .selectFrom('grants.application as a')
+      .innerJoin('grants.round as o', 'o.id', 'a.round_id')
+      .select('o.report_form')
+      .where('a.id', '=', application.id)
+      .executeTakeFirstOrThrow();
     const { id } = await db
       .insertInto('grants.progress_report')
       .values((eb) => ({
@@ -255,6 +344,7 @@ export function reportHandlers(deps: MessageDependencies) {
         application_id: application.id,
         title: input.body.title.trim(),
         due_on: input.body.dueOn,
+        definition: JSON.stringify(storedReportForm(round.report_form) ?? defaultReportForm),
         created_by: context.membership.id,
       }))
       .returning('id')
@@ -272,6 +362,12 @@ export function reportHandlers(deps: MessageDependencies) {
     const application = await staffApplication(tx, input.params.submissionId, true);
     const row = await rowOf(tx, application.id, input.params.reportId);
     if (row.state !== 'due') throw deps.refuse(409, reportMessages.alreadySent);
+    const held = await reportDb(tx)
+      .selectFrom('grants.award_condition')
+      .select('id')
+      .where('report_id', '=', row.id)
+      .executeTakeFirst();
+    if (held !== undefined) throw deps.refuse(409, reportMessages.heldByCondition);
     await reportDb(tx).deleteFrom('grants.progress_report').where('id', '=', row.id).execute();
     await context.audit.record({
       action: 'grants.application.progress_report_removed',
@@ -322,7 +418,35 @@ export function reportHandlers(deps: MessageDependencies) {
       input.params.reportId,
     );
     await review(args, application.id, row.id, 'accepted');
+    await meetConditions(args, application.id, row.id);
     return oneReport(tx, application.id, row.id);
+  }
+
+  /** Meets each open condition of the award that waits for this report, so the payment it holds can go. */
+  async function meetConditions(args: NoteArgs<unknown>, applicationId: string, reportId: string) {
+    const { tx, context } = args;
+    const met = await reportDb(tx)
+      .updateTable('grants.award_condition')
+      .set((eb) => ({
+        state: 'met',
+        decided_at: eb.fn<Date>('now', []),
+        decided_by: context.membership.id,
+      }))
+      .where('application_id', '=', applicationId)
+      .where('report_id', '=', reportId)
+      .where('state', '=', 'open')
+      .returning('id')
+      .execute();
+    for (const { id } of met) {
+      await context.audit.record({
+        action: 'grants.application.condition_decided',
+        entityId: applicationId,
+        changes: {
+          'grants.award_condition.id': { after: id },
+          'grants.award_condition.state': { before: 'open', after: 'met' },
+        },
+      });
+    }
   }
 
   async function returnReport(
@@ -361,7 +485,7 @@ export function reportHandlers(deps: MessageDependencies) {
     const when = daysBetween(row.due_on, day) > 0 ? `was due on ${due}` : `is due on ${due}`;
     const messageId = await writeMessage(args, application.id, {
       side: 'staff',
-      body: `A reminder about your progress report, ${row.title}: it ${when}. Write and send it from Progress reports on your application in the portal.`,
+      body: `A reminder about your progress report, ${row.title}: it ${when}. Write and send it from Progress reports on your grant in the portal.`,
       authorId: context.membership.id,
     });
     await queueNotification(tx, deps, context, {
@@ -450,19 +574,60 @@ export function reportHandlers(deps: MessageDependencies) {
     return { reports: rows.map((row) => applicantView(row, day)) };
   }
 
-  async function submitReport(
-    args: NoteArgs<MineReport & { body: ReportSubmission }>,
-  ): Promise<ApplicantReport> {
-    const { tx, context, input } = args;
+  async function getApplicantReport(args: NoteArgs<MineReport>): Promise<ApplicantReportDetail> {
+    const { application } = await own(args);
+    const row = await rowOf(args.tx, application.id, args.input.params.reportId);
+    return applicantDetail(row, await today(args.tx));
+  }
+
+  /** The caller's report, locked with its application, when they can write it now; otherwise a 409 that says why. */
+  async function openReport(args: NoteArgs<MineReport>) {
     const { application, personId } = await own(args, true);
-    const row = await rowOf(tx, application.id, input.params.reportId);
-    if (row.state !== 'due' && row.state !== 'returned') {
-      throw deps.refuse(409, reportMessages.notOpen);
+    const row = await rowOf(args.tx, application.id, args.input.params.reportId);
+    if (!writable(row, await today(args.tx))) {
+      throw deps.refuse(
+        409,
+        row.state === 'due' ? reportMessages.notYetOpen : reportMessages.notOpen,
+      );
     }
-    const { body } = reportSubmissionSchema.parse(input.body);
+    return { application, personId, row };
+  }
+
+  /** The answers as sent, tidied as an application's are, or a 400 naming each problem. */
+  function checked(row: Row, given: Answers, mode: 'draft' | 'submit'): Answers {
+    const definition = definitionOf(row);
+    const answers = cleanAnswers(definition, given);
+    const problems = validateAnswers(definition, answers, mode);
+    if (problems.length > 0) throw deps.refuse(400, messages.fixFields, problems);
+    return answers;
+  }
+
+  async function saveReportDraft(
+    args: NoteArgs<MineReport & { body: ReportAnswers }>,
+  ): Promise<ReportDraftSaved> {
+    const { row } = await openReport(args);
+    const answers = checked(row, args.input.body.answers, 'draft');
+    const { answers_saved_at } = await reportDb(args.tx)
+      .updateTable('grants.progress_report')
+      .set((eb) => ({
+        answers: JSON.stringify(answers),
+        answers_saved_at: eb.fn<Date>('now', []),
+      }))
+      .where('id', '=', row.id)
+      .returning('answers_saved_at')
+      .executeTakeFirstOrThrow();
+    return { savedAt: (answers_saved_at ?? new Date()).toISOString() };
+  }
+
+  async function submitReport(
+    args: NoteArgs<MineReport & { body: ReportAnswers }>,
+  ): Promise<ApplicantReport> {
+    const { tx, context } = args;
+    const { application, personId, row } = await openReport(args);
+    const answers = checked(row, args.input.body.answers, 'submit');
     const messageId = await writeMessage(args, application.id, {
       side: 'applicant',
-      body: `Progress report: ${row.title}\n\n${body}`,
+      body: `Progress report sent: ${row.title}. The funder reads it under Progress reports.`,
       authorId: personId,
     });
     await reportDb(tx)
@@ -471,6 +636,8 @@ export function reportHandlers(deps: MessageDependencies) {
         state: 'submitted',
         submitted_at: eb.fn<Date>('now', []),
         submitted_message_id: messageId,
+        answers: JSON.stringify(answers),
+        answers_saved_at: eb.fn<Date>('now', []),
         reviewed_at: null,
         reviewed_by: null,
       }))
@@ -487,6 +654,52 @@ export function reportHandlers(deps: MessageDependencies) {
     return applicantView(await rowOf(tx, application.id, row.id), await today(tx));
   }
 
+  async function roundForm(tx: Tx, roundId: string, lock = false) {
+    if ((await readRound(tx, roundId, lock)) === undefined) throw deps.notFound();
+    const { report_form } = await reportDb(tx)
+      .selectFrom('grants.round')
+      .select('report_form')
+      .where('id', '=', roundId)
+      .executeTakeFirstOrThrow();
+    return storedReportForm(report_form);
+  }
+
+  async function getReportForm({ tx, input }: NoteArgs<RoundParams>): Promise<ReportForm> {
+    return {
+      definition: await roundForm(tx, input.params.roundId),
+      defaultDefinition: defaultReportForm,
+    };
+  }
+
+  async function saveReportForm(
+    args: NoteArgs<RoundParams & { body: ReportFormInput }>,
+  ): Promise<ReportForm> {
+    const { tx, context, input } = args;
+    const { roundId } = input.params;
+    const before = await roundForm(tx, roundId, true);
+    const parsed = reportFormInputSchema.parse(input.body).definition;
+    const definition = parsed === null ? null : asReportForm(parsed);
+    if (JSON.stringify(before) !== JSON.stringify(definition)) {
+      await reportDb(tx)
+        .updateTable('grants.round')
+        .set({ report_form: definition === null ? null : JSON.stringify(definition) })
+        .where('id', '=', roundId)
+        .execute();
+      const diff: ConfigDiff = [
+        { path: 'reportForm', from: formSummary(before), to: formSummary(definition) },
+      ];
+      await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
+      await context.audit.record({
+        action: 'grants.round.report_form_changed',
+        entityId: roundId,
+        changes: {
+          'grants.round.report_form': { before: before !== null, after: definition !== null },
+        },
+      });
+    }
+    return { definition, defaultDefinition: defaultReportForm };
+  }
+
   return {
     listReports,
     scheduleReport,
@@ -496,6 +709,10 @@ export function reportHandlers(deps: MessageDependencies) {
     remindReport,
     getLadder,
     listApplicantReports,
+    getApplicantReport,
+    saveReportDraft,
     submitReport,
+    getReportForm,
+    saveReportForm,
   };
 }

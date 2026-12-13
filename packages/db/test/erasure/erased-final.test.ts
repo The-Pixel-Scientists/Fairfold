@@ -43,6 +43,7 @@ let assignment: string;
 let score: string;
 let released: Released;
 let email: string;
+let report: string;
 
 beforeAll(async () => {
   tenant = await createTestTenant();
@@ -56,6 +57,14 @@ beforeAll(async () => {
       application,
       JSON.stringify({ f_name: 'Ada' }),
     ]);
+    report = await insertRow(client, 'grants.progress_report', {
+      tenant_id: tenant.id,
+      application_id: application,
+      title: 'Year 1 report',
+      due_on: '2027-06-30',
+      created_by: staff,
+      answers: JSON.stringify({ f_reach: '40', f_report: 'Ada Lovelace mended the roof.' }),
+    });
     ({ id: assignment, review } = await addAssignment(client, tenant));
     score = await insertRow(client, 'grants.score', scoreRow(tenant, review, assignment));
     released = await addReleased(client, tenant);
@@ -131,6 +140,15 @@ const WRITES: Record<string, () => readonly [string, unknown[]]> = {
     `UPDATE grants.application SET answers = '{"f_name": "Ada Lovelace"}' WHERE id = $1`,
     [application],
   ],
+  'an erased grantee’s progress report answers': () => [
+    `UPDATE grants.progress_report SET answers = '{"f_report": "Ada Lovelace"}' WHERE id = $1`,
+    [report],
+  ],
+  'a progress report for an erased applicant': () => [
+    `INSERT INTO grants.progress_report (tenant_id, application_id, title, due_on, created_by)
+     VALUES ($1, $2, 'Year 2 report', '2028-06-30', $3)`,
+    [tenant.id, application, staff],
+  ],
   'a comment on an erased applicant’s score': () => [
     "UPDATE grants.score SET comment = 'Ada Lovelace runs the hall.' WHERE id = $1",
     [score],
@@ -151,7 +169,10 @@ const WRITES: Record<string, () => readonly [string, unknown[]]> = {
 };
 
 /** The writes app_worker holds a right for; it lacks one for the rest. */
-const WORKER_MAY = new Set(['a subject key for an erased party']);
+const WORKER_MAY = new Set([
+  'a subject key for an erased party',
+  'an erased grantee’s progress report answers',
+]);
 
 describe('an erased party’s data', { timeout: 30_000 }, () => {
   it.each(Object.entries(WRITES))('refuses %s, whoever asks', async (name, write) => {
@@ -187,6 +208,18 @@ describe('an erased party’s data', { timeout: 30_000 }, () => {
       expect(await outcome(client, failed, [email])).toBe('ok');
       const address = "UPDATE party.organisation SET address_town = 'Southfield' WHERE id = $1";
       expect(await outcome(client, address, [live])).toBe('ok');
+    });
+  });
+});
+
+describe('an erased grantee’s progress report', { timeout: 30_000 }, () => {
+  it('loses answers to the erasure job, and to no one else', async () => {
+    const drop = `UPDATE grants.progress_report SET answers = answers - 'f_report' WHERE id = $1`;
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, drop, [report])).toBe('55000');
+    });
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(await outcome(client, drop, [report])).toBe('ok');
     });
   });
 });

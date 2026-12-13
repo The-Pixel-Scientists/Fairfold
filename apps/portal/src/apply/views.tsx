@@ -8,14 +8,11 @@ import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, buttonClassName } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
-import { APPLICATIONS_PATH, applicationPath, outcomePath, submittedPath } from '../paths.ts';
+import { APPLICATIONS_PATH, applicationPath, outcomePath, sentPath } from '../paths.ts';
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
-import { AgreementLink } from './agreementLink.tsx';
-import { ReportsLink } from './reportsLink.tsx';
-import { FiguresLink } from './figuresLink.tsx';
-import { SpendLink } from './spendLink.tsx';
+import { GrantLink, hasGrant } from './grantLink.tsx';
 import { StatusTag, StatusWord } from './status.tsx';
 
 export const loadingApplication: Heading = {
@@ -56,12 +53,18 @@ const applicationsLink = (
 export const toApplications = <div>{applicationsLink}</div>;
 
 /** The way to a decision, once it is released. Before that there is nothing to link to. */
-function ReadOutcome({ application }: { application: Application }) {
+function ReadOutcome({
+  application,
+  quiet = false,
+}: {
+  application: Application;
+  quiet?: boolean;
+}) {
   if (application.outcome === null) return null;
   return (
     <Link
       to={outcomePath(application.id)}
-      className={buttonClassName('primary', 'w-full sm:w-auto')}
+      className={buttonClassName(quiet ? 'secondary' : 'primary', 'w-full sm:w-auto')}
     >
       Read your outcome
     </Link>
@@ -83,19 +86,20 @@ export function notDraft(application: Application): View {
           <StatusTag status={application.status} winners={application.round.namesWinners} />
         </p>
         <AssistedPanel application={application} />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <ReadOutcome application={application} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          {hasGrant(application) ? (
+            <GrantLink applicationId={application.id} />
+          ) : (
+            <ReadOutcome application={application} />
+          )}
           <Link
-            to={submittedPath(application.id)}
+            to={sentPath(application.id)}
             className={buttonClassName('secondary', 'w-full sm:w-auto')}
           >
             See your application
           </Link>
+          {hasGrant(application) && <ReadOutcome application={application} quiet />}
           <MessagesLink applicationId={application.id} />
-          <AgreementLink applicationId={application.id} />
-          <ReportsLink applicationId={application.id} />
-          <SpendLink applicationId={application.id} />
-          <FiguresLink applicationId={application.id} />
         </div>
         <MonitoringOffer application={application} />
       </>
@@ -117,8 +121,17 @@ export function statusView(application: Application): View {
       ),
     },
     body: (
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <ReadOutcome application={application} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {hasGrant(application) && <GrantLink applicationId={application.id} />}
+        <ReadOutcome application={application} quiet={hasGrant(application)} />
+        {application.submittedAt !== null && (
+          <Link
+            to={sentPath(application.id)}
+            className={buttonClassName('secondary', 'w-full sm:w-auto')}
+          >
+            See your application
+          </Link>
+        )}
         <MessagesLink applicationId={application.id} />
         {applicationsLink}
       </div>

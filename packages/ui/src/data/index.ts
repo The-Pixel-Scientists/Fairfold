@@ -17,3 +17,5 @@ export type { TaskItem, TaskListProps, TaskStatus } from './TaskList.tsx';
 export { useLoad, WhenLoaded } from './useLoad.tsx';
 export type { Loaded, UseLoad, WhenLoadedProps } from './useLoad.tsx';
 export { useSort } from './useSort.ts';
+export { RunningTotalChart } from './RunningTotalChart.tsx';
+export type { DatedValue, RunningTotalChartProps } from './RunningTotalChart.tsx';

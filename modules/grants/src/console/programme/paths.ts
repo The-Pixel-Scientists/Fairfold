@@ -14,5 +14,6 @@ export const roundPath = (roundId: string) => `/rounds/${roundId}`;
 export const editRoundPath = (roundId: string) => `/rounds/${roundId}/edit`;
 export const stagesPath = (roundId: string) => `/rounds/${roundId}/stages`;
 export const remindersPath = (roundId: string) => `/rounds/${roundId}/reminders`;
+export const reportFormPath = (roundId: string) => `/rounds/${roundId}/report-form`;
 export const rubricPath = (roundId: string, stageId: string) =>
   `/rounds/${roundId}/stages/${stageId}/rubric`;

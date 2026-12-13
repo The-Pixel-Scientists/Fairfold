@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The agreement a funder offers with an award: its terms, conditions and
-// payments, the tick before accepting, accepting once, and the link from the
-// application, shown only once the agreement is offered.
+// payments, the tick before accepting, and accepting once.
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -29,7 +28,12 @@ const offered = {
     acceptedAt: null,
   },
   conditions: [
-    { id: '00000000-0000-4000-8000-000000000901', title: 'Bank details checked', state: 'open' },
+    {
+      id: '00000000-0000-4000-8000-000000000901',
+      title: 'Bank details checked',
+      reportId: null,
+      state: 'open',
+    },
   ],
   payments: [{ dueOn: '2027-02-01', amountMinor: 1_000_000, paid: false }],
   closed: false,
@@ -84,16 +88,5 @@ describe('the grant agreement page', () => {
     expect(sent.filter(({ key }) => key === `POST ${route}/accept`)).toEqual([
       { key: `POST ${route}/accept`, body: { confirm: true } },
     ]);
-  });
-
-  it('is linked from the application once offered, marked to accept', async () => {
-    open(home, offered);
-    expect(await screen.findByRole('link', { name: 'Grant agreement, to accept' })).toBeTruthy();
-  });
-
-  it('is not linked from the application before it is offered', async () => {
-    open(home, { ...offered, agreement: null });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your application' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Grant agreement/ })).toBeNull();
   });
 });

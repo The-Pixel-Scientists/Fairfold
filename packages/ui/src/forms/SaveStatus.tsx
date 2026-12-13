@@ -10,6 +10,8 @@ export type SaveState =
 
 export interface SaveStatusProps {
   state: SaveState;
+  /** Name the day too when it saved before today, for a draft kept for days ("Saved on 10 December at 2:14pm"). */
+  dated?: boolean;
   className?: string;
 }
 
@@ -22,14 +24,27 @@ function clockTime(time: Date): string {
   return `${String(hour)}${past}${hours < 12 ? 'am' : 'pm'}`;
 }
 
-function textOf(state: SaveState): string {
+/** "10 December", with the year when it is not this year's. */
+function dayOf(time: Date, now: Date): string {
+  return time.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    ...(time.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
+
+function textOf(state: SaveState, dated: boolean): string {
   switch (state.status) {
     case 'idle':
       return '';
     case 'saving':
       return 'Saving…';
-    case 'saved':
-      return `Saved at ${clockTime(state.at)}`;
+    case 'saved': {
+      const now = new Date();
+      return dated && state.at.toDateString() !== now.toDateString()
+        ? `Saved on ${dayOf(state.at, now)} at ${clockTime(state.at)}`
+        : `Saved at ${clockTime(state.at)}`;
+    }
     case 'failed':
       return 'Not saved. Check your connection and try again';
   }
@@ -41,7 +56,7 @@ function textOf(state: SaveState): string {
  * from the start, so a screen reader announces each change politely. Nothing
  * is shown before the first save.
  */
-export function SaveStatus({ state, className }: SaveStatusProps) {
+export function SaveStatus({ state, dated = false, className }: SaveStatusProps) {
   return (
     <p
       role="status"
@@ -51,7 +66,7 @@ export function SaveStatus({ state, className }: SaveStatusProps) {
         className,
       )}
     >
-      {textOf(state)}
+      {textOf(state, dated)}
     </p>
   );
 }

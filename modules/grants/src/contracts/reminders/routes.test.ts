@@ -27,6 +27,7 @@ const setting: ReminderSettingInput = {
 const stored: StoredReminderSetting = {
   draft: { enabled: true, daysBefore: [7, 1], templateId: ID },
   review: { enabled: false, overdueAfterDays: 14, repeatEveryDays: 7, templateId: null },
+  opening: { enabled: false, templateId: null },
   report: { enabled: false, repeatEveryDays: 7, templateId: null },
   escalation: { enabled: false, templateId: null },
 };

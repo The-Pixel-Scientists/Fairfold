@@ -255,7 +255,7 @@ export function FormRunner({
         {problem}
         <div className="flex flex-col gap-5 border-t border-divider pt-6">
           {save}
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button type="submit" variant="primary" className="w-full sm:w-auto">
               {last ? 'Save and check your answers' : 'Save and continue'}
             </Button>
@@ -332,7 +332,7 @@ export function FormRunner({
           <p role="status" className="text-body text-muted">
             {pending && waiting ? waitingNote : ''}
           </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button
               variant="primary"
               aria-disabled={pending || undefined}

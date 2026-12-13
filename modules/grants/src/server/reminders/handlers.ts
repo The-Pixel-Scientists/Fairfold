@@ -50,6 +50,7 @@ type Round = { params: { roundId: string } };
 const kindOf = {
   draft: 'draft_closing',
   review: 'review_overdue',
+  opening: 'report_open',
   report: 'report_overdue',
   escalation: 'report_escalated',
 } as const satisfies Record<keyof StoredReminderSetting, ReminderKind>;
@@ -59,6 +60,7 @@ const parts = Object.keys(kindOf) as Part[];
 
 /** What a round has before anyone saves report reminders: none. */
 const reportsOff = {
+  opening: { enabled: false, templateId: null },
   report: { enabled: false, repeatEveryDays: 7, templateId: null },
   escalation: { enabled: false, templateId: null },
 } as const;
@@ -73,6 +75,8 @@ interface Columns {
   review_overdue_after_days: number;
   review_repeat_every_days: number;
   review_template_version_id: string | null;
+  open_enabled: boolean;
+  open_template_version_id: string | null;
   report_enabled: boolean;
   report_repeat_every_days: number;
   report_template_version_id: string | null;
@@ -81,7 +85,7 @@ interface Columns {
 }
 
 /** A setting as stored: draft days largest first. */
-function toColumns({ draft, review, report, escalation }: StoredReminderSetting): Columns {
+function toColumns({ draft, review, opening, report, escalation }: StoredReminderSetting): Columns {
   const [one, two, three] = [...draft.daysBefore].sort((a, b) => b - a);
   return {
     draft_enabled: draft.enabled,
@@ -93,6 +97,8 @@ function toColumns({ draft, review, report, escalation }: StoredReminderSetting)
     review_overdue_after_days: review.overdueAfterDays,
     review_repeat_every_days: review.repeatEveryDays,
     review_template_version_id: review.templateId,
+    open_enabled: opening.enabled,
+    open_template_version_id: opening.templateId,
     report_enabled: report.enabled,
     report_repeat_every_days: report.repeatEveryDays,
     report_template_version_id: report.templateId,
@@ -118,6 +124,7 @@ function toStored(row: Columns): StoredReminderSetting {
       repeatEveryDays: row.review_repeat_every_days,
       templateId: row.review_template_version_id,
     },
+    opening: { enabled: row.open_enabled, templateId: row.open_template_version_id },
     report: {
       enabled: row.report_enabled,
       repeatEveryDays: row.report_repeat_every_days,
@@ -141,6 +148,8 @@ const selected = [
   'review_overdue_after_days',
   'review_repeat_every_days',
   'review_template_version_id',
+  'open_enabled',
+  'open_template_version_id',
   'report_enabled',
   'report_repeat_every_days',
   'report_template_version_id',
@@ -182,6 +191,7 @@ export function reminderHandlers(deps: ReminderDependencies) {
     return {
       draft: { ...stored.draft, email: email('draft') },
       review: { ...stored.review, email: email('review') },
+      opening: { ...stored.opening, email: email('opening') },
       report: { ...stored.report, email: email('report') },
       escalation: { ...stored.escalation, email: email('escalation') },
       version: row.version,
@@ -262,6 +272,7 @@ export function reminderHandlers(deps: ReminderDependencies) {
     const given = {
       draft: body.draft,
       review: body.review,
+      opening: body.opening ?? before?.opening ?? reportsOff.opening,
       report: body.report ?? before?.report ?? reportsOff.report,
       escalation: body.escalation ?? before?.escalation ?? reportsOff.escalation,
     };
@@ -275,7 +286,7 @@ export function reminderHandlers(deps: ReminderDependencies) {
         templateIds[part] = section.templateId;
       }
     }
-    const { draft, review, report, escalation } = given;
+    const { draft, review, opening, report, escalation } = given;
     return {
       draft: {
         enabled: draft.enabled,
@@ -288,6 +299,7 @@ export function reminderHandlers(deps: ReminderDependencies) {
         repeatEveryDays: review.repeatEveryDays,
         templateId: templateIds.review,
       },
+      opening: { enabled: opening.enabled, templateId: templateIds.opening },
       report: {
         enabled: report.enabled,
         repeatEveryDays: report.repeatEveryDays,

@@ -241,7 +241,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
               {message}
             </p>
           )}
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {stop === null && (
               <Button
                 type="submit"

@@ -18,6 +18,7 @@ import {
   takeBackAgreement,
   withdrawVariation,
   getBudget,
+  getSpendHistory,
   getCommitments,
   getPayments,
   getSubmissionCountries,
@@ -46,6 +47,16 @@ export const saveCountries = (submissionId: string, body: SubmissionCountriesInp
   call(setSubmissionCountries, { params: { submissionId }, body });
 
 export const loadBudget = (submissionId: string) => call(getBudget, { params: { submissionId } });
+
+/** A submission's budget with the grantee's spending reports, for spending over time. */
+export const loadSpendHistory = async (submissionId: string) => {
+  const params = { submissionId };
+  const [budget, history] = await Promise.all([
+    call(getBudget, { params }),
+    call(getSpendHistory, { params }),
+  ]);
+  return { budget, reports: history.reports };
+};
 
 export const saveBudget = (submissionId: string, body: BudgetInput) =>
   call(setBudget, { params: { submissionId }, body });

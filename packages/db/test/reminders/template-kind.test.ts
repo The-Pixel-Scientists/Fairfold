@@ -35,6 +35,8 @@ import {
 const MIGRATION = join(MIGRATIONS_FOLDER, '0068_grants_reminder_template_kind');
 /** Report reminders (0198) lean on 0068's keys, so they come off first and go back last. */
 const REPORTS = join(MIGRATIONS_FOLDER, '0198_grants_report_reminders');
+/** Migration 0231 adds the report_open kind and its template, and is undone first. */
+const OPENING = join(MIGRATIONS_FOLDER, '0231_grants_report_forms');
 
 let tenant: TestTenant;
 let to: Reminded;
@@ -122,6 +124,8 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
     const up = await readFile(join(MIGRATION, 'up.sql'), 'utf8');
     const reportsDown = await readFile(join(REPORTS, 'down.sql'), 'utf8');
     const reportsUp = await readFile(join(REPORTS, 'up.sql'), 'utf8');
+    const openingDown = await readFile(join(OPENING, 'down.sql'), 'utf8');
+    const openingUp = await readFile(join(OPENING, 'up.sql'), 'utf8');
     const other = await createTestTenant();
     await asMigratorRolledBack(async (client) => {
       await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [other.id]);
@@ -137,6 +141,7 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
           )
         ).rows[0]?.convalidated;
 
+      await client.query(openingDown);
       await client.query(reportsDown);
       // Other tests leave report reminders in other tenants, which 0068's up would refuse.
       // Only here, in a transaction that is rolled back, does the owner look past the policies.
@@ -146,7 +151,7 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
       ]) {
         await client.query(`ALTER TABLE ${table} NO FORCE ROW LEVEL SECURITY`);
         await client.query(
-          `DELETE FROM ${table} WHERE ${column} IN ('report_overdue', 'report_escalated')`,
+          `DELETE FROM ${table} WHERE ${column} IN ('report_overdue', 'report_escalated', 'report_open')`,
         );
         await client.query(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
       }
@@ -168,6 +173,7 @@ describe('reminder template kinds', { timeout: 30_000 }, () => {
 
       await client.query(up);
       await client.query(reportsUp);
+      await client.query(openingUp);
       expect(await validated()).toBe(true);
       expect(
         await outcome(

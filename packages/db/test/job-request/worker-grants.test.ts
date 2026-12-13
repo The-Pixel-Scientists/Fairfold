@@ -216,6 +216,19 @@ const RELEASE_EMAIL_RIGHTS = [
     (column) => `SELECT on column grants.progress_report.${column}`,
   ),
   'SELECT on column grants.round.report_escalate_after_days',
+  // When a report opens, and what the export and erasure read and take
+  // away of a report (0231).
+  'SELECT on column grants.round.report_due_soon_days',
+  ...[
+    'definition',
+    'answers',
+    'answers_saved_at',
+    'submitted_at',
+    'submitted_message_id',
+    'reviewed_at',
+    'created_at',
+  ].map((column) => `SELECT on column grants.progress_report.${column}`),
+  'UPDATE on column grants.progress_report.answers',
   // A funder's own name for a kind of review, in a decision email (0195).
   ...['tenant_id', 'id', 'key', 'name'].map(
     (column) => `SELECT on column grants.review_kind.${column}`,

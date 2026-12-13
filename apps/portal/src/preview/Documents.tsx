@@ -100,7 +100,7 @@ export default function Documents() {
               {caseOfficer.name}: <ContactLine email={funder.email} phone={funder.phone} />.
             </p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button type="submit" variant="primary" className="w-full sm:w-auto">
               Save and continue
             </Button>

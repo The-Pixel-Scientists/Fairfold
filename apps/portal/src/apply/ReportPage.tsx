@@ -1,0 +1,353 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// One progress report, on a page of its own: the funder's questions for it,
+// saved as a draft a moment after each change and when the grantee asks, and
+// sent once every required question is answered. A report not yet open says
+// when it opens; one that was sent shows what was sent, and one sent back
+// can be changed and sent again. A press of "Send report" sends it once
+// however often it is repeated.
+
+import { ProblemError } from '@pixel-scientists/domain/api';
+import { visibleFields } from '@pixel-scientists/domain/forms';
+import type { Answers } from '@pixel-scientists/domain/forms';
+import {
+  getApplicantReport,
+  getApplication,
+  saveReportDraft,
+  submitReport,
+} from '@pixel-scientists/grants/contracts';
+import type { ApplicantReportDetail, Application } from '@pixel-scientists/grants/contracts';
+import {
+  AnswerView,
+  Button,
+  ErrorSummary,
+  FormSection,
+  Link,
+  SaveStatus,
+  Tag,
+  buttonClassName,
+  useLeaveGuard,
+  useParams,
+} from '@pixel-scientists/ui';
+import type { SaveState } from '@pixel-scientists/ui';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { callApi } from '../api.ts';
+import { useRead } from '../party/useRead.ts';
+import { messagesPath, reportsPath } from '../paths.ts';
+import { controlId, problemsOf, savable, shownScreens } from './form.ts';
+import type { Problem } from './form.ts';
+import { helpers } from './helpers.ts';
+import { ApplyPage, ApplyScreen } from './parts.tsx';
+import type { View } from './parts.tsx';
+import { reportDate, reportStanding } from './reportStanding.ts';
+import { crumbs, loadingApplication, noApplication } from './views.tsx';
+
+/** How long after the last change the draft is saved. */
+export const REPORT_SAVE_DELAY_MS = 1500;
+
+interface Loaded {
+  application: Application;
+  report: ApplicantReportDetail;
+}
+
+const notSent = 'Your report was not sent. Check your connection and select Send report again.';
+
+function BackLinks({ application }: { application: Application }) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <Link
+        to={reportsPath(application.id)}
+        className={buttonClassName('secondary', 'w-full sm:w-auto')}
+      >
+        Back to your progress reports
+      </Link>
+    </div>
+  );
+}
+
+/** A report the grantee cannot change now: not open yet, waiting for the funder, or accepted. */
+function ReportRead({ application, report }: Loaded) {
+  const answered = Object.keys(report.answers).length > 0;
+  const answers = report.answers as Answers;
+  return (
+    <>
+      {report.state === 'due' && (
+        <p className="max-w-prose text-body text-ink">
+          This report opens on {reportDate(report.opensOn)}. We will email you then, and you can
+          write it here.
+        </p>
+      )}
+      {report.state !== 'due' && !answered && (
+        <p className="max-w-prose text-body text-ink">
+          You sent this report as a message. Read it in your{' '}
+          <Link to={messagesPath(application.id)}>messages</Link>.
+        </p>
+      )}
+      {report.state !== 'due' && answered && (
+        <AnswerView
+          sections={shownScreens(report.definition, answers)}
+          visible={visibleFields(report.definition, answers)}
+          answers={answers}
+          helpers={helpers}
+          headingLevel="h2"
+        />
+      )}
+      <BackLinks application={application} />
+    </>
+  );
+}
+
+/** Saves the draft a moment after each change. Says how it went, and saves now when asked. */
+function useReportDraft(application: Application, report: ApplicantReportDetail) {
+  const [answers, setAnswers] = useState<Answers>(report.answers as Answers);
+  const [status, setStatus] = useState<SaveState>(
+    report.savedAt === null
+      ? { status: 'idle' }
+      : { status: 'saved', at: new Date(report.savedAt) },
+  );
+  const latest = useRef(answers);
+  const saved = useRef<Answers>(report.answers as Answers);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Changes made, and the count the last good save had seen. */
+  const edits = useRef(0);
+  const savedEdits = useRef(0);
+
+  const save = useCallback(async (): Promise<boolean> => {
+    clearTimeout(timer.current);
+    const seen = edits.current;
+    if (seen === savedEdits.current) return true;
+    const { body } = savable(report.definition, latest.current, saved.current);
+    setStatus({ status: 'saving' });
+    try {
+      const result = await callApi(saveReportDraft, {
+        params: { applicationId: application.id, reportId: report.id },
+        body: { answers: body },
+      });
+      saved.current = body;
+      savedEdits.current = Math.max(savedEdits.current, seen);
+      setStatus({ status: 'saved', at: new Date(result.savedAt) });
+      return true;
+    } catch {
+      setStatus({ status: 'failed' });
+      return false;
+    }
+  }, [application.id, report.definition, report.id]);
+
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  function change(fieldId: string, value: unknown) {
+    const next = Object.fromEntries(
+      Object.entries(latest.current).filter(([key]) => key !== fieldId),
+    );
+    if (value !== null) next[fieldId] = value;
+    latest.current = next;
+    edits.current += 1;
+    setAnswers(latest.current);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      void save();
+    }, REPORT_SAVE_DELAY_MS);
+  }
+
+  return { answers, change, status, save };
+}
+
+function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => void }) {
+  const draft = useReportDraft(application, report);
+  const { definition } = report;
+  const [attempt, setAttempt] = useState(0);
+  const [problems, setProblems] = useState<readonly Problem[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const key = useRef<string | null>(null);
+  useLeaveGuard(
+    draft.status.status === 'failed',
+    'Some of your report is not saved. If you leave this page, you may lose it.',
+  );
+
+  async function send() {
+    if (pending) return;
+    const found = problemsOf(definition, draft.answers, 'submit');
+    setProblems(found);
+    setAttempt((count) => count + 1);
+    if (found.length > 0) return;
+    setPending(true);
+    setMessage(null);
+    key.current ??= crypto.randomUUID();
+    try {
+      await callApi(
+        submitReport,
+        {
+          params: { applicationId: application.id, reportId: report.id },
+          body: { answers: savable(definition, draft.answers, {}).body },
+        },
+        { idempotencyKey: key.current },
+      );
+      key.current = null;
+      onSent();
+    } catch (error) {
+      const refused = error instanceof ProblemError && error.status >= 400 && error.status < 500;
+      if (refused) {
+        key.current = null;
+        setProblems(error.errors);
+      }
+      setMessage(refused ? error.detail : notSent);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const sections = shownScreens(definition, draft.answers);
+  const summary = problems.map((problem) => ({
+    fieldId: controlId(problem),
+    message: problem.message,
+  }));
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+      className="flex flex-col gap-10"
+    >
+      {report.state === 'returned' && (
+        <p className="max-w-prose rounded-md border border-divider bg-warning-soft p-4 text-body text-ink">
+          The funder sent this report back. Read why in your{' '}
+          <Link to={messagesPath(application.id)}>messages</Link>, change what they asked, then send
+          it again.
+        </p>
+      )}
+      {attempt > 0 && summary.length > 0 && <ErrorSummary key={attempt} errors={summary} />}
+      {sections.map((section) => (
+        <FormSection
+          key={section.id}
+          section={section}
+          visible={visibleFields(definition, draft.answers)}
+          answers={draft.answers}
+          problems={problems}
+          helpers={helpers}
+          onChange={draft.change}
+        />
+      ))}
+      {message !== null && (
+        <p role="alert" className="max-w-prose text-body font-medium text-danger">
+          {message}
+        </p>
+      )}
+      <div className="flex flex-col gap-3">
+        <SaveStatus dated state={draft.status} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Button
+            type="submit"
+            variant="primary"
+            aria-disabled={pending || undefined}
+            className="w-full sm:w-auto"
+          >
+            Send report<span className="sr-only">: {report.title}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full sm:w-auto"
+            onClick={() => {
+              void draft.save();
+            }}
+          >
+            Save and come back later
+          </Button>
+        </div>
+        <p className="max-w-prose text-sm text-muted">
+          We save your report as you write. The funder sees nothing until you send it.
+        </p>
+      </div>
+      <BackLinks application={application} />
+    </form>
+  );
+}
+
+function ReportBody({ application, report: first }: Loaded) {
+  const [report, setReport] = useState(first);
+  const [sent, setSent] = useState(false);
+  const { words, tone } = reportStanding(report);
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
+        <span>Due {reportDate(report.dueOn)}</span>
+        <Tag tone={tone}>{words}</Tag>
+      </p>
+      {sent && (
+        <p role="status" className="max-w-prose text-body font-medium text-ink">
+          {report.title} sent to the funder. We will let you know if they need anything else.
+        </p>
+      )}
+      {report.writable ? (
+        <ReportWrite
+          application={application}
+          report={report}
+          onSent={() => {
+            void callApi(getApplicantReport, {
+              params: { applicationId: application.id, reportId: report.id },
+            }).then(setReport, () => {
+              setReport({ ...report, state: 'submitted', writable: false });
+            });
+            setSent(true);
+          }}
+        />
+      ) : (
+        <ReportRead application={application} report={report} />
+      )}
+    </>
+  );
+}
+
+function view(loaded: Loaded): View {
+  return {
+    heading: {
+      title: loaded.report.title,
+      breadcrumbs: [
+        ...crumbs(loaded.application, 'Progress reports').map((crumb, index, all) =>
+          index === all.length - 1 ? { ...crumb, to: reportsPath(loaded.application.id) } : crumb,
+        ),
+        { label: loaded.report.title },
+      ],
+    },
+    body: <ReportBody {...loaded} />,
+  };
+}
+
+function ProgressReport() {
+  const { applicationId = '', reportId = '' } = useParams();
+  const read = useCallback(async (): Promise<Loaded> => {
+    const [application, report] = await Promise.all([
+      callApi(getApplication, { params: { applicationId } }),
+      callApi(getApplicantReport, { params: { applicationId, reportId } }),
+    ]);
+    return { application, report };
+  }, [applicationId, reportId]);
+  const { read: loaded, retry } = useRead(read);
+  return (
+    <ApplyPage
+      read={loaded}
+      retry={retry}
+      loading={{ ...loadingApplication, title: 'Progress report' }}
+      missing={noApplication}
+      view={view}
+    />
+  );
+}
+
+/** One progress report: `/applications/:applicationId/progress-reports/:reportId`. */
+export default function ReportPage() {
+  return (
+    <ApplyScreen>
+      <ProgressReport />
+    </ApplyScreen>
+  );
+}

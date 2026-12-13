@@ -12,6 +12,7 @@ import { Link, buttonClassName, cx, useParams } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { APPLICATIONS_PATH, PROGRAMMES_PATH } from '../paths.ts';
+import { GrantLink } from './grantLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationRead } from './reads.ts';
@@ -74,7 +75,7 @@ const toProgrammes = (
 /** The ways on from any outcome, at the foot of the page. */
 function Ways({ more }: { more?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-divider pt-8 sm:flex-row sm:items-center sm:gap-6">
+    <div className="flex flex-col gap-3 border-t border-divider pt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
       {more}
       <Link to={APPLICATIONS_PATH} className="inline-flex min-h-control items-center">
         Back to your applications
@@ -108,7 +109,7 @@ function Awarded({ application, amount }: { application: Application; amount: st
       <Block title="What happens next">
         <Steps steps={awardedSteps} />
       </Block>
-      <Ways />
+      <Ways more={<GrantLink applicationId={application.id} />} />
     </>
   );
 }

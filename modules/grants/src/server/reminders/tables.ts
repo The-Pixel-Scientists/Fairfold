@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the reminder handlers and jobs use (migrations 0060, 0061, 0068
-// and 0198), with the columns they touch. Inserts take `tenant_id` from
+// The tables the reminder handlers and jobs use (migrations 0060, 0061, 0068,
+// 0198 and 0231), with the columns they touch. Inserts take `tenant_id` from
 // `app.current_tenant_id()`, the transaction's own tenant, never from a value.
 
 import type { ReminderKind, ReminderReason } from '../../contracts/index.ts';
@@ -28,6 +28,8 @@ type ReminderTables = {
     review_overdue_after_days: number;
     review_repeat_every_days: number;
     review_template_version_id: string | null;
+    open_enabled: Generated<boolean>;
+    open_template_version_id: string | null;
     report_enabled: Generated<boolean>;
     report_repeat_every_days: Generated<number>;
     report_template_version_id: string | null;
@@ -78,6 +80,7 @@ type ReminderTables = {
     title: string;
     closes_at: Date;
     timezone: string;
+    report_due_soon_days: number;
     report_escalate_after_days: number;
   };
   'grants.programme': { id: string; title: string };
