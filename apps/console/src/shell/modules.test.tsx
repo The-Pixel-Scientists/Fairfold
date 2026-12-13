@@ -4,6 +4,7 @@ import { moduleIds, switchableModuleIds } from '@pixel-scientists/domain/platfor
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { lazy } from 'react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { consoleModules } from '../modules.ts';
@@ -15,6 +16,7 @@ const crmPage = vi.hoisted(() => ({ loaded: vi.fn(), listsLoaded: vi.fn() }));
 // The console reads the tool's routes as it starts; its landing page is the
 // code that must wait until someone opens the section.
 vi.mock('@pixel-scientists/crm/console', () => ({
+  CrmExtensions: ({ children }: { children: ReactNode }) => children,
   crmConsoleRoutes: [
     {
       path: '/crm/lists',
