@@ -73,6 +73,11 @@ test.describe('the programme set-up journey against the real API', () => {
     page,
   }) => {
     await signInAsManager(page);
+    // Sign-in lands on the home page; programmes are one step away in the menu.
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Programmes' })
+      .click();
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
 
     await createProgramme(page);
