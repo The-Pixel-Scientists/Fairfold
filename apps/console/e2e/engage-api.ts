@@ -18,9 +18,16 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 
 export const mailingId = uuid(1);
 export const listId = uuid(2);
+export const storyId = uuid(4);
+const consentId = uuid(5);
 const STAMP = '2026-11-01T09:00:00.000Z';
 
-const manager = ['engage.mailings.read', 'engage.mailings.manage', 'engage.mailings.send'];
+const manager = [
+  'engage.mailings.read',
+  'engage.mailings.manage',
+  'engage.mailings.send',
+  'engage.stories.manage',
+];
 
 interface Words {
   name: string;
@@ -43,6 +50,49 @@ export interface EngageStub {
   sent: SentRequest[];
   /** What the mailing holds now, or null before one is written. */
   mailing: () => Stored | null;
+}
+
+/** A published story with one person's consent, which the specs may withdraw. */
+function storyStub() {
+  let consentWithdrawn = false;
+  const story = () => ({
+    id: storyId,
+    title: 'A harbour that sings again',
+    body: 'Synthetic words about a choir the fund supports.\n\nA second paragraph.',
+    state: consentWithdrawn ? 'withdrawn' : 'published',
+    people: 1,
+    consenting: consentWithdrawn ? 0 : 1,
+    publishedAt: STAMP,
+    withdrawnAt: consentWithdrawn ? STAMP : null,
+    withdrawalReason: consentWithdrawn ? 'consent_withdrawn' : null,
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    consents: [
+      {
+        id: consentId,
+        personId: uuid(6),
+        personName: 'Ffion Synthetic',
+        current: true,
+        givenOn: '2026-10-20',
+        givenHow: 'in_writing',
+        withdrawnOn: consentWithdrawn ? '2026-11-02' : null,
+        withdrawalReason: consentWithdrawn ? 'person_asked' : null,
+      },
+    ],
+  });
+  return {
+    'GET /console/stories': () => {
+      const summary = Object.fromEntries(
+        Object.entries(story()).filter(([key]) => key !== 'body' && key !== 'consents'),
+      );
+      return ok({ stories: [summary] });
+    },
+    [`GET /console/stories/${storyId}`]: () => ok(story()),
+    [`POST /console/stories/${storyId}/consents/${consentId}/withdraw`]: () => {
+      consentWithdrawn = true;
+      return ok(story());
+    },
+  };
 }
 
 /** 44 people in every audience, 40 of whom agreed. */
@@ -133,6 +183,7 @@ export async function stubEngage(
       if (mailing !== null) mailing = { ...mailing, state: 'cancelled', completedAt: STAMP };
       return ok(full());
     },
+    ...storyStub(),
   });
   return { sent, mailing: () => mailing };
 }

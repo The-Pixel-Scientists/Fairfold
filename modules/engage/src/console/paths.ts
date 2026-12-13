@@ -7,3 +7,9 @@ export const NEW_MAILING_PATH = '/communications/new';
 
 export const mailingPath = (mailingId: string) => `/communications/${mailingId}`;
 export const editMailingPath = (mailingId: string) => `/communications/${mailingId}/edit`;
+
+export const STORIES_PATH = '/communications/stories';
+export const NEW_STORY_PATH = '/communications/stories/new';
+
+export const storyPath = (storyId: string) => `/communications/stories/${storyId}`;
+export const editStoryPath = (storyId: string) => `/communications/stories/${storyId}/edit`;

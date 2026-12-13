@@ -38,6 +38,7 @@ import {
   agentAccessStateSchema,
   agentClientInputSchema,
   agentClientSchema,
+  agentLimitInputSchema,
   agentConnectionSchema,
   agentToolInputSchema,
   agentToolSchema,
@@ -45,7 +46,9 @@ import {
   authorisationSchema,
   consentQuerySchema,
   consentSchema,
+  agentDraftSchema,
   myConnectionsSchema,
+  myDraftsSchema,
 } from './agents.ts';
 import {
   clientInputSchema,
@@ -281,6 +284,16 @@ export const removeAgentClient = defineRoute({
   responses: { 200: agentClientSchema },
 });
 
+export const setAgentLimit = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/agent-clients/:agentClientId/limit',
+  summary: 'Change how many tool calls an hour each connection of a registered agent may make',
+  params: z.strictObject({ agentClientId: idSchema }),
+  body: agentLimitInputSchema,
+  responses: { 200: agentClientSchema },
+});
+
 export const revokeAgentConnection = defineRoute({
   ...manage,
   method: 'POST',
@@ -305,6 +318,34 @@ export const revokeMyAgentConnection = defineRoute({
   summary: "End one of the member's own connections, at once",
   params: z.strictObject({ connectionId: idSchema }),
   responses: { 200: agentConnectionSchema },
+});
+
+export const listMyAgentDrafts = defineRoute({
+  ...connects,
+  method: 'GET',
+  path: '/console/my-agent-drafts',
+  summary: "List the drafts the member's agents wrote for them, the newest first",
+  responses: { 200: myDraftsSchema },
+});
+
+const draft = { params: z.strictObject({ draftId: idSchema }) } as const;
+
+export const markMyAgentDraftUsed = defineRoute({
+  ...connects,
+  ...draft,
+  method: 'POST',
+  path: '/console/my-agent-drafts/:draftId/use',
+  summary: 'Mark a draft as used, once the member has taken its words',
+  responses: { 200: agentDraftSchema },
+});
+
+export const discardMyAgentDraft = defineRoute({
+  ...connects,
+  ...draft,
+  method: 'POST',
+  path: '/console/my-agent-drafts/:draftId/discard',
+  summary: 'Discard a draft the member does not want',
+  responses: { 200: agentDraftSchema },
 });
 
 export const getAgentConsent = defineRoute({
@@ -348,9 +389,13 @@ export const connectRoutes = {
   setAgentTool,
   createAgentClient,
   removeAgentClient,
+  setAgentLimit,
   revokeAgentConnection,
   listMyAgentConnections,
   revokeMyAgentConnection,
+  listMyAgentDrafts,
+  markMyAgentDraftUsed,
+  discardMyAgentDraft,
   getAgentConsent,
   authoriseAgent,
   issueClientToken,

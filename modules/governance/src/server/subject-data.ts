@@ -34,7 +34,7 @@ export const subjectTables: Readonly<Record<string, Columns>> = {
     ...internal('tenant_id', 'id', 'person_id'),
     ['nature', 'personal'],
     ['summary', 'personal'],
-    ...internal('declared_on', 'ended_on'),
+    ...internal('declared_on', 'ended_on', 'organisation_id'),
     ...stamps,
   ],
   'governance.vote': internal(
@@ -44,6 +44,7 @@ export const subjectTables: Readonly<Record<string, Columns>> = {
     'person_id',
     'choice',
     'created_at',
+    'conflict_interest_id',
   ),
 };
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { BackupError } from './codes.ts';
 import type { Settings, StoreSettings } from './settings.ts';
-import { createStore, sourceStage, type Exec } from './store.ts';
+import { clientConfig, createStore, sourceStage, type Exec } from './store.ts';
 import { describe, it } from './testing.ts';
 
 const STORE: StoreSettings = {
@@ -12,6 +12,7 @@ const STORE: StoreSettings = {
   region: 'uk-1',
   bucket: 'backups',
   credentialsFile: '/run/secrets/store',
+  caFile: null,
 };
 
 function recording(responses: Record<string, unknown> = {}) {
@@ -152,6 +153,13 @@ describe('listVersions', () => {
   });
 });
 
+describe('the client settings', () => {
+  it('send and check a checksum only where the operation needs one, as S3-compatible stores accept', () => {
+    assert.match(clientConfig, /^request_checksum_calculation = when_required$/m);
+    assert.match(clientConfig, /^response_checksum_validation = when_required$/m);
+  });
+});
+
 describe('sourceStage', () => {
   const settings = {
     tools: { s3: '/usr/bin/s3' },
@@ -164,6 +172,16 @@ describe('sourceStage', () => {
     assert.deepEqual(stage.args.slice(0, 4), ['s3', 'cp', `s3://files/${key}`, '-']);
     assert.equal(stage.env['AWS_SHARED_CREDENTIALS_FILE'], '/run/secrets/source');
     assert.ok(!Object.keys(stage.env).includes('AWS_SECRET_ACCESS_KEY'));
+    assert.ok(!Object.keys(stage.env).includes('AWS_CA_BUNDLE'));
+  });
+
+  it("trusts the store's own authority where one is named", () => {
+    const stage = sourceStage(
+      { ...settings, source: { ...settings.source, caFile: '/etc/ca.pem' } },
+      '/scratch',
+      key,
+    );
+    assert.equal(stage.env['AWS_CA_BUNDLE'], '/etc/ca.pem');
   });
 
   it('refuses any other key', () => {

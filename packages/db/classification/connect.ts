@@ -8,7 +8,7 @@
 // the box. A webhook's address is the tenant's own receiver. Secrets are
 // kept as hashes or sealed, and the delivery log holds ids, codes, times
 // and status codes: never a body, a header or a value from an event.
-// Nothing is personal or special category.
+// Nothing is personal or special category, except an agent's draft.
 //
 // Clients, their secrets and webhooks are kept for the tenant's lifetime:
 // a revoked client stays as the record of what once had access. An access
@@ -48,6 +48,12 @@ const log: FieldClassification = {
   retention: { kind: 'fixed', days: 30, from: 'created_at' },
 };
 
+/** An agent's draft: words for the member it acts for, kept like a note. */
+const personal: FieldClassification = {
+  sensitivity: 'personal',
+  retention: { kind: 'tenant_lifetime' },
+};
+
 const key = { tenant_id: internal, id: internal } as const;
 const times = { created_at: internal, updated_at: internal } as const;
 const actors = { created_by: internal, updated_by: internal } as const;
@@ -58,6 +64,7 @@ export const connect = {
     name: internal,
     permissions: internal,
     ceiling: internal,
+    requests_per_minute: internal,
     last_used_at: internal,
     revoked_at: internal,
     ...times,
@@ -139,6 +146,7 @@ export const connect = {
     ...key,
     name: internal,
     redirect_uris: internal,
+    calls_per_hour: internal,
     removed_at: internal,
     ...times,
     ...actors,
@@ -184,9 +192,29 @@ export const connect = {
     record_ids: internal,
     created_at: internal,
   },
+  // An agent's draft for its member (migration 0222): its words may be
+  // about anyone the member works with, so they count as personal.
+  'connect.agent_draft': {
+    ...key,
+    connection_id: internal,
+    membership_id: internal,
+    kind: internal,
+    title: personal,
+    body: personal,
+    record_id: internal,
+    state: internal,
+    settled_at: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
-export const connectSubjects: SubjectPathRegistry = {};
+export const connectSubjects: SubjectPathRegistry = {
+  'connect.agent_draft': {
+    kind: 'none',
+    reason:
+      "An agent's words for the member it acts for, about their work: like a note, it is about others, and its member reads it in the console.",
+  },
+};
 
 const administration: ProcessingEntry = {
   purpose: 'tenant_administration',
@@ -210,4 +238,11 @@ export const connectProcessing: ProcessingRegistry<typeof connect> = {
   'connect.agent_code': administration,
   'connect.agent_token': administration,
   'connect.agent_call': administration,
+  'connect.agent_draft': {
+    purpose: 'grant_applications',
+    legalBasis: 'contract',
+    processors: ['hosting', 'backup'],
+    dataSubjects: ['applicant', 'staff_member'],
+    dataCategories: ['other'],
+  },
 };

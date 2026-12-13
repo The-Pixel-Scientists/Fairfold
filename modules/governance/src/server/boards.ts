@@ -30,6 +30,7 @@ const columns = [
   'parent_id',
   'description',
   'quorum',
+  'conflict_rule',
   'archived_at',
   'created_at',
   'updated_at',
@@ -42,6 +43,7 @@ export interface BoardRow {
   readonly parent_id: string | null;
   readonly description: string;
   readonly quorum: number | null;
+  readonly conflict_rule: string;
   readonly archived_at: Date | null;
   readonly created_at: Date;
   readonly updated_at: Date;
@@ -54,6 +56,7 @@ const toBoard = (row: BoardRow): Board => ({
   parentId: row.parent_id,
   description: row.description,
   quorum: row.quorum,
+  conflictRule: row.conflict_rule === 'stop' ? 'stop' : 'warn',
   archivedAt: row.archived_at === null ? null : iso(row.archived_at),
   createdAt: iso(row.created_at),
   updatedAt: iso(row.updated_at),
@@ -89,12 +92,13 @@ export async function openBoard(
   return row;
 }
 
-const written = ({ name, kind, parentId, description, quorum }: BoardInput) => ({
+const written = ({ name, kind, parentId, description, quorum, conflictRule }: BoardInput) => ({
   name,
   kind,
   parent_id: parentId,
   description,
   quorum,
+  conflict_rule: conflictRule,
 });
 
 export function boardHandlers(deps: GovernanceDependencies) {

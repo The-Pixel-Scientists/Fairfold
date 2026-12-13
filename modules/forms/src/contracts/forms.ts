@@ -324,6 +324,7 @@ export const listForms = defineRoute({
   ...manage,
   method: 'GET',
   path: '/console/forms',
+  outside: { carries: 'internal', tool: 'list_forms' },
   summary: 'List forms, the most recently changed first, a page at a time',
   query: formQuerySchema,
   responses: { 200: formPageSchema },

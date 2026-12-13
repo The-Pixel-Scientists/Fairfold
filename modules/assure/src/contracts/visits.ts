@@ -117,6 +117,7 @@ export const listVisits = defineRoute({
   ...manage,
   method: 'GET',
   path: '/console/visits',
+  outside: { carries: 'personal', tool: 'list_visits' },
   summary: 'List monitoring visits, for an organisation or application, a page at a time',
   query: visitQuerySchema,
   responses: { 200: visitPageSchema },

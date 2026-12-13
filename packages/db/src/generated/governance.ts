@@ -25,6 +25,7 @@ export interface GovernanceAgendaItem {
 
 export interface GovernanceBoard {
   archived_at: Timestamp | null;
+  conflict_rule: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
   description: Generated<string>;
@@ -70,6 +71,14 @@ export interface GovernanceDecisionRecord {
   votes_for: number | null;
 }
 
+export interface GovernanceDecisionSubject {
+  created_at: Generated<Timestamp>;
+  decision_id: string;
+  id: Generated<string>;
+  organisation_id: string;
+  tenant_id: string;
+}
+
 export interface GovernanceDeclaredInterest {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -77,6 +86,7 @@ export interface GovernanceDeclaredInterest {
   ended_on: Timestamp | null;
   id: Generated<string>;
   nature: string;
+  organisation_id: string | null;
   person_id: string;
   summary: string;
   tenant_id: string;
@@ -122,6 +132,7 @@ export interface GovernanceMeeting {
 
 export interface GovernanceVote {
   choice: string;
+  conflict_interest_id: string | null;
   created_at: Generated<Timestamp>;
   decision_id: string;
   id: Generated<string>;
@@ -134,6 +145,7 @@ export interface DB {
   'governance.board': GovernanceBoard;
   'governance.board_member': GovernanceBoardMember;
   'governance.decision_record': GovernanceDecisionRecord;
+  'governance.decision_subject': GovernanceDecisionSubject;
   'governance.declared_interest': GovernanceDeclaredInterest;
   'governance.delegation_rule': GovernanceDelegationRule;
   'governance.meeting': GovernanceMeeting;

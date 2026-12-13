@@ -70,6 +70,8 @@ export interface AgentEndpoint {
   readonly readAccess: GrantHandlers['readAccess'];
   /** Records one tool call and its audit event. */
   readonly recordCall: GrantHandlers['recordCall'];
+  /** Saves what the drafting tool was given as a draft for the caller's member. */
+  readonly saveDraft: GrantHandlers['saveDraft'];
   /** Every tool the process offers, with the route each wraps. */
   readonly tools: () => readonly CatalogueTool[];
 }

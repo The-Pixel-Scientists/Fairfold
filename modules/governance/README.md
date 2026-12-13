@@ -34,7 +34,22 @@ Code name: `governance`.
   outside a meeting.
 - **Register of interests.** What a person has declared, the kind of
   interest in the organisation's own words, when it was declared and when it
-  ended. It has its own two permissions, and every reading of it is audited.
+  ended, and the organisation it is in where there is one. It has its own
+  two permissions, and every reading of it is audited.
+- **Conflicts of interest on votes.** A decision may name the
+  organisations it is about, such as an applicant. Named votes are then
+  checked against interests declared in those organisations that held on
+  the decision's date. Each group sets its own rule: warn, so the vote is
+  recorded once the person recording it confirms it, or stop, so the
+  member can only be recorded as taking no part. The vote keeps the
+  interest it was checked against, and that interest can then be ended but
+  not removed.
+- **Board packs.** Each meeting's page downloads its board pack as an
+  accessible PDF made from the records as they stand: the meeting, who sits
+  on the group that day, the agenda and its notes, each decision with the
+  organisations it is about and how the vote fell, the approved minutes,
+  and, for a member who may read applications, the funding figures behind
+  those organisations. The pack is made on request and never stored.
 - **Delegated authority.** Rules that say who may approve what, up to what
   amount, and how many approvers it takes. A rule is held by a role, a team
   or a board, never by a named person, so it survives people moving on
@@ -44,9 +59,8 @@ Code name: `governance`.
 
 ## What is not built yet
 
-- A check of declared interests against the applications a reviewer or a
-  board member is asked to decide.
-- Board packs. Their PDF output needs a dependency that is not yet approved.
+- A check of declared interests against the applications a reviewer is
+  asked to score.
 - A view for trustees in the portal.
 - Risks, policies and incidents.
 - Rows in the data warehouse.

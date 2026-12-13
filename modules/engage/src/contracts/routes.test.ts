@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { mailingInputSchema } from './mailings.ts';
+import { consentInputSchema, storyInputSchema } from './stories.ts';
 import { engageMessages } from './messages.ts';
 import * as routes from './routes.ts';
 
@@ -56,6 +57,9 @@ describe('engage routes', () => {
         'GET /console/mailings/:mailingId',
         'GET /console/mailings/:mailingId/audience',
         'GET /console/mailings/:mailingId/deliveries',
+        'GET /console/stories',
+        'GET /console/published-stories',
+        'GET /console/stories/:storyId',
       ],
       'engage.mailings.manage': [
         'POST /console/mailings',
@@ -65,6 +69,16 @@ describe('engage routes', () => {
       'engage.mailings.send': [
         'POST /console/mailings/:mailingId/send',
         'POST /console/mailings/:mailingId/cancel',
+      ],
+      'engage.stories.manage': [
+        'POST /console/stories',
+        'PUT /console/stories/:storyId',
+        'DELETE /console/stories/:storyId',
+        'POST /console/stories/:storyId/consents',
+        'DELETE /console/stories/:storyId/consents/:consentId',
+        'POST /console/stories/:storyId/consents/:consentId/withdraw',
+        'POST /console/stories/:storyId/publish',
+        'POST /console/stories/:storyId/withdraw',
       ],
     });
   });
@@ -77,7 +91,7 @@ describe('engage routes', () => {
 
   it('make the create idempotent', () => {
     const creates = engageRoutes.filter((route) => Object.hasOwn(route.responses, 201));
-    expect(creates).toEqual([routes.createMailing]);
+    expect(creates).toEqual([routes.createMailing, routes.createStory]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
 
@@ -86,6 +100,8 @@ describe('engage routes', () => {
       for (const part of [route.params, route.query, route.body]) {
         if (part === undefined || !(part instanceof z.ZodType)) continue;
         for (const key of keysIn(part)) {
+          // Recording a consent names the person who gave it, never the acting member.
+          if (route === routes.addStoryConsent && key === 'personId') continue;
           expect(key, route.path).not.toMatch(
             /tenant|user|membership|actor|person|party|email|address/i,
           );
@@ -113,6 +129,39 @@ describe('engage routes', () => {
     ] as const) {
       expect(engage(role), role).toEqual([]);
     }
+  });
+});
+
+it('let an agent read mailings and stories, and nothing that writes or sends', () => {
+  const marked = engageRoutes.filter((route) => 'outside' in route);
+  expect(marked).toEqual([routes.listMailings, routes.listStories, routes.listPublishedStories]);
+  for (const route of marked) expect(route.method).toBe('GET');
+  expect(routes.listPublishedStories.outside).toEqual({
+    carries: 'personal',
+    tool: 'list_published_stories',
+  });
+});
+
+describe('a story', () => {
+  it('needs a title, keeps line breaks and refuses hidden characters', () => {
+    expect(storyInputSchema.parse({ title: ' Harbour ', body: 'One\r\nTwo' })).toEqual({
+      title: 'Harbour',
+      body: 'One\nTwo',
+    });
+    const untitled = storyInputSchema.safeParse({ title: ' ', body: '' });
+    expect(untitled.error?.issues[0]?.message).toBe(engageMessages.storyTitle);
+  });
+
+  it('records consent with a day and a way from the checked list', () => {
+    const personId = '0190a8c0-0000-7000-8000-000000000001';
+    expect(
+      consentInputSchema.safeParse({ personId, givenOn: '2026-12-01', givenHow: 'in_writing' })
+        .success,
+    ).toBe(true);
+    const how = consentInputSchema.safeParse({ personId, givenOn: '2026-12-01', givenHow: 'x' });
+    expect(how.error?.issues[0]?.message).toBe(engageMessages.consentWay);
+    const when = consentInputSchema.safeParse({ personId, givenOn: '1/12', givenHow: 'verbally' });
+    expect(when.error?.issues[0]?.message).toBe(engageMessages.givenOn);
   });
 });
 

@@ -272,6 +272,7 @@ export const getLadder = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/progress-reports',
+  outside: { carries: 'personal', tool: 'list_progress_reports' },
   summary: 'Read every progress report not yet accepted, by step of the overdue ladder',
   query: ladderQuerySchema,
   responses: { 200: ladderSchema },

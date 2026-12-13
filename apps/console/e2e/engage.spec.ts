@@ -69,3 +69,34 @@ test.describe('mailings', () => {
     await expect(page.getByRole('link', { name: /mailing/i })).toHaveCount(0);
   });
 });
+
+test.describe('stories', () => {
+  test('takes a published story down when someone in it withdraws consent', async ({ page }) => {
+    const { sent } = await stubEngage(page);
+    await page.goto('/northfield/communications');
+    await page.getByRole('link', { name: 'Stories' }).click();
+    await expect(page.getByRole('row', { name: /A harbour that sings again/ })).toContainText(
+      '1 of 1 agreed',
+    );
+    await page.getByRole('link', { name: 'A harbour that sings again' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('A harbour that sings again');
+    await expect(page.getByRole('button', { name: 'Take down' })).toBeVisible();
+
+    await page.getByRole('button', { name: "Withdraw Ffion Synthetic's consent" }).click();
+    const dialog = page.getByRole('dialog', { name: "Withdraw Ffion Synthetic's consent?" });
+    await expect(dialog).toContainText('comes down as soon as you save');
+    await dialog.getByRole('button', { name: 'Withdraw consent' }).click();
+    await expect(dialog.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
+    await dialog
+      .getByLabel('Why consent ended')
+      .selectOption({ label: 'They asked to withdraw it' });
+    await dialog.getByRole('button', { name: 'Withdraw consent' }).click();
+    await expect(dialog).toBeHidden();
+
+    await expect(page.getByText('This story has been taken down')).toBeVisible();
+    await expect(page.getByText('Someone in it withdrew their consent')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Take down' })).toHaveCount(0);
+    const withdrawal = sent.find(({ key }) => key.endsWith('/withdraw'));
+    expect(withdrawal?.body).toMatchObject({ reason: 'person_asked' });
+  });
+});

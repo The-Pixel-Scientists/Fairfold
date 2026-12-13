@@ -38,8 +38,25 @@ data yet.
   registers each agent. A member then approves an agent for themselves,
   on a page of the console, and chooses which tools it may use. The agent
   acts for that member, sees no more than they can, and stops when they
-  lose access. Every tool reads; none changes anything. The first two
-  tools are the list of submissions and one submission.
+  lose access. Every tool but one reads and changes nothing. Each module offers
+  its own: submissions, commitments and progress reports in Grants; people,
+  organisations, lists, segments and timelines in CRM; checklists and
+  visits in Due Diligence; forms and responses in Forms; reports in
+  Reporting; frameworks, results and reported figures in Impact; boards,
+  meetings, decisions and declared interests in Governance; mailings and
+  stories in Communications; and organisations in the shared record. A
+  tool of a module that is off does not exist for the funder.
+- **Drafts from agents.** The one tool that writes, `connect_save_draft`,
+  saves a note, an email or a summary for the member the agent acts for.
+  The draft waits for that member alone, under "Drafts from your agents"
+  on the Integrations screen, where they read it, copy it, and mark it
+  used or discard it. A draft changes no record and decides nothing: no
+  tool can award, reject, release or pay.
+- **Limits for each client and agent.** An administrator sets how many
+  requests a minute each API client may make (120 to start, up to 300)
+  and how many tool calls an hour each connection of an agent may make
+  (200 to start, up to 2,000). Both sit under the limits every signed-in
+  member has, so they only ever narrow.
 - **One screen in the console,** under Integrations, for clients, secrets,
   webhooks and agent access, with each member's own agent connections.
 - **Audit.** Every change to a client, a webhook or agent access is in the
@@ -52,9 +69,9 @@ data yet.
 - Changes through a client, not only reads.
 - A software development kit, and the licence permission for plugin
   authors ([ADR 0044](../../docs/adr/0044-plugin-api-v1.md)).
-- More for agents: tools that draft and propose for a person to decide
-  on, limits for each connection, and a host of its own for the server.
-  No agent ever makes a decision: a person decides in Fairfold.
+- More for agents: tools that propose a change for a person to decide on,
+  and a host of its own for the server. No agent ever makes a decision: a
+  person decides in Fairfold.
 - Tools to bring data in from the system a funder uses today.
 
 ## Connecting an agent

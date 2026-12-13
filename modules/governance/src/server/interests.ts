@@ -42,6 +42,7 @@ const selectInterests = (db: GovernanceDb) =>
       'summary',
       eb.cast<string>('declared_on', 'text').as('declared_on'),
       eb.cast<string | null>('ended_on', 'text').as('ended_on'),
+      'organisation_id',
       'created_at',
       'updated_at',
     ]);
@@ -50,7 +51,11 @@ type InterestRow = Awaited<
   ReturnType<ReturnType<typeof selectInterests>['executeTakeFirstOrThrow']>
 >;
 
-const toInterest = (row: InterestRow, people: ReadonlyMap<string, PersonLabel>): Interest => ({
+const toInterest = (
+  row: InterestRow,
+  people: ReadonlyMap<string, PersonLabel>,
+  organisations: ReadonlyMap<string, string>,
+): Interest => ({
   id: row.id,
   personId: row.person_id,
   personName: people.get(row.person_id)?.name ?? null,
@@ -58,16 +63,24 @@ const toInterest = (row: InterestRow, people: ReadonlyMap<string, PersonLabel>):
   summary: row.summary,
   declaredOn: row.declared_on,
   endedOn: row.ended_on,
+  organisationId: row.organisation_id,
+  organisationName:
+    row.organisation_id === null ? null : (organisations.get(row.organisation_id) ?? null),
   createdAt: iso(row.created_at),
   updatedAt: iso(row.updated_at),
 });
 
-const written = ({ nature, summary, declaredOn, endedOn }: InterestUpdate) => ({
+const written = ({ nature, summary, declaredOn, endedOn, organisationId }: InterestUpdate) => ({
   nature,
   summary,
   declared_on: declaredOn,
   ended_on: endedOn,
+  organisation_id: organisationId,
 });
+
+/** The organisations the rows name. */
+const organisationIdsOf = (rows: readonly InterestRow[]) =>
+  rows.flatMap((row) => (row.organisation_id === null ? [] : [row.organisation_id]));
 
 /** Named in an event, without their values: both are about the person. */
 const UNKEPT = ['nature', 'summary'] as const;
@@ -83,7 +96,19 @@ export function interestHandlers(deps: GovernanceDependencies) {
   }
 
   const named = async (tx: Tx, row: InterestRow): Promise<Interest> =>
-    toInterest(row, await deps.people(tx, [row.person_id]));
+    toInterest(
+      row,
+      await deps.people(tx, [row.person_id]),
+      await deps.organisations(tx, organisationIdsOf([row])),
+    );
+
+  /** The organisation, where one is named, is on the shared record. */
+  async function checkOrganisation(tx: Tx, organisationId: string | null) {
+    if (organisationId === null) return;
+    if (!(await deps.organisations(tx, [organisationId])).has(organisationId)) {
+      throw field('organisationId', governanceMessages.organisation);
+    }
+  }
 
   /** The person, who must still be one to write about. */
   async function currentPerson(tx: Tx, personId: string): Promise<PersonLabel | undefined> {
@@ -105,13 +130,14 @@ export function interestHandlers(deps: GovernanceDependencies) {
       tx,
       rows.map((row) => row.person_id),
     );
+    const organisations = await deps.organisations(tx, organisationIdsOf(rows));
     for (const row of rows) {
       await context.audit.read({
         action: 'governance.declared_interest.viewed',
         entityId: row.id,
       });
     }
-    return { interests: rows.map((row) => toInterest(row, people)) };
+    return { interests: rows.map((row) => toInterest(row, people, organisations)) };
   }
 
   /** For a replay of the record: the interest as it reads now. */
@@ -128,6 +154,7 @@ export function interestHandlers(deps: GovernanceDependencies) {
     if ((await currentPerson(tx, personId)) === undefined) {
       throw field('personId', governanceMessages.person);
     }
+    await checkOrganisation(tx, input.body.organisationId);
     const values = written(input.body);
     const { id } = await governanceDb(tx)
       .insertInto('governance.declared_interest')
@@ -156,6 +183,7 @@ export function interestHandlers(deps: GovernanceDependencies) {
     const { interestId } = input.params;
     const found = await readInterest(tx, interestId, true);
     await currentPerson(tx, found.person_id);
+    await checkOrganisation(tx, input.body.organisationId);
     const values = written(input.body);
     const changes = changesBetween('governance.declared_interest', { ...found }, values, UNKEPT);
     if (Object.keys(changes).length === 0) return named(tx, found);
@@ -175,6 +203,13 @@ export function interestHandlers(deps: GovernanceDependencies) {
   async function removeInterest({ tx, context, input }: Args<InterestParams>): Promise<undefined> {
     const { interestId } = input.params;
     const found = await readInterest(tx, interestId, true);
+    const weighed = await governanceDb(tx)
+      .selectFrom('governance.vote')
+      .select('id')
+      .where('conflict_interest_id', '=', interestId)
+      .limit(1)
+      .executeTakeFirst();
+    if (weighed !== undefined) throw deps.refuse(409, governanceRefusals.interestWeighed);
     // Before the delete: the event's subject is read from the row.
     await context.audit.record({
       action: 'governance.declared_interest.removed',

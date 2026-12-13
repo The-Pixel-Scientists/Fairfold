@@ -15,6 +15,10 @@
 #      the data kept: the slug stays taken, the mail check arrives, and a
 #      new organisation's invitation arrives. Check a certificate
 #      challenge is served.
+#   5. ./fairfold backup to a store with object lock over TLS from a
+#      private authority, then ./fairfold restore-drill, whose row and
+#      organisation counts must match the live database's. A second backup
+#      the same day does nothing.
 #
 # ./fairfold pull, which checks signatures against the public registry, is
 # the one step not run: these images are built here and never signed. With
@@ -111,6 +115,18 @@ mkdir -p "$work/mail"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=Fairfold CI mail' \
   -addext 'subjectAltName=DNS:mailpit' -keyout "$work/mail/mail-key.pem" -out "$work/mail/mail.pem" 2>/dev/null
 chmod 644 "$work/mail/"*.pem
+# The backup store: its own certificate, one identity, and the signing keys its servers share.
+mkdir -p "$work/store"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=Fairfold CI backup store' \
+  -addext 'subjectAltName=DNS:backup-store,DNS:localhost' \
+  -keyout "$work/store/store-key.pem" -out "$work/store/store.pem" 2>/dev/null
+store_secret=$(openssl rand -hex 24)
+printf '{"identities":[{"name":"ci-backup","credentials":[{"accessKey":"ci-backup","secretKey":"%s"}],"actions":["Admin:ci-backups","Read:ci-backups","Write:ci-backups","List:ci-backups","Tagging:ci-backups"]}]}' \
+  "$store_secret" >"$work/store/identities.json"
+for key in signing signing.read filer_signing filer_signing.read; do
+  printf '[jwt.%s]\nkey = "%s"\n' "$key" "$(openssl rand -hex 16)"
+done >"$work/store/security.toml"
+chmod 644 "$work/store/"*
 cat >>"$kit/fairfold.env" <<SETTINGS
 TPS_PROJECT=$project
 TPS_CONSOLE_HOST=$console
@@ -125,7 +141,7 @@ TPS_HTTP_PORT=$http_port
 TPS_HTTPS_PORT=$https_port
 SETTINGS
 export TPS_COMPOSE_TEST_FILE="$root/infra/compose/selfhost/ci/compose.ci.yaml"
-export TPS_CI_MAIL_CERTS="$work/mail" TPS_CI_MAIL_PORT=$mail_port
+export TPS_CI_MAIL_CERTS="$work/mail" TPS_CI_MAIL_PORT=$mail_port TPS_CI_STORE_DIR="$work/store"
 pin previous
 (cd "$kit" && ./fairfold certificate self-signed)
 [ "$(stat -c '%a' "$kit/secrets/auth_secret")" = 600 ] || fail "auth_secret is not private."
@@ -175,4 +191,61 @@ answer=$(curl --silent --fail --resolve "$console:$http_port:127.0.0.1" \
   "http://$console:$http_port/.well-known/acme-challenge/$token") || fail "The challenge was not served."
 [ "$answer" = challenge-answer ] || fail "The challenge answered: $answer"
 
-step "Passed: install, first run, upgrade from ${previous:-this commit} and challenges"
+step "Off-site backup and the restore drill"
+# A throwaway age key pair, made with the backup image's own age-keygen.
+docker run --rm --entrypoint /usr/bin/age-keygen "$project/backup:current" >"$work/backup-key" 2>/dev/null
+chmod 600 "$work/backup-key"
+grep -o 'age1[0-9a-z]*' "$work/backup-key" >"$kit/backup-recipients.txt"
+(umask 077 && printf '[default]\naws_access_key_id = ci-backup\naws_secret_access_key = %s\n' "$store_secret" \
+  >"$kit/secrets/backup_store_credentials")
+cat >>"$kit/fairfold.env" <<SETTINGS
+TPS_BACKUP_STORE_ENDPOINT=https://backup-store:8333
+TPS_BACKUP_STORE_REGION=us-east-1
+TPS_BACKUP_STORE_BUCKET=ci-backups
+TPS_BACKUP_STORE_CA_FILE=$work/store/store.pem
+TPS_BACKUP_KEY_ID=ci-backup-key
+SETTINGS
+# The bucket, with versioning and object lock from the start, as a provider makes it.
+(cd "$kit" && ./fairfold compose run --rm --no-deps --entrypoint /usr/local/bin/aws \
+  --env AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
+  --env AWS_CA_BUNDLE=/etc/fairfold/backup-store-ca.pem backup \
+  --endpoint-url https://backup-store:8333 --region us-east-1 \
+  s3api create-bucket --bucket ci-backups --object-lock-enabled-for-bucket >/dev/null) ||
+  fail "The backup store refused the bucket."
+# Nothing writes while the snapshot is taken and counted, so the drill's counts can be compared.
+(cd "$kit" && ./fairfold compose stop api worker >/dev/null) || fail "Could not stop the api and worker."
+# On a failure the job prints only a code, so the same calls are made again here with their errors shown.
+store_diagnosis() {
+  # shellcheck disable=SC2016 # Expanded in the container.
+  (cd "$kit" && ./fairfold compose run --rm --no-deps --entrypoint /bin/sh backup -c '
+    /usr/local/bin/aws --version
+    printf "[default]\nrequest_checksum_calculation = when_required\n" >/tmp/client-config
+    echo probe >/tmp/probe
+    for call in get-bucket-versioning get-object-lock-configuration "put-object --key probes/ci --body /tmp/probe"; do
+      echo "$call:"
+      env -i HOME=/tmp AWS_CONFIG_FILE=/tmp/client-config AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
+        AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE" /usr/local/bin/aws s3api $call --bucket ci-backups \
+        --endpoint-url https://backup-store:8333 --region us-east-1 --output json
+    done') >&2 || true
+}
+(cd "$kit" && ./fairfold backup) >"$work/backup.out" ||
+  { cat "$work/backup.out" >&2; store_diagnosis; fail "./fairfold backup"; }
+grep -q '"outcome":"ok"' "$work/backup.out" || fail "The backup did not finish: $(cat "$work/backup.out")"
+counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenant_id;', c.oid::regclass, c.oid::regclass)
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+  WHERE c.relkind = 'r' AND c.relforcerowsecurity ORDER BY 1"
+live_psql() { (cd "$kit" && ./fairfold compose exec -T postgres psql --username=postgres --dbname=tps -At -v ON_ERROR_STOP=1 "$@"); }
+live_psql -c "$counts_sql" | live_psql >"$work/live-counts" || fail "Could not count the live rows."
+live_rows=$(awk -F'|' '{ total += $3 } END { print total + 0 }' "$work/live-counts")
+live_tenants=$(cut -d'|' -f2 "$work/live-counts" | sort -u | wc -l)
+(cd "$kit" && ./fairfold restore-drill --identity "$work/backup-key") | tee "$work/drill.out" ||
+  fail "./fairfold restore-drill"
+grep -q "Restored $live_rows rows in [0-9]* tenant tables for $live_tenants organisations." "$work/drill.out" ||
+  fail "The drill's counts differ from the live database's $live_rows rows for $live_tenants organisations."
+(cd "$kit" && ./fairfold backup) >"$work/second.out" || { cat "$work/second.out" >&2; fail "The second backup"; }
+grep -q '"outcome":"already_complete"' "$work/second.out" || fail "A second backup the same day did more: $(cat "$work/second.out")"
+(cd "$kit" && ./fairfold compose start api worker >/dev/null) || fail "Could not start the api and worker again."
+echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing."
+
+step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, backup and restore drill"

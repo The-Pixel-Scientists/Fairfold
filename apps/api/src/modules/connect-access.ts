@@ -52,7 +52,7 @@ export function clientReader(
         .innerJoin('connect.api_client as c', (join) =>
           join.onRef('c.tenant_id', '=', 't.tenant_id').onRef('c.id', '=', 't.client_id'),
         )
-        .select(['c.id', 'c.permissions', 'c.ceiling'])
+        .select(['c.id', 'c.permissions', 'c.ceiling', 'c.requests_per_minute'])
         .where('t.token_hash', '=', named.hash)
         .where('t.expires_at', '>', now())
         .where('c.revoked_at', 'is', null)
@@ -73,6 +73,7 @@ export function clientReader(
           id: found.id,
           permissions: found.permissions.filter(isPermission),
           ceiling: found.ceiling,
+          requestsPerMinute: found.requests_per_minute,
         },
       },
     };

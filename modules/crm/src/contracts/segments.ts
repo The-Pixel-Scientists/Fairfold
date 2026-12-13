@@ -219,6 +219,7 @@ export const listSegments = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/crm/segments',
+  outside: { carries: 'internal', tool: 'list_segments' },
   summary: 'List segments by name, archived segments last',
   query: pageQuerySchema,
   responses: { 200: segmentPageSchema },

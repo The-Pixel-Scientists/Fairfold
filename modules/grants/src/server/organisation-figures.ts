@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The funding figures behind a decision about an organisation, for another
+// tool's board pack (ADR 0016): how many applications it has made, how many
+// were funded, how much was awarded and how much has been paid. Only
+// released decisions count (rule 8), so a pack never shows an outcome the
+// organisation has not been told. Read in the caller's transaction, so
+// row-level security keeps it to the tenant; nothing while grants is off.
+// The caller decides whether the member may see them.
+
+import type { Tx } from './programme/tables.ts';
+
+export interface OrganisationFigures {
+  readonly organisationId: string;
+  /** Applications sent in, not drafts. */
+  readonly applications: number;
+  /** Of those, how many had a released decision to fund them. */
+  readonly funded: number;
+  readonly awardedMinor: number;
+  readonly paidMinor: number;
+}
+
+type Tables = {
+  'app.tenant_module': { module: string; enabled: boolean };
+  'grants.application': { id: string; organisation_id: string; status: string };
+  'grants.decision': {
+    application_id: string;
+    outcome: string;
+    amount_minor: string | null;
+    released_at: Date | null;
+  };
+  'grants.payment': { application_id: string; amount_minor: string; paid_on: Date | null };
+};
+
+export async function organisationFigures(
+  tx: Tx,
+  organisationIds: readonly string[],
+): Promise<readonly OrganisationFigures[]> {
+  if (organisationIds.length === 0) return [];
+  const db = tx.$extendTables<Tables>();
+  const on = await db
+    .selectFrom('app.tenant_module')
+    .select('enabled')
+    .where('module', '=', 'grants')
+    .executeTakeFirst();
+  if (on?.enabled !== true) return [];
+  const ids = [...new Set(organisationIds)];
+  const applications = await db
+    .selectFrom('grants.application')
+    .select(['id', 'organisation_id'])
+    .where('organisation_id', 'in', ids)
+    .where('status', '<>', 'draft')
+    .execute();
+  const applicationIds = applications.map(({ id }) => id);
+  const decisions =
+    applicationIds.length === 0
+      ? []
+      : await db
+          .selectFrom('grants.decision')
+          .select(['application_id', 'amount_minor'])
+          .where('application_id', 'in', applicationIds)
+          .where('outcome', '=', 'accepted')
+          .where('released_at', 'is not', null)
+          .execute();
+  const funded = new Set(decisions.map(({ application_id }) => application_id));
+  const payments =
+    funded.size === 0
+      ? []
+      : await db
+          .selectFrom('grants.payment')
+          .select(['application_id', 'amount_minor'])
+          .where('application_id', 'in', [...funded])
+          .where('paid_on', 'is not', null)
+          .execute();
+  const ownerOf = new Map(applications.map(({ id, organisation_id }) => [id, organisation_id]));
+  return ids.map((organisationId) => {
+    const own = (applicationId: string) => ownerOf.get(applicationId) === organisationId;
+    return {
+      organisationId,
+      applications: applications.filter((row) => row.organisation_id === organisationId).length,
+      funded: [...funded].filter(own).length,
+      awardedMinor: decisions
+        .filter((row) => own(row.application_id))
+        .reduce((sum, row) => sum + Number(row.amount_minor ?? 0), 0),
+      paidMinor: payments
+        .filter((row) => own(row.application_id))
+        .reduce((sum, row) => sum + Number(row.amount_minor), 0),
+    };
+  });
+}

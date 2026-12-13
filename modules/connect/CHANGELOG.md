@@ -26,6 +26,12 @@ June 2027. It is not released yet.
   address.
 - A member's own agent connections on the Integrations screen, which they
   can end at any time.
+- Read tools from every wave 1 and wave 2 module, and the shared record's
+  organisations (#129).
+- A drafting tool: an agent saves a note, an email or a summary that waits
+  for its member, who uses it or discards it (#127).
+- A limit for each API client, in requests a minute, and for each agent's
+  connections, in tool calls an hour, set by an administrator (#128).
 
 ### Security
 

@@ -7,7 +7,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
-import { addPerson } from '../party/fixtures.ts';
+import { addOrganisation, addPerson } from '../party/fixtures.ts';
 import {
   addMember,
   asMigratorIn,
@@ -55,6 +55,18 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       decisionRow(tenant, parts),
     );
     return voteRow(tenant, decision, await addPerson(client, tenant));
+  },
+  'governance.decision_subject': async (client, tenant) => {
+    const parts = await addGovernanceParts(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      decision_id: await insertRow(
+        client,
+        'governance.decision_record',
+        decisionRow(tenant, parts),
+      ),
+      organisation_id: await addOrganisation(client, tenant),
+    };
   },
 };
 

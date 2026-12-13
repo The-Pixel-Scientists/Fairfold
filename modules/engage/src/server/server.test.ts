@@ -41,9 +41,12 @@ describe('engage routes', () => {
     expect(open.sort()).toEqual([
       'estimateAudience',
       'getMailing',
+      'getStory',
       'listAudienceOptions',
       'listDeliveries',
       'listMailings',
+      'listPublishedStories',
+      'listStories',
     ]);
   });
 
@@ -53,10 +56,12 @@ describe('engage routes', () => {
   });
 });
 
-it('each engage audit action gives a reason for having no subject, and no other is listed', () => {
+it('each engage audit action finds its subject or says why it has none, and no other is listed', () => {
   expect(Object.keys(server.engageSubjectRules).sort()).toEqual([...engageAuditActions].sort());
-  for (const rule of Object.values(server.engageSubjectRules)) {
-    expect(rule.none.length).toBeGreaterThan(0);
+  for (const [action, rule] of Object.entries(server.engageSubjectRules)) {
+    if ('none' in rule) expect(rule.none.length, action).toBeGreaterThan(0);
+    // Only a consent's events are about a person.
+    else expect(action, action).toMatch(/^engage\.story_consent\./);
   }
 });
 
@@ -78,7 +83,9 @@ describe('engage subject tables', () => {
   );
 
   it('covers every engage table that has a subject path', () => {
-    const withSubject = Object.keys(subjectPaths).filter((table) => table.startsWith('engage.'));
+    const withSubject = Object.entries(subjectPaths)
+      .filter(([table, path]) => table.startsWith('engage.') && path.kind !== 'none')
+      .map(([table]) => table);
     expect(Object.keys(subjectTables).sort()).toEqual(withSubject.sort());
   });
 

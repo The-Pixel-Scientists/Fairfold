@@ -35,6 +35,7 @@ import {
   mayContact,
   mayContactEach,
   partyReadsForCrm,
+  peopleByIds,
 } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
@@ -118,6 +119,7 @@ export const engageComposition: ModuleFactory = (deps) => {
     refuse: platform.refuse,
     audiences,
     mayContactEach,
+    people: peopleByIds,
     canSend: settings.marketing !== undefined,
     queueSend: async (tx, mailingId, by) => {
       await sendJob(
@@ -162,6 +164,20 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.removeMailing, handlers.removeMailing),
       route(engageRoutes.sendMailing, handlers.sendMailing),
       route(engageRoutes.cancelMailing, handlers.cancelMailing),
+      route(engageRoutes.listStories, handlers.listStories),
+      route(engageRoutes.listPublishedStories, handlers.listPublishedStories),
+      route(engageRoutes.getStory, handlers.getStory),
+      route(engageRoutes.createStory, handlers.createStory, {
+        replay: ({ tx, context, id }) =>
+          handlers.getStory({ tx, context, input: { params: { storyId: platform.created(id) } } }),
+      }),
+      route(engageRoutes.updateStory, handlers.updateStory),
+      route(engageRoutes.removeStory, handlers.removeStory),
+      route(engageRoutes.addStoryConsent, handlers.addStoryConsent),
+      route(engageRoutes.removeStoryConsent, handlers.removeStoryConsent),
+      route(engageRoutes.withdrawStoryConsent, handlers.withdrawStoryConsent),
+      route(engageRoutes.publishStory, handlers.publishStory),
+      route(engageRoutes.withdrawStory, handlers.withdrawStory),
     ],
     jobs: [sendJobHandler],
     subjectData: [engageSubjectData],

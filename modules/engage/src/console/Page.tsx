@@ -5,13 +5,14 @@ import {
   buttonClassName,
   Dialog,
   EmptyState,
+  ErrorSummary,
   Link,
   PageHeading,
   useCan,
   useParams,
   useSubmit,
 } from '@pixel-scientists/ui';
-import type { ButtonVariant } from '@pixel-scientists/ui';
+import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
@@ -28,6 +29,10 @@ const denied = {
   'engage.mailings.manage': {
     title: 'You cannot write mailings',
     advice: 'Ask an administrator at your funder to let you write mailings.',
+  },
+  'engage.stories.manage': {
+    title: 'You cannot write stories',
+    advice: 'Ask an administrator at your funder to let you write stories.',
   },
 } as const;
 
@@ -144,6 +149,57 @@ export function ConfirmDialog({
             {form.errors[0].message}
           </p>
         )}
+      </form>
+    </Dialog>
+  );
+}
+
+/** A dialog holding a short form: `form` submits it, and its problems are summed up above the boxes. */
+export function FormDialog({
+  title,
+  description,
+  submit,
+  tone = 'primary',
+  form,
+  onClose,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  /** What the button does, such as "Record consent". */
+  submit: string;
+  tone?: 'primary' | 'danger';
+  form: UseSubmit;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const formId = useId();
+  return (
+    <Dialog
+      open
+      wide
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={title}
+      {...(description === undefined ? {} : { description })}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant={tone}
+            aria-disabled={form.pending || undefined}
+          >
+            {submit}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        {children}
       </form>
     </Dialog>
   );

@@ -85,6 +85,16 @@ describe('readSettings', () => {
     );
   });
 
+  it('trusts a private authority for the backup store only when one is named, by its absolute path', () => {
+    assert.equal(readSettings(ENV).store.caFile, null);
+    assert.equal(
+      readSettings({ ...ENV, TPS_BACKUP_STORE_CA_FILE: '/etc/fairfold/backup-store-ca.pem' }).store
+        .caFile,
+      '/etc/fairfold/backup-store-ca.pem',
+    );
+    refused({ TPS_BACKUP_STORE_CA_FILE: 'ca.pem' }, /absolute/);
+  });
+
   it('refuses a tool path that is not absolute', () => {
     refused({ TPS_BACKUP_PG_DUMP: 'pg_dump' }, /absolute/);
   });

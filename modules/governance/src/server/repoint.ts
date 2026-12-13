@@ -3,8 +3,10 @@
 // governance's part of a party merge (ADR 0025), run in the merge's own
 // transaction whether or not governance is switched on for the tenant. The
 // seats, declared interests and votes that name the loser now name the
-// survivor, and nothing else about them changes. Only a person sits,
-// declares or votes, so an organisation merge moves nothing.
+// survivor, and nothing else about them changes. In an organisation merge,
+// the interests declared in the loser and the decisions about it now name
+// the survivor (migration 0219). An erased person's interest stays put: it
+// changes no more.
 //
 // Where the survivor already holds what the loser's row would give them, an
 // open seat on the same board or a vote on the same decision, the loser's
@@ -27,8 +29,42 @@ async function repoint(
   tx: Tx,
   { loserId, survivorId, kind }: RepointInput,
 ): Promise<RepointResult> {
-  if (kind !== 'person') return { ok: true, rows: [] };
   const db = governanceDb(tx);
+  if (kind === 'organisation') {
+    const declared = await db
+      .updateTable('governance.declared_interest')
+      .set({ organisation_id: survivorId })
+      .where('organisation_id', '=', loserId)
+      .where((eb) =>
+        eb.not(eb.fn<boolean>('party.is_erased', [eb.ref('tenant_id'), eb.ref('person_id')])),
+      )
+      .returning('id')
+      .execute();
+    const subjects = await db
+      .updateTable('governance.decision_subject')
+      .set({ organisation_id: survivorId })
+      .where('organisation_id', '=', loserId)
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('governance.decision_subject as kept')
+              .select('kept.id')
+              .whereRef('kept.decision_id', '=', 'governance.decision_subject.decision_id')
+              .where('kept.organisation_id', '=', survivorId),
+          ),
+        ),
+      )
+      .returning('id')
+      .execute();
+    return {
+      ok: true,
+      rows: [
+        ...repointed('governance.declared_interest', declared),
+        ...repointed('governance.decision_subject', subjects),
+      ],
+    };
+  }
   const seats = await db
     .updateTable('governance.board_member')
     .set({ person_id: survivorId })
