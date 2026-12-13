@@ -345,7 +345,7 @@ const screens: Screen[] = [
         }),
       });
       await page.goto('/northfield/');
-      await expect(h1(page, 'Programmes')).toBeVisible();
+      await expect(h1(page, 'Home')).toBeVisible();
       await page.clock.fastForward('03:00');
       await expect(page.getByRole('dialog', { name: 'You will be signed out soon' })).toBeVisible();
     },

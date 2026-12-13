@@ -295,7 +295,7 @@ describe('who may open the settings', () => {
     stubApi({ [SESSION]: ok(consoleSession({ roles: ['programme_manager'] })) });
     openConsole('/northfield/');
 
-    await heading('Programmes');
+    await heading('Home');
     expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
   });
 });

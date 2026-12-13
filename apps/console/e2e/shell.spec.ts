@@ -34,7 +34,7 @@ test.describe('programmes page', () => {
   test('has a title that says where you are, one h1 and an empty state that says what to do', async ({
     page,
   }) => {
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
 
     await expect(page).toHaveTitle(`Programmes ${SUFFIX}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -46,7 +46,7 @@ test.describe('programmes page', () => {
   });
 
   test('has a banner, a main navigation and a main landmark', async ({ page }) => {
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
 
     await expect(page.getByRole('banner')).toContainText(productName);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
@@ -61,7 +61,7 @@ test.describe('programmes page', () => {
   });
 
   test('leaves focus where the browser put it on the first load', async ({ page }) => {
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(page.getByRole('heading', { level: 1, name: 'Programmes' })).toBeVisible();
 
     const focused = await page.evaluate(() => document.activeElement?.tagName);
@@ -103,7 +103,7 @@ test.describe('skip link', () => {
     page,
   }) => {
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(page.getByRole('heading', { level: 1, name: 'Programmes' })).toBeVisible();
     const skipLink = page.getByRole('link', { name: 'Skip to main content' });
 
@@ -248,7 +248,7 @@ test.describe('moving between pages', () => {
 
   test('shows the error page, with focus, when the first page fails to load', async ({ page }) => {
     await stubSignedIn(page);
-    await page.route('**/ProgrammesPage*', (route) => route.abort());
+    await page.route('**/HomePage*', (route) => route.abort());
     await page.goto('/northfield/');
 
     await expect(

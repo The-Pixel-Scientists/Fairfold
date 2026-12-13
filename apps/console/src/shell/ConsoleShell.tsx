@@ -19,6 +19,13 @@ import type { NavigationGroup } from './navigation.ts';
 function Navigation({ groups }: { groups: readonly NavigationGroup[] }) {
   return (
     <div className="flex flex-col gap-3 md:gap-5">
+      <ul className="flex flex-wrap gap-1 md:flex-col">
+        <li>
+          <Link to="/" section={false} className={navLinkClassName}>
+            Home
+          </Link>
+        </li>
+      </ul>
       {groups.map((group) => {
         const id = `nav-section-${group.key}`;
         return (
@@ -29,7 +36,7 @@ function Navigation({ groups }: { groups: readonly NavigationGroup[] }) {
             <ul aria-labelledby={id} className="flex flex-wrap gap-1 md:flex-col">
               {group.items.map((item) => (
                 <li key={item.to}>
-                  <Link to={item.to} section={item.to !== '/'} className={navLinkClassName}>
+                  <Link to={item.to} section className={navLinkClassName}>
                     {item.label}
                   </Link>
                 </li>

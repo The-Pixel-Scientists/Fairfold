@@ -76,7 +76,7 @@ async function signInAsManager(page: Page): Promise<string> {
     await page.getByLabel('Code from your app').fill(code);
     await page.getByRole('button', { name: 'Confirm code' }).click();
   }
-  await expect(h1(page, 'Programmes')).toBeVisible();
+  await expect(h1(page, 'Home')).toBeVisible();
   return code;
 }
 

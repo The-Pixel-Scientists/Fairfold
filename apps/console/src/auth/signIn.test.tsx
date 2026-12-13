@@ -51,7 +51,7 @@ describe('sending people to sign in', () => {
     expect(await heading('Checking your session')).toBeTruthy();
     expect(within(screen.getByRole('main')).getByRole('status').textContent).toBe('Loading…');
     finish();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
   });
 
   it('says so, and offers to try again, when the session cannot be read', async () => {
@@ -97,7 +97,7 @@ describe('sending people to sign in', () => {
 
     await fillIn('ada@example.org', 'correct horse battery');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
     expect(window.location.origin).toBe('http://localhost:3000');
     expect(window.location.pathname).toBe('/northfield/');
   });
@@ -106,7 +106,7 @@ describe('sending people to sign in', () => {
     stubApi({ 'GET /auth/session': { status: 200, body: consoleSession() } });
     openConsole('/northfield/sign-in');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
     expect(window.location.pathname).toBe('/northfield/');
   });
 });
@@ -153,7 +153,7 @@ describe('the sign-in page', () => {
 
     await fillIn('Ada@Example.org ', 'correct horse battery');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
     expect(sent.find(({ key }) => key === SIGN_IN)?.body).toEqual({
       email: 'ada@example.org',
       password: 'correct horse battery',

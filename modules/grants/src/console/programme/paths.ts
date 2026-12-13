@@ -2,7 +2,7 @@
 //
 // The addresses of the programme set-up pages, inside the funder's address.
 
-export const PROGRAMMES_PATH = '/';
+export const PROGRAMMES_PATH = '/programmes';
 export const NEW_PROGRAMME_PATH = '/programmes/new';
 
 export const programmePath = (programmeId: string) => `/programmes/${programmeId}`;

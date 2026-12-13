@@ -102,14 +102,14 @@ describe('a tool in the console', () => {
   it('is listed after grants and fetches its code only when opened', async () => {
     const user = userEvent.setup();
     stubApi(member(['grants', 'crm'], ['grants.programmes.manage', 'crm.records.read']));
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     const navigation = await screen.findByRole('navigation', { name: 'Main' });
     expect(
       within(navigation)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Programmes', 'CRM']);
+    ).toEqual(['Home', 'Programmes', 'CRM']);
     expect(crmPage.loaded).not.toHaveBeenCalled();
 
     await user.click(within(navigation).getByRole('link', { name: 'CRM' }));

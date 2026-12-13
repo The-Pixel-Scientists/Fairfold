@@ -99,10 +99,10 @@ test.describe('route announcements', () => {
     page,
   }) => {
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     await expect(announcement(page)).toHaveText('');
     const settings = mainNavigation(page).getByRole('link', { name: 'Settings' });
-    await visitAndReturn(page, settings, 'General settings', 'Programmes');
+    await visitAndReturn(page, settings, 'General settings', 'Home');
     const read = await record(page);
 
     await settings.click();
@@ -137,7 +137,7 @@ test.describe('route announcements', () => {
   test('@a11y moves a slow page from "Loading" to one "Navigated to" message', async ({ page }) => {
     await slowPage(page, 'GeneralPage');
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     const read = await record(page);
 
     await mainNavigation(page).getByRole('link', { name: 'Settings' }).click();
@@ -157,7 +157,7 @@ test.describe('route announcements', () => {
   }) => {
     await page.route('**/GeneralPage*', (route) => route.abort());
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
 
     await mainNavigation(page).getByRole('link', { name: 'Settings' }).click();
 
@@ -175,11 +175,11 @@ test.describe('route announcements', () => {
     await expect(h1(page, 'Page not found')).toBeVisible();
     await expect(announcement(page)).toHaveText('');
     await page.getByRole('link', { name: 'Go to the home page' }).click();
-    await expect(h1(page, 'Programmes')).toBeFocused();
+    await expect(h1(page, 'Home')).toBeFocused();
     await page.goBack();
     await expect(h1(page, 'Page not found')).toBeFocused();
     await page.goForward();
-    await expect(h1(page, 'Programmes')).toBeFocused();
+    await expect(h1(page, 'Home')).toBeFocused();
     const read = await record(page);
 
     await page.goBack();
@@ -188,14 +188,14 @@ test.describe('route announcements', () => {
     await expect(page).toHaveTitle(`Page not found ${SUFFIX}`);
     await settle(page);
     await page.goForward();
-    await expect(h1(page, 'Programmes')).toBeFocused();
-    await expect(announcement(page)).toHaveText('Navigated to Programmes');
-    await expect(page).toHaveTitle(`Programmes ${SUFFIX}`);
+    await expect(h1(page, 'Home')).toBeFocused();
+    await expect(announcement(page)).toHaveText('Navigated to Home');
+    await expect(page).toHaveTitle(`Home ${SUFFIX}`);
     await settle(page);
 
     const seen = await read();
-    expect(seen.messages).toEqual(['Navigated to Page not found', 'Navigated to Programmes']);
-    expect(seen.headingsFocused).toEqual(['Page not found', 'Programmes']);
+    expect(seen.messages).toEqual(['Navigated to Page not found', 'Navigated to Home']);
+    expect(seen.headingsFocused).toEqual(['Page not found', 'Home']);
     await expect(announcement(page).locator('span')).toHaveCount(1);
   });
 

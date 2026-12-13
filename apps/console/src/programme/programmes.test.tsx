@@ -49,7 +49,7 @@ const rowFor = (name: string) =>
 describe('the programmes page', () => {
   it('lists each programme with its status and the round it opened last', async () => {
     stubApi({ ...manager(), [api.programmes]: ok(list) });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     await heading('Programmes');
 
@@ -75,7 +75,7 @@ describe('the programmes page', () => {
   it('sorts by a column from its heading, and says which way', async () => {
     const user = userEvent.setup();
     stubApi({ ...manager(), [api.programmes]: ok(list) });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
     await screen.findByRole('table', { name: 'Programmes' });
 
     const titles = () =>
@@ -101,7 +101,7 @@ describe('the programmes page', () => {
 
   it('offers a way to start a programme from the header and from the empty list', async () => {
     stubApi({ ...manager(), [api.programmes]: ok({ programmes: [] }) });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     expect(
       await screen.findByRole('heading', { level: 2, name: 'No programmes yet' }),
@@ -125,7 +125,7 @@ describe('the programmes page', () => {
         return reads === 1 ? problem(503, 'The service is busy. Try again in a minute.') : ok(list);
       },
     });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     expect(await screen.findByText('We could not load this page')).toBeTruthy();
     expect(screen.getByText('The service is busy. Try again in a minute.')).toBeTruthy();
@@ -133,18 +133,6 @@ describe('the programmes page', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('table', { name: 'Programmes' })).toBeTruthy();
-  });
-
-  it('sends a member who cannot set up programmes on to the first page they may use', async () => {
-    stubApi({
-      [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),
-      'GET /console/reviews': ok({ reviews: [] }),
-    });
-    openConsole('/northfield/');
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'My reviews' })).toBeTruthy();
-    expect(window.location.pathname).toBe('/northfield/reviews');
-    expect(screen.queryByText('You cannot set up programmes')).toBeNull();
   });
 
   it('tells a person without the permission so, without naming a role, and asks the API for nothing', async () => {
@@ -180,7 +168,7 @@ describe('the programmes page', () => {
 
   it('keeps the failure words out of the page when the API sends something unexpected', async () => {
     stubApi({ ...manager(), [api.programmes]: ok({ programmes: 'none' }) });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     expect(await screen.findByText(messages.serviceFailed)).toBeTruthy();
   });

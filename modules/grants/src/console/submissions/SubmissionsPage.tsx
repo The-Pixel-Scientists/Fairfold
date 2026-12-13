@@ -21,6 +21,7 @@ import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { SubmissionPage, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignActions } from '../assessment/AssignActions.tsx';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
+import { PROGRAMMES_PATH } from '../programme/paths.ts';
 import { Filters } from './Filters.tsx';
 import { loadProgrammes } from './loaders.ts';
 import { MoveDialog } from './MoveDialog.tsx';
@@ -349,7 +350,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
               filtered ? (
                 <Button onClick={clear}>Clear filters</Button>
               ) : (
-                <Link to="/" className={buttonClassName()}>
+                <Link to={PROGRAMMES_PATH} className={buttonClassName()}>
                   Go to programmes
                 </Link>
               )

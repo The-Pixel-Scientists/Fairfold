@@ -94,7 +94,7 @@ async function signInAsManager(page: Page): Promise<void> {
   await expect(h1(page, 'Enter your code')).toBeVisible();
   await page.getByLabel('Code from your app').fill(await nextCode(TOTP_KEY ?? '', null));
   await page.getByRole('button', { name: 'Confirm code' }).click();
-  await expect(h1(page, 'Programmes')).toBeVisible();
+  await expect(h1(page, 'Home')).toBeVisible();
 }
 
 /** The audit events of a file's downloads, read as the administrator, or null when no administrator is set up. */

@@ -96,7 +96,7 @@ describe('groupedItems', () => {
 describe('the console shell', () => {
   it('shows the funder, who is signed in, and the pages their permissions open', async () => {
     stubApi(session(consoleSession()));
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     await heading('Programmes');
 
@@ -106,7 +106,7 @@ describe('the console shell', () => {
     const navigation = screen.getByRole('navigation', { name: 'Main' });
     expect(within(navigation).getByRole('list', { name: 'Grant-making' })).toBeTruthy();
     const link = within(navigation).getByRole('link', { name: 'Programmes' });
-    expect(link.getAttribute('href')).toBe('/northfield/');
+    expect(link.getAttribute('href')).toBe('/northfield/programmes');
     expect(link.getAttribute('aria-current')).toBe('page');
     await expectTitle('Programmes – Fairfold Grants console');
   });
@@ -118,15 +118,16 @@ describe('the console shell', () => {
     });
     openConsole('/northfield/');
 
-    // The home page is one they cannot use, so they land on their own first page.
-    await heading('My reviews');
+    // Everyone lands on the home page, which shows only what they may do.
+    await heading('Home');
+    expect(await screen.findByText('Nothing is waiting for you')).toBeTruthy();
 
     const navigation = screen.getByRole('navigation', { name: 'Main' });
     expect(
       within(navigation)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['My reviews']);
+    ).toEqual(['Home', 'My reviews']);
     expect(screen.getByRole('main')).toBeTruthy();
   });
 
@@ -134,7 +135,7 @@ describe('the console shell', () => {
     stubApi(session(consoleSession({ roles: [] })));
     openConsole('/northfield/');
 
-    await heading('Programmes');
+    await heading('Home');
 
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(screen.getByRole('main')).toBeTruthy();
@@ -142,7 +143,7 @@ describe('the console shell', () => {
 
   it('has no switch for a person with one funder', async () => {
     stubApi(session(consoleSession()));
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
     await heading('Programmes');
 
     expect(screen.queryByRole('button', { name: 'Switch funder' })).toBeNull();
@@ -156,7 +157,7 @@ describe('switching funder', () => {
   it('lists the other funders, from the keyboard, and not the current one', async () => {
     const user = userEvent.setup();
     stubApi(session(both));
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
     await heading('Programmes');
 
     screen.getByRole('button', { name: 'Switch funder' }).focus();
@@ -181,7 +182,7 @@ describe('switching funder', () => {
         body: consoleSession({ active: eastmere, memberships: [northfield, eastmere] }),
       },
     });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
     await heading('Programmes');
 
     await user.click(screen.getByRole('button', { name: 'Switch funder' }));
@@ -197,7 +198,7 @@ describe('switching funder', () => {
     const user = userEvent.setup();
     stubApi({ ...session(both), [SWITCH]: problem(403, 'You cannot switch to this funder.') });
     vi.mocked(openFunder).mockClear();
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
     await heading('Programmes');
 
     await user.click(screen.getByRole('button', { name: 'Switch funder' }));
@@ -222,7 +223,7 @@ describe('a signed-in person who is not working for this funder', () => {
 
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeTruthy();
-    await expectTitle('Programmes – Fairfold Grants console');
+    await expectTitle('Home – Fairfold Grants console');
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     await heading('You have signed out');
     expect(sent.map(({ key }) => key)).toContain('POST /auth/sign-out');

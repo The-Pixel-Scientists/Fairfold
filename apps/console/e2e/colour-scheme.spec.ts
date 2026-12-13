@@ -37,7 +37,7 @@ test.describe('the switch in the footer', () => {
 
   test('applies Dark at once and keeps it after a reload', async ({ page }) => {
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect(html(page)).toHaveAttribute('data-scheme', 'light');
     await expect(html(page)).toHaveCSS('color-scheme', 'light');
@@ -64,7 +64,7 @@ test.describe('the switch in the footer', () => {
   test('keeps Light on a dark device, and Device follows the device again', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect(html(page)).toHaveAttribute('data-scheme', 'dark');
     await expect(appearance(page).getByRole('radio', { name: 'Device' })).toBeChecked();
@@ -89,7 +89,7 @@ test.describe('the switch in the footer', () => {
     page,
   }) => {
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect(html(page)).toHaveAttribute('data-scheme', 'light');
 
@@ -106,7 +106,7 @@ test.describe('the switch in the footer', () => {
     page,
   }) => {
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await appearance(page).getByRole('radio', { name: 'Device' }).focus();
 
@@ -135,7 +135,7 @@ test.describe('the switch in forced colours', () => {
     page,
   }) => {
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
 
     await choose(page, 'Dark');
@@ -181,7 +181,7 @@ test.describe('before the app has run', () => {
   test('never shows the other scheme while the app starts after a reload', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await stubSignedIn(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await choose(page, 'Dark');
     // Notes every value the attribute had, from before it was first set.
@@ -219,7 +219,7 @@ test.describe('a funder with its own brand colour', () => {
   test('gets its dark accent and surfaces in the dark scheme', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await stubSettings(page, custom);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
 
     expect(dark.brand).not.toBe(light);
@@ -237,7 +237,7 @@ test.describe('a funder with its own brand colour', () => {
   }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await stubSettings(page, custom);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect.poll(() => property(page, '--color-accent')).toBe(light);
     expect(await property(page, '--color-canvas')).toBe(rounded.canvas);
@@ -254,7 +254,7 @@ test.describe('a funder with its own brand colour', () => {
   test('keeps its dark accent after a reload on a light device', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await stubSettings(page, custom);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await choose(page, 'Dark');
 

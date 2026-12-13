@@ -33,7 +33,7 @@ test.describe('step 16: the second funder sees nothing of the first', () => {
     pages,
   }) => {
     const page = await pages.staff('eastManager', 'eastmoor');
-    await page.goto('/eastmoor/');
+    await page.goto('/eastmoor/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
     for (const word of firstFunder())

@@ -26,7 +26,7 @@ describe('a programme page', () => {
     expect(screen.getByText('Draft')).toBeTruthy();
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Programmes' }).getAttribute('href')).toBe(
-      '/northfield/',
+      '/northfield/programmes',
     );
     expect(screen.getByRole('link', { name: 'Edit programme' }).getAttribute('href')).toBe(
       `/northfield/programmes/${programme.id}/edit`,
