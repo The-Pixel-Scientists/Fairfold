@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: Report a bug
+description: Something in Fairfold does not work as it should.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        Please use synthetic data only. Do not paste real names, email
+        addresses, application content or anything else about a real person
+        into this issue, its screenshots or its logs.
+
+        If the problem could let someone see or change data they should not,
+        do not open an issue. Report it privately through the
+        [security policy](https://github.com/The-Pixel-Scientists/Fairfold/security/policy) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected to happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps that shows the problem.
+      placeholder: |
+        1. Sign in to the console as a programme manager
+        2. Open a round and choose ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      description: Which part of Fairfold is affected?
+      options:
+        - Grants
+        - CRM
+        - Due diligence
+        - Forms
+        - Data protection
+        - Reporting
+        - Payments
+        - Impact
+        - Governance
+        - Communications
+        - Integrations
+        - Platform (accounts, permissions, settings, audit log)
+        - Self-hosting kit or installation
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where you saw it
+      options:
+        - Console (staff)
+        - Portal (applicants and grantees)
+        - API
+        - Hosted demo
+        - Installation or upgrade
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release (for example v0.5.0) or the commit you are running. Say "demo" if you used the hosted demo.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      description: For screen problems, the browser and device you used. For installation problems, how you host Fairfold.
+      placeholder: Firefox 140 on Windows 11
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, logs or other context. Check they hold no real personal data or secrets first.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have searched the existing issues and this is not a duplicate.
+          required: true
+        - label: This issue holds no real personal data, passwords, keys or other secrets.
+          required: true

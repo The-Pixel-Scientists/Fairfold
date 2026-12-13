@@ -1,6 +1,6 @@
 # Security policy
 
-PixelGrant handles personal data about applicants, reviewers and staff. We
+Fairfold handles personal data about applicants, reviewers and staff. We
 take every report seriously and aim to respond quickly.
 
 ## Reporting a vulnerability
@@ -29,8 +29,8 @@ the release notes unless you would rather not be named.
 
 ## Supported versions
 
-PixelGrant is pre-release. Only the `main` branch is supported, and it must
-not be used with live personal data yet.
+Fairfold is pre-release. Only the latest release and the `main` branch are
+supported, and neither should be used with live personal data yet.
 
 ## Scope
 
