@@ -113,6 +113,7 @@ export async function stubGovernance(
         ...(body as Row),
         id: uuid(90 + interests.length),
         personName: PERSON_NAME,
+        organisationName: null,
         createdAt: STAMP,
         updatedAt: STAMP,
       };
@@ -148,10 +149,20 @@ export async function stubGovernance(
       return ok(meeting);
     },
     'POST /console/board-decisions': (body) => {
-      const { namedVotes, ...rest } = body as Row & { namedVotes: Row[] };
+      const {
+        namedVotes,
+        subjectIds: _subjects,
+        conflictsConfirmed: _confirmed,
+        ...rest
+      } = body as Row & { namedVotes: Row[] };
       const decision = {
         ...rest,
-        namedVotes: namedVotes.map((vote) => ({ ...vote, personName: PERSON_NAME })),
+        namedVotes: namedVotes.map((vote) => ({
+          ...vote,
+          personName: PERSON_NAME,
+          declaredInterest: false,
+        })),
+        subjects: [],
         id: uuid(40 + decisions.length),
         createdAt: STAMP,
         updatedAt: STAMP,

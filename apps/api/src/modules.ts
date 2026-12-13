@@ -75,6 +75,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyRecordRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import {
+  organisationNames,
   partyErasure,
   partyHandlers,
   partyRecordHandlers,
@@ -491,6 +492,7 @@ export function composeModules(
     refuse,
     teams: listTeamNames,
     people: peopleByIds,
+    organisations: organisationNames,
   });
   const csvExports = csvExportHandlers({
     notFound,

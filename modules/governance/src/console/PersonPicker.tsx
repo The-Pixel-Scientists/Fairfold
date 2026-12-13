@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Chooses a person from the shared record through the platform search, so a
-// seat or a declared interest never holds an id someone typed. The term
-// goes in the request body and is never kept.
+// Chooses a person, or an organisation, from the shared record through the
+// platform search, so a seat, a declared interest or a decision never holds
+// an id someone typed. The term goes in the request body and is never kept.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -25,23 +25,26 @@ interface Outcome {
 }
 
 const DEBOUNCE_MS = 250;
-const KIND = 'party.person';
 
-/** People by name or email, for a member who may read the shared record. */
-async function findPeople(term: string): Promise<readonly FoundPerson[]> {
+type Kind = 'party.person' | 'party.organisation';
+
+/** People by name or email, or organisations by name, for a member who may read the shared record. */
+async function findParties(term: string, kind: Kind): Promise<readonly FoundPerson[]> {
   const found = await call(searchTerm, { body: { term, modules: ['party'] } });
   if (found.audience !== 'staff') return [];
-  return found.groups.flatMap((group) => group.results).filter((result) => result.kind === KIND);
+  return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }
 
 export function PersonPicker({
   label,
   hint,
   onPick,
+  kind = 'party.person',
 }: {
   label: string;
   hint: string;
   onPick: (person: FoundPerson) => void;
+  kind?: Kind;
 }) {
   const [value, setValue] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -52,7 +55,7 @@ export function PersonPicker({
     if (!ready) return;
     let current = true;
     const timer = setTimeout(() => {
-      findPeople(term).then(
+      findParties(term, kind).then(
         (found) => {
           if (current) {
             setOutcome({
@@ -77,7 +80,7 @@ export function PersonPicker({
       current = false;
       clearTimeout(timer);
     };
-  }, [term, ready]);
+  }, [term, ready, kind]);
 
   const shown = ready && outcome?.term === term ? outcome : null;
   return (
@@ -86,7 +89,7 @@ export function PersonPicker({
       hint={hint}
       value={value}
       onValueChange={setValue}
-      groups={[{ id: KIND, label, options: shown?.found ?? [] }]}
+      groups={[{ id: kind, label, options: shown?.found ?? [] }]}
       loading={ready && shown === null}
       status={shown?.status ?? ''}
       onSelect={(id) => {
@@ -130,6 +133,51 @@ export function PersonField({
             }}
           >
             Choose someone else
+          </button>
+        </p>
+      )}
+      {error !== undefined && <p className="font-medium text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * An organisation a form may name, such as the one an interest is in: the
+ * picker until one is chosen, then its name with a way to choose again or
+ * clear it.
+ */
+export function OrganisationField({
+  id,
+  label,
+  hint,
+  organisation,
+  onChange,
+  error,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  organisation: FoundPerson | null;
+  onChange: (organisation: FoundPerson | null) => void;
+  error: string | undefined;
+}) {
+  return (
+    <div id={id} tabIndex={-1} className="flex flex-col gap-2">
+      {organisation === null ? (
+        <PersonPicker kind="party.organisation" label={label} hint={hint} onPick={onChange} />
+      ) : (
+        <p className="flex flex-wrap items-center justify-between gap-2 text-body text-ink">
+          <span className="min-w-0 break-words">
+            <span className="font-semibold">{label}:</span> {organisation.label}
+          </span>
+          <button
+            type="button"
+            className="text-link underline"
+            onClick={() => {
+              onChange(null);
+            }}
+          >
+            Remove <span className="sr-only">{organisation.label}</span>
           </button>
         </p>
       )}

@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { governanceMessages, governanceRefusals } from '@pixel-scientists/governance/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
 import {
@@ -49,7 +49,13 @@ interface Decision {
   meetingId: string | null;
   outcome: string;
   votes: { for: number; against: number; abstained: number } | null;
-  namedVotes: { personId: string; personName: string | null; choice: string }[];
+  namedVotes: {
+    personId: string;
+    personName: string | null;
+    choice: string;
+    declaredInterest: boolean;
+  }[];
+  subjects: { id: string; name: string | null }[];
 }
 
 interface Seat {
@@ -552,6 +558,7 @@ describe('the people in governance', () => {
       'governance.declared_interest.summary': {},
       'governance.declared_interest.declared_on': { after: '2026-11-01' },
       'governance.declared_interest.ended_on': { after: null },
+      'governance.declared_interest.organisation_id': { after: null },
     });
 
     expect((await send('POST', INTERESTS, interestBody(person), t.managerA)).statusCode).toBe(403);
@@ -610,6 +617,7 @@ describe('the people in governance', () => {
       personId: conflicted,
       personName: 'Hedy Lamarr',
       choice: 'recused',
+      declaredInterest: false,
     });
 
     const stranger = await answer<Problem>(
@@ -656,5 +664,125 @@ describe('the people in governance', () => {
     );
     expect(listed.decisions.find(({ id }) => id === made.id)?.namedVotes).toHaveLength(1);
     expect((await send('DELETE', `${DECISIONS}/${made.id}`)).statusCode).toBe(204);
+  });
+
+  it('checks named votes against interests in the organisations a decision is about, by the group\'s rule', async () => {
+    const board = await aBoard();
+    const [member, other] = await Promise.all([
+      aPerson('Rosalind', 'Franklin'),
+      aPerson('Dorothy', 'Hodgkin'),
+    ]);
+    for (const person of [member, other]) await seat(board.id, person);
+    const [applicant, elsewhere] = await asMigratorIn(t.tenantA.id, async (client) => [
+      await addOrganisation(client, t.tenantA, { name: 'Synthetic Harbour Trust' }),
+      await addOrganisation(client, t.tenantA, { name: 'Synthetic Elsewhere Ltd' }),
+    ]);
+    const interest = await answer<Interest & { organisationName: string | null }>(
+      send('POST', INTERESTS, interestBody(member, { organisationId: applicant })),
+      201,
+    );
+    expect(interest.organisationName).toBe('Synthetic Harbour Trust');
+    // An interest that ended before the decision, and one in another organisation, never count.
+    await answer(
+      send(
+        'POST',
+        INTERESTS,
+        interestBody(other, { organisationId: applicant, endedOn: '2026-11-15' }),
+      ),
+      201,
+    );
+    await answer(send('POST', INTERESTS, interestBody(other, { organisationId: elsewhere })), 201);
+    const unknown = await answer<Problem>(
+      send('POST', INTERESTS, interestBody(member, { organisationId: randomUUID() })),
+      400,
+    );
+    expect(unknown.errors?.[0]?.message).toBe(governanceMessages.organisation);
+
+    const voting = {
+      votes: null,
+      subjectIds: [applicant],
+      namedVotes: [
+        { personId: member, choice: 'for' },
+        { personId: other, choice: 'for' },
+      ],
+    };
+    const warned = await answer<Problem>(
+      send('POST', DECISIONS, decisionBody(board.id, null, voting)),
+      400,
+    );
+    expect(warned.errors).toEqual([
+      { field: 'body.conflictsConfirmed', message: governanceMessages.conflictWarn },
+    ]);
+
+    const confirmed = await answer<Decision>(
+      send('POST', DECISIONS, decisionBody(board.id, null, { ...voting, conflictsConfirmed: true })),
+      201,
+    );
+    expect(confirmed.subjects).toEqual([{ id: applicant, name: 'Synthetic Harbour Trust' }]);
+    expect(new Map(confirmed.namedVotes.map((vote) => [vote.personId, vote.declaredInterest]))).toEqual(
+      new Map([
+        [member, true],
+        [other, false],
+      ]),
+    );
+    const [recorded] = (await events(t.tenantA, 'governance.decision_record.recorded')).filter(
+      (row) => row.entity_id === confirmed.id,
+    );
+    expect(recorded?.changes['governance.vote.conflict_interest_id']).toEqual({});
+
+    // A vote was checked against the interest, so it is ended rather than removed.
+    const weighed = await answer<Problem>(send('DELETE', `${INTERESTS}/${interest.id}`), 409);
+    expect(weighed.detail).toBe(governanceRefusals.interestWeighed);
+
+    const strict = await aBoard({ conflictRule: 'stop' });
+    expect(strict).toMatchObject({ conflictRule: 'stop' });
+    for (const person of [member, other]) await seat(strict.id, person);
+    const stopped = await answer<Problem>(
+      send(
+        'POST',
+        DECISIONS,
+        decisionBody(strict.id, null, { ...voting, conflictsConfirmed: true }),
+      ),
+      400,
+    );
+    expect(stopped.errors).toEqual([
+      { field: 'body.namedVotes', message: governanceMessages.conflictStop },
+    ]);
+    const recused = await answer<Decision>(
+      send(
+        'POST',
+        DECISIONS,
+        decisionBody(strict.id, null, {
+          ...voting,
+          namedVotes: [
+            { personId: member, choice: 'recused' },
+            { personId: other, choice: 'for' },
+          ],
+        }),
+      ),
+      201,
+    );
+    expect(recused.votes).toEqual({ for: 1, against: 0, abstained: 0 });
+    expect(recused.namedVotes.find(({ personId }) => personId === member)).toMatchObject({
+      choice: 'recused',
+      declaredInterest: true,
+    });
+
+    // Correcting the decision to be about another organisation checks again.
+    const moved = await answer<Decision>(
+      send(
+        'PUT',
+        `${DECISIONS}/${confirmed.id}`,
+        wording({ ...voting, subjectIds: [elsewhere], conflictsConfirmed: true }),
+      ),
+      200,
+    );
+    const flagged = new Map(moved.namedVotes.map((vote) => [vote.personId, vote.declaredInterest]));
+    expect(flagged).toEqual(
+      new Map([
+        [member, false],
+        [other, true],
+      ]),
+    );
   });
 });
