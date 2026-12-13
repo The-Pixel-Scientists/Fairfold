@@ -47,6 +47,7 @@ export const SENT_PATH = '/applications/:applicationId/sent';
 export const MONITORING_PATH = '/applications/:applicationId/monitoring';
 export const MESSAGES_PATH = '/applications/:applicationId/messages';
 export const REPORTS_PATH = '/applications/:applicationId/progress-reports';
+export const REPORT_PATH = '/applications/:applicationId/progress-reports/:reportId';
 export const AGREEMENT_PATH = '/applications/:applicationId/agreement';
 export const SPEND_PATH = '/applications/:applicationId/spend';
 export const FIGURES_PATH = '/applications/:applicationId/figures';
@@ -146,4 +147,9 @@ export function grantPath(applicationId: string): string {
 /** The progress reports a grant owes the funder. */
 export function reportsPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/progress-reports`;
+}
+
+/** One progress report, on a page of its own. */
+export function reportPath(applicationId: string, reportId: string): string {
+  return `${reportsPath(applicationId)}/${reportId}`;
 }

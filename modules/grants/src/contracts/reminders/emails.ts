@@ -24,7 +24,7 @@ export const reminderMergeFields = {
   portal_link: 'Link to the applicant portal',
   closing_time: "When the application closes, in the round's time zone",
   report_title: 'Progress report title',
-  due_date: 'When the progress report was due',
+  due_date: 'When the progress report is or was due',
   days_late: 'How late the progress report is, like 28 days',
 } as const;
 
@@ -41,6 +41,15 @@ export const reminderMergeFieldsFor = {
     'closing_time',
   ],
   review_overdue: ['given_name', 'programme_title', 'round_title'],
+  report_open: [
+    'given_name',
+    'organisation_name',
+    'programme_title',
+    'round_title',
+    'report_title',
+    'due_date',
+    'portal_link',
+  ],
   report_overdue: [
     'given_name',
     'organisation_name',
@@ -80,6 +89,17 @@ export const defaultReminderEmails = {
       'Dear {{given_name}},',
       '',
       'A review you were given for {{programme_title}} ({{round_title}}) is now overdue. Please sign in and finish it, or tell the programme team if you cannot.',
+    ].join('\n'),
+  },
+  report_open: {
+    subject: '{{programme_title}}: your progress report is ready to write',
+    body: [
+      'Dear {{given_name}},',
+      '',
+      "Your progress report, {{report_title}}, for {{organisation_name}}'s grant from {{programme_title}} ({{round_title}}) is now open. It is due on {{due_date}}.",
+      '',
+      'Sign in to write it. It saves as you go, so you can come back to it before you send it:',
+      '{{portal_link}}',
     ].join('\n'),
   },
   report_overdue: {

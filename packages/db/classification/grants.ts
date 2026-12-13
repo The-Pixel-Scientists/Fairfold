@@ -87,6 +87,7 @@ export const grants = {
     monitoring_form_version_id: internal,
     report_due_soon_days: internal,
     report_escalate_after_days: internal,
+    report_form: internal,
     budget_request: internal,
     countries_request: internal,
   },
@@ -387,6 +388,9 @@ export const grants = {
     escalation_enabled: internal,
     escalation_template_version_id: internal,
     escalation_template_kind: internal,
+    open_enabled: internal,
+    open_template_version_id: internal,
+    open_template_kind: internal,
     version: internal,
   },
   'grants.reminder_email': {
@@ -445,7 +449,9 @@ export const grants = {
     requested_at: internal,
     requested_by: internal,
   },
-  // The report's text and the reason it was sent back are messages (app.message).
+  // The reason a report was sent back is a message (app.message), as a report's
+  // text was before report forms (migration 0231). Its answers are the
+  // grantee's, classified as the most any answer can be, as an application's are.
   'grants.progress_report': {
     tenant_id: internal,
     id: internal,
@@ -461,6 +467,9 @@ export const grants = {
     reminded_at: internal,
     created_at: internal,
     created_by: internal,
+    definition: internal,
+    answers: special,
+    answers_saved_at: internal,
   },
   // The funder's own terms; the grantee who accepted is the application's applicant.
   'grants.agreement': {
@@ -483,6 +492,7 @@ export const grants = {
     application_id: internal,
     title: internal,
     payment_id: internal,
+    report_id: internal,
     state: internal,
     decided_at: internal,
     decided_by: internal,
@@ -664,7 +674,12 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.budget_line': application('grant_monitoring', 'contract'),
   'grants.application_country': application('grant_monitoring', 'contract'),
   'grants.payment': application('decisions', 'contract'),
-  'grants.progress_report': application('grant_monitoring', 'contract'),
+  // A report's answers may hold special category data, under the same
+  // explicit consent as an application's, whose form asks for it.
+  'grants.progress_report': {
+    ...application('grant_monitoring', 'contract'),
+    article9Condition: 'explicit_consent',
+  },
   'grants.agreement': application('decisions', 'contract'),
   'grants.award_condition': application('decisions', 'contract'),
   'grants.variation': application('decisions', 'contract'),

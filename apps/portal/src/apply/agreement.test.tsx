@@ -28,7 +28,12 @@ const offered = {
     acceptedAt: null,
   },
   conditions: [
-    { id: '00000000-0000-4000-8000-000000000901', title: 'Bank details checked', state: 'open' },
+    {
+      id: '00000000-0000-4000-8000-000000000901',
+      title: 'Bank details checked',
+      reportId: null,
+      state: 'open',
+    },
   ],
   payments: [{ dueOn: '2027-02-01', amountMinor: 1_000_000, paid: false }],
   closed: false,

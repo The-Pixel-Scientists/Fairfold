@@ -65,6 +65,7 @@ type AwardTables = {
     application_id: string;
     title: string;
     payment_id: string | null;
+    report_id: string | null;
     state: Generated<ConditionState>;
     decided_at: Date | null;
     decided_by: string | null;
@@ -128,7 +129,10 @@ type AwardTables = {
   'grants.progress_report': {
     id: string;
     application_id: string;
+    title: string;
+    due_on: string;
     state: ReportState;
+    created_at: Date;
   };
   'grants.budget_line': {
     id: string;

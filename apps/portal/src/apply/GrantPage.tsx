@@ -35,11 +35,13 @@ import {
   agreementPath,
   figuresPath,
   outcomePath,
+  reportPath,
   reportsPath,
   sentPath,
   spendPath,
 } from '../paths.ts';
 import { reportWaiting } from './grantLink.tsx';
+import { reportStanding } from './reportStanding.ts';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
@@ -100,18 +102,6 @@ function Onward({ to, children }: { to: string; children: ReactNode }) {
   );
 }
 
-/** What a report's state means to the grantee, and how it looks, as the reports page says it. */
-function reportStanding(report: ApplicantReport): { words: string; tone: TagTone } {
-  if (report.state === 'accepted') return { words: 'Accepted', tone: 'success' };
-  if (report.state === 'submitted') return { words: 'Sent, waiting for the funder', tone: 'info' };
-  if (report.state === 'returned') return { words: 'Sent back to you', tone: 'warning' };
-  if (report.step === 'overdue' || report.step === 'escalate') {
-    return { words: 'Overdue', tone: 'danger' };
-  }
-  if (report.step === 'due_soon') return { words: 'Due soon', tone: 'warning' };
-  return { words: 'Not sent yet', tone: 'neutral' };
-}
-
 const figureStanding = {
   submitted: { words: 'Sent to the funder', tone: 'info' },
   queried: { words: 'The funder has a question', tone: 'warning' },
@@ -149,7 +139,7 @@ function tasksOf({ application, reports, agreement, figures }: Loaded, word: Wor
       key: `report-${report.id}`,
       words: report.title,
       detail: `Due ${dateWords(report.dueOn)}`,
-      to: reportsPath(application.id),
+      to: reportPath(application.id, report.id),
       tone,
       tag: words,
     });
@@ -252,7 +242,13 @@ function Reports({
           return (
             <Row
               key={report.id}
-              title={report.title}
+              title={
+                report.writable || report.state !== 'due' ? (
+                  <Link to={reportPath(application.id, report.id)}>{report.title}</Link>
+                ) : (
+                  report.title
+                )
+              }
               detail={
                 report.submittedAt === null
                   ? `Due ${dateWords(report.dueOn)}`
@@ -271,13 +267,21 @@ function Reports({
 function Payments({
   application,
   agreement,
+  reports,
   word,
 }: {
   application: Application;
   agreement: ApplicantAgreement;
+  reports: readonly ApplicantReport[];
   word: Word;
 }) {
   const terms = agreement.agreement;
+  const waitsFor = (reportId: string | null) => {
+    const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
+    return report === undefined
+      ? 'Must be met before the payment it is for is made'
+      : `Met when the funder accepts ${report.title}`;
+  };
   return (
     <Block title="Payments">
       {terms !== null && (
@@ -311,7 +315,7 @@ function Payments({
               <Row
                 key={condition.id}
                 title={condition.title}
-                detail="Must be met before the payment it is for is made"
+                detail={waitsFor(condition.reportId)}
                 tag={
                   <Tag
                     tone={
@@ -405,7 +409,12 @@ function grantView(loaded: Loaded, word: Word): View {
           (agreement.agreement !== null ||
             agreement.payments.length > 0 ||
             agreement.conditions.length > 0) && (
-            <Payments application={application} agreement={agreement} word={word} />
+            <Payments
+              application={application}
+              agreement={agreement}
+              reports={reports ?? []}
+              word={word}
+            />
           )}
         {spend !== null && spend.lines.length > 0 && (
           <Block title="Spending">

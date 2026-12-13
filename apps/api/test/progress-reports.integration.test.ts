@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Progress reports an award owes, through the whole API against the test
-// database, as app_api: staff schedule them on an award, the applicant sends
-// one as a message, staff send it back with a reason the applicant is
-// emailed about, or accept it; the overdue ladder counts them by how late
-// they are; and the audit log holds ids, never a report's text.
+// database, as app_api: staff schedule them on an award, each asking its
+// round's report form; the applicant writes one once it opens, saving a
+// draft, and sends it; staff send it back with a reason the applicant is
+// emailed about, or accept it, which meets a condition that waits for it;
+// the overdue ladder counts them by how late they are; and the audit log
+// holds ids, never a report's answers.
 
 import { randomUUID } from 'node:crypto';
 
@@ -38,8 +40,13 @@ interface Report {
   state: string;
   step: string;
   submittedAt: string | null;
+  opensOn: string;
+  writable: boolean;
   daysLate?: number;
   body?: string | null;
+  definition?: { sections: { fields: { id: string; label: string }[] }[] } | null;
+  answers?: Record<string, unknown>;
+  savedAt?: string | null;
   reviewedAt?: string | null;
 }
 
@@ -73,22 +80,30 @@ const schedule = (id: string, title: string, dueOn: string) =>
     201,
   );
 
-const submit = (id: string, reportId: string, body: string, member = t.ann) =>
+const submit = (
+  id: string,
+  reportId: string,
+  body: string | Record<string, unknown>,
+  member = t.ann,
+) =>
   t.send(
     member,
     'POST',
     minePath(id, `/${reportId}/submission`),
-    { body },
+    { answers: typeof body === 'string' ? { f_report: body } : body },
     'portal',
     null,
     randomUUID(),
   );
 
+const saveDraft = (id: string, reportId: string, answers: Record<string, unknown>) =>
+  t.send(t.ann, 'PUT', minePath(id, `/${reportId}/draft`), { answers }, 'portal');
+
 describe('a progress report', () => {
   it('is scheduled on an award, sent by the applicant, sent back, sent again and accepted', async () => {
     const { id } = await awarded();
-    const report = await schedule(id, 'Year 1 report', fromToday(30));
-    expect(report).toMatchObject({ title: 'Year 1 report', state: 'due', step: 'upcoming' });
+    const report = await schedule(id, 'Year 1 report', fromToday(10));
+    expect(report).toMatchObject({ title: 'Year 1 report', state: 'due', step: 'due_soon' });
 
     const mine = await answer<{ reports: Report[] }>(
       t.send(t.ann, 'GET', minePath(id), undefined, 'portal'),
@@ -103,11 +118,13 @@ describe('a progress report', () => {
     expect(sent.state).toBe('submitted');
     const [listed] = (await answer<{ reports: Report[] }>(t.send(t.managerA, 'GET', staffPath(id))))
       .reports;
-    expect(listed).toMatchObject({ state: 'submitted', step: 'to_review' });
-    expect(listed?.body).toBe(
-      'Progress report: Year 1 report\n\nSynthetic report: the hall roof is mended',
-    );
-    expect((await t.applicantThread(id)).messages).toHaveLength(1);
+    expect(listed).toMatchObject({ state: 'submitted', step: 'to_review', body: null });
+    expect(listed?.answers).toEqual({ f_report: 'Synthetic report: the hall roof is mended' });
+    expect(listed?.definition?.sections[0]?.fields[0]?.id).toBe('f_report');
+    const messages = (await t.applicantThread(id)).messages;
+    expect(messages.map(({ body }) => body)).toEqual([
+      'Progress report sent: Year 1 report. The funder reads it under Progress reports.',
+    ]);
 
     // Sent once, a report cannot be sent again until the funder sends it back.
     const again = await submit(id, report.id, 'Synthetic report: more');
@@ -125,7 +142,7 @@ describe('a progress report', () => {
         randomUUID(),
       ),
     );
-    expect(returned).toMatchObject({ state: 'returned', step: 'upcoming' });
+    expect(returned).toMatchObject({ state: 'returned', step: 'due_soon' });
     const thread = await t.applicantThread(id);
     expect(thread.messages.at(-1)?.body).toContain('Say how many people used the hall.');
     expect(await t.waiting([id])).toHaveLength(1);
@@ -135,7 +152,7 @@ describe('a progress report', () => {
       t.send(t.managerA, 'POST', staffPath(id, `/${report.id}/acceptance`)),
     );
     expect(done).toMatchObject({ state: 'accepted', step: 'accepted' });
-    expect(done.body).toContain('40 people');
+    expect(done.answers?.f_report).toContain('40 people');
 
     const actions = await t.rows<{ action: string; changes: object }>(
       `SELECT action, changes FROM app.audit_event
@@ -164,7 +181,7 @@ describe('a progress report', () => {
     expect(refused.json<Problem>().detail).toBe(reportMessages.notAwarded);
 
     await t.recorded(id, accepted(25_000));
-    const kept = await schedule(id, 'Year 1 report', '2031-01-01');
+    const kept = await schedule(id, 'Year 1 report', fromToday(5));
     const gone = await schedule(id, 'Final report', '2032-01-01');
     expect((await t.send(t.managerA, 'DELETE', staffPath(id, `/${gone.id}`))).statusCode).toBe(204);
     await answer(submit(id, kept.id, 'Synthetic report'));
@@ -189,12 +206,147 @@ describe('a progress report', () => {
       { field: 'body.title', message: reportMessages.title },
       { field: 'body.dueOn', message: 'Enter a valid date.' },
     ]);
-    const report = await schedule(id, 'Year 1 report', '2031-01-01');
+    const report = await schedule(id, 'Year 1 report', fromToday(5));
     const empty = await submit(id, report.id, '   ');
     expect(empty.statusCode).toBe(400);
-    expect(empty.json<Problem>().errors).toEqual([
-      { field: 'body.body', message: reportMessages.body },
-    ]);
+    expect(empty.json<Problem>().errors?.map(({ field }) => field)).toEqual(['f_report']);
+    const stranger = await submit(id, report.id, { f_other: 'Synthetic' });
+    expect(stranger.statusCode).toBe(400);
+  });
+
+  it('opens before it is due, keeps a draft, and is read back on its own', async () => {
+    const { id } = await awarded();
+    const later = await schedule(id, 'Year 2 report', fromToday(60));
+    expect(later).toMatchObject({ writable: false, opensOn: fromToday(46) });
+    const early = await saveDraft(id, later.id, { f_report: 'Synthetic early' });
+    expect(early.statusCode).toBe(409);
+    expect(early.json<Problem>().detail).toBe(reportMessages.notYetOpen);
+    expect((await submit(id, later.id, 'Synthetic early')).statusCode).toBe(409);
+
+    const now = await schedule(id, 'Year 1 report', fromToday(7));
+    expect(now.writable).toBe(true);
+    const saved = await answer<{ savedAt: string }>(
+      saveDraft(id, now.id, { f_report: 'Synthetic draft' }),
+    );
+    expect(saved.savedAt).toEqual(expect.any(String));
+    const read = await answer<Report>(
+      t.send(t.ann, 'GET', minePath(id, `/${now.id}`), undefined, 'portal'),
+    );
+    expect(read).toMatchObject({
+      state: 'due',
+      writable: true,
+      answers: { f_report: 'Synthetic draft' },
+      savedAt: saved.savedAt,
+    });
+    // Staff see nothing of a draft.
+    const staff = (await answer<{ reports: Report[] }>(t.send(t.managerA, 'GET', staffPath(id))))
+      .reports;
+    expect(staff.find((report) => report.id === now.id)).toMatchObject({
+      answers: {},
+      definition: null,
+    });
+    expect(
+      (await t.send(t.ann, 'GET', minePath(id, `/${randomUUID()}`), undefined, 'portal'))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('asks the form its round set when it was scheduled', async () => {
+    const { id } = await awarded();
+    const [round] = await t.rows<{ round_id: string }>(
+      'SELECT round_id FROM grants.application WHERE id = $1',
+      [id],
+    );
+    if (round === undefined) throw new Error('The award has no round.');
+    const formPath = `/console/rounds/${round.round_id}/report-form`;
+    const definition = {
+      sections: [
+        {
+          id: 's_one',
+          title: 'Reach',
+          fields: [
+            { id: 'f_people', type: 'number', label: 'How many people took part?', required: true },
+            { id: 'f_story', type: 'long_text', label: 'Tell us one story', identity: true },
+            // Copied from an application form: a report stops no one, so the rule goes.
+            {
+              id: 'f_going',
+              type: 'yes_no',
+              label: 'Is the work going ahead?',
+              required: true,
+              eligibility: { stopWhen: false, explanation: 'Synthetic: we fund work going ahead.' },
+            },
+          ],
+        },
+      ],
+    };
+    const withFile = {
+      sections: [
+        {
+          id: 's_one',
+          title: 'Reach',
+          fields: [{ id: 'f_file', type: 'file', label: 'Photos' }],
+        },
+      ],
+    };
+    const refused = await t.send(t.managerA, 'PUT', formPath, { definition: withFile });
+    expect(refused.statusCode).toBe(400);
+    expect(JSON.stringify(refused.json())).toContain(reportMessages.noFiles);
+    try {
+      const set = await answer<{ definition: object | null }>(
+        t.send(t.managerA, 'PUT', formPath, { definition }),
+      );
+      expect(set.definition).not.toBeNull();
+      const kept = JSON.stringify(set.definition);
+      expect(kept).not.toContain('eligibility');
+      expect(kept).not.toContain('"identity":true');
+      const report = await schedule(id, 'Year 1 report', fromToday(3));
+      const missing = await submit(id, report.id, { f_story: 'Synthetic', f_going: true });
+      expect(missing.json<Problem>().errors?.map(({ field }) => field)).toEqual(['f_people']);
+      await answer(
+        submit(id, report.id, { f_people: 40, f_story: 'Synthetic story', f_going: false }),
+      );
+      const history = await t.rows<{ diff: { changes: { path: string }[] } }>(
+        `SELECT diff FROM app.config_version WHERE entity_id = $1 ORDER BY version DESC LIMIT 1`,
+        [round.round_id],
+      );
+      expect(history[0]?.diff.changes.map(({ path }) => path)).toEqual(['reportForm']);
+    } finally {
+      await answer(t.send(t.managerA, 'PUT', formPath, { definition: null }));
+    }
+    // A report scheduled after goes back to the default.
+    const after = await schedule(id, 'Year 2 report', fromToday(3));
+    const read = await answer<Report>(
+      t.send(t.ann, 'GET', minePath(id, `/${after.id}`), undefined, 'portal'),
+    );
+    expect(read.definition?.sections[0]?.fields[0]?.id).toBe('f_report');
+  });
+
+  it('meets a condition that waits for it when accepted, and cannot be removed while one does', async () => {
+    const { id } = await awarded();
+    const report = await schedule(id, 'Year 1 report', fromToday(5));
+    const conditions = await answer<{
+      conditions: { id: string; reportId: string | null; state: string }[];
+    }>(
+      t.send(t.managerA, 'PUT', `/console/submissions/${id}/conditions`, {
+        conditions: [{ title: 'Year 1 report accepted', paymentId: null, reportId: report.id }],
+      }),
+    );
+    expect(conditions.conditions).toMatchObject([{ reportId: report.id, state: 'open' }]);
+    const held = await t.send(t.managerA, 'DELETE', staffPath(id, `/${report.id}`));
+    expect(held.statusCode).toBe(409);
+    expect(held.json<Problem>().detail).toBe(reportMessages.heldByCondition);
+    const other = await awarded();
+    const stray = await t.send(t.managerA, 'PUT', `/console/submissions/${other.id}/conditions`, {
+      conditions: [{ title: 'Not this award', paymentId: null, reportId: report.id }],
+    });
+    expect(stray.statusCode).toBe(409);
+
+    await answer(submit(id, report.id, 'Synthetic report'));
+    await answer(t.send(t.managerA, 'POST', staffPath(id, `/${report.id}/acceptance`)));
+    const award = await answer<{ conditions: { state: string }[] }>(
+      t.send(t.managerA, 'GET', `/console/submissions/${id}/award`),
+    );
+    expect(award.conditions.map(({ state }) => state)).toEqual(['met']);
   });
 
   it('is reached only by staff of the tenant and the applicant who owns it', async () => {

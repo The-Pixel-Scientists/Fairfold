@@ -77,6 +77,7 @@ export const allowedPurposes = {
   declined: ['transactional'],
   draft_closing: ['transactional'],
   review_overdue: ['transactional'],
+  report_open: ['transactional'],
   report_overdue: ['transactional'],
   report_escalated: ['transactional'],
 } as const satisfies Record<Outcome | ReminderKind, readonly TemplatePurpose[]>;

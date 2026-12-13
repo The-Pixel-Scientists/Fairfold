@@ -8,7 +8,10 @@
 // one overdue, one to escalate, one waiting for review and one sent back,
 // with payments made, due and waiting on a report. Brantmoor Digital Den's
 // first report is overdue, as history.ts has the programme manager chasing
-// it. Every date is counted from the day the seed runs.
+// it, and has saved half a draft of it. Each round with awards asks its
+// reports on the funder's own report form (migration 0231), and a payment
+// that waits for a report has a condition met when that report is accepted.
+// Every date is counted from the day the seed runs.
 
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
@@ -176,6 +179,63 @@ const awards: Readonly<Record<string, AwardPlan>> = {
   },
 };
 
+const choices = (pairs: readonly (readonly [string, string])[]) =>
+  pairs.map(([value, label]) => ({ value, label }));
+
+/** The demo funder's progress report form, which every round with awards asks. */
+export const reportForm = {
+  sections: [
+    {
+      id: 's_progress',
+      title: 'Your progress',
+      fields: [
+        {
+          id: 'f_ontrack',
+          type: 'single_choice',
+          label: 'Is the work on track?',
+          required: true,
+          classification: 'internal',
+          options: choices([
+            ['yes', 'Yes, it is on track'],
+            ['mostly', 'Mostly, with some delays'],
+            ['no', 'No, we would like to talk to you about it'],
+          ]),
+        },
+        {
+          id: 'f_people',
+          type: 'number',
+          label: 'How many people have taken part since your last report?',
+          required: true,
+          classification: 'internal',
+          wholeNumber: true,
+          min: 0,
+          max: 100_000,
+        },
+        {
+          id: 'f_goingwell',
+          type: 'long_text',
+          label: 'What has gone well?',
+          hint: 'A story or two is worth more than a list. Leave out anyone’s name unless they have said yes.',
+          required: true,
+          classification: 'personal',
+          maxWords: 400,
+        },
+        {
+          id: 'f_harder',
+          type: 'long_text',
+          label: 'What has been harder than you expected, and what are you doing about it?',
+          required: false,
+          classification: 'personal',
+          maxWords: 300,
+        },
+      ],
+    },
+  ],
+};
+
+/** A made-up but steady head count for a report. */
+const peopleIn = (name: string, title: string) => 8 + ((name.length * 7 + title.length * 3) % 41);
+
 const costLabel = new Map<string, string>(costTypes.map(([value, label]) => [value, label]));
 
 /** Split `total` pence in the given shares, in whole pounds, the last taking what rounding leaves. */
@@ -195,6 +255,7 @@ interface Row {
   outcome: string | null;
   amount_minor: string | null;
   thread_id: string | null;
+  round_id: string;
 }
 
 export async function writeAwards(writer: PartWriter): Promise<void> {
@@ -203,7 +264,7 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
 
   const { rows } = await client.query<Row>(
     `SELECT a.id, o.name, a.applicant_person_id, a.submitted_at, a.answers -> 'f_budget' AS budget,
-            d.outcome, d.amount_minor, m.thread_id
+            d.outcome, d.amount_minor, m.thread_id, a.round_id
        FROM grants.application a
        JOIN party.organisation o ON o.id = a.organisation_id
        LEFT JOIN grants.decision d ON d.application_id = a.id
@@ -322,6 +383,19 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
     return found;
   };
 
+  // Every round with awards asks its reports on the funder's own form.
+  const formRounds = new Set(
+    Object.entries(awards)
+      .filter(([, plan]) => plan.reports.length > 0)
+      .map(([name]) => application(name).round_id),
+  );
+  for (const roundId of formRounds) {
+    await client.query('UPDATE grants.round SET report_form = $2 WHERE id = $1', [
+      roundId,
+      JSON.stringify(reportForm),
+    ]);
+  }
+
   await backdated(
     client,
     [
@@ -334,12 +408,13 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
       const newThreads = new Set<string>();
       for (const [name, plan] of Object.entries(awards)) {
         const row = application(name);
+        const paymentIds: string[] = [];
         const amounts = split(
           Number(row.amount_minor),
           plan.payments.map(([share]) => share),
         );
         for (const [index, [, dueIn, made]] of plan.payments.entries()) {
-          await insert('grants.payment', {
+          const paymentId = await insert('grants.payment', {
             tenant_id: tenantId,
             application_id: row.id,
             due_on: dateFromNow(dueIn),
@@ -350,6 +425,7 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             position: index + 1,
             created_by: manager,
           });
+          paymentIds.push(paymentId);
         }
 
         // A sent report is the applicant's message in the application's thread.
@@ -378,6 +454,10 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
           });
 
         let staffRead: Date | null = null;
+        const reportIds = new Map<
+          string,
+          { id: string; accepted: Date | null; report: ReportState }
+        >();
         const scheduled = daysFromNow(Math.min(plan.payments[0]?.[1] ?? -2, -2));
         for (const [title, dueIn, report] of plan.reports) {
           const reminded = report.state === 'due' ? (report.reminded ?? []) : [];
@@ -386,7 +466,11 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             const at = daysFromNow(report.sent);
             sent = {
               at,
-              id: await message('applicant', at, `Progress report: ${title}\n\n${report.text}`),
+              id: await message(
+                'applicant',
+                at,
+                `Progress report sent: ${title}. The funder reads it under Progress reports.`,
+              ),
             };
           }
           const reviewedAt =
@@ -397,9 +481,34 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             await message('staff', reviewedAt, report.why);
           }
           if (reviewedAt !== null) staffRead = reviewedAt;
-          await insert('grants.progress_report', {
+          const people = peopleIn(name, title);
+          // Brantmoor Digital Den's late first report is half written, saved three days ago.
+          const draft =
+            name === 'Brantmoor Digital Den' && report.state === 'due' && dueIn < 0
+              ? {
+                  answers: {
+                    f_ontrack: 'mostly',
+                    f_people: people,
+                    f_goingwell:
+                      'The Tuesday drop-in is full most weeks, and the school has asked us to run a session for parents in the spring.',
+                  },
+                  savedAt: daysFromNow(-3),
+                }
+              : null;
+          const answers =
+            report.state === 'due'
+              ? (draft?.answers ?? {})
+              : {
+                  f_ontrack: report.state === 'returned' ? 'mostly' : 'yes',
+                  f_people: people,
+                  f_goingwell: report.text,
+                };
+          const reportId = await insert('grants.progress_report', {
             tenant_id: tenantId,
             application_id: row.id,
+            definition: formRounds.has(row.round_id) ? JSON.stringify(reportForm) : null,
+            answers: JSON.stringify(answers),
+            answers_saved_at: draft?.savedAt ?? sent?.at ?? null,
             title,
             due_on: dateFromNow(dueIn),
             state: report.state,
@@ -410,6 +519,32 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             reminders: reminded.length,
             reminded_at: reminded.length === 0 ? null : daysFromNow(Math.max(...reminded)),
             created_at: scheduled,
+            created_by: manager,
+          });
+          reportIds.set(title.toLowerCase(), { id: reportId, accepted: reviewedAt, report });
+        }
+
+        // A payment that waits for a report has a condition met when the funder accepts it.
+        let position = 0;
+        for (const [index, [, , made]] of plan.payments.entries()) {
+          if (typeof made !== 'object' || !('when' in made)) continue;
+          const waitsFor = [...reportIds.entries()].find(([title]) =>
+            made.when.toLowerCase().includes(title),
+          );
+          if (waitsFor === undefined) continue;
+          const [, { id: reportId, accepted, report }] = waitsFor;
+          const met = report.state === 'accepted' ? accepted : null;
+          position += 1;
+          await insert('grants.award_condition', {
+            tenant_id: tenantId,
+            application_id: row.id,
+            title: made.when.replace(/^When the /, 'The '),
+            payment_id: paymentIds[index],
+            report_id: reportId,
+            state: met === null ? 'open' : 'met',
+            decided_at: met,
+            decided_by: met === null ? null : manager,
+            position,
             created_by: manager,
           });
         }

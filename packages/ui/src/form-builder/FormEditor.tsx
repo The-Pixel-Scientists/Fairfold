@@ -12,7 +12,7 @@ import { Button } from '../Button.tsx';
 import { EmptyState } from '../EmptyState.tsx';
 import { blankQuestion, blankSection, conditionSources, moved } from './draft.ts';
 import type { Section } from './draft.ts';
-import { FieldEditor } from './FieldEditor.tsx';
+import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
 import { ImportFile } from './ImportFile.tsx';
 import { FieldList, SectionList } from './Outline.tsx';
 import { flaggedIds, messagesAt } from './problems.ts';
@@ -42,6 +42,8 @@ export interface FormEditorProps {
   showAll: boolean;
   /** Reads a form file into the draft. */
   onImport: (file: File) => void;
+  /** What the form is for: an application form (the default) or a progress report form. */
+  purpose?: FormPurpose;
 }
 
 export function FormEditor({
@@ -52,6 +54,7 @@ export function FormEditor({
   problems,
   showAll,
   onImport,
+  purpose = 'application',
 }: FormEditorProps) {
   const [announcement, setAnnouncement] = useState('');
   const focusAfter = useRef<string | null>(null);
@@ -229,6 +232,7 @@ export function FormEditor({
               onChange={changeField}
               onMove={moveField}
               onRemove={removeField}
+              purpose={purpose}
             />
           )}
         </div>

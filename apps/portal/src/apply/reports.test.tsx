@@ -1,19 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The progress reports a grant owes: each with its due date and standing, a
-// form for each one not yet sent or sent back, one report per press of "Send
-// report", the check before sending.
+// The progress reports a grant owes: each with its due date and standing and
+// a way to the report's own page once it opens; on that page, the funder's
+// questions, a draft saved as the grantee writes, one report per press of
+// "Send report", and the check before sending.
 
-import { screen } from '@testing-library/react';
+import { defaultReportForm } from '@pixel-scientists/grants/contracts';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { stubApi } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+import { REPORT_SAVE_DELAY_MS } from './ReportPage.tsx';
 
 setUpPortalTests();
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const home = `/northfield/applications/${APPLICATION_ID}`;
 const route = `/portal/applications/${APPLICATION_ID}/progress-reports`;
@@ -24,17 +31,26 @@ const report = (n: number, change: object = {}) => ({
   title: `Year ${String(n)} report`,
   dueOn: '2027-06-30',
   state: 'due',
-  step: 'upcoming',
+  step: 'due_soon',
   submittedAt: null,
+  opensOn: '2027-06-16',
+  writable: true,
   ...change,
 });
 
-function open(path: string, reports: object[], extra = {}) {
+const detail = (n: number, change: object = {}) => ({
+  ...report(n),
+  definition: defaultReportForm,
+  answers: {},
+  savedAt: null,
+  ...change,
+});
+
+function open(path: string, extra = {}) {
   const sent = stubApi({
     ...signedIn,
     ...applicationServer(submitted).handlers,
     [`GET /portal/applications/${APPLICATION_ID}/messages`]: ok({ messages: [], unreadCount: 0 }),
-    [`GET ${route}`]: ok({ reports }),
     ...extra,
   });
   openPortal(path);
@@ -42,57 +58,114 @@ function open(path: string, reports: object[], extra = {}) {
 }
 
 describe('the progress reports page', () => {
-  it('lists each report with its due date and standing, and offers a form for those to send', async () => {
-    open(`${home}/progress-reports`, [
-      report(1, { state: 'accepted', step: 'accepted', submittedAt: '2026-11-01T09:00:00.000Z' }),
-      report(2, { state: 'returned', step: 'overdue' }),
-      report(3, { step: 'overdue' }),
-    ]);
+  it('lists each report with its standing, and the way to each that is open or sent', async () => {
+    open(`${home}/progress-reports`, {
+      [`GET ${route}`]: ok({
+        reports: [
+          report(1, {
+            state: 'accepted',
+            step: 'accepted',
+            writable: false,
+            submittedAt: '2026-11-01T09:00:00.000Z',
+          }),
+          report(2, { state: 'returned', step: 'overdue' }),
+          report(3, { step: 'overdue' }),
+          report(4, {
+            step: 'upcoming',
+            writable: false,
+            dueOn: '2028-06-30',
+            opensOn: '2028-06-16',
+          }),
+        ],
+      }),
+    });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Progress reports' })).toBeTruthy();
     expect(await screen.findByText('Accepted')).toBeTruthy();
     expect(screen.getByText('Sent back to you')).toBeTruthy();
     expect(screen.getByText('Overdue')).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Write your Year 1 report' })).toBeNull();
-    expect(screen.getByRole('textbox', { name: /Write your Year 2 report/ })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'messages' })).toBeTruthy();
+    expect(screen.getByText('Opens 16 June 2028')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See what you sent: Year 1 report' })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Change and send again: Year 2 report' }),
+    ).toHaveProperty('href', expect.stringContaining(`/progress-reports/${report(2).id}`));
+    expect(screen.getByRole('link', { name: 'Write report: Year 3 report' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Year 4 report/ })).toBeNull();
   });
+});
 
-  it('sends a report once, and shows it as waiting for the funder', async () => {
+describe('a progress report page', () => {
+  const one = report(1).id;
+
+  it('saves a draft a moment after writing, and sends the report once', async () => {
     const user = userEvent.setup();
-    const sent = open(`${home}/progress-reports`, [report(1)], {
-      [`POST ${route}/${report(1).id}/submission`]: ok(
-        report(1, {
-          state: 'submitted',
-          step: 'to_review',
-          submittedAt: '2027-06-01T09:00:00.000Z',
-        }),
+    const sent = open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(detail(1)),
+      [`PUT ${route}/${one}/draft`]: ok({ savedAt: '2027-06-20T09:00:00.000Z' }),
+      [`POST ${route}/${one}/submission`]: ok(
+        report(1, { state: 'submitted', step: 'to_review', writable: false }),
       ),
     });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Year 1 report' })).toBeTruthy();
     await user.type(
-      await screen.findByRole('textbox', { name: /Write your Year 1 report/ }),
+      screen.getByRole('textbox', { name: /How is the work going/ }),
       'The hall roof is mended.',
     );
-    await user.click(screen.getByRole('button', { name: /Send report/ }));
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, REPORT_SAVE_DELAY_MS + 200));
+    });
+    expect(sent.find(({ key }) => key === `PUT ${route}/${one}/draft`)?.body).toEqual({
+      answers: { f_report: 'The hall roof is mended.' },
+    });
+    expect(await screen.findByText(/^Saved on 20 June 2027 at/)).toBeTruthy();
 
-    expect(await screen.findByText('Year 1 report sent to the funder.')).toBeTruthy();
-    expect(screen.getByText('Sent, waiting for the funder')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Send report/ }));
+    expect(await screen.findByText(/Year 1 report sent to the funder/)).toBeTruthy();
     const posts = sent.filter(({ key }) => key.startsWith('POST'));
     expect(posts).toEqual([
       {
-        key: `POST ${route}/${report(1).id}/submission`,
-        body: { body: 'The hall roof is mended.' },
+        key: `POST ${route}/${one}/submission`,
+        body: { answers: { f_report: 'The hall roof is mended.' } },
       },
     ]);
   });
 
-  it('asks for the report before sending an empty one', async () => {
+  it('asks for each required answer before sending', async () => {
     const user = userEvent.setup();
-    const sent = open(`${home}/progress-reports`, [report(1)]);
+    const sent = open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(detail(1)),
+    });
     await user.click(await screen.findByRole('button', { name: /Send report/ }));
 
     expect(await screen.findByRole('alert', { name: 'There is a problem' })).toBeTruthy();
-    expect(screen.getAllByText('Write your report.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Enter an answer to this question.').length).toBeGreaterThan(0);
     expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
+  });
+
+  it('says when a report not yet open opens, and shows what was sent once it is', async () => {
+    open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(
+        detail(1, { step: 'upcoming', writable: false, opensOn: '2027-06-16' }),
+      ),
+    });
+    expect(await screen.findByText(/This report opens on 16 June 2027/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Send report/ })).toBeNull();
+  });
+
+  it('shows the answers of a sent report, and nothing to change', async () => {
+    open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(
+        detail(1, {
+          state: 'submitted',
+          step: 'to_review',
+          writable: false,
+          submittedAt: '2027-06-20T09:00:00.000Z',
+          answers: { f_report: 'The hall roof is mended.' },
+        }),
+      ),
+    });
+    expect(await screen.findByText('The hall roof is mended.')).toBeTruthy();
+    expect(screen.getByText('Sent, waiting for the funder')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

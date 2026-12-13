@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { FormPurpose } from './FieldEditor.tsx';
 import { FormEditor } from './FormEditor.tsx';
 import { loweredProblems, placeOf } from './problems.ts';
 import type { Problem, Selection } from './problems.ts';
@@ -27,10 +28,12 @@ function Harness({
   start,
   selected,
   onChange,
+  purpose,
 }: {
   start: FormDefinition;
   selected: string;
   onChange?: (definition: FormDefinition) => void;
+  purpose?: FormPurpose;
 }) {
   const [definition, setDefinition] = useState(start);
   const [selection, setSelection] = useState<Selection>({ sectionId: 's_one', fieldId: selected });
@@ -47,6 +50,7 @@ function Harness({
       problems={problems}
       showAll={false}
       onImport={vi.fn()}
+      {...(purpose === undefined ? {} : { purpose })}
     />
   );
 }
@@ -136,6 +140,34 @@ describe('the classification control', () => {
       type: 'email',
       classification: 'internal',
     });
+  });
+});
+
+describe('a progress report form', () => {
+  const choice = {
+    id: 'f_track',
+    type: 'single_choice',
+    label: 'Is the work on track?',
+    options: [
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No' },
+    ],
+  };
+
+  it('offers no eligibility rule and no blind review, and speaks of the grantee', () => {
+    render(<Harness start={definitionOf(choice)} selected="f_track" purpose="report" />);
+
+    expect(screen.queryByText('Eligibility')).toBeNull();
+    expect(screen.queryByText('Blind review')).toBeNull();
+    expect(screen.getByLabelText('Grantees must answer this question')).toBeTruthy();
+    expect(screen.getByText(/The grantee always sees their own answer/)).toBeTruthy();
+  });
+
+  it('is an application form by default, with both', () => {
+    render(<Harness start={definitionOf(choice)} selected="f_track" />);
+
+    expect(screen.getByText('Eligibility')).toBeTruthy();
+    expect(screen.getByText('Blind review')).toBeTruthy();
   });
 });
 

@@ -709,12 +709,16 @@ export function composeModules(
       }),
       route(reportRoutes.getLadder, grants.getLadder),
       route(reportRoutes.listApplicantReports, grants.listApplicantReports),
+      route(reportRoutes.getApplicantReport, grants.getApplicantReport),
+      route(reportRoutes.saveReportDraft, grants.saveReportDraft),
       route(reportRoutes.submitReport, grants.submitReport, {
         replay: async ({ tx, context, input, id }) =>
           (await grants.listApplicantReports({ tx, context, input })).reports.find(
             (r) => r.id === id,
           ) ?? missing(),
       }),
+      route(reportRoutes.getReportForm, grants.getReportForm),
+      route(reportRoutes.saveReportForm, grants.saveReportForm),
       route(awardRoutes.getAward, grants.getAward),
       route(awardRoutes.setAgreement, grants.setAgreement),
       route(awardRoutes.offerAgreement, grants.offerAgreement),

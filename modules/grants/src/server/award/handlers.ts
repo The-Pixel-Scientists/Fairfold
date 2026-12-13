@@ -234,7 +234,7 @@ export function awardHandlers(
       .executeTakeFirst();
     const conditions = await db
       .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'payment_id', 'state', 'decided_at'])
+      .select(['id', 'title', 'payment_id', 'report_id', 'state', 'decided_at'])
       .where('application_id', '=', applicationId)
       .orderBy('position')
       .execute();
@@ -265,12 +265,13 @@ export function awardHandlers(
     );
     const reports = await db
       .selectFrom('grants.progress_report')
-      .select('id')
+      .select((eb) => ['id', 'title', eb.cast<string>('due_on', 'text').as('due_on'), 'state'])
       .where('application_id', '=', applicationId)
-      .where('state', '<>', 'accepted')
-      .executeTakeFirst();
+      .orderBy('due_on')
+      .orderBy('created_at')
+      .execute();
     const blockers: CloseBlocker[] = [];
-    if (reports !== undefined) blockers.push('reports_open');
+    if (reports.some((report) => report.state !== 'accepted')) blockers.push('reports_open');
     if (
       schedule.payments.some(
         (payment) =>
@@ -305,8 +306,15 @@ export function awardHandlers(
         id: row.id,
         title: row.title,
         paymentId: row.payment_id,
+        reportId: row.report_id,
         state: row.state,
         decidedAt: row.decided_at?.toISOString() ?? null,
+      })),
+      reports: reports.map((report) => ({
+        id: report.id,
+        title: report.title,
+        dueOn: report.due_on,
+        state: report.state,
       })),
       variations,
       closeout:
@@ -462,10 +470,22 @@ export function awardHandlers(
           .execute()
       ).map((row) => row.id),
     );
+    const reports = new Set(
+      (
+        await db
+          .selectFrom('grants.progress_report')
+          .select('id')
+          .where('application_id', '=', application.id)
+          .execute()
+      ).map((row) => row.id),
+    );
     const kept = new Set<string>();
     for (const condition of conditions) {
       if (condition.paymentId !== null && !payments.has(condition.paymentId)) {
         throw deps.refuse(409, awardMessages.paymentGone);
+      }
+      if (condition.reportId !== null && !reports.has(condition.reportId)) {
+        throw deps.refuse(409, awardMessages.reportGone);
       }
       if (condition.id === undefined) continue;
       if (!current.has(condition.id) || kept.has(condition.id)) {
@@ -490,6 +510,7 @@ export function awardHandlers(
             application_id: application.id,
             title: condition.title,
             payment_id: condition.paymentId,
+            report_id: condition.reportId,
             position: index + 1,
             created_by: context.membership.id,
           }))
@@ -497,7 +518,12 @@ export function awardHandlers(
       } else {
         await db
           .updateTable('grants.award_condition')
-          .set({ title: condition.title, payment_id: condition.paymentId, position: index + 1 })
+          .set({
+            title: condition.title,
+            payment_id: condition.paymentId,
+            report_id: condition.reportId,
+            position: index + 1,
+          })
           .where('id', '=', condition.id)
           .execute();
       }
@@ -872,7 +898,7 @@ export function awardHandlers(
       .executeTakeFirst();
     const conditions = await db
       .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'state'])
+      .select(['id', 'title', 'report_id', 'state'])
       .where('application_id', '=', applicationId)
       .orderBy('position')
       .execute();
@@ -889,7 +915,12 @@ export function awardHandlers(
               offeredAt: agreement.offered_at?.toISOString() ?? null,
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
             },
-      conditions: conditions.map((row) => ({ id: row.id, title: row.title, state: row.state })),
+      conditions: conditions.map((row) => ({
+        id: row.id,
+        title: row.title,
+        reportId: row.report_id,
+        state: row.state,
+      })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
         amountMinor: payment.amountMinor,

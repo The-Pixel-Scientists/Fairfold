@@ -34,6 +34,7 @@ import { z } from 'zod';
 
 import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
+import { reportStateSchema } from '../reports/routes.ts';
 import { awardMessages, says, type AwardMessage } from './messages.ts';
 
 /** The most conditions one award holds. */
@@ -115,6 +116,8 @@ const conditionInputSchema = z.strictObject({
     .refine((value) => !HIDDEN.test(value), says(awardMessages.lineBreaks)),
   /** The instalment it holds back; null for every instalment of the award. */
   paymentId: idSchema.nullable(),
+  /** A progress report of the award whose acceptance meets it; null for one staff decide themselves. */
+  reportId: idSchema.nullable().default(null),
 });
 
 /** The award's whole list of conditions, in the order staff see them. */
@@ -167,6 +170,8 @@ export const conditionSchema = z.object({
   id: idSchema,
   title: z.string(),
   paymentId: idSchema.nullable(),
+  /** The progress report whose acceptance meets it, if any. */
+  reportId: idSchema.nullable(),
   state: conditionStateSchema,
   decidedAt: z.iso.datetime().nullable(),
 });
@@ -242,6 +247,10 @@ export const awardSchema = z.object({
   budgetUnderspendMinor: z.int(),
   agreement: agreementSchema.nullable(),
   conditions: z.array(conditionSchema),
+  /** The progress reports the award owes, which a condition may wait for. */
+  reports: z.array(
+    z.object({ id: idSchema, title: z.string(), dueOn: z.iso.date(), state: reportStateSchema }),
+  ),
   variations: z.array(variationSchema),
   closeout: closeoutSchema.nullable(),
   /** What stands in the way of closing it now; empty when it can be closed. */

@@ -160,6 +160,27 @@ export const subjectTables: Readonly<
       'created_at',
     ),
   },
+  // A progress report's answers are the grantee's own words (migration 0231).
+  'grants.progress_report': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'application_id',
+        'title',
+        'due_on',
+        'state',
+        'submitted_at',
+        'submitted_message_id',
+        'reviewed_at',
+        'created_at',
+      ),
+      ['answers', 'special_category'],
+      ...internal('answers_saved_at'),
+    ],
+  },
   'grants.decision': {
     column: 'application_id',
     parent: 'grants.application',
@@ -227,8 +248,6 @@ export const withheld = {
       'The countries where the work happens and who benefits describe the grant and the organisation, not the person.',
     'grants.payment':
       "The payment schedule is the funder's own plan for paying the grant, kept for the organisation and not about the person.",
-    'grants.progress_report':
-      "A progress report's text, and why it was sent back, are messages on the application, which this export includes. The row holds only its title, due date and state.",
     'grants.agreement':
       "The grant agreement is the funder's terms for the organisation's grant, not about the person.",
     'grants.award_condition':
@@ -251,6 +270,14 @@ export const withheld = {
       'Once an application is submitted, a later change date shows that staff have moved it on, and when.',
     'grants.application.updated_by':
       'Once an application is submitted, it names the staff member who moved it on.',
+    'grants.progress_report.created_by': 'It names the staff member who asked for the report.',
+    'grants.progress_report.reviewed_by': 'It names the staff member who reviewed the report.',
+    'grants.progress_report.reminders':
+      'How often staff chased the report is their own record of their work.',
+    'grants.progress_report.reminded_at':
+      'When staff last chased the report is their own record of their work.',
+    'grants.progress_report.definition':
+      "The report's form is the funder's own questions; the answers to them are included.",
   },
   rows: {
     'grants.reminder_email':

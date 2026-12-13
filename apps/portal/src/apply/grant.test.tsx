@@ -32,6 +32,8 @@ const report = (n: number, change: object = {}) => ({
   state: 'due',
   step: 'upcoming',
   submittedAt: null,
+  opensOn: `2027-0${String(n * 3)}-14`,
+  writable: false,
   ...change,
 });
 
@@ -44,7 +46,14 @@ const agreement = (change: object = {}) => ({
     offeredAt: '2026-10-20T09:00:00.000Z',
     acceptedAt: '2026-10-22T09:00:00.000Z',
   },
-  conditions: [{ id: '00000000-0000-4000-8000-000000000e01', title: 'Bank details', state: 'met' }],
+  conditions: [
+    {
+      id: '00000000-0000-4000-8000-000000000e01',
+      title: 'Bank details',
+      reportId: null,
+      state: 'met',
+    },
+  ],
   payments: [
     { dueOn: '2026-11-01', amountMinor: 425_000, paid: true },
     { dueOn: '2027-05-01', amountMinor: 425_000, paid: false },
@@ -134,7 +143,7 @@ function open(path: string, extra: object = {}) {
     [`GET ${base}/progress-reports`]: ok({
       reports: [
         report(1, { state: 'accepted', step: 'accepted', submittedAt: '2027-03-20T09:00:00.000Z' }),
-        report(2, { state: 'returned', step: 'overdue' }),
+        report(2, { state: 'returned', step: 'overdue', writable: true }),
         report(3),
       ],
     }),

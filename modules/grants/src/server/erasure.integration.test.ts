@@ -87,7 +87,25 @@ interface Fixture {
   /** The person's monitoring answers, and the bystander's. */
   readonly monitoring: string;
   readonly otherMonitoring: string;
+  /** A progress report the person wrote on their application, and one the bystander wrote. */
+  readonly report: string;
+  readonly otherReport: string;
 }
+
+/** A report form with a public answer and a personal one. */
+const REPORT_FORM = {
+  sections: [
+    {
+      id: 's_report',
+      title: 'Your progress report',
+      fields: [
+        { id: 'f_reach', type: 'short_text', label: 'People reached', classification: 'public' },
+        { id: 'f_report', type: 'long_text', label: 'How is the work going?' },
+      ],
+    },
+  ],
+};
+const REPORT_ANSWERS = { f_reach: '40', f_report: 'Synthetic report: the hall roof is mended' };
 
 let db: ReturnType<typeof createDatabase<unknown>>;
 let a: Fixture;
@@ -191,6 +209,18 @@ async function addFixture(): Promise<Fixture> {
       });
     const monitoring = await answer(applications[0] ?? '');
     const otherMonitoring = await answer(other);
+    const write = (application: string, definition: unknown) =>
+      insertRow(client, 'grants.progress_report', {
+        tenant_id: tenant.id,
+        application_id: application,
+        title: 'Year 1 report',
+        due_on: '2027-06-30',
+        created_by: parts.member,
+        definition: definition === null ? null : JSON.stringify(definition),
+        answers: JSON.stringify(REPORT_ANSWERS),
+      });
+    const report = await write(applications[0] ?? '', REPORT_FORM);
+    const otherReport = await write(other, null);
     await addErasureRequest(client, tenant, parts.member, parts.person);
     return {
       tenant,
@@ -207,12 +237,23 @@ async function addFixture(): Promise<Fixture> {
       otherReminder,
       monitoring,
       otherMonitoring,
+      report,
+      otherReport,
     };
   });
 }
 
 const inTenant = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
   withTenant(db, trustedTenantId(fixture.tenant.id), work);
+
+const reportAnswersOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ answers: object }>(
+      'SELECT answers FROM grants.progress_report WHERE id = $1',
+      [id],
+    );
+    return rows[0]?.answers;
+  });
 
 const answersOf = (fixture: Fixture, id: string) =>
   asMigratorIn(fixture.tenant.id, async (client) => {
@@ -313,6 +354,7 @@ describe('grantsErasure', () => {
       'grants.application': 0,
       'app.file': 0,
       'grants.monitoring_response': 0,
+      'grants.progress_report': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -331,6 +373,7 @@ describe('grantsErasure', () => {
       'grants.application': 2,
       'app.file': 1,
       'grants.monitoring_response': 1,
+      'grants.progress_report': 1,
       'app.note': 2,
       'app.message': 2,
       'grants.message_notification': 0,
@@ -343,6 +386,12 @@ describe('grantsErasure', () => {
     expect(await answersOf(a, a.applications[1] ?? '')).toEqual({ f_name: 'Second' });
     expect(await answersOf(a, a.other)).toEqual(ANSWERS);
     expect(await answersOf(b, b.applications[0] ?? '')).toEqual(ANSWERS);
+  });
+
+  it("clears a progress report's answers by its form, keeps a public one, and leaves a bystander's and tenant B's", async () => {
+    expect(await reportAnswersOf(a, a.report)).toEqual({ f_reach: '40' });
+    expect(await reportAnswersOf(a, a.otherReport)).toEqual(REPORT_ANSWERS);
+    expect(await reportAnswersOf(b, b.report)).toEqual(REPORT_ANSWERS);
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {
@@ -388,6 +437,7 @@ describe('grantsErasure', () => {
       'grants.application': 0,
       'app.file': 0,
       'grants.monitoring_response': 0,
+      'grants.progress_report': 0,
       'app.note': 0,
       'app.message': 0,
       'grants.message_notification': 0,

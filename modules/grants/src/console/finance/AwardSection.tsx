@@ -282,6 +282,8 @@ interface ConditionDraft {
   title: string;
   /** '' for every instalment. */
   paymentId: string;
+  /** '' for a condition staff decide themselves. */
+  reportId: string;
 }
 
 const conditionBox = (index: number, box: string) => `condition-${String(index)}-${box}`;
@@ -298,6 +300,11 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
   const nextKey = useRef(0);
   const outcome = useOutcome();
   const closed = award.closeout !== null;
+  const metBy = (reportId: string | null) => {
+    if (reportId === null) return 'Staff marking it met';
+    const report = award.reports.find(({ id }) => id === reportId);
+    return report === undefined ? 'A report no longer owed' : `Accepting ${report.title}`;
+  };
   const instalment = (paymentId: string | null) => {
     if (paymentId === null) return 'Every payment';
     const index = schedule.payments.findIndex((payment) => payment.id === paymentId);
@@ -311,6 +318,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
       ...(drafts ?? []).flatMap((_, index) => [
         conditionBox(index, 'title'),
         conditionBox(index, 'paymentId'),
+        conditionBox(index, 'reportId'),
       ]),
       'add-condition',
     ],
@@ -319,6 +327,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
         ...(draft.id === undefined ? {} : { id: draft.id }),
         title: draft.title,
         paymentId: draft.paymentId === '' ? null : draft.paymentId,
+        reportId: draft.reportId === '' ? null : draft.reportId,
       }));
       setAward(await saveConditions(submissionId, { conditions }));
       setDrafts(null);
@@ -328,6 +337,11 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
   const columns: readonly Column<Condition>[] = [
     { key: 'title', header: 'Condition', rowHeader: true, cell: (condition) => condition.title },
     { key: 'holds', header: 'Holds back', cell: (condition) => instalment(condition.paymentId) },
+    {
+      key: 'met',
+      header: 'Met by',
+      cell: (condition) => metBy(condition.reportId),
+    },
     {
       key: 'state',
       header: 'State',
@@ -440,6 +454,30 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
                         ))}
                       </Select>
                     </FormField>
+                    <FormField
+                      id={conditionBox(index, 'reportId')}
+                      label={
+                        <>
+                          Met when<span className="sr-only"> for {which}</span>
+                        </>
+                      }
+                      hint="Accepting a progress report can meet it for you, so the payment can go once the report is in."
+                      error={form.errorFor(conditionBox(index, 'reportId'))}
+                    >
+                      <Select
+                        value={draft.reportId}
+                        onChange={(event) => {
+                          edit(draft.key, { reportId: event.currentTarget.value });
+                        }}
+                      >
+                        <option value="">Staff mark it met</option>
+                        {award.reports.map((report) => (
+                          <option key={report.id} value={report.id}>
+                            {`${report.title} is accepted (due ${formatDate(report.dueOn)})`}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
                     <div>
                       <Button
                         variant="quiet"
@@ -464,7 +502,12 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
                 nextKey.current += 1;
                 setDrafts([
                   ...drafts,
-                  { key: `new-${String(nextKey.current)}`, title: '', paymentId: '' },
+                  {
+                    key: `new-${String(nextKey.current)}`,
+                    title: '',
+                    paymentId: '',
+                    reportId: '',
+                  },
                 ]);
               }}
             >
@@ -492,7 +535,8 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
     <Panel title={words('award.conditions')}>
       <div className="flex flex-col gap-4">
         <p className="-mt-2 text-sm text-muted">
-          A condition holds back one payment, or every payment, until you mark it met or waive it.
+          A condition holds back one payment, or every payment, until you mark it met or waive it,
+          or until the progress report it waits for is accepted.
         </p>
         {outcome.messages}
         {award.conditions.length === 0 ? (
@@ -517,6 +561,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
                     id: condition.id,
                     title: condition.title,
                     paymentId: condition.paymentId ?? '',
+                    reportId: condition.reportId ?? '',
                   })),
                 );
               }}

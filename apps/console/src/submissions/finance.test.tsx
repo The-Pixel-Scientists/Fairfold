@@ -87,6 +87,7 @@ const award = {
   budgetUnderspendMinor: 50_000,
   agreement: null,
   conditions: [],
+  reports: [{ id: uuid(971), title: 'Year 1 report', dueOn: '2027-06-30', state: 'due' }],
   variations: [],
   closeout: null,
   closeBlockers: ['reports_open'],
@@ -369,6 +370,7 @@ describe('an award after it is made', () => {
       id: uuid(961),
       title: 'Bank details checked',
       paymentId: uuid(912),
+      reportId: uuid(971),
       state: 'open',
       decidedAt: null,
     };
@@ -392,10 +394,12 @@ describe('an award after it is made', () => {
       region.getByRole('combobox', { name: /Payment it holds back/ }),
       uuid(912),
     );
+    await user.selectOptions(region.getByRole('combobox', { name: /Met when/ }), uuid(971));
     await user.click(region.getByRole('button', { name: 'Save the conditions' }));
     expect(sent.find(({ key }) => key === `PUT ${AWARD}/conditions`)?.body).toEqual({
-      conditions: [{ title: 'Bank details checked', paymentId: uuid(912) }],
+      conditions: [{ title: 'Bank details checked', paymentId: uuid(912), reportId: uuid(971) }],
     });
+    expect(await region.findByText('Accepting Year 1 report')).toBeTruthy();
 
     await user.click(await region.findByRole('button', { name: 'Mark met: Bank details checked' }));
     expect(await region.findByRole('status')).toHaveProperty(

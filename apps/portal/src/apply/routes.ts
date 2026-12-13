@@ -18,6 +18,7 @@ import {
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
   REPORTS_PATH,
+  REPORT_PATH,
   AGREEMENT_PATH,
   SPEND_PATH,
   FIGURES_PATH,
@@ -51,6 +52,7 @@ function validParams(checks: Record<string, Checks>): SearchSchema<Params> {
 const round = validParams({ roundId: idSchema });
 const application = validParams({ applicationId: idSchema });
 const section = validParams({ applicationId: idSchema, sectionId: sectionIdSchema });
+const applicationReport = validParams({ applicationId: idSchema, reportId: idSchema });
 
 export const applyRoutes: readonly RouteDefinition[] = [
   {
@@ -146,6 +148,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Progress reports',
     params: application,
     load: () => import('./ReportsPage.tsx'),
+  },
+  {
+    path: REPORT_PATH,
+    title: 'Progress report',
+    params: applicationReport,
+    load: () => import('./ReportPage.tsx'),
   },
   {
     path: AGREEMENT_PATH,

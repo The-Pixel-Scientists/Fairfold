@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
+import { fileTypeLabels } from '@pixel-scientists/domain/files';
+import { canSee, tableTotals, visibleFields } from '@pixel-scientists/domain/forms';
+import type { Answers } from '@pixel-scientists/domain/forms';
+import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
+  AnswerView,
   asProblem,
   Button,
   DateInput,
@@ -17,6 +22,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import type { AnswerHelpers } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { ladderSteps, reportMessages, reportStates } from '../../contracts/index.ts';
@@ -28,7 +34,29 @@ import { lateness, remindersWords, stepTones } from './words.ts';
 
 type Change = (report: Report | null, removed?: string, action?: 'reminded') => void;
 
-/** The text of a sent report, without the title line the message starts with. */
+const helpers: AnswerHelpers = { formatMoney, tableTotals, fileTypeLabels };
+
+/** What a report sent on its form says, as staff may see it. */
+function ReportAnswers({ report }: { report: Report }) {
+  if (report.definition === null) return null;
+  const answers = report.answers as Answers;
+  const visible = visibleFields(report.definition, answers).filter((field) =>
+    canSee(field, 'staff'),
+  );
+  return (
+    <div className="border-l-4 border-divider pl-4">
+      <AnswerView
+        sections={report.definition.sections}
+        visible={visible}
+        answers={answers}
+        helpers={helpers}
+        headingLevel="h4"
+      />
+    </div>
+  );
+}
+
+/** The text of a report sent as a message before report forms, without the title line it starts with. */
 const reportText = (body: string) => body.replace(/^Progress report: [^\n]*\n\n/, '');
 
 function ScheduleForm({ submissionId, onDone }: { submissionId: string; onDone: Change }) {
@@ -179,6 +207,7 @@ function ReportItem({
           {reportText(report.body)}
         </blockquote>
       )}
+      <ReportAnswers report={report} />
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

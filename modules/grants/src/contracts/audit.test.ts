@@ -44,6 +44,7 @@ describe('grants audit actions', () => {
       'Round created',
       'Round updated',
       'Round stages changed',
+      'Round report form changed',
       'Stage rubric changed',
       'Review kind named',
       'Form version created',

@@ -7,10 +7,18 @@
 //   date, on an application with an accepted decision, and remove one that
 //   has not been sent. Each records `grants.application.progress_report_*`
 //   with the report id only.
-// - The applicant sends a report from the portal as a message on the
-//   application's thread (ADR 0030), so its text sits with their other
-//   messages for subject access and erasure. A report that was sent back can
-//   be sent again.
+// - A report asks the form its round set when it was scheduled (migration
+//   0231), or, where the round set none, one box for its text. The grantee
+//   writes it on a page of its own once it opens, the round's due-soon days
+//   before its due date; what they write is saved as a draft as they go, and
+//   sent when every required question is answered. Sending leaves a message
+//   on the application's thread (ADR 0030) saying so. A report that was sent
+//   back can be changed and sent again. Reports sent before 0231 were their
+//   message's text, which staff still read from the thread.
+// - Staff who manage a round set its report form; a report already owed
+//   keeps the form it was scheduled with.
+// - A condition of the award may wait for a report (award/routes.ts):
+//   accepting the report meets it, so the payment it holds can go.
 // - Staff accept a sent report, or send it back with a reason, which goes to
 //   the applicant as a funder message and so by email (ADR 0033).
 // - Staff who view applications chase a report not yet sent, or sent back,
@@ -22,9 +30,16 @@
 //   waits for review; an accepted one is off the ladder.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { defineRoute } from '@pixel-scientists/domain/api';
+import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/api';
+import {
+  answersSchema,
+  formDefinitionSchema,
+  questionsOf,
+  type FormDefinition,
+} from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
+import { formDefinitionInputSchema } from '../forms/inputs.ts';
 import { reportMessages, says } from './messages.ts';
 
 /** The most reports one award owes. */
@@ -94,7 +109,7 @@ const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 /** Writing of up to `max` characters, line breaks allowed, trimmed, free of hidden characters. */
-const writing = (max: number, empty: 'body' | 'reason', tooLong: 'bodyTooLong' | 'reasonTooLong') =>
+const writing = (max: number, empty: 'reason', tooLong: 'reasonTooLong') =>
   z
     .string()
     .trim()
@@ -114,12 +129,93 @@ export const reportInputSchema = z.strictObject({
 
 export type ReportInput = z.input<typeof reportInputSchema>;
 
-/** A report's text, which goes on the application's messages with its title above it. */
-export const reportSubmissionSchema = z.strictObject({
-  body: writing(1800, 'body', 'bodyTooLong'),
+/**
+ * The form a report asks when its round sets none: one box for its text. A
+ * funder replaces it with its own in the round's report form.
+ */
+export const defaultReportForm: FormDefinition = formDefinitionSchema.parse({
+  sections: [
+    {
+      id: 's_report',
+      title: 'Your progress report',
+      fields: [
+        {
+          id: 'f_report',
+          type: 'long_text',
+          label: 'How is the work going?',
+          hint: 'Tell us what you have done since your last report, what has changed, and anything that has not gone to plan.',
+          required: true,
+          maxCharacters: 5000,
+        },
+      ],
+    },
+  ],
 });
 
-export type ReportSubmission = z.input<typeof reportSubmissionSchema>;
+/**
+ * A report form as stored (a round's or a report's), read through the form
+ * engine's schema so its defaults are filled in; none stays none. A stored
+ * form the engine cannot read is a fault, never a form.
+ */
+export function storedReportForm(stored: unknown): FormDefinition | null {
+  if (stored === null || stored === undefined) return null;
+  const parsed = formDefinitionSchema.safeParse(stored);
+  if (!parsed.success) throw new Error('A stored report form cannot be read.');
+  return parsed.data;
+}
+
+/**
+ * A report form without what only an application form does: a progress
+ * report stops no one, and has no blind reviewers to hide an answer from.
+ * A form copied from an application form loses both when saved.
+ */
+export function asReportForm<T extends FormDefinition | z.input<typeof formDefinitionInputSchema>>(
+  definition: T,
+): T {
+  return {
+    ...definition,
+    sections: definition.sections.map((section) => ({
+      ...section,
+      fields: section.fields.map((field) => {
+        if (!('eligibility' in field) && !('identity' in field)) return field;
+        const kept = Object.fromEntries(
+          Object.entries(field).filter(([key]) => key !== 'eligibility'),
+        );
+        return 'identity' in kept ? { ...kept, identity: false } : kept;
+      }),
+    })),
+  };
+}
+
+/** A round's report form, or none for the default. It asks no file question. */
+export const reportFormInputSchema = z.strictObject({
+  definition: formDefinitionInputSchema
+    .refine(
+      (definition) => questionsOf(definition).every((field) => field.type !== 'file'),
+      says(reportMessages.noFiles),
+    )
+    .nullable(),
+});
+
+export type ReportFormInput = z.input<typeof reportFormInputSchema>;
+
+/** A round's report form as staff see it: its own, or none, and the default it falls back to. */
+export const reportFormSchema = z.object({
+  definition: formDefinitionSchema.nullable(),
+  defaultDefinition: formDefinitionSchema,
+});
+
+export type ReportForm = z.infer<typeof reportFormSchema>;
+
+/** What the grantee has written so far. Saving checks it as a draft; sending checks it in full. */
+export const reportAnswersSchema = z.strictObject({ answers: answersSchema });
+
+export type ReportAnswers = z.input<typeof reportAnswersSchema>;
+
+/** When a draft was saved. */
+export const reportDraftSavedSchema = z.object({ savedAt: z.iso.datetime() });
+
+export type ReportDraftSaved = z.infer<typeof reportDraftSavedSchema>;
 
 /** Why a report goes back, which the applicant reads as a message from the funder. */
 export const reportReturnSchema = z.strictObject({
@@ -136,16 +232,34 @@ export const applicantReportSchema = z.object({
   state: reportStateSchema,
   step: ladderStepSchema,
   submittedAt: z.iso.datetime().nullable(),
+  /** The day it opens for writing: its round's due-soon days before it is due. */
+  opensOn: z.iso.date(),
+  /** Whether the grantee can write and send it now: open and not sent, or sent back. */
+  writable: z.boolean(),
 });
 
 export type ApplicantReport = z.infer<typeof applicantReportSchema>;
+
+/** One report on its own page: the form it asks and what the grantee has written so far. */
+export const applicantReportDetailSchema = applicantReportSchema.extend({
+  definition: formDefinitionSchema,
+  answers: projectedAnswersSchemas.applicant,
+  savedAt: z.iso.datetime().nullable(),
+});
+
+export type ApplicantReportDetail = z.infer<typeof applicantReportDetailSchema>;
 
 /** A report as staff see it on an application: with the text last sent, when there is one. */
 export const reportSchema = applicantReportSchema.extend({
   daysLate: z.int(),
   reminders: z.int(),
   remindedAt: z.iso.datetime().nullable(),
+  /** The text of a report sent before report forms (migration 0231), from its message. */
   body: z.string().nullable(),
+  /** The form it asks, once sent; none for a report sent as text. */
+  definition: formDefinitionSchema.nullable(),
+  /** What was sent, as staff may see it; empty until it is sent. */
+  answers: projectedAnswersSchemas.staff,
   reviewedAt: z.iso.datetime().nullable(),
 });
 
@@ -204,7 +318,10 @@ const mine = {
   scope: 'own_application',
 } as const;
 
+const manage = { ...read, permission: 'grants.programmes.manage' } as const;
+
 const submission = z.strictObject({ submissionId: idSchema });
+const round = z.strictObject({ roundId: idSchema });
 const submissionReport = z.strictObject({ submissionId: idSchema, reportId: idSchema });
 const application = z.strictObject({ applicationId: idSchema });
 const applicationReport = z.strictObject({ applicationId: idSchema, reportId: idSchema });
@@ -286,15 +403,53 @@ export const listApplicantReports = defineRoute({
   responses: { 200: applicantReportListSchema },
 });
 
+export const getApplicantReport = defineRoute({
+  ...mine,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/progress-reports/:reportId',
+  summary: "Read one of the caller's progress reports, with its form and what they have written",
+  params: applicationReport,
+  responses: { 200: applicantReportDetailSchema },
+});
+
+export const saveReportDraft = defineRoute({
+  ...mine,
+  method: 'PUT',
+  path: '/portal/applications/:applicationId/progress-reports/:reportId/draft',
+  summary: 'Save what the caller has written of an open progress report, to finish later',
+  params: applicationReport,
+  body: reportAnswersSchema,
+  responses: { 200: reportDraftSavedSchema },
+});
+
 export const submitReport = defineRoute({
   ...mine,
   method: 'POST',
   idempotent: true,
   path: '/portal/applications/:applicationId/progress-reports/:reportId/submission',
-  summary: 'Send the funder a progress report, as a message on the application',
+  summary: 'Send the funder a progress report, leaving a message on the application to say so',
   params: applicationReport,
-  body: reportSubmissionSchema,
+  body: reportAnswersSchema,
   responses: { 200: applicantReportSchema },
+});
+
+export const getReportForm = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/rounds/:roundId/report-form',
+  summary: "Read the form a round's progress reports ask",
+  params: round,
+  responses: { 200: reportFormSchema },
+});
+
+export const saveReportForm = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/rounds/:roundId/report-form',
+  summary: "Set the form a round's progress reports ask, or go back to the default",
+  params: round,
+  body: reportFormInputSchema,
+  responses: { 200: reportFormSchema },
 });
 
 export const reportRoutes = {
@@ -306,5 +461,9 @@ export const reportRoutes = {
   remindReport,
   getLadder,
   listApplicantReports,
+  getApplicantReport,
+  saveReportDraft,
   submitReport,
+  getReportForm,
+  saveReportForm,
 } as const;
