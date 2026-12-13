@@ -132,6 +132,11 @@ export const wordingCatalogue = {
     label: 'Closing an award at its end',
     default: 'Closeout',
   },
+  'award.overview': {
+    group: 'awards',
+    label: "The grantee's page for an award: what is due and what was sent",
+    default: 'Your grant',
+  },
   'applicant.organisation': {
     group: 'applicants',
     label: 'One organisation that applies',

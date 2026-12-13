@@ -730,6 +730,7 @@ export function composeModules(
       route(awardRoutes.withdrawVariation, grants.withdrawVariation),
       route(awardRoutes.applyVariation, grants.applyVariation),
       route(awardRoutes.closeAward, grants.closeAward),
+      route(awardRoutes.getSpendHistory, grants.getSpendHistory),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),

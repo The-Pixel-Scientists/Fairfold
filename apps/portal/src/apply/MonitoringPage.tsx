@@ -151,7 +151,7 @@ function Answered({ application, form, response, notice, onWithdrawn }: Answered
           {problem}
         </p>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button
           variant="primary"
           aria-disabled={pending || undefined}
@@ -242,7 +242,7 @@ function Questions({ application, form, onSent }: QuestionsProps) {
           </p>
         </PageIntro>
         <Explanation form={form} />
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button
             variant="primary"
             className="w-full sm:w-auto"
@@ -334,7 +334,7 @@ function Questions({ application, form, onSent }: QuestionsProps) {
             {problem}
           </p>
         )}
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button
             type="submit"
             variant="primary"

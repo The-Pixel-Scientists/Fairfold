@@ -11,6 +11,7 @@ import type {
   Outcome,
   PaymentBasis,
   ReportState,
+  SpendReportLine,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -96,6 +97,18 @@ type AwardTables = {
     note: string;
     closed_at: Generated<Date>;
     closed_by: string;
+  };
+  'grants.spend_report': {
+    id: Generated<string>;
+    tenant_id: string;
+    application_id: string;
+    period_end: string;
+    actual_minor: Int8;
+    committed_minor: Int8;
+    lines: Json<SpendReportLine[]>;
+    reported_by: string;
+    created_at: Generated<Date>;
+    updated_at: Generated<Date>;
   };
   'grants.decision': {
     application_id: string;

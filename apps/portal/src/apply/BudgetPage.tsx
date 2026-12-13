@@ -319,7 +319,7 @@ function Editor({ application, budget }: Loaded) {
       <p className="text-lg font-semibold text-ink">
         Total: <span className="tabular-nums">{pounds(totalOf(drafts))}</span>
       </p>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button
           type="submit"
           variant="primary"

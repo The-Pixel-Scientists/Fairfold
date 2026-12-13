@@ -517,6 +517,7 @@ export {
 } from './reports/routes.ts';
 export { reportMessages, type ReportMessage } from './reports/messages.ts';
 export * from './award/routes.ts';
+export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
 export {
   grantsWorkflows,

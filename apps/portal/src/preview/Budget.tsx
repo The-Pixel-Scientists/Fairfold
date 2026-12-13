@@ -640,7 +640,7 @@ export default function Budget() {
               We save your answers as you type. You can leave at any time.
             </p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button type="submit" variant="primary" className="w-full sm:w-auto">
               Save and continue
             </Button>

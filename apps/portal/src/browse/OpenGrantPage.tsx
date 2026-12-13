@@ -69,7 +69,7 @@ function Actions({ roundId }: { roundId: string }) {
   }
   const next = programmePath(roundId);
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <Link
         to={withQuery(SIGN_IN_PATH, next)}
         className={buttonClassName('primary', 'w-full sm:w-auto')}

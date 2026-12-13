@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A grantee's spending against its budget: each line with its plan, a box
-// for what was spent, the check before saving, the save, and a closed grant
-// shown without boxes.
+// A grantee's spending against its budget: a table with each line's agreed
+// amount, a box for what was spent and what is left, grouped by year when
+// the budget runs over more than one, a running total, the date the
+// spending is up to, the check before saving, the save, the history of
+// spending reports, and a closed grant shown without boxes.
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -40,6 +42,15 @@ const spend = (lines: object[], closed = false) => ({
     underspendMinor: 0,
   },
   closed,
+  history: [],
+});
+
+const report = (periodEnd: string, actualMinor: number) => ({
+  periodEnd,
+  reportedAt: `${periodEnd}T16:00:00.000Z`,
+  actualMinor,
+  committedMinor: 2_000_000,
+  lines: [{ category: 'Staff', year: 2027, quarter: null, committedMinor: 2_000_000, actualMinor }],
 });
 
 function open(path: string, answer: object, extra = {}) {
@@ -70,11 +81,11 @@ describe('the spending page', () => {
       [`PUT ${route}`]: ok(spend([line(1, { actualMinor: 1_250_050 }), line(2)])),
     });
 
-    const staff = await screen.findByRole('textbox', { name: /Spent so far on Staff/ });
+    const staff = await screen.findByRole('textbox', { name: /Spent so far on Staff, 2027/ });
     await user.type(staff, 'lots');
     await user.click(screen.getByRole('button', { name: 'Save your spending' }));
     expect(
-      await screen.findByText('Enter the amount spent on Staff, such as 1250 or 1250.50.', {
+      await screen.findByText('Enter the amount spent on Staff, 2027, such as 1250 or 1250.50.', {
         selector: 'a',
       }),
     ).toBeTruthy();
@@ -82,26 +93,83 @@ describe('the spending page', () => {
 
     await user.clear(staff);
     await user.type(staff, '12500.50');
+    expect(screen.getByText('£12,500.50', { selector: 'strong' })).toBeTruthy();
+    await user.clear(screen.getByRole('textbox', { name: 'Day' }));
+    await user.type(screen.getByRole('textbox', { name: 'Day' }), '30');
+    await user.clear(screen.getByRole('textbox', { name: 'Month' }));
+    await user.type(screen.getByRole('textbox', { name: 'Month' }), '11');
+    await user.clear(screen.getByRole('textbox', { name: 'Year' }));
+    await user.type(screen.getByRole('textbox', { name: 'Year' }), '2026');
     await user.click(screen.getByRole('button', { name: 'Save your spending' }));
 
-    expect(await screen.findByText('Your spending is saved. The funder can see it.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Your spending up to 30 November 2026 is saved. The funder can see it.',
+      ),
+    ).toBeTruthy();
     expect(sent.find(({ key }) => key === `PUT ${route}`)?.body).toEqual({
       lines: [
         { id: line(1).id, actualMinor: 1_250_050 },
         { id: line(2).id, actualMinor: null },
       ],
+      periodEnd: '2026-11-30',
     });
+  });
+
+  it('refuses a date in the future before sending anything', async () => {
+    const user = userEvent.setup();
+    const sent = open(`${home}/spend`, spend([line(1)]));
+    await user.clear(await screen.findByRole('textbox', { name: 'Year' }));
+    await user.type(screen.getByRole('textbox', { name: 'Year' }), '2999');
+    await user.click(screen.getByRole('button', { name: 'Save your spending' }));
+    expect(
+      await screen.findByText(
+        'Enter the date your spending is up to, such as 30 11 2026. It cannot be in the future.',
+        { selector: 'a' },
+      ),
+    ).toBeTruthy();
+    expect(sent.some(({ key }) => key === `PUT ${route}`)).toBe(false);
+  });
+
+  it('groups a budget over more than one year, with a total for each year', async () => {
+    open(`${home}/spend`, spend([line(1), line(2, { year: 2028, actualMinor: 600_000 })]));
+    expect(await screen.findByRole('columnheader', { name: '2027' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: '2028' })).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: '2028 in all' })).toBeTruthy();
+    // The line and its year are both over; the budget as a whole is not.
+    expect(screen.getAllByText('£1,000 over')).toHaveLength(2);
+  });
+
+  it('names the organisation, not the programme, as the one spending', async () => {
+    open(`${home}/spend`, spend([line(1)]));
+    expect(
+      await screen.findByText(/^What Eastmere Community Garden has spent on each line/),
+    ).toBeTruthy();
+  });
+
+  it('shows the spending reports so far, latest first, with the change since the one before', async () => {
+    open(`${home}/spend`, {
+      ...spend([line(1, { actualMinor: 900_000 })]),
+      history: [report('2026-10-31', 300_000), report('2026-11-30', 900_000)],
+    });
+    expect(
+      await screen.findByRole('figure', { name: 'Spent so far, against the plan' }),
+    ).toBeTruthy();
+    const rows = screen.getAllByRole('row').map((row) => row.textContent);
+    expect(rows.findIndex((text) => text.startsWith('30 November 2026'))).toBeLessThan(
+      rows.findIndex((text) => text.startsWith('31 October 2026')),
+    );
+    expect(screen.getByText('+£6,000')).toBeTruthy();
+    expect(screen.getByText('30 November 2026: Spent £9,000')).toBeTruthy();
   });
 
   it('shows a closed grant’s spending with nothing to change', async () => {
     open(`${home}/spend`, spend([line(1, { actualMinor: 1_900_000 })], true));
-    expect(await screen.findByText('Spent £19,000.')).toBeTruthy();
+    expect(
+      await screen.findByText('This grant is closed, so its spending can no longer change.'),
+    ).toBeTruthy();
+    expect(screen.getAllByText('£19,000').length).toBeGreaterThan(0);
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save your spending' })).toBeNull();
-  });
-
-  it('is linked from the application once there is a budget to report against', async () => {
-    open(home, spend([line(1)]));
-    expect(await screen.findByRole('link', { name: 'Your spending' })).toBeTruthy();
   });
 });

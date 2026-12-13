@@ -153,7 +153,7 @@ export function AuthenticatorSection({
       </p>
       {action.summary}
       {setup === null ? (
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button
             id="set-up-authenticator"
             ref={start}
@@ -195,7 +195,7 @@ export function AuthenticatorSection({
                 spellCheck={false}
               />
             </FormField>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
                 Confirm and sign out
               </Button>

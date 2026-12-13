@@ -2,8 +2,7 @@
 //
 // The progress reports a grant owes: each with its due date and standing, a
 // form for each one not yet sent or sent back, one report per press of "Send
-// report", the check before sending, and the link from the application,
-// shown only once the funder has asked for a report.
+// report", the check before sending.
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -95,18 +94,5 @@ describe('the progress reports page', () => {
     expect(await screen.findByRole('alert', { name: 'There is a problem' })).toBeTruthy();
     expect(screen.getAllByText('Write your report.').length).toBeGreaterThan(0);
     expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
-  });
-});
-
-describe('the link from the application', () => {
-  it('shows how many reports are waiting to be sent', async () => {
-    open(home, [report(1), report(2, { state: 'accepted', step: 'accepted' })]);
-    expect(await screen.findByRole('link', { name: 'Progress reports, 1 to send' })).toBeTruthy();
-  });
-
-  it('is not there while the funder has asked for no reports', async () => {
-    open(home, []);
-    await screen.findByRole('link', { name: /^Messages/ });
-    expect(screen.queryByRole('link', { name: /^Progress reports/ })).toBeNull();
   });
 });

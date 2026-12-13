@@ -17,7 +17,7 @@ export default function SignedOutPage() {
           </p>
           <p>You can close this tab, or sign in again.</p>
         </PageIntro>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           {/* In a demo nobody has a password, so the personas come first. */}
           <DemoPersonasLink className="w-full sm:w-auto" />
           <Link

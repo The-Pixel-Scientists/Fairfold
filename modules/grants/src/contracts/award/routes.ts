@@ -291,12 +291,57 @@ export const spendInputSchema = z.strictObject({
       }),
     )
     .max(MAX_BUDGET_LINES),
+  /**
+   * The date the spending is up to. Left out, it is today. Saving again for
+   * a date already reported replaces that date's figures.
+   */
+  periodEnd: z.iso.date(says(awardMessages.spendDate)).optional(),
 });
 
 export type SpendInput = z.input<typeof spendInputSchema>;
 
-/** A grantee's budget as it reports spending against it, and whether the award is closed. */
-export const applicantSpendSchema = budgetSchema.extend({ closed: z.boolean() });
+/** One budget line as a spending report recorded it: what was committed, and spent by then. */
+export const spendReportLineSchema = z.object({
+  category: z.string(),
+  year: z.int(),
+  quarter: z.int().nullable(),
+  committedMinor: z.int(),
+  actualMinor: z.int().nullable(),
+});
+
+export type SpendReportLine = z.infer<typeof spendReportLineSchema>;
+
+/**
+ * What had been spent up to a date, in all and by line, as the grantee
+ * reported it (migration 0230). The lines are copies, so a report outlives
+ * a budget that staff later replace.
+ */
+export const spendReportSchema = z.object({
+  periodEnd: z.iso.date(),
+  reportedAt: z.iso.datetime(),
+  actualMinor: z.int(),
+  committedMinor: z.int(),
+  lines: z.array(spendReportLineSchema),
+});
+
+export type SpendReport = z.infer<typeof spendReportSchema>;
+
+/** An award's spending reports, earliest first. */
+export const spendHistorySchema = z.object({
+  currency: z.literal('GBP'),
+  reports: z.array(spendReportSchema),
+});
+
+export type SpendHistory = z.infer<typeof spendHistorySchema>;
+
+/**
+ * A grantee's budget as it reports spending against it, whether the award
+ * is closed, and every spending report so far, earliest first.
+ */
+export const applicantSpendSchema = budgetSchema.extend({
+  closed: z.boolean(),
+  history: z.array(spendReportSchema),
+});
 
 export type ApplicantSpend = z.infer<typeof applicantSpendSchema>;
 
@@ -448,6 +493,15 @@ const own = {
   params: z.strictObject({ applicationId: idSchema }),
 } as const;
 
+export const getSpendHistory = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/spend-history',
+  summary: "Read the spending reports a grantee has sent against an award's budget, earliest first",
+  params: submission,
+  responses: { 200: spendHistorySchema },
+});
+
 export const getApplicantAgreement = defineRoute({
   ...own,
   method: 'GET',
@@ -496,6 +550,7 @@ export const awardRoutes = {
   withdrawVariation,
   applyVariation,
   closeAward,
+  getSpendHistory,
   getApplicantAgreement,
   acceptApplicantAgreement,
   getApplicantSpend,

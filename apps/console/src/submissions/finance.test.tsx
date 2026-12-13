@@ -105,6 +105,7 @@ const reads = (more: Record<string, unknown> = {}) =>
     [`GET ${PAYMENTS}`]: ok(schedule),
     [`GET ${AWARD}/award`]: ok(award),
     [`GET ${COUNTRIES}`]: ok({ work: ['KE'], benefit: ['KE', 'UG'] }),
+    [`GET ${AWARD}/spend-history`]: ok({ currency: 'GBP', reports: [] }),
     ...more,
   });
 
@@ -126,6 +127,37 @@ const rowsOf = (table: HTMLElement) =>
     .map((row) => row.textContent);
 
 describe('a submission’s budget and payments', () => {
+  it('shows the spending the grantee reported over time, against the plan', async () => {
+    const report = (periodEnd: string, actualMinor: number) => ({
+      periodEnd,
+      reportedAt: `${periodEnd}T15:00:00.000Z`,
+      actualMinor,
+      committedMinor: 570_000,
+      lines: [],
+    });
+    reads({
+      [`GET ${AWARD}/spend-history`]: ok({
+        currency: 'GBP',
+        reports: [report('2027-03-31', 150_000), report('2027-06-30', 400_000)],
+      }),
+    });
+    const { panel } = await openTab();
+    expect(
+      await panel.findByRole('figure', { name: 'Spent so far, against the plan' }),
+    ).toBeTruthy();
+    const table = panel.getByRole('table', { name: 'Spending reports, latest first' });
+    expect(rowsOf(table)).toEqual([
+      '30 Jun 2027£4,00070%+£2,50030 Jun 2027',
+      '31 Mar 2027£1,50026%–31 Mar 2027',
+    ]);
+  });
+
+  it('says so when the grantee has reported no spending yet', async () => {
+    reads();
+    const { panel } = await openTab();
+    expect(await panel.findByText(/^The grantee has not reported any spending yet/)).toBeTruthy();
+  });
+
   it('shows the budget by category and period, and the payments against the award', async () => {
     reads();
     const { panel } = await openTab();

@@ -52,6 +52,8 @@ export const awardMessages = {
   overAward: 'These payments add up to more than the award. Lower them, or raise the award.',
   spendLineGone: 'A line of your budget has changed. Reload the page and try again.',
   spendAmount: 'Enter the amount spent, such as 1250 or 1250.50.',
+  spendDate:
+    'Enter the date your spending is up to, such as 30 11 2026. It cannot be in the future.',
   closed: 'This award is closed, so it can no longer change.',
   reportsOpen:
     'Every progress report must be accepted before the award is closed. Accept or remove the rest first.',

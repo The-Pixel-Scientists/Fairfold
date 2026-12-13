@@ -252,7 +252,7 @@ function Editor({ application, countries }: Loaded) {
           </div>
         </fieldset>
       ))}
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button
           type="submit"
           variant="primary"

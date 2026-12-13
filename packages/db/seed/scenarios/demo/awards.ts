@@ -247,6 +247,60 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
         created_by: manager,
       });
     }
+    // What the grantee reported it had spent over time, ending where the
+    // lines stand now: about a third, then two thirds, then all of it, a
+    // few weeks apart, as the portal's spending page keeps each save.
+    if (contracted !== null && plan?.spent !== undefined) {
+      const { rows: grantee } = await client.query<{ membership: string }>(
+        `SELECT m.id AS membership
+           FROM party.person pe
+           JOIN app.membership m ON m.user_id = pe.user_id AND m.tenant_id = $2
+          WHERE pe.id = $1 AND 'applicant' = ANY (m.roles)`,
+        [row.applicant_person_id, tenantId],
+      );
+      const reporter = grantee[0]?.membership;
+      if (reporter !== undefined) {
+        const year = row.submitted_at.getUTCFullYear();
+        const categories = [...lines.keys()];
+        await backdated(
+          client,
+          [
+            ['grants.spend_report', 'set_created_at'],
+            ['grants.spend_report', 'set_updated_at'],
+          ],
+          async () => {
+            for (const [days, share] of [
+              [-50, 0.35],
+              [-28, 0.7],
+              [-8, 1],
+            ] as const) {
+              const reported = categories.map((category, index) => {
+                const committedMinor = contracted[index] ?? 0;
+                return {
+                  category,
+                  year,
+                  quarter: null,
+                  committedMinor,
+                  actualMinor: Math.round((committedMinor * (plan.spent ?? 0) * share) / 100) * 100,
+                };
+              });
+              const sentAt = daysFromNow(days + 1);
+              await insert('grants.spend_report', {
+                tenant_id: tenantId,
+                application_id: row.id,
+                period_end: dateFromNow(days),
+                actual_minor: reported.reduce((sum, line) => sum + line.actualMinor, 0),
+                committed_minor: reported.reduce((sum, line) => sum + line.committedMinor, 0),
+                lines: JSON.stringify(reported),
+                reported_by: reporter,
+                created_at: sentAt,
+                updated_at: sentAt,
+              });
+            }
+          },
+        );
+      }
+    }
     // The demo funder's grants are all in the UK, worked and felt there.
     for (const role of ['work', 'benefit']) {
       await insert('grants.application_country', {

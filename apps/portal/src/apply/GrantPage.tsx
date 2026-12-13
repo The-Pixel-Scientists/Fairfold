@@ -1,0 +1,481 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// One award at a glance, for its grantee: the headline figures, what the
+// funder is waiting for, and everything sent so far, each with its date and
+// where it stands: progress reports, payments and their conditions,
+// spending over time and figures. Each part shows only once the funder uses
+// it for this award, so a grant with no budget or no figures has no empty
+// boxes, and each part leads on to its own page. The page's name, and the
+// agreement's, are the funder's own words (its Wording settings).
+
+import { formatMoney } from '@pixel-scientists/domain/platform';
+import {
+  conditionStates,
+  getApplicantAgreement,
+  getApplicantSpend,
+  getApplication,
+  listApplicantReports,
+} from '@pixel-scientists/grants/contracts';
+import type {
+  ApplicantAgreement,
+  ApplicantReport,
+  ApplicantSpend,
+  Application,
+} from '@pixel-scientists/grants/contracts';
+import { formatFigure, getApplicantFigures } from '@pixel-scientists/impact/contracts';
+import type { ApplicantFigures } from '@pixel-scientists/impact/contracts';
+import { Link, Stats, Tag, buttonClassName, useParams, useWording } from '@pixel-scientists/ui';
+import type { StatItem, TagTone } from '@pixel-scientists/ui';
+import { useCallback } from 'react';
+import type { ReactNode } from 'react';
+
+import { callApi } from '../api.ts';
+import { useRead } from '../party/useRead.ts';
+import {
+  agreementPath,
+  figuresPath,
+  outcomePath,
+  reportsPath,
+  sentPath,
+  spendPath,
+} from '../paths.ts';
+import { reportWaiting } from './grantLink.tsx';
+import { MessagesLink } from './messagesLink.tsx';
+import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
+import type { View } from './parts.tsx';
+import { SpendHistory, committedOf, dateWords, pounds, used } from './spendHistory.tsx';
+import { StatusTag } from './status.tsx';
+import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+
+interface Loaded {
+  application: Application;
+  reports: ApplicantReport[] | null;
+  agreement: ApplicantAgreement | null;
+  spend: ApplicantSpend | null;
+  figures: ApplicantFigures | null;
+}
+
+type Word = ReturnType<typeof useWording>;
+
+/** A part the funder may not use reads as nothing, so the page still opens without it. */
+async function maybe<T>(read: () => Promise<T>): Promise<T | null> {
+  try {
+    return await read();
+  } catch {
+    return null;
+  }
+}
+
+const row = 'flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4';
+
+/** A list of things sent or due, one a row, with hairlines between. */
+function Rows({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <ul role="list" aria-label={label} className="flex flex-col divide-y divide-divider">
+      {children}
+    </ul>
+  );
+}
+
+function Row({ title, detail, tag }: { title: ReactNode; detail: ReactNode; tag?: ReactNode }) {
+  return (
+    <li className={row}>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium text-ink [overflow-wrap:anywhere]">{title}</span>
+        <span className="block text-sm text-muted">{detail}</span>
+      </span>
+      {tag !== undefined && <span className="shrink-0">{tag}</span>}
+    </li>
+  );
+}
+
+/** A way on from a part of the page, to the page where it is done. */
+function Onward({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <div>
+      <Link to={to} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        {children}
+      </Link>
+    </div>
+  );
+}
+
+/** What a report's state means to the grantee, and how it looks, as the reports page says it. */
+function reportStanding(report: ApplicantReport): { words: string; tone: TagTone } {
+  if (report.state === 'accepted') return { words: 'Accepted', tone: 'success' };
+  if (report.state === 'submitted') return { words: 'Sent, waiting for the funder', tone: 'info' };
+  if (report.state === 'returned') return { words: 'Sent back to you', tone: 'warning' };
+  if (report.step === 'overdue' || report.step === 'escalate') {
+    return { words: 'Overdue', tone: 'danger' };
+  }
+  if (report.step === 'due_soon') return { words: 'Due soon', tone: 'warning' };
+  return { words: 'Not sent yet', tone: 'neutral' };
+}
+
+const figureStanding = {
+  submitted: { words: 'Sent to the funder', tone: 'info' },
+  queried: { words: 'The funder has a question', tone: 'warning' },
+  accepted: { words: 'Accepted', tone: 'success' },
+} as const satisfies Record<string, { words: string; tone: TagTone }>;
+
+interface Task {
+  key: string;
+  words: string;
+  detail: string;
+  to: string;
+  tone: TagTone;
+  tag: string;
+}
+
+/** What the funder is waiting for from the grantee, most pressing first. */
+function tasksOf({ application, reports, agreement, figures }: Loaded, word: Word): Task[] {
+  const tasks: Task[] = [];
+  if (agreement?.agreement?.state === 'offered') {
+    tasks.push({
+      key: 'agreement',
+      words: `Accept your ${word('award.agreement').toLowerCase()}`,
+      detail: agreement.agreement.offeredAt
+        ? `Offered ${dateWords(agreement.agreement.offeredAt)}`
+        : 'Offered',
+      to: agreementPath(application.id),
+      tone: 'warning',
+      tag: 'To accept',
+    });
+  }
+  for (const report of reports ?? []) {
+    if (!reportWaiting(report)) continue;
+    const { words, tone } = reportStanding(report);
+    tasks.push({
+      key: `report-${report.id}`,
+      words: report.title,
+      detail: `Due ${dateWords(report.dueOn)}`,
+      to: reportsPath(application.id),
+      tone,
+      tag: words,
+    });
+  }
+  for (const figure of figures?.figures ?? []) {
+    if (figure.state !== 'queried') continue;
+    const indicator = figures?.indicators.find(({ id }) => id === figure.indicatorId);
+    tasks.push({
+      key: `figure-${figure.id}`,
+      words: `Answer the funder's question about ${indicator?.name ?? 'a figure'}`,
+      detail: `For ${dateWords(figure.periodStart)} to ${dateWords(figure.periodEnd)}`,
+      to: figuresPath(application.id),
+      tone: 'warning',
+      tag: 'Question',
+    });
+  }
+  return tasks;
+}
+
+function ToDo({ tasks }: { tasks: readonly Task[] }) {
+  if (tasks.length === 0) {
+    return (
+      <p className="max-w-prose text-body text-ink">
+        Nothing is waiting for you. We will email you when the funder asks for something.
+      </p>
+    );
+  }
+  return (
+    <ul role="list" aria-label="What to do next" className="flex flex-col gap-3">
+      {tasks.map((task) => (
+        <li
+          key={task.key}
+          className="flex flex-col gap-2 rounded-lg border border-divider bg-surface p-4 sm:flex-row sm:items-center sm:gap-4"
+        >
+          <span className="min-w-0 flex-1">
+            <Link to={task.to} className="font-medium [overflow-wrap:anywhere]">
+              {task.words}
+            </Link>
+            <span className="block text-sm text-muted">{task.detail}</span>
+          </span>
+          <span className="shrink-0">
+            <Tag tone={task.tone}>{task.tag}</Tag>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function headline(loaded: Loaded): StatItem[] {
+  const { application, reports, agreement, spend } = loaded;
+  const awarded =
+    agreement?.awardMinor ??
+    (application.outcome?.result === 'accepted' ? application.outcome.amount.amountMinor : null);
+  const items: StatItem[] = [];
+  if (awarded !== null) items.push({ label: 'Awarded', value: pounds(awarded) });
+  if (agreement !== null && agreement.payments.length > 0) {
+    const paid = agreement.payments.filter((payment) => payment.paid);
+    items.push({
+      label: 'Paid so far',
+      value: pounds(paid.reduce((sum, payment) => sum + payment.amountMinor, 0)),
+      detail: `${String(paid.length)} of ${String(agreement.payments.length)} payments`,
+    });
+  }
+  if (spend !== null && spend.lines.length > 0) {
+    const committed = spend.lines.reduce((sum, line) => sum + committedOf(line), 0);
+    const latest = spend.history.at(-1);
+    items.push({
+      label: 'Spent so far',
+      value: pounds(spend.totals.actualMinor),
+      detail:
+        latest === undefined
+          ? `${used(spend.totals.actualMinor, committed)} of the budget`
+          : `${used(spend.totals.actualMinor, committed)} of the budget, up to ${dateWords(latest.periodEnd)}`,
+    });
+  }
+  if (reports !== null && reports.length > 0) {
+    const sent = reports.filter(({ state }) => state === 'submitted' || state === 'accepted');
+    items.push({
+      label: 'Reports sent',
+      value: `${String(sent.length)} of ${String(reports.length)}`,
+      detail: `${String(reports.filter(({ state }) => state === 'accepted').length)} accepted`,
+    });
+  }
+  return items;
+}
+
+function Reports({
+  application,
+  reports,
+}: {
+  application: Application;
+  reports: ApplicantReport[];
+}) {
+  return (
+    <Block title="Progress reports">
+      <Rows label="Progress reports">
+        {reports.map((report) => {
+          const { words, tone } = reportStanding(report);
+          return (
+            <Row
+              key={report.id}
+              title={report.title}
+              detail={
+                report.submittedAt === null
+                  ? `Due ${dateWords(report.dueOn)}`
+                  : `Due ${dateWords(report.dueOn)}. Sent ${dateWords(report.submittedAt)}`
+              }
+              tag={<Tag tone={tone}>{words}</Tag>}
+            />
+          );
+        })}
+      </Rows>
+      <Onward to={reportsPath(application.id)}>Go to your progress reports</Onward>
+    </Block>
+  );
+}
+
+function Payments({
+  application,
+  agreement,
+  word,
+}: {
+  application: Application;
+  agreement: ApplicantAgreement;
+  word: Word;
+}) {
+  const terms = agreement.agreement;
+  return (
+    <Block title="Payments">
+      {terms !== null && (
+        <p className="max-w-prose text-body text-ink">
+          {word('award.agreement')}:{' '}
+          {terms.state === 'accepted' && terms.acceptedAt !== null
+            ? `accepted ${dateWords(terms.acceptedAt)}.`
+            : 'waiting for you to accept it.'}{' '}
+          <Link to={agreementPath(application.id)}>Read it</Link>
+        </p>
+      )}
+      {agreement.payments.length > 0 && (
+        <Rows label="Payments">
+          {agreement.payments.map((payment, index) => (
+            <Row
+              key={`${payment.dueOn}-${String(index)}`}
+              title={formatMoney({ amountMinor: payment.amountMinor, currency: 'GBP' })}
+              detail={`Planned for ${dateWords(payment.dueOn)}`}
+              tag={
+                payment.paid ? <Tag tone="success">Paid</Tag> : <Tag tone="neutral">To come</Tag>
+              }
+            />
+          ))}
+        </Rows>
+      )}
+      {agreement.conditions.length > 0 && (
+        <>
+          <h3 className="text-lg font-semibold text-ink">{word('award.conditions')}</h3>
+          <Rows label={word('award.conditions')}>
+            {agreement.conditions.map((condition) => (
+              <Row
+                key={condition.id}
+                title={condition.title}
+                detail="Must be met before the payment it is for is made"
+                tag={
+                  <Tag
+                    tone={
+                      condition.state === 'open'
+                        ? 'warning'
+                        : condition.state === 'met'
+                          ? 'success'
+                          : 'neutral'
+                    }
+                  >
+                    {conditionStates[condition.state]}
+                  </Tag>
+                }
+              />
+            ))}
+          </Rows>
+        </>
+      )}
+    </Block>
+  );
+}
+
+function Figures({
+  application,
+  figures,
+}: {
+  application: Application;
+  figures: ApplicantFigures;
+}) {
+  return (
+    <Block title="Figures">
+      {figures.figures.length === 0 ? (
+        <p className="max-w-prose text-body text-ink">
+          You have not sent any figures yet. The funder asks for {figures.indicators.length}{' '}
+          {figures.indicators.length === 1 ? 'figure' : 'figures'}.
+        </p>
+      ) : (
+        <Rows label="Figures sent">
+          {figures.figures.map((figure) => {
+            const indicator = figures.indicators.find(({ id }) => id === figure.indicatorId);
+            const standing = figureStanding[figure.state];
+            return (
+              <Row
+                key={figure.id}
+                title={
+                  indicator === undefined
+                    ? String(figure.value)
+                    : `${indicator.name}: ${formatFigure(indicator, figure.value)}`
+                }
+                detail={`For ${dateWords(figure.periodStart)} to ${dateWords(figure.periodEnd)}. Sent ${dateWords(figure.reportedAt)}`}
+                tag={<Tag tone={standing.tone}>{standing.words}</Tag>}
+              />
+            );
+          })}
+        </Rows>
+      )}
+      <Onward to={figuresPath(application.id)}>Go to your figures</Onward>
+    </Block>
+  );
+}
+
+function grantView(loaded: Loaded, word: Word): View {
+  const { application, reports, agreement, spend, figures } = loaded;
+  const title = word('award.overview');
+  const stats = headline(loaded);
+  const showFigures =
+    figures !== null && (figures.indicators.length > 0 || figures.figures.length > 0);
+  return {
+    heading: {
+      title,
+      breadcrumbs: crumbs(application, title),
+      intro: (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>
+            {nameOf(application)}, for {application.organisation.name}.
+          </span>
+          <StatusTag status={application.status} winners={application.round.namesWinners} />
+        </p>
+      ),
+    },
+    body: (
+      <>
+        {stats.length > 0 && <Stats label="Your grant in figures" items={stats} />}
+        <Block title="What to do next">
+          <ToDo tasks={tasksOf(loaded, word)} />
+        </Block>
+        {reports !== null && reports.length > 0 && (
+          <Reports application={application} reports={reports} />
+        )}
+        {agreement !== null &&
+          (agreement.agreement !== null ||
+            agreement.payments.length > 0 ||
+            agreement.conditions.length > 0) && (
+            <Payments application={application} agreement={agreement} word={word} />
+          )}
+        {spend !== null && spend.lines.length > 0 && (
+          <Block title="Spending">
+            <SpendHistory
+              history={spend.history}
+              lines={spend.lines}
+              agreedMinor={spend.lines.reduce((sum, line) => sum + committedOf(line), 0)}
+            />
+            <Onward to={spendPath(application.id)}>
+              {spend.closed ? 'See your spending' : 'Report your spending'}
+            </Onward>
+          </Block>
+        )}
+        {showFigures && <Figures application={application} figures={figures} />}
+        <Block title="Your application">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link
+              to={sentPath(application.id)}
+              className={buttonClassName('secondary', 'w-full sm:w-auto')}
+            >
+              See your application
+            </Link>
+            {application.outcome !== null && (
+              <Link
+                to={outcomePath(application.id)}
+                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+              >
+                Read your outcome
+              </Link>
+            )}
+            <MessagesLink applicationId={application.id} />
+          </div>
+        </Block>
+      </>
+    ),
+  };
+}
+
+function Grant() {
+  const { applicationId = '' } = useParams();
+  const word = useWording();
+  const read = useCallback(async (): Promise<Loaded> => {
+    const params = { applicationId };
+    const [application, reports, agreement, spend, figures] = await Promise.all([
+      callApi(getApplication, { params }),
+      maybe(async () => (await callApi(listApplicantReports, { params })).reports),
+      maybe(() => callApi(getApplicantAgreement, { params })),
+      maybe(() => callApi(getApplicantSpend, { params })),
+      maybe(() => callApi(getApplicantFigures, { params })),
+    ]);
+    return { application, reports, agreement, spend, figures };
+  }, [applicationId]);
+  const { read: loaded, retry } = useRead(read);
+  const view = useCallback((data: Loaded) => grantView(data, word), [word]);
+  return (
+    <ApplyPage
+      read={loaded}
+      retry={retry}
+      loading={{ ...loadingApplication, title: word('award.overview') }}
+      missing={noApplication}
+      view={view}
+    />
+  );
+}
+
+/** One award at a glance: `/applications/:applicationId/grant`. */
+export default function GrantPage() {
+  return (
+    <ApplyScreen>
+      <Grant />
+    </ApplyScreen>
+  );
+}

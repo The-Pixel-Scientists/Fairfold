@@ -520,6 +520,18 @@ export const grants = {
     closed_at: internal,
     closed_by: internal,
   },
+  'grants.spend_report': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    period_end: internal,
+    actual_minor: internal,
+    committed_minor: internal,
+    lines: internal,
+    reported_by: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -559,6 +571,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
   'grants.closeout': throughApplication,
+  'grants.spend_report': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
   // configuration, about no subject.
 };
@@ -656,6 +669,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.award_condition': application('decisions', 'contract'),
   'grants.variation': application('decisions', 'contract'),
   'grants.closeout': application('grant_monitoring', 'contract'),
+  'grants.spend_report': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

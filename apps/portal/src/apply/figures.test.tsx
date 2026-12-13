@@ -2,8 +2,7 @@
 //
 // A grantee's figures against its indicators: each indicator with its
 // target, the check before sending, the figure sent, the funder's question
-// answered by changing the figure, an accepted figure left as it is, and
-// the link from the application.
+// answered by changing the figure, and an accepted figure left as it is.
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -136,10 +135,5 @@ describe('the figures page', () => {
     expect(screen.queryByRole('button', { name: /^Change/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Withdraw/ })).toBeNull();
     expect(screen.queryByLabelText(/^Add a file as evidence/)).toBeNull();
-  });
-
-  it('is linked from the application once there are figures to report', async () => {
-    open(home, figures([]));
-    expect(await screen.findByRole('link', { name: 'Your figures' })).toBeTruthy();
   });
 });
