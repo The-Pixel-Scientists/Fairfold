@@ -215,6 +215,7 @@ describe('an award after it is made', () => {
       totals: { grants: number; awardedMinor: number; paidMinor: number };
       grants: {
         id: string;
+        organisation: { id: string };
         status: string;
         awardMinor: number;
         paidMinor: number;
@@ -237,6 +238,22 @@ describe('an award after it is made', () => {
     });
     expect(register.totals.grants).toBeGreaterThanOrEqual(1);
     expect(register.totals.paidMinor).toBeGreaterThanOrEqual(1_500_000);
+
+    // One organisation's grants, as its record in CRM shows them.
+    const organisationId = row?.organisation.id ?? '';
+    const theirs = await answer<Register>(
+      t.send(t.managerA, 'GET', `/console/grants?organisation=${organisationId}`),
+    );
+    expect(theirs.grants.map((grant) => grant.id)).toContain(id);
+    expect(theirs.grants.every((grant) => grant.organisation.id === organisationId)).toBe(true);
+    const nobody = await answer<Register>(
+      t.send(
+        t.managerA,
+        'GET',
+        '/console/grants?organisation=00000000-0000-4000-8000-000000000000',
+      ),
+    );
+    expect(nobody.totals.grants).toBe(0);
 
     const closed = await answer<Register>(
       t.send(t.managerA, 'GET', '/console/grants?status=closed'),

@@ -50,6 +50,7 @@ import {
 } from './platform/team/paths.ts';
 import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
+import { withCrmExtensions } from './crm/extensions.tsx';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 
@@ -76,7 +77,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
   ...memberRoutes([
     { path: '/', title: 'Home', load: () => import('./home/HomePage.tsx') },
     ...grantsRoutes,
-    ...toolRoutes('crm', crmConsoleRoutes),
+    ...toolRoutes('crm', withCrmExtensions(crmConsoleRoutes)),
     ...assureConsoleRoutes,
     ...toolRoutes('forms', formsRoutes),
     ...impactConsoleRoutes,

@@ -226,3 +226,11 @@ export const grantsNavigation = [
 
 /** The 360Giving part of the Data page, for a member with `grants.data.export`. Its code loads when the page shows it. */
 export const ThreeSixtyGivingSection = lazy(() => import('./export/ThreeSixtyGivingSection.tsx'));
+
+/** An organisation's funding and grants, for its record in CRM. */
+export {
+  OrganisationFunding,
+  OrganisationGrantsPanel,
+  organisationGrantsPath,
+} from './finance/OrganisationGrants.tsx';
+export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';

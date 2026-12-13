@@ -82,3 +82,6 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export default lazy(() => import('./Landing.tsx'));
+
+export { CrmExtensions } from './extensions.tsx';
+export type { OrganisationExtension, RecordPartProps } from './extensions.tsx';

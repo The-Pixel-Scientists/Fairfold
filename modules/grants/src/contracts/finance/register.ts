@@ -42,11 +42,13 @@ export const GRANT_PAGE_SIZE = 50;
 
 /**
  * Filters for the register, all optional. `q` matches the organisation's
- * name; `officer` is a membership id, or `me`; `late` keeps grants with a
+ * name; `organisation` keeps one organisation's grants, for its record in
+ * CRM; `officer` is a membership id, or `me`; `late` keeps grants with a
  * progress report overdue. `page` counts from 1.
  */
 export const grantQuerySchema = z.strictObject({
   q: z.string().trim().max(100).optional(),
+  organisation: idSchema.optional(),
   programme: idSchema.optional(),
   status: grantStatusSchema.optional(),
   officer: z.union([idSchema, z.literal('me')]).optional(),

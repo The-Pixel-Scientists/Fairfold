@@ -298,6 +298,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           (words === undefined ||
             words === '' ||
             grant.row.organisation.name.toLocaleLowerCase('en-GB').includes(words)) &&
+          (query.organisation === undefined || grant.row.organisation.id === query.organisation) &&
           (query.programme === undefined || grant.programmeId === query.programme) &&
           (query.status === undefined || grant.row.status === query.status) &&
           (officer === undefined || grant.officerId === officer) &&

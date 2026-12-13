@@ -8,6 +8,7 @@ import {
   FormField,
   Input,
   Link,
+  Notice,
   PageHeader,
   Select,
   Stats,
@@ -279,6 +280,21 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
           },
         ]}
       />
+      {query.organisation !== undefined && (
+        <Notice
+          tone="info"
+          title={`Grants to ${register.grants[0]?.organisation.name ?? 'one organisation'}`}
+          action={
+            <Link
+              to={`${GRANTS_PATH}${grantsSearch({ ...query, organisation: undefined, page: undefined })}`}
+            >
+              Show every grant
+            </Link>
+          }
+        >
+          Only this organisation&apos;s grants are shown.
+        </Notice>
+      )}
       <Filters query={query} register={register} />
       {register.grants.length === 0 ? (
         <EmptyState title={filtered(query) ? 'No grants match' : 'No grants yet'} headingLevel="h2">
