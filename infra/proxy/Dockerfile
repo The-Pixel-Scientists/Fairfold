@@ -6,6 +6,11 @@
 
 FROM nginx:1.31.6-alpine@sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2
 
+# Alpine's fixes reach its package mirror days before a new nginx image, and
+# the release scan refuses any fixed HIGH or CRITICAL finding, so take them
+# at build time rather than wait for the next digest.
+RUN apk upgrade --no-cache
+
 # COPY --chmod would give the folders it makes the files' mode, with no
 # search bit, so the nginx user could open nothing in them.
 RUN install -d -m 0755 /etc/nginx/proxy/templates /etc/nginx/proxy/templates-embed
