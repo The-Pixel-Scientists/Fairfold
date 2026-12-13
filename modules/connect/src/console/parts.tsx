@@ -152,6 +152,12 @@ export const text = (data: FormData, name: string): string => {
   return typeof value === 'string' ? value : '';
 };
 
+/** A whole number a form field holds; NaN when it holds none, which the contract refuses in words. */
+export const wholeNumber = (data: FormData, name: string): number => {
+  const value = text(data, name).trim();
+  return /^\d{1,6}$/.test(value) ? Number(value) : Number.NaN;
+};
+
 /** The strings a form sent under one name. */
 export const texts = (data: FormData, name: string): string[] =>
   data.getAll(name).filter((value) => typeof value === 'string');

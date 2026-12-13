@@ -10,6 +10,7 @@ import {
 import { roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
+import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
@@ -111,5 +112,24 @@ describe('the demo applications', () => {
     );
     expect(stopped.map(({ name }) => name)).toEqual(['Craig Middleton, Winter 2026']);
     expect(stopped[0]?.application.submittedAt).toBeUndefined();
+  });
+});
+
+describe('the demo progress report form', () => {
+  it('is a form the engine reads, and the seeded answers are valid on it', () => {
+    const parsed = parseDefinition(reportForm);
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(
+      validateAnswers(
+        parsed.data,
+        {
+          f_ontrack: 'yes',
+          f_people: 12,
+          f_goingwell: 'Thirty-four devices handed over since the café opened.',
+        },
+        'submit',
+      ),
+    ).toEqual([]);
   });
 });

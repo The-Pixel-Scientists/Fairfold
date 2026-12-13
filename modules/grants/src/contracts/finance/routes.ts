@@ -397,6 +397,7 @@ export const getCommitments = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/commitments',
+  outside: { carries: 'internal', tool: 'list_commitments' },
   summary: 'Add up the payments not yet made, month by month',
   query: commitmentQuerySchema,
   responses: { 200: commitmentScheduleSchema },

@@ -124,7 +124,7 @@ describe('the application as a task list', () => {
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'See your application' })).toHaveProperty(
       'pathname',
-      `/northfield/applications/${APPLICATION_ID}/submitted`,
+      `/northfield/applications/${APPLICATION_ID}/sent`,
     );
     expect(screen.queryByRole('list', { name: 'Application sections' })).toBeNull();
   });

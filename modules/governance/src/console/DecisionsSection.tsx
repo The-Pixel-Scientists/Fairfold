@@ -4,6 +4,7 @@ import { call } from '@pixel-scientists/domain/api';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import {
   Button,
+  Checkbox,
   EmptyState,
   FormField,
   Input,
@@ -16,6 +17,7 @@ import {
 import { useId, useState } from 'react';
 
 import {
+  MAX_SUBJECTS,
   createDecision,
   removeDecision,
   suggestedOutcomes,
@@ -25,6 +27,7 @@ import {
 } from '../contracts/index.ts';
 import type { Decision, Member, VoteChoice } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
+import { OrganisationField, type FoundPerson } from './PersonPicker.tsx';
 import { FormDialog, RemoveDialog, Section } from './Page.tsx';
 import { meetingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -48,7 +51,9 @@ const FIELDS = [
   'for',
   'against',
   'abstained',
+  'subjectIds',
   'namedVotes',
+  'conflictsConfirmed',
 ];
 const OUTSIDE = '';
 const NOT_RECORDED = '';
@@ -99,6 +104,10 @@ function DecisionDialog({
   const [votesFor, setVotesFor] = useState(count(decision?.votes?.for));
   const [against, setAgainst] = useState(count(decision?.votes?.against));
   const [abstained, setAbstained] = useState(count(decision?.votes?.abstained));
+  const [subjects, setSubjects] = useState<readonly FoundPerson[]>(
+    (decision?.subjects ?? []).map(({ id, name }) => ({ id, label: name ?? 'Organisation' })),
+  );
+  const [confirmed, setConfirmed] = useState(false);
   const voters = votersOf(members, decision);
   const [choices, setChoices] = useState<Readonly<Record<string, VoteChoice>>>(
     Object.fromEntries((decision?.namedVotes ?? []).map((vote) => [vote.personId, vote.choice])),
@@ -135,6 +144,8 @@ function DecisionDialog({
         decidedOn,
         votes: voted ? counted : null,
         namedVotes,
+        subjectIds: subjects.map(({ id }) => id),
+        conflictsConfirmed: confirmed,
       };
       if (decision === undefined) {
         await call(createDecision, {
@@ -241,6 +252,48 @@ function DecisionDialog({
           }}
         />
       </FormField>
+      <fieldset id="subjectIds" tabIndex={-1} className="flex flex-col gap-2">
+        <legend className="text-body font-semibold text-ink">Who the decision is about</legend>
+        <p className="text-sm text-muted">
+          Optional. Name the organisations it concerns, such as an applicant. Members&apos; named
+          votes are checked against the interests they declared in them.
+        </p>
+        {form.errorFor('subjectIds') !== undefined && (
+          <p className="font-medium text-danger">{form.errorFor('subjectIds')}</p>
+        )}
+        {subjects.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {subjects.map((subject) => (
+              <li key={subject.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 break-words text-body text-ink">{subject.label}</span>
+                <button
+                  type="button"
+                  className="text-link underline"
+                  onClick={() => {
+                    setSubjects(subjects.filter(({ id }) => id !== subject.id));
+                  }}
+                >
+                  Remove <span className="sr-only">{subject.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {subjects.length < MAX_SUBJECTS && (
+          <OrganisationField
+            id="subjectSearch"
+            label="Add an organisation"
+            hint="Search the shared record by name. Choose from the results."
+            organisation={null}
+            onChange={(chosen) => {
+              if (chosen !== null && !subjects.some(({ id }) => id === chosen.id)) {
+                setSubjects([...subjects, chosen]);
+              }
+            }}
+            error={undefined}
+          />
+        )}
+      </fieldset>
       {voters.length > 0 && (
         <fieldset id="namedVotes" tabIndex={-1} className="flex flex-col gap-2">
           <legend className="text-body font-semibold text-ink">How each member voted</legend>
@@ -274,6 +327,23 @@ function DecisionDialog({
               </FormField>
             ))}
           </div>
+          {subjects.length > 0 && named && (
+            <div id="conflictsConfirmed" tabIndex={-1} className="flex flex-col gap-1">
+              {form.errorFor('conflictsConfirmed') !== undefined && (
+                <p className="font-medium text-danger">{form.errorFor('conflictsConfirmed')}</p>
+              )}
+              <Checkbox
+                label="Record votes from members with a declared interest"
+                checked={confirmed}
+                onCheckedChange={setConfirmed}
+                className="justify-start"
+              />
+              <p className="text-sm text-muted">
+                Tick this only if a member with an interest in one of these organisations did vote,
+                and your rules allow it.
+              </p>
+            </div>
+          )}
         </fieldset>
       )}
       {!named && (
@@ -373,6 +443,12 @@ export function DecisionsSection({
                   )}
                   {decision.votes !== null && <> · {votesText(decision.votes)}</>}
                 </p>
+                {decision.subjects.length > 0 && (
+                  <p className="text-sm text-muted">
+                    About{' '}
+                    {decision.subjects.map(({ name }) => name ?? 'an organisation').join(', ')}
+                  </p>
+                )}
                 {decision.text !== '' && (
                   <p className="whitespace-pre-line text-body text-ink">{decision.text}</p>
                 )}

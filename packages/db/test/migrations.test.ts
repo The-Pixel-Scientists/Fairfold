@@ -170,10 +170,12 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
-                         governance.vote`.execute(trx);
+                         governance.vote, governance.decision_subject`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
-      await sql`TRUNCATE engage.mailing, engage.delivery`.execute(trx);
+      await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(
+        trx,
+      );
       // And 0183's and 0184's downs refuse while any connect table holds a
       // row, which the connect tests leave behind.
       await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,

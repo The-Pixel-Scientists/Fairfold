@@ -715,6 +715,58 @@ describe('the progress report reminder', () => {
     ).toHaveLength(1);
   });
 
+  it('tells the grantee once when a report opens, and not about one already late', async () => {
+    const { r, submissionId, reportId, email } = await late();
+    await answer<ReminderSetting>(
+      putSetting(r.roundId, {
+        ...settingBody(r),
+        opening: {
+          enabled: true,
+          templateId: null,
+          email: {
+            subject: '{{report_title}} is open',
+            body: 'Dear {{given_name}},\n\n{{report_title}} is due on {{due_date}}.\n\n{{portal_link}}',
+          },
+        },
+      }),
+    );
+    // Due in ten days, and the round's reports open fourteen days before: open now.
+    const now = new Date();
+    await scan(t.tenantA, now);
+    await scan(t.tenantA, new Date(now.getTime() + DAY));
+    const rows = (await outbox(t.tenantA, 'progress_report_id', reportId)).filter(
+      ({ kind }) => kind === 'report_open',
+    );
+    expect(rows.map(({ occurrence, status }) => [occurrence, status])).toEqual([[1, 'pending']]);
+
+    t.sent.length = 0;
+    expect(await send(t.tenantA, rows[0]?.id ?? '', now)).toBe('done');
+    const [mine] = t.sent.filter((message) => message.to === email);
+    expect(mine?.subject).toBe('Year 1 report is open');
+    expect(mine?.text).toContain('Dear Ada,');
+    expect(mine?.text).toContain(PORTAL);
+
+    const pastDue = new Date(Date.now() - DAY).toISOString().slice(0, 10);
+    const pastReport = await answer<{ id: string }>(
+      t.send(
+        t.managerA,
+        'POST',
+        `/console/submissions/${submissionId}/progress-reports`,
+        { title: 'Year 0 report', dueOn: pastDue },
+        'console',
+        null,
+        randomUUID(),
+      ),
+      201,
+    );
+    await scan(t.tenantA, now);
+    expect(
+      (await outbox(t.tenantA, 'progress_report_id', pastReport.id)).filter(
+        ({ kind }) => kind === 'report_open',
+      ),
+    ).toEqual([]);
+  });
+
   it('stops once the report is sent, and keeps its reminders when it is removed', async () => {
     const { submissionId, reportId, after } = await late();
     await scan(t.tenantA, after(1));
@@ -724,7 +776,7 @@ describe('the progress report reminder', () => {
         t.ann,
         'POST',
         `/portal/applications/${submissionId}/progress-reports/${reportId}/submission`,
-        { body: 'Synthetic report: the hall roof is mended' },
+        { answers: { f_report: 'Synthetic report: the hall roof is mended' } },
         'portal',
         null,
         randomUUID(),

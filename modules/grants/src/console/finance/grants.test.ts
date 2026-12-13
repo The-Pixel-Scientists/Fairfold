@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { projectedAnswersSchemas } from '@pixel-scientists/domain/api';
 import { describe, expect, it } from 'vitest';
 
 import type {
@@ -31,6 +32,7 @@ const award = (change: Partial<Award> = {}): Award => ({
     acceptedAt: '2027-03-03T09:00:00Z',
   },
   conditions: [],
+  reports: [],
   variations: [],
   closeout: null,
   closeBlockers: ['reports_open'],
@@ -65,10 +67,14 @@ const report = (n: number, change: Partial<Report> = {}): Report => ({
   state: 'due',
   step: 'upcoming',
   submittedAt: null,
+  opensOn: '2027-09-16',
+  writable: false,
   daysLate: 0,
   reminders: 0,
   remindedAt: null,
   body: null,
+  definition: null,
+  answers: projectedAnswersSchemas.staff.parse({}),
   reviewedAt: null,
   ...change,
 });
@@ -170,6 +176,7 @@ describe('what needs doing on a grant', () => {
             id: id(5),
             title: 'Safeguarding policy',
             paymentId: null,
+            reportId: null,
             state: 'open',
             decidedAt: null,
           },

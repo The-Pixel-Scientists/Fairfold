@@ -189,8 +189,16 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
     }
   }
 
-  async function charge(request: FastifyRequest, limit: LimitName, subject: string, group: string) {
-    const { max, metric } = LIMITS[limit];
+  async function charge(
+    request: FastifyRequest,
+    limit: LimitName,
+    subject: string,
+    group: string,
+    own?: { readonly max: number; readonly detail: string },
+  ) {
+    const { metric } = LIMITS[limit];
+    // A limit an administrator set narrows the shipped one, never widens it.
+    const max = Math.min(own?.max ?? LIMITS[limit].max, LIMITS[limit].max);
     const key = keyHash(options.key, limit, subject);
     const audience = audienceOf(request);
     const app: SecurityEventDetails['app'] =
@@ -201,7 +209,7 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
     function refuse(retryAfter: number): never {
       report(request, { ...event, code: 'rate_limit_reached' });
       recordRateLimitHit({ limit: metric, app });
-      throw new ApiError(429, undefined, {
+      throw new ApiError(429, own?.detail, {
         reason: 'rate_limited',
         headers: { 'retry-after': String(retryAfter) },
       });
@@ -253,6 +261,14 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
       if (found.session !== null) {
         const user = `${found.session.app}:${found.session.userId}`;
         await charge(request, 'general_session', user, user);
+        const { client } = found.session;
+        if (client !== undefined) {
+          const perMinute = client.requestsPerMinute;
+          await charge(request, 'api_client', user, user, {
+            max: perMinute,
+            detail: `This API client may make ${String(perMinute)} requests a minute, the limit an administrator set for it. Wait a minute, or ask them to raise it.`,
+          });
+        }
         const own = routeLimit(request);
         if (own !== undefined) await charge(request, own, user, user);
       }

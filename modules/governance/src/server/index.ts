@@ -15,6 +15,7 @@ import { delegationHandlers } from './delegations.ts';
 import { interestHandlers } from './interests.ts';
 import { meetingHandlers } from './meetings.ts';
 import { memberHandlers } from './members.ts';
+import { packHandlers } from './pack.ts';
 
 export type {
   GovernanceContext,
@@ -27,6 +28,7 @@ export { delegationFor } from './delegations.ts';
 export { governanceErasure } from './erasure.ts';
 export { governanceRepoint } from './repoint.ts';
 export { governanceSubjectData } from './subject-data.ts';
+export { packDay, type MeetingPack, type PackBlock, type PackSection } from './pack.ts';
 
 export function governanceHandlers(deps: GovernanceDependencies) {
   return {
@@ -36,5 +38,6 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...delegationHandlers(deps),
     ...memberHandlers(deps),
     ...interestHandlers(deps),
+    ...packHandlers(deps),
   };
 }

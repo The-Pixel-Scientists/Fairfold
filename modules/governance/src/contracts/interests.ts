@@ -28,6 +28,8 @@ const entry = {
   ),
   declaredOn: dateSchema,
   endedOn: dateSchema.nullable(),
+  /** The organisation the interest is in, where it is in one: votes on decisions about it are checked. */
+  organisationId: idSchema.nullable().default(null),
 };
 
 /** ISO dates compare as text. */
@@ -56,6 +58,9 @@ export const interestSchema = z.object({
   summary: z.string(),
   declaredOn: dateSchema,
   endedOn: dateSchema.nullable(),
+  organisationId: idSchema.nullable(),
+  /** Null where there is no organisation, or its record is gone. */
+  organisationName: z.string().nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });

@@ -15,7 +15,10 @@
 // those applications are cleared through app.erase_subject_notes(), which keeps
 // their ids, sides and times, and the notifications to the person are failed
 // and lose their recipient. Reminders to the person, whether as applicant or
-// as reviewer, lose their recipient through grants.erase_reminders(). Their
+// as reviewer, lose their recipient through grants.erase_reminders(). The
+// personal, special category and unknown answers of their progress reports go
+// too, classed by the form each report asks (migration 0231): the database
+// lets app_worker only take answers away, and only an erased grantee's. Their
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
 // It runs whether or not the tenant has the module switched on.
@@ -25,10 +28,49 @@ import type { Answers } from '@pixel-scientists/domain/forms';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
 import { partyErasureTarget, runningErasureRequest } from '@pixel-scientists/party/server';
 
+import { defaultReportForm, storedReportForm } from '../contracts/index.ts';
 import { eraseMonitoringAnswers } from './monitoring/erase.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
+
+/** Whether an answer of this class goes at erasure: all but public and internal ones. */
+const erasable = (classification: string) =>
+  classification !== 'public' && classification !== 'internal';
+
+/**
+ * Takes the erasable answers out of each progress report on `applicationIds`, classed by the
+ * report's own form, or the default form for a report sent before forms. Returns how many reports
+ * changed.
+ */
+async function eraseReportAnswers(tx: Tx, applicationIds: readonly string[]): Promise<number> {
+  const reports = await tx
+    .$extendTables<Tables>()
+    .selectFrom('grants.progress_report')
+    .select(['id', 'definition', 'answers'])
+    .where('application_id', 'in', applicationIds)
+    .orderBy('id')
+    .execute();
+  let changed = 0;
+  for (const report of reports) {
+    const answers = report['answers'] as Answers;
+    const definition = storedReportForm(report['definition']) ?? defaultReportForm;
+    const kept = Object.fromEntries(
+      Object.entries(classifyAnswers(definition, answers))
+        .filter(([, { classification }]) => !erasable(classification))
+        .map(([fieldId]) => [fieldId, answers[fieldId]]),
+    );
+    if (Object.keys(kept).length === Object.keys(answers).length) continue;
+    await tx
+      .$extendTables<Tables>()
+      .updateTable('grants.progress_report')
+      .set({ answers: JSON.stringify(kept) })
+      .where('id', '=', String(report['id']))
+      .execute();
+    changed++;
+  }
+  return changed;
+}
 
 /**
  * Clears the recipient of each reminder to the parties this tenant has, which the approved
@@ -75,6 +117,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.application': 0,
         'app.file': 0,
         'grants.monitoring_response': 0,
+        'grants.progress_report': 0,
         ...reminders,
       };
     }
@@ -86,9 +129,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       const definition = definitions.get(id);
       if (!definition) throw new Error('An application has no pinned form version.');
       const fieldIds = Object.entries(classifyAnswers(definition, row['answers'] as Answers))
-        .filter(
-          ([, { classification }]) => classification !== 'public' && classification !== 'internal',
-        )
+        .filter(([, { classification }]) => erasable(classification))
         .map(([fieldId]) => fieldId);
       if (fieldIds.length === 0) continue;
       const { cleared } = await tx
@@ -132,11 +173,13 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         .executeTakeFirstOrThrow();
       for (const [table, n] of Object.entries(counts)) notes[table] = (notes[table] ?? 0) + n;
     }
+    const reports = await eraseReportAnswers(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);
     return {
       'grants.application': changed,
       'app.file': files,
       'grants.monitoring_response': monitoring,
+      'grants.progress_report': reports,
       ...notes,
       ...reminders,
     };

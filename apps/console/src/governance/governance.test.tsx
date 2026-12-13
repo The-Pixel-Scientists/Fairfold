@@ -24,6 +24,7 @@ const board = {
   parentId: null,
   description: 'Sets strategy and approves the largest awards.',
   quorum: 5,
+  conflictRule: 'warn',
   archivedAt: null,
   createdAt: stamp,
   updatedAt: stamp,
@@ -59,6 +60,7 @@ const decision = {
   decidedOn: '2026-12-01',
   votes: { for: 6, against: 1, abstained: 0 },
   namedVotes: [],
+  subjects: [],
   createdAt: stamp,
   updatedAt: stamp,
 };
@@ -99,6 +101,8 @@ const interest = {
   id: uuid(24),
   personId: PERSON,
   personName: 'Mary Somerville',
+  organisationId: null,
+  organisationName: null,
   nature: 'Role with another organisation',
   summary: 'Trustee of the lunch club.',
   declaredOn: '2026-11-01',
@@ -204,6 +208,7 @@ describe('the boards list', () => {
       parentId: BOARD,
       description: '',
       quorum: null,
+      conflictRule: 'warn',
     });
   });
 
@@ -256,6 +261,8 @@ describe('a board', () => {
       decidedOn: '2026-12-03',
       votes: null,
       namedVotes: [],
+      subjectIds: [],
+      conflictsConfirmed: false,
     });
   });
 });
@@ -351,8 +358,18 @@ describe("a board's members", () => {
             ...decision,
             votes: { for: 1, against: 0, abstained: 0 },
             namedVotes: [
-              { personId: OTHER, personName: 'Grace Hopper', choice: 'for' },
-              { personId: PERSON, personName: 'Mary Somerville', choice: 'recused' },
+              {
+                personId: OTHER,
+                personName: 'Grace Hopper',
+                choice: 'for',
+                declaredInterest: false,
+              },
+              {
+                personId: PERSON,
+                personName: 'Mary Somerville',
+                choice: 'recused',
+                declaredInterest: false,
+              },
             ],
           },
         ],
@@ -428,6 +445,7 @@ describe('the register of interests', () => {
     });
     expect(sent.find(({ key }) => key === api.createInterest)?.body).toEqual({
       personId: PERSON,
+      organisationId: null,
       nature: 'Kinship',
       summary: 'Sister of an applicant.',
       declaredOn: '2026-12-01',

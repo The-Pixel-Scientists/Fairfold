@@ -468,7 +468,7 @@ jobs:
           shellcheck --version
           shellcheck -x infra/compose/selfhost/fairfold infra/compose/selfhost/*.sh \
             infra/compose/selfhost/ci/test.sh infra/terraform/gcp/database/restore-drill.sh
-      - name: Install, first run and upgrade
+      - name: Install, first run, upgrade, backup and restore drill
         run: bash infra/compose/selfhost/ci/test.sh
 
   licences:

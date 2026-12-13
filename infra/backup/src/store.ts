@@ -34,14 +34,32 @@ export interface ObjectStore {
 
 export type Exec = (args: readonly string[]) => Promise<string>;
 
-/** An environment holding the path to the credentials, never their values. */
-function clientEnv(scratch: string, credentialsFile: string): Record<string, string> {
+/** Where the client's settings are written in the scratch directory, for every run. */
+export const CLIENT_CONFIG = 'client-config';
+
+/**
+ * The client's settings. AWS CLI 2.23 and later add a checksum to every
+ * upload by default, sent after the body (aws-chunked), which many
+ * S3-compatible stores refuse as a bad signature. These send a checksum only
+ * where the operation needs one, as an object-locked upload does, and check
+ * one on reading only where it is needed: what the job writes and reads is
+ * checked against its own SHA-256 anyway.
+ */
+export const clientConfig =
+  '[default]\nrequest_checksum_calculation = when_required\nresponse_checksum_validation = when_required\n';
+
+/**
+ * An environment holding the path to the credentials, never their values,
+ * and to the store's own certificate authority where it has one.
+ */
+function clientEnv(scratch: string, store: StoreSettings): Record<string, string> {
   return {
+    ...(store.caFile === null ? {} : { AWS_CA_BUNDLE: store.caFile }),
     HOME: scratch,
     LC_ALL: 'C',
     TZ: 'UTC',
-    AWS_SHARED_CREDENTIALS_FILE: credentialsFile,
-    AWS_CONFIG_FILE: join(scratch, 'client-config'),
+    AWS_SHARED_CREDENTIALS_FILE: store.credentialsFile,
+    AWS_CONFIG_FILE: join(scratch, CLIENT_CONFIG),
     AWS_EC2_METADATA_DISABLED: 'true',
     AWS_PAGER: '',
   };
@@ -67,7 +85,7 @@ export function sourceStage(settings: Settings, scratch: string, storageKey: str
       '--only-show-errors',
       ...connection(settings.source),
     ],
-    env: clientEnv(scratch, settings.source.credentialsFile),
+    env: clientEnv(scratch, settings.source),
     failure: 'source_failed',
   };
 }
@@ -77,7 +95,7 @@ export function storeExec(settings: Settings, scratch: string): Exec {
     runTool({
       path: settings.tools.s3,
       args,
-      env: clientEnv(scratch, settings.store.credentialsFile),
+      env: clientEnv(scratch, settings.store),
       failure: 'store_failed',
     });
 }

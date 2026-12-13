@@ -182,6 +182,41 @@ describe('the limits', () => {
     expect((await second.inject({ url: '/x' })).statusCode).toBe(429);
   });
 
+  it('holds an API client to the requests a minute its administrator set, and says so', async () => {
+    const store = fakeStore();
+    const server = createServer(createLogger({ level: 'silent' }));
+    const client = (requestsPerMinute: number) => ({
+      app: 'console' as const,
+      session: {
+        userId: `client-${String(requestsPerMinute)}`,
+        app: 'console',
+        client: { id: 'c', permissions: [], ceiling: 'internal', requestsPerMinute },
+      },
+    });
+    let reading = client(2);
+    const guarded = registerLimits(server, { store, key: KEY })((() =>
+      Promise.resolve(reading)) as never);
+    server.get('/x', async (request) => {
+      await guarded(request);
+      return {};
+    });
+
+    expect((await server.inject({ url: '/x' })).statusCode).toBe(200);
+    expect((await server.inject({ url: '/x' })).statusCode).toBe(200);
+    const refused = await server.inject({ url: '/x' });
+    expect(refused.statusCode).toBe(429);
+    expect(refused.headers['retry-after']).toBe(String(RETRY_AFTER));
+    expect(refused.json<{ detail: string }>().detail).toContain('2 requests a minute');
+
+    // A number above the shipped limit is held to the shipped limit.
+    reading = client(10_000);
+    store.counts.set(
+      `general:${keyHash(KEY, 'api_client', 'console:client-10000').toString('hex')}`,
+      LIMITS.api_client.max,
+    );
+    expect((await server.inject({ url: '/x' })).statusCode).toBe(429);
+  });
+
   it('refuses on the address before it reads the session', async () => {
     const server = createServer(createLogger({ level: 'silent' }));
     const read = vi.fn();

@@ -19,3 +19,5 @@ export type { Loaded, UseLoad, WhenLoadedProps } from './useLoad.tsx';
 export { useSort } from './useSort.ts';
 export { useListView } from './list/useListView.tsx';
 export type { ListCsvColumn, ListFilter, ListView, ListViewOptions } from './list/useListView.tsx';
+export { RunningTotalChart } from './RunningTotalChart.tsx';
+export type { DatedValue, RunningTotalChartProps } from './RunningTotalChart.tsx';

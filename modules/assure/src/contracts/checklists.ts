@@ -202,6 +202,7 @@ export const listApplicationChecklists = defineRoute({
   ...complete,
   method: 'GET',
   path: '/console/applications/:applicationId/checklists',
+  outside: { carries: 'personal', tool: 'list_application_checklists' },
   summary: "List the checklists and how far an application's answers have got",
   params: z.strictObject({ applicationId: idSchema }),
   responses: { 200: applicationChecklistListSchema },

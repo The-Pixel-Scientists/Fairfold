@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Axe checks for the progress reports page, with reports in each standing and
-// with a report sent empty, at desktop width, at 320 px wide and at 200% zoom
+// Axe checks for the progress reports page, with reports in each standing,
+// and for one report's own page, as it opens and when sent empty, at desktop width, at 320 px wide and at 200% zoom
 // (ADR 0006), and at desktop width in the dark scheme, with the API stubbed.
 // In portal-production they run under the production Content Security
 // Policy, which the test fixture holds every page to.
@@ -22,19 +22,50 @@ const report = (n: number, change: object = {}) => ({
   state: 'due',
   step: 'upcoming',
   submittedAt: null,
+  opensOn: '2027-06-16',
+  writable: true,
   ...change,
 });
+
+const definition = {
+  sections: [
+    {
+      id: 's_report',
+      title: 'Your progress report',
+      fields: [
+        {
+          id: 'f_report',
+          type: 'long_text',
+          label: 'How is the work going?',
+          hint: 'What you have done since the last report, and anything that has changed.',
+          required: true,
+          maxCharacters: 5000,
+        },
+      ],
+    },
+  ],
+};
 
 const reports = {
   [`GET /portal/applications/${APPLICATION_ID}/progress-reports`]: {
     status: 200,
     body: {
       reports: [
-        report(1, { state: 'accepted', step: 'accepted', submittedAt: '2026-11-01T09:00:00.000Z' }),
+        report(1, {
+          state: 'accepted',
+          step: 'accepted',
+          writable: false,
+          submittedAt: '2026-11-01T09:00:00.000Z',
+        }),
         report(2, { state: 'returned', step: 'overdue' }),
         report(3, { step: 'overdue' }),
+        report(4, { dueOn: '2028-06-30', opensOn: '2028-06-16', writable: false }),
       ],
     },
+  },
+  [`GET /portal/applications/${APPLICATION_ID}/progress-reports/${report(3).id}`]: {
+    status: 200,
+    body: { ...report(3, { step: 'overdue' }), definition, answers: {}, savedAt: null },
   },
 };
 
@@ -47,10 +78,17 @@ const states = [
     },
   },
   {
-    name: 'progress reports, one sent empty',
+    name: 'a progress report, ready to write',
     open: async (page: Page) => {
-      await page.goto(path);
-      await page.getByRole('button', { name: /Send report.*Year 3 report/ }).click();
+      await page.goto(`${path}/${report(3).id}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Year 3 report' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a progress report, sent empty',
+    open: async (page: Page) => {
+      await page.goto(`${path}/${report(3).id}`);
+      await page.getByRole('button', { name: /Send report/ }).click();
       await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
     },
   },

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the governance schema (migrations 0163 and 0164,
-// ADR 0016).
+// Field classification for the governance schema (migrations 0163, 0164 and
+// 0219, ADR 0016).
 // governance holds a tenant's boards and the other groups that decide, their
 // meetings and agendas, the decisions they record, and the rules for who may
 // approve what. Ids, codes, counts, amounts, dates and times are internal,
@@ -23,6 +23,13 @@
 // they are personal, and on erasure both become 'erased'. A seat and a vote
 // stay as the record of how the board was made up and decided, about a
 // party that no longer names anyone.
+//
+// A decision may name the organisations it is about, and an interest the
+// organisation it is in, so votes are checked against declared interests
+// (migration 0219). Those links, a group's conflict rule and the interest a
+// vote was checked against are ids and codes: internal. A decision's
+// organisations name a party, so that table's subject path is the
+// organisation, which a merge moves.
 //
 // Every row is kept for the tenant's lifetime: minutes and decisions are the
 // organisation's record of how it was governed.
@@ -60,6 +67,7 @@ export const governance = {
     parent_id: internal,
     description: personal,
     quorum: internal,
+    conflict_rule: internal,
     archived_at: internal,
     ...changed,
   },
@@ -126,6 +134,7 @@ export const governance = {
     summary: personal,
     declared_on: internal,
     ended_on: internal,
+    organisation_id: internal,
     ...changed,
   },
   'governance.vote': {
@@ -133,6 +142,13 @@ export const governance = {
     decision_id: internal,
     person_id: internal,
     choice: internal,
+    created_at: internal,
+    conflict_interest_id: internal,
+  },
+  'governance.decision_subject': {
+    ...key,
+    decision_id: internal,
+    organisation_id: internal,
     created_at: internal,
   },
 } satisfies ClassificationRegistry;
@@ -148,6 +164,7 @@ export const governanceSubjects: SubjectPathRegistry = {
   'governance.meeting': business,
   'governance.agenda_item': business,
   'governance.decision_record': business,
+  'governance.decision_subject': { kind: 'party', column: 'organisation_id' },
   'governance.board_member': { kind: 'party', column: 'person_id' },
   'governance.declared_interest': { kind: 'party', column: 'person_id' },
   'governance.vote': { kind: 'party', column: 'person_id' },
@@ -171,4 +188,5 @@ export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.board_member': record(true),
   'governance.declared_interest': record(true),
   'governance.vote': record(true),
+  'governance.decision_subject': record(false),
 };

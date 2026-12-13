@@ -93,6 +93,12 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./programme/RubricPage.tsx'),
   },
   {
+    path: '/rounds/:roundId/report-form',
+    title: 'Progress report form',
+    params: ids,
+    load: () => import('./forms/ReportFormPage.tsx'),
+  },
+  {
     path: '/rounds/:roundId/form',
     title: 'Application form',
     params: ids,

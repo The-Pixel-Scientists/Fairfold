@@ -18,9 +18,11 @@ import {
   ELIGIBILITY_PATH,
   MESSAGES_PATH,
   REPORTS_PATH,
+  REPORT_PATH,
   AGREEMENT_PATH,
   SPEND_PATH,
   FIGURES_PATH,
+  GRANT_PATH,
   MONITORING_PATH,
   OUTCOME_PATH,
   PROGRAMMES_PATH,
@@ -50,6 +52,7 @@ function validParams(checks: Record<string, Checks>): SearchSchema<Params> {
 const round = validParams({ roundId: idSchema });
 const application = validParams({ applicationId: idSchema });
 const section = validParams({ applicationId: idSchema, sectionId: sectionIdSchema });
+const applicationReport = validParams({ applicationId: idSchema, reportId: idSchema });
 
 export const applyRoutes: readonly RouteDefinition[] = [
   {
@@ -147,6 +150,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     load: () => import('./ReportsPage.tsx'),
   },
   {
+    path: REPORT_PATH,
+    title: 'Progress report',
+    params: applicationReport,
+    load: () => import('./ReportPage.tsx'),
+  },
+  {
     path: AGREEMENT_PATH,
     title: 'Grant agreement',
     params: application,
@@ -157,6 +166,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Your spending',
     params: application,
     load: () => import('./SpendPage.tsx'),
+  },
+  {
+    path: GRANT_PATH,
+    title: 'Your grant',
+    params: application,
+    load: () => import('./GrantPage.tsx'),
   },
   {
     path: FIGURES_PATH,

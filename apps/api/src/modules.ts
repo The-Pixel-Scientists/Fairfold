@@ -75,6 +75,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyRecordRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
 import {
+  organisationNames,
   partyErasure,
   partyHandlers,
   partyRecordHandlers,
@@ -86,6 +87,7 @@ import {
 } from '@pixel-scientists/party/server';
 
 import type { SubjectRules } from './audit/writer.ts';
+import { meetingPackHandler } from './modules/governance-pack.ts';
 import type { ModuleSettings } from './config.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
@@ -492,6 +494,7 @@ export function composeModules(
     refuse,
     teams: listTeamNames,
     people: peopleByIds,
+    organisations: organisationNames,
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -712,12 +715,16 @@ export function composeModules(
       }),
       route(reportRoutes.getLadder, grants.getLadder),
       route(reportRoutes.listApplicantReports, grants.listApplicantReports),
+      route(reportRoutes.getApplicantReport, grants.getApplicantReport),
+      route(reportRoutes.saveReportDraft, grants.saveReportDraft),
       route(reportRoutes.submitReport, grants.submitReport, {
         replay: async ({ tx, context, input, id }) =>
           (await grants.listApplicantReports({ tx, context, input })).reports.find(
             (r) => r.id === id,
           ) ?? missing(),
       }),
+      route(reportRoutes.getReportForm, grants.getReportForm),
+      route(reportRoutes.saveReportForm, grants.saveReportForm),
       route(awardRoutes.getAward, grants.getAward),
       route(awardRoutes.setAgreement, grants.setAgreement),
       route(awardRoutes.offerAgreement, grants.offerAgreement),
@@ -733,6 +740,7 @@ export function composeModules(
       route(awardRoutes.withdrawVariation, grants.withdrawVariation),
       route(awardRoutes.applyVariation, grants.applyVariation),
       route(awardRoutes.closeAward, grants.closeAward),
+      route(awardRoutes.getSpendHistory, grants.getSpendHistory),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
@@ -860,6 +868,7 @@ export function composeModules(
       route(governanceRoutes.archiveBoard, governance.archiveBoard),
       route(governanceRoutes.listMeetings, governance.listMeetings),
       route(governanceRoutes.getMeeting, governance.getMeeting),
+      route(governanceRoutes.downloadMeetingPack, meetingPackHandler(governance.meetingPack)),
       route(governanceRoutes.createMeeting, governance.createMeeting, {
         replay: ({ tx, context, id }) =>
           governance.getMeeting({ tx, context, input: { params: { meetingId: created(id) } } }),

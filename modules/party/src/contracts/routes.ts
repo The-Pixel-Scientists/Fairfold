@@ -113,6 +113,7 @@ export const listOrganisations = defineRoute({
   ...staff,
   method: 'GET',
   path: '/console/organisations',
+  outside: { carries: 'personal', tool: 'list_organisations' },
   summary: 'List organisations by name, searching by name or identifier, a page at a time',
   query: organisationQuerySchema,
   responses: { 200: organisationPageSchema },

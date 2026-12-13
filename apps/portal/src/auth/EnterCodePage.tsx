@@ -61,7 +61,7 @@ function EnterBackupCode({ onUseApp, heading }: { onUseApp: () => void; heading:
         <FormField id="code" label="Backup code" error={form.errorFor('code')}>
           <Input name="code" autoComplete="off" autoCapitalize="none" spellCheck={false} />
         </FormField>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <SubmitButton
             pending={form.pending}
             label="Confirm backup code"
@@ -101,7 +101,7 @@ function EnterCode({ onUseBackup, heading }: { onUseBackup: () => void; heading:
         <FormField id="code" label="Code from your app" error={form.errorFor('code')}>
           <Input name="code" inputMode="numeric" autoComplete="one-time-code" spellCheck={false} />
         </FormField>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <SubmitButton pending={form.pending} label="Confirm code" pendingLabel="Checking…" />
           <Button onClick={onUseBackup}>Use a backup code</Button>
         </div>

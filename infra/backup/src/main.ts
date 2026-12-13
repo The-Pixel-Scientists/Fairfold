@@ -13,7 +13,7 @@ import { BackupError, failureCode } from './codes.ts';
 import { passFileLine } from './commands.ts';
 import { runBackup, withScratch } from './job.ts';
 import { readSettings, type Settings } from './settings.ts';
-import { createStore, storeExec } from './store.ts';
+import { CLIENT_CONFIG, clientConfig, createStore, storeExec } from './store.ts';
 import { createTools } from './tools.ts';
 
 function report(line: Record<string, unknown>): void {
@@ -27,12 +27,13 @@ function refuse(error: unknown): void {
   process.exitCode = 1;
 }
 
-/** Writes the pgpass file and reads the recipients; a failure reports only its code. */
+/** Writes the pgpass file and the store client's settings, and reads the recipients; a failure reports only its code. */
 function prepare(settings: Settings, scratch: string): { passFile: string; recipients: string } {
   try {
     const password = readFileSync(settings.passwordFile, 'utf8').replace(/\r?\n$/, '');
     const passFile = join(scratch, 'pgpass');
     writeFileSync(passFile, passFileLine(settings, password), { mode: 0o600, flag: 'wx' });
+    writeFileSync(join(scratch, CLIENT_CONFIG), clientConfig, { mode: 0o600, flag: 'wx' });
     return { passFile, recipients: readFileSync(settings.recipientsFile, 'utf8') };
   } catch {
     throw new BackupError('settings_invalid');

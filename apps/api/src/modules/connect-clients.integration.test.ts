@@ -233,6 +233,37 @@ describe("what a client's token reaches", () => {
     expect(ids).not.toContain(submissionB);
   });
 
+  it('keeps the requests a minute its administrator set, within the shipped limit', async () => {
+    // The request limits count it (limits.test.ts); this test API runs without them.
+    const made = await client(adminA, { requestsPerMinute: 2 });
+    const listed = await asMember(adminA, 'GET', '/console/api-clients');
+    const shown = listed.json<{ clients: { id: string; requestsPerMinute: number }[] }>();
+    expect(shown.clients.find(({ id }) => id === made.id)?.requestsPerMinute).toBe(2);
+    const changed = await asMember(adminA, 'PUT', `/console/api-clients/${made.id}`, {
+      name: made.name,
+      permissions: ['grants.applications.read'],
+      ceiling: 'internal',
+      requestsPerMinute: 30,
+    });
+    expect(changed.json<{ requestsPerMinute: number }>().requestsPerMinute).toBe(30);
+    const [event] = await rowsOf<{ changes: Record<string, unknown> }>(
+      a,
+      `SELECT changes FROM app.audit_event
+        WHERE action = 'connect.api_client.changed' AND entity_id = $1`,
+      [made.id],
+    );
+    expect(event?.changes).toEqual({
+      'connect.api_client.requests_per_minute': { before: 2, after: 30 },
+    });
+    const tooMany = await asMember(adminA, 'POST', '/console/api-clients', {
+      name: `Synthetic greedy tool ${randomUUID()}`,
+      permissions: ['grants.applications.read'],
+      ceiling: 'internal',
+      requestsPerMinute: 301,
+    });
+    expect(tooMany.statusCode).toBe(400);
+  });
+
   it('is refused whatever carries personal data until its administrator allows that, and is audited as the client', async () => {
     const made = await client(adminA);
     const token = await tokenOf(made);

@@ -34,6 +34,9 @@ export const voteChoiceLabels: Readonly<Record<VoteChoice, string>> = {
 
 export const MAX_NAMED_VOTES = 100;
 
+/** Organisations one decision may be about. */
+export const MAX_SUBJECTS = 20;
+
 const namedVoteSchema = z.strictObject({
   personId: idSchema,
   choice: choice(voteChoices, governanceMessages.voteChoice),
@@ -61,6 +64,18 @@ const wording = {
       (votes) => new Set(votes.map(({ personId }) => personId)).size === votes.length,
       says(governanceMessages.namedVotes),
     ),
+  /** The organisations the decision is about, such as an applicant. Named votes are checked against interests in them. */
+  subjectIds: z
+    .array(idSchema)
+    .max(MAX_SUBJECTS)
+    .refine((ids) => new Set(ids).size === ids.length, says(governanceMessages.subjects))
+    .default([]),
+  /**
+   * Where the group's rule warns: that the person recording the decision
+   * confirms named votes from members with a declared interest in one of
+   * those organisations.
+   */
+  conflictsConfirmed: z.boolean().default(false),
 };
 
 /** Recording a decision of a group, at one of its meetings or outside one. */
@@ -92,6 +107,15 @@ export const decisionSchema = z.object({
       /** Null for a person with no name on record, or whose record was erased. */
       personName: z.string().nullable(),
       choice: z.enum(voteChoices),
+      /** The member had declared an interest in an organisation the decision is about, on its date. */
+      declaredInterest: z.boolean(),
+    }),
+  ),
+  subjects: z.array(
+    z.object({
+      id: idSchema,
+      /** Null where the organisation's record is gone. */
+      name: z.string().nullable(),
     }),
   ),
   createdAt: timestampSchema,

@@ -31,6 +31,7 @@ import {
   PROGRAMMES_PATH,
   programmePath,
   remindersPath,
+  reportFormPath,
   rubricPath,
   stagesPath,
 } from './paths.ts';
@@ -46,6 +47,12 @@ function RoundWork({ round }: { round: Round }) {
       to: formPath(round.id),
       label: 'Application form',
       about: 'Build, preview and publish the form applicants fill in.',
+      show: true,
+    },
+    {
+      to: reportFormPath(round.id),
+      label: 'Progress report form',
+      about: 'The questions grantees answer in each progress report.',
       show: true,
     },
     {
@@ -222,6 +229,13 @@ function reminderLines(setting: ReminderSetting | null, round: Round) {
       value:
         setting?.review.enabled === true
           ? `${days(setting.review.overdueAfterDays)} after a review is given, then every ${days(setting.review.repeatEveryDays)}`
+          : off,
+    },
+    {
+      term: 'Progress reports opening',
+      value:
+        setting?.opening.enabled === true
+          ? `${days(round.reportDueSoonDays)} before a report is due, once`
           : off,
     },
     {

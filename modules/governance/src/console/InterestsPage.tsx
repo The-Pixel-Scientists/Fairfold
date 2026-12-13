@@ -30,12 +30,12 @@ import { refuse } from './forms.ts';
 import { loadInterests } from './loaders.ts';
 import { FormDialog, Gate, RemoveDialog, RowButton } from './Page.tsx';
 import { GOVERNANCE_PATH } from './paths.ts';
-import { PersonField } from './PersonPicker.tsx';
+import { OrganisationField, PersonField } from './PersonPicker.tsx';
 import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
 import { formatDay, personWords } from './words.ts';
 
-const FIELDS = ['personId', 'nature', 'summary', 'declaredOn', 'endedOn'];
+const FIELDS = ['personId', 'nature', 'summary', 'organisationId', 'declaredOn', 'endedOn'];
 
 /** Records an interest or, given one, changes or ends it. An interest stays with its person. */
 function InterestDialog({
@@ -53,6 +53,11 @@ function InterestDialog({
   const [summary, setSummary] = useState(interest?.summary ?? '');
   const [declaredOn, setDeclaredOn] = useState(interest?.declaredOn ?? '');
   const [endedOn, setEndedOn] = useState(interest?.endedOn ?? '');
+  const [organisation, setOrganisation] = useState<FoundPerson | null>(
+    interest === undefined || interest.organisationId === null
+      ? null
+      : { id: interest.organisationId, label: interest.organisationName ?? 'Organisation' },
+  );
 
   const form = useSubmit(
     FIELDS,
@@ -68,7 +73,13 @@ function InterestDialog({
         });
       }
       refuse(problems);
-      const entry = { nature, summary, declaredOn, endedOn: endedOn === '' ? null : endedOn };
+      const entry = {
+        nature,
+        summary,
+        declaredOn,
+        endedOn: endedOn === '' ? null : endedOn,
+        organisationId: organisation?.id ?? null,
+      };
       if (interest !== undefined) {
         await call(updateInterest, { params: { interestId: interest.id }, body: entry });
       } else if (person !== null) {
@@ -126,6 +137,14 @@ function InterestDialog({
           }}
         />
       </FormField>
+      <OrganisationField
+        id="organisationId"
+        label="Organisation"
+        hint="Optional. Name the organisation the interest is in, and votes on decisions about it are checked against this interest."
+        organisation={organisation}
+        onChange={setOrganisation}
+        error={form.errorFor('organisationId')}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="declaredOn" label="Declared on" error={form.errorFor('declaredOn')}>
           <Input
@@ -184,7 +203,12 @@ function Register({ initial, manage }: { initial: readonly Interest[]; manage: b
       key: 'summary',
       header: 'Interest',
       cell: (row) => (
-        <span className="block min-w-48 max-w-96 whitespace-pre-line">{row.summary}</span>
+        <span className="block min-w-48 max-w-96 whitespace-pre-line">
+          {row.organisationName !== null && (
+            <span className="block font-semibold">{row.organisationName}</span>
+          )}
+          {row.summary}
+        </span>
       ),
     },
     { key: 'declared', header: 'Declared', cell: (row) => formatDay(row.declaredOn) },

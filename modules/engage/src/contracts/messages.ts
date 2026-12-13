@@ -15,6 +15,11 @@ export const engageMessages = {
   audience: 'Choose who the mailing goes to: everyone who agreed, a list or a segment.',
   purpose: 'Choose what people agreed to hear about.',
   deliveryState: 'Choose sent, not sent, failed or waiting.',
+  storyTitle: 'Enter a title for the story.',
+  givenOn: 'Enter the date consent was given.',
+  consentWay: 'Choose how consent was given.',
+  withdrawnOn: 'Enter the date consent was withdrawn.',
+  consentEnding: 'Choose why consent ended.',
 } as const;
 
 export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages];
@@ -43,4 +48,17 @@ export const engageRefusals = {
   noAudience:
     'Choose who the mailing goes to and what they agreed to hear about, then check who it would reach.',
   noOne: 'No one is in this audience yet, so there is no one to send the mailing to.',
+  storyNotDraft:
+    "This story has been published, so its words can't be changed and it can't be removed. Write a new story instead.",
+  storyPublished:
+    'Consent can only be added to or removed from a story before it is published. Write a new story instead.',
+  noConsent: 'Record the consent of everyone in the story, then publish it.',
+  consentLapsed:
+    "Someone in this story has withdrawn consent or is no longer on record, so it can't be published. Remove their entry or write a new story.",
+  alreadyInStory: 'This person is already recorded against this story.',
+  tooManyPeople: 'A story records consent for up to 50 people.',
+  noPerson: 'Choose someone from the shared record.',
+  consentEnded: 'This consent has already been withdrawn.',
+  consentBefore: 'Enter a date on or after the day consent was given.',
+  notPublished: "This story isn't published, so there is nothing to take down.",
 } as const;

@@ -122,7 +122,7 @@ export default function Outcome() {
         </p>
       </Section>
 
-      <div className="flex flex-col gap-3 border-t border-divider pt-8 sm:flex-row sm:items-center sm:gap-6">
+      <div className="flex flex-col gap-3 border-t border-divider pt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
         <Link to="/outcome/letter" className={buttonClassName('secondary', 'w-full sm:w-auto')}>
           Read or print your decision letter
         </Link>

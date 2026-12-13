@@ -516,11 +516,23 @@ export {
   reportSchema,
   reportStateSchema,
   reportStates,
-  reportSubmissionSchema,
+  applicantReportDetailSchema,
+  defaultReportForm,
+  storedReportForm,
+  asReportForm,
+  getApplicantReport,
+  getReportForm,
+  reportAnswersSchema,
+  reportDraftSavedSchema,
+  reportFormInputSchema,
+  reportFormSchema,
   returnReport,
+  saveReportDraft,
+  saveReportForm,
   scheduleReport,
   submitReport,
   type ApplicantReport,
+  type ApplicantReportDetail,
   type ApplicantReportList,
   type Ladder,
   type LadderEntry,
@@ -530,11 +542,15 @@ export {
   type ReportInput,
   type ReportList,
   type ReportReturn,
+  type ReportAnswers,
+  type ReportDraftSaved,
+  type ReportForm,
+  type ReportFormInput,
   type ReportState,
-  type ReportSubmission,
 } from './reports/routes.ts';
 export { reportMessages, type ReportMessage } from './reports/messages.ts';
 export * from './award/routes.ts';
+export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
 export {
   grantsWorkflows,

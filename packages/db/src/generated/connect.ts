@@ -24,6 +24,7 @@ export interface ConnectAgentCall {
 }
 
 export interface ConnectAgentClient {
+  calls_per_hour: Generated<number>;
   created_at: Generated<Timestamp>;
   created_by: string;
   id: Generated<string>;
@@ -59,6 +60,20 @@ export interface ConnectAgentConnection {
   revoked_at: Timestamp | null;
   tenant_id: string;
   tools: string[];
+}
+
+export interface ConnectAgentDraft {
+  body: string;
+  connection_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  membership_id: string;
+  record_id: string | null;
+  settled_at: Timestamp | null;
+  state: Generated<string>;
+  tenant_id: string;
+  title: string;
 }
 
 export interface ConnectAgentSettings {
@@ -99,6 +114,7 @@ export interface ConnectApiClient {
   last_used_at: Timestamp | null;
   name: string;
   permissions: string[];
+  requests_per_minute: Generated<number>;
   revoked_at: Timestamp | null;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -178,6 +194,7 @@ export interface DB {
   'connect.agent_client': ConnectAgentClient;
   'connect.agent_code': ConnectAgentCode;
   'connect.agent_connection': ConnectAgentConnection;
+  'connect.agent_draft': ConnectAgentDraft;
   'connect.agent_settings': ConnectAgentSettings;
   'connect.agent_token': ConnectAgentToken;
   'connect.agent_tool': ConnectAgentTool;

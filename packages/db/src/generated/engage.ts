@@ -42,7 +42,41 @@ export interface EngageMailing {
   updated_by: string;
 }
 
+export interface EngageStory {
+  body: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  published_at: Timestamp | null;
+  published_by: string | null;
+  state: Generated<string>;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  withdrawal_reason: string | null;
+  withdrawn_at: Timestamp | null;
+  withdrawn_by: string | null;
+}
+
+export interface EngageStoryConsent {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  given_how: string;
+  given_on: Timestamp;
+  id: Generated<string>;
+  person_id: string;
+  story_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  withdrawal_reason: string | null;
+  withdrawn_on: Timestamp | null;
+}
+
 export interface DB {
   'engage.delivery': EngageDelivery;
   'engage.mailing': EngageMailing;
+  'engage.story': EngageStory;
+  'engage.story_consent': EngageStoryConsent;
 }

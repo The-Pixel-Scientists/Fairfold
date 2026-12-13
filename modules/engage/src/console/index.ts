@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The engage module's staff screens: mailings, who each goes to, sending
-// and what became of it. The console opens `/communications` with the
+// and what became of it, and stories with the consent behind them. The console opens `/communications` with the
 // default export, a page that loads when someone first opens the section;
 // `engageConsoleRoutes` adds the pages under it.
 
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
-import { NEW_MAILING_PATH } from './paths.ts';
+import { NEW_MAILING_PATH, NEW_STORY_PATH, STORIES_PATH } from './paths.ts';
 
 /** Only real ids are the addresses of mailings, so `/communications/new` and typing mistakes never reach them. */
 const ids: SearchSchema<Params> = {
@@ -19,6 +19,28 @@ const ids: SearchSchema<Params> = {
 };
 
 export const engageConsoleRoutes: readonly RouteDefinition[] = [
+  {
+    path: STORIES_PATH,
+    title: 'Stories',
+    load: () => import('./StoriesPage.tsx'),
+  },
+  {
+    path: NEW_STORY_PATH,
+    title: 'New story',
+    load: () => import('./NewStoryPage.tsx'),
+  },
+  {
+    path: '/communications/stories/:storyId',
+    title: 'Story',
+    params: ids,
+    load: () => import('./StoryPage.tsx'),
+  },
+  {
+    path: '/communications/stories/:storyId/edit',
+    title: 'Edit story',
+    params: ids,
+    load: () => import('./EditStoryPage.tsx'),
+  },
   {
     path: NEW_MAILING_PATH,
     title: 'New mailing',

@@ -24,6 +24,7 @@ const client = {
   name: 'Synthetic finance system',
   permissions: ['grants.applications.read'],
   ceiling: 'internal',
+  requestsPerMinute: 120,
   lastUsedAt: null,
   revokedAt: null,
   createdAt: stamp,
@@ -76,6 +77,7 @@ const agent = {
   id: AGENT,
   name: 'Synthetic assistant',
   redirectUris: [RETURN],
+  callsPerHour: 200,
   removedAt: null,
   createdAt: stamp,
 };
@@ -140,6 +142,7 @@ const mine = (connections: unknown[] = []) => ({
     connections,
     tools: tools.map(({ name, title }) => ({ name, title })),
   }),
+  'GET /console/my-agent-drafts': ok({ drafts: [] }),
 });
 
 const agentReads = (change: object = {}) => ({
@@ -313,6 +316,7 @@ describe('agent access on the integrations page', () => {
     expect(request?.body).toEqual({
       name: 'Synthetic helper',
       redirectUris: [RETURN, 'http://localhost:8123/callback'],
+      callsPerHour: 200,
     });
   });
 

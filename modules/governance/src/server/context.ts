@@ -93,6 +93,14 @@ export interface GovernanceDependencies {
     tx: Tx,
     personIds: readonly string[],
   ) => Promise<ReadonlyMap<string, PersonLabel>>;
+  /**
+   * Organisations' names by id from the shared record, through the party
+   * module (ADR 0016). An id the tenant has no organisation for is left out.
+   */
+  readonly organisations: (
+    tx: Tx,
+    organisationIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
 }
 
 export interface Args<I> {

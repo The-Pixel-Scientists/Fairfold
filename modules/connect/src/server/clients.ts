@@ -41,6 +41,7 @@ const clientColumns = [
   'name',
   'permissions',
   'ceiling',
+  'requests_per_minute',
   'last_used_at',
   'revoked_at',
   'created_at',
@@ -84,6 +85,7 @@ export function clientHandlers(deps: ConnectDependencies) {
     name: row.name,
     permissions: row.permissions as Client['permissions'],
     ceiling: row.ceiling as Client['ceiling'],
+    requestsPerMinute: row.requests_per_minute,
     lastUsedAt: isoOrNull(row.last_used_at),
     revokedAt: isoOrNull(row.revoked_at),
     createdAt: iso(row.created_at),
@@ -150,7 +152,7 @@ export function clientHandlers(deps: ConnectDependencies) {
       .executeTakeFirstOrThrow();
     if (Number(live) >= MAX_CLIENTS) throw deps.refuse(409, connectRefusals.tooManyClients);
     const actor = context.membership.id;
-    const { name, permissions, ceiling } = input.body;
+    const { name, permissions, ceiling, requestsPerMinute } = input.body;
     const { id } = await unlessNameTaken(() =>
       db
         .insertInto(CLIENT)
@@ -159,6 +161,7 @@ export function clientHandlers(deps: ConnectDependencies) {
           name,
           permissions: [...permissions],
           ceiling,
+          requests_per_minute: requestsPerMinute,
           created_by: actor,
           updated_by: actor,
         }))
@@ -171,6 +174,7 @@ export function clientHandlers(deps: ConnectDependencies) {
       changes: {
         [`${CLIENT}.permissions`]: { after: [...permissions].sort() },
         [`${CLIENT}.ceiling`]: { after: ceiling },
+        [`${CLIENT}.requests_per_minute`]: { after: requestsPerMinute },
       },
     });
     return readClient(tx, id);
@@ -187,14 +191,21 @@ export function clientHandlers(deps: ConnectDependencies) {
       name: row.name,
       permissions: row.permissions as Client['permissions'],
       ceiling: row.ceiling as Client['ceiling'],
+      requestsPerMinute: row.requests_per_minute,
     };
     const changed = clientChanges(before, input.body);
     if (changed.length === 0) return readClient(tx, clientId);
-    const { name, permissions, ceiling } = input.body;
+    const { name, permissions, ceiling, requestsPerMinute } = input.body;
     await unlessNameTaken(() =>
       connectDb(tx)
         .updateTable(CLIENT)
-        .set({ name, permissions: [...permissions], ceiling, updated_by: context.membership.id })
+        .set({
+          name,
+          permissions: [...permissions],
+          ceiling,
+          requests_per_minute: requestsPerMinute,
+          updated_by: context.membership.id,
+        })
         .where('id', '=', clientId)
         .execute(),
     );
@@ -214,6 +225,14 @@ export function clientHandlers(deps: ConnectDependencies) {
           : {}),
         ...(changed.includes('ceiling')
           ? { [`${CLIENT}.ceiling`]: { before: before.ceiling, after: ceiling } }
+          : {}),
+        ...(changed.includes('requestsPerMinute')
+          ? {
+              [`${CLIENT}.requests_per_minute`]: {
+                before: before.requestsPerMinute,
+                after: requestsPerMinute,
+              },
+            }
           : {}),
       },
     });

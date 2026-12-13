@@ -1,33 +1,48 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What a grantee has spent against each line of its budget, once its award
-// is released: each line's planned amount, what the award contracted, and a
-// box for what has been spent so far. Saving sends every line. Once the
-// award is closed, the page shows the figures and nothing to change.
+// What a grantee has spent against its budget, once its award is released,
+// and how that spending moved over time. The budget is a table that stays
+// compact however many lines it has: each line's agreed amount, a box for
+// what has been spent on it so far, what is left and how much is used,
+// grouped by year when the budget runs over more than one, with a running
+// total that stays in view while the grantee types. Each save is a spending
+// report up to a date the grantee gives, so the funder and the grantee can
+// both see spending over time against the plan. Once the award is closed,
+// the page shows the figures and nothing to change.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
   getApplication,
   getApplicantSpend,
   reportApplicantSpend,
 } from '@pixel-scientists/grants/contracts';
-import type { ApplicantSpend, Application } from '@pixel-scientists/grants/contracts';
+import type { ApplicantSpend, Application, BudgetLine } from '@pixel-scientists/grants/contracts';
 import {
   Button,
   CurrencyInput,
+  DateInput,
   ErrorSummary,
   FormField,
   Link,
   buttonClassName,
+  cx,
   useParams,
 } from '@pixel-scientists/ui';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
-import { applicationPath } from '../paths.ts';
+import { grantPath } from '../paths.ts';
 import { periodOf } from './budgetDraft.ts';
+import {
+  SpendHistory,
+  cell,
+  committedOf,
+  dateWords,
+  number,
+  pounds,
+  used,
+} from './spendHistory.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
@@ -37,11 +52,19 @@ interface Loaded {
   spend: ApplicantSpend;
 }
 
-const pounds = (amountMinor: number | null) =>
-  amountMinor === null ? 'Not set' : formatMoney({ amountMinor, currency: 'GBP' });
+/** Left and used make the table too wide for a phone, where the running total says the same. */
+const wide = 'hidden sm:table-cell';
 
 const box = (index: number) => `spend-${String(index)}`;
+const DATE_BOX = 'spend-date';
 const notSaved = 'Your spending was not saved. Check your connection and select Save again.';
+
+/** Today in the grantee's own calendar, as YYYY-MM-DD. */
+function today(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
 /** What CurrencyInput holds: an amount, or what was typed when it is not one, or null. */
 const amountOf = (value: unknown): number | null | undefined => {
@@ -53,6 +76,27 @@ const amountOf = (value: unknown): number | null | undefined => {
   return undefined;
 };
 
+const realDate = (value: string | null): value is string =>
+  value !== null &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+
+function Left({ spent, committed }: { spent: number; committed: number }) {
+  const left = committed - spent;
+  if (left >= 0) return <>{pounds(left)}</>;
+  return <span className="font-medium text-danger">{pounds(-left)} over</span>;
+}
+
+/** The lines grouped by year, in the budget's own order, when it runs over more than one year. */
+function groupsOf(lines: readonly BudgetLine[]): { year: number | null; indexes: number[] }[] {
+  const years = [...new Set(lines.map(({ year }) => year))];
+  if (years.length < 2) return [{ year: null, indexes: lines.map((_, index) => index) }];
+  return years.map((year) => ({
+    year,
+    indexes: lines.flatMap((line, index) => (line.year === year ? [index] : [])),
+  }));
+}
+
 function Spend({ application, spend: first }: Loaded) {
   const [spend, setSpend] = useState(first);
   const [drafts, setDrafts] = useState<unknown[]>(() =>
@@ -60,26 +104,35 @@ function Spend({ application, spend: first }: Loaded) {
       line.actualMinor === null ? null : { amountMinor: line.actualMinor, currency: 'GBP' },
     ),
   );
+  const [periodEnd, setPeriodEnd] = useState<string | null>(today);
   const [problems, setProblems] = useState<{ fieldId: string; message: string }[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
+  const captionId = useId();
 
   async function save() {
     if (pending) return;
     setNotice('');
     const found: { fieldId: string; message: string }[] = [];
+    if (!realDate(periodEnd) || periodEnd > today()) {
+      found.push({
+        fieldId: DATE_BOX,
+        message:
+          'Enter the date your spending is up to, such as 30 11 2026. It cannot be in the future.',
+      });
+    }
     const lines = spend.lines.map((line, index) => {
       const actualMinor = amountOf(drafts[index]);
       if (actualMinor === undefined) {
         found.push({
           fieldId: box(index),
-          message: `Enter the amount spent on ${line.category}, such as 1250 or 1250.50.`,
+          message: `Enter the amount spent on ${line.category}, ${periodOf(line)}, such as 1250 or 1250.50.`,
         });
       }
       return { id: line.id, actualMinor: actualMinor ?? null };
     });
-    if (found.length > 0) {
+    if (found.length > 0 || !realDate(periodEnd)) {
       setProblems(found);
       setAttempt((count) => count + 1);
       return;
@@ -89,14 +142,18 @@ function Spend({ application, spend: first }: Loaded) {
       setSpend(
         await callApi(reportApplicantSpend, {
           params: { applicationId: application.id },
-          body: { lines },
+          body: { lines, periodEnd },
         }),
       );
       setProblems([]);
-      setNotice('Your spending is saved. The funder can see it.');
+      setNotice(`Your spending up to ${dateWords(periodEnd)} is saved. The funder can see it.`);
     } catch (error) {
       setProblems([
-        { fieldId: box(0), message: error instanceof ProblemError ? error.detail : notSaved },
+        {
+          fieldId: box(0),
+          message:
+            error instanceof ProblemError ? (error.errors[0]?.message ?? error.detail) : notSaved,
+        },
       ]);
       setAttempt((count) => count + 1);
     } finally {
@@ -104,8 +161,74 @@ function Spend({ application, spend: first }: Loaded) {
     }
   }
 
-  const errorFor = (index: number) =>
-    problems.find((problem) => problem.fieldId === box(index))?.message;
+  const errorFor = (fieldId: string) =>
+    problems.find((problem) => problem.fieldId === fieldId)?.message;
+
+  // The running total follows what is typed; a box that holds no amount yet counts as nothing.
+  const spentOn = (index: number) =>
+    spend.closed ? (spend.lines[index]?.actualMinor ?? 0) : (amountOf(drafts[index]) ?? 0);
+  const committed = spend.lines.reduce((sum, line) => sum + committedOf(line), 0);
+  const spent = spend.lines.reduce((sum, _, index) => sum + spentOn(index), 0);
+  const groups = groupsOf(spend.lines);
+
+  const row = (index: number) => {
+    const line = spend.lines[index];
+    if (line === undefined) return null;
+    const lineCommitted = committedOf(line);
+    const lineSpent = spentOn(index);
+    const error = errorFor(box(index));
+    return (
+      <tr key={line.id} className="border-b border-divider">
+        <th scope="row" className={cx(cell, 'pl-0 text-left font-normal')}>
+          <span className="block min-w-24 hyphens-auto break-words">{line.category}</span>
+          <span className="block text-sm text-muted">
+            {periodOf(line)}
+            {line.contractedMinor !== null && line.contractedMinor !== line.plannedMinor
+              ? `. Planned ${pounds(line.plannedMinor)}`
+              : ''}
+          </span>
+        </th>
+        <td className={number}>{pounds(lineCommitted)}</td>
+        <td className={cx(cell, 'w-32 sm:w-auto sm:min-w-40')}>
+          {spend.closed ? (
+            <span className="block text-right tabular-nums">{pounds(line.actualMinor)}</span>
+          ) : (
+            <FormField
+              id={box(index)}
+              label={
+                <span className="sr-only">
+                  Spent so far on {line.category}, {periodOf(line)}
+                </span>
+              }
+              error={error}
+            >
+              <CurrencyInput
+                value={drafts[index] ?? null}
+                onChange={(value) => {
+                  setDrafts((current) =>
+                    current.map((draft, at) => (at === index ? value : draft)),
+                  );
+                }}
+              />
+            </FormField>
+          )}
+        </td>
+        <td className={cx(number, wide)}>
+          <Left spent={lineSpent} committed={lineCommitted} />
+        </td>
+        <td className={cx(number, wide, 'pr-0')}>{used(lineSpent, lineCommitted)}</td>
+      </tr>
+    );
+  };
+
+  const subtotal = (indexes: readonly number[]) => {
+    const groupCommitted = indexes.reduce(
+      (sum, index) => sum + committedOf(spend.lines[index] as BudgetLine),
+      0,
+    );
+    const groupSpent = indexes.reduce((sum, index) => sum + spentOn(index), 0);
+    return { groupCommitted, groupSpent };
+  };
 
   return (
     <>
@@ -128,70 +251,127 @@ function Spend({ application, spend: first }: Loaded) {
           }}
         >
           <ErrorSummary key={attempt} errors={problems} />
-          <ol role="list" className="flex flex-col gap-4">
-            {spend.lines.map((line, index) => (
-              <li key={line.id}>
-                <Block title={`${line.category}, ${periodOf(line)}`}>
-                  <div className="flex flex-col gap-3">
-                    <p className="text-body text-ink">
-                      Planned {pounds(line.plannedMinor)}
-                      {line.contractedMinor !== null && `. Agreed ${pounds(line.contractedMinor)}`}.
-                    </p>
-                    {spend.closed ? (
-                      <p className="text-body text-ink">Spent {pounds(line.actualMinor)}.</p>
-                    ) : (
-                      <FormField
-                        id={box(index)}
-                        label={
-                          <>
-                            Spent so far{' '}
-                            <span className="sr-only">
-                              on {line.category}, {periodOf(line)}
-                            </span>
-                          </>
-                        }
-                        hint="Leave it empty if you have spent nothing on this yet."
-                        error={errorFor(index)}
-                        className="w-56"
-                      >
-                        <CurrencyInput
-                          value={drafts[index] ?? null}
-                          onChange={(value) => {
-                            setDrafts((current) =>
-                              current.map((draft, at) => (at === index ? value : draft)),
-                            );
-                          }}
-                        />
-                      </FormField>
+          {!spend.closed && (
+            <DateInput
+              id={DATE_BOX}
+              legend="Your spending is up to"
+              hint="Usually today, or the last day of the period you are reporting on."
+              error={errorFor(DATE_BOX)}
+              value={periodEnd}
+              onChange={setPeriodEnd}
+            />
+          )}
+          <div
+            role="region"
+            aria-labelledby={captionId}
+            tabIndex={0}
+            className="overflow-x-auto rounded-lg border border-divider bg-surface px-4 focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            <table className="w-full sm:min-w-[36rem] border-collapse text-body text-ink">
+              <caption id={captionId} className="sr-only">
+                Spending against each line of the budget
+              </caption>
+              <thead>
+                <tr className="border-b border-divider text-left text-sm text-muted">
+                  <th scope="col" className={cx(cell, 'pl-0 font-medium')}>
+                    Budget line
+                  </th>
+                  <th scope="col" className={cx(number, 'font-medium')}>
+                    Agreed
+                  </th>
+                  <th scope="col" className={cx(cell, 'font-medium')}>
+                    Spent so far
+                  </th>
+                  <th scope="col" className={cx(number, wide, 'font-medium')}>
+                    Left
+                  </th>
+                  <th scope="col" className={cx(number, wide, 'pr-0 font-medium')}>
+                    Used
+                  </th>
+                </tr>
+              </thead>
+              {groups.map(({ year, indexes }) => {
+                const { groupCommitted, groupSpent } = subtotal(indexes);
+                return (
+                  <tbody key={year ?? 'all'}>
+                    {year !== null && (
+                      <tr className="border-b border-divider bg-sunken">
+                        <th
+                          scope="colgroup"
+                          colSpan={5}
+                          className={cx(cell, 'text-left font-semibold')}
+                        >
+                          {year}
+                        </th>
+                      </tr>
                     )}
-                  </div>
-                </Block>
-              </li>
-            ))}
-          </ol>
-          <p className="text-body text-ink">
-            Spent in all: {pounds(spend.totals.actualMinor)} of{' '}
-            {pounds(spend.totals.contractedMinor)}.
-          </p>
+                    {indexes.map(row)}
+                    {year !== null && (
+                      <tr className="border-b border-divider text-sm text-muted">
+                        <th scope="row" className={cx(cell, 'pl-0 text-left font-medium')}>
+                          {year} in all
+                        </th>
+                        <td className={number}>{pounds(groupCommitted)}</td>
+                        <td className={number}>{pounds(groupSpent)}</td>
+                        <td className={cx(number, wide)}>
+                          <Left spent={groupSpent} committed={groupCommitted} />
+                        </td>
+                        <td className={cx(number, wide, 'pr-0')}>
+                          {used(groupSpent, groupCommitted)}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
+              <tfoot>
+                <tr className="font-semibold">
+                  <th scope="row" className={cx(cell, 'pl-0 text-left')}>
+                    In all
+                  </th>
+                  <td className={number}>{pounds(committed)}</td>
+                  <td className={number}>{pounds(spent)}</td>
+                  <td className={cx(number, wide)}>
+                    <Left spent={spent} committed={committed} />
+                  </td>
+                  <td className={cx(number, wide, 'pr-0')}>{used(spent, committed)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
           {spend.closed ? (
             <p className="max-w-prose text-body text-ink">
               This grant is closed, so its spending can no longer change.
             </p>
           ) : (
-            <div>
-              <Button type="submit" variant="primary" aria-disabled={pending || undefined}>
+            <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t border-divider bg-canvas px-1 py-3">
+              <p className="text-body text-ink tabular-nums">
+                Spent in all: <strong>{pounds(spent)}</strong> of {pounds(committed)} (
+                {used(spent, committed)})
+              </p>
+              <Button
+                type="submit"
+                variant="primary"
+                className="w-full sm:w-auto"
+                aria-disabled={pending || undefined}
+              >
                 Save your spending
               </Button>
             </div>
           )}
         </form>
       )}
+      {spend.lines.length > 0 && (
+        <Block title="Your spending over time">
+          <SpendHistory history={spend.history} lines={spend.lines} agreedMinor={committed} />
+        </Block>
+      )}
       <div>
         <Link
-          to={applicationPath(application.id)}
+          to={grantPath(application.id)}
           className={buttonClassName('secondary', 'w-full sm:w-auto')}
         >
-          Back to your application
+          Back to your grant
         </Link>
       </div>
     </>
@@ -205,8 +385,9 @@ function view(loaded: Loaded): View {
       breadcrumbs: crumbs(loaded.application, 'Your spending'),
       intro: (
         <p>
-          What {nameOf(loaded.application)} has spent on each line of its budget. Update it as you
-          go: the funder sees it beside the plan.
+          What {loaded.application.organisation.name} has spent on each line of its budget for{' '}
+          {nameOf(loaded.application)}. Update it as you go: each save is kept with its date, and
+          the funder sees it beside the plan.
         </p>
       ),
     },

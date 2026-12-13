@@ -87,6 +87,7 @@ const award = {
   budgetUnderspendMinor: 50_000,
   agreement: null,
   conditions: [],
+  reports: [{ id: uuid(971), title: 'Year 1 report', dueOn: '2027-06-30', state: 'due' }],
   variations: [],
   closeout: null,
   closeBlockers: ['reports_open'],
@@ -105,6 +106,7 @@ const reads = (more: Record<string, unknown> = {}) =>
     [`GET ${PAYMENTS}`]: ok(schedule),
     [`GET ${AWARD}/award`]: ok(award),
     [`GET ${COUNTRIES}`]: ok({ work: ['KE'], benefit: ['KE', 'UG'] }),
+    [`GET ${AWARD}/spend-history`]: ok({ currency: 'GBP', reports: [] }),
     ...more,
   });
 
@@ -126,6 +128,37 @@ const rowsOf = (table: HTMLElement) =>
     .map((row) => row.textContent);
 
 describe('a submission’s budget and payments', () => {
+  it('shows the spending the grantee reported over time, against the plan', async () => {
+    const report = (periodEnd: string, actualMinor: number) => ({
+      periodEnd,
+      reportedAt: `${periodEnd}T15:00:00.000Z`,
+      actualMinor,
+      committedMinor: 570_000,
+      lines: [],
+    });
+    reads({
+      [`GET ${AWARD}/spend-history`]: ok({
+        currency: 'GBP',
+        reports: [report('2027-03-31', 150_000), report('2027-06-30', 400_000)],
+      }),
+    });
+    const { panel } = await openTab();
+    expect(
+      await panel.findByRole('figure', { name: 'Spent so far, against the plan' }),
+    ).toBeTruthy();
+    const table = panel.getByRole('table', { name: 'Spending reports, latest first' });
+    expect(rowsOf(table)).toEqual([
+      '30 Jun 2027£4,00070%+£2,50030 Jun 2027',
+      '31 Mar 2027£1,50026%–31 Mar 2027',
+    ]);
+  });
+
+  it('says so when the grantee has reported no spending yet', async () => {
+    reads();
+    const { panel } = await openTab();
+    expect(await panel.findByText(/^The grantee has not reported any spending yet/)).toBeTruthy();
+  });
+
   it('shows the budget by category and period, and the payments against the award', async () => {
     reads();
     const { panel } = await openTab();
@@ -337,6 +370,7 @@ describe('an award after it is made', () => {
       id: uuid(961),
       title: 'Bank details checked',
       paymentId: uuid(912),
+      reportId: uuid(971),
       state: 'open',
       decidedAt: null,
     };
@@ -360,10 +394,12 @@ describe('an award after it is made', () => {
       region.getByRole('combobox', { name: /Payment it holds back/ }),
       uuid(912),
     );
+    await user.selectOptions(region.getByRole('combobox', { name: /Met when/ }), uuid(971));
     await user.click(region.getByRole('button', { name: 'Save the conditions' }));
     expect(sent.find(({ key }) => key === `PUT ${AWARD}/conditions`)?.body).toEqual({
-      conditions: [{ title: 'Bank details checked', paymentId: uuid(912) }],
+      conditions: [{ title: 'Bank details checked', paymentId: uuid(912), reportId: uuid(971) }],
     });
+    expect(await region.findByText('Accepting Year 1 report')).toBeTruthy();
 
     await user.click(await region.findByRole('button', { name: 'Mark met: Bank details checked' }));
     expect(await region.findByRole('status')).toHaveProperty(

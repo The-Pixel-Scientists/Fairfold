@@ -23,7 +23,7 @@ import {
   voteRow,
   type GovernanceParts,
 } from '../../../../packages/db/test/governance/fixtures.ts';
-import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
@@ -233,6 +233,57 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
       'governance.declared_interest',
     ]);
     expect(await stored(b, 'governance.vote')).toEqual(before);
+  });
+
+  it('moves interests in the losing organisation and the decisions about it, unless the decision already names the survivor', async () => {
+    const fixture = await addFixture();
+    const [loser, survivor] = await asMigratorIn(fixture.tenant.id, async (client) => {
+      const ids = [
+        await addOrganisation(client, fixture.tenant),
+        await addOrganisation(client, fixture.tenant),
+      ];
+      await client.query(
+        'UPDATE governance.declared_interest SET organisation_id = $1 WHERE id = $2',
+        [ids[0], fixture.interest],
+      );
+      const other = await insertRow(
+        client,
+        'governance.decision_record',
+        decisionRow(fixture.tenant, fixture.parts),
+      );
+      for (const [decision, organisation] of [
+        [fixture.decision, ids[0]],
+        [other, ids[0]],
+        [other, ids[1]],
+      ] as const) {
+        await insertRow(client, 'governance.decision_subject', {
+          tenant_id: fixture.tenant.id,
+          decision_id: decision,
+          organisation_id: organisation,
+        });
+      }
+      return ids as [string, string];
+    });
+
+    const result = await inApi(fixture, (tx) =>
+      governanceRepoint.repoint(tx, { loserId: loser, survivorId: survivor, kind: 'organisation' }),
+    );
+    expect(result.ok && result.rows.map((row) => row.table)).toEqual([
+      'governance.declared_interest',
+      'governance.decision_subject',
+    ]);
+    const subjects = await stored(fixture, 'governance.decision_subject');
+    expect(subjects.map((row) => [row['decision_id'], row['organisation_id']])).toEqual(
+      expect.arrayContaining([
+        [fixture.decision, survivor],
+        [expect.any(String), loser],
+        [expect.any(String), survivor],
+      ]),
+    );
+    const interests = await stored(fixture, 'governance.declared_interest');
+    expect(interests.find((row) => row.id === fixture.interest)?.['organisation_id']).toBe(
+      survivor,
+    );
   });
 
   it('refuses a restore', async () => {

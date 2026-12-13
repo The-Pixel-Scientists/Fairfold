@@ -21,8 +21,12 @@ const report = (n: number, change: object = {}) => ({
   state: 'due',
   step: 'upcoming',
   submittedAt: null,
+  opensOn: '2027-06-16',
+  writable: false,
   daysLate: -30,
   body: null,
+  definition: null,
+  answers: {},
   reviewedAt: null,
   reminders: 0,
   remindedAt: null,
@@ -68,6 +72,41 @@ describe('a submission’s progress reports', () => {
     expect(panel.queryByText(/Progress report: Year 1/)).toBeNull();
     expect(panel.getByText('Due 30 June 2027. 5 days late.')).toBeTruthy();
     expect(panel.getByText('Overdue')).toBeTruthy();
+  });
+
+  it('shows the answers of a report sent on its form', async () => {
+    const onForm = report(3, {
+      state: 'submitted',
+      step: 'to_review',
+      submittedAt: '2027-06-20T09:00:00.000Z',
+      definition: {
+        sections: [
+          {
+            id: 's_reach',
+            title: 'Reach',
+            conditions: [],
+            fields: [
+              {
+                id: 'f_people',
+                type: 'number',
+                label: 'How many people took part?',
+                required: true,
+                identity: false,
+                audiences: ['applicant', 'staff', 'reviewer'],
+                conditions: [],
+                wholeNumber: true,
+              },
+            ],
+          },
+        ],
+      },
+      answers: { f_people: 40 },
+    });
+    reads({ [`GET ${REPORTS}`]: ok({ reports: [onForm] }) });
+    const { panel } = await openTab();
+
+    expect(await panel.findByText('How many people took part?')).toBeTruthy();
+    expect(panel.getByText('40')).toBeTruthy();
   });
 
   it('sends a report back with a reason, and says so', async () => {

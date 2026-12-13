@@ -323,6 +323,60 @@ describe('an award after it is made', () => {
     );
     expect(seen.lines.map((line) => line.actualMinor)).toEqual([1_250_050, null]);
 
+    // Each save is a report up to a date; a second save for the same date
+    // replaces it, and a date in the future is refused.
+    const dated = (periodEnd: string, actualMinor: number) =>
+      t.send(
+        t.ann,
+        'PUT',
+        mine(id, '/spend'),
+        { lines: [{ id: staffLine.id, actualMinor }], periodEnd },
+        'portal',
+      );
+    await answer(dated('2026-10-31', 400_000));
+    await answer(dated('2026-10-31', 500_000));
+    const future = await dated('2999-01-01', 1);
+    expect(future.statusCode).toBe(400);
+    expect(future.json<Problem>().detail).toBe(awardMessages.spendDate);
+    const history = await answer<{
+      reports: {
+        periodEnd: string;
+        actualMinor: number;
+        committedMinor: number;
+        lines: { category: string; actualMinor: number | null }[];
+      }[];
+    }>(t.send(t.managerA, 'GET', staff(id, '/spend-history')));
+    expect(history.reports.map(({ periodEnd, actualMinor }) => [periodEnd, actualMinor])).toEqual([
+      ['2026-10-31', 500_000],
+      [new Date().toISOString().slice(0, 10), 1_250_050],
+    ]);
+    expect(history.reports[0]?.committedMinor).toBe(2_500_000);
+    expect(history.reports[0]?.lines).toEqual([
+      {
+        category: 'Staff',
+        year: 2027,
+        quarter: null,
+        committedMinor: 2_000_000,
+        actualMinor: 500_000,
+      },
+      {
+        category: 'Equipment',
+        year: 2027,
+        quarter: null,
+        committedMinor: 500_000,
+        actualMinor: null,
+      },
+    ]);
+    // Put the line back where the rest of this test expects it.
+    await answer(dated(new Date().toISOString().slice(0, 10), 1_250_050));
+    const mineToo = await answer<{ history: { periodEnd: string }[] }>(
+      t.send(t.ann, 'GET', mine(id, '/spend'), undefined, 'portal'),
+    );
+    expect(mineToo.history).toHaveLength(2);
+    // Another tenant's staff cannot read it.
+    const other = await t.send(t.managerB, 'GET', staff(id, '/spend-history'));
+    expect(other.statusCode).toBe(404);
+
     // A line that is not on this budget is refused, and nothing changes.
     const stray = await t.send(
       t.ann,
@@ -354,6 +408,6 @@ describe('an award after it is made', () => {
         WHERE entity_id = $1 AND action = 'grants.application.spend_reported'`,
       [id],
     );
-    expect(events).toHaveLength(1);
+    expect(events).toHaveLength(4);
   });
 });

@@ -5,14 +5,20 @@ import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { FormField, Input, Select, Textarea, useSubmit } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 
-import { createBoard, suggestedBoardKinds, updateBoard } from '../contracts/index.ts';
-import type { Board } from '../contracts/index.ts';
+import {
+  conflictRuleLabels,
+  conflictRules,
+  createBoard,
+  suggestedBoardKinds,
+  updateBoard,
+} from '../contracts/index.ts';
+import type { Board, ConflictRule } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
 import { FormDialog } from './Page.tsx';
 import { naming, topField } from './problems.ts';
 import { parseWhole } from './words.ts';
 
-const FIELDS = ['name', 'kind', 'parentId', 'quorum', 'description'];
+const FIELDS = ['name', 'kind', 'parentId', 'quorum', 'conflictRule', 'description'];
 
 /** Adds a group or, given one, changes it. */
 export function BoardDialog({
@@ -31,6 +37,7 @@ export function BoardDialog({
   const [name, setName] = useState(board?.name ?? '');
   const [kind, setKind] = useState(board?.kind ?? suggestedBoardKinds[0]);
   const [parentId, setParentId] = useState(board?.parentId ?? '');
+  const [conflictRule, setConflictRule] = useState<ConflictRule>(board?.conflictRule ?? 'warn');
   const [quorum, setQuorum] = useState(
     board?.quorum === undefined || board.quorum === null ? '' : String(board.quorum),
   );
@@ -61,6 +68,7 @@ export function BoardDialog({
         parentId: parentId === '' ? null : parentId,
         description,
         quorum: quorumValue,
+        conflictRule,
       };
       onSaved(
         board === undefined
@@ -134,6 +142,26 @@ export function BoardDialog({
             setQuorum(event.currentTarget.value);
           }}
         />
+      </FormField>
+      <FormField
+        id="conflictRule"
+        label="When a member has declared an interest"
+        hint="What happens when a member is recorded as voting on a decision about an organisation they declared an interest in."
+        error={form.errorFor('conflictRule')}
+      >
+        <Select
+          value={conflictRule}
+          onChange={(event) => {
+            const chosen = conflictRules.find((rule) => rule === event.currentTarget.value);
+            if (chosen !== undefined) setConflictRule(chosen);
+          }}
+        >
+          {conflictRules.map((rule) => (
+            <option key={rule} value={rule}>
+              {conflictRuleLabels[rule]}
+            </option>
+          ))}
+        </Select>
       </FormField>
       <FormField
         id="description"

@@ -154,7 +154,7 @@ export function MailingForm({ mailing, options }: { mailing?: Mailing; options: 
       <FormField
         id="message"
         label="Message"
-        hint={`Plain text, up to ${MAX_BODY.toLocaleString('en-GB')} characters. Leave a blank line between paragraphs.`}
+        hint={`Plain text, up to ${MAX_BODY.toLocaleString('en-GB')} characters. Leave a blank line between paragraphs. We add a link to unsubscribe at the end.`}
         error={form.errorFor('message')}
       >
         <Textarea

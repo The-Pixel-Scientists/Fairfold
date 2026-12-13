@@ -2,7 +2,7 @@
 //
 // engage's contribution to subject access (ADR 0016, ADR 0027): the
 // person's deliveries, which say which mailings they were sent or left out
-// of and why. The list below copies the classification map, which a module
+// of and why, and their consents to be in stories. The list below copies the classification map, which a module
 // may not import; a test keeps them in step, and the platform checks every
 // cell against the map again before writing it. Read in the caller's
 // transaction, so row-level security leaves out any other tenant, and
@@ -34,6 +34,23 @@ export const subjectTables: Readonly<
       'attempted_at',
       'created_at',
       'updated_at',
+    ],
+  },
+  'engage.story_consent': {
+    subjectColumn: 'person_id',
+    columns: [
+      'tenant_id',
+      'id',
+      'story_id',
+      'person_id',
+      'given_on',
+      'given_how',
+      'withdrawn_on',
+      'withdrawal_reason',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
     ],
   },
 };

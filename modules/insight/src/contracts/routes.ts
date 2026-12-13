@@ -47,6 +47,7 @@ export const listReportDefinitions = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/reports',
+  outside: { carries: 'internal', tool: 'list_reports' },
   summary: 'List reports by name, archived reports last',
   responses: { 200: reportDefinitionListSchema },
 });
@@ -183,6 +184,7 @@ export const listDataContracts = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/data-contracts',
+  outside: { carries: 'internal', tool: 'list_data_contracts' },
   summary: "List each module's warehouse data contract, its tables and its columns' classes",
   responses: { 200: dataContractListSchema },
 });
