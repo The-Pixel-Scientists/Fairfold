@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: Suggest a feature
+description: Ask for something new in Fairfold, or a change to how something works.
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion.
+
+        Fairfold serves many kinds of funders and organisations, so terms,
+        roles, stages and workflows are set by each organisation rather than
+        built in. Describe the need in general terms where you can, and say
+        whether a setting would meet it.
+
+        Still shaping the idea? Start a conversation in
+        [Discussions](https://github.com/The-Pixel-Scientists/Fairfold/discussions)
+        first. You can check what is already planned in the
+        [roadmap](https://github.com/The-Pixel-Scientists/Fairfold/blob/main/docs/ROADMAP.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+      placeholder: When we run a round with two assessment stages, we cannot ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How you would like Fairfold to help. Describe the outcome rather than a particular screen if you are not sure.
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who it helps
+      description: Which roles use this (for example programme staff, assessors, applicants, finance, trustees) and how often.
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options:
+        - Grants
+        - CRM
+        - Due diligence
+        - Forms
+        - Data protection
+        - Reporting
+        - Payments
+        - Impact
+        - Governance
+        - Communications
+        - Integrations
+        - Platform (accounts, permissions, settings, audit log)
+        - Self-hosting kit or installation
+        - Documentation
+        - A new tool
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now
+      description: Any workaround you use today, or other ways you have considered.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have searched the existing issues and the roadmap, and this is not already planned.
+          required: true
+        - label: This issue holds no real personal data, passwords, keys or other secrets.
+          required: true

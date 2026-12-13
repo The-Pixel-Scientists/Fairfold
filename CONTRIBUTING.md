@@ -1,13 +1,17 @@
-# Contributing to PixelGrant
+# Contributing to Fairfold
 
-Thanks for helping. PixelGrant is grants management software for foundations
-and non-profits. Everything is open: there is no paid tier and no feature is
+Thanks for helping. Fairfold is an open source suite of tools for funders,
+foundations and charities. Everything is open: there is no paid tier and no feature is
 held back, so improvements reach every funder that uses it.
 
 ## Before you start
 
 - Read the [V1 plan](docs/V1-PLAN.md) for what is in scope. Work outside V1
   goes to the backlog rather than the current sprint.
+- Ask questions and float early ideas in
+  [Discussions](https://github.com/The-Pixel-Scientists/Fairfold/discussions).
+- Report bugs and request features through the
+  [issue forms](https://github.com/The-Pixel-Scientists/Fairfold/issues/new/choose).
 - For anything bigger than a small fix, open an issue first so we can agree
   the approach before you spend time on it.
 - Report security problems through [SECURITY.md](SECURITY.md), never in a
@@ -67,5 +71,5 @@ under [CC BY 4.0](LICENSE-docs).
 
 ## Development setup
 
-The toolchain arrives in the first sprint. This section will then cover
-installing dependencies, running the stack locally and running the checks.
+See [Working on it](README.md#working-on-it) in the README for the toolchain,
+running the stack locally and running the checks.

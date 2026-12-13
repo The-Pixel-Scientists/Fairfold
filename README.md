@@ -168,6 +168,10 @@ pnpm db:migrate
 
 ## Contributing, security and licence
 
+- [Discussions](https://github.com/The-Pixel-Scientists/Fairfold/discussions):
+  questions and early ideas.
+- [Issues](https://github.com/The-Pixel-Scientists/Fairfold/issues/new/choose):
+  bug reports and feature requests.
 - [Contributing](CONTRIBUTING.md), including the Developer Certificate of
   Origin sign-off.
 - [Security](SECURITY.md): report vulnerabilities privately.
