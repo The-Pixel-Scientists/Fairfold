@@ -90,20 +90,19 @@ export function OrganisationFunding({ organisationId }: OrganisationGrantsProps)
   if (applied === 0 && (totals === undefined || totals.grants === 0)) return null;
   const items = [];
   if (applications !== null && applied > 0) {
+    // One tile for applications, so the record's figures sit on one row.
     const { decided, funded } = decisionsIn(applications);
-    const latest = applications.submissions.length < applied;
-    items.push({
-      label: 'Applications',
-      value: count(applied),
-      detail: `${count(decided)} decided${latest ? ' of the latest 50' : ''}`,
-    });
-    if (decided > 0) {
-      items.push({
-        label: 'Success rate',
-        value: `${String(share(funded, decided))}%`,
-        detail: `${count(funded)} of ${count(decided)} decided were funded`,
-      });
-    }
+    const latest = applications.submissions.length < applied ? ' of the latest 50' : '';
+    const from = `${count(applied)} ${applied === 1 ? 'application' : 'applications'}`;
+    items.push(
+      decided === 0
+        ? { label: 'Applications', value: count(applied), detail: 'None decided yet' }
+        : {
+            label: 'Success rate',
+            value: `${String(share(funded, decided))}%`,
+            detail: `${count(funded)} of ${count(decided)} decided${latest} funded, from ${from}`,
+          },
+    );
   }
   if (totals !== undefined && totals.grants > 0) {
     items.push(

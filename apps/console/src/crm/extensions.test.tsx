@@ -119,8 +119,9 @@ describe("an organisation's record in CRM", () => {
     openConsole(page);
 
     const glance = await screen.findByRole('group', { name: 'Funding at a glance' });
-    expect(glance.textContent).toContain('Applications32 decided');
-    expect(glance.textContent).toContain('Success rate50%1 of 2 decided were funded');
+    expect(glance.textContent).toContain(
+      'Success rate50%1 of 2 decided funded, from 3 applications',
+    );
     expect(glance.textContent).toContain('Awarded£20,0002 grants, 1 live');
     expect(glance.textContent).toContain('Paid£5,00025% of the awards');
     expect(glance.textContent).toContain('Still to pay£15,000£6,000 due in the next 90 days');
