@@ -356,7 +356,8 @@ describe('one client flooding the counters', () => {
 
   it('is refused from memory past its limit, makes about that many store calls, and leaves others served', async () => {
     const store = pooledStore();
-    const { server } = await start({ store });
+    // A fixed clock, so the flood cannot straddle the start of a new window.
+    const { server } = await start({ store, now: () => 1_000_000 });
     const flood = Array.from({ length: 200 }, () =>
       server.inject({ url: '/openapi.json', remoteAddress: '203.0.113.9' }),
     );
@@ -374,7 +375,9 @@ describe('one client flooding the counters', () => {
 
   it('counts requests whose store call failed, and refuses from memory past the limit', async () => {
     const count = vi.spyOn(unreachable, 'count');
-    const { server } = await start({ store: unreachable });
+    // A fixed clock: on the real one, crossing into a new minute part way
+    // through starts the in-memory count again and the limit is never reached.
+    const { server } = await start({ store: unreachable, now: () => 1_000_000 });
 
     const codes = [];
     for (let i = 0; i < LIMITS.openapi.max + 10; i++) {
