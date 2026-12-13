@@ -286,13 +286,13 @@ function Toolbar<Row>({
           {search !== undefined && (
             <form
               role="search"
-              className="flex items-end gap-2"
+              className="flex max-w-full min-w-0 items-end gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
                 go({ q: words.trim() });
               }}
             >
-              <FormField id={`${id}-q`} label={search.label} className="w-64">
+              <FormField id={`${id}-q`} label={search.label} className="w-64 min-w-0 shrink">
                 <Input
                   type="search"
                   value={words}
@@ -309,7 +309,7 @@ function Toolbar<Row>({
               key={filter.key}
               id={`${id}-${filter.key}`}
               label={filter.label}
-              className="w-56"
+              className="w-56 max-w-full"
             >
               <Select
                 value={chosen.get(filter.key) ?? ''}
