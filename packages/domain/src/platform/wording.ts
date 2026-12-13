@@ -44,6 +44,10 @@ export const wordingGroups = {
     title: 'Kinds of programme',
     hint: 'What each kind of programme is called, what a prize or a challenge calls an entry it awards, and the stages a new round of each kind starts with. Staff can still rename, add and remove the stages of any round.',
   },
+  forms: {
+    title: 'Kinds of form',
+    hint: 'What your team calls each kind of standalone form. Application and progress report forms are made in Programmes.',
+  },
   reviews: {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
@@ -216,6 +220,36 @@ export const wordingCatalogue = {
     group: 'reviews',
     label: 'Looking back once the work is done',
     default: 'Closeout',
+  },
+  'form_kind.feedback': {
+    group: 'forms',
+    label: 'Feedback on your organisation or a service you fund',
+    default: 'Feedback survey',
+  },
+  'form_kind.survey': {
+    group: 'forms',
+    label: 'A survey or consultation',
+    default: 'Survey or consultation',
+  },
+  'form_kind.registration': {
+    group: 'forms',
+    label: 'Signing up, such as for an event',
+    default: 'Registration',
+  },
+  'form_kind.enquiry': {
+    group: 'forms',
+    label: 'Getting in touch with your team',
+    default: 'Enquiry',
+  },
+  'form_kind.interest': {
+    group: 'forms',
+    label: 'An outline ahead of a full application',
+    default: 'Expression of interest',
+  },
+  'form_kind.other': {
+    group: 'forms',
+    label: 'Anything else',
+    default: 'Other form',
   },
 } as const satisfies Record<string, Word>;
 

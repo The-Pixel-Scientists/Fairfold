@@ -13,6 +13,7 @@ import {
   useCan,
   useLoad,
   useTenantTimeZone,
+  useWording,
   WhenLoaded,
   NotFoundPage,
   zoneWords,
@@ -21,12 +22,17 @@ import type { ErrorSummaryItem } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
-import { getForm, respondentOptions, updateFormSettings } from '../../contracts/index.ts';
-import type { Form, Respondents } from '../../contracts/index.ts';
+import {
+  formKinds,
+  getForm,
+  respondentOptions,
+  updateFormSettings,
+} from '../../contracts/index.ts';
+import type { Form, FormKind, Respondents } from '../../contracts/index.ts';
 import { fromUkInput, toUkInput } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, formPath } from '../paths.ts';
-import { monthsWords, respondentWords } from '../words.ts';
+import { kindKeys, monthsWords, respondentWords } from '../words.ts';
 import { Retention } from './Retention.tsx';
 
 const loadForm = (formId: string) => orMissing(call(getForm, { params: { formId } }));
@@ -61,7 +67,9 @@ function Settings({ form: loaded }: { form: Form }) {
   const [form, setForm] = useState(loaded);
   const [title, setTitle] = useState(form.title);
   const [description, setDescription] = useState(form.description);
+  const word = useWording();
   const [respondents, setRespondents] = useState<Respondents>(form.respondents);
+  const [kind, setKind] = useState<FormKind>(form.kind);
   const [opens, setOpens] = useState(toUkInput(form.opensAt, zone));
   const [closes, setCloses] = useState(toUkInput(form.closesAt, zone));
   const [confirmation, setConfirmation] = useState(form.confirmationMessage);
@@ -95,6 +103,7 @@ function Settings({ form: loaded }: { form: Form }) {
             title,
             description,
             respondents,
+            kind,
             opensAt,
             closesAt,
             confirmationMessage: confirmation,
@@ -140,6 +149,18 @@ function Settings({ form: loaded }: { form: Form }) {
           }}
         />
       </FormField>
+      <RadioGroup
+        legend="What the form is for"
+        name="kind"
+        id="settings-kind"
+        value={kind}
+        onValueChange={(value) => {
+          setKind(value as FormKind);
+        }}
+        options={formKinds.map((value) => ({ value, label: word(kindKeys[value]) }))}
+        hint="Staff see it in the list of forms, and can show only forms of one kind."
+        error={messageAt(problems.items, 'kind')}
+      />
       <RadioGroup
         legend="Who can answer"
         name="respondents"

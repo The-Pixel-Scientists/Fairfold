@@ -8,7 +8,26 @@ form, read "applicant" as "the person answering".
 
 1. Choose **Forms**, then **Create form**.
 2. Enter a **Form title**. People see it at the top of the form.
-3. Choose **Create form**. The builder opens with an empty draft.
+3. Under **What is the form for?**, choose the kind of form. The list of forms
+   shows it in the **For** column and can be filtered by it.
+4. Choose **Create form**. The builder opens with an empty draft.
+
+## Kinds of form
+
+Each form says what it is for, so a long list of forms stays readable and
+reports can count like with like. The shipped kinds are:
+
+| Kind | Use it for |
+| --- | --- |
+| Feedback survey | Asking grantees, applicants or event guests how it went |
+| Survey or consultation | Wider questions to a community or sector |
+| Registration | Sign-ups for events, briefings or webinars |
+| Enquiry | Questions sent to the team, such as a pre-application enquiry |
+| Expression of interest | A short first stage before a full application |
+| Other form | Anything else |
+
+An admin can rename any kind under **Settings**, **Wording**, in the group
+**Kinds of form**. You change a form's kind later in **Form settings**.
 
 A new form is for people who sign in, with no opening or closing time. You
 change that in [Form settings](publishing.md).

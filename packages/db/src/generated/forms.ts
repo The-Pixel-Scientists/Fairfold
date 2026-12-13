@@ -31,6 +31,7 @@ export interface FormsForm {
   created_by: string;
   description: string | null;
   id: Generated<string>;
+  kind: Generated<string>;
   opens_at: Timestamp | null;
   respondents: string;
   retention_months: Generated<number>;

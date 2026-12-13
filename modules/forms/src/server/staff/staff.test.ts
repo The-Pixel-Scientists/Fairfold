@@ -67,11 +67,21 @@ describe('creating a form', () => {
       {
         entityType: 'forms.form',
         entityId: form.id,
-        diff: [{ field: 'title', from: '', to: 'Event feedback' }],
+        diff: [
+          { field: 'title', from: '', to: 'Event feedback' },
+          { field: 'kind', from: 'other', to: 'feedback' },
+        ],
       },
     ]);
     expect(written.audit).toEqual([
-      { action: 'forms.form.created', entityId: form.id, changes: { 'forms.form.title': {} } },
+      {
+        action: 'forms.form.created',
+        entityId: form.id,
+        changes: {
+          'forms.form.title': {},
+          'forms.form.kind': { before: 'other', after: 'feedback' },
+        },
+      },
     ]);
   });
 

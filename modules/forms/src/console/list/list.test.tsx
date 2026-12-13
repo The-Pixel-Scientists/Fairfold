@@ -14,6 +14,7 @@ const published = summaryOf({
   title: 'Spring survey',
   status: 'published',
   respondents: 'anonymous',
+  kind: 'survey',
   opensAt: '2027-07-01T08:00:00Z',
   closesAt: '2027-07-31T22:30:00Z',
   latestVersion: 3,
@@ -35,7 +36,25 @@ describe('the form list', () => {
     expect(within(row).getByText('1 July 2027 at 9am')).toBeTruthy();
     expect(within(row).getByText('31 July 2027 at 11:30pm')).toBeTruthy();
     expect(within(row).getByText('3')).toBeTruthy();
+    expect(within(row).getByText('Survey or consultation')).toBeTruthy();
     expect(within(table).getByText('Draft')).toBeTruthy();
+    expect(within(table).getByText('Feedback survey')).toBeTruthy();
+  });
+
+  it('filters by what the form is for', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      'GET /console/forms': ok({ forms: [summaryOf(), published], nextCursor: null }),
+      'GET /console/forms?kind=survey': ok({ forms: [published], nextCursor: null }),
+    });
+    openForms('/forms');
+
+    await screen.findByRole('link', { name: 'Drop-in feedback' });
+    await user.selectOptions(screen.getByLabelText('For'), 'survey');
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Drop-in feedback' })).toBeNull();
+    });
+    expect(sent.map(({ key }) => key)).toContain('GET /console/forms?kind=survey');
   });
 
   it('filters by status and shows the next page when asked', async () => {
@@ -104,7 +123,7 @@ describe('the form list', () => {
 });
 
 describe('creating a form', () => {
-  it('asks only for a title, sends one create and opens the new draft', async () => {
+  it('asks for a title and what the form is for, sends one create and opens the new draft', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
       'POST /console/forms': () => ({ status: 201, body: form }),
@@ -119,13 +138,18 @@ describe('creating a form', () => {
     openForms('/forms/new');
 
     await user.type(await screen.findByLabelText('Form title'), 'Drop-in feedback');
+    await user.click(screen.getByRole('radio', { name: 'Feedback survey' }));
     await user.click(screen.getByRole('button', { name: 'Create form' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Drop-in feedback' })).toBeTruthy();
     const creates = sent.filter(({ key }) => key === 'POST /console/forms');
     expect(creates).toHaveLength(1);
     expect(creates[0]?.idempotencyKey).toBeTruthy();
-    expect(creates[0]?.body).toMatchObject({ title: 'Drop-in feedback', respondents: 'signed_in' });
+    expect(creates[0]?.body).toMatchObject({
+      title: 'Drop-in feedback',
+      respondents: 'signed_in',
+      kind: 'feedback',
+    });
     expect(window.location.pathname).toBe(`/forms/${formId}`);
   });
 

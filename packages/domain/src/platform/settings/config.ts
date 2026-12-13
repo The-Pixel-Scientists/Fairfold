@@ -147,6 +147,10 @@ export const configDiffSchemas = {
         change('title', text),
         change('description', text.nullable()),
         change('respondents', z.enum(['signed_in', 'anonymous', 'both'])),
+        change(
+          'kind',
+          z.enum(['feedback', 'survey', 'registration', 'enquiry', 'interest', 'other']),
+        ),
         change('opensAt', z.iso.datetime().nullable()),
         change('closesAt', z.iso.datetime().nullable()),
         // Changed only under forms.retention.manage, which takes step-up.

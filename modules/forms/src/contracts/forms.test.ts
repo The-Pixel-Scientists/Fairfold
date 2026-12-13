@@ -41,10 +41,18 @@ describe('form settings', () => {
     expect(formSettingsInputSchema.parse({ ...settings, title: '  Feedback  ' })).toEqual({
       ...settings,
       title: 'Feedback',
+      kind: 'other',
     });
     expect(
       formSettingsInputSchema.safeParse({ ...settings, opensAt: null, closesAt: null }).success,
     ).toBe(true);
+  });
+
+  it('take what the form is for, and refuse a kind not in the list', () => {
+    expect(formSettingsInputSchema.parse({ ...settings, kind: 'feedback' }).kind).toBe('feedback');
+    expect(problems(formSettingsInputSchema, { ...settings, kind: 'poll' })).toEqual({
+      kind: formsMessages.kind,
+    });
   });
 
   it('refuse unknown keys, local times, a close before the open and an empty title', () => {

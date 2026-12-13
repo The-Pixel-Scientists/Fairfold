@@ -113,10 +113,12 @@ export {
 export { formsRoutes } from './routes.ts';
 export {
   fieldClassesOf,
+  formKinds,
   formStatuses,
   respondentOptions,
   responseRoutes,
   type FieldClass,
+  type FormKind,
   type Respondents,
   type ResponseRoute,
 } from './schemas.ts';

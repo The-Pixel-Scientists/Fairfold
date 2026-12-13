@@ -7,21 +7,26 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  RadioGroup,
   useNavigate,
+  useWording,
 } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
-import type { Form, FormSettingsInput } from '../../contracts/index.ts';
+import { formKinds } from '../../contracts/index.ts';
+import type { Form, FormKind, FormSettingsInput } from '../../contracts/index.ts';
 import { formPath } from '../paths.ts';
+import { kindKeys } from '../words.ts';
 
 const TITLE_ID = 'form-title';
 
 /** A new form starts as a draft for people who sign in, with nothing else set. Settings come later. */
-const start = (title: string): FormSettingsInput => ({
+const start = (title: string, kind: FormKind): FormSettingsInput => ({
   title,
   description: '',
   respondents: 'signed_in',
+  kind,
   opensAt: null,
   closesAt: null,
   confirmationMessage: '',
@@ -35,16 +40,25 @@ const mayRetry = (error: unknown): error is ProblemError =>
 
 export interface CreateFormProps {
   initialTitle?: string;
+  /** What the form is for, until the person chooses. */
+  initialKind?: FormKind;
   /** Says what the button does: "Create form", "Use this template". */
   submit: string;
   /** Sends the one idempotent create, with the key to reuse when the last try may not have arrived. */
   create: (body: FormSettingsInput, idempotencyKey: string | undefined) => Promise<Form>;
 }
 
-/** Asks only for a title, creates the form once and opens its builder. */
-export function CreateForm({ initialTitle = '', submit, create }: CreateFormProps) {
+/** Asks for a title and what the form is for, creates the form once and opens its builder. */
+export function CreateForm({
+  initialTitle = '',
+  initialKind = 'survey',
+  submit,
+  create,
+}: CreateFormProps) {
   const navigate = useNavigate();
+  const word = useWording();
   const [title, setTitle] = useState(initialTitle);
+  const [kind, setKind] = useState<FormKind>(initialKind);
   const [problem, setProblem] = useState({ message: '', count: 0 });
   const [busy, setBusy] = useState(false);
   const retrying = useRef<{ title: string; key: string } | null>(null);
@@ -56,7 +70,7 @@ export function CreateForm({ initialTitle = '', submit, create }: CreateFormProp
     setProblem((current) => ({ ...current, message: '' }));
     const key = retrying.current?.title === title ? retrying.current.key : undefined;
     try {
-      const form = await create(start(title), key);
+      const form = await create(start(title, kind), key);
       navigate(formPath(form.id));
     } catch (error) {
       retrying.current = mayRetry(error) ? { title, key: error.idempotencyKey ?? '' } : null;
@@ -94,6 +108,16 @@ export function CreateForm({ initialTitle = '', submit, create }: CreateFormProp
           }}
         />
       </FormField>
+      <RadioGroup
+        legend="What is the form for?"
+        hint="Application and progress report forms are made with their round, in Programmes."
+        name="kind"
+        value={kind}
+        onValueChange={(value) => {
+          setKind(value as FormKind);
+        }}
+        options={formKinds.map((value) => ({ value, label: word(kindKeys[value]) }))}
+      />
       <div>
         <Button type="submit" variant="primary" aria-disabled={busy || undefined}>
           {submit}

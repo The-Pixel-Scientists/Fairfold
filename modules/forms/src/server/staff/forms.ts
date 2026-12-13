@@ -16,6 +16,7 @@ import {
   ANONYMOUS_RETENTION_MONTHS,
   formsMessages,
   type Form,
+  type FormKind,
   type FormSettingsInput,
 } from '../../contracts/index.ts';
 import { idSchema } from '../../contracts/schemas.ts';
@@ -39,6 +40,7 @@ const BLANK: FormSettingsInput = {
   title: '',
   description: '',
   respondents: 'signed_in',
+  kind: 'other',
   opensAt: null,
   closesAt: null,
   confirmationMessage: '',
@@ -48,6 +50,7 @@ const COLUMNS: Readonly<Record<Field, string>> = {
   title: 'forms.form.title',
   description: 'forms.form.description',
   respondents: 'forms.form.respondents',
+  kind: 'forms.form.kind',
   opensAt: 'forms.form.opens_at',
   closesAt: 'forms.form.closes_at',
   confirmationMessage: 'forms.form.confirmation_message',
@@ -65,6 +68,7 @@ export function toForm(row: FormRow): Form {
     title: row.title,
     description: row.description ?? '',
     respondents: row.respondents,
+    kind: row.kind,
     opensAt: iso(row.opensAt),
     closesAt: iso(row.closesAt),
     retentionMonths: row.retentionMonths,
@@ -77,9 +81,9 @@ export function toForm(row: FormRow): Form {
 }
 
 export function toSummary(row: FormRow) {
-  const { id, title, respondents, opensAt, closesAt, status, latestVersion, updatedAt } =
+  const { id, title, respondents, kind, opensAt, closesAt, status, latestVersion, updatedAt } =
     toForm(row);
-  return { id, title, respondents, opensAt, closesAt, status, latestVersion, updatedAt };
+  return { id, title, respondents, kind, opensAt, closesAt, status, latestVersion, updatedAt };
 }
 
 export function settingsOf(row: FormRow): FormSettingsInput {
@@ -87,6 +91,7 @@ export function settingsOf(row: FormRow): FormSettingsInput {
     title: row.title,
     description: row.description ?? '',
     respondents: row.respondents,
+    kind: row.kind,
     opensAt: iso(row.opensAt),
     closesAt: iso(row.closesAt),
     confirmationMessage: row.confirmationMessage,
@@ -97,6 +102,7 @@ const SETTINGS = [
   'title',
   'description',
   'respondents',
+  'kind',
   'opensAt',
   'closesAt',
   'confirmationMessage',
@@ -174,11 +180,11 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
   async function listForms({
     tx,
     input,
-  }: Args<Tx, { query: { status?: 'draft' | 'published'; cursor?: string } }>) {
-    const { status, cursor } = input.query;
+  }: Args<Tx, { query: { status?: 'draft' | 'published'; kind?: FormKind; cursor?: string } }>) {
+    const { status, kind, cursor } = input.query;
     const after = cursor === undefined ? null : decodeCursor(cursor);
     if (after === undefined) throw deps.refuse(400, staffRefusals.cursor);
-    const rows = await deps.store(tx).list({ status, after, limit: PAGE_SIZE + 1 });
+    const rows = await deps.store(tx).list({ status, kind, after, limit: PAGE_SIZE + 1 });
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
     return {
@@ -232,7 +238,9 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     const { cursor } = input.query;
     const after = cursor === undefined ? null : decodeCursor(cursor);
     if (after === undefined) throw deps.refuse(400, staffRefusals.cursor);
-    const rows = await deps.store(tx).list({ status: undefined, after, limit: PAGE_SIZE + 1 });
+    const rows = await deps
+      .store(tx)
+      .list({ status: undefined, kind: undefined, after, limit: PAGE_SIZE + 1 });
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
     return {

@@ -12,7 +12,7 @@ import type { DB, FormsFormVersion } from '@pixel-scientists/db/generated/forms'
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
 import type { DraftRow, FormRow, StaffStore, VersionRow } from '@pixel-scientists/forms/server';
-import type { Respondents } from '@pixel-scientists/forms/contracts';
+import type { FormKind, Respondents } from '@pixel-scientists/forms/contracts';
 
 import type { TenantTransaction } from '../database.ts';
 
@@ -37,6 +37,7 @@ const FORM_COLUMNS = [
   'title',
   'description',
   'respondents',
+  'kind',
   'opens_at',
   'closes_at',
   'retention_months',
@@ -75,6 +76,7 @@ async function toForms(db: Db, rows: readonly Stored[]): Promise<FormRow[]> {
     title: row.title,
     description: row.description,
     respondents: row.respondents as Respondents,
+    kind: row.kind as FormKind,
     opensAt: row.opens_at,
     closesAt: row.closes_at,
     retentionMonths: row.retention_months,
@@ -120,8 +122,9 @@ export function formsStore(tx: TenantTransaction): StaffStore {
     eb.fn<Date>('date_trunc', [eb.val('milliseconds'), eb.ref('updated_at')]);
 
   return {
-    async list({ status, after, limit }) {
+    async list({ status, kind, after, limit }) {
       let query = selectForms(db);
+      if (kind !== undefined) query = query.where('kind', '=', kind);
       if (status !== undefined) {
         query = query.where((eb) =>
           status === 'published' ? published(eb) : eb.not(published(eb)),
@@ -157,6 +160,7 @@ export function formsStore(tx: TenantTransaction): StaffStore {
           title: settings.title,
           description: settings.description === '' ? null : settings.description,
           respondents: settings.respondents,
+          kind: settings.kind,
           opens_at: settings.opensAt,
           closes_at: settings.closesAt,
           confirmation_message: settings.confirmationMessage,
@@ -186,6 +190,7 @@ export function formsStore(tx: TenantTransaction): StaffStore {
           title: settings.title,
           description: settings.description === '' ? null : settings.description,
           respondents: settings.respondents,
+          kind: settings.kind,
           opens_at: settings.opensAt,
           closes_at: settings.closesAt,
           confirmation_message: settings.confirmationMessage,

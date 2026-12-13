@@ -12905,7 +12905,13 @@
                               "review.due_diligence",
                               "review.peer_review",
                               "review.committee_readiness",
-                              "review.closeout"
+                              "review.closeout",
+                              "form_kind.feedback",
+                              "form_kind.survey",
+                              "form_kind.registration",
+                              "form_kind.enquiry",
+                              "form_kind.interest",
+                              "form_kind.other"
                             ]
                           },
                           "text": { "type": "string" }
@@ -13111,7 +13117,7 @@
                 "type": "object",
                 "properties": {
                   "words": {
-                    "maxItems": 42,
+                    "maxItems": 48,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -13160,7 +13166,13 @@
                             "review.due_diligence",
                             "review.peer_review",
                             "review.committee_readiness",
-                            "review.closeout"
+                            "review.closeout",
+                            "form_kind.feedback",
+                            "form_kind.survey",
+                            "form_kind.registration",
+                            "form_kind.enquiry",
+                            "form_kind.interest",
+                            "form_kind.other"
                           ]
                         },
                         "text": {
@@ -13248,7 +13260,13 @@
                               "review.due_diligence",
                               "review.peer_review",
                               "review.committee_readiness",
-                              "review.closeout"
+                              "review.closeout",
+                              "form_kind.feedback",
+                              "form_kind.survey",
+                              "form_kind.registration",
+                              "form_kind.enquiry",
+                              "form_kind.interest",
+                              "form_kind.other"
                             ]
                           },
                           "text": { "type": "string" }
@@ -148867,6 +148885,15 @@
             "required": false
           },
           {
+            "schema": {
+              "type": "string",
+              "enum": ["feedback", "survey", "registration", "enquiry", "interest", "other"]
+            },
+            "in": "query",
+            "name": "kind",
+            "required": false
+          },
+          {
             "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
             "in": "query",
             "name": "cursor",
@@ -148895,6 +148922,17 @@
                           "respondents": {
                             "type": "string",
                             "enum": ["signed_in", "anonymous", "both"]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "feedback",
+                              "survey",
+                              "registration",
+                              "enquiry",
+                              "interest",
+                              "other"
+                            ]
                           },
                           "opensAt": {
                             "anyOf": [
@@ -148937,6 +148975,7 @@
                           "id",
                           "title",
                           "respondents",
+                          "kind",
                           "opensAt",
                           "closesAt",
                           "status",
@@ -149150,6 +149189,7 @@
                   "title": { "type": "string", "maxLength": 200 },
                   "description": { "type": "string", "maxLength": 2000 },
                   "respondents": { "type": "string" },
+                  "kind": { "default": "other", "type": "string" },
                   "opensAt": {
                     "anyOf": [
                       {
@@ -149213,6 +149253,10 @@
                     "title": { "type": "string" },
                     "description": { "type": "string" },
                     "respondents": { "type": "string", "enum": ["signed_in", "anonymous", "both"] },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["feedback", "survey", "registration", "enquiry", "interest", "other"]
+                    },
                     "opensAt": {
                       "anyOf": [
                         {
@@ -149266,6 +149310,7 @@
                     "title",
                     "description",
                     "respondents",
+                    "kind",
                     "opensAt",
                     "closesAt",
                     "retentionMonths",
@@ -149535,6 +149580,10 @@
                     "title": { "type": "string" },
                     "description": { "type": "string" },
                     "respondents": { "type": "string", "enum": ["signed_in", "anonymous", "both"] },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["feedback", "survey", "registration", "enquiry", "interest", "other"]
+                    },
                     "opensAt": {
                       "anyOf": [
                         {
@@ -149588,6 +149637,7 @@
                     "title",
                     "description",
                     "respondents",
+                    "kind",
                     "opensAt",
                     "closesAt",
                     "retentionMonths",
@@ -149795,6 +149845,7 @@
                   "title": { "type": "string", "maxLength": 200 },
                   "description": { "type": "string", "maxLength": 2000 },
                   "respondents": { "type": "string" },
+                  "kind": { "default": "other", "type": "string" },
                   "opensAt": {
                     "anyOf": [
                       {
@@ -149858,6 +149909,10 @@
                     "title": { "type": "string" },
                     "description": { "type": "string" },
                     "respondents": { "type": "string", "enum": ["signed_in", "anonymous", "both"] },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["feedback", "survey", "registration", "enquiry", "interest", "other"]
+                    },
                     "opensAt": {
                       "anyOf": [
                         {
@@ -149911,6 +149966,7 @@
                     "title",
                     "description",
                     "respondents",
+                    "kind",
                     "opensAt",
                     "closesAt",
                     "retentionMonths",
@@ -150610,6 +150666,10 @@
                     "title": { "type": "string" },
                     "description": { "type": "string" },
                     "respondents": { "type": "string", "enum": ["signed_in", "anonymous", "both"] },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["feedback", "survey", "registration", "enquiry", "interest", "other"]
+                    },
                     "opensAt": {
                       "anyOf": [
                         {
@@ -150663,6 +150723,7 @@
                     "title",
                     "description",
                     "respondents",
+                    "kind",
                     "opensAt",
                     "closesAt",
                     "retentionMonths",
@@ -166432,6 +166493,7 @@
                   "title": { "type": "string", "maxLength": 200 },
                   "description": { "type": "string", "maxLength": 2000 },
                   "respondents": { "type": "string" },
+                  "kind": { "default": "other", "type": "string" },
                   "opensAt": {
                     "anyOf": [
                       {
@@ -166505,6 +166567,10 @@
                     "title": { "type": "string" },
                     "description": { "type": "string" },
                     "respondents": { "type": "string", "enum": ["signed_in", "anonymous", "both"] },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["feedback", "survey", "registration", "enquiry", "interest", "other"]
+                    },
                     "opensAt": {
                       "anyOf": [
                         {
@@ -166558,6 +166624,7 @@
                     "title",
                     "description",
                     "respondents",
+                    "kind",
                     "opensAt",
                     "closesAt",
                     "retentionMonths",
