@@ -40,6 +40,7 @@ import {
   awardRoutes,
   noteRoutes,
   riskRoutes,
+  auditSampleRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -686,6 +687,15 @@ export function composeModules(
       route(riskRoutes.changeRisk, grants.changeRisk),
       route(riskRoutes.reviewRisk, grants.reviewRisk),
       route(riskRoutes.getRiskRegister, grants.getRiskRegister),
+      route(auditSampleRoutes.listAuditSamples, grants.listAuditSamples),
+      route(auditSampleRoutes.previewAuditPool, grants.previewAuditPool),
+      route(auditSampleRoutes.drawAuditSample, grants.drawAuditSample, {
+        replay: ({ tx, context, id }) =>
+          grants.getAuditSample({ tx, context, input: { params: { sampleId: created(id) } } }),
+      }),
+      route(auditSampleRoutes.getAuditSample, grants.getAuditSample),
+      route(auditSampleRoutes.recordAuditResult, grants.recordAuditResult),
+      route(auditSampleRoutes.listGrantAudits, grants.listGrantAudits),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>

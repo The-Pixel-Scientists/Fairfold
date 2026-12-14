@@ -67,6 +67,7 @@
     "responseId": "@absent",
     "resultId": "@absent",
     "runId": "@absent",
+    "sampleId": "@absent",
     "secretId": "@absent",
     "segmentId": "@absent",
     "snapshotId": "@absent",

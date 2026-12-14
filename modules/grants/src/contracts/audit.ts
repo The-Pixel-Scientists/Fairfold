@@ -134,6 +134,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.risk_added',
   'grants.application.risk_changed',
   'grants.application.risk_reviewed',
+  // Audit samples (#210). The seed and rules are configuration; an outcome's
+  // note is never kept in the log.
+  'grants.audit_sample.drawn',
+  'grants.application.audit_recorded',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

@@ -262,6 +262,8 @@ export const withheld = {
       "The risk register is the funder's own assessment of the work, not about the person.",
     'grants.risk_review':
       "Reviews of a risk are the funder's own assessment of the work, not about the person.",
+    'grants.audit_sample_grant':
+      "An audit of a grant is the funder's own check of the organisation's grant, not about the person.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

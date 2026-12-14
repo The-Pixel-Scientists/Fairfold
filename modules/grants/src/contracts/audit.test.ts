@@ -32,6 +32,7 @@ describe('grants audit actions', () => {
         'grants.board_pack',
         'grants.email_template',
         'grants.programme_config',
+        'grants.audit_sample',
       ]),
     );
   });
@@ -123,6 +124,8 @@ describe('grants audit actions', () => {
       'Application risk added',
       'Application risk changed',
       'Application risk reviewed',
+      'Audit sample drawn',
+      'Application audit recorded',
     ]);
   });
 });

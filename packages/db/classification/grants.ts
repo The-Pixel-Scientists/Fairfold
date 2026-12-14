@@ -570,6 +570,32 @@ export const grants = {
     reviewed_by: internal,
     created_at: internal,
   },
+  // Audit samples (0282): a draw's rules, seed and pool size are the
+  // funder's own configuration; an audit's outcome and note are staff's
+  // record of the work, as a variation's reason is.
+  'grants.audit_sample': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    rules: internal,
+    method: internal,
+    seed: internal,
+    requested: internal,
+    population: internal,
+    drawn_by: internal,
+    created_at: internal,
+  },
+  'grants.audit_sample_grant': {
+    tenant_id: internal,
+    id: internal,
+    sample_id: internal,
+    application_id: internal,
+    position: internal,
+    outcome: internal,
+    note: internal,
+    recorded_by: internal,
+    recorded_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -612,8 +638,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.spend_report': throughApplication,
   'grants.risk': throughApplication,
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
-  // grants.label, grants.saved_view and grants.reminder_setting are
-  // configuration, about no subject.
+  'grants.audit_sample_grant': throughApplication,
+  // grants.label, grants.saved_view, grants.reminder_setting and
+  // grants.audit_sample are configuration, about no subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -717,6 +744,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.spend_report': application('grant_monitoring', 'contract'),
   'grants.risk': application('grant_monitoring', 'legitimate_interests'),
   'grants.risk_review': application('grant_monitoring', 'legitimate_interests'),
+  'grants.audit_sample': setUp,
+  'grants.audit_sample_grant': application('grant_monitoring', 'legitimate_interests'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

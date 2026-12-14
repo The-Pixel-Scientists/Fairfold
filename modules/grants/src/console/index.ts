@@ -14,6 +14,7 @@ import { lazy } from 'react';
 import { REVIEWS_PATH } from './assessment/paths.ts';
 import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
+import { AUDITS_PATH } from './audits/words.ts';
 import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
@@ -154,6 +155,17 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./risks/RiskRegisterPage.tsx'),
   },
   {
+    path: AUDITS_PATH,
+    title: 'Audit samples',
+    load: () => import('./audits/AuditSamplesPage.tsx'),
+  },
+  {
+    path: `${AUDITS_PATH}/:sampleId`,
+    title: 'Audit sample',
+    params: ids,
+    load: () => import('./audits/AuditSamplePage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -230,6 +242,7 @@ export const grantsNavigation = [
   },
   { page: 'my_reviews', to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
   { page: 'risks', to: RISKS_PATH, label: 'Risks', permission: 'grants.applications.read' },
+  { page: 'audits', to: AUDITS_PATH, label: 'Audits', permission: 'grants.applications.read' },
 ] as const satisfies readonly {
   page: NavigationPage;
   to: string;

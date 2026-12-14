@@ -68,6 +68,7 @@ party.person | party | party_records | legitimate_interests | personal | tenant_
 party.relationship | party | party_records | legitimate_interests | internal | tenant_lifetime - | other | party.relationship.subject_id,party.relationship.object_id
 party.suppression | party | party_records | legal_obligation | personal | tenant_lifetime - | contact,other | party.suppression.person_id
 party.value_history | party | party_records | legitimate_interests | personal | tenant_lifetime - | identity,contact | party.value_history.party_id
+grants.audit_sample | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.email_template_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.form_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -155,6 +156,7 @@ assure.monitoring_visit | assure | grant_monitoring | legitimate_interests | per
 assure.visit_attendee | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_attendee.person_id
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
 grants.application_country | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.application_country.application_id
+grants.audit_sample_grant | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.audit_sample_grant.application_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
 grants.closeout | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.closeout.application_id
 grants.progress_report | grants | grant_monitoring | contract | special_category | tenant_lifetime - | other | grants.progress_report.application_id

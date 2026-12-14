@@ -149,6 +149,31 @@ export interface GrantsAssignment {
   updated_by: string | null;
 }
 
+export interface GrantsAuditSample {
+  created_at: Generated<Timestamp>;
+  drawn_by: string;
+  id: Generated<string>;
+  method: string;
+  population: number;
+  requested: number;
+  rules: Json;
+  seed: string;
+  tenant_id: string;
+  title: string;
+}
+
+export interface GrantsAuditSampleGrant {
+  application_id: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  outcome: Generated<string>;
+  position: number;
+  recorded_at: Timestamp | null;
+  recorded_by: string | null;
+  sample_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsAwardCondition {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -630,6 +655,8 @@ export interface DB {
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
   'grants.assignment': GrantsAssignment;
+  'grants.audit_sample': GrantsAuditSample;
+  'grants.audit_sample_grant': GrantsAuditSampleGrant;
   'grants.award_condition': GrantsAwardCondition;
   'grants.budget_line': GrantsBudgetLine;
   'grants.closeout': GrantsCloseout;

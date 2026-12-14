@@ -219,6 +219,19 @@ export const cases: Record<string, Case> = {
     json: { likelihood: 1, impact: 1, status: 'open' },
   })),
   'GET /console/risks': list((f) => ({ query: { organisation: f.organisationId, status: 'all' } })),
+  'GET /console/audit-samples': list(() => ({})),
+  'POST /console/audit-samples/pool': list((f) => ({ json: { programmeId: f.programmeId } })),
+  'POST /console/audit-samples': own('Draws only from the grants the caller’s own funder made.'),
+  'GET /console/audit-samples/:sampleId': record((f) => ({
+    params: { sampleId: f.applicationId },
+  })),
+  'PUT /console/audit-samples/:sampleId/grants/:submissionId': record((f) => ({
+    params: { sampleId: f.applicationId, submissionId: f.applicationId },
+    json: { outcome: 'no_issues' },
+  })),
+  'GET /console/submissions/:submissionId/audits': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },
   })),

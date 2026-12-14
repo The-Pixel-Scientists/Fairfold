@@ -29,6 +29,7 @@ import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { submissionPath } from '../submissions/paths.ts';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
+import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
 import {
@@ -408,6 +409,7 @@ function GrantView({ grant }: { grant: Grant }) {
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
           <RisksPanel submissionId={grant.submission.id} />
+          <GrantAuditsPanel submissionId={grant.submission.id} />
           <CloseoutPanel grant={grant} />
         </div>
       </div>
