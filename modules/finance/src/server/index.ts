@@ -10,6 +10,7 @@
 
 import { bankDetailsHandlers } from './bank-details.ts';
 import type { FinanceDependencies } from './context.ts';
+import { ledgerHandlers } from './ledger.ts';
 import { requestHandlers } from './requests.ts';
 import { runHandlers } from './runs.ts';
 
@@ -20,8 +21,13 @@ export type {
   BankDetailsVault,
   FinanceContext,
   FinanceDependencies,
+  LedgerCommitment,
+  LedgerGrant,
+  LedgerSources,
+  PaymentSource,
   SealedPlace,
 } from './context.ts';
+export { csvField, ledgerCsv } from './ledger-csv.ts';
 export {
   financePayments,
   type FinancePayments,
@@ -34,5 +40,6 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...bankDetailsHandlers(deps),
     ...requestHandlers(deps),
     ...runHandlers(deps),
+    ...ledgerHandlers(deps),
   };
 }

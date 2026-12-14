@@ -27,6 +27,7 @@ import type { ModuleSettings } from '../config.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route } from '../routes/register.ts';
 import { financeRepoint } from './finance-repoint.ts';
+import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -64,6 +65,7 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
     sha256,
     newId: randomUUID,
     payeeNames,
+    ledger: grantsLedgerSources,
   });
 
   return {
@@ -104,6 +106,13 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
       route(financeRoutes.releasePaymentRun, handlers.releasePaymentRun),
       route(financeRoutes.markPaymentRunPaid, handlers.markPaymentRunPaid),
       route(financeRoutes.cancelPaymentRun, handlers.cancelPaymentRun),
+      route(financeRoutes.getPayeeReference, handlers.getPayeeReference),
+      route(financeRoutes.setPayeeReference, handlers.setPayeeReference),
+      route(financeRoutes.getPaymentReference, handlers.getPaymentReference),
+      route(financeRoutes.setPaymentReference, handlers.setPaymentReference),
+      route(financeRoutes.getLedgerLayout, handlers.getLedgerLayout),
+      route(financeRoutes.setLedgerLayout, handlers.setLedgerLayout),
+      route(financeRoutes.exportLedger, handlers.exportLedger),
     ],
     subjectRules: financeSubjectRules,
     repoints: [financeRepoint],

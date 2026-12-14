@@ -273,6 +273,16 @@ export interface GrantsEmailTemplateVersion {
   version: number;
 }
 
+export interface GrantsFinanceReference {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  reference: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsFormVersion {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -627,6 +637,7 @@ export interface DB {
   'grants.decision_email': GrantsDecisionEmail;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
+  'grants.finance_reference': GrantsFinanceReference;
   'grants.form_version': GrantsFormVersion;
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;

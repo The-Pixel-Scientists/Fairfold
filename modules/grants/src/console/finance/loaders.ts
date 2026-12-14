@@ -15,6 +15,7 @@ import {
   requestVariation,
   setAgreement,
   setConditions,
+  setGrantFinanceReference,
   takeBackAgreement,
   withdrawVariation,
   getBudget,
@@ -124,3 +125,6 @@ export const rejectTheVariation = (
 
 export const closeTheAward = (submissionId: string, body: CloseInput) =>
   call(closeAward, { params: { submissionId }, body });
+
+export const saveFinanceReference = (submissionId: string, reference: string | null) =>
+  call(setGrantFinanceReference, { params: { submissionId }, body: { reference } });

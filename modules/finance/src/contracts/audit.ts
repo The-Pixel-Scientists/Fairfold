@@ -26,6 +26,11 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.payment_run.released',
   'finance.payment_run.paid',
   'finance.payment_run.cancelled',
+  // A finance system reference set, changed or taken away (migration 0302).
+  'finance.reference.changed',
+  'finance.ledger_layout.changed',
+  // The ledger export made: a read of payees' names, with its counts.
+  'finance.ledger.exported',
 ]);
 
 export type FinanceAuditAction = (typeof financeAuditActions)[number];

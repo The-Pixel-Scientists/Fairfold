@@ -31,6 +31,7 @@ import type {
   CloseInput,
   ConditionDecision,
   ConditionsInput,
+  GrantFinanceReference,
   PaymentSchedule,
   Variation,
   VariationInput,
@@ -42,6 +43,7 @@ import {
   closeInputSchema,
   conditionsInputSchema,
   financeMessages,
+  grantFinanceReferenceSchema,
   VARIATION_STEP,
   VARIATION_WORKFLOW,
   variationInputSchema,
@@ -252,6 +254,11 @@ export function awardHandlers(
       .executeTakeFirst();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     const variations = await variationsOf(tx, context.membership, applicationId);
+    const financeReference = await db
+      .selectFrom('grants.finance_reference')
+      .select('reference')
+      .where('application_id', '=', applicationId)
+      .executeTakeFirst();
     const lines = await db
       .selectFrom('grants.budget_line')
       .select(['planned_minor', 'contracted_minor', 'actual_minor'])
@@ -289,6 +296,7 @@ export function awardHandlers(
       currency: 'GBP',
       awardMinor: award.awardMinor,
       decidedMinor: award.decidedMinor,
+      financeReference: financeReference?.reference ?? null,
       released: award.released,
       paidMinor: schedule.totals.paidMinor,
       budgetUnderspendMinor,
@@ -867,6 +875,57 @@ export function awardHandlers(
     return view(tx, context, application.id);
   }
 
+  /** Sets the grant's finance system reference; a closed award keeps matching the books. */
+  async function setGrantFinanceReference({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: GrantFinanceReference }>): Promise<Award> {
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    if ((await currentAward(tx, application.id)).awardMinor === null) {
+      throw deps.refuse(409, awardMessages.notAwarded);
+    }
+    const { reference } = grantFinanceReferenceSchema.parse(input.body);
+    const db = awardDb(tx);
+    const found = await db
+      .selectFrom('grants.finance_reference')
+      .select(['id', 'reference'])
+      .where('application_id', '=', application.id)
+      .executeTakeFirst();
+    if ((found?.reference ?? null) !== reference) {
+      if (found === undefined) {
+        await db
+          .insertInto('grants.finance_reference')
+          .values((eb) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            application_id: application.id,
+            reference: reference ?? '',
+            updated_by: context.membership.id,
+          }))
+          .execute();
+      } else if (reference === null) {
+        await db.deleteFrom('grants.finance_reference').where('id', '=', found.id).execute();
+      } else {
+        await db
+          .updateTable('grants.finance_reference')
+          .set({ reference, updated_by: context.membership.id })
+          .where('id', '=', found.id)
+          .execute();
+      }
+      await context.audit.record({
+        action: 'grants.application.finance_reference_changed',
+        entityId: application.id,
+        changes: {
+          'grants.finance_reference.reference': {
+            before: found?.reference ?? null,
+            after: reference,
+          },
+        },
+      });
+    }
+    return view(tx, context, application.id);
+  }
+
   /** The caller's own application with a released award, or no record. */
   async function ownAward(args: AwardArgs<Mine>, lock = false) {
     const { tx, context, input } = args;
@@ -1084,6 +1143,7 @@ export function awardHandlers(
     withdrawVariation,
     applyVariation,
     closeAward,
+    setGrantFinanceReference,
     getSpendHistory,
     getApplicantAgreement,
     acceptApplicantAgreement,

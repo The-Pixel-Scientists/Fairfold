@@ -174,8 +174,10 @@ const RELEASE_EMAIL_RIGHTS = [
   'EXECUTE on function party.is_erased(uuid,uuid)',
   // The message notification job (migration 0052).
   'SELECT on grants.application_message',
-  // The subject access export reads a revision request (migration 0300).
+  // The subject access export reads a revision request (migration 0300)
+  // and a grant's finance reference (migration 0303).
   'SELECT on grants.application_revision',
+  'SELECT on grants.finance_reference',
   'SELECT on grants.message_notification',
   ...['status', 'error_code', 'sent_at'].map(
     (column) => `UPDATE on column grants.message_notification.${column}`,

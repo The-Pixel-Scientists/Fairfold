@@ -107,6 +107,7 @@ describe('grants audit actions', () => {
       'Application variation withdrawn',
       'Application variation rejected',
       'Application closed',
+      'Application finance reference changed',
       'Application spend reported',
       'Application message sent',
       'Application messages viewed',

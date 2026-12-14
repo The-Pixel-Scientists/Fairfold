@@ -21,6 +21,7 @@ const award = (change: Partial<Award> = {}): Award => ({
   currency: 'GBP',
   awardMinor: 1_000_000,
   decidedMinor: 1_000_000,
+  financeReference: null,
   released: true,
   paidMinor: 0,
   budgetUnderspendMinor: 0,

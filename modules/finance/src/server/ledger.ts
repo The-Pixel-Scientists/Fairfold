@@ -1,0 +1,346 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Finance system references and the ledger export (issue 206, migration
+// 0302). A payee's or a payment's reference is Payments' own; a grant's
+// comes from the grant tool through the platform, with the instalments still
+// to pay (ADR 0016). Exporting reads payees' names, so it is audited.
+
+import { DEFAULT_LEDGER_LAYOUT, financeRefusals, MAX_EXPORT_ROWS } from '../contracts/index.ts';
+import type {
+  LedgerExport,
+  LedgerExportQuery,
+  LedgerLayout,
+  LedgerLayoutAnswer,
+  LedgerRow,
+  ReferenceAnswer,
+  ReferenceInput,
+  ReferenceSubject,
+} from '../contracts/index.ts';
+import {
+  financeDb,
+  type Args,
+  type FinanceDependencies,
+  type LedgerGrant,
+  type Tx,
+} from './context.ts';
+import { ledgerCsv } from './ledger-csv.ts';
+
+const UNIQUE_VIOLATION = '23505';
+const isTaken = (error: unknown) => (error as { code?: unknown }).code === UNIQUE_VIOLATION;
+
+type Subject = { subject: ReferenceSubject; subjectId: string };
+
+const subjectColumn = (subject: ReferenceSubject) =>
+  subject === 'payee' ? 'payee_party_id' : 'payment_request_id';
+
+export function ledgerHandlers(deps: FinanceDependencies) {
+  /** The reference row, or none; a subject the tenant does not hold is not found. */
+  async function referenceOf(tx: Tx, { subject, subjectId }: Subject) {
+    if (subject === 'payee') {
+      if (!(await deps.payeeNames(tx, [subjectId])).has(subjectId)) throw deps.notFound();
+    } else {
+      const request = await financeDb(tx)
+        .selectFrom('finance.payment_request')
+        .select('id')
+        .where('id', '=', subjectId)
+        .executeTakeFirst();
+      if (request === undefined) throw deps.notFound();
+    }
+    return financeDb(tx)
+      .selectFrom('finance.reference')
+      .select(['id', 'reference'])
+      .where(subjectColumn(subject), '=', subjectId)
+      .forUpdate()
+      .executeTakeFirst();
+  }
+
+  async function getReference(tx: Tx, subject: Subject): Promise<ReferenceAnswer> {
+    return { reference: (await referenceOf(tx, subject))?.reference ?? null };
+  }
+
+  async function setReference(
+    tx: Tx,
+    context: Args<unknown>['context'],
+    subject: Subject,
+    { reference }: ReferenceInput,
+  ): Promise<ReferenceAnswer> {
+    const input = { params: subject };
+    const found = await referenceOf(tx, subject);
+    if ((found?.reference ?? null) === reference) return { reference };
+    const db = financeDb(tx);
+    let id: string;
+    try {
+      if (found === undefined) {
+        ({ id } = await db
+          .insertInto('finance.reference')
+          .values((eb) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            payee_party_id: input.params.subject === 'payee' ? input.params.subjectId : null,
+            payment_request_id: input.params.subject === 'payment' ? input.params.subjectId : null,
+            reference: reference ?? '',
+            updated_by: context.membership.id,
+          }))
+          .returning('id')
+          .executeTakeFirstOrThrow());
+      } else if (reference === null) {
+        await db.deleteFrom('finance.reference').where('id', '=', found.id).execute();
+        id = found.id;
+      } else {
+        await db
+          .updateTable('finance.reference')
+          .set({ reference, updated_by: context.membership.id })
+          .where('id', '=', found.id)
+          .execute();
+        id = found.id;
+      }
+    } catch (error) {
+      if (isTaken(error)) throw deps.refuse(409, financeRefusals.referenceChanged);
+      throw error;
+    }
+    await context.audit.record({
+      action: 'finance.reference.changed',
+      entityId: id,
+      changes: {
+        'finance.reference.reference': { before: found?.reference ?? null, after: reference },
+      },
+      ...(input.params.subject === 'payee' ? { subjectPartyId: input.params.subjectId } : {}),
+    });
+    return { reference };
+  }
+
+  async function storedLayout(tx: Tx): Promise<LedgerLayoutAnswer> {
+    const row = await financeDb(tx)
+      .selectFrom('finance.ledger_layout')
+      .select(['columns', 'date_format', 'amount_format', 'header'])
+      .executeTakeFirst();
+    return row === undefined
+      ? { layout: DEFAULT_LEDGER_LAYOUT, saved: false }
+      : {
+          layout: {
+            columns: row.columns as LedgerLayout['columns'],
+            dateFormat: row.date_format as LedgerLayout['dateFormat'],
+            amountFormat: row.amount_format as LedgerLayout['amountFormat'],
+            header: row.header,
+          },
+          saved: true,
+        };
+  }
+
+  const getLedgerLayout = ({ tx }: Args<unknown>) => storedLayout(tx);
+
+  async function setLedgerLayout({
+    tx,
+    context,
+    input,
+  }: Args<{ body: LedgerLayout }>): Promise<LedgerLayoutAnswer> {
+    const { columns, dateFormat, amountFormat, header } = input.body;
+    const values = {
+      columns,
+      date_format: dateFormat,
+      amount_format: amountFormat,
+      header,
+      updated_by: context.membership.id,
+    };
+    const { id } = await financeDb(tx)
+      .insertInto('finance.ledger_layout')
+      .values((eb) => ({ tenant_id: eb.fn<string>('app.current_tenant_id', []), ...values }))
+      .onConflict((conflict) => conflict.column('tenant_id').doUpdateSet(values))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({ action: 'finance.ledger_layout.changed', entityId: id });
+    return storedLayout(tx);
+  }
+
+  /** The references of these payees and payment requests. */
+  async function referencesOf(
+    tx: Tx,
+    payees: readonly string[],
+    requests: readonly string[],
+  ): Promise<{ payees: Map<string, string>; requests: Map<string, string> }> {
+    const found = { payees: new Map<string, string>(), requests: new Map<string, string>() };
+    if (payees.length === 0 && requests.length === 0) return found;
+    const rows = await financeDb(tx)
+      .selectFrom('finance.reference')
+      .select(['payee_party_id', 'payment_request_id', 'reference'])
+      .where((eb) =>
+        eb.or([
+          ...(payees.length > 0 ? [eb('payee_party_id', 'in', [...new Set(payees)])] : []),
+          ...(requests.length > 0 ? [eb('payment_request_id', 'in', [...new Set(requests)])] : []),
+        ]),
+      )
+      .execute();
+    for (const row of rows) {
+      if (row.payee_party_id !== null) found.payees.set(row.payee_party_id, row.reference);
+      if (row.payment_request_id !== null) {
+        found.requests.set(row.payment_request_id, row.reference);
+      }
+    }
+    return found;
+  }
+
+  async function payments(tx: Tx, from: string, to: string): Promise<LedgerRow[]> {
+    const rows = await financeDb(tx)
+      .selectFrom('finance.payment_request')
+      .select((eb) => [
+        'id',
+        'payee_party_id',
+        'amount_minor',
+        eb.cast<string>('due_on', 'text').as('due_on'),
+        eb.cast<string>('paid_on', 'text').as('paid_on'),
+        'source_module',
+        'source_kind',
+        'source_id',
+      ])
+      .where('status', '=', 'paid')
+      // ISO dates compare as text in the same order as dates.
+      .where((eb) => eb(eb.cast<string>('paid_on', 'text'), '>=', from))
+      .where((eb) => eb(eb.cast<string>('paid_on', 'text'), '<=', to))
+      .orderBy('paid_on')
+      .orderBy('id')
+      .limit(MAX_EXPORT_ROWS + 1)
+      .execute();
+    const [names, references, grants] = await Promise.all([
+      deps.payeeNames(
+        tx,
+        rows.map((row) => row.payee_party_id),
+      ),
+      referencesOf(
+        tx,
+        rows.map((row) => row.payee_party_id),
+        rows.map((row) => row.id),
+      ),
+      deps.ledger?.grantsOf(
+        tx,
+        rows.map((row) => ({
+          module: row.source_module,
+          kind: row.source_kind,
+          id: row.source_id,
+        })),
+      ) ?? Promise.resolve(new Map<string, LedgerGrant>()),
+    ]);
+    return rows.map((row) => {
+      const grant = grants.get(row.source_id);
+      return {
+        kind: 'payment',
+        dueOn: row.due_on,
+        paidOn: row.paid_on,
+        amountMinor: Number(row.amount_minor),
+        currency: 'GBP',
+        payeeId: row.payee_party_id,
+        payeeName: names.get(row.payee_party_id) ?? '',
+        payeeReference: references.payees.get(row.payee_party_id) ?? null,
+        grantId: grant?.grantId ?? null,
+        grantReference: grant?.reference ?? null,
+        instalmentId: grant === undefined ? null : row.source_id,
+        paymentId: row.id,
+        paymentReference: references.requests.get(row.id) ?? null,
+        basis: null,
+        status: 'paid',
+      };
+    });
+  }
+
+  async function commitments(tx: Tx, from: string, to: string): Promise<LedgerRow[]> {
+    const due = (await deps.ledger?.commitments(tx, from, to, MAX_EXPORT_ROWS + 1)) ?? [];
+    const requests =
+      due.length === 0
+        ? []
+        : await financeDb(tx)
+            .selectFrom('finance.payment_request as r')
+            .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
+            .select([
+              'r.id',
+              'r.source_module',
+              'r.source_kind',
+              'r.source_id',
+              'r.status',
+              'i.run_id',
+            ])
+            .where('r.status', '<>', 'cancelled')
+            .where(
+              'r.source_id',
+              'in',
+              due.map((row) => row.source.id),
+            )
+            .execute();
+    const bySource = new Map(
+      requests.map((row) => [`${row.source_module}/${row.source_kind}/${row.source_id}`, row]),
+    );
+    const [names, references] = await Promise.all([
+      deps.payeeNames(
+        tx,
+        due.map((row) => row.payeeId),
+      ),
+      referencesOf(
+        tx,
+        due.map((row) => row.payeeId),
+        requests.map((row) => row.id),
+      ),
+    ]);
+    const rows: LedgerRow[] = [];
+    for (const row of due) {
+      const request = bySource.get(`${row.source.module}/${row.source.kind}/${row.source.id}`);
+      // Paid in Payments, though the grant still waits to hear: not a commitment.
+      if (request?.status === 'paid') continue;
+      rows.push({
+        kind: 'commitment',
+        dueOn: row.dueOn,
+        paidOn: null,
+        amountMinor: row.amountMinor,
+        currency: 'GBP',
+        payeeId: row.payeeId,
+        payeeName: names.get(row.payeeId) ?? '',
+        payeeReference: references.payees.get(row.payeeId) ?? null,
+        grantId: row.grantId,
+        grantReference: row.reference,
+        instalmentId: row.source.id,
+        paymentId: request?.id ?? null,
+        paymentReference:
+          request === undefined ? null : (references.requests.get(request.id) ?? null),
+        basis: row.basis,
+        status: request === undefined ? 'not_sent' : request.run_id === null ? 'waiting' : 'in_run',
+      });
+    }
+    return rows;
+  }
+
+  async function exportLedger({
+    tx,
+    context,
+    input,
+  }: Args<{ query: LedgerExportQuery }>): Promise<LedgerExport> {
+    const { what, from, to } = input.query;
+    const found =
+      what === 'payments' ? await payments(tx, from, to) : await commitments(tx, from, to);
+    const rows = found.slice(0, MAX_EXPORT_ROWS);
+    const { layout } = await storedLayout(tx);
+    await context.audit.read({ action: 'finance.ledger.exported', entityId: deps.newId() });
+    return {
+      filename: `ledger-${what}-${from}-to-${to}.csv`,
+      csv: ledgerCsv(rows, layout),
+      rows,
+      totalMinor: rows.reduce((total, row) => total + row.amountMinor, 0),
+      truncated: found.length > MAX_EXPORT_ROWS,
+    };
+  }
+
+  type Payee = { params: { partyId: string } };
+  type Payment = { params: { requestId: string } };
+  const payee = (input: Payee): Subject => ({ subject: 'payee', subjectId: input.params.partyId });
+  const payment = (input: Payment): Subject => ({
+    subject: 'payment',
+    subjectId: input.params.requestId,
+  });
+
+  return {
+    getPayeeReference: ({ tx, input }: Args<Payee>) => getReference(tx, payee(input)),
+    setPayeeReference: ({ tx, context, input }: Args<Payee & { body: ReferenceInput }>) =>
+      setReference(tx, context, payee(input), input.body),
+    getPaymentReference: ({ tx, input }: Args<Payment>) => getReference(tx, payment(input)),
+    setPaymentReference: ({ tx, context, input }: Args<Payment & { body: ReferenceInput }>) =>
+      setReference(tx, context, payment(input), input.body),
+    getLedgerLayout,
+    setLedgerLayout,
+    exportLedger,
+  };
+}

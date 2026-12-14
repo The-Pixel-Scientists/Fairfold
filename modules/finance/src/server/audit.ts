@@ -34,6 +34,19 @@ const requestPayee: SubjectRule = {
     )?.payee_party_id ?? null,
 };
 
+/** A reference's payee: its own, or its payment's. */
+const referencePayee: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await financeDb(tx)
+        .selectFrom('finance.reference as f')
+        .leftJoin('finance.payment_request as r', 'r.id', 'f.payment_request_id')
+        .select((eb) => eb.fn.coalesce('f.payee_party_id', 'r.payee_party_id').as('payee'))
+        .where('f.id', '=', entityId)
+        .executeTakeFirst()
+    )?.payee ?? null,
+};
+
 const run: SubjectRule = { none: 'A payment run pays many payees; each request names its own.' };
 
 export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRule>> = {
@@ -51,4 +64,7 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.payment_run.released': run,
   'finance.payment_run.paid': run,
   'finance.payment_run.cancelled': run,
+  'finance.reference.changed': referencePayee,
+  'finance.ledger_layout.changed': { none: "The layout of the tenant's export, about no one." },
+  'finance.ledger.exported': { none: 'An export lists many payees; its event holds counts alone.' },
 };

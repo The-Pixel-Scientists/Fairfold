@@ -43,6 +43,7 @@ import type {
 import {
   approveDetails,
   loadBankDetails,
+  loadPayeeReference,
   proposeDetails,
   rejectDetails,
   revealDetails,
@@ -50,6 +51,7 @@ import {
   withdrawDetails,
 } from './loaders.ts';
 import { PAYEES_PATH, PAYMENTS_PATH } from './paths.ts';
+import { ReferenceEditor } from './Reference.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import type { Action } from './useAction.ts';
@@ -323,6 +325,35 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
   );
 }
 
+/** The payee's finance system reference, such as a supplier number. */
+function PayeeReference({ partyId }: { partyId: string }) {
+  const { state, retry } = useLoad(loadPayeeReference, partyId);
+  const [saved, setSaved] = useState<{ reference: string | null } | null>(null);
+  return (
+    <Panel title="Finance system reference">
+      <WhenLoaded state={state} label="Loading the reference" retry={retry}>
+        {(loaded) => (
+          <div className="flex flex-col gap-2">
+            <p className="text-body text-muted">
+              The code your finance system knows this payee by, such as a supplier number. The
+              ledger export puts it beside each payment.
+            </p>
+            <ReferenceEditor
+              subject="payee"
+              subjectId={partyId}
+              reference={(saved ?? loaded).reference}
+              label="this payee"
+              onSaved={(reference) => {
+                setSaved({ reference });
+              }}
+            />
+          </div>
+        )}
+      </WhenLoaded>
+    </Panel>
+  );
+}
+
 function Details({ loaded }: { loaded: BankDetailsList }) {
   const [list, setList] = useState(loaded);
   const canPropose = useCan('finance.bank_details.propose');
@@ -357,6 +388,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
         )}
       </section>
       {canPropose && <EnterDetails partyId={list.payeePartyId} {...shared} />}
+      <PayeeReference partyId={list.payeePartyId} />
       {stepUp.dialog}
     </>
   );

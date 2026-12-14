@@ -82,6 +82,7 @@ const award = {
   currency: 'GBP',
   awardMinor: 1_000_000,
   decidedMinor: 1_000_000,
+  financeReference: null,
   released: true,
   paidMinor: 600_000,
   budgetUnderspendMinor: 50_000,

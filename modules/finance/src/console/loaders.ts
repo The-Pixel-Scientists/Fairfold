@@ -10,7 +10,10 @@ import { financeRoutes as routes } from '../contracts/index.ts';
 import type {
   BankDetailsInput,
   CloseReason,
+  LedgerExportQuery,
+  LedgerLayout,
   PaymentRunInput,
+  ReferenceSubject,
   VerificationMethod,
 } from '../contracts/index.ts';
 
@@ -54,3 +57,17 @@ export const stopDetails = (versionId: string, reason: CloseReason) =>
   call(routes.stopBankDetails, { params: { versionId }, body: { reason } });
 export const revealDetails = (versionId: string) =>
   call(routes.revealBankDetails, { params: { versionId } });
+
+export const loadPayeeReference = (partyId: string) =>
+  call(routes.getPayeeReference, { params: { partyId } });
+export const saveReference = (
+  subject: ReferenceSubject,
+  subjectId: string,
+  reference: string | null,
+) =>
+  subject === 'payee'
+    ? call(routes.setPayeeReference, { params: { partyId: subjectId }, body: { reference } })
+    : call(routes.setPaymentReference, { params: { requestId: subjectId }, body: { reference } });
+export const loadLedgerLayout = () => call(routes.getLedgerLayout, {});
+export const saveLedgerLayout = (body: LedgerLayout) => call(routes.setLedgerLayout, { body });
+export const exportTheLedger = (query: LedgerExportQuery) => call(routes.exportLedger, { query });

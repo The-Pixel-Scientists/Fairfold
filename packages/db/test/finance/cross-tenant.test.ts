@@ -39,6 +39,7 @@ const KEYS = [
   'created_by',
   'approval_request_id',
   'run_id',
+  'updated_by',
 ];
 
 const insertAs =
@@ -120,6 +121,26 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     );
     keep(approval, maker);
     return { tenant_id: tenant.id, payment_run_id: run, approval_request_id: approval };
+  },
+  'finance.reference': async (_client, tenant) => {
+    const clerk = await addStaff(tenant);
+    return {
+      tenant_id: tenant.id,
+      payee_party_id: await addPayee(tenant),
+      reference: 'SUP-0001',
+      updated_by: keep(clerk.id, clerk).id,
+    };
+  },
+  'finance.ledger_layout': async (_client, tenant) => {
+    const clerk = await addStaff(tenant);
+    return {
+      tenant_id: tenant.id,
+      columns: ['date', 'amount'],
+      date_format: 'iso',
+      amount_format: 'pounds',
+      header: true,
+      updated_by: keep(clerk.id, clerk).id,
+    };
   },
 };
 

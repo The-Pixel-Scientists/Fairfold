@@ -43,6 +43,7 @@ import {
   rejectBankDetailsSchema,
   rejectRunSchema,
 } from './schemas.ts';
+import { ledgerRoutes } from './ledger.ts';
 
 const base = { audience: 'console', module: 'finance', scope: 'tenant' } as const;
 const readPayees = { ...base, permission: 'finance.payees.read' } as const;
@@ -271,4 +272,5 @@ export const financeRoutes = {
   releasePaymentRun,
   markPaymentRunPaid,
   cancelPaymentRun,
+  ...ledgerRoutes,
 } as const;

@@ -165,6 +165,19 @@ export const subjectTables: Readonly<
       'answers_version_after',
     ),
   },
+  'grants.finance_reference': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'reference',
+      'created_at',
+      'updated_at',
+      'updated_by',
+    ),
+  },
   'grants.application_file': {
     column: 'application_id',
     parent: 'grants.application',

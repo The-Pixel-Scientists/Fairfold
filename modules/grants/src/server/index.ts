@@ -88,3 +88,9 @@ export type {
   CsvExportRequest,
 } from './csv-export/context.ts';
 export { grantsApprovalKinds } from './award/approvals.ts';
+export {
+  grantsLedger,
+  type GrantsLedger,
+  type LedgerCommitment,
+  type LedgerGrant,
+} from './finance/ledger.ts';

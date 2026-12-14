@@ -155,6 +155,21 @@ export const closeInputSchema = z.strictObject({
 
 export type CloseInput = z.input<typeof closeInputSchema>;
 
+/**
+ * The code the funder's finance system knows the grant by (issue 206). It
+ * starts with a letter or digit, so no spreadsheet reads it as a formula.
+ */
+export const grantFinanceReferenceSchema = z.strictObject({
+  /** Null takes the reference away. */
+  reference: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$/, says(awardMessages.financeReference))
+    .nullable(),
+});
+
+export type GrantFinanceReference = z.input<typeof grantFinanceReferenceSchema>;
+
 /** Where a variation's approval request stands, and whether the member reading may decide it now. */
 export const approvalSummarySchema = z.object({
   requestId: idSchema,
@@ -240,6 +255,8 @@ export const awardSchema = z.object({
   awardMinor: z.int().nullable(),
   /** The amount the decision recorded. */
   decidedMinor: z.int().nullable(),
+  /** The code the funder's finance system knows the grant by, if set. */
+  financeReference: z.string().nullable(),
   /** Whether the decision has been released to the applicant. */
   released: z.boolean(),
   paidMinor: z.int(),
@@ -494,6 +511,16 @@ export const closeAward = defineRoute({
   responses,
 });
 
+export const setGrantFinanceReference = defineRoute({
+  ...change,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/finance-reference',
+  summary: "Set or take away the code the funder's finance system knows a grant by",
+  params: submission,
+  body: grantFinanceReferenceSchema,
+  responses,
+});
+
 const own = {
   audience: 'portal',
   module: 'grants',
@@ -559,6 +586,7 @@ export const awardRoutes = {
   withdrawVariation,
   applyVariation,
   closeAward,
+  setGrantFinanceReference,
   getSpendHistory,
   getApplicantAgreement,
   acceptApplicantAgreement,

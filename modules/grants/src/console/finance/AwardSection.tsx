@@ -54,6 +54,7 @@ import {
   saveConditions,
   takeBackTheAgreement,
 } from './loaders.ts';
+import { FinanceReferencePanel } from './FinanceReferencePanel.tsx';
 import { ScheduleEditor } from './PaymentsSection.tsx';
 
 type RejectionReason = (typeof rejectionReasons)[number];
@@ -1003,6 +1004,7 @@ function AwardPanels({
       <ConditionsPanel {...props} />
       <VariationsPanel {...props} onSchedule={onSchedule} />
       <CloseoutPanel {...props} onSchedule={onSchedule} />
+      <FinanceReferencePanel submissionId={submissionId} award={award} setAward={setAward} />
     </>
   );
 }

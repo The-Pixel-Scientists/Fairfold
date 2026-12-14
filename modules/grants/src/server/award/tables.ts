@@ -87,6 +87,13 @@ type AwardTables = {
     created_at: Generated<Date>;
     created_by: string;
   };
+  'grants.finance_reference': {
+    id: Generated<string>;
+    tenant_id: string;
+    application_id: string;
+    reference: string;
+    updated_by: string;
+  };
   'grants.closeout': {
     id: Generated<string>;
     tenant_id: string;
