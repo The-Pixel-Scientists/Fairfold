@@ -158,7 +158,7 @@ describe('convert', () => {
     expect(
       problems(convert(csv({ ...grant, 'Recipient scheme': 'GBXX' }), publisher, modified)),
     ).toEqual([
-      'Row 2, Recipient scheme: Enter the register the number is from: GB-CHC, GB-SC, GB-NIC, GB-COH or GB-MPR.',
+      'Row 2, Recipient scheme: Enter the register the number is from: GB-CHC, GB-SC, GB-NIC, GB-COH, GB-MPR or XI-ROR.',
     ]);
   });
 
