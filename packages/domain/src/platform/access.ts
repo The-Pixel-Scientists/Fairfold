@@ -503,7 +503,7 @@ export const permissions = {
   },
   'engage.mailings.read': {
     app: 'console',
-    label: 'View mailings, who they went to and stories',
+    label: 'View mailings, who they went to, stories and events',
     scopes: ['tenant'],
   },
   'engage.mailings.manage': {
@@ -519,6 +519,11 @@ export const permissions = {
   'engage.stories.manage': {
     app: 'console',
     label: 'Write stories, record consent and publish them',
+    scopes: ['tenant'],
+  },
+  'engage.events.manage': {
+    app: 'console',
+    label: 'Make events and record who was invited and who came',
     scopes: ['tenant'],
   },
   'connect.clients.read': {

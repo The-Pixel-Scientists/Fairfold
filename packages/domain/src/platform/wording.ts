@@ -60,6 +60,10 @@ export const wordingGroups = {
     title: 'Partner roles',
     hint: 'What your team calls the part each partner organisation or person plays on an application or grant.',
   },
+  events: {
+    title: 'Events',
+    hint: 'What your team calls each kind of event and each step from invitation to the day itself.',
+  },
 } as const;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -318,6 +322,61 @@ export const wordingCatalogue = {
     group: 'partners',
     label: 'Works alongside in another way',
     default: 'Collaborator',
+  },
+  'event_kind.convening': {
+    group: 'events',
+    label: 'A gathering of grantees, partners or experts',
+    default: 'Convening',
+  },
+  'event_kind.workshop': {
+    group: 'events',
+    label: 'A hands-on session',
+    default: 'Workshop',
+  },
+  'event_kind.briefing': {
+    group: 'events',
+    label: 'A talk to share news or plans',
+    default: 'Briefing',
+  },
+  'event_kind.webinar': {
+    group: 'events',
+    label: 'A session held online',
+    default: 'Webinar',
+  },
+  'event_kind.visit': {
+    group: 'events',
+    label: 'A visit to funded work',
+    default: 'Visit',
+  },
+  'event_kind.other': {
+    group: 'events',
+    label: 'Anything else',
+    default: 'Other event',
+  },
+  'attendance.invited': {
+    group: 'events',
+    label: 'Asked to come, with no answer yet',
+    default: 'Invited',
+  },
+  'attendance.registered': {
+    group: 'events',
+    label: 'Said they will come',
+    default: 'Registered',
+  },
+  'attendance.attended': {
+    group: 'events',
+    label: 'Came',
+    default: 'Attended',
+  },
+  'attendance.spoke': {
+    group: 'events',
+    label: 'Came and spoke or led a session',
+    default: 'Spoke',
+  },
+  'attendance.did_not_attend': {
+    group: 'events',
+    label: 'Registered but did not come',
+    default: 'Did not attend',
   },
 } as const satisfies Record<string, Word>;
 

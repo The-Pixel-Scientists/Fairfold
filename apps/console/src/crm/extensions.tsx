@@ -7,6 +7,7 @@
 
 import { OrganisationChecksPanel } from '@pixel-scientists/assure/console';
 import { CrmExtensions } from '@pixel-scientists/crm/console';
+import { OrganisationEventsPanel } from '@pixel-scientists/engage/console';
 import type { OrganisationExtension, RecordPartProps } from '@pixel-scientists/crm/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
@@ -81,6 +82,10 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
   {
     key: 'assure',
     Panels: onlyWhenOn('assure', OrganisationChecksPanel),
+  },
+  {
+    key: 'engage',
+    Panels: onlyWhen('engage', 'engage.mailings.read', OrganisationEventsPanel),
   },
 ];
 

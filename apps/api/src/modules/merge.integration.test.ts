@@ -330,6 +330,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
       counts: {
         grants: {
           'grants.application': 1,
+          'grants.application_partner': 1,
           'grants.decision_email': 1,
           'grants.message_notification': 1,
           'grants.reminder_email': 1,
@@ -371,7 +372,11 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
     expect(outcome).toEqual({
       unmerged: true,
       counts: {
-        grants: { 'grants.application': 1, 'grants.adjustment': 1 },
+        grants: {
+          'grants.application': 1,
+          'grants.adjustment': 1,
+          'grants.application_partner': 1,
+        },
         assure: { 'assure.monitoring_visit': 1 },
       },
     });

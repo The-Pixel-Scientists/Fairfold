@@ -90,7 +90,9 @@
     "figureId": "@absent",
     "storyId": "@absent",
     "consentId": "@absent",
-    "draftId": "@absent"
+    "draftId": "@absent",
+    "eventId": "@absent",
+    "attendeeId": "@absent"
   },
   "console": {
     "teamPath": "/team",

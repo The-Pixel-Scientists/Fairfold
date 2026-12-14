@@ -16,7 +16,7 @@ import type { Column } from '@pixel-scientists/ui';
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
 import { Gate, LinkButton, None } from './Page.tsx';
-import { mailingPath, NEW_MAILING_PATH, STORIES_PATH } from './paths.ts';
+import { EVENTS_PATH, mailingPath, NEW_MAILING_PATH, STORIES_PATH } from './paths.ts';
 import { formatMoment, stateWords } from './words.ts';
 
 const columns: readonly Column<MailingSummary>[] = [
@@ -133,6 +133,7 @@ function Mailings() {
         description="A mailing is an email you write once and send to a group of people, such as a newsletter or an invitation. It only goes to people who have agreed to hear from you."
         actions={
           <>
+            <LinkButton to={EVENTS_PATH}>Events</LinkButton>
             <LinkButton to={STORIES_PATH}>Stories</LinkButton>
             {manage && (
               <LinkButton to={NEW_MAILING_PATH} variant="primary">

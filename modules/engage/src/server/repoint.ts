@@ -8,7 +8,8 @@
 // and a mailing holds one for each person. The loser's story consents move
 // the same way, so a story the survivor agreed to keeps its consent; where
 // both are recorded against one story the loser's stays with the loser, and
-// a merged-away person's consent no longer holds. The tenant is the
+// a merged-away person's consent no longer holds. A person's part in an event moves the same way,
+// and so does the organisation someone came to an event for. The tenant is the
 // transaction's, so it is not an argument.
 
 import type { RepointInput, RepointParty, RepointResult } from '@pixel-scientists/party/contracts';
@@ -50,6 +51,31 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
     )
     .returning('id')
     .execute();
+  // A person at both events keeps the survivor's row; the loser's stays with the loser.
+  const attendees = await engageDb(tx)
+    .updateTable('engage.event_attendee')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('engage.event_attendee as kept')
+            .select('kept.id')
+            .where('kept.person_id', '=', survivorId)
+            .whereRef('kept.event_id', '=', 'engage.event_attendee.event_id'),
+        ),
+      ),
+    )
+    .returning('id')
+    .execute();
+  // The organisation someone came for moves with an organisation merge.
+  const organisations = await engageDb(tx)
+    .updateTable('engage.event_attendee')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -60,6 +86,11 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
       })),
       ...consents.map(({ id }) => ({
         table: 'engage.story_consent',
+        rowId: id,
+        change: 'repointed' as const,
+      })),
+      ...[...attendees, ...organisations].map(({ id }) => ({
+        table: 'engage.event_attendee',
         rowId: id,
         change: 'repointed' as const,
       })),
