@@ -24,6 +24,7 @@ export type {
   TeamName,
 } from './context.ts';
 export { governanceSubjectRules } from './audit.ts';
+export { decisionLabels, type DecisionLabel } from './decisions.ts';
 export { delegationFor } from './delegations.ts';
 export { governanceErasure } from './erasure.ts';
 export { governanceRepoint } from './repoint.ts';

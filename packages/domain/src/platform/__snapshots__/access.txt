@@ -29,6 +29,7 @@ grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
 grants.payments.request (console; tenant)
 grants.variations.approve (console; tenant)
+grants.programmes.approve (console; tenant)
 grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
@@ -143,6 +144,7 @@ programme_manager (console, "Programme manager"):
   grants.decisions.release
   grants.payments.request
   grants.variations.approve
+  grants.programmes.approve
   platform.search.use
   platform.lists.download
   platform.approvals.read

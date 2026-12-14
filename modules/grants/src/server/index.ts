@@ -10,6 +10,8 @@ export {
   grantsHandlers,
   grantsResolvers,
   type AssessmentDependencies,
+  type BoardDecisions,
+  type CaseDependencies,
   type ConfigHistoryRow,
   type DecisionDependencies,
   type GrantsContext,

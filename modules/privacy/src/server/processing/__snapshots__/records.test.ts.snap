@@ -74,6 +74,7 @@ grants.email_template_version | grants | programme_administration | contract | i
 grants.form_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reminder_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.review_kind | grants | programme_administration | contract | internal | tenant_lifetime - | - | -

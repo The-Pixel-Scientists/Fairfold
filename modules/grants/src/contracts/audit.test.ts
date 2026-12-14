@@ -129,6 +129,11 @@ describe('grants audit actions', () => {
       'Application partner added',
       'Application partner changed',
       'Application partner removed',
+      'Programme case saved',
+      'Programme case submitted',
+      'Programme case approved',
+      'Programme case rejected',
+      'Programme case withdrawn',
     ]);
   });
 });

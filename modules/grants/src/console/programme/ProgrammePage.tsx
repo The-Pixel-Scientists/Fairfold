@@ -21,6 +21,7 @@ import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatAwards, formatLocalDay } from './format.ts';
 import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
 import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
+import { ProgrammeCaseSection } from './ProgrammeCase.tsx';
 import { DownloadSetUp, FileProblem } from './ProgrammeFile.tsx';
 import {
   editProgrammePath,
@@ -215,6 +216,7 @@ function Programme({ programmeId }: { programmeId: string }) {
               </Section>
             )}
           </WhenLoaded>
+          <ProgrammeCaseSection programmeId={programmeId} />
           <Rounds programmeId={programmeId} />
           <OutcomeEmails programmeId={programmeId} />
         </div>

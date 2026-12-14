@@ -554,6 +554,9 @@ export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
 export {
   grantsWorkflows,
+  PROGRAMME_CASE_STEP,
+  PROGRAMME_CASE_WORKFLOW,
+  programmeCaseWorkflow,
   VARIATION_STEP,
   VARIATION_WORKFLOW,
   variationWorkflow,
@@ -960,3 +963,4 @@ export {
   type Partnerships,
   type PartnershipsQuery,
 } from './partners/routes.ts';
+export * from './programme/case.ts';

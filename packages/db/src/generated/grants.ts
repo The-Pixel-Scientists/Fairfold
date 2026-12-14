@@ -379,6 +379,29 @@ export interface GrantsProgramme {
   updated_by: string | null;
 }
 
+export interface GrantsProgrammeCase {
+  activity: Generated<string>;
+  approval_request_id: string | null;
+  board_decision_id: string | null;
+  budget_holder_id: string | null;
+  budget_minor: Int8 | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  definition_key: Generated<string>;
+  id: Generated<string>;
+  indicators: Generated<string>;
+  need: Generated<string>;
+  outcomes: Generated<string>;
+  programme_id: string;
+  risks: Generated<string>;
+  sponsor_id: string | null;
+  step_id: Generated<string>;
+  strategic_fit: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsProgressReport {
   answers: Generated<Json>;
   answers_saved_at: Timestamp | null;
@@ -687,6 +710,7 @@ export interface DB {
   'grants.monitoring_response': GrantsMonitoringResponse;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
+  'grants.programme_case': GrantsProgrammeCase;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;

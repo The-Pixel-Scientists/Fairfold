@@ -213,6 +213,21 @@ export const wordingCatalogue = {
     label: "A challenge round's third stage",
     default: 'Final judging',
   },
+  'programme.case': {
+    group: 'kinds',
+    label: 'The case a programme is approved on, before any round opens',
+    default: 'Business case',
+  },
+  'programme_activity.grant_making': {
+    group: 'kinds',
+    label: 'A programme that gives grants to others',
+    default: 'Grant-making',
+  },
+  'programme_activity.direct_charitable': {
+    group: 'kinds',
+    label: "A programme that is your organisation's own charitable work",
+    default: 'Direct charitable activity',
+  },
   'review.assessment': {
     group: 'reviews',
     label: 'Scoring an application on its merits',

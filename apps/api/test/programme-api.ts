@@ -16,6 +16,7 @@ import { asMigratorIn, type TestTenant } from '../../../packages/db/test/tenants
 import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { openDatabase, type ApiDatabase } from '../src/database.ts';
+import { approvalKinds, createWorkflowService } from '../src/platform/approvals/index.ts';
 import type { FileService } from '../src/platform/files/index.ts';
 import { createLogger } from '../src/logger.ts';
 import { clientReader } from '../src/modules/connect-access.ts';
@@ -195,6 +196,8 @@ export async function startProgrammeApi(
     inTenant: database.inTenant,
     files,
     auth: auth.module,
+    // The approval engine, as main.ts builds it, for the routes that ask for approval.
+    workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
     // As main.ts builds it: an API client's token stands where a session does (ADR 0044).
     clients: clientReader(database.inTenant),
     ...composeModules({ publicTenants: database.publicTenants, mail, jobs, ...modules(database) }),
@@ -215,16 +218,28 @@ export async function startProgrammeApi(
     managerB: await addMember(tenantB, 'console', 'programme_manager'),
   };
 
-  /** A request as `member` (in `app`, if not the member's own) or signed out. */
+  /**
+   * A request as `member` (in `app`, if not the member's own) or signed out.
+   * A member with a session token (approvals-support.ts addActor) proves it,
+   * as the approval engine's database checks need.
+   */
   const sessionHeaders = (
-    member: Member,
+    member: Member & { readonly token?: Buffer },
     app: 'console' | 'portal' = member.app,
     recentAuthAt: Date | null = null,
   ) =>
-    auth.as({
-      app,
-      session: testSession({ app, userId: member.userId, tenant: member.tenant.id, recentAuthAt }),
-    });
+    auth.as(
+      {
+        app,
+        session: testSession({
+          app,
+          userId: member.userId,
+          tenant: member.tenant.id,
+          recentAuthAt,
+        }),
+      },
+      member.token,
+    );
 
   const send = (
     member: Member | undefined,

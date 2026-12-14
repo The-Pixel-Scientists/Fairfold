@@ -42,6 +42,7 @@ import {
   riskRoutes,
   auditSampleRoutes,
   partnerRoutes,
+  programmeCaseRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -139,6 +140,7 @@ import { listRoutes } from './platform/lists/index.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
+import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
@@ -482,6 +484,7 @@ export function composeModules(
     recordConfig: insertConfigVersion,
     configHistory: readConfigHistory,
     membersWith,
+    boardDecisions: programmeBoardDecisions,
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
     notes: notesPlatform,
@@ -715,6 +718,13 @@ export function composeModules(
       route(partnerRoutes.changePartner, grants.changePartner),
       route(partnerRoutes.removePartner, grants.removePartner),
       route(partnerRoutes.listPartnerships, grants.listPartnerships),
+      route(programmeCaseRoutes.getProgrammeCase, grants.getProgrammeCase),
+      route(programmeCaseRoutes.listProgrammeCaseChoices, grants.listProgrammeCaseChoices),
+      route(programmeCaseRoutes.saveProgrammeCase, grants.saveProgrammeCase),
+      route(programmeCaseRoutes.submitProgrammeCase, grants.submitProgrammeCase),
+      route(programmeCaseRoutes.withdrawProgrammeCase, grants.withdrawProgrammeCase),
+      route(programmeCaseRoutes.approveProgrammeCase, grants.approveProgrammeCase),
+      route(programmeCaseRoutes.rejectProgrammeCase, grants.rejectProgrammeCase),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>

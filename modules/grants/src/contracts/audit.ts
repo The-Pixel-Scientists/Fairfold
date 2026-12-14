@@ -142,6 +142,13 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.partner_added',
   'grants.application.partner_changed',
   'grants.application.partner_removed',
+  // A programme's case (#208). Ids, the activity, budget and who sponsors
+  // and holds it, never the words of the case.
+  'grants.programme.case_saved',
+  'grants.programme.case_submitted',
+  'grants.programme.case_approved',
+  'grants.programme.case_rejected',
+  'grants.programme.case_withdrawn',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

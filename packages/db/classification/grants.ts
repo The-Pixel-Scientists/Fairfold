@@ -613,6 +613,29 @@ export const grants = {
     updated_by: internal,
     updated_at: internal,
   },
+  // A programme's case (#208): the funder's own planning, about no person.
+  'grants.programme_case': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    activity: internal,
+    need: internal,
+    strategic_fit: internal,
+    outcomes: internal,
+    indicators: internal,
+    risks: internal,
+    sponsor_id: internal,
+    budget_holder_id: internal,
+    budget_minor: internal,
+    approval_request_id: internal,
+    definition_key: internal,
+    step_id: internal,
+    board_decision_id: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -657,8 +680,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   'grants.audit_sample_grant': throughApplication,
   'grants.application_partner': { kind: 'party', column: 'person_id' },
-  // grants.label, grants.saved_view, grants.reminder_setting and
-  // grants.audit_sample are configuration, about no subject.
+  // grants.label, grants.saved_view, grants.reminder_setting,
+  // grants.audit_sample and grants.programme_case are configuration, about no
+  // subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -691,6 +715,7 @@ const emailedDecision: ProcessingEntry = {
 
 export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme': setUp,
+  'grants.programme_case': setUp,
   'grants.round': setUp,
   'grants.stage': setUp,
   'grants.rubric_criterion': setUp,
