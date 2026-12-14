@@ -19,6 +19,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { PersonDetailsForm } from './ChangeDetails.tsx';
+import { ExternalReferences } from './ExternalReferences.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadPerson } from './loaders.ts';
 import { Merges } from './Merges.tsx';
@@ -114,6 +115,12 @@ function Loaded({ personId }: { personId: string }) {
                   />
                 </Panel>
               )}
+              <ExternalReferences
+                partyId={person.id}
+                kind="person"
+                references={record.externalReferences}
+                onChanged={retry}
+              />
               <Panel title="Contact for">
                 <DataTable
                   caption="Organisations this person is a contact for"

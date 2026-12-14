@@ -158,6 +158,16 @@ describe('recipientOrganization', () => {
     });
   });
 
+  it('publishes a research organisation under its ROR id, in lower case', () => {
+    const identifiers = [{ scheme: 'XI-ROR', identifier: '03H2BXQ36', verified: true }] as const;
+    expect(
+      recipientOrganization(prefix, { ...organisation, identifiers: [...identifiers] }),
+    ).toEqual({
+      recipient: { id: 'XI-ROR-03h2bxq36', name: 'Riverside Food Bank' },
+      verified: true,
+    });
+  });
+
   it('falls back to the prefix and the organisation’s id, as unverified', () => {
     expect(recipientOrganization(prefix, { ...organisation, identifiers: [] })).toEqual({
       recipient: { id: `360G-northfield-${organisationId}`, name: 'Riverside Food Bank' },

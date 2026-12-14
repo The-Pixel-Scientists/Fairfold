@@ -579,6 +579,46 @@ describe('external references', () => {
     ).toEqual([]);
   });
 
+  /** A made-up ORCID iD with a correct check digit, new on every run. */
+  function orcid(): string {
+    const digits = Array.from({ length: 15 }, () => String(Math.floor(Math.random() * 10))).join(
+      '',
+    );
+    let total = 0;
+    for (const digit of digits) total = (total + Number(digit)) * 2;
+    const result = (12 - (total % 11)) % 11;
+    return `${digits}${result === 10 ? 'X' : String(result)}`.replace(/(.{4})(?=.)/g, '$1-');
+  }
+
+  it('keeps a person’s ORCID iD with its orcid.org address and finds them by it', async () => {
+    const ada = await person(tenantA, { given_name: 'Ada', family_name: `Orcid ${randomUUID()}` });
+    const id = orcid();
+    const added = await answer<{ externalId: string; url: string }>(
+      send(managerA, 'POST', urlOf(ada), {
+        system: 'orcid',
+        externalId: `https://orcid.org/${id}`,
+      }),
+      201,
+    );
+    expect(added).toMatchObject({ externalId: id, url: `https://orcid.org/${id}` });
+
+    const found = await answer<{ results: { id: string }[] }>(
+      send(managerA, 'POST', '/console/crm/search', { term: id }),
+    );
+    expect(found.results.map((hit) => hit.id)).toEqual([ada]);
+    const elsewhere = await answer<{ results: unknown[] }>(
+      send(managerB, 'POST', '/console/crm/search', { term: id }),
+    );
+    expect(elsewhere.results).toEqual([]);
+
+    const harbour = await org(tenantA, 'Orcid Harbour');
+    const onOrganisation = await send(managerA, 'POST', urlOf(harbour), {
+      system: 'orcid',
+      externalId: orcid(),
+    });
+    expect(onOrganisation.statusCode).toBe(400);
+  });
+
   it('refuses a second reference to the same system and id, and an address that is not https', async () => {
     const harbour = await org(tenantA, 'Twice Harbour');
     const externalId = `twice-${randomUUID()}`;

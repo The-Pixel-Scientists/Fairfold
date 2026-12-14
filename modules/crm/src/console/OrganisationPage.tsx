@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { legalForms } from '@pixel-scientists/party/contracts';
+import { legalForms, rorDisplay } from '@pixel-scientists/party/contracts';
 import type { ConsoleOrganisation } from '@pixel-scientists/party/contracts';
 import {
   Button,
@@ -19,6 +19,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
+import { ExternalReferences } from './ExternalReferences.tsx';
 import { useOrganisationExtensions } from './extensions.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { IdentifierActions } from './IdentifierActions.tsx';
@@ -35,7 +36,19 @@ type Contact = ConsoleOrganisation['contacts'][number];
 
 const identifierColumns: readonly Column<Identifier>[] = [
   { key: 'scheme', header: 'Register', rowHeader: true, cell: (row) => schemeWords(row.scheme) },
-  { key: 'identifier', header: 'Number', cell: (row) => row.identifier },
+  {
+    key: 'identifier',
+    header: 'Number',
+    cell: (row) => {
+      if (row.scheme !== 'XI-ROR') return row.identifier;
+      const ror = rorDisplay(row.identifier);
+      return (
+        <a href={ror.url} target="_blank" rel="noreferrer">
+          {ror.id}
+        </a>
+      );
+    },
+  },
   {
     key: 'verified',
     header: 'Checked',
@@ -241,6 +254,12 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   empty={<p className="text-muted">This organisation has no contacts yet.</p>}
                 />
               </Panel>
+              <ExternalReferences
+                partyId={organisation.id}
+                kind="organisation"
+                references={record.externalReferences}
+                onChanged={retry}
+              />
               {extensions.map(
                 ({ key, Panels }) =>
                   Panels !== undefined && <Panels key={key} organisationId={organisation.id} />,

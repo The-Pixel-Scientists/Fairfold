@@ -158,7 +158,9 @@ describe('adding an organisation', () => {
       );
     }
 
-    const sixth = within(screen.getByRole('group', { name: 'Number 6' }));
+    const sixth = within(
+      screen.getByRole('group', { name: `Number ${String(identifierSchemeIds.length + 1)}` }),
+    );
     expect(sixth.getByRole<HTMLSelectElement>('combobox').value).toBe('other');
     await user.type(sixth.getByRole('textbox', { name: 'Register code' }), 'US-EIN');
     expect(sixth.getByRole<HTMLInputElement>('textbox', { name: 'Register code' }).value).toBe(

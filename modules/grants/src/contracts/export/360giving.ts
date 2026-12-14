@@ -108,8 +108,8 @@ const charitySchemes: readonly IdentifierScheme[] = ['GB-CHC', 'GB-SC', 'GB-NIC'
 
 /**
  * An organisation as a 360Giving recipient. Its id is its first identifier
- * in scheme order (GB-CHC, GB-SC, GB-NIC, GB-COH, GB-MPR), verified or not,
- * as org-id.guide writes it, or the prefix and the organisation's id if it
+ * in scheme order (GB-CHC, GB-SC, GB-NIC, GB-COH, GB-MPR, XI-ROR), verified
+ * or not, as org-id.guide writes it (a ROR id in lower case, as ror.org does), or the prefix and the organisation's id if it
  * has none. Its charity number is its first charity register number, and
  * its company number its Companies House number. `verified` says whether
  * staff verified the identifier its id uses.
@@ -127,7 +127,9 @@ export function recipientOrganization(
   const company = find(['GB-COH']);
   return {
     recipient: {
-      id: first ? `${first.scheme}-${first.identifier}` : `${prefix}-${organisation.id}`,
+      id: first
+        ? `${first.scheme}-${first.scheme === 'XI-ROR' ? first.identifier.toLowerCase() : first.identifier}`
+        : `${prefix}-${organisation.id}`,
       name: organisation.name,
       ...(charity && { charityNumber: charity.identifier }),
       ...(company && { companyNumber: company.identifier }),

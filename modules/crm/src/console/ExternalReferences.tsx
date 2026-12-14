@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The ids a record has elsewhere (ADR 0008, #216): a person's ORCID iD,
+// linked to their page at orcid.org, and any id in another system, such as
+// Salesforce. Staff who manage records add and remove them; a person's
+// ORCID iD is checked for its form and check digit before it is kept.
+
+import { call } from '@pixel-scientists/domain/api';
+import {
+  asProblem,
+  Button,
+  DataTable,
+  FormField,
+  Input,
+  Panel,
+  Select,
+  useCan,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { addExternalReference, removeExternalReference } from '../contracts/index.ts';
+import type { ExternalReference, ExternalSystem } from '../contracts/index.ts';
+import { formatDay } from './words.ts';
+
+export const systemWords: Record<ExternalSystem, string> = {
+  orcid: 'ORCID iD',
+  salesforce: 'Salesforce',
+  twenty: 'Twenty',
+  other: 'Another system',
+};
+
+const failed = (error: unknown) => asProblem(error)?.detail ?? 'Something went wrong. Try again.';
+
+function AddForm({
+  partyId,
+  systems,
+  onSaved,
+  onCancel,
+}: {
+  partyId: string;
+  systems: readonly ExternalSystem[];
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const [system, setSystem] = useState<ExternalSystem>(systems[0] ?? 'other');
+  const [externalId, setExternalId] = useState('');
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  return (
+    <form
+      className="flex flex-col gap-4 rounded-md border border-divider bg-canvas p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setBusy(true);
+        setProblem('');
+        call(addExternalReference, {
+          params: { partyId },
+          body: {
+            system,
+            externalId,
+            ...(system !== 'orcid' && url.trim() !== '' && { url: url.trim() }),
+          },
+        })
+          .then(onSaved)
+          .catch((error: unknown) => {
+            setProblem(failed(error));
+          })
+          .finally(() => {
+            setBusy(false);
+          });
+      }}
+    >
+      {problem !== '' && (
+        <p role="alert" className="text-body text-danger">
+          {problem}
+        </p>
+      )}
+      <FormField id={`reference-system-${partyId}`} label="Where the id comes from">
+        <Select
+          value={system}
+          onChange={(event) => {
+            setSystem(event.currentTarget.value as ExternalSystem);
+          }}
+        >
+          {systems.map((each) => (
+            <option key={each} value={each}>
+              {systemWords[each]}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FormField
+        id={`reference-id-${partyId}`}
+        label={system === 'orcid' ? 'ORCID iD' : 'Id'}
+        hint={
+          system === 'orcid'
+            ? 'As orcid.org shows it, like 0000-0002-1825-0097. You can paste the whole address.'
+            : 'As the other system shows it.'
+        }
+      >
+        <Input
+          value={externalId}
+          onChange={(event) => {
+            setExternalId(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+      {system !== 'orcid' && (
+        <FormField
+          id={`reference-url-${partyId}`}
+          label="Link"
+          hint="Optional. The record's address in the other system, starting https://."
+        >
+          <Input
+            value={url}
+            onChange={(event) => {
+              setUrl(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={busy}>
+          Add the id
+        </Button>
+        <Button variant="quiet" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export interface ExternalReferencesProps {
+  partyId: string;
+  kind: 'person' | 'organisation';
+  references: readonly ExternalReference[];
+  /** Read the record again after a change. */
+  onChanged: () => void;
+}
+
+/** A record's ids elsewhere, with an ORCID iD first for a person. */
+export function ExternalReferences({
+  partyId,
+  kind,
+  references,
+  onChanged,
+}: ExternalReferencesProps) {
+  const may = useCan('crm.records.manage');
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState('');
+  const systems: readonly ExternalSystem[] =
+    kind === 'person'
+      ? ['orcid', 'salesforce', 'twenty', 'other']
+      : ['salesforce', 'twenty', 'other'];
+  const shown = [...references].sort(
+    (a, b) => Number(b.system === 'orcid') - Number(a.system === 'orcid'),
+  );
+  const columns: Column<ExternalReference>[] = [
+    {
+      key: 'system',
+      header: 'Where',
+      rowHeader: true,
+      cell: (row) => systemWords[row.system],
+    },
+    {
+      key: 'id',
+      header: 'Id',
+      cell: (row) =>
+        row.url === null ? (
+          <span className="break-all">{row.externalId}</span>
+        ) : (
+          <a href={row.url} target="_blank" rel="noreferrer" className="break-all">
+            {row.externalId}
+          </a>
+        ),
+    },
+    { key: 'added', header: 'Added', cell: (row) => formatDay(row.addedAt) },
+  ];
+  if (may) {
+    columns.push({
+      key: 'remove',
+      header: 'Change',
+      cell: (row) => (
+        <Button
+          variant="quiet"
+          onClick={() => {
+            setNotice('');
+            call(removeExternalReference, { params: { partyId, referenceId: row.id } })
+              .then(() => {
+                setNotice(`${systemWords[row.system]} removed.`);
+                onChanged();
+              })
+              .catch((error: unknown) => {
+                setNotice(failed(error));
+              });
+          }}
+        >
+          Remove
+          <span className="sr-only">
+            {' '}
+            {systemWords[row.system]} {row.externalId}
+          </span>
+        </Button>
+      ),
+    });
+  }
+  if (references.length === 0 && !may) return null;
+  return (
+    <Panel
+      title={kind === 'person' ? 'ORCID and other ids' : 'Ids in other systems'}
+      actions={
+        may && !adding ? (
+          <Button
+            onClick={() => {
+              setNotice('');
+              setAdding(true);
+            }}
+          >
+            Add an id
+          </Button>
+        ) : undefined
+      }
+    >
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
+      <DataTable
+        caption={
+          kind === 'person' ? "This person's ids elsewhere" : "This organisation's ids elsewhere"
+        }
+        captionHidden
+        columns={columns}
+        rows={shown}
+        rowKey={(row) => row.id}
+        empty={
+          <p className="text-muted">
+            {kind === 'person'
+              ? 'No ORCID iD or other id yet. Researchers and fellows often have an ORCID iD.'
+              : 'No ids from other systems yet.'}
+          </p>
+        }
+      />
+      {adding && (
+        <AddForm
+          partyId={partyId}
+          systems={systems}
+          onCancel={() => {
+            setAdding(false);
+          }}
+          onSaved={() => {
+            setAdding(false);
+            setNotice('Id added.');
+            onChanged();
+          }}
+        />
+      )}
+    </Panel>
+  );
+}
