@@ -42,6 +42,7 @@ import {
   stepsFor,
 } from './grants.ts';
 import type { Grant, Step, StepPlace } from './grants.ts';
+import { LifecyclePanel } from './LifecyclePanel.tsx';
 import { GRANTS_PATH } from './paths.ts';
 
 const percent = (part: number, whole: number) =>
@@ -404,6 +405,7 @@ function GrantView({ grant }: { grant: Grant }) {
           <VariationsPanel grant={grant} />
         </div>
         <div className="flex flex-col gap-6">
+          <LifecyclePanel submissionId={grant.submission.id} />
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
           <CloseoutPanel grant={grant} />

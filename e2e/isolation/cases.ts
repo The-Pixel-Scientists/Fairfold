@@ -337,6 +337,21 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId },
     json: { underspendMinor: 0 },
   })),
+  'GET /console/submissions/:submissionId/lifecycle': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/lifecycle/status': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { status: 'completed', effectiveOn: '2027-01-01' },
+  })),
+  'POST /console/submissions/:submissionId/lifecycle/roles': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { role: 'case_officer', membershipId: f.applicationId, startsOn: '2027-01-01' },
+  })),
+  'POST /console/submissions/:submissionId/lifecycle/roles/:roleId/end': record((f) => ({
+    params: { submissionId: f.applicationId, roleId: f.applicationId },
+    json: { endsOn: '2027-01-01' },
+  })),
   'GET /portal/applications/:applicationId/agreement': record((f) => ({
     params: { applicationId: f.applicationId },
   })),

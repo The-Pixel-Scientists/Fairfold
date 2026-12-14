@@ -542,6 +542,29 @@ export const grants = {
     created_at: internal,
     updated_at: internal,
   },
+  // Lifecycle (0260): a grant's statuses and the staff roles on it over time.
+  // Keys, ids and dates only; status and role names are the funder's wording.
+  'grants.grant_status': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    status: internal,
+    effective_on: internal,
+    recorded_by: internal,
+    created_at: internal,
+  },
+  'grants.grant_role': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    role: internal,
+    membership_id: internal,
+    starts_on: internal,
+    ends_on: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -582,6 +605,8 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.variation': throughApplication,
   'grants.closeout': throughApplication,
   'grants.spend_report': throughApplication,
+  'grants.grant_status': throughApplication,
+  'grants.grant_role': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
   // configuration, about no subject.
 };
@@ -685,6 +710,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.variation': application('decisions', 'contract'),
   'grants.closeout': application('grant_monitoring', 'contract'),
   'grants.spend_report': application('grant_monitoring', 'contract'),
+  'grants.grant_status': application('grant_monitoring', 'contract'),
+  'grants.grant_role': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

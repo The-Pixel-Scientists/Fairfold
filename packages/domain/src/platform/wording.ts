@@ -48,6 +48,14 @@ export const wordingGroups = {
     title: 'Kinds of form',
     hint: 'What your team calls each kind of standalone form. Application and progress report forms are made in Programmes.',
   },
+  grantStatuses: {
+    title: 'Where a grant stands',
+    hint: 'The statuses your team gives a grant as it moves from offer to close. Each change is dated and kept.',
+  },
+  grantRoles: {
+    title: 'Roles on a grant',
+    hint: 'What your team calls the people who look after a grant. Who held each role, and when, is kept.',
+  },
   reviews: {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
@@ -255,6 +263,52 @@ export const wordingCatalogue = {
     group: 'forms',
     label: 'Anything else',
     default: 'Other form',
+  },
+  'grant_status.under_offer': {
+    group: 'grantStatuses',
+    label: 'Offered, not yet accepted',
+    default: 'Under offer',
+  },
+  'grant_status.awarded': {
+    group: 'grantStatuses',
+    label: 'Accepted and running',
+    default: 'Grant awarded',
+  },
+  'grant_status.offer_withdrawn': {
+    group: 'grantStatuses',
+    label: 'The offer was taken back or turned down',
+    default: 'Offer withdrawn',
+  },
+  'grant_status.completed': {
+    group: 'grantStatuses',
+    label: 'The work was done and the grant closed',
+    default: 'Completed',
+  },
+  'grant_status.closed_incomplete': {
+    group: 'grantStatuses',
+    label: 'Closed before the work was done',
+    default: 'Closed incomplete',
+  },
+  'grant_role.case_officer': {
+    group: 'grantRoles',
+    label: 'Looks after the grant day to day',
+    default: 'Case officer',
+  },
+  'grant_role.lead': { group: 'grantRoles', label: 'Leads on the grant', default: 'Lead' },
+  'grant_role.director': {
+    group: 'grantRoles',
+    label: 'Signs off for the organisation',
+    default: 'Director',
+  },
+  'grant_role.budget_holder': {
+    group: 'grantRoles',
+    label: 'Holds the budget the grant is paid from',
+    default: 'Budget holder',
+  },
+  'grant_role.finance_contact': {
+    group: 'grantRoles',
+    label: 'Answers questions about payments',
+    default: 'Finance contact',
   },
 } as const satisfies Record<string, Word>;
 

@@ -499,6 +499,27 @@ export {
   type RoundDashboard,
 } from './finance/dashboards.ts';
 export {
+  defaultGrantRoles,
+  endGrantRole,
+  getLifecycle,
+  giveGrantRole,
+  grantRoleKeySchema,
+  grantRoleSchema,
+  lifecycleMessages,
+  lifecycleRoutes,
+  lifecycleSchema,
+  lifecycleStatuses,
+  lifecycleStatusSchema,
+  roleInputSchema,
+  setGrantStatus,
+  statusInputSchema,
+  type GrantRole,
+  type Lifecycle,
+  type LifecycleStatus,
+  type RoleInput,
+  type StatusInput,
+} from './award/lifecycle.ts';
+export {
   acceptReport,
   applicantReportListSchema,
   applicantReportSchema,
