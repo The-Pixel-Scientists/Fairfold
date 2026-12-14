@@ -6,7 +6,6 @@ import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
 import { pounds } from '../story.ts';
-import { ChartPanel } from './ChartPanel.tsx';
 import { ModelDiagram } from './charts/ModelDiagram.tsx';
 import { count } from './format.ts';
 import { InsightFrame } from './InsightFrame.tsx';
@@ -23,6 +22,7 @@ import {
   totalRows,
 } from './warehouseData.ts';
 import type { FeedTable, QueryRow } from './warehouseData.ts';
+import { ChartPanel } from '@pixel-scientists/ui';
 
 const code = 'font-mono text-sm';
 

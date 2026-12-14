@@ -4,8 +4,6 @@ import { Button, DataTable, Tag, buttonClassName } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import { pounds } from '../story.ts';
-import { ChartPanel } from './ChartPanel.tsx';
-import { HorizontalBars } from './charts/HorizontalBars.tsx';
 import { TileMap } from './charts/TileMap.tsx';
 import type { MapBand } from './charts/TileMap.tsx';
 import { percent } from './format.ts';
@@ -19,6 +17,7 @@ import {
 } from './geographyData.ts';
 import type { Area } from './geographyData.ts';
 import { InsightFrame } from './InsightFrame.tsx';
+import { ChartPanel, HorizontalBars } from '@pixel-scientists/ui';
 
 /**
  * Four steps spread from nearly paper to nearly ink. Each band's words are

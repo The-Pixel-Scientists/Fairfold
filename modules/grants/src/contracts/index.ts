@@ -491,6 +491,14 @@ export {
   type GrantTotals,
 } from './finance/register.ts';
 export {
+  getProgrammeDashboard,
+  getRoundDashboard,
+  programmeDashboardSchema,
+  roundDashboardSchema,
+  type ProgrammeDashboard,
+  type RoundDashboard,
+} from './finance/dashboards.ts';
+export {
   acceptReport,
   applicantReportListSchema,
   applicantReportSchema,

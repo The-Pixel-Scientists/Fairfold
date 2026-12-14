@@ -23,6 +23,7 @@ import { monitoringHandlers } from './monitoring/handlers.ts';
 import { applicantBudgetHandlers, applicantCountriesHandlers } from './finance/applicant.ts';
 import { awardHandlers } from './award/handlers.ts';
 import { financeHandlers } from './finance/handlers.ts';
+import { dashboardHandlers } from './finance/dashboards.ts';
 import { registerHandlers } from './finance/register.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
@@ -76,6 +77,7 @@ export function grantsHandlers(
     ...noteHandlers(deps),
     ...finance,
     ...registerHandlers(deps),
+    ...dashboardHandlers(deps),
     ...awardHandlers({ ...deps, schedule: finance.schedule }),
     ...applicantBudgetHandlers(deps),
     ...applicantCountriesHandlers(deps),

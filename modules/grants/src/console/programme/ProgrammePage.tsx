@@ -17,6 +17,7 @@ import { outcomeIds, outcomes } from '../../contracts/index.ts';
 import type { EmailTemplates, Outcome, Round } from '../../contracts/index.ts';
 import { useState } from 'react';
 
+import { programmeDashboardPath } from '../finance/paths.ts';
 import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatAwards, formatLocalDay } from './format.ts';
 import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
@@ -185,6 +186,7 @@ function Programme({ programmeId }: { programmeId: string }) {
                 onProblem={setProblem}
               />
             )}
+            <LinkButton to={programmeDashboardPath(programmeId)}>Dashboard</LinkButton>
             <LinkButton to={editProgrammePath(programmeId)}>Edit programme</LinkButton>
             <LinkButton to={newRoundPath(programmeId)} variant="primary">
               New round

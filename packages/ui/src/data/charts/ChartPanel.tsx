@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Panel, cx } from '@pixel-scientists/ui';
+import { cx } from '../../cx.ts';
+import { Panel } from '../../layout/Panel.tsx';
 import type { ReactNode } from 'react';
 
 export interface ChartPanelProps {

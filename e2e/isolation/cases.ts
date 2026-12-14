@@ -85,6 +85,9 @@ export const cases: Record<string, Case> = {
   'GET /console/programmes/:programmeId': record((f) => ({
     params: { programmeId: f.programmeId },
   })),
+  'GET /console/programmes/:programmeId/dashboard': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
   'PUT /console/programmes/:programmeId': record((f) => ({
     params: { programmeId: f.programmeId },
     json: programme,
@@ -108,6 +111,7 @@ export const cases: Record<string, Case> = {
   })),
   'GET /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId }, json: round })),
+  'GET /console/rounds/:roundId/dashboard': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/history': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/stages': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId/stages': record((f) => ({

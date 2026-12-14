@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Round and programme dashboards on live data (#178). Each is read from the
+// grants records as they stand, in one request, by staff who can read
+// submissions. Figures are counts, amounts in pence and days: no answer,
+// name or personal detail is in them, so they are internal. Equality
+// monitoring is not here: its figures go through Reporting's disclosure
+// control (ADR 0032), never a dashboard that shows small numbers.
+//
+// - A round: how many applications were started, sent and withdrawn, how
+//   many passed eligibility and reached each stage, what was asked (the
+//   planned budget lines of sent applications) against the round's budget,
+//   what was awarded, applications sent on each day the round was open (in
+//   the round's own time zone), and the countries the work is in.
+// - A programme: each round side by side in the order they opened, and what
+//   was awarded (by the year of the decision) and paid (by the year of the
+//   payment) each year.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { defineRoute } from '@pixel-scientists/domain/api';
+import { z } from 'zod';
+
+const count = z.int().nonnegative();
+const minor = z.int().nonnegative();
+const day = z.iso.date();
+
+export const roundDashboardSchema = z.object({
+  round: z.object({
+    id: idSchema,
+    title: z.string(),
+    programme: z.object({ id: idSchema, title: z.string() }),
+    opensAt: z.iso.datetime(),
+    closesAt: z.iso.datetime(),
+    timezone: z.string(),
+    budgetMinor: minor,
+  }),
+  currency: z.literal('GBP'),
+  figures: z.object({
+    started: count,
+    submitted: count,
+    withdrawn: count,
+    eligible: count,
+    decided: count,
+    awarded: count,
+    askedMinor: minor,
+    /** Applications sent with a budget, which is what `askedMinor` adds up. */
+    asking: count,
+    awardedMinor: minor,
+  }),
+  /** Every stage in order, with the sent applications that have reached it or gone past it. */
+  stages: z.array(z.object({ id: idSchema, name: z.string(), reached: count })),
+  /** Each day from opening to closing, with the applications sent that day. Late ones count on their own day. */
+  days: z.array(z.object({ day, sent: count })),
+  /** Countries named on sent applications, most first, with how many applications name each. */
+  countries: z.array(z.object({ code: z.string().length(2), applications: count })),
+});
+
+export type RoundDashboard = z.infer<typeof roundDashboardSchema>;
+
+export const programmeDashboardSchema = z.object({
+  programme: z.object({ id: idSchema, title: z.string() }),
+  currency: z.literal('GBP'),
+  rounds: z.array(
+    z.object({
+      id: idSchema,
+      title: z.string(),
+      opensAt: z.iso.datetime(),
+      closesAt: z.iso.datetime(),
+      budgetMinor: minor,
+      submitted: count,
+      awarded: count,
+      askedMinor: minor,
+      awardedMinor: minor,
+    }),
+  ),
+  /** Each calendar year with an award or a payment, oldest first. */
+  years: z.array(
+    z.object({ year: z.int(), awarded: count, awardedMinor: minor, paidMinor: minor }),
+  ),
+});
+
+export type ProgrammeDashboard = z.infer<typeof programmeDashboardSchema>;
+
+export const getRoundDashboard = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/rounds/:roundId/dashboard',
+  summary: "A round's figures: applications by day, the stages reached, asked against budget",
+  params: z.strictObject({ roundId: idSchema }),
+  responses: { 200: roundDashboardSchema },
+});
+
+export const getProgrammeDashboard = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/programmes/:programmeId/dashboard',
+  summary: "A programme's rounds compared, and what it awarded and paid each year",
+  params: z.strictObject({ programmeId: idSchema }),
+  responses: { 200: programmeDashboardSchema },
+});
