@@ -71,3 +71,7 @@ GRANT SELECT, DELETE,
               created_by, updated_by),
       UPDATE (organisation_id, person_id, role, share_minor, note, updated_by)
    ON grants.application_partner TO app_api;
+-- Subject access, which the worker runs, reads a person's partner rows.
+GRANT SELECT (tenant_id, id, application_id, organisation_id, person_id, role, share_minor, note,
+              created_by, created_at, updated_by, updated_at)
+   ON grants.application_partner TO app_worker;

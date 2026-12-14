@@ -124,6 +124,17 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'created_by',
     'created_at',
   ],
+  'grants.application_partner': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'organisation_id',
+    'person_id',
+    'role',
+    'share_minor',
+    'note',
+    ...ACTORS,
+  ],
   'grants.assignment': [
     'tenant_id',
     'id',

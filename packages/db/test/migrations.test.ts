@@ -127,9 +127,10 @@ describe('migrations', { timeout: 300_000 }, () => {
       // from migrator, so TRUNCATE them too. And 0079's down refuses while
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
-      // TRUNCATE.
+      // TRUNCATE, with the events (0285) that name a form for sign-ups.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
-                         forms.response, forms.respondent_token`.execute(trx);
+                         forms.response, forms.respondent_token, engage.event,
+                         engage.event_attendee`.execute(trx);
       // And 0021's while a membership holds a wave 1 role, which the wave 1
       // seed's tests leave behind. Empty the memberships and every table
       // that refers to them.
