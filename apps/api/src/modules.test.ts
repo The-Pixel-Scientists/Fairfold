@@ -101,6 +101,7 @@ import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
   partyPreferenceRoutes,
+  partyChangeRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -207,6 +208,7 @@ describe('composeModules', () => {
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
+      ...Object.values(partyChangeRoutes),
       ...Object.values(programmeRoutes),
       ...Object.values(programmeFileRoutes),
       ...Object.values(formRoutes),
@@ -261,6 +263,7 @@ describe('composeModules', () => {
     const used = new Set(
       [
         ...Object.values(partyRoutes),
+        ...Object.values(partyChangeRoutes),
         ...Object.values(programmeRoutes),
         ...Object.values(formRoutes),
         ...Object.values(applicationRoutes),

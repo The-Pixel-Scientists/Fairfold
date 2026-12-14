@@ -74,3 +74,8 @@ export {
   takeOrganisationSnapshot,
   type SnapshotContext,
 } from './snapshot.ts';
+export {
+  changeRequestHandlers,
+  changesNeedApproval,
+  type ChangeRequestDependencies,
+} from './change-requests.ts';

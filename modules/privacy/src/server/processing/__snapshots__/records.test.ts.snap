@@ -62,6 +62,7 @@ crm.merge_record_row | crm | party_records | legitimate_interests | internal | t
 crm.segment | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 party.consent | party | party_records | legal_obligation | personal | tenant_lifetime - | other | party.consent.person_id
 party.organisation | party | party_records | legitimate_interests | personal | tenant_lifetime - | contact | party.organisation.id
+party.organisation_change_request | party | party_records | legitimate_interests | personal | tenant_lifetime - | contact | party.organisation_change_request.organisation_id
 party.organisation_identifier | party | party_records | legitimate_interests | internal | tenant_lifetime - | - | party.organisation_identifier.organisation_id
 party.party | party | party_records | legitimate_interests | internal | tenant_lifetime - | other | party.party.id
 party.person | party | party_records | legitimate_interests | personal | tenant_lifetime - | identity,contact | party.person.id

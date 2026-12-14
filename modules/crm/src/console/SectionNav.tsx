@@ -2,6 +2,7 @@
 
 import { Link, useCan } from '@pixel-scientists/ui';
 
+import { CHANGES_PATH } from './changes/api.ts';
 import {
   CRM_PATH,
   DUPLICATES_PATH,
@@ -14,6 +15,7 @@ import {
 export function SectionNav() {
   const duplicates = useCan('crm.duplicates.review');
   const imports = useCan('crm.imports.run');
+  const changes = useCan('party.records.read');
   return (
     <nav aria-label="Records sections">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body">
@@ -23,6 +25,11 @@ export function SectionNav() {
         {duplicates && (
           <li>
             <Link to={DUPLICATES_PATH}>Possible duplicates</Link>
+          </li>
+        )}
+        {changes && (
+          <li>
+            <Link to={CHANGES_PATH}>Organisation changes</Link>
           </li>
         )}
         <li>

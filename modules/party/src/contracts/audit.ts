@@ -30,6 +30,11 @@ export const partyAuditActions = defineAuditActions('party', [
   'party.suppression.added',
   'party.organisation_snapshot.created',
   'party.value_history.viewed',
+  // Organisation change requests (#197). Field ids only, never a value.
+  'party.organisation.change_requested',
+  'party.organisation.change_withdrawn',
+  'party.organisation.change_approved',
+  'party.organisation.change_declined',
 ]);
 
 export type PartyAuditAction = (typeof partyAuditActions)[number];

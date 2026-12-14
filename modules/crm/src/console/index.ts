@@ -44,6 +44,17 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./PersonPage.tsx'),
   },
   {
+    path: '/crm/change-requests',
+    title: 'Organisation changes',
+    load: () => import('./changes/ChangeRequestsPage.tsx'),
+  },
+  {
+    path: '/crm/change-requests/:requestId',
+    title: 'Organisation change',
+    params: ids,
+    load: () => import('./changes/ChangeRequestPage.tsx'),
+  },
+  {
     path: '/crm/duplicates',
     title: 'Possible duplicates',
     load: () => import('./duplicates/DuplicatesPage.tsx'),

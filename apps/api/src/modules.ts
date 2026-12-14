@@ -76,12 +76,17 @@ import {
 } from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
-import { partyRecordRoutes, partyRoutes } from '@pixel-scientists/party/contracts';
+import {
+  partyChangeRoutes,
+  partyRecordRoutes,
+  partyRoutes,
+} from '@pixel-scientists/party/contracts';
 import {
   organisationNames,
   partyErasure,
   partyHandlers,
   partyRecordHandlers,
+  changeRequestHandlers,
   partyRepoint,
   partyResolvers,
   partySubjectData,
@@ -462,8 +467,9 @@ export function composeModules(
 ): ComposedModules {
   const deps = moduleDependencies(inputs);
   const composed = composedFor(inputs, factories, () => modules.routes);
-  const party = partyHandlers({ notFound });
+  const party = partyHandlers({ notFound, refuse });
   const records = partyRecordHandlers({ notFound, refuse });
+  const changes = changeRequestHandlers({ notFound, refuse });
   const grants = grantsHandlers({
     notFound,
     refuse,
@@ -572,6 +578,13 @@ export function composeModules(
       route(partyRecordRoutes.endRelationship, records.endRelationship),
       route(partyRecordRoutes.getOrganisationHistory, records.getOrganisationHistory),
       route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
+      route(partyChangeRoutes.getMyOrganisationChange, changes.getMyOrganisationChange),
+      route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
+      route(partyChangeRoutes.withdrawOrganisationChange, changes.withdrawOrganisationChange),
+      route(partyChangeRoutes.listChangeRequests, changes.listChangeRequests),
+      route(partyChangeRoutes.getChangeRequest, changes.getChangeRequest),
+      route(partyChangeRoutes.approveChangeRequest, changes.approveChangeRequest),
+      route(partyChangeRoutes.declineChangeRequest, changes.declineChangeRequest),
       route(programmeRoutes.listProgrammes, grants.listProgrammes),
       route(programmeRoutes.createProgramme, grants.createProgramme, {
         replay: ({ tx, context, id }) =>

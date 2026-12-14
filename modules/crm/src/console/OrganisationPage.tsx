@@ -15,6 +15,7 @@ import {
   useCan,
   useLoad,
 } from '@pixel-scientists/ui';
+import { PendingChange } from './changes/PendingChange.tsx';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -187,6 +188,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 description={legalForms[organisation.legalForm]}
               />
               <MergedNotice />
+              <PendingChange organisationId={organisation.id} />
               {extensions.map(
                 ({ key, Summary }) =>
                   Summary !== undefined && <Summary key={key} organisationId={organisation.id} />,

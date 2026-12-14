@@ -22,6 +22,7 @@ import {
   type PortalOrganisationList,
   type Profile,
   type ProfileInput,
+  changeRequestMessages,
 } from '../contracts/index.ts';
 import {
   consoleOrganisation,
@@ -37,6 +38,7 @@ import {
   isCurrentContact,
   personIdForUser,
 } from './people.ts';
+import { changesNeedApproval } from './change-requests.ts';
 import { partyDb, type Tx } from './tables.ts';
 
 /** What the platform gives a handler for audit, bound to the request's transaction and actor. */
@@ -59,6 +61,8 @@ export interface PartyContext {
 /** What the platform passes in: a failure that reads exactly as a missing record does. */
 export interface PartyDependencies {
   readonly notFound: () => Error;
+  /** A request the caller can fix; without it, a refusal reads as a missing record. */
+  readonly refuse?: (status: 400 | 409, detail: string) => Error;
 }
 
 interface Args<I> {
@@ -92,7 +96,7 @@ function organisationChanges(input: OrganisationInput): AuditChanges {
   };
 }
 
-export function partyHandlers({ notFound }: PartyDependencies) {
+export function partyHandlers({ notFound, refuse }: PartyDependencies) {
   /** The caller's person, made from their account on the first request. */
   async function ownPerson(tx: Tx, context: PartyContext): Promise<Id> {
     const { userId, email } = context.session;
@@ -242,6 +246,9 @@ export function partyHandlers({ notFound }: PartyDependencies) {
     body: OrganisationInput;
   }>): Promise<PortalOrganisation> {
     const { organisationId } = input.params;
+    if (await changesNeedApproval(tx, organisationId)) {
+      throw refuse?.(409, changeRequestMessages.needsApproval) ?? notFound();
+    }
     const found = await updateOrganisation(
       tx,
       { membershipId: context.membership.id },

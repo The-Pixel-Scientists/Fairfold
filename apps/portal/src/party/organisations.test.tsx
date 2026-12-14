@@ -23,6 +23,8 @@ setUpPortalTests();
 const LIST = 'GET /portal/organisations';
 const CREATE = 'POST /portal/organisations';
 const ONE = `/portal/organisations/${ORGANISATION_ID}`;
+const CHANGE = `${ONE}/change-request`;
+const free = { [`GET ${CHANGE}`]: ok({ needsApproval: false, latest: null }) };
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 const box = (name: string) => screen.getByRole('textbox', { name });
 const choice = (name: string) => screen.getByRole('combobox', { name });
@@ -317,6 +319,7 @@ describe('changing an organisation', () => {
     const user = userEvent.setup();
     const sent = stubApi({
       ...signedIn,
+      ...free,
       [`GET ${ONE}`]: ok(organisation({ website: 'https://eastmere.example.org/' })),
       [`PUT ${ONE}`]: ok(organisation({ name: 'Eastmere Garden Trust' })),
       [LIST]: organisationList(organisation({ name: 'Eastmere Garden Trust' })),
@@ -377,6 +380,7 @@ describe('changing an organisation', () => {
     let reads = 0;
     stubApi({
       ...signedIn,
+      ...free,
       [`GET ${ONE}`]: () => {
         reads += 1;
         return reads === 1 ? problem(503, 'Try again later.') : ok(organisation());
@@ -391,5 +395,40 @@ describe('changing an organisation', () => {
         'Eastmere Community Garden',
       );
     });
+  });
+
+  it('asks for a change once the organisation has applied, and says where the last ask stands', async () => {
+    const user = userEvent.setup();
+    const declined = {
+      id: '0193a8f0-0000-7000-8000-00000000c001',
+      state: 'declined',
+      changedFields: ['organisation.website'],
+      proposed: null,
+      reason: 'That website belongs to another charity.',
+      requestedAt: '2026-12-01T10:00:00.000Z',
+      decidedAt: '2026-12-02T10:00:00.000Z',
+    };
+    const sent = stubApi({
+      ...signedIn,
+      [`GET ${ONE}`]: ok(organisation()),
+      [`GET ${CHANGE}`]: ok({ needsApproval: true, latest: declined }),
+      [`POST ${CHANGE}`]: ok({ needsApproval: true, latest: null }),
+      [LIST]: organisationList(organisation()),
+    });
+    openPortal(`/northfield/organisations/${ORGANISATION_ID}`);
+    await heading('Ask to change organisation details');
+
+    expect(await screen.findByText('That website belongs to another charity.')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Number 1' })).toBeNull();
+
+    await user.clear(box('Organisation name'));
+    await user.type(box('Organisation name'), 'Eastmere Garden Trust');
+    await user.click(screen.getByRole('button', { name: 'Ask for this change' }));
+
+    await heading('Your organisations');
+    const body = sent.find(({ key }) => key === `POST ${CHANGE}`)?.body;
+    expect(body).toMatchObject({ name: 'Eastmere Garden Trust' });
+    expect(body).not.toHaveProperty('identifiers');
+    expect(sent.some(({ key }) => key === `PUT ${ONE}`)).toBe(false);
   });
 });

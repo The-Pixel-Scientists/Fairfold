@@ -195,6 +195,20 @@ export const cases: Record<string, Case> = {
     params: { organisationId: f.organisationId },
     json: organisation,
   })),
+  'GET /portal/organisations/:organisationId/change-request': record((f) => ({
+    params: { organisationId: f.organisationId },
+  })),
+  'POST /portal/organisations/:organisationId/change-request': record((f) => ({
+    params: { organisationId: f.organisationId },
+    json: {
+      name: organisation.name,
+      legalForm: organisation.legalForm,
+      registeredAddress: organisation.registeredAddress,
+    },
+  })),
+  'DELETE /portal/organisations/:organisationId/change-request': record((f) => ({
+    params: { organisationId: f.organisationId },
+  })),
 
   // Triage.
   'GET /console/grants': list((f) => ({ query: { programme: f.programmeId } })),
@@ -247,6 +261,19 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId, partnerId: f.applicationId },
   })),
   'GET /console/partnerships': list((f) => ({ query: { organisation: f.organisationId } })),
+  'GET /console/organisation-change-requests': list((f) => ({
+    query: { organisation: f.organisationId, state: 'all' },
+  })),
+  'GET /console/organisation-change-requests/:requestId': record((f) => ({
+    params: { requestId: f.organisationId },
+  })),
+  'POST /console/organisation-change-requests/:requestId/approve': record((f) => ({
+    params: { requestId: f.organisationId },
+  })),
+  'POST /console/organisation-change-requests/:requestId/decline': record((f) => ({
+    params: { requestId: f.organisationId },
+    json: { reason: 'Probe' },
+  })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },
   })),

@@ -54,6 +54,13 @@ export const party: SchemaCatalogue = {
             'new_value',
           ]),
           ...columns('UPDATE', 'party.value_history', ['old_value', 'new_value']),
+          // Clearing what was proposed for an erased organisation (migration 0284).
+          ...columns('SELECT', 'party.organisation_change_request', [
+            'tenant_id',
+            'organisation_id',
+            'proposed',
+          ]),
+          'UPDATE on column party.organisation_change_request.proposed',
           ...columns('SELECT', 'app.job_request', [
             'tenant_id',
             'id',
