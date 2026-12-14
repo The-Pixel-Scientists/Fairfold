@@ -502,6 +502,7 @@ export {
   defaultGrantRoles,
   endGrantRole,
   getLifecycle,
+  getSubmissionHistory,
   giveGrantRole,
   grantRoleKeySchema,
   grantRoleSchema,

@@ -122,5 +122,27 @@ describe('a grant over time', () => {
 
     const other = await t.send(t.managerB, 'GET', path(made.id));
     expect(other.statusCode).toBe(404);
+
+    // The grant's history, newest first, narrowed to one field or one person.
+    type History = { events: { action: string; changes: Record<string, unknown> }[] };
+    const history = (query = '') =>
+      answer<History>(t.send(t.managerA, 'GET', `/console/submissions/${made.id}/history${query}`));
+    const all = await history();
+    expect(all.events.map((event) => event.action)).toEqual(
+      expect.arrayContaining([
+        'grants.application.status_changed',
+        'grants.application.role_changed',
+      ]),
+    );
+    const statuses = await history('?field=grants.grant_status.status');
+    expect(statuses.events).toHaveLength(2);
+    expect(statuses.events[0]?.changes['grants.grant_status.status']).toEqual({
+      before: 'under_offer',
+      after: 'awarded',
+    });
+    const nobody = await history('?by=00000000-0000-4000-8000-000000000000');
+    expect(nobody.events).toEqual([]);
+    const elsewhere = await t.send(t.managerB, 'GET', `/console/submissions/${made.id}/history`);
+    expect(elsewhere.statusCode).toBe(404);
   });
 });

@@ -51,3 +51,15 @@ export * from './theme/index.ts';
 export * from './combobox/index.ts';
 export * from './approval/index.ts';
 export * from './record-access/index.ts';
+export { RecordHistory } from './record-history/RecordHistory.tsx';
+export type { RecordHistoryProps } from './record-history/RecordHistory.tsx';
+export {
+  actorName,
+  changeCount,
+  entityLabel,
+  entityModule,
+  fieldLabel,
+  formatWhen,
+  moduleLabel,
+  valueText,
+} from './record-history/words.ts';

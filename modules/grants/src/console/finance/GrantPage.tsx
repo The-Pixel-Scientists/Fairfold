@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { call } from '@pixel-scientists/domain/api';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   DataTable,
   EmptyState,
@@ -8,6 +10,7 @@ import {
   Notice,
   PageHeader,
   Panel,
+  RecordHistory,
   Stats,
   SummaryList,
   Tag,
@@ -16,9 +19,11 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useCallback } from 'react';
 
 import {
   agreementStates,
+  getSubmissionHistory,
   conditionStates,
   grantStatuses,
   paymentBases,
@@ -382,6 +387,15 @@ function CloseoutPanel({ grant }: { grant: Grant }) {
   );
 }
 
+/** Who changed the application and its grant, and when. */
+function GrantHistory({ submissionId }: { submissionId: string }) {
+  const load = useCallback(
+    (query: RecordHistoryQuery) => call(getSubmissionHistory, { params: { submissionId }, query }),
+    [submissionId],
+  );
+  return <RecordHistory load={load} what="this grant" />;
+}
+
 function GrantView({ grant }: { grant: Grant }) {
   const today = todayOnCalendar();
   if (grant.award.awardMinor === null) {
@@ -409,6 +423,7 @@ function GrantView({ grant }: { grant: Grant }) {
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
           <CloseoutPanel grant={grant} />
+          <GrantHistory submissionId={grant.submission.id} />
         </div>
       </div>
     </div>

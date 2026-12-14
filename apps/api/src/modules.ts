@@ -98,6 +98,7 @@ import { inboxRoutes } from './platform/approvals/index.ts';
 import {
   listAuditEventsHandler,
   readAuditExportHandler,
+  recordHistory,
   replayAuditExportRequest,
   requestAuditExportHandler,
   searchAuditEventsHandler,
@@ -670,16 +671,20 @@ export function composeModules(
       route(financeRoutes.listGrants, grants.listGrants),
       route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
       route(financeRoutes.getProgrammeDashboard, grants.getProgrammeDashboard),
-      route(lifecycleRoutes.getLifecycle, grants.getLifecycle),
-      route(lifecycleRoutes.setGrantStatus, grants.setGrantStatus),
-      route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),
-      route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),
       route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
       route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
       route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries),
       route(financeRoutes.getApplicantCountries, grants.getApplicantCountries),
       route(financeRoutes.setApplicantCountries, grants.setApplicantCountries),
+      route(lifecycleRoutes.getLifecycle, grants.getLifecycle),
+      route(
+        lifecycleRoutes.getSubmissionHistory,
+        recordHistory('grants.application', 'submissionId'),
+      ),
+      route(lifecycleRoutes.setGrantStatus, grants.setGrantStatus),
+      route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),
+      route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>
@@ -866,6 +871,7 @@ export function composeModules(
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
+      route(governanceRoutes.getBoardHistory, recordHistory('governance.board', 'boardId')),
       route(governanceRoutes.createBoard, governance.createBoard, {
         replay: ({ tx, context, id }) =>
           governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),

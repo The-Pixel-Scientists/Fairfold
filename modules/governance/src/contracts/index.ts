@@ -110,6 +110,7 @@ export {
   createMeeting,
   downloadMeetingPack,
   getBoard,
+  getBoardHistory,
   getMeeting,
   governanceRoutes,
   listBoards,

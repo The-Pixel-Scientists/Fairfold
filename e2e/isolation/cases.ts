@@ -337,6 +337,9 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId },
     json: { underspendMinor: 0 },
   })),
+  'GET /console/submissions/:submissionId/history': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
   'GET /console/submissions/:submissionId/lifecycle': record((f) => ({
     params: { submissionId: f.applicationId },
   })),

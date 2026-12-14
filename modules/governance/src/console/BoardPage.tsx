@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
   DataTable,
@@ -8,6 +9,7 @@ import {
   Link,
   Notice,
   PageHeader,
+  RecordHistory,
   Tag,
   useCan,
   useLoad,
@@ -15,9 +17,9 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
-import { archiveBoard } from '../contracts/index.ts';
+import { archiveBoard, getBoardHistory } from '../contracts/index.ts';
 import type { MeetingList } from '../contracts/index.ts';
 import { BoardDialog } from './BoardDialog.tsx';
 import { DecisionsSection } from './DecisionsSection.tsx';
@@ -159,6 +161,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
           />
         )}
       </Section>
+      <BoardHistory boardId={board.id} />
       <DecisionsSection
         boardId={board.id}
         decisions={decisions}
@@ -207,6 +210,15 @@ function BoardView({ initial }: { initial: BoardPageData }) {
       )}
     </>
   );
+}
+
+/** Who changed the group, and when. */
+function BoardHistory({ boardId }: { boardId: string }) {
+  const load = useCallback(
+    (query: RecordHistoryQuery) => call(getBoardHistory, { params: { boardId }, query }),
+    [boardId],
+  );
+  return <RecordHistory load={load} what="this group" />;
 }
 
 function LoadedBoard({ boardId }: { boardId: string }) {

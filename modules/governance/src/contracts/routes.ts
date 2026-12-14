@@ -16,6 +16,10 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { boardInputSchema, boardListSchema, boardSchema } from './boards.ts';
@@ -83,6 +87,17 @@ export const getBoard = defineRoute({
   path: '/console/boards/:boardId',
   summary: 'Read a board or other group',
   responses: { 200: boardSchema },
+});
+
+/** Who changed what on a board, and when (#193). */
+export const getBoardHistory = defineRoute({
+  ...read,
+  ...board,
+  method: 'GET',
+  path: '/console/boards/:boardId/history',
+  summary: 'Read the changes to a board or other group, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
 });
 
 export const createBoard = defineRoute({
@@ -345,6 +360,7 @@ export const removeInterest = defineRoute({
 export const governanceRoutes = {
   listBoards,
   getBoard,
+  getBoardHistory,
   createBoard,
   updateBoard,
   archiveBoard,

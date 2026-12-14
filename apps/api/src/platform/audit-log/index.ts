@@ -19,3 +19,4 @@ export {
   AUDIT_EXPORT_ROW_LIMIT,
   auditExportRows,
 } from './rows.ts';
+export { recordHistory } from './record-history.ts';

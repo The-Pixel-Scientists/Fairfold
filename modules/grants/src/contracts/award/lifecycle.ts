@@ -16,6 +16,10 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 /** A grant's lifecycle statuses, in the order a grant usually moves through them, with the words shipped for each. */
@@ -148,8 +152,20 @@ export const endGrantRole = defineRoute({
   responses: { 200: lifecycleSchema },
 });
 
+/** Who changed what on the application and its grant, and when (#193). */
+export const getSubmissionHistory = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/history',
+  summary: 'Read the changes to a submission and its grant, newest first',
+  params: submission,
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const lifecycleRoutes = {
   getLifecycle,
+  getSubmissionHistory,
   setGrantStatus,
   giveGrantRole,
   endGrantRole,
