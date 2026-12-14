@@ -38,7 +38,7 @@ const nobody = { programmeId: null, decidedYear: null, minAwardMinor: null, maxA
 /** Pence from what CurrencyInput gives: a number of pounds, or null where nothing usable was typed. */
 function toMinor(value: unknown): number | null {
   if (typeof value === 'object' && value !== null && 'amountMinor' in value) {
-    const minor = (value).amountMinor;
+    const minor = value.amountMinor;
     return typeof minor === 'number' ? minor : null;
   }
   return null;
