@@ -19,7 +19,12 @@ export const invitationsTable = (page: Page) =>
 export const memberRow = (page: Page, text: string | RegExp) =>
   membersTable(page).getByRole('row', { name: text });
 
-export const status = (page: Page) => page.getByRole('status').filter({ hasText: /\S/ });
+/** What the page says after a change: not the members list's own count above the table. */
+export const status = (page: Page) =>
+  page
+    .getByRole('status')
+    .filter({ hasText: /\S/ })
+    .filter({ hasNotText: /^[\d,]+ members?( of [\d,]+ match)?$/ });
 
 /** Opens the team from the navigation. */
 export async function openTeam(page: Page): Promise<void> {

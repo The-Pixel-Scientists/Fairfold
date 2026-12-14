@@ -272,7 +272,7 @@ export const wordingCatalogue = {
   'grant_status.awarded': {
     group: 'grantStatuses',
     label: 'Accepted and running',
-    default: 'Grant awarded',
+    default: 'In delivery',
   },
   'grant_status.offer_withdrawn': {
     group: 'grantStatuses',

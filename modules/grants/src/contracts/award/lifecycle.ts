@@ -25,7 +25,7 @@ import { z } from 'zod';
 /** A grant's lifecycle statuses, in the order a grant usually moves through them, with the words shipped for each. */
 export const lifecycleStatuses = {
   under_offer: 'Under offer',
-  awarded: 'Grant awarded',
+  awarded: 'In delivery',
   offer_withdrawn: 'Offer withdrawn',
   completed: 'Completed',
   closed_incomplete: 'Closed incomplete',
