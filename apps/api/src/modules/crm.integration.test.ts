@@ -627,3 +627,134 @@ describe('external references', () => {
     expect(await count(tenantA, 'crm.external_reference')).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('relationships', () => {
+  type Link = {
+    id: string;
+    kind: string;
+    side: 'from' | 'to';
+    other: { id: string; name: string | null };
+    endsOn: string | null;
+    current: boolean;
+  };
+  const linksOf = (party: string) => `/console/crm/parties/${party}/relationships`;
+  const list = async (member: Member, party: string) =>
+    (await answer<{ relationships: Link[] }>(send(member, 'GET', linksOf(party)))).relationships;
+
+  it('records a trustee on both records, keeps one open link, and ends it with dates', async () => {
+    const [trust, ada] = [await org(tenantA, 'Linked Trust'), await person(tenantA)];
+    const made = await answer<Link>(
+      send(managerA, 'POST', linksOf(ada), {
+        kind: 'trustee',
+        organisationId: trust,
+        startsOn: '2022-04-01',
+      }),
+      201,
+    );
+    expect(made).toMatchObject({ kind: 'trustee', side: 'from', current: true });
+    const trustees = await answer<{ id: string }>(
+      send(managerA, 'POST', '/console/crm/segments', {
+        name: `Trustees ${randomUUID()}`,
+        filters: { [randomUUID()]: { field: 'relationship', operator: 'has', value: 'trustee' } },
+      }),
+      201,
+    );
+    const found = await answer<{ members: { partyId: string }[] }>(
+      send(managerA, 'GET', `/console/crm/segments/${trustees.id}/members`),
+    );
+    expect(found.members.map(({ partyId }) => partyId)).toEqual(
+      expect.arrayContaining([ada, trust]),
+    );
+    expect(made.other).toMatchObject({ id: trust, name: 'Linked Trust' });
+    expect((await list(managerA, trust)).map((link) => [link.id, link.side])).toEqual([
+      [made.id, 'to'],
+    ]);
+    expect(
+      (await send(managerA, 'POST', linksOf(ada), { kind: 'trustee', organisationId: trust }))
+        .statusCode,
+    ).toBe(409);
+    // A trustee is a person, never an organisation.
+    expect(
+      (
+        await send(managerA, 'POST', linksOf(trust), {
+          kind: 'trustee',
+          organisationId: await org(tenantA, 'Other Trust'),
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    const ended = await answer<Link>(
+      send(managerA, 'PUT', `${linksOf(ada)}/${made.id}/dates`, {
+        startsOn: '2022-04-01',
+        endsOn: '2024-03-31',
+      }),
+    );
+    expect(ended).toMatchObject({ endsOn: '2024-03-31', current: false });
+    expect(
+      (
+        await send(managerA, 'PUT', `${linksOf(ada)}/${made.id}/dates`, {
+          startsOn: '2024-04-01',
+          endsOn: '2024-03-31',
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(await events(tenantA, 'crm.relationship.added')).toContainEqual(
+      expect.objectContaining({ entity_id: made.id }),
+    );
+    expect(await events(tenantA, 'crm.relationship.dates_changed')).toContainEqual(
+      expect.objectContaining({ entity_id: made.id }),
+    );
+  });
+
+  it("adds a funder's own kind, refuses its name twice, and keeps links inside the tenant", async () => {
+    const label = `Founding member ${randomUUID().slice(0, 8)}`;
+    const kind = await answer<{ id: string; shipped: boolean }>(
+      send(managerA, 'POST', '/console/crm/relationship-kinds', { label, from: 'any' }),
+      201,
+    );
+    expect(kind.shipped).toBe(false);
+    expect(
+      (
+        await send(managerA, 'POST', '/console/crm/relationship-kinds', {
+          label: label.toUpperCase(),
+          from: 'any',
+        })
+      ).statusCode,
+    ).toBe(409);
+    const kinds = await answer<{ kinds: { id: string }[] }>(
+      send(managerA, 'GET', '/console/crm/relationship-kinds'),
+    );
+    expect(kinds.kinds.map((row) => row.id)).toEqual(expect.arrayContaining(['trustee', kind.id]));
+    expect(
+      (
+        await answer<{ kinds: { id: string }[] }>(
+          send(managerB, 'GET', '/console/crm/relationship-kinds'),
+        )
+      ).kinds.map((row) => row.id),
+    ).not.toContain(kind.id);
+
+    const [network, member, theirs] = [
+      await org(tenantA, 'Linked Network'),
+      await org(tenantA, 'Linked Member'),
+      await org(tenantB, 'Their Network'),
+    ];
+    await answer(
+      send(managerA, 'POST', linksOf(member), { kind: kind.id, organisationId: network }),
+      201,
+    );
+    expect(
+      (await send(managerA, 'POST', linksOf(member), { kind: 'partner', organisationId: theirs }))
+        .statusCode,
+    ).toBe(404);
+    expect((await send(managerB, 'GET', linksOf(member))).statusCode).toBe(404);
+    expect(
+      (await send(managerB, 'POST', linksOf(theirs), { kind: kind.id, organisationId: theirs }))
+        .statusCode,
+    ).not.toBe(201);
+    expect(await count(tenantB, 'crm.relationship')).toBe(0);
+    expect(
+      (await send(reviewerA, 'POST', linksOf(member), { kind: 'partner', organisationId: network }))
+        .statusCode,
+    ).toBe(403);
+  });
+});

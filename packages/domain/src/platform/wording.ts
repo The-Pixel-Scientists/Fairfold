@@ -52,6 +52,10 @@ export const wordingGroups = {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
   },
+  relationships: {
+    title: 'Kinds of relationship',
+    hint: 'What your team calls each kind of link between a person or an organisation and an organisation. Add kinds of your own on any organisation or person record.',
+  },
 } as const;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -175,6 +179,41 @@ export const wordingCatalogue = {
     group: 'kinds',
     label: 'A programme that moves entrants on or out through its stages',
     default: 'Staged challenge',
+  },
+  'relationship.parent_organisation': {
+    group: 'relationships',
+    label: 'Owns or runs another organisation',
+    default: 'Parent organisation',
+  },
+  'relationship.partner': {
+    group: 'relationships',
+    label: 'Works in partnership with an organisation',
+    default: 'Partner',
+  },
+  'relationship.alumni': {
+    group: 'relationships',
+    label: 'Was once part of or funded by an organisation',
+    default: 'Alumni',
+  },
+  'relationship.staff_member': {
+    group: 'relationships',
+    label: 'Works for an organisation',
+    default: 'Staff member',
+  },
+  'relationship.trustee': {
+    group: 'relationships',
+    label: "Sits on an organisation's board",
+    default: 'Trustee',
+  },
+  'relationship.ambassador': {
+    group: 'relationships',
+    label: 'Speaks for an organisation',
+    default: 'Ambassador',
+  },
+  'relationship.network_member': {
+    group: 'relationships',
+    label: 'Belongs to a network or membership body',
+    default: 'Network member',
   },
   'kind.winner': {
     group: 'kinds',

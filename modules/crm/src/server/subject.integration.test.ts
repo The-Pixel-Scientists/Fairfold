@@ -131,6 +131,7 @@ describe('crmSubjectData', () => {
       'crm.interaction',
       'crm.list_member',
       'crm.merge_record',
+      'crm.relationship',
     ]);
     expect(data['crm.interaction']).toHaveLength(1);
     expect(data['crm.interaction']?.[0]?.['crm.interaction.summary']).toEqual({

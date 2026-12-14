@@ -3,7 +3,7 @@
 // crm's part of a merge (ADR 0025), run in the merge's own transaction like
 // every module's, whether or not crm is switched on for the tenant. The
 // loser's list memberships, interactions and external references move to
-// the survivor. A list the survivor is already on keeps only the survivor's
+// the survivor, and so do its relationships. A list the survivor is already on keeps only the survivor's
 // membership, and an event-fed interaction the survivor already has stays on
 // the loser, since no app role may delete an interaction and the unique key
 // refuses a second one. Merge records are never touched: they keep the ids
@@ -76,12 +76,54 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
     .returning('id')
     .execute();
 
+  // A relationship moves to the survivor unless it would then join the survivor to itself, or
+  // the survivor already holds the same open link: those stay on the loser, as no app role may
+  // delete a relationship.
+  const relationships = [];
+  for (const end of ['from_party_id', 'to_party_id'] as const) {
+    const other = end === 'from_party_id' ? 'to_party_id' : 'from_party_id';
+    const rows = await db
+      .updateTable('crm.relationship')
+      .set({ [end]: survivorId })
+      .where(end, '=', loserId)
+      .where(other, '<>', survivorId)
+      .where((eb) =>
+        eb.or([
+          eb('crm.relationship.ends_on', 'is not', null),
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom('crm.relationship as kept')
+                .select('kept.id')
+                .where(`kept.${end}`, '=', survivorId)
+                .whereRef(`kept.${other}`, '=', `crm.relationship.${other}`)
+                .whereRef('kept.kind', '=', 'crm.relationship.kind')
+                .where((inner) =>
+                  inner.or([
+                    inner.and([
+                      inner('kept.custom_kind_id', 'is', null),
+                      inner('crm.relationship.custom_kind_id', 'is', null),
+                    ]),
+                    inner('kept.custom_kind_id', '=', inner.ref('crm.relationship.custom_kind_id')),
+                  ]),
+                )
+                .where('kept.ends_on', 'is', null),
+            ),
+          ),
+        ]),
+      )
+      .returning('id')
+      .execute();
+    relationships.push(...rows);
+  }
+
   return {
     ok: true,
     rows: [
       ...moved('crm.list_member', members),
       ...moved('crm.interaction', interactions),
       ...moved('crm.external_reference', references),
+      ...moved('crm.relationship', relationships),
     ],
   };
 }
@@ -95,7 +137,12 @@ async function restore(
   tx: Tx,
   { loserId, survivorId, rows }: RestoreInput,
 ): Promise<RepointResult> {
-  const ids = restoreIds(rows, ['crm.list_member', 'crm.interaction', 'crm.external_reference']);
+  const ids = restoreIds(rows, [
+    'crm.list_member',
+    'crm.interaction',
+    'crm.external_reference',
+    'crm.relationship',
+  ]);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = crmDb(tx);
   let moved = 0;
@@ -128,6 +175,18 @@ async function restore(
       .returning('id')
       .execute();
     moved += back.length;
+  }
+  if (ids['crm.relationship'].length > 0) {
+    for (const end of ['from_party_id', 'to_party_id'] as const) {
+      const back = await db
+        .updateTable('crm.relationship')
+        .set({ [end]: loserId })
+        .where('id', 'in', ids['crm.relationship'])
+        .where(end, '=', survivorId)
+        .returning('id')
+        .execute();
+      moved += back.length;
+    }
   }
   return restoreResult(rows, moved);
 }

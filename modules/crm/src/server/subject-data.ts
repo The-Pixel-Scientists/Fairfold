@@ -34,6 +34,25 @@ export const subjectTables: Readonly<
     }
   >
 > = {
+  'crm.relationship': {
+    subjectColumn: ['from_party_id', 'to_party_id'],
+    columns: internal(
+      'tenant_id',
+      'id',
+      'kind',
+      'custom_kind_id',
+      'from_party_id',
+      'from_kind',
+      'to_party_id',
+      'to_kind',
+      'starts_on',
+      'ends_on',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
+    ),
+  },
   'crm.list_member': {
     subjectColumn: 'party_id',
     columns: internal(

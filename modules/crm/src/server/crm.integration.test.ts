@@ -1000,6 +1000,7 @@ describe('segments', () => {
       interaction_kind: 'note',
       last_interaction: '2026-01-01',
       created: '2026-01-01',
+      relationship: 'trustee',
     };
     const people = [await person(a), await person(a)];
     for (const [field, { operators }] of Object.entries(segmentFields)) {

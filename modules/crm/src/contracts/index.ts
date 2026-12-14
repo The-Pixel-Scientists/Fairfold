@@ -162,6 +162,35 @@ export {
   type ExternalReferenceInput,
   type ExternalSystem,
 } from './references.ts';
+export {
+  addRelationship,
+  addRelationshipKind,
+  archiveRelationshipKind,
+  changeRelationshipDates,
+  listRelationshipKinds,
+  listRelationships,
+  relationshipDatesSchema,
+  relationshipFromKinds,
+  relationshipInputSchema,
+  relationshipKindInputSchema,
+  relationshipKindListSchema,
+  relationshipKinds,
+  relationshipKindSchema,
+  relationshipListSchema,
+  relationshipMessages,
+  relationshipRoutes,
+  relationshipSchema,
+  shippedRelationshipKinds,
+  type Relationship,
+  type RelationshipDates,
+  type RelationshipFromKind,
+  type RelationshipInput,
+  type RelationshipKind,
+  type RelationshipKindInput,
+  type RelationshipKindList,
+  type RelationshipList,
+  type ShippedRelationshipKind,
+} from './relationships.ts';
 export { crmRoutes } from './routes.ts';
 export { cursorSchema, isPersonal, PAGE_SIZE, pageQuerySchema } from './schemas.ts';
 export {

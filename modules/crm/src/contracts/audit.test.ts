@@ -26,6 +26,10 @@ describe('crm audit actions', () => {
         'crm.import.confirmed',
         'crm.external_reference.added',
         'crm.external_reference.removed',
+        'crm.relationship_kind.added',
+        'crm.relationship_kind.archived',
+        'crm.relationship.added',
+        'crm.relationship.dates_changed',
       ]),
     );
   });

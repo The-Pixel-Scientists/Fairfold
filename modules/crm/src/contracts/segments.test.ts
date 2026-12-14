@@ -34,6 +34,7 @@ describe('segment filters', () => {
       'contact_for',
       'interaction_kind',
       'last_interaction',
+      'relationship',
       'created',
     ]);
     for (const { sensitivity } of Object.values(segmentFields)) {

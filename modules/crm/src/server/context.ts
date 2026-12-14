@@ -79,6 +79,15 @@ type Tables = {
     added_by: string;
     created_at: Generated<Date>;
   };
+  'crm.relationship': {
+    id: Generated<string>;
+    kind: string;
+    custom_kind_id: string | null;
+    from_party_id: string;
+    to_party_id: string;
+    starts_on: string | null;
+    ends_on: string | null;
+  };
   'crm.duplicate_dismissal': {
     tenant_id: string;
     id: Generated<string>;

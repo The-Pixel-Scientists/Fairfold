@@ -32,6 +32,11 @@ export const crmAuditActions = defineAuditActions('crm', [
   'crm.import.confirmed',
   'crm.external_reference.added',
   'crm.external_reference.removed',
+  // Relationships with dates (migration 0301): ids, the kind and dates.
+  'crm.relationship_kind.added',
+  'crm.relationship_kind.archived',
+  'crm.relationship.added',
+  'crm.relationship.dates_changed',
 ]);
 
 export type CrmAuditAction = (typeof crmAuditActions)[number];

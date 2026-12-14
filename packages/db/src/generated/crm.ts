@@ -143,6 +143,35 @@ export interface CrmMergeRecordRow {
   tenant_id: string;
 }
 
+export interface CrmRelationship {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  custom_kind_id: string | null;
+  ends_on: Timestamp | null;
+  from_kind: string;
+  from_party_id: string;
+  id: Generated<string>;
+  kind: string;
+  starts_on: Timestamp | null;
+  tenant_id: string;
+  to_kind: Generated<string>;
+  to_party_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface CrmRelationshipKind {
+  archived_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  from_kind: string;
+  id: Generated<string>;
+  label: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface CrmSegment {
   archived_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -167,5 +196,7 @@ export interface DB {
   'crm.list_member': CrmListMember;
   'crm.merge_record': CrmMergeRecord;
   'crm.merge_record_row': CrmMergeRecordRow;
+  'crm.relationship': CrmRelationship;
+  'crm.relationship_kind': CrmRelationshipKind;
   'crm.segment': CrmSegment;
 }

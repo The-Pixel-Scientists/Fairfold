@@ -42,6 +42,8 @@ const CRM_TABLES = [
   'crm.import_row',
   'crm.external_reference',
   'crm.duplicate_dismissal',
+  'crm.relationship_kind',
+  'crm.relationship',
 ];
 
 let tenant: TestTenant;

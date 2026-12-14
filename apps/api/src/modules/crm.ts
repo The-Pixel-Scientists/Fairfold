@@ -205,6 +205,21 @@ export const crmComposition: ModuleFactory = ({
       replay: ({ tx, id }) => handlers.replayReference({ tx, id: platform.created(id) }),
     }),
     route(crmRoutes.removeExternalReference, handlers.removeExternalReference),
+    route(crmRoutes.listRelationshipKinds, handlers.listRelationshipKinds),
+    route(crmRoutes.addRelationshipKind, handlers.addRelationshipKind, {
+      replay: ({ tx, id }) => handlers.replayRelationshipKind({ tx, id: platform.created(id) }),
+    }),
+    route(crmRoutes.archiveRelationshipKind, handlers.archiveRelationshipKind),
+    route(crmRoutes.listRelationships, handlers.listRelationships),
+    route(crmRoutes.addRelationship, handlers.addRelationship, {
+      replay: ({ tx, id, input }) =>
+        handlers.replayRelationship({
+          tx,
+          id: platform.created(id),
+          partyId: input.params.partyId,
+        }),
+    }),
+    route(crmRoutes.changeRelationshipDates, handlers.changeRelationshipDates),
     route(crmRoutes.listLists, handlers.listLists),
     route(crmRoutes.createList, handlers.createList, {
       replay: ({ tx, id }) => handlers.replayList({ tx, id: platform.created(id) }),

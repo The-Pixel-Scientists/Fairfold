@@ -11,6 +11,7 @@ import { listRoutes } from './lists.ts';
 import { mergeRoutes } from './merge.ts';
 import { recordRoutes } from './records.ts';
 import { referenceRoutes } from './references.ts';
+import { relationshipRoutes } from './relationships.ts';
 import { searchParties } from './search.ts';
 import { segmentRoutes } from './segments.ts';
 
@@ -18,6 +19,7 @@ export const crmRoutes = {
   searchParties,
   ...recordRoutes,
   ...referenceRoutes,
+  ...relationshipRoutes,
   ...duplicateRoutes,
   ...mergeRoutes,
   ...listRoutes,

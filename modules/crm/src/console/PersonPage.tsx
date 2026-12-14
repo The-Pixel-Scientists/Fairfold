@@ -24,6 +24,7 @@ import { loadPerson } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName } from './words.ts';
@@ -126,6 +127,7 @@ function Loaded({ personId }: { personId: string }) {
                   }
                 />
               </Panel>
+              <RelationshipsPanel partyId={person.id} partyKind="person" />
               {record.lists.length > 0 && (
                 <Panel title="Lists">
                   <ul className="flex flex-col gap-1">

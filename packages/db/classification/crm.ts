@@ -163,6 +163,27 @@ export const crm = {
     added_by: internal,
     ...times,
   },
+  'crm.relationship_kind': {
+    ...key,
+    label: internal,
+    from_kind: internal,
+    archived_at: internal,
+    ...times,
+    ...actors,
+  },
+  'crm.relationship': {
+    ...key,
+    kind: internal,
+    custom_kind_id: internal,
+    from_party_id: internal,
+    from_kind: internal,
+    to_party_id: internal,
+    to_kind: internal,
+    starts_on: internal,
+    ends_on: internal,
+    ...times,
+    ...actors,
+  },
 } satisfies ClassificationRegistry;
 
 /**
@@ -177,6 +198,7 @@ export const crmSubjects: SubjectPathRegistry = {
   'crm.import_row': { kind: 'parties', columns: ['created_party_id', 'duplicate_party_id'] },
   'crm.duplicate_dismissal': { kind: 'parties', columns: ['party_id', 'other_party_id'] },
   'crm.external_reference': { kind: 'party', column: 'party_id' },
+  'crm.relationship': { kind: 'parties', columns: ['from_party_id', 'to_party_id'] },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -204,4 +226,6 @@ export const crmProcessing: ProcessingRegistry<typeof crm> = {
   'crm.import_row': records(parties, ['identity', 'contact']),
   'crm.duplicate_dismissal': records(parties, ['other']),
   'crm.external_reference': records(parties, ['online_identifiers']),
+  'crm.relationship_kind': records([], []),
+  'crm.relationship': records(parties, ['other']),
 };

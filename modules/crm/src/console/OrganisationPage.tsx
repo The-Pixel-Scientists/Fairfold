@@ -26,6 +26,7 @@ import { loadOrganisation } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName, schemeWords } from './words.ts';
@@ -241,6 +242,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   empty={<p className="text-muted">This organisation has no contacts yet.</p>}
                 />
               </Panel>
+              <RelationshipsPanel partyId={organisation.id} partyKind="organisation" />
               {extensions.map(
                 ({ key, Panels }) =>
                   Panels !== undefined && <Panels key={key} organisationId={organisation.id} />,
