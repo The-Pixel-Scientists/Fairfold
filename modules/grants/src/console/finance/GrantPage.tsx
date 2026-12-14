@@ -30,6 +30,7 @@ import { useParam } from '../programme/Page.tsx';
 import { submissionPath } from '../submissions/paths.ts';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
+import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
 import {
@@ -408,6 +409,7 @@ function GrantView({ grant }: { grant: Grant }) {
         <div className="flex flex-col gap-6">
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
+          <PartnersPanel submissionId={grant.submission.id} />
           <RisksPanel submissionId={grant.submission.id} />
           <GrantAuditsPanel submissionId={grant.submission.id} />
           <CloseoutPanel grant={grant} />

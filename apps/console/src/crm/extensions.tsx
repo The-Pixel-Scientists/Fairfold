@@ -14,6 +14,7 @@ import {
   OrganisationApplicationsPanel,
   OrganisationFunding,
   OrganisationGrantsPanel,
+  OrganisationPartnershipsPanel,
   OrganisationRisksPanel,
 } from '@pixel-scientists/grants/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
@@ -37,6 +38,7 @@ function GrantsPanels(props: RecordPartProps) {
     <>
       <OrganisationGrantsPanel {...props} />
       <OrganisationApplicationsPanel {...props} />
+      <OrganisationPartnershipsPanel {...props} />
       <OrganisationRisksPanel {...props} />
     </>
   );

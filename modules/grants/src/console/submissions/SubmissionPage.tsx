@@ -30,6 +30,7 @@ import { StagePath } from './detail/StagePath.tsx';
 import { loadSubmission } from './loaders.ts';
 import { MessagesPanel } from './messages/MessagesPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
+import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
@@ -39,7 +40,17 @@ import { EligibilityTag, StatusTag } from './words.tsx';
 const NO_QUERY: SubmissionQuery = {};
 
 /** The tabs a link can open by name, as `#finance` on the address. */
-const TABS = ['application', 'eligibility', 'finance', 'reports', 'notes', 'messages', 'history'];
+const TABS = [
+  'application',
+  'eligibility',
+  'partners',
+  'finance',
+  'reports',
+  'risks',
+  'notes',
+  'messages',
+  'history',
+];
 
 function About({ submission }: { submission: Submission }) {
   return (
@@ -100,6 +111,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   id: 'eligibility',
                   label: 'Eligibility',
                   content: <EligibilityTab submission={submission} />,
+                },
+                {
+                  id: 'partners',
+                  label: 'Partners',
+                  content: <PartnersPanel submissionId={submission.id} />,
                 },
                 {
                   id: 'finance',

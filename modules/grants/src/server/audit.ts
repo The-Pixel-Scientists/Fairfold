@@ -186,4 +186,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.risk_reviewed': application,
   'grants.audit_sample.drawn': aggregate,
   'grants.application.audit_recorded': application,
+  'grants.application.partner_added': application,
+  'grants.application.partner_changed': application,
+  'grants.application.partner_removed': application,
 };

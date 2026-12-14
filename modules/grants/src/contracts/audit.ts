@@ -138,6 +138,10 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // note is never kept in the log.
   'grants.audit_sample.drawn',
   'grants.application.audit_recorded',
+  // Partners (#195). Ids, roles and shares only, never the note.
+  'grants.application.partner_added',
+  'grants.application.partner_changed',
+  'grants.application.partner_removed',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

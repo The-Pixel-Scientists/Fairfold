@@ -56,6 +56,10 @@ export const wordingGroups = {
     title: 'Kinds of risk',
     hint: 'How your team sorts the risks it records on applications and grants.',
   },
+  partners: {
+    title: 'Partner roles',
+    hint: 'What your team calls the part each partner organisation or person plays on an application or grant.',
+  },
 } as const;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -289,6 +293,31 @@ export const wordingCatalogue = {
     group: 'risks',
     label: 'A law, regulation or condition may be broken',
     default: 'Legal and compliance',
+  },
+  'partner_role.joint_applicant': {
+    group: 'partners',
+    label: 'Applies jointly with the lead organisation',
+    default: 'Joint applicant',
+  },
+  'partner_role.delivery_partner': {
+    group: 'partners',
+    label: 'Does part of the work',
+    default: 'Delivery partner',
+  },
+  'partner_role.co_funder': {
+    group: 'partners',
+    label: 'Puts money into the work as well',
+    default: 'Co-funder',
+  },
+  'partner_role.adviser': {
+    group: 'partners',
+    label: 'Gives advice or expertise',
+    default: 'Adviser',
+  },
+  'partner_role.collaborator': {
+    group: 'partners',
+    label: 'Works alongside in another way',
+    default: 'Collaborator',
   },
 } as const satisfies Record<string, Word>;
 

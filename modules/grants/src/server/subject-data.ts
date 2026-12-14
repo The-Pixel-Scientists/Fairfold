@@ -181,6 +181,14 @@ export const subjectTables: Readonly<
       ...internal('answers_saved_at'),
     ],
   },
+  // Where the person is a partner on an application (migration 0283).
+  'grants.application_partner': {
+    column: 'person_id',
+    columns: [
+      ...keyAndActors,
+      ...internal('application_id', 'organisation_id', 'person_id', 'role', 'share_minor', 'note'),
+    ],
+  },
   'grants.decision': {
     column: 'application_id',
     parent: 'grants.application',

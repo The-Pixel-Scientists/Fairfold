@@ -41,6 +41,7 @@ import {
   noteRoutes,
   riskRoutes,
   auditSampleRoutes,
+  partnerRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -696,6 +697,11 @@ export function composeModules(
       route(auditSampleRoutes.getAuditSample, grants.getAuditSample),
       route(auditSampleRoutes.recordAuditResult, grants.recordAuditResult),
       route(auditSampleRoutes.listGrantAudits, grants.listGrantAudits),
+      route(partnerRoutes.listPartners, grants.listPartners),
+      route(partnerRoutes.addPartner, grants.addPartner),
+      route(partnerRoutes.changePartner, grants.changePartner),
+      route(partnerRoutes.removePartner, grants.removePartner),
+      route(partnerRoutes.listPartnerships, grants.listPartnerships),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>

@@ -126,6 +126,9 @@ describe('grants audit actions', () => {
       'Application risk reviewed',
       'Audit sample drawn',
       'Application audit recorded',
+      'Application partner added',
+      'Application partner changed',
+      'Application partner removed',
     ]);
   });
 });

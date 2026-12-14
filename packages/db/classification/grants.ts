@@ -596,6 +596,23 @@ export const grants = {
     recorded_by: internal,
     recorded_at: internal,
   },
+  // Partners (0283): which organisations and people work on an
+  // application besides the lead, by key. The note is staff's record of the
+  // partnership, as a variation's reason is.
+  'grants.application_partner': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    organisation_id: internal,
+    person_id: internal,
+    role: internal,
+    share_minor: internal,
+    note: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -639,6 +656,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.risk': throughApplication,
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   'grants.audit_sample_grant': throughApplication,
+  'grants.application_partner': { kind: 'party', column: 'person_id' },
   // grants.label, grants.saved_view, grants.reminder_setting and
   // grants.audit_sample are configuration, about no subject.
 };
@@ -746,6 +764,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.risk_review': application('grant_monitoring', 'legitimate_interests'),
   'grants.audit_sample': setUp,
   'grants.audit_sample_grant': application('grant_monitoring', 'legitimate_interests'),
+  'grants.application_partner': application('grant_applications', 'legitimate_interests', [
+    'applicant',
+    'applicant_contact',
+  ]),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

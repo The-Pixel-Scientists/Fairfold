@@ -44,6 +44,8 @@ export const REPOINT_COLUMNS = [
   'privacy.rights_request.subject_person_id',
   'assure.monitoring_visit.organisation_id',
   'assure.visit_attendee.person_id',
+  'grants.application_partner.organisation_id',
+  'grants.application_partner.person_id',
 ] as const;
 
 /**
@@ -54,6 +56,15 @@ export const SET_ONCE_COLUMNS = [
   'assure.lookup_officer.person_id',
   'assure.screening_match.subject_party_id',
 ] as const;
+
+/** A partner on `application`, without its party keys. */
+const partnerRow = (tenant: TestTenant, application: string, member: string): Row => ({
+  tenant_id: tenant.id,
+  application_id: application,
+  role: 'delivery_partner',
+  created_by: member,
+  updated_by: member,
+});
 
 /** A row for each of REPOINT_COLUMNS in `tenant`, and a survivor of each kind. */
 export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
@@ -127,6 +138,23 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
           await insert('assure.visit_attendee', {
             tenant_id: tenant.id,
             visit_id: visit,
+            person_id: person,
+          }),
+        ),
+        key(
+          'grants.application_partner',
+          'organisation_id',
+          await insert('grants.application_partner', {
+            ...partnerRow(tenant, released.application, released.manager),
+            organisation_id: organisation,
+          }),
+          organisation,
+        ),
+        key(
+          'grants.application_partner',
+          'person_id',
+          await insert('grants.application_partner', {
+            ...partnerRow(tenant, released.application, released.manager),
             person_id: person,
           }),
         ),

@@ -91,6 +91,7 @@ grants.application | grants | grant_applications | contract | special_category |
 grants.application_file | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_file.application_id
 grants.application_message | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_message.application_id
 grants.application_note | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_note.application_id
+grants.application_partner | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.application_partner.person_id
 grants.message_notification | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.message_notification.recipient_person_id
 grants.monitoring_response | grants | grant_applications | consent | special_category | tenant_lifetime - | other | grants.monitoring_response.application_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id

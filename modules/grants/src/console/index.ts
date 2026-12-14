@@ -265,3 +265,8 @@ export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';
 
 /** The live risks on an organisation's applications and grants, for its record in CRM. */
 export { OrganisationRisksPanel } from './risks/OrganisationRisks.tsx';
+/** Where an organisation or person is a partner, for their record in CRM. */
+export {
+  OrganisationPartnershipsPanel,
+  PersonPartnershipsPanel,
+} from './partners/OrganisationPartnerships.tsx';

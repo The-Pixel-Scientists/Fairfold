@@ -470,3 +470,19 @@ export async function listOrganisations(
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };
 }
+
+/**
+ * Which of these parties are merged into another record or erased, for
+ * another module that shows a link to a party it no longer leads to; an
+ * unknown id is left out.
+ */
+export async function partiesGone(tx: Tx, ids: readonly string[]): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await partyDb(tx)
+    .selectFrom('party.party')
+    .select('id')
+    .where('id', 'in', [...new Set(ids)])
+    .where('status', 'in', ['merged', 'erased'])
+    .execute();
+  return new Set(rows.map(({ id }) => id));
+}

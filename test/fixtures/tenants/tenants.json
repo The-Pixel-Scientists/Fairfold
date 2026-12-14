@@ -61,6 +61,7 @@
     "paymentId": "@absent",
     "processorId": "@absent",
     "referenceId": "@absent",
+    "partnerId": "@absent",
     "reportId": "@absent",
     "roleId": "@absent",
     "riskId": "@absent",

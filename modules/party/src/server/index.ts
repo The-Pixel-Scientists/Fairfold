@@ -29,6 +29,7 @@ export {
   organisationName,
   organisationNames,
   organisationSummaries,
+  partiesGone,
   type OrganisationDetails,
 } from './organisations.ts';
 export {
