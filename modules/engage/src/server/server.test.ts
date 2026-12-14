@@ -45,6 +45,7 @@ describe('engage routes', () => {
       'listAudienceOptions',
       'listDeliveries',
       'listMailings',
+      'listPersonDeliveries',
       'listPublishedStories',
       'listStories',
     ]);

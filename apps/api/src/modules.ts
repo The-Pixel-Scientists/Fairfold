@@ -908,6 +908,7 @@ export function composeModules(
       route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
       route(governanceRoutes.checkDelegation, governance.checkDelegation),
       route(governanceRoutes.listMembers, governance.listMembers),
+      route(governanceRoutes.listSeats, governance.listSeats),
       route(governanceRoutes.addMember, governance.addMember, {
         replay: ({ tx, context, id }) =>
           governance.getMember({ tx, context, input: { params: { memberId: created(id) } } }),

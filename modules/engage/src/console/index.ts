@@ -61,3 +61,4 @@ export const engageConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './Landing.tsx';
+export { PersonMailingsPanel } from './PersonMailings.tsx';

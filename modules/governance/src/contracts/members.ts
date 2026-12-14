@@ -63,3 +63,13 @@ export type Member = z.infer<typeof memberSchema>;
 export const memberListSchema = z.object({ members: z.array(memberSchema) });
 
 export type MemberList = z.infer<typeof memberListSchema>;
+
+/** The person whose seats to list. */
+export const seatsQuerySchema = z.strictObject({ person: idSchema });
+
+/** Every seat one person holds or held, in any group, each with its group's name. */
+export const seatListSchema = z.object({
+  seats: z.array(memberSchema.extend({ boardName: z.string() })),
+});
+
+export type SeatList = z.infer<typeof seatListSchema>;

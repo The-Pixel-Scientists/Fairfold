@@ -178,3 +178,22 @@ export const deliveryPageSchema = z.object({
 });
 
 export type DeliveryPage = z.infer<typeof deliveryPageSchema>;
+
+/** The person whose mailings to list. */
+export const personDeliveryQuerySchema = z.strictObject({ person: idSchema });
+
+/** The most mailings listed for one person, newest first. */
+export const MAX_PERSON_DELIVERIES = 100;
+
+/** The mailings sent, or meant, to one person, newest first. */
+export const personDeliveryListSchema = z.object({
+  deliveries: z.array(
+    deliverySchema.omit({ personId: true }).extend({
+      mailingId: idSchema,
+      mailingName: z.string(),
+      subject: z.string(),
+    }),
+  ),
+});
+
+export type PersonDeliveryList = z.infer<typeof personDeliveryListSchema>;

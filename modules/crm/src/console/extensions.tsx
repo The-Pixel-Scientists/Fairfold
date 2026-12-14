@@ -27,3 +27,21 @@ export const CrmExtensions = Extensions.Provider;
 
 export const useOrganisationExtensions = (): readonly OrganisationExtension[] =>
   useContext(Extensions);
+
+export interface PersonPartProps {
+  personId: string;
+}
+
+/** What another tool adds to a person's page: panels after their lists. */
+export interface PersonExtension {
+  /** Unique among the extensions, for React. */
+  key: string;
+  Panels: ComponentType<PersonPartProps>;
+}
+
+const PersonExtensions = createContext<readonly PersonExtension[]>([]);
+
+/** Gives CRM's person page the parts other tools add. */
+export const CrmPersonExtensions = PersonExtensions.Provider;
+
+export const usePersonExtensions = (): readonly PersonExtension[] => useContext(PersonExtensions);

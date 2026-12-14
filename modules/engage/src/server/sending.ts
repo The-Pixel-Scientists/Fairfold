@@ -15,12 +15,14 @@ import { idSchema } from '@pixel-scientists/domain';
 import type { ConsentPurpose } from '@pixel-scientists/party/contracts';
 
 import {
+  MAX_PERSON_DELIVERIES,
   MAX_RECIPIENTS,
   engageRefusals,
   type AudienceEstimate,
   type Delivery,
   type DeliveryPage,
   type DeliveryState,
+  type PersonDeliveryList,
   type Mailing,
 } from '../contracts/index.ts';
 import {
@@ -202,5 +204,40 @@ export function sendingHandlers(deps: EngageDependencies) {
     return { deliveries, nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null };
   }
 
-  return { estimateAudience, sendMailing, cancelMailing, listDeliveries };
+  /** What was sent, or meant, to one person, newest first: drafts never reach anyone. */
+  async function listPersonDeliveries({
+    tx,
+    input,
+  }: Args<{ query: { person: string } }>): Promise<PersonDeliveryList> {
+    const rows = await engageDb(tx)
+      .selectFrom('engage.delivery as d')
+      .innerJoin('engage.mailing as m', 'm.id', 'd.mailing_id')
+      .select([
+        'd.id',
+        'd.mailing_id',
+        'd.state',
+        'd.code',
+        'd.attempted_at',
+        'm.name',
+        'm.subject',
+      ])
+      .where('d.person_id', '=', input.query.person)
+      .orderBy('d.created_at', 'desc')
+      .orderBy('d.id', 'desc')
+      .limit(MAX_PERSON_DELIVERIES)
+      .execute();
+    return {
+      deliveries: rows.map((row) => ({
+        id: row.id,
+        mailingId: row.mailing_id,
+        mailingName: row.name,
+        subject: row.subject,
+        state: row.state as DeliveryState,
+        code: row.code,
+        attemptedAt: row.attempted_at === null ? null : iso(row.attempted_at),
+      })),
+    };
+  }
+
+  return { estimateAudience, sendMailing, cancelMailing, listDeliveries, listPersonDeliveries };
 }

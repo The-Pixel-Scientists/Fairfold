@@ -48,6 +48,8 @@ import {
 import {
   memberInputSchema,
   memberListSchema,
+  seatListSchema,
+  seatsQuerySchema,
   memberSchema,
   memberUpdateSchema,
 } from './members.ts';
@@ -300,6 +302,15 @@ export const listMembers = defineRoute({
   responses: { 200: memberListSchema },
 });
 
+export const listSeats = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/board-members',
+  summary: "List one person's seats in every group, open ones first",
+  query: seatsQuerySchema,
+  responses: { 200: seatListSchema },
+});
+
 export const addMember = defineRoute({
   ...structure,
   ...board,
@@ -393,6 +404,7 @@ export const governanceRoutes = {
   removeDelegationRule,
   checkDelegation,
   listMembers,
+  listSeats,
   addMember,
   updateMember,
   removeMember,

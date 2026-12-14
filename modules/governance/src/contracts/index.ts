@@ -79,12 +79,15 @@ export {
 export {
   memberInputSchema,
   memberListSchema,
+  seatListSchema,
+  seatsQuerySchema,
   memberSchema,
   memberUpdateSchema,
   suggestedMemberRoles,
   type Member,
   type MemberInput,
   type MemberList,
+  type SeatList,
   type MemberUpdate,
 } from './members.ts';
 export {
@@ -119,6 +122,7 @@ export {
   listBoards,
   listDecisions,
   listDecisionsAbout,
+  listSeats,
   listDelegationHolders,
   listDelegationRules,
   listInterests,

@@ -5,3 +5,4 @@
 // of processing are screens inside it.
 
 export { default } from './Privacy.tsx';
+export { PersonConsentPanel } from './PersonConsent.tsx';

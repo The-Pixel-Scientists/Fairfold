@@ -567,6 +567,26 @@ describe('sending', () => {
       send('GET', `${MAILINGS}/${id}/deliveries?state=skipped`, undefined, t.managerB),
     );
     expect(page.deliveries).toMatchObject([{ personId: second.id, code: 'consent_withdrawn' }]);
+
+    // Each person's record lists what was sent to them, and what became of it.
+    const sentTo = async (personId: string) =>
+      (
+        await answer<{ deliveries: { mailingId: string; state: string; code: string | null }[] }>(
+          send('GET', `/console/mailing-deliveries?person=${personId}`, undefined, t.managerB),
+        )
+      ).deliveries;
+    expect(await sentTo(first.id)).toMatchObject([{ mailingId: id, state: 'sent' }]);
+    expect(await sentTo(second.id)).toMatchObject([
+      { mailingId: id, state: 'skipped', code: 'consent_withdrawn' },
+    ]);
+    // Another funder's call finds nothing of them.
+    expect(
+      (
+        await answer<{ deliveries: unknown[] }>(
+          send('GET', `/console/mailing-deliveries?person=${first.id}`),
+        )
+      ).deliveries,
+    ).toEqual([]);
   });
 
   it('goes out a batch at a time, each run asking for the next', async () => {

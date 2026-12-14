@@ -25,6 +25,8 @@ import {
   audienceOptionsSchema,
   deliveryPageSchema,
   deliveryQuerySchema,
+  personDeliveryListSchema,
+  personDeliveryQuerySchema,
   mailingInputSchema,
   mailingListSchema,
   mailingSchema,
@@ -93,6 +95,15 @@ export const listDeliveries = defineRoute({
   summary: "List a mailing's deliveries with what became of each",
   query: deliveryQuerySchema,
   responses: { 200: deliveryPageSchema },
+});
+
+export const listPersonDeliveries = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/mailing-deliveries',
+  summary: 'List the mailings sent to one person, newest first',
+  query: personDeliveryQuerySchema,
+  responses: { 200: personDeliveryListSchema },
 });
 
 export const createMailing = defineRoute({
@@ -253,6 +264,7 @@ export const engageRoutes = {
   getMailing,
   estimateAudience,
   listDeliveries,
+  listPersonDeliveries,
   createMailing,
   updateMailing,
   removeMailing,
