@@ -233,6 +233,17 @@ export interface AppJobRequest {
   updated_at: Generated<Timestamp>;
 }
 
+export interface AppListDownload {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  filters: Generated<string[]>;
+  id: Generated<string>;
+  list: string;
+  row_count: number;
+  searched: Generated<boolean>;
+  tenant_id: string;
+}
+
 export interface AppMembership {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -408,6 +419,7 @@ export interface AppTenant {
   fiscal_year_start_month: Generated<number>;
   id: Generated<string>;
   name: string;
+  navigation: Generated<Json>;
   slug: string;
   status: Generated<string>;
   timezone: Generated<string>;
@@ -485,6 +497,7 @@ export interface DB {
   'app.invitation': AppInvitation;
   'app.job_queue': AppJobQueue;
   'app.job_request': AppJobRequest;
+  'app.list_download': AppListDownload;
   'app.membership': AppMembership;
   'app.message': AppMessage;
   'app.message_thread': AppMessageThread;

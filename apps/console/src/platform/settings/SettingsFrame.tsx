@@ -15,6 +15,7 @@ const base = [
   { to: '/settings', label: 'General' },
   { to: '/settings/look', label: 'Look' },
   { to: '/settings/wording', label: 'Wording' },
+  { to: '/settings/menu', label: 'Menu' },
   { to: '/settings/modules', label: 'Modules' },
   { to: '/settings/approvals', label: 'Approvals' },
 ] as const;

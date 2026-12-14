@@ -134,7 +134,7 @@ describe('importing a programme', () => {
       [`GET /console/programmes/${NEW_ID}/email-templates`]: reads[api.emails],
       [`GET /console/programmes/${NEW_ID}/history`]: reads[api.programmeHistory],
     });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
     expect(await screen.findByRole('button', { name: 'Import a programme' })).toBeTruthy();
 
     await choose(asFile(setUpFile));
@@ -147,7 +147,7 @@ describe('importing a programme', () => {
 
   it('refuses a file that is not a set-up file, and sends nothing', async () => {
     const sent = stubApi({ ...manager(), [api.programmes]: ok({ programmes: [] }) });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     await choose(asFile('not json at all'));
     expect(await screen.findByText(/This file is not a programme set-up file/)).toBeTruthy();
@@ -173,12 +173,12 @@ describe('importing a programme', () => {
         },
       },
     });
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     await choose(asFile(setUpFile));
 
     expect(await screen.findByText('We could not import this file')).toBeTruthy();
     expect(screen.getByText('Enter a real date and time.')).toBeTruthy();
-    expect(window.location.pathname).toBe('/northfield/');
+    expect(window.location.pathname).toBe('/northfield/programmes');
   });
 });

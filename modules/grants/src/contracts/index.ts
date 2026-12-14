@@ -473,6 +473,24 @@ export {
 } from './countries/routes.ts';
 export { financeMessages, type FinanceMessage } from './finance/messages.ts';
 export {
+  GRANT_PAGE_SIZE,
+  grantQuerySchema,
+  grantRegisterSchema,
+  grantRowSchema,
+  grantSorts,
+  grantSortSchema,
+  grantStatuses,
+  grantStatusSchema,
+  grantTotalsSchema,
+  listGrants,
+  type GrantQuery,
+  type GrantRegister,
+  type GrantRow,
+  type GrantSort,
+  type GrantStatus,
+  type GrantTotals,
+} from './finance/register.ts';
+export {
   acceptReport,
   applicantReportListSchema,
   applicantReportSchema,

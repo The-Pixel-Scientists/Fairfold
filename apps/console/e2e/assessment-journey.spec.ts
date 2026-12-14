@@ -76,7 +76,7 @@ async function signIn(page: Page, who: Person, name: string): Promise<void> {
     await page.getByLabel('Code from your app').fill(await nextCode(who.key ?? '', null));
     await page.getByRole('button', { name: 'Confirm code' }).click();
   }
-  await expect(h1(page, 'Programmes')).toBeVisible();
+  await expect(h1(page, 'Home')).toBeVisible();
 }
 
 test.describe('the assessment journey against the real API', () => {

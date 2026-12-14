@@ -250,7 +250,7 @@ test.describe('the invitation page', () => {
     await expect(page.getByText('ada@example.org')).toBeVisible();
     await page.getByRole('button', { name: 'Accept invitation' }).click();
 
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     await expect(page).toHaveURL(/\/northfield\/$/);
     expect(sent.find(({ key }) => key === 'POST /auth/invitations/accept')?.body).toEqual({
       token: TOKEN,

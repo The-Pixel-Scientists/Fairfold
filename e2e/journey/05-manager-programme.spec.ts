@@ -26,7 +26,7 @@ test.describe('step 5: the manager sets up Community Spaces Fund', () => {
     pages,
   }) => {
     const page = await pages.staff('manager');
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
     await createProgramme(page);
     const programmeId = new URL(page.url()).pathname.split('/').at(-1) ?? '';
@@ -77,7 +77,7 @@ test.describe('step 5: the manager sets up Community Spaces Fund', () => {
     pages,
   }) => {
     const page = await pages.staff('manager');
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     const row = page.getByRole('row', { name: /Community Spaces Fund/ });
     await expect(row).toContainText('Autumn 2026');
     await expect(row).toContainText('£150,000');

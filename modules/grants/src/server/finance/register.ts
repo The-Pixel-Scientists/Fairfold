@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The grants register (#172), matched with its contract in
+// apps/api/src/modules.ts. It reads every accepted decision with an amount,
+// then each grant's varied award, instalments, reports, agreement, closeout
+// and officer in one query per table, so the cost grows with the number of
+// grants and not with round trips. Paid follows the payment schedule's own
+// rule: an instalment sent to Payments is paid once Payments says so.
+// Filters and totals run over every grant; only the page is cut.
+
+import { organisationSummaries } from '@pixel-scientists/party/server';
+
+import type { GrantQuery, GrantRegister, GrantRow, GrantStatus } from '../../contracts/index.ts';
+import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
+import { namesOf } from '../assessment/names.ts';
+import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
+import type { Tx } from '../programme/tables.ts';
+
+type RegisterTables = {
+  'grants.decision': {
+    application_id: string;
+    outcome: string;
+    amount_minor: string | null;
+    released_at: Date | null;
+    recorded_at: Date;
+  };
+  'grants.application': { id: string; organisation_id: string; round_id: string };
+  'grants.round': { id: string; title: string; programme_id: string };
+  'grants.programme': { id: string; title: string };
+  'grants.variation': {
+    application_id: string;
+    award_after_minor: string;
+    status: string;
+    settled_at: Date | null;
+    id: string;
+  };
+  'grants.payment': {
+    id: string;
+    application_id: string;
+    due_on: string;
+    amount_minor: string;
+    paid_on: string | null;
+    requested_at: Date | null;
+    position: number;
+  };
+  'grants.progress_report': {
+    application_id: string;
+    title: string;
+    due_on: string;
+    state: string;
+    created_at: Date;
+  };
+  'grants.agreement': { application_id: string; state: string };
+  'grants.closeout': { application_id: string };
+  'grants.application_owner': { application_id: string; membership_id: string };
+};
+
+const registerDb = (tx: Tx) => tx.$extendTables<RegisterTables>();
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** `YYYY-MM-DD`, `days` after `day`. */
+const addDays = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(key(row));
+    if (group === undefined) groups.set(key(row), [row]);
+    else group.push(row);
+  }
+  return groups;
+}
+
+/** One grant with what the filters and sorts need beyond its row. */
+interface Built {
+  readonly row: GrantRow;
+  readonly programmeId: string;
+  readonly officerId: string | null;
+  readonly dueSoonMinor: number;
+}
+
+const byNextPayment = (a: Built, b: Built) =>
+  (a.row.nextPayment?.dueOn ?? '9999').localeCompare(b.row.nextPayment?.dueOn ?? '9999');
+
+const sorts: Record<NonNullable<GrantQuery['sort']>, (a: Built, b: Built) => number> = {
+  next_payment: byNextPayment,
+  awarded: (a, b) => b.row.awardMinor - a.row.awardMinor,
+  remaining: (a, b) => b.row.remainingMinor - a.row.remainingMinor,
+  organisation: (a, b) => a.row.organisation.name.localeCompare(b.row.organisation.name, 'en-GB'),
+  decided: (a, b) => b.row.decidedAt.localeCompare(a.row.decidedAt),
+};
+
+export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
+  async function statesOf(
+    tx: Tx,
+    ids: readonly string[],
+  ): Promise<ReadonlyMap<string, SentPaymentState>> {
+    return ids.length === 0 || deps.payments === undefined
+      ? new Map()
+      : deps.payments.states(tx, ids);
+  }
+
+  async function today(tx: Tx): Promise<string> {
+    const { day } = await registerDb(tx)
+      .selectNoFrom((eb) =>
+        eb
+          .fn<string>('to_char', [
+            eb.fn('timezone', [eb.val('UTC'), eb.fn('now', [])]),
+            eb.val('YYYY-MM-DD'),
+          ])
+          .as('day'),
+      )
+      .executeTakeFirstOrThrow();
+    return day;
+  }
+
+  /** Every grant the funder has made, built into rows. */
+  async function allGrants(tx: Tx): Promise<Built[]> {
+    const db = registerDb(tx);
+    const decisions = await db
+      .selectFrom('grants.decision as d')
+      .innerJoin('grants.application as a', 'a.id', 'd.application_id')
+      .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+      .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+      .select([
+        'a.id',
+        'a.organisation_id',
+        'd.amount_minor',
+        'd.released_at',
+        'd.recorded_at',
+        'r.id as round_id',
+        'r.title as round_title',
+        'p.id as programme_id',
+        'p.title as programme_title',
+      ])
+      .where('d.outcome', '=', 'accepted')
+      .where('d.amount_minor', 'is not', null)
+      .execute();
+    if (decisions.length === 0) return [];
+    const ids = decisions.map((row) => row.id);
+
+    const [variations, payments, reports, agreements, closeouts, owners, day] = await Promise.all([
+      db
+        .selectFrom('grants.variation')
+        .select(['application_id', 'award_after_minor'])
+        .where('application_id', 'in', ids)
+        .where('status', '=', 'applied')
+        .orderBy('settled_at')
+        .orderBy('id')
+        .execute(),
+      db
+        .selectFrom('grants.payment')
+        .select((eb) => [
+          'id',
+          'application_id',
+          eb.cast<string>('due_on', 'text').as('due_on'),
+          'amount_minor',
+          eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+          'requested_at',
+        ])
+        .where('application_id', 'in', ids)
+        .orderBy('due_on')
+        .orderBy('position')
+        .execute(),
+      db
+        .selectFrom('grants.progress_report')
+        .select((eb) => [
+          'application_id',
+          'title',
+          eb.cast<string>('due_on', 'text').as('due_on'),
+          'state',
+        ])
+        .where('application_id', 'in', ids)
+        .where('state', '<>', 'accepted')
+        .orderBy('due_on')
+        .orderBy('created_at')
+        .execute(),
+      db
+        .selectFrom('grants.agreement')
+        .select(['application_id', 'state'])
+        .where('application_id', 'in', ids)
+        .execute(),
+      db
+        .selectFrom('grants.closeout')
+        .select('application_id')
+        .where('application_id', 'in', ids)
+        .execute(),
+      db
+        .selectFrom('grants.application_owner')
+        .select(['application_id', 'membership_id'])
+        .where('application_id', 'in', ids)
+        .execute(),
+      today(tx),
+    ]);
+
+    // The last variation applied wins, as currentAward() reads it.
+    const varied = new Map(
+      variations.map((row) => [row.application_id, Number(row.award_after_minor)]),
+    );
+    const states = await statesOf(
+      tx,
+      payments.filter((row) => row.requested_at !== null).map((row) => row.id),
+    );
+    const paidOn = (row: (typeof payments)[number]) =>
+      row.requested_at === null ? row.paid_on : (states.get(row.id)?.paidOn ?? null);
+    const paymentsOf = groupBy(payments, (row) => row.application_id);
+    const reportsOf = groupBy(reports, (row) => row.application_id);
+    const agreementOf = new Map(agreements.map((row) => [row.application_id, row.state]));
+    const closed = new Set(closeouts.map((row) => row.application_id));
+    const ownerOf = new Map(owners.map((row) => [row.application_id, row.membership_id]));
+    const [organisations, officers] = await Promise.all([
+      organisationSummaries(tx, [...new Set(decisions.map((row) => row.organisation_id))]),
+      namesOf(
+        tx,
+        owners.map((row) => row.membership_id),
+      ),
+    ]);
+    const names = new Map(organisations.map(({ id, name }) => [id, name]));
+    const soon = addDays(day, 90);
+
+    return decisions.map((decision): Built => {
+      const awardMinor = varied.get(decision.id) ?? Number(decision.amount_minor);
+      const own = paymentsOf.get(decision.id) ?? [];
+      const paid = own.filter((row) => paidOn(row) !== null);
+      const unpaid = own.filter((row) => paidOn(row) === null);
+      const paidMinor = sum(paid.map((row) => Number(row.amount_minor)));
+      const isClosed = closed.has(decision.id);
+      const agreement = agreementOf.get(decision.id);
+      const status: GrantStatus = isClosed
+        ? 'closed'
+        : decision.released_at === null
+          ? 'to_release'
+          : agreement !== undefined && agreement !== 'accepted'
+            ? 'agreement'
+            : 'live';
+      const open = reportsOf.get(decision.id) ?? [];
+      const late = (report: (typeof open)[number]) =>
+        report.state !== 'submitted' && report.due_on < day;
+      const next = isClosed ? undefined : unpaid[0];
+      const report = isClosed ? undefined : open[0];
+      const officerId = ownerOf.get(decision.id) ?? null;
+      return {
+        programmeId: decision.programme_id,
+        officerId,
+        dueSoonMinor: isClosed
+          ? 0
+          : sum(unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor))),
+        row: {
+          id: decision.id,
+          organisation: {
+            id: decision.organisation_id,
+            name: names.get(decision.organisation_id) ?? '',
+          },
+          programme: { id: decision.programme_id, title: decision.programme_title },
+          round: { id: decision.round_id, title: decision.round_title },
+          status,
+          awardMinor,
+          paidMinor,
+          remainingMinor: isClosed ? 0 : Math.max(0, awardMinor - paidMinor),
+          nextPayment:
+            next === undefined
+              ? null
+              : { dueOn: next.due_on, amountMinor: Number(next.amount_minor) },
+          nextReport:
+            report === undefined
+              ? null
+              : { dueOn: report.due_on, title: report.title, late: late(report) },
+          reportsLate: isClosed ? 0 : open.filter(late).length,
+          officer:
+            officerId === null
+              ? null
+              : { membershipId: officerId, name: officers.get(officerId) ?? null },
+          decidedAt: decision.recorded_at.toISOString(),
+        },
+      };
+    });
+  }
+
+  async function listGrants({
+    tx,
+    context,
+    input,
+  }: Args<{ query: GrantQuery }>): Promise<GrantRegister> {
+    const { query } = input;
+    const grants = await allGrants(tx);
+    const programmes = [
+      ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
+    ].sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
+    const officer = query.officer === 'me' ? context.membership.id : query.officer;
+    const words = query.q?.toLocaleLowerCase('en-GB');
+    const shown = grants
+      .filter(
+        (grant) =>
+          (words === undefined ||
+            words === '' ||
+            grant.row.organisation.name.toLocaleLowerCase('en-GB').includes(words)) &&
+          (query.organisation === undefined || grant.row.organisation.id === query.organisation) &&
+          (query.programme === undefined || grant.programmeId === query.programme) &&
+          (query.status === undefined || grant.row.status === query.status) &&
+          (officer === undefined || grant.officerId === officer) &&
+          (query.late === undefined || grant.row.reportsLate > 0),
+      )
+      .sort(
+        (a, b) => sorts[query.sort ?? 'next_payment'](a, b) || a.row.id.localeCompare(b.row.id),
+      );
+    const pages = Math.max(1, Math.ceil(shown.length / GRANT_PAGE_SIZE));
+    const page = Math.min(Number(query.page ?? '1'), pages);
+    const rows = shown.map(({ row }) => row);
+    return {
+      currency: 'GBP',
+      totals: {
+        grants: rows.length,
+        live: rows.filter((row) => row.status === 'live').length,
+        awardedMinor: sum(rows.map((row) => row.awardMinor)),
+        paidMinor: sum(rows.map((row) => row.paidMinor)),
+        remainingMinor: sum(rows.map((row) => row.remainingMinor)),
+        dueSoonMinor: sum(shown.map((grant) => grant.dueSoonMinor)),
+        reportsLate: sum(rows.map((row) => row.reportsLate)),
+      },
+      grants: rows.slice((page - 1) * GRANT_PAGE_SIZE, page * GRANT_PAGE_SIZE),
+      page,
+      pages,
+      programmes,
+    };
+  }
+
+  return { listGrants };
+}

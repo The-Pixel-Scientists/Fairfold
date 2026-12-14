@@ -15,6 +15,22 @@ export const respondentOptions = ['signed_in', 'anonymous', 'both'] as const;
 
 export type Respondents = (typeof respondentOptions)[number];
 
+/**
+ * What a form is for (migration 0241), so staff can tell a feedback survey
+ * from a sign-up sheet. A funder may rename each (wording keys form_kind.*).
+ * Forms made before kinds existed are `other`.
+ */
+export const formKinds = [
+  'feedback',
+  'survey',
+  'registration',
+  'enquiry',
+  'interest',
+  'other',
+] as const;
+
+export type FormKind = (typeof formKinds)[number];
+
 /** How one response was sent: through the portal, or a public page with no session. */
 export const responseRoutes = ['signed_in', 'anonymous'] as const;
 

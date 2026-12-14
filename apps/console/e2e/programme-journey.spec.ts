@@ -55,7 +55,7 @@ async function signInAsManager(page: Page): Promise<void> {
     await page.getByLabel('Code from your app').fill(await nextCode(TOTP_KEY ?? '', null));
     await page.getByRole('button', { name: 'Confirm code' }).click();
   }
-  await expect(h1(page, 'Programmes')).toBeVisible();
+  await expect(h1(page, 'Home')).toBeVisible();
 }
 
 test.describe('the programme set-up journey against the real API', () => {
@@ -73,6 +73,11 @@ test.describe('the programme set-up journey against the real API', () => {
     page,
   }) => {
     await signInAsManager(page);
+    // Sign-in lands on the home page; programmes are one step away in the menu.
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Programmes' })
+      .click();
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
 
     await createProgramme(page);

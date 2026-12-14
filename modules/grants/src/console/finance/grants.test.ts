@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { projectedAnswersSchemas } from '@pixel-scientists/domain/api';
+import { describe, expect, it } from 'vitest';
+
+import type {
+  Award,
+  Budget,
+  Payment,
+  PaymentSchedule,
+  Report,
+  Submission,
+} from '../../contracts/index.ts';
+import { budgetByCategory, paymentWords, reportWords, statusOf, stepsFor } from './grants.ts';
+import type { Grant } from './grants.ts';
+
+const TODAY = '2027-05-10';
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const award = (change: Partial<Award> = {}): Award => ({
+  currency: 'GBP',
+  awardMinor: 1_000_000,
+  decidedMinor: 1_000_000,
+  released: true,
+  paidMinor: 0,
+  budgetUnderspendMinor: 0,
+  agreement: {
+    id: id(1),
+    terms: 'Terms',
+    state: 'accepted',
+    offeredAt: '2027-03-01T09:00:00Z',
+    acceptedAt: '2027-03-03T09:00:00Z',
+  },
+  conditions: [],
+  reports: [],
+  variations: [],
+  closeout: null,
+  closeBlockers: ['reports_open'],
+  ...change,
+});
+
+const payment = (n: number, change: Partial<Payment> = {}): Payment => ({
+  id: id(100 + n),
+  dueOn: '2027-06-01',
+  amountMinor: 500_000,
+  basis: 'liability',
+  condition: '',
+  paidOn: null,
+  sent: null,
+  held: null,
+  ...change,
+});
+
+const schedule = (payments: Payment[], paymentsOn = true): PaymentSchedule => ({
+  currency: 'GBP',
+  awardMinor: 1_000_000,
+  paymentsOn,
+  changes: 'by_variation',
+  payments,
+  totals: { scheduledMinor: 1_000_000, paidMinor: 0, unscheduledMinor: 0 },
+});
+
+const report = (n: number, change: Partial<Report> = {}): Report => ({
+  id: id(200 + n),
+  title: `Report ${String(n)}`,
+  dueOn: '2027-09-30',
+  state: 'due',
+  step: 'upcoming',
+  submittedAt: null,
+  opensOn: '2027-09-16',
+  writable: false,
+  daysLate: 0,
+  reminders: 0,
+  remindedAt: null,
+  body: null,
+  definition: null,
+  answers: projectedAnswersSchemas.staff.parse({}),
+  reviewedAt: null,
+  ...change,
+});
+
+const budget: Budget = {
+  currency: 'GBP',
+  lines: [
+    {
+      id: id(301),
+      category: 'Staff',
+      year: 2027,
+      quarter: 1,
+      plannedMinor: 400_000,
+      contractedMinor: 350_000,
+      actualMinor: 300_000,
+    },
+    {
+      id: id(302),
+      category: 'Staff',
+      year: 2027,
+      quarter: 2,
+      plannedMinor: 400_000,
+      contractedMinor: null,
+      actualMinor: null,
+    },
+    {
+      id: id(303),
+      category: 'Equipment',
+      year: 2027,
+      quarter: null,
+      plannedMinor: 200_000,
+      contractedMinor: null,
+      actualMinor: null,
+    },
+  ],
+  totals: {
+    plannedMinor: 1_000_000,
+    contractedMinor: 350_000,
+    actualMinor: 300_000,
+    underspendMinor: 50_000,
+  },
+};
+
+const grant = (change: Partial<Grant> = {}): Grant => ({
+  submission: { id: id(9) } as Submission,
+  award: award(),
+  schedule: schedule([payment(1, { paidOn: '2027-03-10' }), payment(2)]),
+  budget,
+  reports: [],
+  ...change,
+});
+
+const titles = (g: Grant) => stepsFor(g, TODAY).map((step) => step.title);
+
+describe('what needs doing on a grant', () => {
+  it('puts a late report first, then the report to review and the payment due soon', () => {
+    const g = grant({
+      reports: [
+        report(1, { state: 'submitted', dueOn: '2027-04-30' }),
+        report(2, { dueOn: '2027-04-20', reminders: 1 }),
+      ],
+      schedule: schedule([payment(1, { dueOn: '2027-05-15' })]),
+    });
+    expect(titles(g)).toEqual([
+      '“Report 2” is 20 days late',
+      'Review the progress report “Report 1”',
+      'Send the next payment to Payments',
+    ]);
+    expect(stepsFor(g, TODAY)[0]?.detail).toBe('It was due on 20 April 2027. 1 reminder sent.');
+  });
+
+  it('asks for the decision to be sent, then for an agreement, before any payment', () => {
+    expect(titles(grant({ award: award({ released: false, agreement: null }) }))).toEqual([
+      'Send the decision to the applicant',
+    ]);
+    expect(titles(grant({ award: award({ agreement: null }) }))).toContain(
+      'Write the grant agreement',
+    );
+    const offered = award({
+      agreement: {
+        id: id(1),
+        terms: 'T',
+        state: 'offered',
+        offeredAt: '2027-05-03T10:00:00Z',
+        acceptedAt: null,
+      },
+    });
+    expect(stepsFor(grant({ award: offered }), TODAY)[0]).toMatchObject({
+      title: 'Waiting for the grantee to accept the agreement',
+      detail: 'Offered 7 days ago.',
+    });
+  });
+
+  it('names conditions holding the next payment, and leaves a payment far off alone', () => {
+    const held = grant({
+      award: award({
+        conditions: [
+          {
+            id: id(5),
+            title: 'Safeguarding policy',
+            paymentId: null,
+            reportId: null,
+            state: 'open',
+            decidedAt: null,
+          },
+        ],
+      }),
+      schedule: schedule([payment(1, { dueOn: '2027-05-20', held: 'conditions' })]),
+    });
+    expect(stepsFor(held, TODAY)[0]).toMatchObject({
+      title: 'Check the conditions on the next payment',
+      detail: '£5,000 is due in 10 days, and 1 condition is not met yet.',
+    });
+    expect(titles(grant({ schedule: schedule([payment(1, { dueOn: '2027-09-01' })]) }))).toEqual(
+      [],
+    );
+  });
+
+  it('offers to close once nothing stands in the way, and asks nothing of a closed grant', () => {
+    const done = grant({
+      award: award({ closeBlockers: [] }),
+      schedule: schedule([payment(1, { paidOn: '2027-03-10' })]),
+    });
+    expect(titles(done)).toEqual(['Ready to close']);
+    const closed = award({
+      closeout: {
+        closedAt: '2027-05-01T10:00:00Z',
+        awardMinor: 1,
+        paidMinor: 1,
+        releasedMinor: 0,
+        underspendMinor: 0,
+        note: '',
+      },
+    });
+    expect(stepsFor(grant({ award: closed }), TODAY)).toEqual([]);
+    expect(statusOf({ award: closed })).toBe('closed');
+  });
+});
+
+describe('words on the grant page', () => {
+  it('says where each payment stands', () => {
+    expect(paymentWords(payment(1, { paidOn: '2027-04-02' }), TODAY).text).toBe(
+      'Paid 2 April 2027',
+    );
+    expect(
+      paymentWords(payment(1, { sent: { status: 'in_run', at: '2027-05-01T09:00:00Z' } }), TODAY)
+        .text,
+    ).toBe('With Payments');
+    expect(paymentWords(payment(1, { dueOn: '2027-05-01' }), TODAY)).toEqual({
+      text: 'Late',
+      tone: 'danger',
+    });
+    expect(paymentWords(payment(1, { held: 'agreement' }), TODAY).text).toBe(
+      'Waits for the agreement',
+    );
+  });
+
+  it('says how late a report is, or that it waits for review', () => {
+    expect(reportWords(report(1, { dueOn: '2027-05-09' }), TODAY).text).toBe('1 day late');
+    expect(reportWords(report(1, { state: 'submitted' }), TODAY).text).toBe('To review');
+    expect(reportWords(report(1), TODAY).text).toBe('Not due yet');
+  });
+
+  it('adds the budget up by category, counting contracted amounts where there are some', () => {
+    expect(budgetByCategory(budget)).toEqual([
+      { category: 'Staff', committedMinor: 750_000, spentMinor: 300_000, reported: true },
+      { category: 'Equipment', committedMinor: 200_000, spentMinor: 0, reported: false },
+    ]);
+  });
+});

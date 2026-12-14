@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What the console home shows a member (issue 173): what is waiting for
+// them, and how the funder's grants stand. Each part is read only when the
+// member holds the permission for it and its tool is on, and each is read on
+// its own: a part that cannot be read is left out, never an error on the
+// page. Every count links to the list behind it, already filtered.
+
+import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { listApprovals } from '@pixel-scientists/domain/workflow';
+import { financeRoutes } from '@pixel-scientists/finance/contracts';
+import { getLadder, listGrants, listReviews } from '@pixel-scientists/grants/contracts';
+import type { GrantTotals } from '@pixel-scientists/grants/contracts';
+
+import { callApi } from '../api.ts';
+
+export type TaskTone = 'danger' | 'warning' | 'info';
+
+/** One thing waiting for the member: how many, what, and where to deal with it. */
+export interface Task {
+  key: string;
+  tone: TaskTone;
+  count: number;
+  /** What one and several of them are, such as "review to score" and "reviews to score". */
+  one: string;
+  other: string;
+  detail: string;
+  /** The list behind the count, filtered to them. */
+  to: string;
+  action: string;
+}
+
+export interface Home {
+  tasks: readonly Task[];
+  /** The funder's grants as a whole, for a member who may read applications. */
+  grants: GrantTotals | null;
+  /** The member's own grants, when they are grants officer on any. */
+  mine: { grants: number; late: number } | null;
+}
+
+/** What the home needs of the session. */
+export interface HomeAccess {
+  can: (permission: string) => boolean;
+  on: (module: SwitchableModuleId) => boolean;
+}
+
+/** A value from a call, or null when it failed, so one part never stops the rest. */
+const settle = <T>(promise: Promise<T>): Promise<T | null> => promise.catch(() => null);
+
+const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info: 2 };
+
+export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
+  const grantsOn = on('grants');
+  const readsGrants = grantsOn && can('grants.applications.read');
+  const [reviews, approvals, ladder, unsent, all, mine, mineLate, payments] = await Promise.all([
+    grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
+    can('platform.approvals.decide')
+      ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
+      : null,
+    readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: { officer: 'me' } })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: { officer: 'me', late: 'yes' } })) : null,
+    on('finance') && can('finance.payments.read')
+      ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
+      : null,
+  ]);
+
+  const tasks: Task[] = [];
+  const add = (task: Task) => {
+    if (task.count > 0) tasks.push(task);
+  };
+
+  if (reviews !== null) {
+    const open = reviews.reviews.filter((review) => review.status === 'assigned');
+    const due = open
+      .map((review) => review.stage.reviewsDueOn)
+      .filter((date): date is string => date !== null)
+      .sort()[0];
+    add({
+      key: 'reviews',
+      tone: 'warning',
+      count: open.length,
+      one: 'review to score',
+      other: 'reviews to score',
+      detail: due === undefined ? 'Assigned to you.' : `The first is due on ${words(due)}.`,
+      to: '/reviews',
+      action: 'Score them',
+    });
+  }
+  if (approvals !== null) {
+    add({
+      key: 'approvals',
+      tone: 'warning',
+      count: approvals.requests.length,
+      one: 'approval waiting for you',
+      other: 'approvals waiting for you',
+      detail:
+        approvals.nextCursor === null
+          ? 'Someone else asked, and you may decide.'
+          : 'Someone else asked, and you may decide. There are more than shown.',
+      to: '/approvals',
+      action: 'Decide',
+    });
+  }
+  if (ladder !== null) {
+    const late = ladder.counts.overdue + ladder.counts.escalate;
+    add({
+      key: 'late_reports',
+      tone: ladder.counts.escalate > 0 ? 'danger' : 'warning',
+      count: late,
+      one: 'progress report is late',
+      other: 'progress reports are late',
+      detail:
+        ladder.counts.escalate > 0
+          ? `${String(ladder.counts.escalate)} of them should be escalated.`
+          : 'Send the grantees a reminder.',
+      to: '/progress-reports?step=overdue',
+      action: 'Chase them',
+    });
+    add({
+      key: 'to_review',
+      tone: 'info',
+      count: ladder.counts.to_review,
+      one: 'progress report to review',
+      other: 'progress reports to review',
+      detail: 'Sent by grantees and waiting for you to accept or send back.',
+      to: '/progress-reports?step=to_review',
+      action: 'Review them',
+    });
+  }
+  if (unsent !== null) {
+    add({
+      key: 'to_release',
+      tone: 'info',
+      count: unsent.totals.grants,
+      one: 'award decision not sent',
+      other: 'award decisions not sent',
+      detail: 'Awards decided but not yet released to the applicant.',
+      to: '/grants?status=to_release',
+      action: 'Release them',
+    });
+  }
+  if (payments !== null) {
+    const unready = payments.requests.filter((request) => !request.payable).length;
+    add({
+      key: 'payments',
+      tone: 'info',
+      count: payments.requests.length,
+      one: 'payment waiting to be paid',
+      other: 'payments waiting to be paid',
+      detail:
+        unready === 0
+          ? 'Every payee has bank details ready.'
+          : `${String(unready)} ${unready === 1 ? 'payee has' : 'payees have'} no bank details in use yet.`,
+      to: '/payments',
+      action: 'Make a payment run',
+    });
+  }
+
+  return {
+    tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
+    grants: all?.totals ?? null,
+    mine:
+      mine === null || mine.totals.grants === 0
+        ? null
+        : { grants: mine.totals.grants, late: mineLate?.totals.grants ?? 0 },
+  };
+}
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** A date as "3 January 2027". */
+function words(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return `${String(day)} ${MONTHS[(month ?? 1) - 1] ?? ''} ${String(year)}`;
+}

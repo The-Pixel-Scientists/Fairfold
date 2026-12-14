@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { PageHeader, Tabs, Tag, useLoad, useSearch, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  PageHeader,
+  Tabs,
+  Tag,
+  useLoad,
+  useLocation,
+  useSearch,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 
 import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
@@ -28,6 +36,9 @@ import { ReadPage } from './ReadPage.tsx';
 import { EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
+
+/** The tabs a link can open by name, as `#finance` on the address. */
+const TABS = ['application', 'eligibility', 'finance', 'reports', 'notes', 'messages', 'history'];
 
 function About({ submission }: { submission: Submission }) {
   return (
@@ -57,6 +68,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadSubmission, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Submission';
+  const asked = useLocation().hash.slice(1);
 
   return (
     <>
@@ -76,6 +88,7 @@ function Detail({ submissionId }: { submissionId: string }) {
           <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <Tabs
               label="Submission sections"
+              {...(TABS.includes(asked) && { defaultTab: asked })}
               tabs={[
                 {
                   id: 'application',

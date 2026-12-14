@@ -216,7 +216,7 @@ describe('the submissions list', () => {
     ).toBeTruthy();
     expect(screen.getByText(/Submissions appear here as soon as applicants send in/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to programmes' }).getAttribute('href')).toBe(
-      '/northfield/',
+      '/northfield/programmes',
     );
   });
 

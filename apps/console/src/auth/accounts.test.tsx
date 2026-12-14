@@ -307,7 +307,7 @@ describe('signed out', () => {
       'POST /auth/sign-out': { status: 204 },
     });
     openConsole('/northfield/');
-    await heading('Programmes');
+    await heading('Home');
 
     await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' }));
 
@@ -323,7 +323,7 @@ describe('signed out', () => {
       'POST /auth/sign-out': problem(500, 'Failed.'),
     });
     openConsole('/northfield/');
-    await heading('Programmes');
+    await heading('Home');
 
     await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' }));
 
@@ -332,6 +332,6 @@ describe('signed out', () => {
     expect((await banner.findByRole('alert')).textContent).toBe(
       'We could not sign you out. Check your connection and try again.',
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
   });
 });

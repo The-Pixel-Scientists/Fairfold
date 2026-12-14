@@ -49,8 +49,8 @@ import {
   TEAMS_PATH,
 } from './platform/team/paths.ts';
 import { productName, titleSuffix } from './product.ts';
-import { withHome } from './shell/home.tsx';
 import { memberRoutes } from './shell/memberRoutes.tsx';
+import { withCrmExtensions } from './crm/extensions.tsx';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 
@@ -75,8 +75,9 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
 /** Pages under `/<slug>/`, which the router sees without the slug. */
 export const tenantRoutes: readonly RouteDefinition[] = [
   ...memberRoutes([
-    ...withHome(grantsRoutes),
-    ...toolRoutes('crm', crmConsoleRoutes),
+    { path: '/', title: 'Home', load: () => import('./home/HomePage.tsx') },
+    ...grantsRoutes,
+    ...toolRoutes('crm', withCrmExtensions(crmConsoleRoutes)),
     ...assureConsoleRoutes,
     ...toolRoutes('forms', formsRoutes),
     ...impactConsoleRoutes,
@@ -180,6 +181,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     path: '/settings/wording',
     title: 'Wording',
     load: () => import('./platform/settings/WordingPage.tsx'),
+  },
+  {
+    path: '/settings/menu',
+    title: 'Menu settings',
+    load: () => import('./platform/settings/MenuPage.tsx'),
   },
   {
     path: '/settings/modules',

@@ -11,6 +11,7 @@ import { permissions, type App, type Permission } from '../platform/access.ts';
 import { messages } from '../platform/messages.ts';
 import { switchableModuleIds } from '../platform/modules.ts';
 import { customRoleKeySchema, roles, type Role } from '../platform/roles.ts';
+import { navigationSettingsResponseSchema } from '../platform/navigation.ts';
 import { wordingKeySchema } from '../platform/wording.ts';
 
 /**
@@ -137,6 +138,11 @@ function signedIn<A extends App, const M extends readonly [SettledMfa, ...Settle
        * (wording.ts); a key not listed shows its default.
        */
       wording: z.array(z.object({ key: wordingKeySchema, text: z.string() })).optional(),
+      /**
+       * How the active tenant groups its console menu (navigation.ts). Left
+       * out by a server that does not report it: the shipped layout holds.
+       */
+      navigation: navigationSettingsResponseSchema.optional(),
     }),
     z.object({
       ...session,

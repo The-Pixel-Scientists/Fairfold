@@ -17,6 +17,7 @@ export const settings: FormSettingsInput = {
   title: 'Event feedback',
   description: '',
   respondents: 'signed_in',
+  kind: 'feedback',
   opensAt: null,
   closesAt: null,
   confirmationMessage: '',
@@ -77,13 +78,14 @@ function memoryStore() {
   const respondents = (v: Version) => v.respondents as FormRow['respondents'];
 
   const store: StaffStore = {
-    list: ({ status, limit }) =>
+    list: ({ status, kind, limit }) =>
       Promise.resolve(
         [...forms.values()]
           .map(withLatest)
           .filter(
             (row) => status === undefined || (row.latestVersion === null) === (status === 'draft'),
           )
+          .filter((row) => kind === undefined || row.kind === kind)
           .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
           .slice(0, limit),
       ),
@@ -99,6 +101,7 @@ function memoryStore() {
         title: input.title,
         description: input.description === '' ? null : input.description,
         respondents: input.respondents,
+        kind: input.kind,
         opensAt: when(input.opensAt),
         closesAt: when(input.closesAt),
         retentionMonths: 12,

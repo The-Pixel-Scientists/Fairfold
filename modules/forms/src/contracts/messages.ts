@@ -15,6 +15,7 @@ export const formsMessages = {
     'This form is larger than 256 KB. Remove questions or shorten text to make it smaller.',
   title: 'Enter a title for the form.',
   respondents: 'Choose who can answer: people who sign in, anyone, or both.',
+  kind: 'Choose what the form is for.',
   closesAfterOpens: 'Enter a closing time after the opening time.',
   anonymousRetention:
     'Keep responses to a form anyone can answer for 12 months or less. Shorten how long they are kept first.',

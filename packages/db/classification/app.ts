@@ -70,6 +70,7 @@ const erasureLedger: FieldClassification = {
 export const notKept: ReadonlySet<string> = new Set([
   'app.tenant.wording',
   'app.tenant.default_stages',
+  'app.tenant.navigation',
   'app.tenant_theme.logo',
   'app.tenant_theme.tokens',
   'app.config_version.diff',
@@ -110,6 +111,8 @@ export const app = {
     // The tenant's own words for roles, statuses and the like, shown to its applicants too.
     wording: publicField,
     default_stages: internal,
+    // How the tenant groups its console menu: section names and where each page sits.
+    navigation: internal,
   },
   'app.membership': {
     tenant_id: internal,
@@ -154,6 +157,16 @@ export const app = {
     tokens: publicField,
     updated_at: internal,
     updated_by: internal,
+  },
+  'app.list_download': {
+    tenant_id: internal,
+    id: internal,
+    list: internal,
+    row_count: internal,
+    filters: internal,
+    searched: internal,
+    created_at: internal,
+    created_by: internal,
   },
   'app.config_version': {
     tenant_id: internal,
@@ -593,6 +606,8 @@ export const appSubjects: SubjectPathRegistry = {
   'app.approval_request': { kind: 'join', column: 'requested_by', table: 'app.membership' },
   'app.approval_decision': { kind: 'join', column: 'decided_by', table: 'app.membership' },
   'app.break_glass': { kind: 'join', column: 'membership_id', table: 'app.membership' },
+  // A list download is about the member who took it.
+  'app.list_download': { kind: 'join', column: 'created_by', table: 'app.membership' },
   'app.signature_signer': { kind: 'party', column: 'person_id' },
 };
 
@@ -692,6 +707,8 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     dataCategories: ['online_identifiers'],
   },
   'app.audit_event': auditRow,
+  // Who downloaded which list, kept as evidence beside the audit event.
+  'app.list_download': auditRow,
   'app.job_queue': jobRecord,
   // Ids and codes only, with no subject path: they state none.
   'app.event_outbox': jobRecord,

@@ -38,6 +38,7 @@ function Template({ templateId }: { templateId: string }) {
                 </h2>
                 <CreateForm
                   initialTitle={template.title}
+                  initialKind="feedback"
                   submit="Use this template"
                   create={(body, idempotencyKey) =>
                     call(

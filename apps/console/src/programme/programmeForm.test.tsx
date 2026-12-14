@@ -38,7 +38,9 @@ describe('creating a programme', () => {
       within(status).getByText('Applicants cannot see it yet. Use this while you set it up.'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create programme' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/northfield/');
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      '/northfield/programmes',
+    );
   });
 
   it('sends what was entered, then opens the new programme', async () => {

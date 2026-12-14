@@ -33,6 +33,7 @@ export {
 } from './embed-origins.ts';
 export {
   getLogo,
+  getNavigation,
   getPublicTenant,
   getSettings,
   getTheme,
@@ -44,6 +45,7 @@ export {
   removeThemeTokens,
   settingsRoutes,
   switchModule,
+  updateNavigation,
   updateSettings,
   updateTheme,
   updateThemeTokens,

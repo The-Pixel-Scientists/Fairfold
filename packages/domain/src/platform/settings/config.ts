@@ -98,6 +98,7 @@ export const configDiffSchemas = {
         change('fiscalYearStartMonth', z.int().min(1).max(12)),
         wordChange,
         change('defaultStages', z.array(z.string().max(MAX_WORD_LENGTH)).max(10)),
+        change('navigation', z.array(z.string().max(120)).max(40)),
       ]),
     )
     .min(1),
@@ -146,6 +147,10 @@ export const configDiffSchemas = {
         change('title', text),
         change('description', text.nullable()),
         change('respondents', z.enum(['signed_in', 'anonymous', 'both'])),
+        change(
+          'kind',
+          z.enum(['feedback', 'survey', 'registration', 'enquiry', 'interest', 'other']),
+        ),
         change('opensAt', z.iso.datetime().nullable()),
         change('closesAt', z.iso.datetime().nullable()),
         // Changed only under forms.retention.manage, which takes step-up.

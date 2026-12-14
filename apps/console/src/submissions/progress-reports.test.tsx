@@ -2,7 +2,7 @@
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -230,9 +230,83 @@ describe('the overdue ladder', () => {
     expect(screen.getByRole('group', { name: 'Reports by step' }).textContent).toContain(
       'Escalate1',
     );
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'to_review');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Step' }), 'to_review');
     expect(rows()).toEqual([
       'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report',
     ]);
+    expect(screen.getByText('1 report of 2 match')).toBeTruthy();
+  });
+
+  it('searches, sorts and downloads what matches, recording the download first', async () => {
+    const saved: string[] = [];
+    const create = vi.fn((blob: Blob) => {
+      void blob.text().then((text) => saved.push(text));
+      return 'blob:list';
+    });
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, { createObjectURL: create, revokeObjectURL: vi.fn() }),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const entry = (n: number, name: string, daysLate: number) => ({
+      id: uuid(900 + n),
+      submissionId: one.id,
+      organisation: { id: uuid(930 + n), name },
+      title: `Year ${String(n)} report`,
+      dueOn: `2027-0${String(n)}-28`,
+      state: 'due',
+      step: 'overdue',
+      daysLate,
+      reminders: 0,
+      remindedAt: null,
+    });
+    const calls = stubApi({
+      ...manager(),
+      'GET /console/progress-reports': ok({
+        reports: [entry(1, 'Larkspur Community Hall', 5), entry(2, 'Brantmoor =Den', 9)],
+        counts: { escalate: 0, overdue: 2, due_soon: 0, to_review: 0, upcoming: 0, accepted: 0 },
+      }),
+      'POST /console/list-downloads': ok({ id: uuid(999) }),
+    });
+    const user = userEvent.setup();
+    openConsole('/northfield/progress-reports');
+    const table = await screen.findByRole('table', { name: 'Progress reports to chase' });
+    const names = () =>
+      within(table)
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent);
+
+    await user.click(within(table).getByRole('button', { name: /How late/ }));
+    await user.click(within(table).getByRole('button', { name: /How late/ }));
+    expect(names()).toEqual(['Brantmoor =Den', 'Larkspur Community Hall']);
+
+    await user.type(screen.getByRole('searchbox', { name: 'Organisation or report' }), 'brant');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(names()).toEqual(['Brantmoor =Den']);
+
+    await user.click(screen.getByRole('button', { name: 'Download CSV of 1 row' }));
+    await vi.waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    const recorded = calls.find(({ key }) => key === 'POST /console/list-downloads');
+    expect(recorded?.body).toEqual({
+      list: 'progress_reports',
+      rows: 1,
+      filters: [],
+      searched: true,
+    });
+    // Reading the file back as UTF-8 drops its byte order mark.
+    expect(saved[0]).toBe(
+      'Organisation,Report,Due,Step,Days late,Reminders sent,Last reminded\r\n' +
+        'Brantmoor =Den,Year 2 report,2027-02-28,Overdue,9,0,\r\n',
+    );
+    expect(click).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+    expect(names()).toHaveLength(2);
+    vi.unstubAllGlobals();
+    click.mockRestore();
   });
 });

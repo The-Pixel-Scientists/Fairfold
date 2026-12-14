@@ -44,6 +44,7 @@ import {
   line,
   paragraphs,
   respondentOptions,
+  formKinds,
   timestampSchema,
   type Respondents,
 } from './schemas.ts';
@@ -60,6 +61,8 @@ const settingsShape = {
   title: line(200, m.title),
   description: paragraphs(2000),
   respondents: choice(respondentOptions, m.respondents),
+  /** What the form is for. Left out, a form is `other`. */
+  kind: choice(formKinds, m.kind).default('other'),
   opensAt: timestampSchema.nullable(),
   closesAt: timestampSchema.nullable(),
   confirmationMessage: paragraphs(2000),
@@ -169,6 +172,7 @@ const formShape = {
   title: z.string(),
   description: z.string(),
   respondents: z.enum(respondentOptions),
+  kind: z.enum(formKinds),
   opensAt: timestampSchema.nullable(),
   closesAt: timestampSchema.nullable(),
   retentionMonths: z.int(),
@@ -185,6 +189,7 @@ export const formSchema = classified(z.strictObject(formShape), {
   title: 'internal',
   description: 'internal',
   respondents: 'internal',
+  kind: 'internal',
   opensAt: 'internal',
   closesAt: 'internal',
   retentionMonths: 'internal',
@@ -202,6 +207,7 @@ const formSummarySchema = classified(
     id: formShape.id,
     title: formShape.title,
     respondents: formShape.respondents,
+    kind: formShape.kind,
     opensAt: formShape.opensAt,
     closesAt: formShape.closesAt,
     status: formShape.status,
@@ -212,6 +218,7 @@ const formSummarySchema = classified(
     id: 'internal',
     title: 'internal',
     respondents: 'internal',
+    kind: 'internal',
     opensAt: 'internal',
     closesAt: 'internal',
     status: 'internal',
@@ -254,6 +261,8 @@ export const formRetentionQuerySchema = z.strictObject({ cursor: cursorSchema.op
 
 export const formQuerySchema = z.strictObject({
   status: z.enum(formStatuses).optional(),
+  /** Only forms of this kind. */
+  kind: z.enum(formKinds).optional(),
   cursor: cursorSchema.optional(),
 });
 

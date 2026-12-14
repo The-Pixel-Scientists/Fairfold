@@ -12,8 +12,15 @@ import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-a
 
 const pages = [
   {
-    name: 'programmes page',
+    name: 'home page',
     path: '/northfield/',
+    heading: 'Home',
+    signedIn: true,
+    gallery: false,
+  },
+  {
+    name: 'programmes page',
+    path: '/northfield/programmes',
     heading: 'Programmes',
     signedIn: true,
     gallery: false,

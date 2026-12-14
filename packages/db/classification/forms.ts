@@ -56,6 +56,7 @@ export const forms = {
   'forms.form': {
     ...key,
     title: internal,
+    kind: internal,
     description: internal,
     respondents: internal,
     opens_at: internal,

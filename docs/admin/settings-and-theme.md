@@ -2,8 +2,8 @@
 
 Use **Settings** to set your funder's name, time zone, logo and colours. You
 need the **Administrator** role. Choose **Settings** in the main navigation.
-The page has these sections: **General**, **Look**, **Wording**, **Modules**
-and **Approvals**. Modules have their [own page](modules.md).
+The page has these sections: **General**, **Look**, **Wording**, **Menu**,
+**Modules** and **Approvals**. Modules have their [own page](modules.md).
 [Single sign-on](single-sign-on.md) joins them once this version serves it.
 
 ## Change your funder's details
@@ -48,6 +48,31 @@ organisation names these differently, so you can replace any of them.
 A word has at most 60 characters and must contain a letter or number. Do not
 put a person's name in a word. Each change is kept in the settings history
 and the audit log.
+
+## Arrange the menu
+
+The console menu groups pages into sections by the job your team is doing.
+Fairfold ships five: **Grant-making**, **Relationships**, **Insight**,
+**Running the organisation** and **Administration**. Each member sees only the
+pages they can use, and a section with none of them is not shown.
+
+1. Choose **Settings**, then **Menu**.
+2. Under **Sections**, change any of these:
+   - Type a new name for a section, such as "Ops" in place of
+     "Administration". Leave the box empty to keep the shipped name.
+   - Choose **Move up** or **Move down** to change the order of the sections.
+   - Choose **Add a section** to make one of your own, up to eight in all, and
+     give it a name.
+   - Choose **Remove** to take a section away. Its pages move to the first
+     section, where you can move them on.
+3. Under **Where each page sits**, choose the section for any page. Pages for
+   tools you have switched off keep their place for when you switch them on.
+4. Choose **Save menu**. The page says "Menu saved." and the menu changes for
+   everyone at your organisation.
+
+**Go back to the shipped menu** puts back the five shipped sections, names and
+places before you save. A section name has at most 40 characters. Each change
+is kept in the settings history and the audit log.
 
 Your words appear on the team page, the decisions pages and the applicant
 portal. Decision emails use each programme's email templates, which you word

@@ -286,7 +286,7 @@ describe('the 360Giving file', () => {
 
     await screen.findByText('No programmes yet');
     expect(screen.getByRole('link', { name: 'Go to programmes' }).getAttribute('href')).toBe(
-      '/northfield/',
+      '/northfield/programmes',
     );
   });
 

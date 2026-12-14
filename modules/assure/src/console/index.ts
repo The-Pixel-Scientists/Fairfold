@@ -78,3 +78,7 @@ export {
   LazyFlagsPanel as FlagsPanel,
   LazyChecklistResponses as ChecklistResponses,
 } from './LazyPanels.tsx';
+
+/** Due diligence on an organisation, with each check's age, for its record in CRM. */
+export { OrganisationChecksPanel } from './OrganisationChecks.tsx';
+export type { OrganisationChecksProps } from './OrganisationChecks.tsx';

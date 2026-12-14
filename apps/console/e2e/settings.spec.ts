@@ -45,7 +45,7 @@ test.describe('opening the settings', () => {
   }) => {
     await stubSettings(page);
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
 
     await page
       .getByRole('navigation', { name: 'Main' })
@@ -411,7 +411,7 @@ test.describe('leaving with changes that are not saved', () => {
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/northfield\/settings$/);
     await dialog.getByRole('button', { name: 'Leave and lose changes' }).click();
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     await expect(page).toHaveURL(/\/northfield\/$/);
     expect(native).toEqual([]);
   });

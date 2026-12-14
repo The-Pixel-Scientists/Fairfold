@@ -19,6 +19,7 @@ import {
 import {
   addEmbedOrigin,
   getLogo,
+  getNavigation,
   getPublicEmbedOrigins,
   getPublicTenant,
   getSettings,
@@ -31,6 +32,7 @@ import {
   removeLogo,
   removeThemeTokens,
   switchModule,
+  updateNavigation,
   updateSettings,
   updateTheme,
   updateThemeTokens,
@@ -49,6 +51,7 @@ import {
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
+import { recordListDownload } from '@pixel-scientists/domain/platform';
 import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
 import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
@@ -175,6 +178,8 @@ describe('composeModules', () => {
       updateSettings,
       getWording,
       updateWording,
+      getNavigation,
+      updateNavigation,
       getTheme,
       updateTheme,
       updateThemeTokens,
@@ -190,6 +195,7 @@ describe('composeModules', () => {
       requestErasure,
       readErasureRequest,
       getWarehouseSnapshot,
+      recordListDownload,
       getPublicTenant,
       getThemeCss,
       getLogo,

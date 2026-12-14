@@ -103,7 +103,8 @@ export const saveResponse = (
   body: ChecklistResponseInput,
 ) => call(saveChecklistResponse, { params, body });
 
-export const loadVisits = (query: { cursor?: string }) => call(listVisits, { query });
+export const loadVisits = (query: { cursor?: string; organisationId?: string }) =>
+  call(listVisits, { query });
 
 export async function loadVisit(visitId: string) {
   try {

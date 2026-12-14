@@ -369,7 +369,11 @@ export async function writeImpact(writer: PartWriter): Promise<void> {
           [second, inSecond, ''],
         ];
         if (before !== undefined) {
-          figures.unshift([earlier, before, 'From the residents’ survey, before the year began.']);
+          figures.unshift([
+            earlier,
+            before,
+            'From grantees’ first reports, before the year began.',
+          ]);
         }
         for (const [when, value, note] of figures) {
           await insert('impact.result', {

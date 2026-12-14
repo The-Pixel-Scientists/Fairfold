@@ -55,6 +55,7 @@ const form = {
   id: formId,
   title: 'Drop-in feedback',
   description: '',
+  kind: 'feedback',
   respondents: 'signed_in',
   opensAt: null,
   closesAt: null,
@@ -69,6 +70,7 @@ const form = {
 const summary = (over: object = {}) => ({
   id: formId,
   title: form.title,
+  kind: form.kind,
   respondents: form.respondents,
   opensAt: null,
   closesAt: null,

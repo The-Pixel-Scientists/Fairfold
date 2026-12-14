@@ -9,7 +9,12 @@ import type { FormDefinition } from '@pixel-scientists/domain/forms';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ConfigDiff } from '@pixel-scientists/domain/platform/settings';
 
-import type { FormSettingsInput, FormsAuditAction, Respondents } from '../../contracts/index.ts';
+import type {
+  FormKind,
+  FormSettingsInput,
+  FormsAuditAction,
+  Respondents,
+} from '../../contracts/index.ts';
 
 /** A form as stored, with its latest published version's number. */
 export interface FormRow {
@@ -17,6 +22,7 @@ export interface FormRow {
   readonly title: string;
   readonly description: string | null;
   readonly respondents: Respondents;
+  readonly kind: FormKind;
   readonly opensAt: Date | null;
   readonly closesAt: Date | null;
   readonly retentionMonths: number;
@@ -59,6 +65,7 @@ export interface StaffStore {
   /** The most recently changed first, `limit` of them. */
   list(query: {
     status: 'draft' | 'published' | undefined;
+    kind?: FormKind | undefined;
     after: After | null;
     limit: number;
   }): Promise<FormRow[]>;

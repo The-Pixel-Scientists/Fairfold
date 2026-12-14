@@ -2,3 +2,9 @@
 
 /** The commitment schedule, under the funder's address. */
 export const COMMITMENTS_PATH = '/commitments';
+
+/** The grants register, under the funder's address. */
+export const GRANTS_PATH = '/grants';
+
+/** One grant's page, by its submission's id. */
+export const grantPath = (submissionId: string) => `${GRANTS_PATH}/${submissionId}`;

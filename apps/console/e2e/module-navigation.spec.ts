@@ -12,7 +12,8 @@ import { consoleSession, stubApi } from './auth-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, widths } from './auth-axe.ts';
 
 const tools = ['crm', 'assure', 'forms', 'privacy', 'insight'];
-const sections = ['Programmes', 'CRM', 'Due Diligence', 'Forms', 'Data Protection', 'Reporting'];
+// In the order of the shipped menu sections: grant-making, relationships, insight, then running the organisation.
+const sections = ['Programmes', 'CRM', 'Due Diligence', 'Forms', 'Reporting', 'Data Protection'];
 /** The heading of the page each tool's section opens. */
 const landings: Record<string, string> = {
   CRM: 'Organisations and people',
@@ -48,7 +49,9 @@ async function openAs(page: Page, modules: string[], held = permissions) {
 }
 
 const navigation = (page: Page) => page.getByRole('navigation', { name: 'Main' });
-const names = (page: Page) => navigation(page).getByRole('link').allTextContents();
+/** Each tool's link, after Home, which every member has. */
+const names = async (page: Page) =>
+  (await navigation(page).getByRole('link').allTextContents()).filter((name) => name !== 'Home');
 
 test.describe('module navigation', () => {
   test('lists a section for each tool that is on and permitted, in a fixed order', async ({

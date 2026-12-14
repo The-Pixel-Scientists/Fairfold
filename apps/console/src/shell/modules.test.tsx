@@ -4,6 +4,7 @@ import { moduleIds, switchableModuleIds } from '@pixel-scientists/domain/platfor
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { lazy } from 'react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { consoleModules } from '../modules.ts';
@@ -15,6 +16,7 @@ const crmPage = vi.hoisted(() => ({ loaded: vi.fn(), listsLoaded: vi.fn() }));
 // The console reads the tool's routes as it starts; its landing page is the
 // code that must wait until someone opens the section.
 vi.mock('@pixel-scientists/crm/console', () => ({
+  CrmExtensions: ({ children }: { children: ReactNode }) => children,
   crmConsoleRoutes: [
     {
       path: '/crm/lists',
@@ -102,14 +104,14 @@ describe('a tool in the console', () => {
   it('is listed after grants and fetches its code only when opened', async () => {
     const user = userEvent.setup();
     stubApi(member(['grants', 'crm'], ['grants.programmes.manage', 'crm.records.read']));
-    openConsole('/northfield/');
+    openConsole('/northfield/programmes');
 
     const navigation = await screen.findByRole('navigation', { name: 'Main' });
     expect(
       within(navigation)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Programmes', 'CRM']);
+    ).toEqual(['Home', 'Programmes', 'CRM']);
     expect(crmPage.loaded).not.toHaveBeenCalled();
 
     await user.click(within(navigation).getByRole('link', { name: 'CRM' }));

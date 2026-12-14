@@ -197,6 +197,7 @@ export const cases: Record<string, Case> = {
   })),
 
   // Triage.
+  'GET /console/grants': list((f) => ({ query: { programme: f.programmeId } })),
   'GET /console/submissions': list((f) => ({ query: { roundId: f.roundId } })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },
@@ -352,6 +353,7 @@ export const cases: Record<string, Case> = {
   'GET /console/exports/360giving/publisher': list(() => ({})),
   'PUT /console/exports/360giving/publisher': own(OWN_FUNDER),
   'GET /console/warehouse/snapshot': list(() => ({})),
+  'POST /console/list-downloads': own(OWN_FUNDER),
 
   // People and organisations, read by staff.
   'GET /console/organisations': list(() => ({ query: { search: 'Eastmere' } })),
@@ -365,6 +367,8 @@ export const cases: Record<string, Case> = {
   'PUT /console/settings': own(OWN_FUNDER),
   'GET /console/settings/wording': list(() => ({})),
   'PUT /console/settings/wording': own(OWN_FUNDER),
+  'GET /console/settings/navigation': list(() => ({})),
+  'PUT /console/settings/navigation': own(OWN_FUNDER),
   'GET /console/settings/theme': list(() => ({})),
   'PUT /console/settings/theme': own(OWN_FUNDER),
   'PUT /console/settings/theme/tokens': own(OWN_FUNDER),

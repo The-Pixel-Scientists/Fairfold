@@ -20,6 +20,8 @@ export const submissionQuerySchema = z.strictObject({
   status: submissionStatusSchema.optional(),
   eligibility: eligibilityOutcomeSchema.optional(),
   late: z.stringbool().optional(),
+  /** One organisation's submissions, for its record in CRM. */
+  organisationId: idSchema.optional(),
   cursor: submissionCursorSchema.optional(),
 });
 

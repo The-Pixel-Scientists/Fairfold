@@ -26,6 +26,13 @@ export interface SessionData {
   readonly timeZone?: string | undefined;
   /** The words the active funder uses in place of the shipped ones, by key. */
   readonly wording?: readonly { readonly key: string; readonly text: string }[] | undefined;
+  /** How the active funder groups its console menu, when the API reports it. */
+  readonly navigation?:
+    | {
+        readonly sections: readonly { readonly key: string; readonly name: string | null }[];
+        readonly pages: readonly { readonly page: string; readonly section: string }[];
+      }
+    | undefined;
 }
 
 export type SessionState =

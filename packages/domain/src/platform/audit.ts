@@ -96,6 +96,9 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.break_glass.opened',
   'platform.break_glass.reviewed',
   'platform.warehouse.exported',
+  // A list downloaded as CSV from the console (issue 174). Values are the
+  // list's key, the number of rows and the filters chosen: never search text.
+  'platform.list.downloaded',
   // A file stored clean, a file refused as infected or unchecked, and a staff
   // download (ADR 0047). Their values are ids, type, size and verdict, never
   // the file's name.

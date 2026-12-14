@@ -13,28 +13,31 @@ import {
   Tag,
   useCan,
   useTenantTimeZone,
+  useWording,
 } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
 import type { Column } from '@pixel-scientists/ui';
 
-import { listForms } from '../../contracts/index.ts';
-import type { Form } from '../../contracts/index.ts';
+import { formKinds, listForms } from '../../contracts/index.ts';
+import type { Form, FormKind } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
 import { FormsPage, LinkButton } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
 import { formPath, NEW_FORM_PATH, RETENTION_PATH, TEMPLATES_PATH } from '../paths.ts';
 import { RetentionList } from '../retention/RetentionListPage.tsx';
-import { respondentWords, statusWords } from '../words.ts';
+import { kindKeys, respondentWords, statusWords } from '../words.ts';
 
 type Row = Awaited<ReturnType<typeof readForms>>['items'][number];
 
 type Filter = '' | Form['status'];
+type KindFilter = '' | FormKind;
 
-async function readForms(status: Filter, cursor: string | null) {
+async function readForms(status: Filter, kind: KindFilter, cursor: string | null) {
   const { forms, nextCursor } = await call(listForms, {
     query: {
       ...(status === '' ? {} : { status }),
+      ...(kind === '' ? {} : { kind }),
       ...(cursor === null ? {} : { cursor }),
     },
   });
@@ -48,7 +51,7 @@ const none = (
   </>
 );
 
-const columnsIn = (zone: string): readonly Column<Row>[] => [
+const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly Column<Row>[] => [
   {
     key: 'title',
     header: 'Form',
@@ -59,6 +62,7 @@ const columnsIn = (zone: string): readonly Column<Row>[] => [
       </span>
     ),
   },
+  { key: 'kind', header: 'For', cell: (row) => word(kindKeys[row.kind]) },
   {
     key: 'status',
     header: 'Status',
@@ -94,10 +98,13 @@ const create = (
   </>
 );
 
-function FormsTable({ status }: { status: Filter }) {
-  const { state, retry, more } = usePages(`forms:${status}`, (cursor) => readForms(status, cursor));
+function FormsTable({ status, kind }: { status: Filter; kind: KindFilter }) {
+  const { state, retry, more } = usePages(`forms:${status}:${kind}`, (cursor) =>
+    readForms(status, kind, cursor),
+  );
   const zone = useTenantTimeZone();
-  const columns = useMemo(() => columnsIn(zone), [zone]);
+  const word = useWording();
+  const columns = useMemo(() => columnsIn(zone, word), [zone, word]);
 
   if (state.status === 'loading') return <LoadingState label="Loading forms" />;
   if (state.status === 'failed') {
@@ -111,7 +118,7 @@ function FormsTable({ status }: { status: Filter }) {
     );
   }
   if (state.items.length === 0) {
-    return status === '' ? (
+    return status === '' && kind === '' ? (
       <EmptyState title="No forms yet" action={<div className="flex gap-2">{create}</div>}>
         <p>
           Create a form from scratch, or start from a template for feedback from the people you
@@ -119,8 +126,8 @@ function FormsTable({ status }: { status: Filter }) {
         </p>
       </EmptyState>
     ) : (
-      <EmptyState title={`No ${statusWords[status].toLowerCase()} forms`}>
-        <p>Choose another status to see more forms.</p>
+      <EmptyState title="No forms match">
+        <p>Choose another status or kind to see more forms.</p>
       </EmptyState>
     );
   }
@@ -140,12 +147,14 @@ function FormsTable({ status }: { status: Filter }) {
 
 function FormsList() {
   const [status, setStatus] = useRemembered<Filter>('forms:filter', '');
+  const [kind, setKind] = useRemembered<KindFilter>('forms:kind', '');
+  const word = useWording();
   const setsRetention = useCan('forms.retention.manage');
   return (
     <FormsPage>
       <PageHeader
         title="Forms"
-        description="Build a form, publish it, and read the responses. Anyone you choose can answer."
+        description="Surveys, feedback, sign-ups and enquiries that stand on their own. Build one, publish it and read the responses. Application and progress report forms are made with their round, in Programmes."
         actions={
           <>
             {create}
@@ -153,19 +162,36 @@ function FormsList() {
           </>
         }
       />
-      <FormField label="Show" className="max-w-56">
-        <Select
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as Filter);
-          }}
-        >
-          <option value="">All forms</option>
-          <option value="draft">Drafts</option>
-          <option value="published">Published</option>
-        </Select>
-      </FormField>
-      <FormsTable key={status} status={status} />
+      <div className="flex flex-wrap gap-4">
+        <FormField label="Show" className="max-w-56">
+          <Select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as Filter);
+            }}
+          >
+            <option value="">All forms</option>
+            <option value="draft">Drafts</option>
+            <option value="published">Published</option>
+          </Select>
+        </FormField>
+        <FormField label="For" className="max-w-64">
+          <Select
+            value={kind}
+            onChange={(event) => {
+              setKind(event.target.value as KindFilter);
+            }}
+          >
+            <option value="">Every kind</option>
+            {formKinds.map((value) => (
+              <option key={value} value={value}>
+                {word(kindKeys[value])}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      </div>
+      <FormsTable key={`${status}:${kind}`} status={status} kind={kind} />
     </FormsPage>
   );
 }

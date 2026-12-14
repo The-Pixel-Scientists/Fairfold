@@ -62,14 +62,14 @@ const states: State[] = [
     name: 'the programmes list',
     stub: (page) => stubProgrammes(page, configured()),
     open: async (page) => {
-      await page.goto('/northfield/');
+      await page.goto('/northfield/programmes');
       await expect(page.getByRole('table', { name: 'Programmes' })).toBeVisible();
     },
   },
   {
     name: 'the programmes list with no programmes',
     open: async (page) => {
-      await page.goto('/northfield/');
+      await page.goto('/northfield/programmes');
       await expect(
         page.getByRole('heading', { level: 2, name: 'No programmes yet' }),
       ).toBeVisible();
@@ -79,7 +79,7 @@ const states: State[] = [
     name: 'the programmes list while loading',
     open: async (page) => {
       await neverAnswer(page, '/api/console/programmes');
-      await page.goto('/northfield/');
+      await page.goto('/northfield/programmes');
       await expect(
         page.getByRole('status').filter({ hasText: 'Loading programmes' }),
       ).toBeVisible();
@@ -89,7 +89,7 @@ const states: State[] = [
     name: 'the programmes list that could not be loaded',
     stub: (page) => stubProgrammes(page, configured(), { 'GET /console/programmes': busy }),
     open: async (page) => {
-      await page.goto('/northfield/');
+      await page.goto('/northfield/programmes');
       await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     },
   },

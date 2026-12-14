@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Due diligence on an organisation's record in CRM (issue 177): each check
+// this funder keeps on it, what it found and how old it is, so a stale or
+// missing check shows before anyone relies on it. Register lookups, the
+// newest sanctions screening, possible matches still to decide and the latest
+// monitoring visit each show only to a member who may read them. Nothing here
+// says a match is a sanction: a member decides on the match's own page.
+
+import { call } from '@pixel-scientists/domain/api';
+import { DataTable, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
+import type { Column, TagTone } from '@pixel-scientists/ui';
+import type { ReactNode } from 'react';
+
+import { listScreeningRuns } from '../contracts/index.ts';
+import type { ScreeningRun } from '../contracts/index.ts';
+import { loadLookups, loadMatches, loadVisits } from './loaders.ts';
+import { ASSURE_PATH, organisationLookupsPath, visitPath } from './paths.ts';
+import { age, isStale, registryWords, statusWords, visitTypeWords } from './words.ts';
+
+export interface OrganisationChecksProps {
+  organisationId: string;
+}
+
+/** Which reads the member may make, as a key, so the panel reads again only when that changes. */
+interface Reads {
+  organisationId: string;
+  lookups: boolean;
+  screening: boolean;
+  visits: boolean;
+}
+
+interface Row {
+  key: string;
+  check: string;
+  result: ReactNode;
+  /** How long ago, or null when it has never been done. */
+  age: string | null;
+  to?: string;
+}
+
+const optional = <T,>(allowed: boolean, read: () => Promise<T>): Promise<T | null> =>
+  allowed ? read().catch(() => null) : Promise.resolve(null);
+
+const runWords: Readonly<Record<ScreeningRun['status'], { text: string; tone: TagTone }>> = {
+  queued: { text: 'Under way', tone: 'info' },
+  completed: { text: 'Done', tone: 'success' },
+  stale_list: { text: 'List out of date', tone: 'warning' },
+  no_list: { text: 'No list loaded', tone: 'warning' },
+  failed: { text: 'Failed', tone: 'danger' },
+};
+
+const unfavourable = new Set(['removed', 'dissolved', 'in_liquidation']);
+
+async function loadChecks(key: string): Promise<readonly Row[]> {
+  const reads = JSON.parse(key) as Reads;
+  const { organisationId } = reads;
+  const [lookups, runs, matches, visits] = await Promise.all([
+    optional(reads.lookups, () => loadLookups(organisationId)),
+    optional(reads.screening, () =>
+      call(listScreeningRuns, { params: { partyId: organisationId } }),
+    ),
+    optional(reads.screening, () => loadMatches({ status: 'open', partyId: organisationId })),
+    optional(reads.visits, () => loadVisits({ organisationId })),
+  ]);
+  const rows: Row[] = [];
+
+  for (const snapshot of lookups?.snapshots ?? []) {
+    const status = snapshot.details?.status;
+    const stale = isStale(snapshot.fetchedAt);
+    rows.push({
+      key: `lookup-${snapshot.id}`,
+      check: `${registryWords[snapshot.registry]} ${snapshot.identifier}`,
+      result:
+        snapshot.outcome === 'not_found' ? (
+          <Tag tone="danger">Not on the register</Tag>
+        ) : (
+          <span className="flex flex-wrap items-center gap-2">
+            <Tag tone={status !== undefined && unfavourable.has(status) ? 'danger' : 'success'}>
+              {status === undefined ? 'Found' : statusWords[status]}
+            </Tag>
+            {snapshot.details?.accountsOverdue === true && (
+              <Tag tone="warning">Accounts overdue</Tag>
+            )}
+            {stale && <Tag tone="warning">Out of date</Tag>}
+          </span>
+        ),
+      age: age(snapshot.fetchedAt),
+      to: organisationLookupsPath(organisationId),
+    });
+  }
+  if (lookups !== null && lookups.snapshots.length === 0) {
+    rows.push({
+      key: 'lookup-none',
+      check: 'Register lookup',
+      result: <Tag tone="warning">Never looked up</Tag>,
+      age: null,
+      to: organisationLookupsPath(organisationId),
+    });
+  }
+
+  if (runs !== null) {
+    const [newest] = runs.runs;
+    if (newest === undefined) {
+      rows.push({
+        key: 'screening-none',
+        check: 'Sanctions screening',
+        result: <Tag tone="warning">Never screened</Tag>,
+        age: null,
+      });
+    } else {
+      const words = runWords[newest.status];
+      const raised = newest.matchesRaised;
+      rows.push({
+        key: `screening-${newest.id}`,
+        check: 'Sanctions screening',
+        result: (
+          <span className="flex flex-wrap items-center gap-2">
+            <Tag tone={words.tone}>{words.text}</Tag>
+            {newest.status === 'completed' && (
+              <span className="text-sm text-muted">
+                {`${String(newest.namesScreened)} names, ${
+                  raised === 0
+                    ? 'no possible matches'
+                    : `${String(raised)} possible ${raised === 1 ? 'match' : 'matches'}`
+                }`}
+              </span>
+            )}
+            {isStale(newest.startedAt) && <Tag tone="warning">Out of date</Tag>}
+          </span>
+        ),
+        age: age(newest.completedAt ?? newest.startedAt),
+      });
+    }
+  }
+
+  if (matches !== null && matches.matches.length > 0) {
+    const open = matches.matches.length;
+    const oldest = matches.matches[0];
+    rows.push({
+      key: 'matches-open',
+      check: 'Possible matches',
+      result: (
+        <Tag tone="danger">
+          {`${matches.nextCursor === null ? String(open) : `${String(open)}+`} to decide`}
+        </Tag>
+      ),
+      age: oldest === undefined ? null : age(oldest.raisedAt),
+      to: `${ASSURE_PATH}/matches`,
+    });
+  }
+
+  if (visits !== null) {
+    const [latest] = visits.visits;
+    rows.push(
+      latest === undefined
+        ? {
+            key: 'visit-none',
+            check: 'Monitoring visit',
+            result: <span className="text-muted">None recorded</span>,
+            age: null,
+          }
+        : {
+            key: `visit-${latest.id}`,
+            check: 'Monitoring visit',
+            result: (
+              <span className="flex flex-wrap items-center gap-2">
+                <span>{visitTypeWords[latest.type]}</span>
+                {latest.openFollowUps > 0 && (
+                  <Tag tone="warning">{`${String(latest.openFollowUps)} follow-up${latest.openFollowUps === 1 ? '' : 's'} open`}</Tag>
+                )}
+              </span>
+            ),
+            age: age(`${latest.visitedOn}T12:00:00Z`),
+            to: visitPath(latest.id),
+          },
+    );
+  }
+  return rows;
+}
+
+const columns: readonly Column<Row>[] = [
+  {
+    key: 'check',
+    header: 'Check',
+    rowHeader: true,
+    cell: (row) => (row.to === undefined ? row.check : <Link to={row.to}>{row.check}</Link>),
+  },
+  { key: 'result', header: 'Result', cell: (row) => row.result },
+  {
+    key: 'age',
+    header: 'How old',
+    cell: (row) =>
+      row.age === null ? (
+        <span className="text-muted">Never</span>
+      ) : row.age === 'Today' ? (
+        'Today'
+      ) : (
+        `${row.age} ago`
+      ),
+  },
+];
+
+/** The due diligence this funder keeps on an organisation, with each check's age. */
+export function OrganisationChecksPanel({ organisationId }: OrganisationChecksProps) {
+  const reads: Reads = {
+    organisationId,
+    lookups: useCan('assure.lookup.read'),
+    screening: useCan('assure.screening.read'),
+    visits: useCan('assure.visits.manage'),
+  };
+  const { state } = useLoad(loadChecks, JSON.stringify(reads));
+  if (state.status !== 'ready' || state.value.length === 0) return null;
+  return (
+    <Panel
+      title="Due diligence"
+      actions={
+        reads.lookups ? (
+          <Link to={organisationLookupsPath(organisationId)}>Registry details</Link>
+        ) : undefined
+      }
+    >
+      <DataTable
+        caption="Due diligence checks on this organisation"
+        captionHidden
+        columns={columns}
+        rows={state.value}
+        rowKey={(row) => row.key}
+      />
+    </Panel>
+  );
+}

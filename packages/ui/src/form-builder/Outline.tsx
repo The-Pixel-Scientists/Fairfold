@@ -110,8 +110,22 @@ function notesOf(field: FormField): string {
     .join(' · ');
 }
 
-const nameOf = (field: FormField): string =>
-  field.type === 'content' ? field.body.slice(0, 60) : field.label;
+/** The most of a block of text a question's row shows before it ends in an ellipsis. */
+const CONTENT_PREVIEW = 120;
+
+/**
+ * What a question's row is called: its label, or for text to read, its
+ * opening words, cut at a word with an ellipsis when there is more, so the
+ * row never seems to end mid-sentence.
+ */
+export function nameOf(field: FormField): string {
+  if (field.type !== 'content') return field.label;
+  const text = field.body.replace(/\s+/g, ' ').trim();
+  if (text.length <= CONTENT_PREVIEW) return text;
+  const cut = text.slice(0, CONTENT_PREVIEW);
+  const atWord = cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.]+$/, '');
+  return `${atWord === '' ? cut : atWord}…`;
+}
 
 export function FieldList({
   section,

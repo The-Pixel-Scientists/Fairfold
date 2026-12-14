@@ -74,7 +74,7 @@ describe('set up an authenticator app', () => {
     await user.type(await screen.findByLabelText('Code from your app'), '123456');
     await user.click(screen.getByRole('button', { name: 'Finish set-up' }));
 
-    await heading('Programmes');
+    await heading('Home');
     expect(sent.find(({ key }) => key === CONFIRM)?.body).toEqual({ code: '123456' });
     expect(window.location.pathname).toBe('/northfield/');
   });
@@ -168,7 +168,7 @@ describe('set up an authenticator app', () => {
     stubApi({ 'GET /auth/session': { status: 200, body: consoleSession() } });
     openConsole('/northfield/set-up-authenticator');
 
-    await heading('Programmes');
+    await heading('Home');
   });
 });
 

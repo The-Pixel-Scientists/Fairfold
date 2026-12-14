@@ -21,6 +21,7 @@ export const roles = {
       'platform.warehouse.export',
       'platform.audit.export',
       'platform.search.use',
+      'platform.lists.download',
       'platform.retention.manage',
       'platform.subject_access.request',
       'platform.erasure.request',
@@ -64,6 +65,7 @@ export const roles = {
       'grants.payments.request',
       'grants.variations.approve',
       'platform.search.use',
+      'platform.lists.download',
       'platform.approvals.read',
       'platform.approvals.decide',
       'party.records.manage',
@@ -108,6 +110,7 @@ export const roles = {
     permissions: [
       'platform.files.download',
       'platform.search.use',
+      'platform.lists.download',
       'party.records.read',
       'assure.lookup.read',
       'assure.lookup.run',
@@ -134,6 +137,7 @@ export const roles = {
     permissions: [
       'platform.files.download',
       'platform.search.use',
+      'platform.lists.download',
       'insight.reports.read',
       'insight.reports.manage',
       'insight.publications.manage',
@@ -152,6 +156,7 @@ export const roles = {
     app: 'console',
     permissions: [
       'platform.search.use',
+      'platform.lists.download',
       'party.records.read',
       'platform.approvals.read',
       'finance.payees.read',
@@ -165,6 +170,7 @@ export const roles = {
     app: 'console',
     permissions: [
       'platform.search.use',
+      'platform.lists.download',
       'party.records.read',
       'platform.approvals.read',
       'platform.approvals.decide',
@@ -180,6 +186,7 @@ export const roles = {
     app: 'console',
     permissions: [
       'platform.search.use',
+      'platform.lists.download',
       'party.records.read',
       'finance.payees.read',
       'finance.payments.read',

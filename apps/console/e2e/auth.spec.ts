@@ -57,9 +57,9 @@ test.describe('sign in', () => {
     await page.getByLabel('Code from your app').fill('123456');
     await page.getByRole('button', { name: 'Confirm code' }).click();
 
-    await expect(h1(page, 'Programmes')).toBeFocused();
+    await expect(h1(page, 'Home')).toBeFocused();
     await expect(page).toHaveURL(/\/northfield\/$/);
-    await expect(page).toHaveTitle(`Programmes ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Home ${SUFFIX}`);
     const banner = page.getByRole('banner');
     await expect(banner).toContainText('Northfield Foundation');
     await expect(banner).toContainText('ada@example.org');
@@ -93,7 +93,7 @@ test.describe('sign in', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
 
-    await expect(h1(page, 'Programmes')).toBeFocused();
+    await expect(h1(page, 'Home')).toBeFocused();
   });
 
   test('sends a deep link to sign in, and back to the page afterwards', async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe('sign in', () => {
     await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/northfield/');
   });
 
@@ -318,7 +318,7 @@ test.describe('set up an authenticator app', () => {
     await page.getByLabel('Code from your app').fill('123456');
     await page.getByRole('button', { name: 'Finish set-up' }).click();
 
-    await expect(h1(page, 'Programmes')).toBeFocused();
+    await expect(h1(page, 'Home')).toBeFocused();
   });
 
   test('gives one message for a wrong code, and keeps the key on the page', async ({ page }) => {
@@ -344,11 +344,13 @@ test.describe('the console shell', () => {
     await stubSignedIn(page);
     await page.goto('/northfield/');
 
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     await expect(page.getByRole('banner')).toContainText('Northfield Foundation');
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+      'Home',
       'Programmes',
       'Submissions',
+      'Grants',
       'Commitments',
       'Progress reports',
     ]);
@@ -363,10 +365,11 @@ test.describe('the console shell', () => {
     );
     await page.goto('/northfield/');
 
-    // The home page is not one they may use, so they land on their own first page.
-    await expect(h1(page, 'My reviews')).toBeVisible();
-    await expect(page).toHaveURL(/\/northfield\/reviews$/);
+    // The home page shows only what they may do, and the menu only their pages.
+    await expect(h1(page, 'Home')).toBeVisible();
+    await expect(page.getByText('Nothing is waiting for you')).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+      'Home',
       'My reviews',
     ]);
   });
@@ -381,7 +384,7 @@ test.describe('the console shell', () => {
       },
     });
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
 
     await page.getByRole('button', { name: 'Sign out' }).click();
 
@@ -411,7 +414,7 @@ test.describe('the console shell', () => {
       },
     );
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
 
     await page.getByRole('button', { name: 'Switch funder' }).click();
     const dialog = page.getByRole('dialog', { name: 'Switch funder' });
@@ -431,7 +434,7 @@ test.describe('the console shell', () => {
   }) => {
     await stubSignedIn(page, { memberships: [northfield, eastmere] });
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     const opener = page.getByRole('button', { name: 'Switch funder' });
 
     await opener.click();
@@ -479,7 +482,7 @@ test.describe('staying signed in', () => {
       }),
     });
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).focus();
 
     await page.clock.fastForward('03:00');
@@ -513,7 +516,7 @@ test.describe('staying signed in', () => {
       }),
     });
     await page.goto('/northfield/');
-    await expect(h1(page, 'Programmes')).toBeVisible();
+    await expect(h1(page, 'Home')).toBeVisible();
     await page.clock.fastForward('03:00');
     await expect(page.getByRole('dialog', { name: 'You will be signed out soon' })).toBeVisible();
 

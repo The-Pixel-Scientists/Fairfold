@@ -46,6 +46,7 @@ import {
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
+import { listGrants } from './register.ts';
 
 /** The most lines one budget holds, and the most payments one schedule holds. */
 export const MAX_BUDGET_LINES = 200;
@@ -435,6 +436,7 @@ export const financeRoutes = {
   sendPayment,
   takeBackPayment,
   getCommitments,
+  listGrants,
   getApplicantBudget,
   setApplicantBudget,
   // The countries of an award sit with its budget, as the same staff keep them.

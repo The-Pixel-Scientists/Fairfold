@@ -6,6 +6,7 @@ import {
   Link,
   PageHeader,
   Tag,
+  useListView,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -29,6 +30,7 @@ const columns: readonly Column<Payee>[] = [
     key: 'name',
     header: 'Payee',
     rowHeader: true,
+    sortable: true,
     cell: (payee) => <Link to={payeePath(payee.partyId)}>{payee.name}</Link>,
   },
   {
@@ -48,14 +50,88 @@ const columns: readonly Column<Payee>[] = [
     header: 'Account',
     cell: (payee) => (payee.accountLast4 === null ? 'None' : ending(payee.accountLast4)),
   },
-  { key: 'count', header: 'Payments waiting', align: 'end', cell: (payee) => payee.waitingCount },
+  {
+    key: 'count',
+    header: 'Payments waiting',
+    align: 'end',
+    sortable: true,
+    cell: (payee) => payee.waitingCount,
+  },
   {
     key: 'amount',
     header: 'Amount waiting',
     align: 'end',
+    sortable: true,
     cell: (payee) => pounds(payee.waitingMinor),
   },
 ];
+
+/** Pounds and pence as a plain number, for a spreadsheet. */
+const inPounds = (minor: number) => (minor / 100).toFixed(2);
+
+function Payees({ payees }: { payees: readonly Payee[] }) {
+  const view = useListView({
+    list: 'payees',
+    noun: { one: 'payee', other: 'payees' },
+    rows: payees,
+    search: { label: 'Payee', text: (payee) => payee.name },
+    filters: [
+      {
+        key: 'details',
+        label: 'Bank details',
+        all: 'Any bank details',
+        options: (Object.keys(payeeStates) as PayeeState[]).map((key) => ({
+          value: key,
+          label: payeeStates[key],
+        })),
+        matches: (payee, value) => payee.bankDetails === value,
+      },
+      {
+        key: 'waiting',
+        label: 'Payments waiting',
+        all: 'With or without',
+        options: [
+          { value: 'yes', label: 'Some waiting' },
+          { value: 'no', label: 'None waiting' },
+        ],
+        matches: (payee, value) => payee.waitingCount > 0 === (value === 'yes'),
+      },
+    ],
+    sorts: {
+      name: (payee) => payee.name,
+      count: (payee) => payee.waitingCount,
+      amount: (payee) => payee.waitingMinor,
+    },
+    csv: [
+      { header: 'Payee', value: (payee) => payee.name },
+      { header: 'Bank details', value: (payee) => payeeStates[payee.bankDetails] },
+      { header: 'Change under way', value: (payee) => (payee.changePending ? 'Yes' : 'No') },
+      { header: 'Payments waiting', value: (payee) => payee.waitingCount },
+      { header: 'Amount waiting (£)', value: (payee) => inPounds(payee.waitingMinor) },
+    ],
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      {view.toolbar}
+      {view.rows.length === 0 ? (
+        <EmptyState title="No payees match" headingLevel="h2">
+          <p>Try other words, or clear the search and filters.</p>
+        </EmptyState>
+      ) : (
+        <DataTable
+          caption="Payees"
+          captionHidden
+          columns={columns}
+          rows={view.rows}
+          rowKey={(payee) => payee.partyId}
+          sort={view.sort}
+          onSortChange={view.onSortChange}
+        />
+      )}
+      {view.pager}
+    </div>
+  );
+}
 
 /** Everyone with a payment asked for them or bank details on record, and whether they can be paid. */
 export default function PayeesPage() {
@@ -74,13 +150,7 @@ export default function PayeesPage() {
               <p>A payee appears here when another tool asks for a payment to them.</p>
             </EmptyState>
           ) : (
-            <DataTable
-              caption="Payees"
-              captionHidden
-              columns={columns}
-              rows={payees}
-              rowKey={(payee) => payee.partyId}
-            />
+            <Payees payees={payees} />
           )
         }
       </WhenLoaded>

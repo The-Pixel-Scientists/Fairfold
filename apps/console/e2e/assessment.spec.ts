@@ -133,8 +133,7 @@ test.describe('a reviewer scoring blind', () => {
     page,
   }) => {
     await stubAssessment(page, { as: 'reviewer' });
-    // The funder's home page is not one a reviewer may use, so they land on their reviews.
-    await page.goto('/northfield/');
+    await page.goto('/northfield/reviews');
 
     await expect(h1(page, 'My reviews')).toBeVisible();
     await expect(page).toHaveURL(/\/northfield\/reviews$/);
@@ -142,7 +141,8 @@ test.describe('a reviewer scoring blind', () => {
     await expect(reviewRows(page)).toHaveCount(3);
     await expect(reviewsTable(page)).toContainText('Application');
     await expect(reviewsTable(page)).not.toContainText('Community Trust');
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveCount(1);
+    // Home, and their reviews.
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveCount(2);
   });
 
   test('declares a conflict, scores a review by keyboard and submits it', async ({ page }) => {

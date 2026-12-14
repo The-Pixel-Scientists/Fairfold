@@ -40,7 +40,7 @@ test.describe('setting up a programme', () => {
     page,
   }) => {
     await stubProgrammes(page);
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
 
@@ -55,7 +55,7 @@ test.describe('setting up a programme', () => {
 
   test('lists the programme with its round once it is set up', async ({ page }) => {
     await stubProgrammes(page, configured());
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
 
     const row = page.getByRole('row', { name: /Community Spaces Fund/ });
     await expect(row).toContainText('Open');
@@ -127,26 +127,13 @@ test.describe('setting up a programme', () => {
           ? problem(503, 'The service is busy. Try again in a minute.')
           : { status: 200, body: { programmes: [] } },
     });
-    await page.goto('/northfield/');
+    await page.goto('/northfield/programmes');
 
     await expect(h1(page, 'Programmes')).toBeVisible();
     await expect(page.getByText('The service is busy. Try again in a minute.')).toBeVisible();
     busy = false;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
-  });
-
-  test('sends a reviewer from the home page on to their own reviews', async ({ page }) => {
-    await stubProgrammes(
-      page,
-      configured(),
-      { 'GET /console/reviews': { status: 200, body: { reviews: [] } } },
-      ['grants.reviews.score'],
-    );
-    await page.goto('/northfield/');
-
-    await expect(h1(page, 'My reviews')).toBeVisible();
-    await expect(page).toHaveURL(/\/northfield\/reviews$/);
   });
 
   test('tells a reviewer they cannot set up programmes, without asking the API for any', async ({
@@ -163,6 +150,7 @@ test.describe('setting up a programme', () => {
     ).toBeVisible();
     expect(new Set(funder.sent.map(({ key }) => key))).toEqual(new Set(['GET /auth/session']));
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+      'Home',
       'My reviews',
     ]);
   });

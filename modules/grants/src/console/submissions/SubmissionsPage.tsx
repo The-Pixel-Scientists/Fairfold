@@ -7,6 +7,7 @@ import {
   EmptyState,
   Link,
   LoadingState,
+  Notice,
   PageHeader,
   ShortcutsDialog,
   useCan,
@@ -21,6 +22,7 @@ import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { SubmissionPage, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignActions } from '../assessment/AssignActions.tsx';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
+import { PROGRAMMES_PATH } from '../programme/paths.ts';
 import { Filters } from './Filters.tsx';
 import { loadProgrammes } from './loaders.ts';
 import { MoveDialog } from './MoveDialog.tsx';
@@ -325,6 +327,27 @@ function Submissions({ query }: { query: SubmissionQuery }) {
         }}
         onClear={clear}
       />
+      {query.organisationId !== undefined && (
+        <Notice
+          tone="info"
+          title={`Submissions from ${
+            (state.status === 'ready'
+              ? state.value.submissions[0]?.organisation.name
+              : undefined) ?? 'one organisation'
+          }`}
+          action={
+            <Link
+              to={submissionsPath(
+                searchOf({ ...query, organisationId: undefined, cursor: undefined }),
+              )}
+            >
+              Show every submission
+            </Link>
+          }
+        >
+          Only this organisation&apos;s submissions are shown.
+        </Notice>
+      )}
       {state.status === 'loading' && (
         <LoadingState label="Loading submissions" className="rounded-lg bg-surface" />
       )}
@@ -349,7 +372,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
               filtered ? (
                 <Button onClick={clear}>Clear filters</Button>
               ) : (
-                <Link to="/" className={buttonClassName()}>
+                <Link to={PROGRAMMES_PATH} className={buttonClassName()}>
                   Go to programmes
                 </Link>
               )

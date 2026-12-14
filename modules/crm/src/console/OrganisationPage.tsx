@@ -19,6 +19,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
+import { useOrganisationExtensions } from './extensions.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { IdentifierActions } from './IdentifierActions.tsx';
 import { loadOrganisation } from './loaders.ts';
@@ -131,6 +132,7 @@ function Details({
 
 function Loaded({ organisationId }: { organisationId: string }) {
   const { state, retry } = useLoad(loadOrganisation, organisationId);
+  const extensions = useOrganisationExtensions();
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState<Editing>(null);
   const [said, setSaid] = useState('');
@@ -172,6 +174,10 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 description={legalForms[organisation.legalForm]}
               />
               <MergedNotice />
+              {extensions.map(
+                ({ key, Summary }) =>
+                  Summary !== undefined && <Summary key={key} organisationId={organisation.id} />,
+              )}
               <Details organisation={organisation} changing={changing} />
               <Panel
                 title="Identifiers"
@@ -235,6 +241,10 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   empty={<p className="text-muted">This organisation has no contacts yet.</p>}
                 />
               </Panel>
+              {extensions.map(
+                ({ key, Panels }) =>
+                  Panels !== undefined && <Panels key={key} organisationId={organisation.id} />,
+              )}
               {record.lists.length > 0 && (
                 <Panel title="Lists">
                   <ul className="flex flex-col gap-1">
@@ -255,7 +265,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
   );
 }
 
-/** One organisation: details, identifiers, contacts, lists, value history and timeline. */
+/** One organisation: what other tools add, details, identifiers, contacts, lists, value history and timeline. */
 export default function OrganisationPage() {
   const id = useParam('organisationId');
   return (

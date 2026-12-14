@@ -25,7 +25,7 @@ export interface ConsoleModule {
 
 /** In the order the navigation shows them, which never changes as tools are switched on. */
 export const consoleModules: readonly ConsoleModule[] = [
-  { id: 'grants', path: '/' },
+  { id: 'grants', path: '/programmes' },
   { id: 'crm', path: '/crm', load: () => import('@pixel-scientists/crm/console') },
   { id: 'assure', path: '/assure', load: () => import('@pixel-scientists/assure/console') },
   { id: 'forms', path: '/forms', load: () => import('@pixel-scientists/forms/console') },

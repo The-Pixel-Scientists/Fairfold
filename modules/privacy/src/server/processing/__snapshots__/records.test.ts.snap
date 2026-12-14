@@ -118,6 +118,7 @@ app.approval_request | platform | audit | legitimate_interests | internal | tena
 app.audit_event | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.audit_event.subject_party_id
 app.break_glass | platform | audit | legitimate_interests | personal | tenant_policy 365 | other | app.break_glass.membership_id
 app.erasure_ledger | platform | audit | legitimate_interests | internal | fixed 2557 | - | -
+app.list_download | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.list_download.created_by
 app.subject_key | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.subject_key.subject_party_id
 auth.audit_copy_pending | platform | audit | legitimate_interests | internal | fixed 366 | - | -
 auth.audit_event | platform | audit | legitimate_interests | personal | fixed 366 | identity,contact,online_identifiers | auth.audit_event.user_id
