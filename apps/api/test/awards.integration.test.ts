@@ -7,7 +7,8 @@
 // the award closes, releasing what was never paid. The audit log holds ids
 // and states, never the terms or a reason. payments.integration.test.ts sends
 // instalments against an agreement and its conditions, and asks for,
-// approves and applies a variation, with real sessions.
+// approves and applies a variation, with real sessions, and writes money
+// back. Money paid back is recorded and voided here (migration 0304).
 
 import { awardMessages } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -36,6 +37,10 @@ interface Award {
   decidedMinor: number | null;
   released: boolean;
   paidMinor: number;
+  repaidMinor: number;
+  writtenBackMinor: number;
+  stillToPayMinor: number;
+  repayments: { id: string; amountMinor: number; status: string; reference: string | null }[];
   agreement: { terms: string; state: string; acceptedAt: string | null } | null;
   conditions: { id: string; title: string; paymentId: string | null; state: string }[];
   variations: {
@@ -186,6 +191,59 @@ describe('an award after it is made', () => {
       expect(actions).toContain(`grants.application.${action}`);
     }
     expect(JSON.stringify(events)).not.toContain('Synthetic');
+  });
+
+  it('takes money paid back, open or closed, never more than was paid', async () => {
+    const made = await t.submitted();
+    await t.recorded(made.id, accepted(25_000));
+    await answer<Schedule>(
+      t.send(t.managerA, 'PUT', staff(made.id, '/payments'), {
+        payments: [
+          { dueOn: '2026-04-01', amountMinor: 1_500_000, basis: 'liability', paidOn: '2026-04-02' },
+          { dueOn: '2027-10-01', amountMinor: 1_000_000, basis: 'liability', paidOn: null },
+        ],
+      }),
+    );
+    await answer(t.release(made.round.open.round.id));
+    const { id } = made;
+    expect(await read(id)).toMatchObject({
+      paidMinor: 1_500_000,
+      repaidMinor: 0,
+      writtenBackMinor: 0,
+      stillToPayMinor: 1_000_000,
+      repayments: [],
+    });
+
+    const back = (
+      amountMinor: number,
+      receivedOn = '2026-12-01',
+      reference: string | null = null,
+    ) => post(id, '/repayments', { amountMinor, receivedOn, reference });
+    await refused(back(20_000, '2099-01-01'), awardMessages.receivedOn, 400);
+    await refused(back(1_500_001), awardMessages.repaymentTooLarge, 400);
+    const repaid = await answer<Award>(back(20_000, '2026-12-01', 'BACS 1201'));
+    expect(repaid.repaidMinor).toBe(20_000);
+    expect(repaid.repayments[0]).toMatchObject({ amountMinor: 20_000, status: 'recorded' });
+    // No more can come back than was paid, counting what came back already.
+    await refused(back(1_480_001), awardMessages.repaymentTooLarge, 400);
+
+    const repayment = repaid.repayments[0]?.id ?? '';
+    const voided = await answer<Award>(post(id, `/repayments/${repayment}/void`));
+    expect(voided.repaidMinor).toBe(0);
+    expect(voided.repayments[0]?.status).toBe('voided');
+    await refused(post(id, `/repayments/${repayment}/void`), awardMessages.repaymentVoided);
+    expect((await answer<Award>(back(20_000))).repaidMinor).toBe(20_000);
+
+    const events = await t.rows<{ action: string; changes: object }>(
+      `SELECT action, changes FROM app.audit_event
+        WHERE entity_id = $1 AND action LIKE 'grants.application.%'
+        ORDER BY occurred_at, id`,
+      [id],
+    );
+    const actions = events.map((event) => event.action);
+    expect(actions).toContain('grants.application.repayment_recorded');
+    expect(actions).toContain('grants.application.repayment_voided');
+    expect(JSON.stringify(events)).not.toContain('BACS');
   });
 
   it('is in the grants register with what it is worth, what is paid and what is due next', async () => {

@@ -289,6 +289,8 @@ export const withheld = {
       "Closing a grant is the funder's own record of the organisation's grant, not about the person.",
     'grants.spend_report':
       "Spending reports are the organisation's account of what its grant has spent, not about the person.",
+    'grants.repayment':
+      "A repayment is money the organisation returned on its grant, the funder's own record and not about the person.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

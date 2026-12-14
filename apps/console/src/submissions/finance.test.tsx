@@ -83,6 +83,10 @@ const award = {
   awardMinor: 1_000_000,
   decidedMinor: 1_000_000,
   financeReference: null,
+  repaidMinor: 0,
+  writtenBackMinor: 0,
+  stillToPayMinor: 0,
+  repayments: [],
   released: true,
   paidMinor: 600_000,
   budgetUnderspendMinor: 50_000,
@@ -409,6 +413,51 @@ describe('an award after it is made', () => {
     );
   });
 
+  it('records money paid back, and voids one recorded in error', async () => {
+    const repayment = {
+      id: uuid(981),
+      amountMinor: 25_000,
+      receivedOn: '2027-05-02',
+      reference: 'BACS 1',
+      note: '',
+      status: 'recorded',
+      createdAt: '2027-05-03T10:00:00.000Z',
+      voidedAt: null,
+    };
+    const sent = reads({
+      [`POST ${AWARD}/repayments`]: ok({ ...award, repaidMinor: 25_000, repayments: [repayment] }),
+      [`POST ${AWARD}/repayments/${uuid(981)}/void`]: ok({
+        ...award,
+        repayments: [{ ...repayment, status: 'voided', voidedAt: '2027-05-04T10:00:00.000Z' }],
+      }),
+    });
+    const { user, panel } = await openTab();
+
+    const region = within(await panel.findByRole('region', { name: 'Repayments' }));
+    expect(region.getByText('Nothing has been paid back.')).toBeTruthy();
+    await user.click(region.getByRole('button', { name: 'Record a repayment' }));
+    await user.type(region.getByRole('textbox', { name: /Amount paid back/ }), '250');
+    const arrived = region.getByRole('group', { name: /Date the money arrived/ });
+    await user.type(within(arrived).getByRole('textbox', { name: 'Day' }), '2');
+    await user.type(within(arrived).getByRole('textbox', { name: 'Month' }), '5');
+    await user.type(within(arrived).getByRole('textbox', { name: 'Year' }), '2027');
+    await user.type(region.getByRole('textbox', { name: /Reference/ }), 'BACS 1');
+    await user.click(region.getByRole('button', { name: 'Record the repayment' }));
+
+    expect(
+      await region.findByText('Repayment recorded. The grant figures now count it.'),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${AWARD}/repayments`)?.body).toEqual({
+      amountMinor: 25_000,
+      receivedOn: '2027-05-02',
+      reference: 'BACS 1',
+      note: '',
+    });
+    await user.click(region.getByRole('button', { name: /^Void/ }));
+    expect(await region.findByText(/^Repayment of £250(\.00)? voided\.$/)).toBeTruthy();
+    expect(region.getByText('Voided')).toBeTruthy();
+  });
+
   it('asks for a variation once the agreement is accepted, and shows it waiting', async () => {
     const accepted = {
       id: uuid(960),
@@ -426,6 +475,7 @@ describe('an award after it is made', () => {
         variations: [
           {
             id: uuid(962),
+            kind: 'change',
             reason: 'The project grew.',
             awardBeforeMinor: 1_000_000,
             awardAfterMinor: 1_200_000,
@@ -470,6 +520,7 @@ describe('an award after it is made', () => {
       payments: { id?: string }[];
     };
     expect(body.reason).toBe('The project grew.');
+    expect(body).toMatchObject({ kind: 'change' });
     expect(body.awardMinor).toBe(1_200_000);
     expect(body.payments.map((payment) => payment.id)).toEqual([uuid(911), uuid(912)]);
   });

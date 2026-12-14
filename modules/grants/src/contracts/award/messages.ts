@@ -64,6 +64,18 @@ export const awardMessages = {
     'A payment is still with Payments. Wait for it to be paid, or take it back, before you close the award.',
   underspendTooLarge: 'The underspend cannot be more than was paid.',
   underspend: 'Enter the underspend in pounds, or 0.',
+  moveKeepsAward:
+    'Moving money keeps the award as it is. Change the payments only, or ask for a change of award instead.',
+  writebackLowers:
+    'A writeback lowers the award. Enter an award below what it is now, or ask for a change of award instead.',
+  repaymentAmount: 'Enter the amount repaid in pounds, such as 1250 or 1250.50.',
+  repaymentTooLarge:
+    'More cannot come back than was paid. Check the amount, or void a repayment recorded in error.',
+  receivedOn: 'Enter the date the money arrived, such as 30 11 2026. It cannot be in the future.',
+  repaymentReference:
+    'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number, or leave it empty.',
+  nothingPaid: 'Nothing has been paid on this award yet, so nothing can be repaid.',
+  repaymentVoided: 'This repayment has been voided already.',
 } as const;
 
 export type AwardMessage = (typeof awardMessages)[keyof typeof awardMessages];

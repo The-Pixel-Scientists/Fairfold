@@ -145,6 +145,15 @@ export interface LedgerCommitment extends LedgerGrant {
   readonly basis: 'liability' | 'contingent';
 }
 
+/** Money paid back on a grant (issue 207), which the export of payments made shows as a negative line. */
+export interface LedgerRepayment extends LedgerGrant {
+  readonly repaymentId: string;
+  readonly payeeId: string;
+  readonly receivedOn: string;
+  readonly amountMinor: number;
+  readonly repaymentReference: string | null;
+}
+
 /** What the tools that ask for payments tell the ledger export (issue 206), through the platform. */
 export interface LedgerSources {
   /** The grant of each source that is a grant's instalment, by source id. */
@@ -156,6 +165,8 @@ export interface LedgerSources {
     to: string,
     limit: number,
   ): Promise<readonly LedgerCommitment[]>;
+  /** Money paid back between two dates, earliest first, at most `limit`. */
+  repayments(tx: Tx, from: string, to: string, limit: number): Promise<readonly LedgerRepayment[]>;
 }
 
 /** What the platform passes in. */

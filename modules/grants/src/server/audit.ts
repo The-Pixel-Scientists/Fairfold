@@ -146,6 +146,8 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.variation_rejected': application,
   'grants.application.closed': application,
   'grants.application.finance_reference_changed': application,
+  'grants.application.repayment_recorded': application,
+  'grants.application.repayment_voided': application,
   'grants.application.spend_reported': application,
   'grants.application.message_sent': application,
   'grants.application.messages_viewed': application,

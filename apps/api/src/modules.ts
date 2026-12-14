@@ -747,6 +747,10 @@ export function composeModules(
       route(awardRoutes.withdrawVariation, grants.withdrawVariation),
       route(awardRoutes.applyVariation, grants.applyVariation),
       route(awardRoutes.closeAward, grants.closeAward),
+      route(awardRoutes.recordRepayment, grants.recordRepayment, {
+        replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
+      }),
+      route(awardRoutes.voidRepayment, grants.voidRepayment),
       route(awardRoutes.setGrantFinanceReference, grants.setGrantFinanceReference),
       route(awardRoutes.getSpendHistory, grants.getSpendHistory),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),

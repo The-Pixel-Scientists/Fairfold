@@ -23,6 +23,7 @@ export type {
   FinanceDependencies,
   LedgerCommitment,
   LedgerGrant,
+  LedgerRepayment,
   LedgerSources,
   PaymentSource,
   SealedPlace,

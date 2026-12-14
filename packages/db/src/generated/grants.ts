@@ -446,6 +446,21 @@ export interface GrantsReminderSetting {
   version: Generated<number>;
 }
 
+export interface GrantsRepayment {
+  amount_minor: Int8;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  received_on: Timestamp;
+  reference: string | null;
+  status: Generated<string>;
+  tenant_id: string;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
 export interface GrantsReviewAnswer {
   answer: string;
   assignment_id: string;
@@ -608,6 +623,7 @@ export interface GrantsVariation {
   created_by: string;
   definition_key: Generated<string>;
   id: Generated<string>;
+  kind: Generated<string>;
   payments: Json;
   reason: string;
   settled_at: Timestamp | null;
@@ -648,6 +664,7 @@ export interface DB {
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
+  'grants.repayment': GrantsRepayment;
   'grants.review_answer': GrantsReviewAnswer;
   'grants.review_kind': GrantsReviewKind;
   'grants.review_question': GrantsReviewQuestion;

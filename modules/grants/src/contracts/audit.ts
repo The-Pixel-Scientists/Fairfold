@@ -116,6 +116,9 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.closed',
   // The grant's finance system reference set, changed or taken away (migration 0303).
   'grants.application.finance_reference_changed',
+  // Money paid back on an award recorded, or voided as recorded in error (migration 0304).
+  'grants.application.repayment_recorded',
+  'grants.application.repayment_voided',
   'grants.application.spend_reported',
   'grants.application.message_sent',
   'grants.application.messages_viewed',

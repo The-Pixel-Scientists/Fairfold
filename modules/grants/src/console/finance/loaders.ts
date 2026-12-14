@@ -10,6 +10,7 @@ import {
   decideCondition,
   getAward,
   offerAgreement,
+  recordRepayment,
   rejectVariation,
   reopenCondition,
   requestVariation,
@@ -17,6 +18,7 @@ import {
   setConditions,
   setGrantFinanceReference,
   takeBackAgreement,
+  voidRepayment,
   withdrawVariation,
   getBudget,
   getSpendHistory,
@@ -32,6 +34,7 @@ import {
 import type {
   AgreementInput,
   CloseInput,
+  RepaymentInput,
   ConditionDecision,
   ConditionsInput,
   VariationInput,
@@ -125,6 +128,12 @@ export const rejectTheVariation = (
 
 export const closeTheAward = (submissionId: string, body: CloseInput) =>
   call(closeAward, { params: { submissionId }, body });
+
+export const recordTheRepayment = (submissionId: string, body: RepaymentInput) =>
+  call(recordRepayment, { params: { submissionId }, body });
+
+export const voidTheRepayment = (submissionId: string, repaymentId: string) =>
+  call(voidRepayment, { params: { submissionId, repaymentId } });
 
 export const saveFinanceReference = (submissionId: string, reference: string | null) =>
   call(setGrantFinanceReference, { params: { submissionId }, body: { reference } });

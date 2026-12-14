@@ -93,4 +93,5 @@ export {
   type GrantsLedger,
   type LedgerCommitment,
   type LedgerGrant,
+  type LedgerRepayment,
 } from './finance/ledger.ts';

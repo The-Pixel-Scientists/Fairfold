@@ -772,6 +772,24 @@ describe('an instalment of an award', () => {
     ).toBe(400);
     expect(await events(tenantA, 'finance.ledger.exported')).toHaveLength(2);
 
+    // Money paid back on the grant is a negative line on the day it arrived.
+    await ok(
+      call(
+        lead,
+        'POST',
+        `/submissions/${submission}/repayments`,
+        { amountMinor: 1_000, receivedOn: today, reference: 'RTN 1' },
+        false,
+        '/api/console',
+      ),
+    );
+    const withRepayment = await ok<Export>(
+      call(clerk, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
+    );
+    expect(withRepayment.csv).toContain(
+      `\r\n${today},Repayment,-10.00,GBP,Riverside Community Trust,SUP-0042,PRJ/7,RTN 1,\r\n`,
+    );
+
     await ok(
       call(clerk, 'PUT', '/ledger-layout', {
         columns: ['grant_reference', 'amount', 'date'],
@@ -905,6 +923,89 @@ describe('an instalment of an award', () => {
     const closed = await ok(award('POST', '/close', { underspendMinor: 0 }));
     expect(closed.closeout?.releasedMinor).toBe(applied.awardMinor);
     await held(schedule(lead, 'POST', `/${a.id}/send`, undefined, id), awardMessages.closed);
+  });
+
+  it('moves money keeping the award, and writes back money not yet sent once approved', async () => {
+    interface Award {
+      awardMinor: number;
+      writtenBackMinor: number;
+      stillToPayMinor: number;
+      variations: { id: string; kind: string; status: string }[];
+    }
+    const id = await awarded(tenantA, trust);
+    const award = (method: 'GET' | 'POST', path = '', payload?: object, actor = lead) =>
+      call<Award & { detail?: string }>(
+        actor,
+        method,
+        `/submissions/${id}${path}`,
+        payload,
+        false,
+        '/api/console',
+      );
+    const made = await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [fresh('2027-05-01', 500_000), fresh('2027-11-01', 250_000)] },
+        id,
+      ),
+    );
+    const [a, b] = made.payments;
+    if (a === undefined || b === undefined) throw new Error('The schedule was not saved.');
+    const before = await ok(award('GET', '/award'));
+    const ask = (kind: string, awardMinor: number, laterMinor: number) =>
+      award('POST', '/variations', {
+        kind,
+        reason: 'Synthetic: the grantee asked.',
+        awardMinor,
+        payments: [row(a), { ...row(b), amountMinor: laterMinor }],
+      });
+    const refusedWith = async (answer: ReturnType<typeof ask>, message: string) => {
+      const { status, body } = await answer;
+      expect(status, JSON.stringify(body)).toBe(409);
+      expect(body.detail).toBe(message);
+    };
+    await refusedWith(ask('move', before.awardMinor - 1, 249_999), awardMessages.moveKeepsAward);
+    await refusedWith(ask('writeback', before.awardMinor, 250_000), awardMessages.writebackLowers);
+
+    const second = await addActor(tenantA, ['programme_manager']);
+    const asked = await ok(ask('writeback', before.awardMinor - 100_000, 150_000));
+    expect(asked.variations[0]).toMatchObject({ kind: 'writeback', status: 'waiting' });
+    expect(asked.writtenBackMinor).toBe(0);
+    const applied = await ok(
+      award('POST', `/variations/${asked.variations[0]?.id ?? ''}/approve`, undefined, second),
+    );
+    expect(applied).toMatchObject({
+      awardMinor: before.awardMinor - 100_000,
+      writtenBackMinor: 100_000,
+    });
+    // The commitment falls with it: the later instalment is lower.
+    const after = await ok(schedule(lead, 'GET', '', undefined, id));
+    expect(after.payments.map((payment) => payment.amountMinor)).toEqual([500_000, 150_000]);
+
+    const [first, later] = after.payments;
+    if (first === undefined || later === undefined) throw new Error('The schedule changed.');
+    const moved = await ok(
+      award('POST', '/variations', {
+        kind: 'move',
+        reason: 'Synthetic: the timing changed.',
+        awardMinor: applied.awardMinor,
+        payments: [
+          { ...row(first), amountMinor: 400_000 },
+          { ...row(later), amountMinor: 250_000 },
+        ],
+      }),
+    );
+    expect(moved.variations[0]).toMatchObject({ kind: 'move', status: 'waiting' });
+    const done = await ok(
+      award('POST', `/variations/${moved.variations[0]?.id ?? ''}/approve`, undefined, second),
+    );
+    expect(done).toMatchObject({ awardMinor: applied.awardMinor, writtenBackMinor: 100_000 });
+    const requested = (await events(tenantA, 'grants.application.variation_requested')).filter(
+      (event) => event.entity_id === id,
+    );
+    expect(JSON.stringify(requested)).toContain('writeback');
   });
 });
 

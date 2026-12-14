@@ -37,6 +37,7 @@ const TEXT_CHECKS = [
   'closeout_note_text',
   'email_template_version_body_text',
   'programme_description_text',
+  'repayment_note_text',
   'review_answer_answer_text',
   'review_question_guidance_text',
   'rubric_criterion_guidance_text',

@@ -5,7 +5,8 @@
 // which grant each instalment it was asked to pay belongs to, with the
 // grant's finance reference (migration 0303), and the instalments of
 // awards still to pay between two dates. Payments knows which of those it
-// has paid, and leaves them out.
+// has paid, and leaves them out. Money a grantee paid back (migration 0304)
+// reaches the export of payments made as a negative line.
 
 import type { PaymentBasis } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -13,6 +14,14 @@ import { financeDb } from './tables.ts';
 
 type ReferenceTable = {
   'grants.finance_reference': { application_id: string; reference: string };
+  'grants.repayment': {
+    id: string;
+    application_id: string;
+    amount_minor: string;
+    received_on: string;
+    reference: string | null;
+    status: 'recorded' | 'voided';
+  };
 };
 
 const ledgerDb = (tx: Tx) => financeDb(tx).$extendTables<ReferenceTable>();
@@ -30,6 +39,16 @@ export interface LedgerCommitment extends LedgerGrant {
   readonly basis: PaymentBasis;
   /** Whether the instalment was sent to Payments, which knows where it stands. */
   readonly sent: boolean;
+}
+
+/** Money a grantee paid back, as the ledger export shows it. */
+export interface LedgerRepayment extends LedgerGrant {
+  readonly repaymentId: string;
+  readonly payeeId: string;
+  readonly receivedOn: string;
+  readonly amountMinor: number;
+  /** The funder's own reference for the money, if recorded. */
+  readonly repaymentReference: string | null;
 }
 
 export const grantsLedger = {
@@ -104,6 +123,44 @@ export const grantsLedger = {
       amountMinor: Number(row.amount_minor),
       basis: row.basis,
       sent: row.requested_at !== null,
+    }));
+  },
+
+  /** Repayments received between `from` and `to`, earliest first, at most `limit`; none voided. */
+  async repayments(
+    tx: Tx,
+    from: string,
+    to: string,
+    limit: number,
+  ): Promise<readonly LedgerRepayment[]> {
+    const rows = await ledgerDb(tx)
+      .selectFrom('grants.repayment as r')
+      .innerJoin('grants.application as a', 'a.id', 'r.application_id')
+      .leftJoin('grants.finance_reference as f', 'f.application_id', 'r.application_id')
+      .select((eb) => [
+        'r.id',
+        'r.application_id',
+        'a.organisation_id',
+        eb.cast<string>('r.received_on', 'text').as('received_on'),
+        'r.amount_minor',
+        'r.reference as repayment_reference',
+        'f.reference',
+      ])
+      .where('r.status', '=', 'recorded')
+      .where((eb) => eb(eb.cast<string>('r.received_on', 'text'), '>=', from))
+      .where((eb) => eb(eb.cast<string>('r.received_on', 'text'), '<=', to))
+      .orderBy('r.received_on')
+      .orderBy('r.id')
+      .limit(limit)
+      .execute();
+    return rows.map((row) => ({
+      repaymentId: row.id,
+      grantId: row.application_id,
+      reference: row.reference,
+      payeeId: row.organisation_id,
+      receivedOn: row.received_on,
+      amountMinor: Number(row.amount_minor),
+      repaymentReference: row.repayment_reference,
     }));
   },
 };

@@ -46,6 +46,30 @@ describe('the ledger export file', () => {
     );
   });
 
+  it('writes a repayment as a negative amount on the day it arrived, never as a formula', () => {
+    const repayment: LedgerRow = {
+      ...payment,
+      kind: 'repayment',
+      dueOn: '2027-05-02',
+      paidOn: '2027-05-02',
+      amountMinor: -2_505,
+      instalmentId: null,
+      paymentId: null,
+      paymentReference: 'RTN 1',
+      status: 'received',
+    };
+    const layout = ledgerLayoutSchema.parse({
+      columns: ['date', 'kind', 'amount', 'payment_reference', 'status'],
+      dateFormat: 'iso',
+      amountFormat: 'pounds',
+      header: false,
+    });
+    expect(ledgerCsv([repayment], layout)).toBe('2027-05-02,Repayment,-25.05,RTN 1,Received\r\n');
+    expect(ledgerCsv([repayment], { ...layout, amountFormat: 'pence', columns: ['amount'] })).toBe(
+      '-2505\r\n',
+    );
+  });
+
   it('follows the chosen columns, dates in UK order, amounts in pence and no heading', () => {
     const layout = ledgerLayoutSchema.parse({
       columns: ['kind', 'date', 'amount', 'basis', 'status', 'payee_name'],

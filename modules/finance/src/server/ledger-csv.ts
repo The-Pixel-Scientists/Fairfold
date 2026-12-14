@@ -11,6 +11,7 @@ import type { LedgerColumn, LedgerLayout, LedgerRow } from '../contracts/index.t
 
 const statusWords: Record<LedgerRow['status'], string> = {
   paid: 'Paid',
+  received: 'Received',
   not_sent: 'Not sent',
   waiting: 'Waiting',
   in_run: 'In a payment run',
@@ -18,6 +19,7 @@ const statusWords: Record<LedgerRow['status'], string> = {
 
 const kindWords: Record<LedgerRow['kind'], string> = {
   payment: 'Payment',
+  repayment: 'Repayment',
   commitment: 'Commitment',
 };
 const basisWords = { liability: 'Liability', contingent: 'Contingent' } as const;
@@ -40,7 +42,7 @@ function amount(minor: number, format: LedgerLayout['amountFormat']): string {
 function cell(row: LedgerRow, column: LedgerColumn, layout: LedgerLayout): string {
   switch (column) {
     case 'date':
-      return day(row.kind === 'payment' ? row.paidOn : row.dueOn, layout.dateFormat);
+      return day(row.kind === 'commitment' ? row.dueOn : row.paidOn, layout.dateFormat);
     case 'kind':
       return kindWords[row.kind];
     case 'due_on':

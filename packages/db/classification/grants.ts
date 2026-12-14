@@ -517,6 +517,7 @@ export const grants = {
     settled_by: internal,
     created_at: internal,
     created_by: internal,
+    kind: internal,
   },
   'grants.closeout': {
     tenant_id: internal,
@@ -529,6 +530,21 @@ export const grants = {
     note: internal,
     closed_at: internal,
     closed_by: internal,
+  },
+  // A repayment's note is staff's account of money the organisation returned.
+  'grants.repayment': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    amount_minor: internal,
+    received_on: internal,
+    reference: internal,
+    note: internal,
+    status: internal,
+    voided_at: internal,
+    voided_by: internal,
+    created_at: internal,
+    created_by: internal,
   },
   'grants.finance_reference': {
     tenant_id: internal,
@@ -607,6 +623,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.spend_report': throughApplication,
   'grants.application_revision': throughApplication,
   'grants.finance_reference': throughApplication,
+  'grants.repayment': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
   // configuration, about no subject.
 };
@@ -712,6 +729,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.spend_report': application('grant_monitoring', 'contract'),
   'grants.application_revision': application('grant_applications', 'contract'),
   'grants.finance_reference': application('grant_monitoring', 'contract'),
+  'grants.repayment': application('grant_monitoring', 'contract'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

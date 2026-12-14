@@ -140,6 +140,21 @@ export const wordingCatalogue = {
     label: 'A change to an agreed award',
     default: 'Variation',
   },
+  'award.move': {
+    group: 'awards',
+    label: 'Moving money between payments, keeping the award',
+    default: 'Money moved between payments',
+  },
+  'award.writeback': {
+    group: 'awards',
+    label: 'Lowering an award by money the grantee will not need',
+    default: 'Writeback',
+  },
+  'award.repayment': {
+    group: 'awards',
+    label: 'Money a grantee pays back',
+    default: 'Repayments',
+  },
   'award.closeout': {
     group: 'awards',
     label: 'Closing an award at its end',

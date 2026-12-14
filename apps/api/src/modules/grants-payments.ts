@@ -75,4 +75,8 @@ export const grantsLedgerSources: LedgerSources = {
       source: { ...SOURCE, id: row.instalmentId },
     }));
   },
+
+  repayments(tx, from, to, limit) {
+    return grantsLedger.repayments(tx, from, to, limit);
+  },
 };

@@ -162,6 +162,7 @@ grants.budget_line | grants | grant_monitoring | contract | internal | tenant_li
 grants.closeout | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.closeout.application_id
 grants.finance_reference | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.finance_reference.application_id
 grants.progress_report | grants | grant_monitoring | contract | special_category | tenant_lifetime - | other | grants.progress_report.application_id
+grants.repayment | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.repayment.application_id
 grants.spend_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.spend_report.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -

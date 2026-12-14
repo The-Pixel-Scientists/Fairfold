@@ -218,7 +218,7 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         })),
       ) ?? Promise.resolve(new Map<string, LedgerGrant>()),
     ]);
-    return rows.map((row) => {
+    const paid = rows.map((row): LedgerRow => {
       const grant = grants.get(row.source_id);
       return {
         kind: 'payment',
@@ -238,6 +238,43 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         status: 'paid',
       };
     });
+    const back = (await deps.ledger?.repayments(tx, from, to, MAX_EXPORT_ROWS + 1)) ?? [];
+    const [backNames, backReferences] = await Promise.all([
+      deps.payeeNames(
+        tx,
+        back.map((row) => row.payeeId),
+      ),
+      referencesOf(
+        tx,
+        back.map((row) => row.payeeId),
+        [],
+      ),
+    ]);
+    const repaid = back.map((row): LedgerRow => ({
+      kind: 'repayment',
+      dueOn: row.receivedOn,
+      paidOn: row.receivedOn,
+      amountMinor: -row.amountMinor,
+      currency: 'GBP',
+      payeeId: row.payeeId,
+      payeeName: backNames.get(row.payeeId) ?? '',
+      payeeReference: backReferences.payees.get(row.payeeId) ?? null,
+      grantId: row.grantId,
+      grantReference: row.reference,
+      instalmentId: null,
+      paymentId: null,
+      paymentReference: row.repaymentReference,
+      basis: null,
+      status: 'received',
+    }));
+    // One list in date order, with a day's payments before its repayments.
+    return [...paid, ...repaid].sort((a, b) =>
+      (a.paidOn ?? '') === (b.paidOn ?? '')
+        ? Number(a.kind === 'repayment') - Number(b.kind === 'repayment')
+        : (a.paidOn ?? '') < (b.paidOn ?? '')
+          ? -1
+          : 1,
+    );
   }
 
   async function commitments(tx: Tx, from: string, to: string): Promise<LedgerRow[]> {

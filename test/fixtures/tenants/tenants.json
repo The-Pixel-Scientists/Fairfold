@@ -89,6 +89,7 @@
     "consentId": "@absent",
     "draftId": "@absent",
     "revisionId": "@absent",
+    "repaymentId": "@absent",
     "kindId": "@absent"
   },
   "console": {

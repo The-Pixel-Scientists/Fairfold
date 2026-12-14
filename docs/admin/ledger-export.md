@@ -52,7 +52,9 @@ then add it to the record you keep.
    `ledger-payments-2027-04-01-to-2028-03-31.csv`.
 
 **Payments made** lists every payment the bank paid between the dates, by
-the date paid. **Commitments due** lists every instalment of an
+the date paid, and every repayment a grantee made in those dates, by the date
+the money arrived, as a negative amount. A day's payments come before its
+repayments. **Commitments due** lists every instalment of an
 accepted grant that is due between the dates and not yet paid, by the date
 due. A grant that is closed drops out.
 
@@ -74,10 +76,10 @@ Payee reference, Grant reference, Payment reference and Payment id.
 | Column | What it holds |
 | --- | --- |
 | Date | The date paid for a payment, the date due for a commitment. |
-| Type | "Payment" or "Commitment". |
+| Type | "Payment", "Repayment" or "Commitment". |
 | Due date | When the payment was or is due. |
-| Paid date | When the bank paid it. Empty for a commitment. |
-| Amount | In pounds with two decimals, or in pence, as chosen. |
+| Paid date | When the bank paid it, or the repayment arrived. Empty for a commitment. |
+| Amount | In pounds with two decimals, or in pence, as chosen. A repayment is negative. |
 | Currency | The three-letter currency code, such as GBP. |
 | Payee | The name of the organisation or person paid. |
 | Payee id | Fairfold's id for the payee. |
@@ -86,9 +88,9 @@ Payee reference, Grant reference, Payment reference and Payment id.
 | Grant reference | Your finance system's code for the grant. |
 | Instalment id | Fairfold's id for the grant's instalment. |
 | Payment id | Fairfold's id for the payment. Empty for a commitment not yet sent. |
-| Payment reference | Your finance system's code for the payment. |
+| Payment reference | Your finance system's code for the payment, or the reference recorded with a repayment. |
 | Basis | "Liability" or "Contingent" for a commitment. Empty for a payment. |
-| Status | "Paid", or where a commitment stands: "Not sent", "Waiting" or "In a payment run". |
+| Status | "Paid", "Received" for a repayment, or where a commitment stands: "Not sent", "Waiting" or "In a payment run". |
 
 A column is empty where it does not apply, or where no reference is saved
 yet. Fairfold's ids never change, so they are the safest thing to match on

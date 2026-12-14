@@ -123,7 +123,10 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
           {
             label: 'Paid',
             value: pounds(paidMinor),
-            detail: `${String(percent(paidMinor, awardMinor))}% of the award`,
+            detail:
+              award.repaidMinor > 0
+                ? `${String(percent(paidMinor, awardMinor))}% of the award; ${pounds(award.repaidMinor)} paid back`
+                : `${String(percent(paidMinor, awardMinor))}% of the award`,
           },
           {
             label: 'Still to pay',
@@ -131,7 +134,9 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
             detail:
               award.closeout !== null
                 ? `${pounds(award.closeout.releasedMinor)} released at closeout`
-                : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
+                : award.writtenBackMinor > 0
+                  ? `${instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length)}; ${pounds(award.writtenBackMinor)} written back`
+                  : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
           },
           {
             label: 'Spent by the grantee',
