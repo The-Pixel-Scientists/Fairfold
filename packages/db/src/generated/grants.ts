@@ -468,6 +468,33 @@ export interface GrantsReviewQuestion {
   updated_by: string;
 }
 
+export interface GrantsRisk {
+  application_id: string;
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  id: Generated<string>;
+  owner_id: string | null;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsRiskReview {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  impact: number;
+  likelihood: number;
+  mitigation: Generated<string>;
+  review_on: Timestamp | null;
+  reviewed_by: string;
+  risk_id: string;
+  status: string;
+  tenant_id: string;
+}
+
 export interface GrantsRound {
   award_max_minor: Int8;
   award_min_minor: Int8;
@@ -625,6 +652,8 @@ export interface DB {
   'grants.review_kind': GrantsReviewKind;
   'grants.review_question': GrantsReviewQuestion;
   'grants.reviewer': GrantsReviewer;
+  'grants.risk': GrantsRisk;
+  'grants.risk_review': GrantsRiskReview;
   'grants.round': GrantsRound;
   'grants.rubric_criterion': GrantsRubricCriterion;
   'grants.saved_view': GrantsSavedView;

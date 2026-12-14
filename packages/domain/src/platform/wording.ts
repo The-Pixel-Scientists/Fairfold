@@ -52,6 +52,10 @@ export const wordingGroups = {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
   },
+  risks: {
+    title: 'Kinds of risk',
+    hint: 'How your team sorts the risks it records on applications and grants.',
+  },
 } as const;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -255,6 +259,36 @@ export const wordingCatalogue = {
     group: 'forms',
     label: 'Anything else',
     default: 'Other form',
+  },
+  'risk_category.delivery': {
+    group: 'risks',
+    label: 'The work may not happen as planned',
+    default: 'Delivery',
+  },
+  'risk_category.financial': {
+    group: 'risks',
+    label: 'Money may be lost, wasted or run short',
+    default: 'Financial',
+  },
+  'risk_category.fraud': {
+    group: 'risks',
+    label: 'Money may be taken or claimed dishonestly',
+    default: 'Fraud',
+  },
+  'risk_category.safeguarding': {
+    group: 'risks',
+    label: 'People the work reaches may come to harm',
+    default: 'Safeguarding',
+  },
+  'risk_category.reputation': {
+    group: 'risks',
+    label: 'Trust in your organisation may suffer',
+    default: 'Reputation',
+  },
+  'risk_category.compliance': {
+    group: 'risks',
+    label: 'A law, regulation or condition may be broken',
+    default: 'Legal and compliance',
   },
 } as const satisfies Record<string, Word>;
 

@@ -39,6 +39,7 @@ import {
   reportRoutes,
   awardRoutes,
   noteRoutes,
+  riskRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -680,6 +681,11 @@ export function composeModules(
           missing(),
       }),
       route(noteRoutes.listMentionableMembers, grants.listMentionableMembers),
+      route(riskRoutes.listRisks, grants.listRisks),
+      route(riskRoutes.addRisk, grants.addRisk),
+      route(riskRoutes.changeRisk, grants.changeRisk),
+      route(riskRoutes.reviewRisk, grants.reviewRisk),
+      route(riskRoutes.getRiskRegister, grants.getRiskRegister),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>

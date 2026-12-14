@@ -30,6 +30,7 @@ import { StagePath } from './detail/StagePath.tsx';
 import { loadSubmission } from './loaders.ts';
 import { MessagesPanel } from './messages/MessagesPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
+import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
@@ -109,6 +110,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   id: 'reports',
                   label: 'Progress reports',
                   content: <ReportsTab submissionId={submission.id} />,
+                },
+                {
+                  id: 'risks',
+                  label: 'Risks',
+                  content: <RisksPanel submissionId={submission.id} />,
                 },
                 {
                   id: 'notes',

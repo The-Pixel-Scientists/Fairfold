@@ -542,6 +542,34 @@ export const grants = {
     created_at: internal,
     updated_at: internal,
   },
+  // The risk register (0280): staff's own record of the risks on an
+  // application or grant, written as configuration is, about the work and
+  // not about a person.
+  'grants.risk': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    category: internal,
+    title: internal,
+    description: internal,
+    owner_id: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.risk_review': {
+    tenant_id: internal,
+    id: internal,
+    risk_id: internal,
+    likelihood: internal,
+    impact: internal,
+    status: internal,
+    mitigation: internal,
+    review_on: internal,
+    reviewed_by: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -582,6 +610,8 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.variation': throughApplication,
   'grants.closeout': throughApplication,
   'grants.spend_report': throughApplication,
+  'grants.risk': throughApplication,
+  'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   // grants.label, grants.saved_view and grants.reminder_setting are
   // configuration, about no subject.
 };
@@ -685,6 +715,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.variation': application('decisions', 'contract'),
   'grants.closeout': application('grant_monitoring', 'contract'),
   'grants.spend_report': application('grant_monitoring', 'contract'),
+  'grants.risk': application('grant_monitoring', 'legitimate_interests'),
+  'grants.risk_review': application('grant_monitoring', 'legitimate_interests'),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

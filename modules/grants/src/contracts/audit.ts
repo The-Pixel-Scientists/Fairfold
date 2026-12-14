@@ -129,6 +129,11 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.email_template.test_sent',
   'grants.programme_config.exported',
   'grants.programme_config.imported',
+  // The risk register (#198). Ids, keys, scores and dates only, never a
+  // title, description or mitigation.
+  'grants.application.risk_added',
+  'grants.application.risk_changed',
+  'grants.application.risk_reviewed',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

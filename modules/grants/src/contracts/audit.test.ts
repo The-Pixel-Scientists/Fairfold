@@ -120,6 +120,9 @@ describe('grants audit actions', () => {
       'Email template test sent',
       'Programme config exported',
       'Programme config imported',
+      'Application risk added',
+      'Application risk changed',
+      'Application risk reviewed',
     ]);
   });
 });

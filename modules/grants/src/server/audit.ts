@@ -181,4 +181,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.email_template.test_sent': testSend,
   'grants.programme_config.exported': configuration,
   'grants.programme_config.imported': configuration,
+  'grants.application.risk_added': application,
+  'grants.application.risk_changed': application,
+  'grants.application.risk_reviewed': application,
 };

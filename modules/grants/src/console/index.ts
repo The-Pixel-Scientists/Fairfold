@@ -14,6 +14,7 @@ import { lazy } from 'react';
 import { REVIEWS_PATH } from './assessment/paths.ts';
 import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
+import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
@@ -148,6 +149,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./reports/ProgressReportsPage.tsx'),
   },
   {
+    path: RISKS_PATH,
+    title: 'Risks',
+    load: () => import('./risks/RiskRegisterPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -223,6 +229,7 @@ export const grantsNavigation = [
     permission: 'grants.applications.read',
   },
   { page: 'my_reviews', to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
+  { page: 'risks', to: RISKS_PATH, label: 'Risks', permission: 'grants.applications.read' },
 ] as const satisfies readonly {
   page: NavigationPage;
   to: string;
@@ -242,3 +249,6 @@ export {
   organisationSubmissionsPath,
 } from './finance/OrganisationGrants.tsx';
 export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';
+
+/** The live risks on an organisation's applications and grants, for its record in CRM. */
+export { OrganisationRisksPanel } from './risks/OrganisationRisks.tsx';

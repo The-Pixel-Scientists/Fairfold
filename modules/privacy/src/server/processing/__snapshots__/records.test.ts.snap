@@ -158,6 +158,8 @@ grants.application_country | grants | grant_monitoring | contract | internal | t
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
 grants.closeout | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.closeout.application_id
 grants.progress_report | grants | grant_monitoring | contract | special_category | tenant_lifetime - | other | grants.progress_report.application_id
+grants.risk | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk.application_id
+grants.risk_review | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk_review.risk_id
 grants.spend_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.spend_report.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -

@@ -199,6 +199,26 @@ export const cases: Record<string, Case> = {
   // Triage.
   'GET /console/grants': list((f) => ({ query: { programme: f.programmeId } })),
   'GET /console/submissions': list((f) => ({ query: { roundId: f.roundId } })),
+  'GET /console/submissions/:submissionId/risks': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/risks': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: {
+      category: 'delivery',
+      title: 'Probe',
+      review: { likelihood: 1, impact: 1, status: 'open' },
+    },
+  })),
+  'PUT /console/submissions/:submissionId/risks/:riskId': record((f) => ({
+    params: { submissionId: f.applicationId, riskId: f.applicationId },
+    json: { category: 'delivery', title: 'Probe' },
+  })),
+  'POST /console/submissions/:submissionId/risks/:riskId/reviews': record((f) => ({
+    params: { submissionId: f.applicationId, riskId: f.applicationId },
+    json: { likelihood: 1, impact: 1, status: 'open' },
+  })),
+  'GET /console/risks': list((f) => ({ query: { organisation: f.organisationId, status: 'all' } })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },
   })),

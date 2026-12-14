@@ -28,6 +28,7 @@ import type { Payment, Report, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { submissionPath } from '../submissions/paths.ts';
+import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
 import {
@@ -406,6 +407,7 @@ function GrantView({ grant }: { grant: Grant }) {
         <div className="flex flex-col gap-6">
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
+          <RisksPanel submissionId={grant.submission.id} />
           <CloseoutPanel grant={grant} />
         </div>
       </div>
