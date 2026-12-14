@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, DataTable, Tag } from '@pixel-scientists/ui';
+import { Button, DataTable, Tag, useListView } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import type { Invitation, Member } from '@pixel-scientists/domain/platform/team';
 import type { ReactNode } from 'react';
@@ -67,6 +67,7 @@ export function MembersTable({
       key: 'name',
       header: 'Name',
       rowHeader: true,
+      sortable: true,
       cell: (member) => (
         <span className="flex items-center gap-2">
           {member.name ?? <span className="font-normal text-muted">Not named yet</span>}
@@ -77,6 +78,7 @@ export function MembersTable({
     {
       key: 'email',
       header: 'Email',
+      sortable: true,
       // A long address wraps after the @, so the buttons at the end of the row stay on the page.
       cell: (member) => {
         const at = member.email.indexOf('@') + 1;
@@ -143,19 +145,70 @@ export function MembersTable({
     },
   ];
 
+  const roleLabel = useRoleLabel();
+  const roles = [...new Set(members.flatMap((member) => member.roles))];
+  const view = useListView({
+    list: 'team_members',
+    noun: { one: 'member', other: 'members' },
+    fileName: 'team-members',
+    rows: members,
+    search: {
+      label: 'Name or email',
+      text: (member) => `${member.name ?? ''} ${member.email}`,
+    },
+    filters: [
+      {
+        key: 'role',
+        label: 'Role',
+        all: 'Every role',
+        options: roles.map((role) => ({ value: role, label: roleLabel(role) })),
+        matches: (member, value) => member.roles.includes(value),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        all: 'Active or suspended',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'suspended', label: 'Suspended' },
+        ],
+        matches: (member, value) => member.status === value,
+      },
+    ],
+    sorts: {
+      name: (member) => member.name ?? '',
+      email: (member) => member.email,
+    },
+    csv: [
+      { header: 'Name', value: (member) => member.name ?? '' },
+      { header: 'Email', value: (member) => member.email },
+      { header: 'Roles', value: (member) => member.roles.map(roleLabel).join('; ') },
+      {
+        header: 'Status',
+        value: (member) => (member.status === 'active' ? 'Active' : 'Suspended'),
+      },
+    ],
+  });
+
   return (
-    <DataTable
-      caption={caption}
-      captionHidden
-      columns={columns}
-      rows={members}
-      rowKey={(member) => member.id}
-      empty={empty}
-      onOpenRow={(member) => {
-        if (member.id !== selfId) onChangeRoles(member);
-      }}
-      onHelp={onHelp}
-    />
+    <>
+      {members.length > 0 && view.toolbar}
+      <DataTable
+        caption={caption}
+        captionHidden
+        columns={columns}
+        rows={view.rows}
+        rowKey={(member) => member.id}
+        sort={view.sort}
+        onSortChange={view.onSortChange}
+        empty={view.narrowed ? <p className="text-body text-muted">No members match.</p> : empty}
+        onOpenRow={(member) => {
+          if (member.id !== selfId) onChangeRoles(member);
+        }}
+        onHelp={onHelp}
+      />
+      {view.pager}
+    </>
   );
 }
 

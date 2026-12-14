@@ -17,6 +17,7 @@ const crmPage = vi.hoisted(() => ({ loaded: vi.fn(), listsLoaded: vi.fn() }));
 // code that must wait until someone opens the section.
 vi.mock('@pixel-scientists/crm/console', () => ({
   CrmExtensions: ({ children }: { children: ReactNode }) => children,
+  CrmPersonExtensions: ({ children }: { children: ReactNode }) => children,
   crmConsoleRoutes: [
     {
       path: '/crm/lists',
