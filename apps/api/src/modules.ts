@@ -891,6 +891,7 @@ export function composeModules(
       // Approving twice answers the approved meeting, so the route needs no key.
       route(governanceRoutes.approveMinutes, governance.approveMinutes),
       route(governanceRoutes.listDecisions, governance.listDecisions),
+      route(governanceRoutes.listDecisionsAbout, governance.listDecisionsAbout),
       route(governanceRoutes.createDecision, governance.createDecision, {
         replay: ({ tx, context, id }) =>
           governance.getDecision({ tx, context, input: { params: { decisionId: created(id) } } }),

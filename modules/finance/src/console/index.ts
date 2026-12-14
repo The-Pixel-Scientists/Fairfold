@@ -36,3 +36,4 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './PaymentsPage.tsx';
+export { OrganisationPaymentsPanel } from './PaymentsMade.tsx';

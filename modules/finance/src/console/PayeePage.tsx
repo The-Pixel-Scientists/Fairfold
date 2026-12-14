@@ -8,17 +8,14 @@
 
 import {
   Button,
-  DataTable,
   ErrorSummary,
   FormField,
   formatTime,
   formText,
   Input,
-  Link,
   Notice,
   PageHeader,
   Panel,
-  Stats,
   SummaryList,
   Tag,
   useCan,
@@ -28,7 +25,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column, SummaryItem, TagTone } from '@pixel-scientists/ui';
+import type { SummaryItem, TagTone } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
 import {
@@ -42,25 +39,24 @@ import type {
   BankDetailsReveal,
   BankDetailsStatus,
   BankDetailsVersion,
-  PaymentRequest,
 } from '../contracts/index.ts';
 import {
   approveDetails,
   loadBankDetails,
-  loadLedger,
   proposeDetails,
   rejectDetails,
   revealDetails,
   stopDetails,
   withdrawDetails,
 } from './loaders.ts';
-import { EVER, PAYEES_PATH, PAYMENTS_PATH, payeeLedgerPath } from './paths.ts';
+import { PAYEES_PATH, PAYMENTS_PATH } from './paths.ts';
+import { PaymentsMadePanel } from './PaymentsMade.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import type { Action } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
 import type { StepUp } from './useStepUp.tsx';
-import { ending, formatDate, pounds, sourceWords } from './words.ts';
+import { ending } from './words.ts';
 
 const tones = {
   proposed: 'warning',
@@ -328,68 +324,6 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
   );
 }
 
-const lastPaid = (payments: readonly PaymentRequest[]) => {
-  const paidOn = payments[0]?.paidOn;
-  return paidOn === undefined || paidOn === null ? 'Not yet' : formatDate(paidOn);
-};
-
-const loadPaidTo = (partyId: string) => loadLedger({ payee: partyId, from: EVER });
-
-const paidColumns: readonly Column<PaymentRequest>[] = [
-  {
-    key: 'paid',
-    header: 'Paid on',
-    rowHeader: true,
-    cell: (payment) => (payment.paidOn === null ? '' : formatDate(payment.paidOn)),
-  },
-  { key: 'for', header: 'For', cell: (payment) => sourceWords(payment.source) },
-  {
-    key: 'amount',
-    header: 'Amount',
-    align: 'end',
-    cell: (payment) => pounds(payment.amountMinor),
-  },
-];
-
-/** What this payee has been paid, all time, with the latest payments. */
-function PaidHistory({ partyId, name }: { partyId: string; name: string }) {
-  const { state, retry } = useLoad(loadPaidTo, partyId);
-  return (
-    <Panel
-      title="Payments made"
-      actions={<Link to={payeeLedgerPath(partyId)}>Every payment to {name}</Link>}
-    >
-      <WhenLoaded state={state} label="Loading the payments made" retry={retry}>
-        {(ledger) =>
-          ledger.totals.payments === 0 ? (
-            <p className="text-body text-muted">Nothing has been paid to this payee yet.</p>
-          ) : (
-            <>
-              <Stats
-                label="Paid to this payee"
-                items={[
-                  { label: 'Payments', value: String(ledger.totals.payments) },
-                  { label: 'Paid in all', value: pounds(ledger.totals.paidMinor) },
-                  {
-                    label: 'Last paid',
-                    value: lastPaid(ledger.payments),
-                  },
-                ]}
-              />
-              <DataTable
-                caption="The latest payments to this payee"
-                columns={paidColumns}
-                rows={ledger.payments.slice(0, 5)}
-                rowKey={(payment) => payment.id}
-              />
-            </>
-          )
-        }
-      </WhenLoaded>
-    </Panel>
-  );
-}
-
 function Details({ loaded }: { loaded: BankDetailsList }) {
   const [list, setList] = useState(loaded);
   const canPropose = useCan('finance.bank_details.propose');
@@ -425,7 +359,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
         )}
       </section>
       {canPropose && <EnterDetails partyId={list.payeePartyId} {...shared} />}
-      {canSeePayments && <PaidHistory partyId={list.payeePartyId} name={list.payeeName} />}
+      {canSeePayments && <PaymentsMadePanel partyId={list.payeePartyId} name={list.payeeName} />}
       {stepUp.dialog}
     </>
   );

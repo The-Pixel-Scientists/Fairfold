@@ -46,3 +46,4 @@ export const governanceConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 export { default } from './Landing.tsx';
+export { OrganisationDecisionsPanel } from './OrganisationDecisions.tsx';

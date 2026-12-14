@@ -9,6 +9,8 @@ import { OrganisationChecksPanel } from '@pixel-scientists/assure/console';
 import { CrmExtensions } from '@pixel-scientists/crm/console';
 import type { OrganisationExtension, RecordPartProps } from '@pixel-scientists/crm/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
+import { OrganisationPaymentsPanel } from '@pixel-scientists/finance/console';
+import { OrganisationDecisionsPanel } from '@pixel-scientists/governance/console';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import {
   OrganisationApplicationsPanel,
@@ -75,8 +77,16 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     Panels: onlyWhen('grants', 'grants.applications.read', GrantsPanels),
   },
   {
+    key: 'finance',
+    Panels: onlyWhen('finance', 'finance.payments.read', OrganisationPaymentsPanel),
+  },
+  {
     key: 'assure',
     Panels: onlyWhenOn('assure', OrganisationChecksPanel),
+  },
+  {
+    key: 'governance',
+    Panels: onlyWhen('governance', 'governance.records.read', OrganisationDecisionsPanel),
   },
 ];
 

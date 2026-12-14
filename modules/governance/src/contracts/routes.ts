@@ -27,6 +27,8 @@ import {
   decisionInputSchema,
   decisionListSchema,
   decisionSchema,
+  decisionsAboutQuerySchema,
+  decisionsAboutSchema,
   decisionUpdateSchema,
 } from './decisions.ts';
 import {
@@ -195,6 +197,15 @@ export const listDecisions = defineRoute({
   outside: { carries: 'personal', tool: 'list_decisions' },
   summary: "List a group's decisions, latest first",
   responses: { 200: decisionListSchema },
+});
+
+export const listDecisionsAbout = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/board-decisions',
+  summary: 'List the decisions about one organisation, in every group, latest first',
+  query: decisionsAboutQuerySchema,
+  responses: { 200: decisionsAboutSchema },
 });
 
 export const createDecision = defineRoute({
@@ -371,6 +382,7 @@ export const governanceRoutes = {
   updateMeeting,
   approveMinutes,
   listDecisions,
+  listDecisionsAbout,
   createDecision,
   updateDecision,
   removeDecision,

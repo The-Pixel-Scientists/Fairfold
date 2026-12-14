@@ -22,6 +22,7 @@ import {
   type Decision,
   type DecisionInput,
   type DecisionList,
+  type DecisionsAbout,
   type DecisionUpdate,
   type NamedVoteInput,
   type VoteChoice,
@@ -345,6 +346,45 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     return { decisions: await withVotes(tx, rows) };
   }
 
+  /** Every decision about an organisation, in any group the funder keeps, with the group's name. */
+  async function listDecisionsAbout({
+    tx,
+    input,
+  }: Args<{ query: { organisation: string } }>): Promise<DecisionsAbout> {
+    const db = governanceDb(tx);
+    const rows = await selectDecisions(db)
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('governance.decision_subject as s')
+            .select('s.id')
+            .whereRef('s.decision_id', '=', 'd.id')
+            .where('s.organisation_id', '=', input.query.organisation),
+        ),
+      )
+      .orderBy('d.decided_on', 'desc')
+      .orderBy('d.created_at', 'desc')
+      .orderBy('d.id', 'desc')
+      .execute();
+    const boardIds = [...new Set(rows.map((row) => row.board_id))];
+    const boards =
+      boardIds.length === 0
+        ? []
+        : await db
+            .selectFrom('governance.board')
+            .select(['id', 'name'])
+            .where('id', 'in', boardIds)
+            .execute();
+    const names = new Map(boards.map((board) => [board.id, board.name]));
+    const decisions = await withVotes(tx, rows);
+    return {
+      decisions: decisions.map((decision) => ({
+        ...decision,
+        boardName: names.get(decision.boardId) ?? '',
+      })),
+    };
+  }
+
   /** For a replay of the record: the decision as it reads now. */
   const getDecision = async ({ tx, input }: Args<DecisionParams>): Promise<Decision> =>
     one(tx, await readDecision(tx, input.params.decisionId));
@@ -473,5 +513,12 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     return undefined;
   }
 
-  return { listDecisions, getDecision, createDecision, updateDecision, removeDecision };
+  return {
+    listDecisions,
+    listDecisionsAbout,
+    getDecision,
+    createDecision,
+    updateDecision,
+    removeDecision,
+  };
 }

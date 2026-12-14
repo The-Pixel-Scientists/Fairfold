@@ -820,5 +820,18 @@ describe('the people in governance', () => {
         [other, true],
       ]),
     );
+
+    // Each organisation's record lists the decisions about it, with the group's name.
+    const about = async (organisation: string) =>
+      (
+        await answer<{ decisions: { id: string; boardName: string }[] }>(
+          send('GET', `${DECISIONS}?organisation=${organisation}`),
+        )
+      ).decisions;
+    expect(await about(elsewhere)).toEqual([
+      expect.objectContaining({ id: confirmed.id, boardName: board.name }),
+    ]);
+    // It moved away from the first organisation, so its record no longer lists it.
+    expect((await about(applicant)).map(({ id }) => id)).not.toContain(confirmed.id);
   });
 });
