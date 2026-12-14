@@ -28,4 +28,6 @@ export type { ColumnTick, DailyColumnsProps } from './charts/DailyColumns.tsx';
 export { Funnel, kept } from './charts/Funnel.tsx';
 export type { FunnelStep } from './charts/Funnel.tsx';
 export { HorizontalBars } from './charts/HorizontalBars.tsx';
+export { MonthColumns, roundTop } from './charts/MonthColumns.tsx';
+export type { MonthColumn, MonthColumnsProps, MonthSeries } from './charts/MonthColumns.tsx';
 export type { BarRow, BarSeries, BarValue, HorizontalBarsProps } from './charts/HorizontalBars.tsx';

@@ -1,14 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, PageHeader, Stats, useLoad, WhenLoaded } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  FormField,
+  Link,
+  MonthColumns,
+  PageHeader,
+  Panel,
+  Select,
+  Stats,
+  Tag,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column, TagTone } from '@pixel-scientists/ui';
+import { useState } from 'react';
 
-import type { CommitmentSchedule } from '../../contracts/index.ts';
+import type { CommitmentMonth, CommitmentSchedule } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { loadProgrammes } from '../submissions/loaders.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
-import { loadCommitments } from './loaders.ts';
+import { loadCommitmentMonth, loadCommitments } from './loaders.ts';
+import { grantPath } from './paths.ts';
 
 type Row = CommitmentSchedule['months'][number];
+type Instalment = CommitmentMonth['instalments'][number];
 
 const monthFormat = new Intl.DateTimeFormat('en-GB', {
   month: 'long',
@@ -16,35 +35,220 @@ const monthFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+
 /** `2027-04` as "April 2027". */
 export const monthName = (month: string) => monthFormat.format(new Date(`${month}-01T00:00Z`));
 
-const columns: readonly Column<Row>[] = [
-  { key: 'month', header: 'Month', rowHeader: true, cell: (row) => monthName(row.month) },
+/** `2027-04` as "Apr", with the year where it turns: "Jan 28". */
+export const tickName = (month: string) => {
+  const name = shortMonth.format(new Date(`${month}-01T00:00Z`));
+  return month.endsWith('-01') ? `${name} ${month.slice(2, 4)}` : name;
+};
+
+/** `months` months before `month`: 12 before `2027-04` is `2026-04`. */
+export function monthsBefore(month: string, months: number): string {
+  const [year = 0, number = 1] = month.split('-').map(Number);
+  const index = year * 12 + (number - 1) - months;
+  return `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
+/** The spans of time the page offers: how far back it starts and how many months it shows. */
+export const periods = {
+  next12: { label: 'The next 12 months', back: 0, months: 12 },
+  around: { label: 'The last 12 months and the next 12', back: 12, months: 24 },
+  next36: { label: 'The next 3 years', back: 0, months: 36 },
+} as const;
+
+export type Period = keyof typeof periods;
+
+const isPeriod = (value: string): value is Period => value in periods;
+
+/**
+ * The query a period and programme make, as one string so the page reloads
+ * only when it changes. The next twelve months are the API's own default, so
+ * that period asks with no months at all.
+ */
+export function scheduleKey(thisMonth: string, period: Period, programme: string): string {
+  const { back, months } = periods[period];
+  return [back === 0 ? '' : monthsBefore(thisMonth, back), String(months), programme].join('|');
+}
+
+const loadSchedule = (key: string) => {
+  const [from = '', months = '12', programme = ''] = key.split('|');
+  return loadCommitments({
+    ...(from === '' ? {} : { from }),
+    ...(months === '12' ? {} : { months }),
+    ...(programme === '' ? {} : { programme }),
+  });
+};
+
+const loadMonth = (key: string) => {
+  const [month = '', from = '', programme = ''] = key.split('|');
+  return loadCommitmentMonth({
+    month,
+    from,
+    ...(programme === '' ? {} : { programme }),
+  });
+};
+
+const stateWords: Record<Instalment['state'], { label: string; tone: TagTone }> = {
+  scheduled: { label: 'Scheduled', tone: 'neutral' },
+  waiting: { label: 'Sent to be paid', tone: 'info' },
+  in_run: { label: 'In a payment run', tone: 'info' },
+  paid: { label: 'Paid', tone: 'success' },
+};
+
+const due = (row: Omit<Row, 'month'>) => row.liabilityMinor + row.contingentMinor;
+
+function monthColumns(open: (month: string) => void): readonly Column<Row>[] {
+  return [
+    { key: 'month', header: 'Month', rowHeader: true, cell: (row) => monthName(row.month) },
+    { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
+    {
+      key: 'liability',
+      header: 'Liabilities',
+      align: 'end',
+      cell: (row) => pounds(row.liabilityMinor),
+    },
+    {
+      key: 'contingent',
+      header: 'Contingent',
+      align: 'end',
+      cell: (row) => pounds(row.contingentMinor),
+    },
+    { key: 'total', header: 'Still to pay', align: 'end', cell: (row) => pounds(due(row)) },
+    { key: 'payments', header: 'Payments', align: 'end', cell: (row) => row.payments },
+    {
+      key: 'open',
+      header: 'Detail',
+      cell: (row) =>
+        row.paidMinor + due(row) === 0 ? null : (
+          <Button
+            variant="secondary"
+
+            aria-label={`Show ${monthName(row.month)}`}
+            onClick={() => {
+              open(row.month);
+            }}
+          >
+            Show
+          </Button>
+        ),
+    },
+  ];
+}
+
+const instalmentColumns: readonly Column<Instalment>[] = [
   {
-    key: 'liability',
-    header: 'Liabilities',
-    align: 'end',
-    cell: (row) => pounds(row.liabilityMinor),
+    key: 'grantee',
+    header: 'Grantee',
+    rowHeader: true,
+    cell: (row) => (
+      <span className="block min-w-40 max-w-64 whitespace-normal">
+        <Link to={grantPath(row.submissionId)}>
+          {row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name}
+        </Link>
+        <span className="block text-sm text-muted">
+          {row.programme.name}, {row.round.name}
+        </span>
+      </span>
+    ),
+  },
+  { key: 'due', header: 'Due', cell: (row) => formatDate(row.dueOn) },
+  { key: 'amount', header: 'Amount', align: 'end', cell: (row) => pounds(row.amountMinor) },
+  {
+    key: 'basis',
+    header: 'Basis',
+    cell: (row) =>
+      row.basis === 'liability' ? (
+        'Liability'
+      ) : (
+        <span className="block min-w-40 max-w-64 whitespace-normal">
+          Contingent
+          <span className="block text-sm text-muted">{row.condition}</span>
+        </span>
+      ),
   },
   {
-    key: 'contingent',
-    header: 'Contingent',
-    align: 'end',
-    cell: (row) => pounds(row.contingentMinor),
+    key: 'state',
+    header: 'Where it stands',
+    cell: (row) => (
+      <span className="flex flex-col gap-1">
+        <Tag tone={stateWords[row.state].tone}>{stateWords[row.state].label}</Tag>
+        {row.paidOn !== null && (
+          <span className="text-sm text-muted">{formatDate(row.paidOn)}</span>
+        )}
+      </span>
+    ),
   },
-  {
-    key: 'total',
-    header: 'Total',
-    align: 'end',
-    cell: (row) => pounds(row.liabilityMinor + row.contingentMinor),
-  },
-  { key: 'payments', header: 'Payments', align: 'end', cell: (row) => row.payments },
 ];
 
-function Schedule({ schedule }: { schedule: CommitmentSchedule }) {
-  const total = (pick: (row: Omit<Row, 'month'>) => number) =>
+function MonthDetail({
+  monthKey,
+  month,
+  close,
+}: {
+  monthKey: string;
+  month: string;
+  close: () => void;
+}) {
+  const { state, retry } = useLoad(loadMonth, monthKey);
+  return (
+    <Panel
+      title={`Payments in ${monthName(month)}`}
+      actions={
+        <Button variant="secondary" onClick={close}>
+          Close
+        </Button>
+      }
+    >
+      <WhenLoaded state={state} label={`Loading ${monthName(month)}`} retry={retry}>
+        {(detail) =>
+          detail.instalments.length === 0 ? (
+            <EmptyState title="Nothing in this month" headingLevel="h3">
+              No instalment is due or was paid in it.
+            </EmptyState>
+          ) : (
+            <>
+              <p className="text-body text-muted">
+                {detail.instalments.length === 1
+                  ? '1 instalment'
+                  : `${String(detail.instalments.length)} instalments`}{' '}
+                worth {pounds(detail.instalments.reduce((sum, row) => sum + row.amountMinor, 0))}.
+                Unpaid instalments that fell due earlier count in the first month shown.
+              </p>
+              <DataTable
+                caption={`Instalments in ${monthName(month)}`}
+                columns={instalmentColumns}
+                rows={detail.instalments}
+                rowKey={(row) => row.id}
+              />
+            </>
+          )
+        }
+      </WhenLoaded>
+    </Panel>
+  );
+}
+
+function Schedule({
+  schedule,
+  period,
+  programme,
+}: {
+  schedule: CommitmentSchedule;
+  period: Period;
+  programme: string;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const total = (pick: (row: Omit<Row, 'month' | 'paidMinor'>) => number) =>
     schedule.months.reduce((sum, row) => sum + pick(row), 0) + pick(schedule.later);
+  const first = schedule.months[0]?.month ?? schedule.thisMonth;
+  const paid = schedule.months.reduce((sum, row) => sum + row.paidMinor, 0);
+  const carried = schedule.carriedForward;
+  const showsHistory = periods[period].back > 0;
+
   return (
     <>
       <Stats
@@ -56,11 +260,54 @@ function Schedule({ schedule }: { schedule: CommitmentSchedule }) {
             label: 'Due after these months',
             value: pounds(schedule.later.liabilityMinor + schedule.later.contingentMinor),
           },
+          {
+            label: `Carried past ${formatDate(carried.yearEnd)}`,
+            value: pounds(carried.liabilityMinor + carried.contingentMinor),
+          },
+          ...(showsHistory ? [{ label: 'Paid in these months', value: pounds(paid) }] : []),
         ]}
       />
+      <Panel>
+        <MonthColumns
+          title={showsHistory ? 'Paid and still to pay, by month' : 'Still to pay, by month'}
+          series={[
+            ...(showsHistory ? [{ key: 'paid', label: 'Paid', tone: 'success' as const }] : []),
+            { key: 'liability', label: 'Liabilities', tone: 'info' },
+            { key: 'contingent', label: 'Contingent', tone: 'warning' },
+          ]}
+          columns={schedule.months.map((row) => ({
+            month: row.month,
+            values: {
+              paid: showsHistory ? row.paidMinor : 0,
+              liability: row.liabilityMinor,
+              contingent: row.contingentMinor,
+            },
+          }))}
+          format={pounds}
+          formatMonth={tickName}
+          nameMonth={monthName}
+          now={showsHistory ? schedule.thisMonth : undefined}
+          selected={open}
+          onSelect={setOpen}
+          selectLabel="Show the payments in"
+        />
+        <p className="text-sm text-muted">
+          Pick a month to see the grants and instalments behind it. The table below holds the same
+          figures.
+        </p>
+      </Panel>
+      {open !== null && (
+        <MonthDetail
+          monthKey={[open, first, programme].join('|')}
+          month={open}
+          close={() => {
+            setOpen(null);
+          }}
+        />
+      )}
       <DataTable
         caption="Commitments by month"
-        columns={columns}
+        columns={monthColumns(setOpen)}
         rows={schedule.months}
         rowKey={(row) => row.month}
       />
@@ -68,16 +315,62 @@ function Schedule({ schedule }: { schedule: CommitmentSchedule }) {
   );
 }
 
+const thisMonthHere = () => new Date().toISOString().slice(0, 7);
+
 function Commitments() {
-  const { state, retry } = useLoad(loadCommitments);
+  const [period, setPeriod] = useState<Period>('next12');
+  const [programme, setProgramme] = useState('');
+  const programmes = useLoad(loadProgrammes);
+  const { state, retry } = useLoad(loadSchedule, scheduleKey(thisMonthHere(), period, programme));
   return (
     <>
       <PageHeader
         title="Commitments"
-        description="Every scheduled payment not yet made, month by month for the next twelve months: liabilities you are bound to pay, and contingent payments that depend on a condition. A payment past its due date counts in this month."
+        description="Every scheduled payment not yet made, month by month: liabilities you are bound to pay, and contingent payments that depend on a condition. A payment past its due date counts in the first month shown."
       />
+      <div className="flex flex-wrap items-end gap-4">
+        <FormField id="commitments-period" label="Months shown" className="w-72">
+          <Select
+            value={period}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (isPeriod(value)) setPeriod(value);
+            }}
+          >
+            {Object.entries(periods).map(([key, { label }]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        {programmes.state.status === 'ready' && programmes.state.value.length > 0 && (
+          <FormField id="commitments-programme" label="Programme" className="w-64">
+            <Select
+              value={programme}
+              onChange={(event) => {
+                setProgramme(event.currentTarget.value);
+              }}
+            >
+              <option value="">Every programme</option>
+              {programmes.state.value.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.title}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
+      </div>
       <WhenLoaded state={state} label="Loading the commitments" retry={retry}>
-        {(schedule) => <Schedule schedule={schedule} />}
+        {(schedule) => (
+          <Schedule
+            key={`${period}|${programme}`}
+            schedule={schedule}
+            period={period}
+            programme={programme}
+          />
+        )}
       </WhenLoaded>
     </>
   );

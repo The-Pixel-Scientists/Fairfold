@@ -19,6 +19,7 @@ import {
   withdrawVariation,
   getBudget,
   getSpendHistory,
+  getCommitmentMonth,
   getCommitments,
   getPayments,
   getSubmissionCountries,
@@ -35,6 +36,7 @@ import type {
   ConditionsInput,
   VariationInput,
   BudgetInput,
+  CommitmentMonthQuery,
   CommitmentQuery,
   PaymentsInput,
   SubmissionCountriesInput,
@@ -74,6 +76,9 @@ export const takeBackFromPayments = (submissionId: string, paymentId: string) =>
   call(takeBackPayment, { params: { submissionId, paymentId } });
 
 export const loadCommitments = (query: CommitmentQuery = {}) => call(getCommitments, { query });
+
+export const loadCommitmentMonth = (query: CommitmentMonthQuery) =>
+  call(getCommitmentMonth, { query });
 
 export const loadAward = (submissionId: string) => call(getAward, { params: { submissionId } });
 

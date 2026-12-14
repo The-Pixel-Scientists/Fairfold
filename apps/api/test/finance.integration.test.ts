@@ -48,8 +48,29 @@ interface Schedule {
 }
 
 interface Commitments {
-  months: { month: string; liabilityMinor: number; contingentMinor: number; payments: number }[];
+  months: {
+    month: string;
+    liabilityMinor: number;
+    contingentMinor: number;
+    payments: number;
+    paidMinor: number;
+  }[];
   later: { liabilityMinor: number; contingentMinor: number; payments: number };
+  thisMonth: string;
+  carriedForward: { yearEnd: string; liabilityMinor: number; contingentMinor: number };
+}
+
+interface CommitmentMonth {
+  month: string;
+  instalments: {
+    submissionId: string;
+    dueOn: string;
+    amountMinor: number;
+    basis: string;
+    state: string;
+    paidOn: string | null;
+    organisation: { name: string };
+  }[];
 }
 
 const budgetPath = (id: string) => `/console/submissions/${id}/budget`;
@@ -286,6 +307,47 @@ describe('the commitment schedule', () => {
     // A decision changed away from an award takes its payments out.
     await t.recorded(id, declined);
     expect(await months('2031-01')).toEqual(before);
+  });
+
+  it('counts what was paid by the month it was paid, and opens a month into its instalments', async () => {
+    const { id } = await t.submitted();
+    await t.recorded(id, accepted(25_000));
+    await answer(
+      t.send(t.managerA, 'PUT', paymentsPath(id), {
+        payments: [
+          payment('2032-01-10', 100_000, { paidOn: '2032-02-03' }),
+          payment('2031-12-20', 200_000),
+          payment('2032-02-15', 300_000, { basis: 'contingent', condition: 'Report in' }),
+        ],
+      }),
+    );
+    const schedule = await answer<Commitments>(
+      t.send(t.managerA, 'GET', '/console/commitments?from=2032-01&months=2'),
+    );
+    expect(schedule.months.find((month) => month.month === '2032-02')?.paidMinor).toBe(100_000);
+    expect(schedule.carriedForward.yearEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const opened = (query: string) =>
+      answer<CommitmentMonth>(t.send(t.managerA, 'GET', `/console/commitments/month?${query}`));
+    const mine = (month: CommitmentMonth) =>
+      month.instalments
+        .filter((row) => row.submissionId === id)
+        .map(({ dueOn, amountMinor, state }) => ({ dueOn, amountMinor, state }));
+    // February holds the instalment paid in it and the one due in it.
+    expect(mine(await opened('month=2032-02'))).toEqual([
+      { dueOn: '2032-01-10', amountMinor: 100_000, state: 'paid' },
+      { dueOn: '2032-02-15', amountMinor: 300_000, state: 'scheduled' },
+    ]);
+    // January, as the first month shown, also holds the one past due.
+    expect(mine(await opened('month=2032-01&from=2032-01'))).toEqual([
+      { dueOn: '2031-12-20', amountMinor: 200_000, state: 'scheduled' },
+    ]);
+    expect(mine(await opened('month=2032-01'))).toEqual([]);
+
+    // Another programme's grants are left out.
+    const other = await t.aProgramme();
+    expect(mine(await opened(`month=2032-02&programme=${other.id}`))).toEqual([]);
+    await t.recorded(id, declined);
   });
 
   it('refuses a month that is not one and too many months', async () => {

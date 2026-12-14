@@ -18,8 +18,6 @@ import type {
   SubmissionCountriesInput,
   Budget,
   BudgetInput,
-  CommitmentQuery,
-  CommitmentSchedule,
   PaymentBasis,
   PaymentSchedule,
   PaymentsInput,
@@ -44,17 +42,6 @@ type Submission = { params: { submissionId: string } };
 type Instalment = { params: { submissionId: string; paymentId: string } };
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
-
-/** `2027-04` for the month a `2027-04-30` date is in. */
-const monthOf = (date: string) => date.slice(0, 7);
-
-/** The month after `2027-12`: `2028-01`. */
-function nextMonth(month: string): string {
-  const [year = 0, number = 1] = month.split('-').map(Number);
-  return number === 12
-    ? `${String(year + 1)}-01`
-    : `${String(year)}-${String(number + 1).padStart(2, '0')}`;
-}
 
 export function financeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
@@ -472,76 +459,6 @@ export function financeHandlers(
     return readPayments(tx, submissionId);
   }
 
-  async function getCommitments({
-    tx,
-    input,
-  }: Args<{ query: CommitmentQuery }>): Promise<CommitmentSchedule> {
-    const db = financeDb(tx);
-    const { thisMonth } = await db
-      .selectNoFrom((eb) =>
-        eb
-          .fn<string>('to_char', [
-            eb.fn('timezone', [eb.val('UTC'), eb.fn('now', [])]),
-            eb.val('YYYY-MM'),
-          ])
-          .as('thisMonth'),
-      )
-      .executeTakeFirstOrThrow();
-    const first = input.query.from ?? thisMonth;
-    const count = Number(input.query.months ?? '12');
-    const months = [first];
-    while (months.length < count) months.push(nextMonth(months.at(-1) ?? first));
-    const last = months.at(-1) ?? first;
-
-    const unpaid = await db
-      .selectFrom('grants.payment as p')
-      .innerJoin('grants.decision as d', 'd.application_id', 'p.application_id')
-      .select((eb) => [
-        'p.id',
-        eb.cast<string>('p.due_on', 'text').as('due_on'),
-        'p.amount_minor',
-        'p.basis',
-        'p.requested_at',
-      ])
-      .where('p.paid_on', 'is', null)
-      .where('d.outcome', '=', 'accepted')
-      // A closed award's unpaid instalments were released when it closed.
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('grants.closeout as c')
-              .select('c.id')
-              .whereRef('c.application_id', '=', 'p.application_id'),
-          ),
-        ),
-      )
-      .execute();
-    // A payment sent to Payments is made once Payments says it is paid.
-    const states = await statesOf(
-      tx,
-      unpaid.filter((row) => row.requested_at !== null).map((row) => row.id),
-    );
-    const rows = unpaid.filter((row) => states.get(row.id)?.status !== 'paid');
-
-    const empty = () => ({ liabilityMinor: 0, contingentMinor: 0, payments: 0 });
-    const byMonth = new Map(months.map((month) => [month, empty()]));
-    const later = empty();
-    for (const row of rows) {
-      const month = monthOf(row.due_on);
-      // A payment past due and not made counts in the first month.
-      const bucket = month > last ? later : (byMonth.get(month < first ? first : month) ?? later);
-      if (row.basis === 'liability') bucket.liabilityMinor += Number(row.amount_minor);
-      else bucket.contingentMinor += Number(row.amount_minor);
-      bucket.payments += 1;
-    }
-    return {
-      currency: 'GBP',
-      months: months.map((month) => ({ month, ...(byMonth.get(month) ?? empty()) })),
-      later,
-    };
-  }
-
   async function getSubmissionCountries({
     tx,
     input,
@@ -590,6 +507,5 @@ export function financeHandlers(
     setPayments,
     sendPayment,
     takeBackPayment,
-    getCommitments,
   };
 }
