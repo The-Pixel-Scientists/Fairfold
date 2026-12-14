@@ -254,6 +254,38 @@ export const paymentRequestListSchema = z.object({
 
 export type PaymentRequestList = z.infer<typeof paymentRequestListSchema>;
 
+/** The most payments a ledger answer lists; its totals and months still cover every one. */
+export const MAX_LEDGER_ROWS = 5000;
+
+/**
+ * The payments made between two dates, on or after `from` and on or before
+ * `to`, by the date the bank paid them; of one payee where one is given. The
+ * last twelve months to today where the dates are left out.
+ */
+export const paymentLedgerQuerySchema = z.strictObject({
+  from: date.optional(),
+  to: date.optional(),
+  payee: idSchema.optional(),
+});
+
+export type PaymentLedgerQuery = z.infer<typeof paymentLedgerQuerySchema>;
+
+/** Every payment made in a span of time: the paid side of the books. */
+export const paymentLedgerSchema = z.object({
+  currency: z.literal('GBP'),
+  from: date,
+  to: date,
+  totals: z.object({ payments: z.int(), paidMinor: z.int() }),
+  /** Paid by month, earliest first, every month in the span. */
+  months: z.array(z.object({ month: z.string(), payments: z.int(), paidMinor: z.int() })),
+  /** Newest paid first; at most MAX_LEDGER_ROWS. */
+  payments: z.array(paymentRequestSchema),
+  /** Whether more payments matched than are listed. */
+  truncated: z.boolean(),
+});
+
+export type PaymentLedger = z.infer<typeof paymentLedgerSchema>;
+
 /** Where a payment run stands, with the words the console shows. */
 export const paymentRunStatuses = {
   draft: 'Draft',

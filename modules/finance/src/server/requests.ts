@@ -8,7 +8,10 @@
 
 import {
   financeRefusals,
+  MAX_LEDGER_ROWS,
   type FinanceRefusal,
+  type PaymentLedger,
+  type PaymentLedgerQuery,
   type PaymentRequest,
   type PaymentRequestList,
   type PaymentRequestStatus,
@@ -69,6 +72,23 @@ const statusOf = (row: Pick<RequestRow, 'status' | 'run_id'>): PaymentRequestSta
       : 'in_run'
     : (row.status as PaymentRequestStatus);
 
+/** `2027-04-01`: the first day of the month `back` months before the month `day` is in. */
+export function monthStart(day: string, back: number): string {
+  const [year = 0, month = 1] = day.split('-').map(Number);
+  const index = year * 12 + (month - 1) - back;
+  return `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, '0')}-01`;
+}
+
+/** Every month from the one `from` is in to the one `to` is in, as `2027-04`. */
+export function monthsBetween(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7);) {
+    months.push(month);
+    month = monthStart(`${month}-01`, -1).slice(0, 7);
+  }
+  return months;
+}
+
 const toRequest = (row: RequestRow, names: ReadonlyMap<string, string>): PaymentRequest => ({
   id: row.id,
   payeePartyId: row.payee_party_id,
@@ -108,6 +128,80 @@ export function requestHandlers(deps: FinanceDependencies) {
     return { currency: 'GBP', requests: rows.map((row) => toRequest(row, names)) };
   }
 
+  /** The paid side of the books: totals and months over every match, then the newest payments. */
+  async function listPaymentLedger({
+    tx,
+    input,
+  }: Args<{ query: PaymentLedgerQuery }>): Promise<PaymentLedger> {
+    const db = financeDb(tx);
+    const { today } = await db
+      .selectNoFrom((eb) =>
+        eb
+          .fn<string>('to_char', [
+            eb.fn('timezone', [eb.val('UTC'), eb.fn('now', [])]),
+            eb.val('YYYY-MM-DD'),
+          ])
+          .as('today'),
+      )
+      .executeTakeFirstOrThrow();
+    const to = input.query.to ?? today;
+    const from = input.query.from ?? monthStart(to, 11);
+    const { payee } = input.query;
+
+    let byMonth = db
+      .selectFrom('finance.payment_request as r')
+      .select((eb) => [
+        eb.fn<string>('to_char', ['r.paid_on', eb.val('YYYY-MM')]).as('month'),
+        eb.fn.countAll<string>().as('payments'),
+        eb.fn.sum<string>('r.amount_minor').as('paid_minor'),
+      ])
+      .where('r.status', '=', 'paid')
+      // ISO dates compare as text in the same order as dates.
+      .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '>=', from))
+      .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '<=', to))
+      .groupBy('month');
+    if (payee !== undefined) byMonth = byMonth.where('r.payee_party_id', '=', payee);
+    const counted = new Map(
+      (await byMonth.execute()).map((row) => [
+        row.month,
+        { payments: Number(row.payments), paidMinor: Number(row.paid_minor) },
+      ]),
+    );
+
+    let listed = select(tx)
+      .where('r.status', '=', 'paid')
+      // ISO dates compare as text in the same order as dates.
+      .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '>=', from))
+      .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '<=', to));
+    if (payee !== undefined) listed = listed.where('r.payee_party_id', '=', payee);
+    const rows = await listed
+      .orderBy('r.paid_on', 'desc')
+      .orderBy('r.id')
+      .limit(MAX_LEDGER_ROWS + 1)
+      .execute();
+    const shown = rows.slice(0, MAX_LEDGER_ROWS);
+    const names = await deps.payeeNames(
+      tx,
+      shown.map((row) => row.payee_party_id),
+    );
+    const months = monthsBetween(from, to).map((month) => ({
+      month,
+      ...(counted.get(month) ?? { payments: 0, paidMinor: 0 }),
+    }));
+    return {
+      currency: 'GBP',
+      from,
+      to,
+      totals: {
+        payments: months.reduce((sum, month) => sum + month.payments, 0),
+        paidMinor: months.reduce((sum, month) => sum + month.paidMinor, 0),
+      },
+      months,
+      payments: shown.map((row) => toRequest(row, names)),
+      truncated: rows.length > MAX_LEDGER_ROWS,
+    };
+  }
+
   async function cancelPaymentRequest({
     tx,
     context,
@@ -123,7 +217,7 @@ export function requestHandlers(deps: FinanceDependencies) {
     return toRequest(row, await deps.payeeNames(tx, [row.payee_party_id]));
   }
 
-  return { listPaymentRequests, cancelPaymentRequest };
+  return { listPaymentRequests, listPaymentLedger, cancelPaymentRequest };
 }
 
 async function cancel(

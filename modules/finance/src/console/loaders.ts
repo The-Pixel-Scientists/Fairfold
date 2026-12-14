@@ -10,6 +10,7 @@ import { financeRoutes as routes } from '../contracts/index.ts';
 import type {
   BankDetailsInput,
   CloseReason,
+  PaymentLedgerQuery,
   PaymentRunInput,
   VerificationMethod,
 } from '../contracts/index.ts';
@@ -24,6 +25,8 @@ export async function loadPayments() {
   ]);
   return { runs, requests };
 }
+
+export const loadLedger = (query: PaymentLedgerQuery) => call(routes.listPaymentLedger, { query });
 
 export const loadRun = (runId: string) => call(routes.getPaymentRun, { params: { runId } });
 export const loadPayees = () => call(routes.listPayees, {});

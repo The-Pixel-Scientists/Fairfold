@@ -85,6 +85,7 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
       route(financeRoutes.stopBankDetails, handlers.stopBankDetails),
       route(financeRoutes.revealBankDetails, handlers.revealBankDetails),
       route(financeRoutes.listPaymentRequests, handlers.listPaymentRequests),
+      route(financeRoutes.listPaymentLedger, handlers.listPaymentLedger),
       route(financeRoutes.cancelPaymentRequest, handlers.cancelPaymentRequest),
       route(financeRoutes.listPaymentRuns, handlers.listPaymentRuns),
       route(financeRoutes.getPaymentRun, handlers.getPaymentRun),
