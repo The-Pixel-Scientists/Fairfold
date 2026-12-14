@@ -23,6 +23,9 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  // Sending back queues the message's email: leave no waiting job for a worker
+  // started by a later test file to send.
+  await t.rows("DELETE FROM pgboss.job WHERE name = 'grants.message_notification'");
   await t.close();
 });
 

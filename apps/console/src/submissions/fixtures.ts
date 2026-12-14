@@ -143,6 +143,7 @@ export const api = {
   files: (id: string) => `GET /console/submissions/${id}/files`,
   assignments: (id: string) => `GET /console/submissions/${id}/assignments`,
   adjustments: (id: string) => `GET /console/submissions/${id}/adjustments`,
+  revisions: (id: string) => `GET /console/submissions/${id}/revisions`,
   roundAdjustments: `GET /console/rounds/${ids.round}/adjustments`,
   give: `POST /console/rounds/${ids.round}/adjustments`,
   revoke: (id: string) => `POST /console/adjustments/${id}/revoke`,
