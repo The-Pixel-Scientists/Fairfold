@@ -46,7 +46,6 @@ GRANT SELECT,
       INSERT (tenant_id, label, from_kind, created_by, updated_by),
       UPDATE (label, archived_at, updated_by)
    ON crm.relationship_kind TO app_api;
-GRANT SELECT ON crm.relationship_kind TO app_worker;
 
 CREATE TABLE crm.relationship (
   tenant_id uuid NOT NULL REFERENCES app.tenant (id) ON DELETE RESTRICT,
@@ -126,7 +125,9 @@ GRANT SELECT,
       UPDATE (from_party_id, to_party_id, starts_on, ends_on, updated_by)
    ON crm.relationship TO app_api;
 -- A subject access request, which the worker answers, includes the links.
-GRANT SELECT ON crm.relationship TO app_worker;
+GRANT SELECT (tenant_id, id, kind, custom_kind_id, from_party_id, from_kind, to_party_id,
+              to_kind, starts_on, ends_on, created_at, created_by, updated_at, updated_by)
+   ON crm.relationship TO app_worker;
 
 -- Segments may filter on a current relationship (as migration 0063, with
 -- `relationship` added to the closed list of fields).

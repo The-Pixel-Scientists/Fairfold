@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The subject access export's reads of crm and forms (migration 0115):
+// The subject access export's reads of crm and forms (migrations 0115 and 0301):
 // app_worker holds exactly CRM_WORKER_RIGHTS and FORMS_WORKER_RIGHTS there,
 // so it reads the columns `crmSubjectData` and `formsSubjectData` list and
 // nothing more, writes nothing new, and with one tenant set reaches none of
@@ -32,6 +32,7 @@ const SUBJECT_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   'crm.merge_record': ['loser_id', 'survivor_id'],
   'crm.duplicate_dismissal': ['party_id', 'other_party_id'],
   'crm.external_reference': ['party_id'],
+  'crm.relationship': ['from_party_id', 'to_party_id'],
   'forms.response': ['respondent_person_id'],
 };
 
@@ -49,7 +50,7 @@ interface Subjects {
 /** One person's rows in every table the export reads, as migrator. */
 async function addSubjects(tenant: TestTenant): Promise<Subjects> {
   return asMigratorIn(tenant.id, async (client) => {
-    const { member, person } = await addCrmParts(client, tenant);
+    const { member, person, organisation } = await addCrmParts(client, tenant);
     const other = await addPerson(client, tenant);
     const list = await insertRow(client, 'crm.list', listRow(tenant, member));
     await insertRow(client, 'crm.list_member', {
@@ -71,6 +72,15 @@ async function addSubjects(tenant: TestTenant): Promise<Subjects> {
       updated_by: member,
     });
     await insertRow(client, 'crm.external_reference', referenceRow(tenant, person, member));
+    await insertRow(client, 'crm.relationship', {
+      tenant_id: tenant.id,
+      kind: 'trustee',
+      from_party_id: person,
+      from_kind: 'person',
+      to_party_id: organisation,
+      created_by: member,
+      updated_by: member,
+    });
     const forms = await addFormsParts(client, tenant);
     await insertRow(client, 'forms.response', responseRow(tenant, forms));
     return { person, respondent: forms.person };
@@ -137,6 +147,8 @@ describe("the subject access export's crm and forms reads", { timeout: 60_000 },
         'SELECT token_hash FROM forms.respondent_token',
         'SELECT id FROM crm.list',
         'SELECT id FROM crm.segment',
+        'SELECT id FROM crm.relationship_kind',
+        'UPDATE crm.relationship SET ends_on = ends_on',
         'UPDATE crm.list_member SET party_id = party_id',
         'UPDATE crm.interaction SET summary = summary',
         'UPDATE crm.external_reference SET url = url',

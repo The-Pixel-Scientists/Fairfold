@@ -87,7 +87,9 @@
     "figureId": "@absent",
     "storyId": "@absent",
     "consentId": "@absent",
-    "draftId": "@absent"
+    "draftId": "@absent",
+    "revisionId": "@absent",
+    "kindId": "@absent"
   },
   "console": {
     "teamPath": "/team",

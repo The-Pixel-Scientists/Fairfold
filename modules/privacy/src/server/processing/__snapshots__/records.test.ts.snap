@@ -59,6 +59,8 @@ crm.list | crm | party_records | legitimate_interests | internal | tenant_lifeti
 crm.list_member | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.list_member.party_id
 crm.merge_record | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record.loser_id,crm.merge_record.survivor_id
 crm.merge_record_row | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record_row.merge_record_id
+crm.relationship | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.relationship.from_party_id,crm.relationship.to_party_id
+crm.relationship_kind | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.segment | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 party.consent | party | party_records | legal_obligation | personal | tenant_lifetime - | other | party.consent.person_id
 party.organisation | party | party_records | legitimate_interests | personal | tenant_lifetime - | contact | party.organisation.id
@@ -90,6 +92,7 @@ grants.application | grants | grant_applications | contract | special_category |
 grants.application_file | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_file.application_id
 grants.application_message | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_message.application_id
 grants.application_note | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_note.application_id
+grants.application_revision | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_revision.application_id
 grants.message_notification | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.message_notification.recipient_person_id
 grants.monitoring_response | grants | grant_applications | consent | special_category | tenant_lifetime - | other | grants.monitoring_response.application_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id
