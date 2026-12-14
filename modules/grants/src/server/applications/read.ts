@@ -45,6 +45,15 @@ const summaryRows = (db: ApplicationsDb) =>
       'a.organisation_id',
       'a.submission_route',
     ])
+    .select((eb) =>
+      eb
+        .selectFrom('grants.application_revision as v')
+        .select('v.requested_at')
+        .whereRef('v.application_id', '=', 'a.id')
+        .where('v.closing', 'is', null)
+        .limit(1)
+        .as('revision_requested_at'),
+    )
     // An assisted draft is not there for its applicant until staff have submitted it.
     .where((eb) => eb.or([eb('a.submission_route', '=', 'portal'), eb('a.status', '<>', 'draft')]));
 
@@ -144,6 +153,7 @@ function toSummary(
       status: row.status,
       inFirstStage: row.stage_id !== null && row.stage_id === first.get(row.round_id),
       decision: decision ?? null,
+      inRevision: row.status === 'submitted' && row.revision_requested_at !== null,
     }),
     updatedAt: row.updated_at.toISOString(),
     submittedAt: row.submitted_at?.toISOString() ?? null,
@@ -256,6 +266,10 @@ export async function readApplication(
     },
     countries: await countriesSummary(tx, row.round_id, row.id),
     optionalQuestions: await roundHasMonitoring(tx, row.round_id),
+    revision:
+      row.status === 'submitted' && row.revision_requested_at !== null
+        ? { requestedAt: new Date(row.revision_requested_at).toISOString() }
+        : null,
   };
 }
 

@@ -26,6 +26,7 @@ import { financeHandlers } from './finance/handlers.ts';
 import { registerHandlers } from './finance/register.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
+import { revisionHandlers } from './applications/revision.ts';
 import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
 import { reminderHandlers, type ReminderDependencies } from './reminders/handlers.ts';
@@ -81,6 +82,7 @@ export function grantsHandlers(
     ...applicantCountriesHandlers(deps),
     ...messageHandlers(deps),
     ...reportHandlers(deps),
+    ...revisionHandlers(deps),
     ...triageHandlers(deps),
     ...viewHandlers(deps),
     ...templateHandlers(deps),

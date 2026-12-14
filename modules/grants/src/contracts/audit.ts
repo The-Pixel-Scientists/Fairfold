@@ -36,6 +36,11 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // answers version and changed field ids, never a value.
   'grants.application.answers_saved_on_behalf',
   'grants.application.withdrawn',
+  // Sent back to the applicant for changes (migration 0300): the revision id
+  // and the changed field ids, never the reason or an answer.
+  'grants.application.sent_back',
+  'grants.application.changes_request_withdrawn',
+  'grants.application.resubmitted',
   'grants.application.stage_changed',
   'grants.application.viewed',
   // Assessment (S08-04). Saving draft scores is not audited, being the

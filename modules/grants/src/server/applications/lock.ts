@@ -34,6 +34,8 @@ export interface LockedApplication {
   readonly roundId: string;
   readonly organisationId: string;
   readonly definition: FormDefinition;
+  /** Whether staff have sent it back for changes not yet sent (migration 0300). */
+  readonly inRevision: boolean;
 }
 
 const lockColumns = [
@@ -45,6 +47,17 @@ const lockColumns = [
   'round_id',
   'organisation_id',
 ] as const;
+
+/** Whether an open request for changes stands on the application (migration 0300). */
+export async function revisionOpen(tx: Tx, applicationId: string): Promise<boolean> {
+  const open = await applicationsDb(tx)
+    .selectFrom('grants.application_revision')
+    .select('id')
+    .where('application_id', '=', applicationId)
+    .where('closing', 'is', null)
+    .executeTakeFirst();
+  return open !== undefined;
+}
 
 type LockRow = {
   id: string;
@@ -74,6 +87,7 @@ async function withDefinition(
     roundId: row.round_id,
     organisationId: row.organisation_id,
     definition,
+    inRevision: row.status === 'submitted' && (await revisionOpen(tx, row.id)),
   };
 }
 
@@ -122,12 +136,19 @@ export async function lockAssisted(
   return withDefinition(tx, deps, row);
 }
 
-/** The application as a draft, based on the answers version the applicant last saw. */
+/** Whether its answers may change: a draft, or a submitted one sent back for changes. */
+export const openForAnswers = (application: Pick<LockedApplication, 'status' | 'inRevision'>) =>
+  application.status === 'draft' || (application.status === 'submitted' && application.inRevision);
+
+/**
+ * The application as a draft, or one sent back for changes, based on the answers version the
+ * applicant last saw.
+ */
 export function checkDraft(
   deps: ApplicationDependencies,
   application: LockedApplication,
   basedOn: number,
 ): void {
-  if (application.status !== 'draft') throw deps.refuse(409, refusals.notDraft);
+  if (!openForAnswers(application)) throw deps.refuse(409, refusals.notDraft);
   if (application.answersVersion !== basedOn) throw deps.refuse(409, refusals.stale);
 }

@@ -50,6 +50,11 @@ export const submissionSummarySchema = z.object({
    * applicant. Absent from an older server, which reads as none.
    */
   decision: z.object({ outcome: outcomeSchema, released: z.boolean() }).nullable().optional(),
+  /**
+   * Whether it has been sent back to its applicant for changes they have not
+   * yet sent (migration 0300). Absent from an older server, which sends none back.
+   */
+  withApplicant: z.boolean().optional(),
 });
 
 export type SubmissionSummary = z.infer<typeof submissionSummarySchema>;

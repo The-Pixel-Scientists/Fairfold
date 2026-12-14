@@ -134,6 +134,21 @@ export interface GrantsApplicationOwner {
   tenant_id: string;
 }
 
+export interface GrantsApplicationRevision {
+  answers_version_after: number | null;
+  answers_version_before: number;
+  application_id: string;
+  changed_fields: Generated<string[]>;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  closing: string | null;
+  id: Generated<string>;
+  message_id: string;
+  requested_at: Generated<Timestamp>;
+  requested_by: string;
+  tenant_id: string;
+}
+
 export interface GrantsAssignment {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -602,6 +617,7 @@ export interface DB {
   'grants.application_message': GrantsApplicationMessage;
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
+  'grants.application_revision': GrantsApplicationRevision;
   'grants.assignment': GrantsAssignment;
   'grants.award_condition': GrantsAwardCondition;
   'grants.budget_line': GrantsBudgetLine;

@@ -17,6 +17,7 @@ export const applicantStatuses = {
   in_progress: 'In progress',
   submitted: 'Submitted',
   under_review: 'Under review',
+  changes_requested: 'Changes requested',
   awarded: 'Awarded',
   closed: 'Closed',
   waitlisted: 'On the waiting list',
@@ -45,6 +46,8 @@ export interface ApplicantStatusInput {
   readonly inFirstStage: boolean;
   /** Released or not; null when none is recorded. */
   readonly decision: ApplicantDecision | null;
+  /** Whether staff have sent it back for changes not yet sent (migration 0300). */
+  readonly inRevision?: boolean;
 }
 
 const released: Record<Outcome, ApplicantStatus> = {
@@ -57,9 +60,11 @@ export function applicantStatus({
   status,
   inFirstStage,
   decision,
+  inRevision = false,
 }: ApplicantStatusInput): ApplicantStatus {
   if (status === 'draft') return 'in_progress';
   if (status === 'withdrawn') return 'withdrawn';
+  if (inRevision) return 'changes_requested';
   if (decision?.released === true) {
     return decision.outcome === 'accepted' && decision.closed === true
       ? 'closed'

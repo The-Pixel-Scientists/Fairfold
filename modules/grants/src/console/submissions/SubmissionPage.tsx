@@ -33,6 +33,7 @@ import { NotesPanel } from './notes/NotesPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
+import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
 import { EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
@@ -46,6 +47,9 @@ function About({ submission }: { submission: Submission }) {
       <Tag tone="info">{submission.stage.name}</Tag>
       <StatusTag status={submission.status} />
       {submission.late && <Tag tone="warning">Late</Tag>}
+      {submission.withApplicant === true && (
+        <Tag tone="warning">With the applicant for changes</Tag>
+      )}
       {submission.submissionRoute === 'assisted' && (
         <Tag tone="info">
           Submitted by staff{submission.submittedBy?.name ? `: ${submission.submittedBy.name}` : ''}
@@ -135,6 +139,7 @@ function Detail({ submissionId }: { submissionId: string }) {
             <div className="flex flex-col gap-5">
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
+              <RevisionsPanel submission={submission} />
               <AdjustmentsPanel submission={submission} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />
               {submission.organisationSnapshot !== undefined && (

@@ -103,6 +103,11 @@ export const wordingCatalogue = {
     label: 'Past the first stage, no decision released',
     default: 'Under review',
   },
+  'status.changes_requested': {
+    group: 'statuses',
+    label: 'Sent back to the applicant to change and send again',
+    default: 'Changes requested',
+  },
   'status.awarded': { group: 'statuses', label: 'Funded', default: 'Awarded' },
   'status.closed': { group: 'statuses', label: 'Funded, and the grant closed', default: 'Closed' },
   'status.waitlisted': {

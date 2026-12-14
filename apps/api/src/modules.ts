@@ -47,6 +47,7 @@ import {
   savedViewRoutes,
   spreadRoutes,
   submissionRoutes,
+  revisionRoutes,
   templateRoutes,
   triageRoutes,
 } from '@pixel-scientists/grants/contracts';
@@ -625,6 +626,7 @@ export function composeModules(
       route(applicationRoutes.saveApplicationAnswers, grants.saveApplicationAnswers),
       route(applicationRoutes.checkApplicationEligibility, grants.checkApplicationEligibility),
       route(applicationRoutes.submitApplication, grants.submitApplication),
+      route(applicationRoutes.resubmitApplication, grants.resubmitApplication),
       route(applicationRoutes.withdrawApplication, grants.withdrawApplication),
       route(attachmentRoutes.uploadAttachment, grants.uploadAttachment, {
         replay: async ({ tx, context, input, id }) =>
@@ -640,6 +642,11 @@ export function composeModules(
       route(submissionRoutes.listSubmissions, grants.listSubmissions),
       route(submissionRoutes.getSubmission, grants.getSubmission),
       route(submissionRoutes.moveSubmissionsToStage, grants.moveSubmissionsToStage),
+      route(revisionRoutes.listRevisions, grants.listRevisions),
+      route(revisionRoutes.requestRevision, grants.requestRevision, {
+        replay: async ({ tx, context, input }) => grants.listRevisions({ tx, context, input }),
+      }),
+      route(revisionRoutes.cancelRevision, grants.cancelRevision),
       route(adjustmentRoutes.listRoundAdjustments, grants.listRoundAdjustments),
       route(adjustmentRoutes.listSubmissionAdjustments, grants.listSubmissionAdjustments),
       route(adjustmentRoutes.grantAdjustment, grants.grantAdjustment, {

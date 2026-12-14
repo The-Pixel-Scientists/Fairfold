@@ -45,6 +45,8 @@ const notes: Partial<Record<ApplicantStatus, string>> = {
   in_progress: 'Not sent yet. Everything you have written is saved.',
   submitted: 'We have your application. We will email you when there is news.',
   under_review: 'We are reading your application. We will email you when there is news.',
+  changes_requested:
+    'We have sent this back for you to change. Read our message, change your answers and send them again.',
   awarded:
     'Your application was successful. Your grant page shows what is due and everything you have sent.',
   waitlisted: 'You are on our waiting list. Read your outcome to see what this means.',
@@ -60,7 +62,7 @@ const nameOf = ({ round }: Pick<ApplicationSummary, 'round'>) =>
 
 /** Only a sent application whose decision is not released can be withdrawn. */
 const canWithdraw = (status: ApplicantStatus) =>
-  status === 'submitted' || status === 'under_review';
+  status === 'submitted' || status === 'under_review' || status === 'changes_requested';
 
 function Withdraw({
   application,
@@ -190,6 +192,13 @@ function Card({ application, status, onWithdrawn }: CardProps) {
       >
         Continue application <span className="sr-only">for {nameOf(application)}</span>
       </Link>
+    ) : status === 'changes_requested' ? (
+      <Link
+        to={applicationPath(application.id)}
+        className={buttonClassName('primary', 'w-full sm:w-auto')}
+      >
+        Make your changes <span className="sr-only">to {nameOf(application)}</span>
+      </Link>
     ) : status === 'submitted' || status === 'under_review' ? (
       <Link
         to={submittedPath(application.id)}
@@ -308,8 +317,12 @@ function Applications({ applications }: ApplicationList) {
         }}
       />
     ));
-  const toFinish = applications.filter((application) => statusOf(application) === 'in_progress');
-  const sent = applications.filter((application) => statusOf(application) !== 'in_progress');
+  const toFinish = applications.filter((application) =>
+    ['in_progress', 'changes_requested'].includes(statusOf(application)),
+  );
+  const sent = applications.filter(
+    (application) => !['in_progress', 'changes_requested'].includes(statusOf(application)),
+  );
 
   return (
     <>

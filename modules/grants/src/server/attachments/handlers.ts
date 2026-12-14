@@ -10,7 +10,7 @@
 
 import type { AttachmentList } from '../../contracts/index.ts';
 import type { ApplicationDependencies } from '../applications/context.ts';
-import { lockOwn } from '../applications/lock.ts';
+import { lockOwn, openForAnswers } from '../applications/lock.ts';
 import { applicationsDb } from '../applications/tables.ts';
 import type { AttachmentArgs } from './context.ts';
 import { readAttachments, readStaffAttachments } from './read.ts';
@@ -33,7 +33,7 @@ export function attachmentHandlers(deps: ApplicationDependencies) {
   }: OnApplication<{ fileId: string }>): Promise<undefined> {
     const { applicationId, fileId } = input.params;
     const application = await lockOwn(tx, deps, context.session.userId, applicationId);
-    if (application.status !== 'draft') throw deps.refuse(409, refusals.notDraft);
+    if (!openForAnswers(application)) throw deps.refuse(409, refusals.notDraft);
     const removed = await applicationsDb(tx)
       .deleteFrom('grants.application_file')
       .where('application_id', '=', applicationId)

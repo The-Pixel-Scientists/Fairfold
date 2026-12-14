@@ -126,7 +126,26 @@ interface SummaryRow {
   readonly decision_released_at: Date | null;
 }
 
-function toSummary(row: SummaryRow, organisationName: string): SubmissionSummary {
+/** The applications among `ids` that are with their applicant for changes now (migration 0300). */
+async function withApplicant(tx: Tx, ids: readonly string[]): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await tx
+    .$extendTables<{
+      'grants.application_revision': { application_id: string; closing: string | null };
+    }>()
+    .selectFrom('grants.application_revision')
+    .select('application_id')
+    .where('application_id', 'in', ids)
+    .where('closing', 'is', null)
+    .execute();
+  return new Set(rows.map((row) => row.application_id));
+}
+
+function toSummary(
+  row: SummaryRow,
+  organisationName: string,
+  open: ReadonlySet<string> = new Set(),
+): SubmissionSummary {
   return {
     id: row.id,
     programme: { id: row.programme_id, title: row.programme_title },
@@ -143,6 +162,7 @@ function toSummary(row: SummaryRow, organisationName: string): SubmissionSummary
       row.decision_outcome === null
         ? null
         : { outcome: row.decision_outcome, released: row.decision_released_at !== null },
+    withApplicant: open.has(row.id),
   };
 }
 
@@ -202,20 +222,26 @@ export async function readSubmissions(
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
   const names = await organisationNames(tx, [...new Set(page.map((row) => row.organisation_id))]);
+  const open = await withApplicant(
+    tx,
+    page.map((row) => row.id),
+  );
   return {
-    submissions: page.map((row) => toSummary(row, names.get(row.organisation_id) ?? '')),
+    submissions: page.map((row) => toSummary(row, names.get(row.organisation_id) ?? '', open)),
     total: Number(total),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };
 }
 
-const fullName = (person: { givenName: string | null; familyName: string | null } | undefined) => {
+export const fullName = (
+  person: { givenName: string | null; familyName: string | null } | undefined,
+) => {
   const name = [person?.givenName, person?.familyName].filter(Boolean).join(' ');
   return name === '' ? null : name;
 };
 
 /** Each membership's holder by name, when their account has a person record. */
-async function peopleByMembership(
+export async function peopleByMembership(
   tx: Tx,
   membershipIds: readonly string[],
 ): Promise<ReadonlyMap<string, PersonName | undefined>> {
@@ -338,7 +364,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
   ];
 
   return {
-    ...toSummary(row, organisation.name),
+    ...toSummary(row, organisation.name, await withApplicant(tx, [row.id])),
     form: { id: row.form_id, version: row.form_version, definition },
     answers: projectedAnswers(definition, await answersWithFiles(tx, id, row.answers), 'staff'),
     organisation,

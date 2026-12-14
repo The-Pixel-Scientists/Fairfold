@@ -112,6 +112,7 @@ export {
   listOpenRounds,
   saveApplicationAnswers,
   startApplication,
+  resubmitApplication,
   submitApplication,
   withdrawApplication,
 } from './applications/routes.ts';
@@ -770,6 +771,25 @@ export {
   moveSubmissionsToStage,
   submissionRoutes,
 } from './submissions/routes.ts';
+export {
+  applicantRevisionSchema,
+  cancelRevision,
+  listRevisions,
+  requestRevision,
+  revisionClosings,
+  revisionClosingSchema,
+  revisionListSchema,
+  revisionMessages,
+  revisionRequestSchema,
+  revisionRoutes,
+  revisionSchema,
+  type ApplicantRevision,
+  type Revision,
+  type RevisionClosing,
+  type RevisionList,
+  type RevisionMessage,
+  type RevisionRequest,
+} from './submissions/revisions.ts';
 export {
   allowedPurposes,
   defaultEmailTemplates,
