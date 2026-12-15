@@ -34,7 +34,7 @@ export interface MemberParams {
 }
 
 /** Seats with their dates as text, so no time zone touches them. */
-const selectMembers = (db: GovernanceDb) =>
+export const selectMembers = (db: GovernanceDb) =>
   db
     .selectFrom('governance.board_member')
     .select((eb) => [
@@ -44,13 +44,16 @@ const selectMembers = (db: GovernanceDb) =>
       'role',
       eb.cast<string | null>('started_on', 'text').as('started_on'),
       eb.cast<string | null>('ended_on', 'text').as('ended_on'),
+      eb.cast<string | null>('term_ends_on', 'text').as('term_ends_on'),
       'created_at',
       'updated_at',
     ]);
 
-type MemberRow = Awaited<ReturnType<ReturnType<typeof selectMembers>['executeTakeFirstOrThrow']>>;
+export type MemberRow = Awaited<
+  ReturnType<ReturnType<typeof selectMembers>['executeTakeFirstOrThrow']>
+>;
 
-const toMember = (row: MemberRow, people: ReadonlyMap<string, PersonLabel>): Member => ({
+export const toMember = (row: MemberRow, people: ReadonlyMap<string, PersonLabel>): Member => ({
   id: row.id,
   boardId: row.board_id,
   personId: row.person_id,
@@ -58,14 +61,16 @@ const toMember = (row: MemberRow, people: ReadonlyMap<string, PersonLabel>): Mem
   role: row.role,
   startedOn: row.started_on,
   endedOn: row.ended_on,
+  termEndsOn: row.term_ends_on,
   createdAt: iso(row.created_at),
   updatedAt: iso(row.updated_at),
 });
 
-const written = ({ role, startedOn, endedOn }: MemberUpdate) => ({
+const written = ({ role, startedOn, endedOn, termEndsOn }: MemberUpdate) => ({
   role,
   started_on: startedOn,
   ended_on: endedOn,
+  term_ends_on: termEndsOn ?? null,
 });
 
 /** The ids of everyone who sits, or sat, on the group. */

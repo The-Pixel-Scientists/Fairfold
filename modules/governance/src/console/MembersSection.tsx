@@ -2,20 +2,71 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
-import { Button, DataTable, EmptyState, FormField, Input, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  FormField,
+  Input,
+  Tag,
+  useSubmit,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 
-import { addMember, removeMember, suggestedMemberRoles, updateMember } from '../contracts/index.ts';
-import type { Member } from '../contracts/index.ts';
+import {
+  addMember,
+  removeMember,
+  suggestedMemberRoles,
+  TERM_WARNING_DAYS,
+  updateMember,
+} from '../contracts/index.ts';
+import type { BoardAttendance, Member } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
 import { PersonField } from './PersonPicker.tsx';
 import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
-import { personWords, termText } from './words.ts';
+import { formatDay, personWords, termText } from './words.ts';
 
-const FIELDS = ['personId', 'role', 'startedOn', 'endedOn'];
+const FIELDS = ['personId', 'role', 'startedOn', 'endedOn', 'termEndsOn'];
+
+const DAY = 86_400_000;
+
+/** Whole days from today, in the browser's calendar, to `date`. */
+const daysUntil = (date: string, today: string) =>
+  Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
+
+const localToday = () => {
+  const now = new Date();
+  return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+/** When an open seat's term ends, with a warning as it comes near or once it has passed. */
+export function TermEnds({ member, today }: { member: Member; today: string }) {
+  if (member.termEndsOn === null) return <span className="text-muted">Not set</span>;
+  if (member.endedOn !== null) return <>{formatDay(member.termEndsOn)}</>;
+  const days = daysUntil(member.termEndsOn, today);
+  return (
+    <span className="flex flex-wrap items-baseline gap-2">
+      {formatDay(member.termEndsOn)}
+      {days < 0 ? (
+        <Tag tone="danger">Ended</Tag>
+      ) : days <= TERM_WARNING_DAYS ? (
+        <Tag tone="warning">{days === 0 ? 'Ends today' : `Ends in ${String(days)} days`}</Tag>
+      ) : null}
+    </span>
+  );
+}
+
+/** "5 of 6", with apologies counted apart; nothing when no meetings were held. */
+export function attendanceText(attendance: BoardAttendance | undefined, personId: string): string {
+  if (attendance === undefined || attendance.held === 0) return 'No meetings held';
+  const counts = attendance.people.find((person) => person.personId === personId);
+  const present = counts?.present ?? 0;
+  const apologies = counts?.apologies ?? 0;
+  return `${String(present)} of ${String(attendance.held)}${apologies > 0 ? `, ${String(apologies)} with apologies` : ''}`;
+}
 
 /** Gives a person a seat or, given a seat, changes its role or term. A seat stays with its person. */
 function MemberDialog({
@@ -34,6 +85,7 @@ function MemberDialog({
   const [role, setRole] = useState(member?.role ?? 'Member');
   const [startedOn, setStartedOn] = useState(member?.startedOn ?? '');
   const [endedOn, setEndedOn] = useState(member?.endedOn ?? '');
+  const [termEndsOn, setTermEndsOn] = useState(member?.termEndsOn ?? '');
 
   const form = useSubmit(
     FIELDS,
@@ -47,6 +99,7 @@ function MemberDialog({
         role,
         startedOn: startedOn === '' ? null : startedOn,
         endedOn: endedOn === '' ? null : endedOn,
+        termEndsOn: termEndsOn === '' ? null : termEndsOn,
       };
       if (member !== undefined) {
         await call(updateMember, { params: { memberId: member.id }, body: term });
@@ -112,6 +165,21 @@ function MemberDialog({
           />
         </FormField>
       </div>
+      <FormField
+        id="termEndsOn"
+        label="Term of office ends"
+        optional
+        hint="The date they are due to stand down or be reappointed. You are warned 90 days before."
+        error={form.errorFor('termEndsOn')}
+      >
+        <Input
+          type="date"
+          value={termEndsOn}
+          onChange={(event) => {
+            setTermEndsOn(event.currentTarget.value);
+          }}
+        />
+      </FormField>
     </FormDialog>
   );
 }
@@ -120,16 +188,20 @@ function MemberDialog({
 export function MembersSection({
   boardId,
   members,
+  attendance,
   canChange,
   reload,
 }: {
   boardId: string;
   members: readonly Member[];
+  /** How often each person came to the meetings held in the last year. */
+  attendance?: BoardAttendance;
   /** Whether the member may set up boards and the group still takes changes. */
   canChange: boolean;
   reload: () => Promise<void>;
 }) {
   const [open, setOpen] = useState<'new' | { change: Member } | { remove: Member } | null>(null);
+  const today = localToday();
   const close = () => {
     setOpen(null);
   };
@@ -147,6 +219,16 @@ export function MembersSection({
     },
     { key: 'role', header: 'Role', cell: (row) => row.role },
     { key: 'term', header: 'Term', cell: (row) => termText(row.startedOn, row.endedOn) },
+    {
+      key: 'termEnds',
+      header: 'Term of office ends',
+      cell: (row) => <TermEnds member={row} today={today} />,
+    },
+    {
+      key: 'attendance',
+      header: 'Meetings attended in the last year',
+      cell: (row) => attendanceText(attendance, row.personId),
+    },
     ...(canChange
       ? [
           {

@@ -15,6 +15,7 @@ import { delegationHandlers } from './delegations.ts';
 import { interestHandlers } from './interests.ts';
 import { meetingHandlers } from './meetings.ts';
 import { memberHandlers } from './members.ts';
+import { oversightHandlers } from './oversight.ts';
 import { packHandlers } from './pack.ts';
 
 export type {
@@ -39,6 +40,7 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...memberHandlers(deps),
     ...interestHandlers(deps),
     ...packHandlers(deps),
+    ...oversightHandlers(deps),
   };
 }
 export { meetingTasks } from './tasks.ts';

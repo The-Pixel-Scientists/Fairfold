@@ -50,6 +50,7 @@ governance.decision_subject | governance | tenant_administration | legitimate_in
 governance.declared_interest | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | governance.declared_interest.person_id
 governance.delegation_rule | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.meeting | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.meeting_attendance | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.meeting_attendance.person_id
 governance.meeting_task | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.vote | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.vote.person_id
 crm.duplicate_dismissal | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.duplicate_dismissal.party_id,crm.duplicate_dismissal.other_party_id

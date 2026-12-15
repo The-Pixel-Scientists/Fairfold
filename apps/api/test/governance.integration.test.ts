@@ -822,3 +822,189 @@ describe('the people in governance', () => {
     );
   });
 });
+
+describe('governance across every group', () => {
+  const aPerson = (given: string, family: string) =>
+    asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { given_name: given, family_name: family }),
+    );
+  const seat = (boardId: string, personId: string, change: object = {}) =>
+    answer<Seat & { termEndsOn: string | null }>(
+      send('POST', `${BOARDS}/${boardId}/members`, seatBody(personId, change)),
+      201,
+    );
+  // Dates near today, worked out here rather than in SQL.
+  const fromToday = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+  it('finds every decision of every group by its words or the organisation it is about', async () => {
+    const word = `Synthetic${randomUUID().slice(0, 8)}`;
+    const [board, other] = [await aBoard(), await aBoard()];
+    const meeting = await aMeeting(board.id);
+    const subject = await asMigratorIn(t.tenantA.id, (client) =>
+      addOrganisation(client, t.tenantA, { name: `${word} Allotment Society` }),
+    );
+    const about = await answer<Decision>(
+      send(
+        'POST',
+        DECISIONS,
+        decisionBody(board.id, meeting.id, { subjectIds: [subject], decidedOn: '2026-10-01' }),
+      ),
+      201,
+    );
+    const titled = await answer<Decision>(
+      send('POST', DECISIONS, decisionBody(other.id, null, { title: `Pause the ${word} round` })),
+      201,
+    );
+
+    const register = (query: string, member: Member = t.adminA) =>
+      answer<{ decisions: { id: string; boardName: string; subjects: unknown[] }[] }>(
+        send('GET', `/console/decision-register?${query}`, undefined, member),
+        200,
+      );
+    const found = await register(`q=${word.toLowerCase()}`, analyst);
+    expect(found.decisions.map(({ id }) => id)).toEqual([titled.id, about.id]);
+    expect(found.decisions[1]).toMatchObject({
+      boardName: board.name,
+      subjects: [{ id: subject, name: `${word} Allotment Society` }],
+    });
+    expect((await register(`q=${word}&boardId=${other.id}`)).decisions.map(({ id }) => id)).toEqual(
+      [titled.id],
+    );
+    expect(
+      (await register(`q=${word}&from=2026-11-01&to=2026-12-31`)).decisions.map(({ id }) => id),
+    ).toEqual([titled.id]);
+    expect(
+      (
+        await answer<{ decisions: unknown[] }>(
+          t.send(t.managerB, 'GET', `/console/decision-register?q=${word}`),
+          200,
+        )
+      ).decisions,
+    ).toEqual([]);
+  });
+
+  it('records who came to a meeting and counts it for each member over the year', async () => {
+    const board = await aBoard();
+    const [chair, member, visitor, gone] = await Promise.all([
+      aPerson('Mary', 'Anning'),
+      aPerson('Elizabeth', 'Garrett'),
+      aPerson('Ada', 'Lovelace'),
+      aPerson('Florence', 'Nightingale'),
+    ]);
+    await seat(board.id, chair, { role: 'Chair' });
+    await seat(board.id, member);
+    // Left before the meeting, so not expected at it.
+    await seat(board.id, gone, { endedOn: '2026-06-30' });
+    const meeting = await aMeeting(board.id, { heldOn: fromToday(-14) });
+    const url = `${MEETINGS}/${meeting.id}/attendance`;
+
+    const expected = await answer<{ people: { personId: string; status: string | null }[] }>(
+      send('GET', url, undefined, analyst),
+      200,
+    );
+    expect(expected.people).toEqual([
+      { personId: chair, personName: 'Mary Anning', role: 'Chair', status: null },
+      { personId: member, personName: 'Elizabeth Garrett', role: 'Trustee', status: null },
+    ]);
+
+    const body = {
+      attendance: [
+        { personId: chair, status: 'present' },
+        { personId: member, status: 'apologies' },
+        { personId: visitor, status: 'present' },
+      ],
+    };
+    expect((await send('PUT', url, body, analyst)).statusCode).toBe(403);
+    const saved = await answer<{ people: { personId: string; role: string | null }[] }>(
+      send('PUT', url, body, t.managerA),
+      200,
+    );
+    expect(saved.people.map(({ personId, role }) => [personId, role])).toEqual([
+      [chair, 'Chair'],
+      [member, 'Trustee'],
+      [visitor, null],
+    ]);
+    const [event] = (await events(t.tenantA, 'governance.meeting.attendance_recorded')).filter(
+      (row) => row.entity_id === meeting.id,
+    );
+    expect(event).toBeDefined();
+
+    const twice = await answer<Problem>(
+      send('PUT', url, { attendance: [body.attendance[0], body.attendance[0]] }),
+      400,
+    );
+    expect(twice.errors?.[0]?.message).toBe(governanceMessages.attendanceTwice);
+    const stranger = await answer<Problem>(
+      send('PUT', url, { attendance: [{ personId: randomUUID(), status: 'present' }] }),
+      400,
+    );
+    expect(stranger.errors?.[0]?.message).toBe(governanceMessages.person);
+    expectLooksMissing(
+      await t.send(t.managerB, 'PUT', url, body),
+      await t.send(t.managerB, 'PUT', `${MEETINGS}/${randomUUID()}/attendance`, body),
+    );
+
+    // A planned meeting does not count yet; once held it does.
+    const yearly = `${BOARDS}/${board.id}/attendance`;
+    expect(
+      await answer<{ held: number }>(send('GET', yearly, undefined, analyst), 200),
+    ).toMatchObject({ held: 0, people: [] });
+    await answer(
+      send('PUT', `${MEETINGS}/${meeting.id}`, held(meeting, { heldOn: fromToday(-14) })),
+    );
+    const counted = await answer<{
+      held: number;
+      people: { personId: string; present: number; apologies: number; absent: number }[];
+    }>(send('GET', yearly, undefined, analyst), 200);
+    expect(counted.held).toBe(1);
+    expect(new Map(counted.people.map(({ personId, ...counts }) => [personId, counts]))).toEqual(
+      new Map([
+        [chair, { present: 1, apologies: 0, absent: 0 }],
+        [member, { present: 0, apologies: 1, absent: 0 }],
+        [visitor, { present: 1, apologies: 0, absent: 0 }],
+      ]),
+    );
+  });
+
+  it('warns of open seats whose term of office ends within 90 days, or has ended', async () => {
+    const board = await aBoard();
+    const [soon, past, later, closed] = await Promise.all([
+      aPerson('Grace', 'Hopper'),
+      aPerson('Hedy', 'Lamarr'),
+      aPerson('Katherine', 'Johnson'),
+      aPerson('Joan', 'Clarke'),
+    ]);
+    const near = await seat(board.id, soon, { termEndsOn: fromToday(30) });
+    expect(near.termEndsOn).toBe(fromToday(30));
+    const overdue = await seat(board.id, past, { termEndsOn: fromToday(-3) });
+    await seat(board.id, later, { termEndsOn: fromToday(400) });
+    await seat(board.id, closed, { termEndsOn: fromToday(-40), endedOn: fromToday(-40) });
+    const backwards = await answer<Problem>(
+      send(
+        'POST',
+        `${BOARDS}/${board.id}/members`,
+        seatBody(soon, { startedOn: '2026-01-01', termEndsOn: '2025-12-31' }),
+      ),
+      400,
+    );
+    expect(backwards.errors?.[0]?.message).toBe(governanceMessages.termEnds);
+
+    const ending = await answer<{
+      seats: { id: string; boardName: string; daysLeft: number }[];
+    }>(send('GET', '/console/terms-ending', undefined, analyst), 200);
+    const mine = ending.seats.filter(({ boardName }) => boardName === board.name);
+    expect(mine.map(({ id, daysLeft }) => [id, daysLeft])).toEqual([
+      [overdue.id, -3],
+      [near.id, 30],
+    ]);
+    expect(
+      (
+        await answer<{ seats: { boardName: string }[] }>(
+          t.send(t.managerB, 'GET', '/console/terms-ending'),
+          200,
+        )
+      ).seats.some(({ boardName }) => boardName === board.name),
+    ).toBe(false);
+  });
+});

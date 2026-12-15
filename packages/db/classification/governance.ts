@@ -131,7 +131,17 @@ export const governance = {
     role: internal,
     started_on: internal,
     ended_on: internal,
+    term_ends_on: internal,
     ...changed,
+  },
+  // Who was at a meeting, as a vote records who decided (migration 0308).
+  'governance.meeting_attendance': {
+    ...key,
+    meeting_id: internal,
+    person_id: internal,
+    status: internal,
+    recorded_by: internal,
+    created_at: internal,
   },
   'governance.declared_interest': {
     ...key,
@@ -175,6 +185,7 @@ export const governanceSubjects: SubjectPathRegistry = {
   'governance.board_member': { kind: 'party', column: 'person_id' },
   'governance.declared_interest': { kind: 'party', column: 'person_id' },
   'governance.vote': { kind: 'party', column: 'person_id' },
+  'governance.meeting_attendance': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the tenant's own people, trustees and committee members included. */
@@ -196,5 +207,6 @@ export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.board_member': record(true),
   'governance.declared_interest': record(true),
   'governance.vote': record(true),
+  'governance.meeting_attendance': record(true),
   'governance.decision_subject': record(false),
 };

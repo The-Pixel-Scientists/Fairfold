@@ -171,7 +171,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
                          governance.vote, governance.decision_subject,
-                         governance.meeting_task`.execute(trx);
+                         governance.meeting_task, governance.meeting_attendance`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(

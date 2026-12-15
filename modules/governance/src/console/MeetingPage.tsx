@@ -26,6 +26,7 @@ import {
   updateMeeting,
 } from '../contracts/index.ts';
 import type { Meeting } from '../contracts/index.ts';
+import { AttendanceSection } from './AttendanceSection.tsx';
 import { DecisionsSection } from './DecisionsSection.tsx';
 import { loadMeetingPage } from './loaders.ts';
 import type { MeetingPageData } from './loaders.ts';
@@ -213,6 +214,12 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
           </p>
         )}
       </Section>
+      <AttendanceSection
+        meetingId={meeting.id}
+        initial={data.attendance}
+        quorum={board.quorum}
+        canChange={canRun && !approved}
+      />
       <DecisionsSection
         boardId={board.id}
         decisions={decisions}

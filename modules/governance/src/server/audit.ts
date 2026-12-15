@@ -52,6 +52,7 @@ export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, Subj
   'governance.meeting.changed': business,
   'governance.meeting.minutes_approved': business,
   'governance.meeting.pack_downloaded': business,
+  'governance.meeting.attendance_recorded': business,
   // A decision's event has no subject even where its votes are named: the
   // event holds the counts, and the votes themselves are in subject access.
   'governance.decision_record.recorded': business,

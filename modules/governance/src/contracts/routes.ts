@@ -49,6 +49,14 @@ import {
   memberUpdateSchema,
 } from './members.ts';
 import {
+  attendanceInputSchema,
+  boardAttendanceSchema,
+  decisionRegisterSchema,
+  meetingAttendanceSchema,
+  registerQuerySchema,
+  termsEndingSchema,
+} from './oversight.ts';
+import {
   meetingInputSchema,
   meetingListSchema,
   meetingSchema,
@@ -345,6 +353,52 @@ export const removeInterest = defineRoute({
   responses: { 204: null },
 });
 
+/** Every decision of every group, searched and narrowed (#188). */
+export const getDecisionRegister = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/decision-register',
+  summary: 'Search every decision of every group, latest first',
+  query: registerQuerySchema,
+  responses: { 200: decisionRegisterSchema },
+});
+
+export const getMeetingAttendance = defineRoute({
+  ...read,
+  ...meeting,
+  method: 'GET',
+  path: '/console/board-meetings/:meetingId/attendance',
+  summary: 'Read who was at a meeting, with everyone who held a seat on its date',
+  responses: { 200: meetingAttendanceSchema },
+});
+
+export const setMeetingAttendance = defineRoute({
+  ...meetings,
+  ...meeting,
+  method: 'PUT',
+  path: '/console/board-meetings/:meetingId/attendance',
+  summary: 'Record who was at a meeting, replacing what was recorded',
+  body: attendanceInputSchema,
+  responses: { 200: meetingAttendanceSchema },
+});
+
+export const getBoardAttendance = defineRoute({
+  ...read,
+  ...board,
+  method: 'GET',
+  path: '/console/boards/:boardId/attendance',
+  summary: "Count how often each person came to a group's meetings held in the last year",
+  responses: { 200: boardAttendanceSchema },
+});
+
+export const listTermsEnding = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/terms-ending',
+  summary: 'List the open seats whose term of office ends within 90 days or has ended',
+  responses: { 200: termsEndingSchema },
+});
+
 export const governanceRoutes = {
   listBoards,
   getBoard,
@@ -375,5 +429,10 @@ export const governanceRoutes = {
   createInterest,
   updateInterest,
   removeInterest,
+  getDecisionRegister,
+  getMeetingAttendance,
+  setMeetingAttendance,
+  getBoardAttendance,
+  listTermsEnding,
   ...meetingTaskRoutes,
 } as const;

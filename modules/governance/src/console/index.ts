@@ -10,9 +10,9 @@
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
-import { DELEGATIONS_PATH, INTERESTS_PATH } from './paths.ts';
+import { DELEGATIONS_PATH, INTERESTS_PATH, REGISTER_PATH } from './paths.ts';
 
-/** Only real ids are the addresses of groups and meetings, so `/governance/delegations`, `/governance/interests` and typing mistakes never reach them. */
+/** Only real ids are the addresses of groups and meetings, so `/governance/delegations`, `/governance/interests`, `/governance/decisions` and typing mistakes never reach them. */
 const ids: SearchSchema<Params> = {
   safeParse: (input) =>
     Object.values(input as Params).every((value) => idSchema.safeParse(value).success)
@@ -30,6 +30,11 @@ export const governanceConsoleRoutes: readonly RouteDefinition[] = [
     path: INTERESTS_PATH,
     title: 'Register of interests',
     load: () => import('./InterestsPage.tsx'),
+  },
+  {
+    path: REGISTER_PATH,
+    title: 'Decision register',
+    load: () => import('./RegisterPage.tsx'),
   },
   {
     path: '/governance/:boardId',

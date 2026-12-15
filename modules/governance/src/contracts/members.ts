@@ -25,22 +25,33 @@ const term = {
   role: line(100, governanceMessages.memberRole),
   startedOn: dateSchema.nullable(),
   endedOn: dateSchema.nullable(),
+  /** When the term of office ends, for a reminder before it does (migration 0308). */
+  termEndsOn: dateSchema.nullable().default(null),
 };
 
+type Term = { startedOn: string | null; endedOn: string | null; termEndsOn: string | null };
+
 /** ISO dates compare as text. */
-const inOrder = ({ startedOn, endedOn }: { startedOn: string | null; endedOn: string | null }) =>
+const inOrder = ({ startedOn, endedOn }: Term) =>
   startedOn === null || endedOn === null || endedOn >= startedOn;
 const termProblem = { ...says(governanceMessages.term), path: ['endedOn'] };
+const endsInOrder = ({ startedOn, termEndsOn }: Term) =>
+  startedOn === null || termEndsOn === null || termEndsOn >= startedOn;
+const termEndsProblem = { ...says(governanceMessages.termEnds), path: ['termEndsOn'] };
 
 /** Giving a person a seat on a group. */
 export const memberInputSchema = z
   .strictObject({ personId: idSchema, ...term })
-  .refine(inOrder, termProblem);
+  .refine(inOrder, termProblem)
+  .refine(endsInOrder, termEndsProblem);
 
 export type MemberInput = z.infer<typeof memberInputSchema>;
 
 /** A seat stays with its person and its group. */
-export const memberUpdateSchema = z.strictObject(term).refine(inOrder, termProblem);
+export const memberUpdateSchema = z
+  .strictObject(term)
+  .refine(inOrder, termProblem)
+  .refine(endsInOrder, termEndsProblem);
 
 export type MemberUpdate = z.infer<typeof memberUpdateSchema>;
 
@@ -53,6 +64,7 @@ export const memberSchema = z.object({
   role: z.string(),
   startedOn: dateSchema.nullable(),
   endedOn: dateSchema.nullable(),
+  termEndsOn: dateSchema.nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });

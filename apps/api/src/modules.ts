@@ -221,6 +221,21 @@ const slowDown = (retryAfterSeconds: number): Error =>
     headers: { 'Retry-After': String(retryAfterSeconds) },
   });
 
+/** Today's date, `YYYY-MM-DD`, in the time zone of the transaction's tenant. */
+const tenantToday = async (tx: TenantTransaction): Promise<string> => {
+  const { timezone } = await settingsTables(tx)
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .where((eb) => eb('id', '=', eb.fn<string>('app.current_tenant_id', [])))
+    .executeTakeFirstOrThrow();
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+};
+
 /** A tenant's time zone, for the jobs and handlers that write times in it. */
 export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
   (
@@ -511,6 +526,7 @@ export function composeModules(
     teams: listTeamNames,
     people: peopleByIds,
     organisations: organisationNames,
+    today: tenantToday,
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -942,6 +958,11 @@ export function composeModules(
       }),
       route(governanceRoutes.updateInterest, governance.updateInterest),
       route(governanceRoutes.removeInterest, governance.removeInterest),
+      route(governanceRoutes.getDecisionRegister, governance.getDecisionRegister),
+      route(governanceRoutes.getMeetingAttendance, governance.getMeetingAttendance),
+      route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance),
+      route(governanceRoutes.getBoardAttendance, governance.getBoardAttendance),
+      route(governanceRoutes.listTermsEnding, governance.listTermsEnding),
       ...recordTaskRouteList(
         { list: governanceRoutes.listMeetingTasks, add: governanceRoutes.addMeetingTask },
         'meetingId',

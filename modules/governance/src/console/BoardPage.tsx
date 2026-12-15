@@ -58,7 +58,7 @@ function BoardView({ initial }: { initial: BoardPageData }) {
   const [data, setData] = useState(initial);
   const [open, setOpen] = useState<'edit' | 'archive' | 'meeting' | null>(null);
   const navigate = useNavigate();
-  const { board, boards, members, meetings, decisions } = data;
+  const { board, boards, members, meetings, decisions, attendance } = data;
   const archived = board.archivedAt !== null;
   const canSetUp = useCan('governance.boards.manage') && !archived;
   const canRun = useCan('governance.meetings.manage') && !archived;
@@ -126,7 +126,13 @@ function BoardView({ initial }: { initial: BoardPageData }) {
           {board.quorum !== null && <li>Quorum: {board.quorum}</li>}
         </ul>
       )}
-      <MembersSection boardId={board.id} members={members} canChange={canSetUp} reload={reload} />
+      <MembersSection
+        boardId={board.id}
+        members={members}
+        attendance={attendance}
+        canChange={canSetUp}
+        reload={reload}
+      />
       <Section
         title="Meetings"
         action={

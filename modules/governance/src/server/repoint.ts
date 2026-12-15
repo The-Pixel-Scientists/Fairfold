@@ -2,16 +2,17 @@
 //
 // governance's part of a party merge (ADR 0025), run in the merge's own
 // transaction whether or not governance is switched on for the tenant. The
-// seats, declared interests and votes that name the loser now name the
-// survivor, and nothing else about them changes. In an organisation merge,
-// the interests declared in the loser and the decisions about it now name
-// the survivor (migration 0219). An erased person's interest stays put: it
-// changes no more.
+// seats, declared interests, votes and attendance that name the loser now
+// name the survivor, and nothing else about them changes. In an
+// organisation merge, the interests declared in the loser and the decisions
+// about it now name the survivor (migration 0219). An erased person's
+// interest stays put: it changes no more.
 //
 // Where the survivor already holds what the loser's row would give them, an
-// open seat on the same board or a vote on the same decision, the loser's
-// row stays where it is: both were recorded, and choosing between them is
-// not the merge's to do. The tenant is the transaction's.
+// open seat on the same board, a vote on the same decision or attendance at
+// the same meeting, the loser's row stays where it is: both were recorded,
+// and choosing between them is not the merge's to do. The tenant is the
+// transaction's.
 
 import type {
   RepointInput,
@@ -109,12 +110,30 @@ async function repoint(
     )
     .returning('id')
     .execute();
+  const attended = await db
+    .updateTable('governance.meeting_attendance')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('governance.meeting_attendance as kept')
+            .select('kept.id')
+            .whereRef('kept.meeting_id', '=', 'governance.meeting_attendance.meeting_id')
+            .where('kept.person_id', '=', survivorId),
+        ),
+      ),
+    )
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
       ...repointed('governance.board_member', seats),
       ...repointed('governance.declared_interest', interests),
       ...repointed('governance.vote', votes),
+      ...repointed('governance.meeting_attendance', attended),
     ],
   };
 }
