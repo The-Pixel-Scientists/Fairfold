@@ -311,7 +311,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
     const payment = schedule.payments[index];
     return payment === undefined
       ? 'A payment no longer scheduled'
-      : `Payment ${String(index + 1)}, ${pounds(payment.amountMinor)} due ${formatDate(payment.dueOn)}`;
+      : `Payment ${String(index + 1)}, ${pounds(payment.amountMinor, award.currency)} due ${formatDate(payment.dueOn)}`;
   };
   const form = useSubmit(
     [
@@ -585,9 +585,12 @@ function VariationRow({
   variation,
   setAward,
   outcome,
+  currency,
 }: {
   submissionId: string;
   variation: Variation;
+  /** The award's currency (#144). */
+  currency: string;
   setAward: (award: Award) => void;
   outcome: ReturnType<typeof useOutcome>;
 }) {
@@ -605,7 +608,8 @@ function VariationRow({
   return (
     <li className="flex flex-col gap-3 py-4">
       <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
-        {pounds(variation.awardBeforeMinor)} to {pounds(variation.awardAfterMinor)}
+        {pounds(variation.awardBeforeMinor, currency)} to{' '}
+        {pounds(variation.awardAfterMinor, currency)}
         <Tag
           tone={
             variation.status === 'applied'
@@ -719,7 +723,7 @@ function VariationsPanel({
   const canChange = useCan('grants.decisions.record');
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
-  const [amount, setAmount] = useState<unknown>(moneyOf(award.awardMinor));
+  const [amount, setAmount] = useState<unknown>(moneyOf(award.awardMinor, award.currency));
   const outcome = useOutcome();
   const agreed = award.agreement?.state === 'accepted';
   const waiting = award.variations.some(
@@ -759,11 +763,11 @@ function VariationsPanel({
               <FormField
                 id="variation-award"
                 label="The award after the change"
-                hint={`It is ${pounds(award.awardMinor)} now.`}
+                hint={`It is ${pounds(award.awardMinor, award.currency)} now.`}
                 error={errorFor('variation-award')}
                 className="w-56"
               >
-                <CurrencyInput value={amount} onChange={setAmount} />
+                <CurrencyInput currency={award.currency} value={amount} onChange={setAmount} />
               </FormField>
               <p className="text-body text-ink">The payments after the change:</p>
             </>
@@ -798,6 +802,7 @@ function VariationsPanel({
                 key={variation.id}
                 submissionId={submissionId}
                 variation={variation}
+                currency={award.currency}
                 setAward={settle}
                 outcome={outcome}
               />
@@ -810,7 +815,7 @@ function VariationsPanel({
               onClick={() => {
                 outcome.clear();
                 setReason('');
-                setAmount(moneyOf(award.awardMinor));
+                setAmount(moneyOf(award.awardMinor, award.currency));
                 setAsking(true);
               }}
             >
@@ -832,7 +837,9 @@ function CloseoutPanel({
   const words = useWording();
   const canChange = useCan('grants.decisions.record');
   const [closing, setClosing] = useState(false);
-  const [underspend, setUnderspend] = useState<unknown>(moneyOf(award.budgetUnderspendMinor));
+  const [underspend, setUnderspend] = useState<unknown>(
+    moneyOf(award.budgetUnderspendMinor, award.currency),
+  );
   const [note, setNote] = useState('');
   const form = useSubmit(
     ['closeout-underspend', 'closeout-note'],
@@ -864,10 +871,13 @@ function CloseoutPanel({
             <Stats
               label="Closeout"
               items={[
-                { label: 'Award', value: pounds(closeout.awardMinor) },
-                { label: 'Paid', value: pounds(closeout.paidMinor) },
-                { label: 'Released', value: pounds(closeout.releasedMinor) },
-                { label: 'Underspend reported', value: pounds(closeout.underspendMinor) },
+                { label: 'Award', value: pounds(closeout.awardMinor, award.currency) },
+                { label: 'Paid', value: pounds(closeout.paidMinor, award.currency) },
+                { label: 'Released', value: pounds(closeout.releasedMinor, award.currency) },
+                {
+                  label: 'Underspend reported',
+                  value: pounds(closeout.underspendMinor, award.currency),
+                },
               ]}
             />
             {closeout.note !== '' && (
@@ -879,8 +889,8 @@ function CloseoutPanel({
             <ErrorSummary key={form.attempt} errors={form.errors} />
             <p className="text-body text-ink">
               Closing removes the payments not yet made and releases{' '}
-              {pounds(award.awardMinor - award.paidMinor)} from your commitments. Nothing about the
-              award changes after.
+              {pounds(award.awardMinor - award.paidMinor, award.currency)} from your commitments.
+              Nothing about the award changes after.
             </p>
             <FormField
               id="closeout-underspend"
@@ -889,7 +899,11 @@ function CloseoutPanel({
               error={form.errorFor('closeout-underspend')}
               className="w-56"
             >
-              <CurrencyInput value={underspend} onChange={setUnderspend} />
+              <CurrencyInput
+                currency={award.currency}
+                value={underspend}
+                onChange={setUnderspend}
+              />
             </FormField>
             <FormField
               id="closeout-note"
@@ -922,8 +936,8 @@ function CloseoutPanel({
             <Stats
               label="Award so far"
               items={[
-                { label: 'Award', value: pounds(award.awardMinor) },
-                { label: 'Paid', value: pounds(award.paidMinor) },
+                { label: 'Award', value: pounds(award.awardMinor, award.currency) },
+                { label: 'Paid', value: pounds(award.paidMinor, award.currency) },
               ]}
             />
             {award.closeBlockers.length > 0 ? (
@@ -940,7 +954,7 @@ function CloseoutPanel({
                 <div>
                   <Button
                     onClick={() => {
-                      setUnderspend(moneyOf(award.budgetUnderspendMinor));
+                      setUnderspend(moneyOf(award.budgetUnderspendMinor, award.currency));
                       setNote('');
                       setClosing(true);
                     }}

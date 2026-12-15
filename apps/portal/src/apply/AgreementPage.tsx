@@ -6,7 +6,7 @@
 // accepted, the page shows when.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import {
   acceptApplicantAgreement,
   agreementStates,
@@ -46,7 +46,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 
 const formatDate = (date: string) => dateFormat.format(new Date(`${date.slice(0, 10)}T00:00Z`));
-const pounds = (amountMinor: number) => formatMoney({ amountMinor, currency: 'GBP' });
+/** An amount in the grant's currency, its round's (#144). */
+const pounds = (amountMinor: number, currency: string) =>
+  formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
 const notSent = 'Your acceptance was not sent. Check your connection and select Accept again.';
 
@@ -135,7 +137,7 @@ function Agreement({ application, agreement: first }: Loaded) {
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
               {agreement.state === 'accepted' && agreement.acceptedAt !== null
                 ? `Accepted on ${formatDate(agreement.acceptedAt)}`
-                : `Offered with a grant of ${pounds(loaded.awardMinor)}`}
+                : `Offered with a grant of ${pounds(loaded.awardMinor, loaded.currency)}`}
               <Tag tone={agreement.state === 'accepted' ? 'success' : 'warning'}>
                 {agreement.state === 'offered'
                   ? 'Waiting for you'
@@ -171,7 +173,7 @@ function Agreement({ application, agreement: first }: Loaded) {
           <ul className="flex flex-col gap-2">
             {payments.map((payment, index) => (
               <li key={String(index)} className="text-body text-ink">
-                {pounds(payment.amountMinor)} due {formatDate(payment.dueOn)}
+                {pounds(payment.amountMinor, loaded.currency)} due {formatDate(payment.dueOn)}
                 {payment.paid ? ', paid' : ''}
               </li>
             ))}

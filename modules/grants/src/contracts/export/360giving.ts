@@ -21,7 +21,7 @@
 // Field names are the standard's, Organization included.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { moneySchema, type Currency, type Money } from '@pixel-scientists/domain/platform';
+import { majorUnits, moneySchema, type Money } from '@pixel-scientists/domain/platform';
 import {
   identifierSchemeIds,
   type IdentifierScheme,
@@ -112,12 +112,9 @@ export function grantIdentifier(prefix: string, applicationId: string): string {
   return `${prefix}-${applicationId}`;
 }
 
-/** Minor units in one major unit of each currency. */
-const minorPerMajor: Readonly<Record<Currency, number>> = { GBP: 100 };
-
-/** An amount as 360Giving writes it, in pounds: 2500050 pence is 25000.5. */
+/** An amount as 360Giving writes it, in major units: 2500050 pence is 25000.5, 250000 yen is 250000. */
 export function amountAwarded(money: Money): number {
-  return money.amountMinor / minorPerMajor[money.currency];
+  return majorUnits(money);
 }
 
 /**

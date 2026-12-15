@@ -7,6 +7,7 @@
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import { checkEligibility, type Answers } from '@pixel-scientists/domain/forms';
+import { currencyOf } from '@pixel-scientists/domain/platform';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import { applicantKind, applicantNames, applicantParty } from '../applicants.ts';
@@ -82,7 +83,7 @@ async function releasedDecisions(
   if (applicationIds.length === 0) return new Map();
   const rows = await applicationsDb(tx)
     .selectFrom('grants.decision')
-    .select(['application_id', 'outcome', 'amount_minor'])
+    .select(['application_id', 'outcome', 'amount_minor', 'currency'])
     .where('application_id', 'in', applicationIds)
     .where('released_at', 'is not', null)
     .execute();
@@ -103,7 +104,10 @@ async function releasedDecisions(
         amount:
           row.amount_minor === null
             ? null
-            : { amountMinor: Number(row.amount_minor), currency: 'GBP' as const },
+            : {
+                amountMinor: Number(row.amount_minor),
+                currency: currencyOf(row.currency ?? 'GBP'),
+              },
         released: true,
         closed: closed.has(row.application_id),
       },

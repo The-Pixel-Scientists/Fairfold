@@ -78,6 +78,7 @@ function DecisionForm({ row, range, onClose, onRecorded }: FormProps) {
           id={AMOUNT_ID}
           label="Amount to award"
           hint={rangeHint(range)}
+          currency={range.awardMinimum.currency}
           value={draft.amount}
           error={problems.amount}
           onChange={(amount) => {

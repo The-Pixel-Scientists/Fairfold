@@ -24,6 +24,7 @@ export const roles = {
       'platform.lists.download',
       'platform.questions.manage',
       'grants.documents.manage',
+      'platform.rates.manage',
       'platform.retention.manage',
       'platform.subject_access.request',
       'platform.erasure.request',
@@ -169,6 +170,7 @@ export const roles = {
       'finance.bank_details.propose',
       'finance.payments.read',
       'finance.payment_runs.prepare',
+      'platform.rates.manage',
     ],
   },
   payments_approver: {
@@ -185,6 +187,7 @@ export const roles = {
       'finance.bank_details.reveal',
       'finance.payments.read',
       'finance.payment_runs.approve',
+      'platform.rates.manage',
     ],
   },
   payments_releaser: {

@@ -204,6 +204,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     load: () => import('./platform/settings/ModulesPage.tsx'),
   },
   {
+    path: '/settings/currencies',
+    title: 'Currencies',
+    load: () => import('./platform/settings/CurrenciesPage.tsx'),
+  },
+  {
     path: '/settings/approvals',
     title: 'Approvals',
     load: () => import('./platform/settings/ApprovalsPage.tsx'),

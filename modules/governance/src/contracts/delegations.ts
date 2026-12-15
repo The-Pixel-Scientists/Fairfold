@@ -14,6 +14,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { governanceMessages, says } from './messages.ts';
 import { choice, line, paragraphs, timestampSchema, whole } from './schemas.ts';
 
@@ -66,7 +67,7 @@ export const delegationRuleSchema = z.object({
   duty: z.string(),
   action: z.enum(delegatedActions).nullable(),
   ceilingMinor: z.int().nullable(),
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   approvers: z.int(),
   holderKind: z.enum(holderKinds),
   holder: z.string(),

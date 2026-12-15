@@ -4,7 +4,6 @@
 // repeats a value from a grant's row: a problem is named by its row number and
 // column only.
 
-import { currencies } from '@pixel-scientists/domain/platform';
 import { identifierSchemeIds } from '@pixel-scientists/party/contracts';
 
 const list = (items: readonly string[]) =>
@@ -19,8 +18,8 @@ export const columnMessages = {
   Title: 'Enter a title of up to 120 characters.',
   Description: 'Enter a description of up to 300 characters.',
   Amount:
-    'Enter the amount awarded in pounds, more than zero, like 2500 or 2500.50, with no £ sign or commas.',
-  Currency: `Enter the currency code ${list(currencies)}.`,
+    'Enter the amount awarded, more than zero, like 2500 or 2500.50, with no currency sign or commas.',
+  Currency: 'Enter a three-letter currency code, like GBP, EUR or USD.',
   'Award date': 'Enter the date of the award as year, month and day, like 2027-05-14.',
   'Recipient organisation name': "Enter the organisation's name, up to 200 characters.",
   'Recipient identifier': "Enter the organisation's number as its register writes it.",

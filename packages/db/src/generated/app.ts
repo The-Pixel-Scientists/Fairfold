@@ -23,6 +23,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface AppApprovalDecision {
@@ -155,6 +157,17 @@ export interface AppEventOutbox {
 export interface AppEventSequence {
   id: Generated<string>;
   last_sequence: Int8;
+  tenant_id: string;
+}
+
+export interface AppExchangeRate {
+  base_currency: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  effective_on: Timestamp;
+  id: Generated<string>;
+  rate: Numeric;
   tenant_id: string;
 }
 
@@ -430,6 +443,8 @@ export interface AppTeamMember {
 }
 
 export interface AppTenant {
+  award_currencies: Generated<string[]>;
+  base_currency: Generated<string>;
   created_at: Generated<Timestamp>;
   default_stages: Generated<Json>;
   fiscal_year_start_month: Generated<number>;
@@ -508,6 +523,7 @@ export interface DB {
   'app.event_cursor': AppEventCursor;
   'app.event_outbox': AppEventOutbox;
   'app.event_sequence': AppEventSequence;
+  'app.exchange_rate': AppExchangeRate;
   'app.file': AppFile;
   'app.idempotency_key': AppIdempotencyKey;
   'app.invitation': AppInvitation;

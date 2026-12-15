@@ -33,8 +33,9 @@ export type PublicationThreeSixtyGiving =
 export interface PublicationFigure {
   readonly programmeId: string;
   readonly programmeTitle: string;
-  readonly recipient: 'institution';
-  readonly currency: 'GBP';
+  /** An organisation, or a person applying as themselves (#209). */
+  readonly recipient: 'institution' | 'individual';
+  readonly currency: string;
   readonly count: number;
   /** In the currency's minor unit. */
   readonly amountMinor: number;
@@ -141,12 +142,13 @@ export async function publicationFigures(
       'p.id as programme_id',
       'p.title as programme_title',
       'd.currency',
+      'a.applicant_kind',
       eb.fn.countAll<string>().as('awards'),
       eb.fn.sum<string>('d.amount_minor').as('amount_minor'),
     ])
     .where('d.currency', 'is not', null)
     .where('d.amount_minor', 'is not', null)
-    .groupBy(['p.id', 'p.title', 'd.currency'])
+    .groupBy(['p.id', 'p.title', 'd.currency', 'a.applicant_kind'])
     .orderBy('p.title')
     .orderBy('p.id')
     .execute();
@@ -159,7 +161,10 @@ export async function publicationFigures(
             {
               programmeId: row.programme_id,
               programmeTitle: row.programme_title,
-              recipient: 'institution' as const,
+              recipient:
+                row.applicant_kind === 'individual'
+                  ? ('individual' as const)
+                  : ('institution' as const),
               currency: row.currency,
               count: Number(row.awards),
               amountMinor: Number(row.amount_minor),

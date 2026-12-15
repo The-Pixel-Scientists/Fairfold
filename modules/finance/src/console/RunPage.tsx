@@ -59,7 +59,7 @@ import {
   today,
 } from './words.ts';
 
-const itemColumns: readonly Column<PaymentRunItem>[] = [
+const itemColumnsIn = (currency: string): readonly Column<PaymentRunItem>[] => [
   {
     key: 'payee',
     header: 'Payee',
@@ -74,7 +74,12 @@ const itemColumns: readonly Column<PaymentRunItem>[] = [
   { key: 'account', header: 'Account', cell: (item) => ending(item.accountLast4) },
   { key: 'for', header: 'For', cell: (item) => sourceWords(item.source) },
   { key: 'due', header: 'Due', cell: (item) => formatDate(item.dueOn) },
-  { key: 'amount', header: 'Amount', align: 'end', cell: (item) => pounds(item.amountMinor) },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'end',
+    cell: (item) => pounds(item.amountMinor, currency),
+  },
 ];
 
 interface StepProps {
@@ -313,7 +318,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         label="Run summary"
         items={[
           { label: 'Payments', value: run.itemCount },
-          { label: 'Total', value: pounds(run.totalMinor) },
+          { label: 'Total', value: pounds(run.totalMinor, run.currency) },
           ...(run.approval === null
             ? []
             : [
@@ -352,7 +357,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <DataTable
           caption="What this run pays"
           captionHidden
-          columns={itemColumns}
+          columns={itemColumnsIn(run.currency)}
           rows={run.items}
           rowKey={(item) => item.requestId}
         />

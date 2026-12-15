@@ -34,7 +34,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -152,7 +152,7 @@ export type BudgetLine = z.infer<typeof budgetLineSchema>;
  * less what was spent on them, and never below nothing.
  */
 export const budgetSchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   lines: z.array(budgetLineSchema),
   totals: z.object({
     plannedMinor: z.int(),
@@ -186,7 +186,7 @@ export type ApplicantBudgetInput = z.infer<typeof applicantBudgetInputSchema>;
 export const applicantBudgetSchema = z.object({
   request: budgetRequestSchema,
   canChange: z.boolean(),
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   lines: z.array(
     z.object({
       category: z.string(),
@@ -273,7 +273,7 @@ export type Payment = z.infer<typeof paymentSchema>;
 
 /** An application's payment schedule, with its award, if it has one, and what is left of it. */
 export const paymentScheduleSchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   awardMinor: z.int().nullable(),
   /** Whether Payments is switched on, so a payment can be sent to it. */
   paymentsOn: z.boolean(),
@@ -308,7 +308,10 @@ export type CommitmentQuery = z.infer<typeof commitmentQuerySchema>;
 
 /** Payments not yet made, month by month: liabilities and contingent payments apart. */
 export const commitmentScheduleSchema = z.object({
-  currency: z.literal('GBP'),
+  /** The funder's base currency: payments in another are turned into it at today's rate (#144). */
+  currency: currencySchema,
+  /** Currencies with no rate recorded: their payments are left out until one is. */
+  missingRates: z.array(currencySchema),
   months: z.array(
     z.object({
       month: z.string(),

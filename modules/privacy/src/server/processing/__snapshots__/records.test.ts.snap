@@ -15,6 +15,7 @@ auth.verification | platform | account_security | contract | personal | fixed 1 
 app.config_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.document_template_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.embed_origin | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.exchange_rate | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.invitation | platform | tenant_administration | legitimate_interests | personal | fixed 90 | contact | app.invitation.accepted_membership_id
 app.membership | platform | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity | app.membership.user_id
 app.question_bank | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -

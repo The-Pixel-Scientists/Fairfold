@@ -8,10 +8,13 @@
 // rule: an instalment sent to Payments is paid once Payments says so.
 // Filters and totals run over every grant; only the page is cut.
 
+import { currencyOf } from '@pixel-scientists/domain/platform';
+
 import { applicantNames } from '../applicants.ts';
 import type { GrantQuery, GrantRegister, GrantRow, GrantStatus } from '../../contracts/index.ts';
 import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { baseConverter } from '../currency.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -20,6 +23,7 @@ type RegisterTables = {
     application_id: string;
     outcome: string;
     amount_minor: string | null;
+    currency: string | null;
     released_at: Date | null;
     recorded_at: Date;
   };
@@ -135,6 +139,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         // The grantee: the organisation, or the person for an individual's grant (#209).
         eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
         'd.amount_minor',
+        'd.currency',
         'd.released_at',
         'd.recorded_at',
         'r.id as round_id',
@@ -266,6 +271,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           programme: { id: decision.programme_id, title: decision.programme_title },
           round: { id: decision.round_id, title: decision.round_title },
           status,
+          currency: currencyOf(decision.currency ?? 'GBP'),
           awardMinor,
           paidMinor,
           remainingMinor: isClosed ? 0 : Math.max(0, awardMinor - paidMinor),
@@ -318,21 +324,27 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const pages = Math.max(1, Math.ceil(shown.length / GRANT_PAGE_SIZE));
     const page = Math.min(Number(query.page ?? '1'), pages);
     const rows = shown.map(({ row }) => row);
+    // Totals in the base currency, so grants in several currencies add up (#144).
+    const converter = await baseConverter(tx);
+    const inBase = (row: GrantRow, amountMinor: number) =>
+      converter.toBase({ amountMinor, currency: row.currency })?.amountMinor ?? 0;
     return {
-      currency: 'GBP',
+      currency: converter.base,
       totals: {
         grants: rows.length,
         live: rows.filter((row) => row.status === 'live').length,
-        awardedMinor: sum(rows.map((row) => row.awardMinor)),
-        paidMinor: sum(rows.map((row) => row.paidMinor)),
-        remainingMinor: sum(rows.map((row) => row.remainingMinor)),
-        dueSoonMinor: sum(shown.map((grant) => grant.dueSoonMinor)),
+        awardedMinor: sum(rows.map((row) => inBase(row, row.awardMinor))),
+        paidMinor: sum(rows.map((row) => inBase(row, row.paidMinor))),
+        remainingMinor: sum(rows.map((row) => inBase(row, row.remainingMinor))),
+        dueSoonMinor: sum(shown.map((grant) => inBase(grant.row, grant.dueSoonMinor))),
         reportsLate: sum(rows.map((row) => row.reportsLate)),
       },
       grants: rows.slice((page - 1) * GRANT_PAGE_SIZE, page * GRANT_PAGE_SIZE),
       page,
       pages,
       programmes,
+      // Read last: toBase above notes each currency it had no rate for.
+      missingRates: [...converter.missing],
     };
   }
 

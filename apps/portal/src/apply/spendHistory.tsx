@@ -5,13 +5,16 @@
 // against what the budget planned, and a table of the same figures, which
 // is how a screen reader or a printout reads them.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import { plannedSeries, spentSeries } from '@pixel-scientists/grants/contracts';
 import type { BudgetLine, SpendReport } from '@pixel-scientists/grants/contracts';
 import { RunningTotalChart, cx } from '@pixel-scientists/ui';
 
-export const pounds = (amountMinor: number | null) =>
-  amountMinor === null ? 'Not set' : formatMoney({ amountMinor, currency: 'GBP' });
+/** An amount in the grant's currency (#144), or "Not set". */
+export const pounds = (amountMinor: number | null, currency: string = 'GBP') =>
+  amountMinor === null
+    ? 'Not set'
+    : formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
 const dates = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -38,10 +41,13 @@ export function SpendHistory({
   history,
   lines,
   agreedMinor,
+  currency = 'GBP',
 }: {
   history: readonly SpendReport[];
   lines: readonly BudgetLine[];
   agreedMinor: number;
+  /** The grant's currency (#144). */
+  currency?: string;
 }) {
   if (history.length === 0) {
     return (
@@ -61,7 +67,7 @@ export function SpendHistory({
         plan={plannedSeries(lines.map((line) => ({ ...line, committedMinor: committedOf(line) })))}
         planLabel="Planned"
         ceiling={{ value: agreedMinor, label: 'Agreed' }}
-        format={pounds}
+        format={(amountMinor) => pounds(amountMinor, currency)}
         formatDate={dateWords}
       />
       <div className="overflow-x-auto">
@@ -92,7 +98,7 @@ export function SpendHistory({
                     {dateWords(report.periodEnd)}
                   </th>
                   <td className={number}>
-                    {pounds(report.actualMinor)}{' '}
+                    {pounds(report.actualMinor, currency)}{' '}
                     <span className="text-sm text-muted">
                       ({used(report.actualMinor, report.committedMinor)})
                     </span>
@@ -100,7 +106,7 @@ export function SpendHistory({
                   <td className={cx(number, 'hidden sm:table-cell')}>
                     {before === undefined
                       ? '–'
-                      : `${report.actualMinor >= before.actualMinor ? '+' : '−'}${pounds(Math.abs(report.actualMinor - before.actualMinor))}`}
+                      : `${report.actualMinor >= before.actualMinor ? '+' : '−'}${pounds(Math.abs(report.actualMinor - before.actualMinor), currency)}`}
                   </td>
                   <td className={cx(number, 'hidden pr-0 text-muted sm:table-cell')}>
                     {dateWords(report.reportedAt.slice(0, 10))}

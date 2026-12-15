@@ -34,6 +34,8 @@ platform.question.saved: Question saved
 platform.question.changed: Question changed
 platform.question.retired: Question retired
 platform.question.restored: Question restored
+platform.currencies.updated: Currencies updated
+platform.exchange_rate.recorded: Exchange rate recorded
 platform.file.uploaded: File uploaded
 platform.file.refused: File refused
 platform.file.downloaded: File downloaded

@@ -41,6 +41,7 @@ const grant = (n: number, change: Record<string, unknown> = {}) => ({
   programme: { id: uuid(300), title: 'Community Fund' },
   round: { id: uuid(301), title: 'Autumn 2026' },
   status: 'live',
+  currency: 'GBP',
   awardMinor: 1_000_000,
   paidMinor: 400_000,
   remainingMinor: 600_000,
@@ -54,6 +55,7 @@ const grant = (n: number, change: Record<string, unknown> = {}) => ({
 
 const register = (grants: ReturnType<typeof grant>[]) => ({
   currency: 'GBP',
+  missingRates: [],
   totals: {
     grants: grants.length,
     live: 1,

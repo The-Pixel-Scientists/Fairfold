@@ -10,6 +10,7 @@
 
 import type { OrganisationSummary } from '@pixel-scientists/party/contracts';
 
+import { isCurrency } from '@pixel-scientists/domain/platform';
 import {
   amountAwarded,
   grantIdentifier,
@@ -27,7 +28,7 @@ export interface AwardRow {
   /** Null for an award to an individual (#209). */
   readonly organisation_id: string | null;
   readonly amount_minor: string | null;
-  readonly currency: 'GBP' | null;
+  readonly currency: string | null;
   readonly released_at: Date | null;
   readonly decision_updated_at: Date;
   readonly round_title: string;
@@ -70,7 +71,10 @@ export function buildExport(
     return { recipientOrganization: [recipient] };
   };
   const grants = rows.map((row) => {
-    if (row.released_at === null || row.currency === null) throw new ExportInvalid();
+    if (row.released_at === null || row.currency === null || !isCurrency(row.currency)) {
+      throw new ExportInvalid();
+    }
+    const currency = row.currency;
     const recipient = recipientOf(row);
     const modified = Math.max(
       row.decision_updated_at.getTime(),
@@ -81,10 +85,10 @@ export function buildExport(
       id: grantIdentifier(publisher.identifierPrefix, row.application_id),
       title: row.round_title,
       description: row.programme_summary,
-      currency: row.currency,
+      currency,
       amountAwarded: amountAwarded({
         amountMinor: Number(row.amount_minor),
-        currency: row.currency,
+        currency,
       }),
       awardDate: localAt(timeZone, row.released_at).slice(0, 10),
       ...recipient,

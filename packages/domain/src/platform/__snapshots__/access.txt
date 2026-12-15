@@ -5,6 +5,7 @@ platform.audit.read (console; tenant)
 platform.warehouse.export (console; tenant)
 platform.audit.export (console; tenant, step-up for changes)
 platform.search.use (console; tenant)
+platform.rates.manage (console; tenant)
 platform.questions.manage (console; tenant)
 platform.lists.download (console; tenant)
 platform.files.download (console; tenant)
@@ -110,6 +111,7 @@ tenant_admin (console, "Administrator"):
   platform.lists.download
   platform.questions.manage
   grants.documents.manage
+  platform.rates.manage
   platform.retention.manage
   platform.subject_access.request
   platform.erasure.request
@@ -233,6 +235,7 @@ payments_preparer (console, "Prepare payments"):
   finance.bank_details.propose
   finance.payments.read
   finance.payment_runs.prepare
+  platform.rates.manage
 
 payments_approver (console, "Approve payments"):
   platform.search.use
@@ -245,6 +248,7 @@ payments_approver (console, "Approve payments"):
   finance.bank_details.reveal
   finance.payments.read
   finance.payment_runs.approve
+  platform.rates.manage
 
 payments_releaser (console, "Release payments"):
   platform.search.use

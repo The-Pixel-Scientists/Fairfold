@@ -13,6 +13,7 @@
 // reads where its requests stand, and never reads a finance table. A sent
 // instalment's paid date is the one Payments recorded.
 
+import { applicationCurrencies, applicationCurrency, baseConverter } from '../currency.ts';
 import type {
   SubmissionCountries,
   SubmissionCountriesInput,
@@ -25,7 +26,12 @@ import type {
   PaymentsInput,
   SentStatus,
 } from '../../contracts/index.ts';
-import { awardMessages, financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
+import {
+  awardMessages,
+  financeMessages,
+  noRateMessage,
+  paymentsInputSchema,
+} from '../../contracts/index.ts';
 import {
   agreementState,
   currentAward,
@@ -94,7 +100,7 @@ export function financeHandlers(
     const committed = (line: (typeof lines)[number]) => line.contractedMinor ?? line.plannedMinor;
     const spent = lines.filter((line) => line.actualMinor !== null);
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       lines,
       totals: {
         plannedMinor: sum(lines.map((line) => line.plannedMinor)),
@@ -166,7 +172,7 @@ export function financeHandlers(
     const awardMinor = await award(tx, applicationId);
     const scheduledMinor = sum(payments.map((payment) => payment.amountMinor));
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
       changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
@@ -439,12 +445,15 @@ export function financeHandlers(
         changes: { 'grants.payment.id': { after: row.id } },
       });
     }
-    await deps.payments.request(tx, context, {
+    const sent = await deps.payments.request(tx, context, {
       paymentId: row.id,
       payeePartyId: row.organisation_id,
       amountMinor: Number(row.amount_minor),
+      currency: await applicationCurrency(tx, submissionId),
       dueOn: row.due_on,
     });
+    // Nothing above stays: the refusal rolls the request's transaction back.
+    if (sent !== 'sent') throw deps.refuse(409, noRateMessage(sent.noRate));
     return readPayments(tx, submissionId);
   }
 
@@ -500,6 +509,7 @@ export function financeHandlers(
       .select((eb) => [
         'p.id',
         eb.cast<string>('p.due_on', 'text').as('due_on'),
+        'p.application_id',
         'p.amount_minor',
         'p.basis',
         'p.requested_at',
@@ -524,6 +534,12 @@ export function financeHandlers(
       unpaid.filter((row) => row.requested_at !== null).map((row) => row.id),
     );
     const rows = unpaid.filter((row) => states.get(row.id)?.status !== 'paid');
+    // Grants in other currencies count at today's rate, in the base currency (#144).
+    const currencies = await applicationCurrencies(
+      tx,
+      rows.map((row) => row.application_id),
+    );
+    const toBase = await baseConverter(tx);
 
     const empty = () => ({ liabilityMinor: 0, contingentMinor: 0, payments: 0 });
     const byMonth = new Map(months.map((month) => [month, empty()]));
@@ -532,14 +548,21 @@ export function financeHandlers(
       const month = monthOf(row.due_on);
       // A payment past due and not made counts in the first month.
       const bucket = month > last ? later : (byMonth.get(month < first ? first : month) ?? later);
-      if (row.basis === 'liability') bucket.liabilityMinor += Number(row.amount_minor);
-      else bucket.contingentMinor += Number(row.amount_minor);
+      const inBase = toBase.toBase({
+        amountMinor: Number(row.amount_minor),
+        currency: currencies.get(row.application_id) ?? toBase.base,
+      });
+      if (inBase === null) continue;
+      if (row.basis === 'liability') bucket.liabilityMinor += inBase.amountMinor;
+      else bucket.contingentMinor += inBase.amountMinor;
       bucket.payments += 1;
     }
     return {
-      currency: 'GBP',
+      currency: toBase.base,
       months: months.map((month) => ({ month, ...(byMonth.get(month) ?? empty()) })),
       later,
+      // Read last: toBase above notes each currency it had no rate for.
+      missingRates: [...toBase.missing],
     };
   }
 

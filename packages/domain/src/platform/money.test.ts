@@ -2,7 +2,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { formatMoney, moneySchema } from './money.ts';
+import {
+  convert,
+  currencyName,
+  formatMoney,
+  majorUnits,
+  moneySchema,
+  rateSchema,
+  totalsByCurrency,
+} from './money.ts';
 
 describe('moneySchema', () => {
   it('takes a whole number of minor units with a currency', () => {
@@ -12,12 +20,19 @@ describe('moneySchema', () => {
     });
   });
 
-  it('refuses fractions, strings, unsafe integers, other currencies and extra keys', () => {
+  it('takes the currencies funders award in (#144)', () => {
+    for (const currency of ['EUR', 'USD', 'KES', 'JPY']) {
+      expect(moneySchema.safeParse({ amountMinor: 1000, currency }).success).toBe(true);
+    }
+  });
+
+  it('refuses fractions, strings, unsafe integers, unknown currencies and extra keys', () => {
     for (const value of [
       { amountMinor: 10.5, currency: 'GBP' },
       { amountMinor: '1000', currency: 'GBP' },
       { amountMinor: 2 ** 53, currency: 'GBP' },
-      { amountMinor: 1000, currency: 'USD' },
+      { amountMinor: 1000, currency: 'XYZ' },
+      { amountMinor: 1000, currency: 'gbp' },
       { amountMinor: 1000, currency: 'GBP', amount: 10 },
     ]) {
       expect(moneySchema.safeParse(value).success).toBe(false);
@@ -35,5 +50,63 @@ describe('formatMoney', () => {
   it('shows pence only when there are some', () => {
     expect(formatMoney({ amountMinor: 2_500_050, currency: 'GBP' })).toBe('£25,000.50');
     expect(formatMoney({ amountMinor: 1, currency: 'GBP' })).toBe('£0.01');
+  });
+});
+
+describe('other currencies (#144)', () => {
+  it('writes each in its own symbol and minor unit', () => {
+    expect(formatMoney({ amountMinor: 2_500_000, currency: 'EUR' })).toBe('€25,000');
+    expect(formatMoney({ amountMinor: 1_050, currency: 'USD' })).toBe('US$10.50');
+    expect(formatMoney({ amountMinor: 250_000, currency: 'JPY' })).toBe('JP¥250,000');
+    expect(majorUnits({ amountMinor: 250_000, currency: 'JPY' })).toBe(250_000);
+    expect(majorUnits({ amountMinor: 2_500_050, currency: 'EUR' })).toBe(25_000.5);
+    expect(currencyName('EUR')).toBe('EUR, Euro');
+  });
+
+  it('turns an amount into the base currency only by the rate given, exactly', () => {
+    expect(convert({ amountMinor: 1_000_000, currency: 'EUR' }, '0.85', 'GBP')).toEqual({
+      amountMinor: 850_000,
+      currency: 'GBP',
+    });
+    // 333.33 USD at 0.78912345 is 263.0384396..., so 263.04.
+    expect(convert({ amountMinor: 33_333, currency: 'USD' }, '0.78912345', 'GBP')).toEqual({
+      amountMinor: 26_304,
+      currency: 'GBP',
+    });
+    // Yen have no minor unit: 250,000 yen at 0.0052 is £1,300.
+    expect(convert({ amountMinor: 250_000, currency: 'JPY' }, '0.0052', 'GBP')).toEqual({
+      amountMinor: 130_000,
+      currency: 'GBP',
+    });
+    // The largest award at a large rate stays exact.
+    expect(
+      convert({ amountMinor: 100_000_000_000, currency: 'GBP' }, '160.12345678', 'JPY'),
+    ).toEqual({ amountMinor: 160_123_456_780, currency: 'JPY' });
+    expect(convert({ amountMinor: 5, currency: 'GBP' }, '2', 'GBP')).toEqual({
+      amountMinor: 5,
+      currency: 'GBP',
+    });
+  });
+
+  it('takes a rate as a positive decimal with at most eight places', () => {
+    for (const good of ['1', '0.85', '1.17250000', '160.12345678']) {
+      expect(rateSchema.safeParse(good).success, good).toBe(true);
+    }
+    for (const bad of ['0', '0.000', '-1', '1.123456789', '1e3', ' 1', '01.2', '']) {
+      expect(rateSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it('totals each currency apart', () => {
+    expect(
+      totalsByCurrency([
+        { amountMinor: 100, currency: 'GBP' },
+        { amountMinor: 200, currency: 'EUR' },
+        { amountMinor: 50, currency: 'GBP' },
+      ]),
+    ).toEqual([
+      { amountMinor: 150, currency: 'GBP' },
+      { amountMinor: 200, currency: 'EUR' },
+    ]);
   });
 });

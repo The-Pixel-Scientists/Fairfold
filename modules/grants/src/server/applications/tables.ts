@@ -94,6 +94,7 @@ type ApplicationTables = {
     application_id: string;
     outcome: Outcome;
     amount_minor: string | null;
+    currency: string | null;
     released_at: Date | null;
   };
   'grants.closeout': { application_id: string };

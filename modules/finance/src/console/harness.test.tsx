@@ -85,6 +85,7 @@ export const request = (n: number, overrides: Record<string, unknown> = {}) => (
   payeeName: 'Riverside Trust',
   amountMinor: 250_000,
   currency: 'GBP',
+  base: { amountMinor: 250_000, currency: 'GBP', rate: null },
   dueOn: '2027-02-26',
   source: { module: 'grants', kind: 'award_payment', id: id(n + 100) },
   status: 'waiting',

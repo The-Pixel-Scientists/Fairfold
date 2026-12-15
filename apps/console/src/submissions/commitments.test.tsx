@@ -29,6 +29,7 @@ describe('the commitment schedule', () => {
         currency: 'GBP',
         months: [month('2027-04', 600_000, 0, 1), month('2027-05', 0, 400_000, 1)],
         later: { liabilityMinor: 100_000, contingentMinor: 0, payments: 1 },
+        missingRates: [],
       }),
     });
     openConsole('/northfield/commitments');

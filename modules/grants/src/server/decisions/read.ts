@@ -4,7 +4,7 @@
 // here is for an applicant: they see a decision only once it is released,
 // through the application routes.
 
-import type { Money } from '@pixel-scientists/domain/platform';
+import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
@@ -13,21 +13,22 @@ import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { decisionsDb } from './tables.ts';
 
-export const money = (amountMinor: string): Money => ({
+export const money = (amountMinor: string, currency: string | null): Money => ({
   amountMinor: Number(amountMinor),
-  currency: 'GBP',
+  currency: currencyOf(currency ?? 'GBP'),
 });
 
 interface DecisionColumns {
   readonly outcome: Decision['outcome'];
   readonly amount_minor: string | null;
+  readonly currency: string | null;
   readonly recorded_at: Date;
   readonly released_at: Date | null;
 }
 
 export const toDecision = (row: DecisionColumns): Decision => ({
   outcome: row.outcome,
-  amount: row.amount_minor === null ? null : money(row.amount_minor),
+  amount: row.amount_minor === null ? null : money(row.amount_minor, row.currency),
   recordedAt: row.recorded_at.toISOString(),
   releasedAt: row.released_at?.toISOString() ?? null,
 });
@@ -78,6 +79,7 @@ export async function readDecisionList(tx: Tx, roundId: string): Promise<Decisio
       's.name as stage_name',
       'd.outcome',
       'd.amount_minor',
+      'd.currency',
       'd.recorded_at',
       'd.released_at',
       'e.status as email_status',

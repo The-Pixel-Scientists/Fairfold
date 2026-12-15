@@ -73,7 +73,7 @@ describe('the 360Giving schemas', () => {
       { fundingOrganization: [...grant.fundingOrganization, ...grant.fundingOrganization] },
       { grantProgramme: [] },
       { amountAwarded: 0 },
-      { currency: 'EUR' },
+      { currency: 'XYZ' },
       { awardDate: '14/05/2027' },
       { dateModified: '2027-05-14' },
       { id: '360G-northfield x' },

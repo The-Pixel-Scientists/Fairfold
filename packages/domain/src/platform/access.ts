@@ -107,6 +107,11 @@ export const permissions = {
     stepUp: true,
   },
   'platform.search.use': { app: 'console', label: 'Search across tools', scopes: ['tenant'] },
+  'platform.rates.manage': {
+    app: 'console',
+    label: 'Record exchange rates',
+    scopes: ['tenant'],
+  },
   'platform.questions.manage': {
     app: 'console',
     label: 'Manage the question bank',

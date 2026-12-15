@@ -73,13 +73,18 @@ const columns: readonly Column<GrantRow>[] = [
     header: 'Status',
     cell: (row) => <Tag tone={statusTones[row.status]}>{grantStatuses[row.status]}</Tag>,
   },
-  { key: 'award', header: 'Awarded', align: 'end', cell: (row) => pounds(row.awardMinor) },
-  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
+  {
+    key: 'award',
+    header: 'Awarded',
+    align: 'end',
+    cell: (row) => pounds(row.awardMinor, row.currency),
+  },
+  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor, row.currency) },
   {
     key: 'remaining',
     header: 'Still to pay',
     align: 'end',
-    cell: (row) => pounds(row.remainingMinor),
+    cell: (row) => pounds(row.remainingMinor, row.currency),
   },
   {
     key: 'payment',
@@ -90,7 +95,9 @@ const columns: readonly Column<GrantRow>[] = [
       ) : (
         <span className="block whitespace-nowrap">
           {formatDate(row.nextPayment.dueOn)}
-          <span className="block text-sm text-muted">{pounds(row.nextPayment.amountMinor)}</span>
+          <span className="block text-sm text-muted">
+            {pounds(row.nextPayment.amountMinor, row.currency)}
+          </span>
         </span>
       ),
   },
@@ -259,10 +266,10 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
             value: String(totals.grants),
             detail: `${String(totals.live)} live`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor) },
+          { label: 'Awarded', value: pounds(totals.awardedMinor, register.currency) },
           {
             label: 'Paid',
-            value: pounds(totals.paidMinor),
+            value: pounds(totals.paidMinor, register.currency),
             detail:
               totals.awardedMinor === 0
                 ? undefined
@@ -270,8 +277,8 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
           },
           {
             label: 'Still to pay',
-            value: pounds(totals.remainingMinor),
-            detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
+            value: pounds(totals.remainingMinor, register.currency),
+            detail: `${pounds(totals.dueSoonMinor, register.currency)} due in the next 90 days`,
           },
           {
             label: 'Late reports',
@@ -280,6 +287,13 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
           },
         ]}
       />
+      {register.missingRates.length > 0 && (
+        <Notice tone="warning" title="Some grants are left out of these totals">
+          No exchange rate is recorded yet for {register.missingRates.join(', ')}, so grants in{' '}
+          {register.missingRates.length === 1 ? 'it' : 'them'} are not counted in the{' '}
+          {register.currency} totals. Record a rate in Settings, Currencies.
+        </Notice>
+      )}
       {query.organisation !== undefined && (
         <Notice
           tone="info"

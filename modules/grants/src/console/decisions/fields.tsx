@@ -47,12 +47,22 @@ export interface AmountFieldProps {
   value: unknown;
   onChange: (amount: unknown) => void;
   error: string | undefined;
+  /** The round's currency (#144). */
+  currency: string;
 }
 
-export function AmountField({ id, label, hint, value, onChange, error }: AmountFieldProps) {
+export function AmountField({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+  error,
+  currency,
+}: AmountFieldProps) {
   return (
     <FormField id={id} label={label} hint={hint} error={error}>
-      <CurrencyInput value={value} onChange={onChange} />
+      <CurrencyInput currency={currency} value={value} onChange={onChange} />
     </FormField>
   );
 }

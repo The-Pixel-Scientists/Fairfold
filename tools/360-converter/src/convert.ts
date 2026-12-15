@@ -9,7 +9,7 @@
 
 import '@pixel-scientists/domain/jitless';
 
-import { moneySchema, type Currency } from '@pixel-scientists/domain/platform';
+import { minorDigitsOf, moneySchema, type Currency } from '@pixel-scientists/domain/platform';
 import {
   amountAwarded,
   grantIdentifier,
@@ -49,10 +49,8 @@ export type Conversion =
 const INDIVIDUAL = /individual|recipient ind\b/i;
 const HIDDEN = /[\p{Cc}\p{Cf}]/gu;
 
-/** Each currency's digits after the decimal point, and the amount pattern that allows them. */
-const minorUnits = {
-  GBP: { digits: 2, amount: /^([0-9]{1,13})(?:\.([0-9]{1,2}))?$/ },
-} as const satisfies Record<Currency, { digits: number; amount: RegExp }>;
+/** Whole units, then at most as many decimal places as the currency's minor unit has. */
+const AMOUNT = /^([0-9]{1,13})(?:\.([0-9]{1,3}))?$/;
 
 const fields: Readonly<Record<string, Column>> = {
   id: 'Grant reference',
@@ -164,10 +162,11 @@ function cellsByColumn(
 
 /** Pence from "2500.50", by string, never by floating-point arithmetic. */
 function amountMinor(text: string, currency: Currency): number | undefined {
-  const { digits, amount } = minorUnits[currency];
-  const match = amount.exec(text);
+  const digits = minorDigitsOf(currency);
+  const match = AMOUNT.exec(text);
   if (match === null) return undefined;
   const [, whole = '', fraction = ''] = match;
+  if (fraction.length > digits) return undefined;
   return Number(whole) * 10 ** digits + Number(fraction.padEnd(digits, '0'));
 }
 

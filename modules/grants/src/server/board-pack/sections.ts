@@ -20,7 +20,7 @@ import {
   type TemplateVersion,
 } from '@pixel-scientists/domain/documents';
 import { fieldsOf, type FormField } from '@pixel-scientists/domain/forms';
-import { formatMoney, moneySchema } from '@pixel-scientists/domain/platform';
+import { currencyOf, formatMoney, moneySchema } from '@pixel-scientists/domain/platform';
 
 import { outcomes } from '../../contracts/index.ts';
 import {
@@ -102,10 +102,13 @@ function details(
     rows.push(['Organisation', plain(organisation)]);
   }
   if (showsDecision(requester, application)) {
-    const { outcome, amountMinor } = application.decision;
+    const { outcome, amountMinor, currency } = application.decision;
     rows.push(['Decision', outcomes[outcome]]);
     if (amountMinor !== null) {
-      rows.push(['Amount', formatMoney({ amountMinor: Number(amountMinor), currency: 'GBP' })]);
+      rows.push([
+        'Amount',
+        formatMoney({ amountMinor: Number(amountMinor), currency: currencyOf(currency ?? 'GBP') }),
+      ]);
     }
   }
   return rows;

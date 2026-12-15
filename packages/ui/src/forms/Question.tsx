@@ -117,7 +117,7 @@ export function Question({
     case 'currency':
       return (
         <FormField {...common}>
-          <CurrencyInput value={value} onChange={onChange} />
+          <CurrencyInput value={value} onChange={onChange} currency={field.currency} />
         </FormField>
       );
     case 'date':

@@ -140,6 +140,7 @@ import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
 import { listTeamNames } from './platform/teams/read.ts';
 import { listRoutes } from './platform/lists/index.ts';
 import { questionBankRoutes } from './platform/questions/index.ts';
+import { currencyRoutes } from './platform/currencies.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
@@ -541,6 +542,7 @@ export function composeModules(
       route(getWarehouseSnapshot, warehouseSnapshotHandler({ contributions: composed.warehouse })),
       ...listRoutes,
       ...questionBankRoutes,
+      ...currencyRoutes,
       ...publicRoutes(inputs.publicTenants, inputs.log),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
@@ -600,6 +602,7 @@ export function composeModules(
       route(programmeRoutes.getProgramme, grants.getProgramme),
       route(programmeRoutes.updateProgramme, grants.updateProgramme),
       route(programmeRoutes.listRounds, grants.listRounds),
+      route(programmeRoutes.listAwardCurrencies, grants.listAwardCurrencies),
       route(programmeRoutes.createRound, grants.createRound, {
         replay: ({ tx, context, id }) =>
           grants.getRound({ tx, context, input: { params: { roundId: created(id) } } }),

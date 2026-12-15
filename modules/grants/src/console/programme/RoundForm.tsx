@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import { currencyName, minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
 import {
   CurrencyInput,
   DateInput,
@@ -8,7 +9,9 @@ import {
   FormField,
   Input,
   RadioGroup,
+  Select,
   useLeaveGuard,
+  useLoad,
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
@@ -19,6 +22,7 @@ import {
   countriesRequests,
   createRound,
   latePolicies,
+  listAwardCurrencies,
   updateRound,
 } from '../../contracts/index.ts';
 import type {
@@ -40,6 +44,7 @@ const FIELDS = [
   'opensAtTime',
   'closesAt',
   'closesAtTime',
+  'currency',
   'budget',
   'awardMinimum',
   'awardMaximum',
@@ -49,6 +54,9 @@ const FIELDS = [
   'reportDueSoonDays',
   'reportEscalateAfterDays',
 ] as const;
+
+/** The currencies a round can be in (#144), loaded once per form. */
+const loadCurrencies = () => call(listAwardCurrencies, {});
 
 const latePolicyOptions = (Object.keys(latePolicies) as LatePolicy[]).map((value) => ({
   value,
@@ -139,6 +147,18 @@ export function RoundForm({
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const loaded = useLoad(loadCurrencies);
+  const currencies = loaded.state.status === 'ready' ? loaded.state.value : null;
+
+  // A new round starts in the funder's base currency, once that is known.
+  const [baseSeen, setBaseSeen] = useState<Currency | null>(null);
+  if (currencies !== null && round === undefined && baseSeen !== currencies.base) {
+    setBaseSeen(currencies.base);
+    setInitial((current) => ({ ...current, currency: currencies.base }));
+    if (draft.budget === null && draft.awardMinimum === null && draft.awardMaximum === null) {
+      setDraft((current) => ({ ...current, currency: currencies.base }));
+    }
+  }
 
   useLeaveGuard(!same(draft, initial) && createdId === null);
 
@@ -214,13 +234,45 @@ export function RoundForm({
         timeError={form.errorFor('closesAtTime')}
         zone={zone}
       />
+      {currencies !== null && currencies.currencies.length > 1 && (
+        <FormField
+          id="currency"
+          label="Currency"
+          hint="The budget, the awards and their payments are all in this currency. It cannot change once anyone starts an application."
+          error={form.errorFor('currency')}
+        >
+          <Select
+            value={draft.currency}
+            onChange={(event) => {
+              const currency = event.currentTarget.value as Currency;
+              // Amounts in a currency with other decimal places would change size, so they clear.
+              const keep = minorDigitsOf(currency) === minorDigitsOf(draft.currency);
+              edit(
+                keep
+                  ? { currency }
+                  : { currency, budget: null, awardMinimum: null, awardMaximum: null },
+              );
+            }}
+          >
+            {(currencies.currencies.includes(draft.currency)
+              ? currencies.currencies
+              : [draft.currency, ...currencies.currencies]
+            ).map((code) => (
+              <option key={code} value={code}>
+                {currencyName(code)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <FormField
         id="budget"
         label="Budget"
-        hint="The most you plan to award in this round, in pounds."
+        hint={`The most you plan to award in this round, in ${draft.currency}.`}
         error={form.errorFor('budget')}
       >
         <CurrencyInput
+          currency={draft.currency}
           value={draft.budget}
           onChange={(budget) => {
             edit({ budget });
@@ -231,10 +283,11 @@ export function RoundForm({
         <FormField
           id="awardMinimum"
           label="Smallest award"
-          hint="In pounds."
+          hint={`In ${draft.currency}.`}
           error={form.errorFor('awardMinimum')}
         >
           <CurrencyInput
+            currency={draft.currency}
             value={draft.awardMinimum}
             onChange={(awardMinimum) => {
               edit({ awardMinimum });
@@ -244,10 +297,11 @@ export function RoundForm({
         <FormField
           id="awardMaximum"
           label="Largest award"
-          hint="In pounds."
+          hint={`In ${draft.currency}.`}
           error={form.errorFor('awardMaximum')}
         >
           <CurrencyInput
+            currency={draft.currency}
             value={draft.awardMaximum}
             onChange={(awardMaximum) => {
               edit({ awardMaximum });

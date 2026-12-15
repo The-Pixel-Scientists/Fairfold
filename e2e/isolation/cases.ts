@@ -538,6 +538,11 @@ export const cases: Record<string, Case> = {
   'DELETE /console/settings/theme/logo': own(OWN_FUNDER),
   'GET /console/settings/modules': list(() => ({})),
   'PATCH /console/settings/modules': own(OWN_FUNDER),
+  'GET /console/settings/currencies': list(() => ({})),
+  'PUT /console/settings/currencies': own(OWN_FUNDER),
+  'GET /console/exchange-rates': list(() => ({})),
+  'POST /console/exchange-rates': own(OWN_FUNDER),
+  'GET /console/award-currencies': list(() => ({})),
   'GET /console/team': list(() => ({})),
   'POST /console/team/invitations': own(OWN_FUNDER),
   'DELETE /console/team/invitations/:invitationId': record((f) => ({

@@ -40,6 +40,7 @@ describe('programme routes', () => {
       'GET /console/programmes/:programmeId',
       'PUT /console/programmes/:programmeId',
       'GET /console/programmes/:programmeId/rounds',
+      'GET /console/award-currencies',
       'POST /console/programmes/:programmeId/rounds',
       'GET /console/rounds/:roundId',
       'PUT /console/rounds/:roundId',

@@ -49,9 +49,14 @@ const heldWords = {
   conditions: 'Held until its conditions are met',
 } as const;
 
-const columns: readonly Column<Payment>[] = [
+const columnsIn = (currency: string): readonly Column<Payment>[] => [
   { key: 'due', header: 'Due', rowHeader: true, cell: (payment) => formatDate(payment.dueOn) },
-  { key: 'amount', header: 'Amount', align: 'end', cell: (payment) => pounds(payment.amountMinor) },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'end',
+    cell: (payment) => pounds(payment.amountMinor, currency),
+  },
   {
     key: 'basis',
     header: 'Basis',
@@ -107,7 +112,7 @@ export function ScheduleEditor({
   leadBoxes = [],
   rename = paymentBoxFor,
 }: ScheduleEditorProps) {
-  const [drafts, setDrafts] = useState(() => paymentDraftsOf(schedule.payments));
+  const [drafts, setDrafts] = useState(() => paymentDraftsOf(schedule.payments, schedule.currency));
   const nextKey = useRef(0);
   const form = useSubmit(
     [
@@ -156,7 +161,7 @@ export function ScheduleEditor({
                 <li key={payment.key} className="flex flex-col gap-1 py-4">
                   <h3 className="text-body font-semibold text-ink">Payment {index + 1}</h3>
                   <p className="text-body text-ink">
-                    {pounds(sent.amountMinor)} due {formatDate(sent.dueOn)}
+                    {pounds(sent.amountMinor, schedule.currency)} due {formatDate(sent.dueOn)}
                   </p>
                   <p className="text-sm text-muted">
                     This payment is with Payments, so it cannot be changed or removed here. Take it
@@ -193,6 +198,7 @@ export function ScheduleEditor({
                     className="w-44"
                   >
                     <CurrencyInput
+                      currency={schedule.currency}
                       value={payment.amountMinor}
                       onChange={(answer) => {
                         edit(payment.key, { amountMinor: answer });
@@ -425,10 +431,13 @@ function PaymentsView({
       <Stats
         label="Payment totals"
         items={[
-          { label: 'Award', value: pounds(schedule.awardMinor) },
-          { label: 'Scheduled', value: pounds(schedule.totals.scheduledMinor) },
-          { label: 'Paid', value: pounds(schedule.totals.paidMinor) },
-          { label: 'Not yet scheduled', value: pounds(schedule.totals.unscheduledMinor) },
+          { label: 'Award', value: pounds(schedule.awardMinor, schedule.currency) },
+          { label: 'Scheduled', value: pounds(schedule.totals.scheduledMinor, schedule.currency) },
+          { label: 'Paid', value: pounds(schedule.totals.paidMinor, schedule.currency) },
+          {
+            label: 'Not yet scheduled',
+            value: pounds(schedule.totals.unscheduledMinor, schedule.currency),
+          },
         ]}
       />
       {schedule.payments.length === 0 ? (
@@ -439,8 +448,10 @@ function PaymentsView({
           captionHidden
           columns={
             canSend
-              ? columns.map((column) => (column.key === 'paid' ? withPayments(column) : column))
-              : columns
+              ? columnsIn(schedule.currency).map((column) =>
+                  column.key === 'paid' ? withPayments(column) : column,
+                )
+              : columnsIn(schedule.currency)
           }
           rows={schedule.payments}
           rowKey={(payment) => payment.id}

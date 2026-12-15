@@ -15,6 +15,7 @@ import { money } from './read.ts';
 export interface DecisionFacts {
   readonly outcome: Outcome;
   readonly amount_minor: string | null;
+  readonly currency: string | null;
   readonly recipient_person_id: string;
   /** Null for an individual's application (#209), whose emails name no organisation. */
   readonly organisation_id: string | null;
@@ -39,7 +40,7 @@ export async function mergeValuesFor(
       programmeTitle: facts.programme_title,
       roundTitle: facts.round_title,
       portalLink: await applicationsLink(tx, portalOrigin),
-      amount: facts.amount_minor === null ? null : money(facts.amount_minor),
+      amount: facts.amount_minor === null ? null : money(facts.amount_minor, facts.currency),
     },
   };
 }

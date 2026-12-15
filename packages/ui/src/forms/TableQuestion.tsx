@@ -94,7 +94,12 @@ function Cell({ id, column, value, error, sideBySide, onChange }: CellProps) {
         />
       )}
       {column.type === 'currency' && (
-        <CurrencyInput value={value} onChange={onChange} className={figures} />
+        <CurrencyInput
+          value={value}
+          onChange={onChange}
+          className={figures}
+          currency={column.currency}
+        />
       )}
       {column.type === 'dropdown' && (
         <Select value={text} onChange={onType}>

@@ -153,7 +153,7 @@ describe('public round schemas', () => {
     ).toBe(false);
     expect(refused({ ...round, awardMinimum: pounds(30_000) })).toBe(true);
     expect(refused({ ...round, awardMinimum: round.awardMaximum })).toBe(false);
-    expect(refused({ ...round, awardMinimum: { ...pounds(1), currency: 'EUR' } })).toBe(true);
+    expect(refused({ ...round, awardMinimum: { ...pounds(1), currency: 'XYZ' } })).toBe(true);
     expect(refused({ ...round, awardMinimum: { ...pounds(1), formatted: '£1' } })).toBe(true);
   });
 

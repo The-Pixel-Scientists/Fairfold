@@ -17,6 +17,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { rejectionReasons } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
+import { currencySchema, rateSchema } from '@pixel-scientists/domain/platform';
 import { financeMessages, says } from './messages.ts';
 
 /** The most payments one run holds. */
@@ -199,7 +200,7 @@ export const payeeSchema = z.object({
 export type Payee = z.infer<typeof payeeSchema>;
 
 export const payeeListSchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   payees: z.array(payeeSchema),
 });
 
@@ -228,7 +229,16 @@ export const paymentRequestSchema = z.object({
   payeePartyId: idSchema,
   payeeName: z.string(),
   amountMinor: z.int(),
-  currency: z.literal('GBP'),
+  currency: currencySchema,
+  /**
+   * The amount in the funder's base currency, at the rate recorded when the
+   * request came in (#144). `rate` is null when it was already in the base.
+   */
+  base: z.object({
+    amountMinor: z.int(),
+    currency: currencySchema,
+    rate: rateSchema.nullable(),
+  }),
   dueOn: date,
   source: sourceSchema,
   status: z.enum(keysOf(paymentRequestStatuses)),
@@ -247,7 +257,7 @@ export const paymentRequestQuerySchema = z.strictObject({
 });
 
 export const paymentRequestListSchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   /** Soonest due first; at most 500. */
   requests: z.array(paymentRequestSchema),
 });
@@ -286,6 +296,8 @@ export const paymentRunInputSchema = z.strictObject({
     .min(1, says(financeMessages.requests))
     .max(MAX_RUN_ITEMS, says(financeMessages.requests))
     .optional(),
+  /** The currency the run pays (#144). Left out, that of the soonest payment. */
+  currency: currencySchema.optional(),
 });
 
 export type PaymentRunInput = z.infer<typeof paymentRunInputSchema>;
@@ -311,7 +323,7 @@ export const paymentRunSummarySchema = z.object({
   createdAt: time,
   itemCount: z.int(),
   totalMinor: z.int(),
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   releasedAt: time.nullable(),
   /** How many times the payment file has been made. */
   releaseCount: z.int(),
@@ -330,6 +342,7 @@ export type PaymentRunList = z.infer<typeof paymentRunListSchema>;
 export const skipReasons = {
   no_bank_details: 'No approved bank details',
   cooling_off: 'Bank details approved, not yet in use',
+  other_currency: 'In another currency: a run pays one currency',
 } as const;
 
 export const paymentRunSchema = paymentRunSummarySchema.extend({

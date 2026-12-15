@@ -105,6 +105,10 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.question.changed',
   'platform.question.retired',
   'platform.question.restored',
+  // A funder's currencies changed, and an exchange rate recorded (#144).
+  // Values are currency codes, a rate and its date.
+  'platform.currencies.updated',
+  'platform.exchange_rate.recorded',
   // A file stored clean, a file refused as infected or unchecked, and a staff
   // download (ADR 0047). Their values are ids, type, size and verdict, never
   // the file's name.

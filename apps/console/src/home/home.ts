@@ -34,6 +34,8 @@ export interface Home {
   tasks: readonly Task[];
   /** The funder's grants as a whole, for a member who may read applications. */
   grants: GrantTotals | null;
+  /** The funder's base currency, which the grant totals are in (#144). */
+  currency: string;
   /** The member's own grants, when they are grants officer on any. */
   mine: { grants: number; late: number } | null;
 }
@@ -162,6 +164,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
   return {
     tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
     grants: all?.totals ?? null,
+    currency: all?.currency ?? 'GBP',
     mine:
       mine === null || mine.totals.grants === 0
         ? null

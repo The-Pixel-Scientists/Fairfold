@@ -114,6 +114,9 @@ export const app = {
     default_stages: internal,
     // How the tenant groups its console menu: section names and where each page sits.
     navigation: internal,
+    // The currency totals are given in, and those the funder awards in (#144).
+    base_currency: internal,
+    award_currencies: internal,
   },
   'app.membership': {
     tenant_id: internal,
@@ -486,6 +489,17 @@ export const app = {
     updated_at: internal,
     updated_by: internal,
   },
+  // Exchange rates a funder records (#144): a history of rates, about no one.
+  'app.exchange_rate': {
+    tenant_id: internal,
+    id: internal,
+    currency: internal,
+    base_currency: internal,
+    rate: internal,
+    effective_on: internal,
+    created_at: internal,
+    created_by: internal,
+  },
   'app.team': {
     tenant_id: internal,
     id: internal,
@@ -768,6 +782,7 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.approval_request': approval,
   'app.approval_decision': approval,
   'app.question_bank': setUp,
+  'app.exchange_rate': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
   'app.break_glass': {

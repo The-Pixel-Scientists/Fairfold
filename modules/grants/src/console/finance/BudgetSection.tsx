@@ -34,17 +34,27 @@ import {
 import type { LineDraft } from './drafts.ts';
 import { loadBudget, saveBudget } from './loaders.ts';
 
-const columns: readonly Column<BudgetLine>[] = [
+const columnsIn = (currency: string): readonly Column<BudgetLine>[] => [
   { key: 'category', header: 'Category', rowHeader: true, cell: (line) => line.category },
   { key: 'period', header: 'Period', cell: periodOf },
-  { key: 'planned', header: 'Planned', align: 'end', cell: (line) => pounds(line.plannedMinor) },
+  {
+    key: 'planned',
+    header: 'Planned',
+    align: 'end',
+    cell: (line) => pounds(line.plannedMinor, currency),
+  },
   {
     key: 'contracted',
     header: 'Contracted',
     align: 'end',
-    cell: (line) => pounds(line.contractedMinor),
+    cell: (line) => pounds(line.contractedMinor, currency),
   },
-  { key: 'actual', header: 'Spent', align: 'end', cell: (line) => pounds(line.actualMinor) },
+  {
+    key: 'actual',
+    header: 'Spent',
+    align: 'end',
+    cell: (line) => pounds(line.actualMinor, currency),
+  },
 ];
 
 function BudgetEditor({
@@ -56,7 +66,7 @@ function BudgetEditor({
   budget: Budget;
   onDone: (saved: Budget | null) => void;
 }) {
-  const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines));
+  const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines, budget.currency));
   const nextKey = useRef(0);
   const form = useSubmit(
     [...drafts.flatMap((_, index) => LINE_BOXES.map((box) => lineBox(index, box))), 'add-line'],
@@ -183,6 +193,7 @@ function BudgetEditor({
                   className="w-44"
                 >
                   <CurrencyInput
+                    currency={budget.currency}
                     value={line[box]}
                     onChange={(answer) => {
                       edit(line.key, { [box]: answer });
@@ -262,16 +273,22 @@ function BudgetView({ submissionId, loaded }: { submissionId: string; loaded: Bu
           <Stats
             label="Budget totals"
             items={[
-              { label: 'Planned', value: pounds(budget.totals.plannedMinor) },
-              { label: 'Contracted', value: pounds(budget.totals.contractedMinor) },
-              { label: 'Spent', value: pounds(budget.totals.actualMinor) },
-              { label: 'Underspend', value: pounds(budget.totals.underspendMinor) },
+              { label: 'Planned', value: pounds(budget.totals.plannedMinor, budget.currency) },
+              {
+                label: 'Contracted',
+                value: pounds(budget.totals.contractedMinor, budget.currency),
+              },
+              { label: 'Spent', value: pounds(budget.totals.actualMinor, budget.currency) },
+              {
+                label: 'Underspend',
+                value: pounds(budget.totals.underspendMinor, budget.currency),
+              },
             ]}
           />
           <DataTable
             caption="Budget lines"
             captionHidden
-            columns={columns}
+            columns={columnsIn(budget.currency)}
             rows={budget.lines}
             rowKey={(line) => line.id}
           />

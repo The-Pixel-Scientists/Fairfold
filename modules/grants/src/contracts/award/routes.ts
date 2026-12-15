@@ -32,6 +32,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { rejectionSchema } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { reportStateSchema } from '../reports/routes.ts';
@@ -235,7 +236,7 @@ export type CloseBlocker = keyof typeof closeBlockers;
 
 /** An award after it is made: its amount, agreement, conditions, variations and closeout. */
 export const awardSchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   /** The award the grantee holds now: the last variation applied, or the decision. Null with no award. */
   awardMinor: z.int().nullable(),
   /** The amount the decision recorded. */
@@ -261,7 +262,7 @@ export type Award = z.infer<typeof awardSchema>;
 
 /** An award's agreement as its grantee sees it, once offered. */
 export const applicantAgreementSchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   awardMinor: z.int(),
   agreement: agreementSchema.omit({ id: true }).nullable(),
   conditions: z.array(conditionSchema.omit({ paymentId: true, decidedAt: true })),
@@ -337,7 +338,7 @@ export type SpendReport = z.infer<typeof spendReportSchema>;
 
 /** An award's spending reports, earliest first. */
 export const spendHistorySchema = z.object({
-  currency: z.literal('GBP'),
+  currency: currencySchema,
   reports: z.array(spendReportSchema),
 });
 

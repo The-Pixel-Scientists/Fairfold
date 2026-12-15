@@ -57,7 +57,7 @@ type GrantsTables = {
     budget_minor: Int8;
     award_min_minor: Int8;
     award_max_minor: Int8;
-    currency: Generated<'GBP'>;
+    currency: Generated<string>;
     late_policy: LatePolicy;
     /** Migration 0133: the progress report ladder's days, 14 and 28 unless set. */
     report_due_soon_days: Generated<number>;

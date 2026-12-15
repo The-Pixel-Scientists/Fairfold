@@ -118,7 +118,7 @@ describe('round input', () => {
       [{ amountMinor: -100, currency: 'GBP' }, programmeMessages.amountPositive],
       [{ amountMinor: MAX_AMOUNT_MINOR + 1, currency: 'GBP' }, programmeMessages.amountTooLarge],
       [{ amountMinor: 1.5, currency: 'GBP' }, messages.enterWholeNumber],
-      [{ amountMinor: 100, currency: 'EUR' }, messages.currency],
+      [{ amountMinor: 100, currency: 'XYZ' }, messages.currency],
     ];
     for (const [awardMinimum, message] of cases) {
       expect(problems(roundInputSchema, { ...round, awardMinimum }), message).toEqual({

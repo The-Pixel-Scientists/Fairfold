@@ -473,7 +473,7 @@ export {
   type SubmissionCountries,
   type SubmissionCountriesInput,
 } from './countries/routes.ts';
-export { financeMessages, type FinanceMessage } from './finance/messages.ts';
+export { financeMessages, noRateMessage, type FinanceMessage } from './finance/messages.ts';
 export {
   GRANT_PAGE_SIZE,
   grantQuerySchema,
@@ -673,9 +673,12 @@ export {
   getProgrammeHistory,
   getRound,
   getRoundHistory,
+  awardCurrencyListSchema,
+  listAwardCurrencies,
   listProgrammes,
   listRounds,
   listReviewKindNames,
+  type AwardCurrencyList,
   listStages,
   nameReviewKind,
   programmeRoutes,

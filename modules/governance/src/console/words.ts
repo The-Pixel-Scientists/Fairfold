@@ -2,7 +2,7 @@
 //
 // Dates, amounts and choices in the words the screens use.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 
 import { MAX_CEILING_MINOR, voteChoiceLabels, voteChoices } from '../contracts/index.ts';
 import type { Decision, HolderKind, MeetingStatus } from '../contracts/index.ts';
@@ -35,10 +35,10 @@ export function formatDay(date: string): string {
 }
 
 /** A rule's ceiling as people read it. No ceiling is any amount. */
-export function formatCeiling(ceilingMinor: number | null): string {
+export function formatCeiling(ceilingMinor: number | null, currency: Currency = 'GBP'): string {
   return ceilingMinor === null
     ? 'Any amount'
-    : `Up to ${formatMoney({ amountMinor: ceilingMinor, currency: 'GBP' })}`;
+    : `Up to ${formatMoney({ amountMinor: ceilingMinor, currency })}`;
 }
 
 /** A ceiling as it is typed into a box: pounds, without a sign or separators. */
@@ -56,7 +56,7 @@ export function parseCeiling(text: string): Parsed<number | null> {
   return Number.isNaN(value) || value > MAX_CEILING_MINOR
     ? {
         problem:
-          'Enter an amount in pounds up to 1,000,000,000, such as 25000, or leave it empty for any amount.',
+          'Enter an amount up to 1,000,000,000, such as 25000, or leave it empty for any amount.',
       }
     : { value };
 }
