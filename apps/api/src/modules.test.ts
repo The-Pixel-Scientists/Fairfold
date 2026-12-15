@@ -430,6 +430,8 @@ describe('the module compositions', () => {
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'insight.report_schedule_scan',
+      'insight.report_email_send',
       'engage.mailing_send',
       'outbox.webhooks',
       'connect.webhook_send',

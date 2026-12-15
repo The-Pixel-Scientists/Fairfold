@@ -183,10 +183,14 @@ impact.reported_figure_evidence | impact | grant_monitoring | legitimate_interes
 impact.result | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.result_evidence | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.target | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.dashboard | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.dashboard_tile | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 insight.disclosure_rule | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 insight.publication_run | insight | grant_monitoring | legal_obligation | internal | tenant_lifetime - | - | -
 insight.report_definition | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.report_email | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 insight.report_run | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.report_schedule | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.form | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.form_version | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.respondent_token | forms | form_responses | legitimate_interests | personal | fixed 1 | online_identifiers | forms.respondent_token.response_id
