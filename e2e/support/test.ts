@@ -11,7 +11,12 @@ import { existsSync } from 'node:fs';
 
 import { request, type BrowserContext, type Page } from '@playwright/test';
 
-import { expect, test as base, watchSecurityPolicy } from '../../scripts/e2e/fixtures.ts';
+import {
+  expect,
+  retryFirstNavigation,
+  test as base,
+  watchSecurityPolicy,
+} from '../../scripts/e2e/fixtures.ts';
 import {
   consoleOrigin,
   journeyEnabled,
@@ -80,8 +85,14 @@ export interface Pages {
 }
 
 export const test = base.extend<{ pages: Pages }>({
-  pages: async ({ browser }, use) => {
+  pages: async ({ browser, browserName }, use) => {
     const opened: { context: BrowserContext; violations: () => Promise<string[]> }[] = [];
+    // Each page here is a new one, so it needs the same Firefox retry as the page fixture's.
+    const newPage = async (context: BrowserContext) => {
+      const page = await context.newPage();
+      if (browserName === 'firefox') retryFirstNavigation(page);
+      return page;
+    };
 
     async function open(
       origin: string,
@@ -108,10 +119,10 @@ export const test = base.extend<{ pages: Pages }>({
         });
         const kept = (await check.get('/api/auth/session')).ok();
         await check.dispose();
-        if (kept) return (await make(true)).newPage();
+        if (kept) return newPage(await make(true));
       }
       const context = await make(false);
-      const page = await context.newPage();
+      const page = await newPage(context);
       await signIn(page);
       if (file !== null) await context.storageState({ path: file });
       return page;
