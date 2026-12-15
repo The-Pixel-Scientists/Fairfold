@@ -25,6 +25,8 @@ import { publishApplicationSubmitted } from '../events/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
 import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { saveFormAnswers } from '../award/fields.ts';
+import { arrivalStage } from '../flow/evaluate.ts';
+import { arrive, factsFor, readFlow, stagesOf } from '../flow/store.ts';
 import { stageWorkflow } from '../submissions/stage-workflow.ts';
 import { closingTime } from './closing.ts';
 import type {
@@ -146,6 +148,28 @@ export async function submitDraft(
     { tx, membership: context.membership, audit: context.audit },
     application.organisationId,
   );
+  // Answers to questions that are the funder's own fields go to their records,
+  // before the flow reads them to route the application.
+  const applicant = await db
+    .selectFrom('grants.application')
+    .select('applicant_person_id')
+    .where('id', '=', applicationId)
+    .executeTakeFirstOrThrow();
+  await saveFormAnswers(tx, context, {
+    definition,
+    answers,
+    applicationId,
+    organisationId: application.organisationId,
+    personId: applicant.applicant_person_id,
+  });
+  // The round's flow may send it to another first stage, by what it says (flow/).
+  const flow = await readFlow(tx, application.roundId);
+  const firstStage =
+    arrivalStage(
+      flow,
+      (await stagesOf(tx, application.roundId)).map(({ id }) => id),
+      await factsFor(tx, applicationId),
+    ) ?? workflow.initial;
   const submitted = await db
     .updateTable('grants.application')
     .set({
@@ -153,7 +177,7 @@ export async function submitDraft(
       submission_route: route,
       submitted_by: submittedBy,
       organisation_snapshot_id: snapshotId,
-      stage_id: workflow.initial,
+      stage_id: firstStage,
       submitted_late: late,
       updated_by: actor,
     })
@@ -167,27 +191,20 @@ export async function submitDraft(
       round_id: application.roundId,
       application_id: applicationId,
       from_stage_id: null,
-      to_stage_id: workflow.initial,
+      to_stage_id: firstStage,
       moved_by: actor,
     }))
     .execute();
-  // Answers to questions that are the funder's own fields go to their records.
-  await saveFormAnswers(tx, context, {
-    definition,
-    answers,
-    applicationId,
-    organisationId: application.organisationId,
-    personId: submitted.applicant_person_id,
-  });
   await context.audit.record({
     action: 'grants.application.submitted',
     entityId: applicationId,
     changes: {
       [column('status')]: { before: 'draft', after: 'submitted' },
-      [column('stage_id')]: { before: null, after: workflow.initial },
+      [column('stage_id')]: { before: null, after: firstStage },
       [column('submitted_late')]: { before: false, after: late },
     },
   });
+  await arrive(tx, context, flow, { id: applicationId, roundId: application.roundId }, firstStage);
   if (submitted.submitted_at === null) throw new Error('The submission time was not set.');
   await publishApplicationSubmitted(
     tx,

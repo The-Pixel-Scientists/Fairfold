@@ -77,9 +77,9 @@ export const getFormFieldLibrary = defineRoute({
 });
 
 export const submissionFieldRoutes = {
-  getFormFieldLibrary,
   getSubmissionFields,
   updateSubmissionFields,
   getProgrammeFields,
+  getFormFieldLibrary,
   updateProgrammeFields,
 } as const;

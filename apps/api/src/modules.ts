@@ -38,6 +38,7 @@ import {
   financeRoutes,
   lifecycleRoutes,
   submissionFieldRoutes,
+  flowRoutes,
   reportRoutes,
   awardRoutes,
   noteRoutes,
@@ -696,6 +697,14 @@ export function composeModules(
       route(submissionFieldRoutes.getProgrammeFields, grants.getProgrammeFields),
       route(submissionFieldRoutes.getFormFieldLibrary, grants.getFormFieldLibrary),
       route(submissionFieldRoutes.updateProgrammeFields, grants.updateProgrammeFields),
+      route(flowRoutes.getRoundFlow, grants.getRoundFlow),
+      route(flowRoutes.setRoundFlow, grants.setRoundFlow),
+      route(flowRoutes.getFlowOptions, grants.getFlowOptions),
+      route(flowRoutes.getSubmissionFlow, grants.getSubmissionFlow),
+      route(flowRoutes.approveStageMove, grants.approveStageMove),
+      route(flowRoutes.rejectStageMove, grants.rejectStageMove),
+      route(flowRoutes.withdrawStageMove, grants.withdrawStageMove),
+      route(flowRoutes.completeStageMove, grants.completeStageMove),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>

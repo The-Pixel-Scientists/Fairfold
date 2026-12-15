@@ -64,6 +64,7 @@ export const roles = {
       'grants.decisions.release',
       'grants.payments.request',
       'grants.variations.approve',
+      'grants.stage_moves.approve',
       'platform.search.use',
       'platform.lists.download',
       'platform.approvals.read',

@@ -93,6 +93,12 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./programme/StagesPage.tsx'),
   },
   {
+    path: '/rounds/:roundId/flow',
+    title: 'Flow',
+    params: ids,
+    load: () => import('./flow/FlowPage.tsx'),
+  },
+  {
     path: '/rounds/:roundId/reminders',
     title: 'Reminders',
     params: ids,

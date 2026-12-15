@@ -110,6 +110,20 @@ export const cases: Record<string, Case> = {
     json: { accepted: template, waitlisted: template, declined: template },
   })),
   'GET /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId } })),
+  'GET /console/rounds/:roundId/flow': record((f) => ({ params: { roundId: f.roundId } })),
+  'PUT /console/rounds/:roundId/flow': record((f) => ({
+    params: { roundId: f.roundId },
+    json: { flow: null },
+  })),
+  'GET /console/rounds/:roundId/flow-options': record((f) => ({ params: { roundId: f.roundId } })),
+  'GET /console/programmes/:programmeId/fields': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'PUT /console/programmes/:programmeId/fields': record((f) => ({
+    params: { programmeId: f.programmeId },
+    json: { values: {} },
+  })),
+  'GET /console/grant-form-fields': list(() => ({})),
   'PUT /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId }, json: round })),
   'GET /console/rounds/:roundId/dashboard': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/history': record((f) => ({ params: { roundId: f.roundId } })),
@@ -365,6 +379,22 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId },
     json: { values: {} },
   })),
+  'GET /console/submissions/:submissionId/flow': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/stage-moves/:moveId/approve': record((f) => ({
+    params: { submissionId: f.applicationId, moveId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/stage-moves/:moveId/reject': record((f) => ({
+    params: { submissionId: f.applicationId, moveId: f.applicationId },
+    json: { reasonCode: 'other' },
+  })),
+  'POST /console/submissions/:submissionId/stage-moves/:moveId/withdraw': record((f) => ({
+    params: { submissionId: f.applicationId, moveId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/stage-moves/:moveId/complete': record((f) => ({
+    params: { submissionId: f.applicationId, moveId: f.applicationId },
+  })),
   'GET /portal/applications/:applicationId/agreement': record((f) => ({
     params: { applicationId: f.applicationId },
   })),
@@ -393,6 +423,11 @@ export const cases: Record<string, Case> = {
     params: { organisationId: f.organisationId },
   })),
   'GET /console/people/:personId': record((f) => ({ params: { personId: f.personId } })),
+  'GET /console/people/:personId/fields': record((f) => ({ params: { personId: f.personId } })),
+  'PUT /console/people/:personId/fields': record((f) => ({
+    params: { personId: f.personId },
+    json: { values: {} },
+  })),
   'GET /console/organisations/:organisationId/fields': record((f) => ({
     params: { organisationId: f.organisationId },
   })),
@@ -409,6 +444,7 @@ export const cases: Record<string, Case> = {
   'GET /console/settings/navigation': list(() => ({})),
   'PUT /console/settings/navigation': own(OWN_FUNDER),
   'GET /console/settings/custom-fields': list(() => ({})),
+  'GET /console/form-field-library': list(() => ({})),
   'PUT /console/settings/custom-fields': own(OWN_FUNDER),
   'GET /console/settings/theme': list(() => ({})),
   'PUT /console/settings/theme': own(OWN_FUNDER),

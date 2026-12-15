@@ -302,7 +302,7 @@ describe("the funder's own fields on an organisation", () => {
     key: 'region',
     label: 'Region',
     help: '',
-    type: 'choice',
+    type: 'select',
     records: ['organisation'],
     classification: 'internal',
     options: [

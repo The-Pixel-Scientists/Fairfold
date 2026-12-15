@@ -254,6 +254,8 @@ export const withheld = {
       "The conditions of a grant are the funder's terms for the organisation, not about the person.",
     'grants.variation':
       "A variation is the funder's own change to the organisation's grant, not about the person.",
+    'grants.stage_move':
+      'A move waiting for sign-off shows how far the application has gone, which applicants are not told, and names staff.',
     'grants.closeout':
       "Closing a grant is the funder's own record of the organisation's grant, not about the person.",
     'grants.spend_report':

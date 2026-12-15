@@ -73,4 +73,9 @@ export {
   takeOrganisationSnapshot,
   type SnapshotContext,
 } from './snapshot.ts';
-export { saveAnsweredFields, savePartyAnswers, type PartyFieldRecord } from './fields.ts';
+export {
+  saveAnsweredFields,
+  savePartyAnswers,
+  storedCustomValues,
+  type PartyFieldRecord,
+} from './fields.ts';

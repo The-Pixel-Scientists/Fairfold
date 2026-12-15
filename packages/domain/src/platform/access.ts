@@ -231,6 +231,11 @@ export const permissions = {
     label: 'Approve variations of agreed awards',
     scopes: ['tenant'],
   },
+  'grants.stage_moves.approve': {
+    app: 'console',
+    label: 'Sign off applications moving to stages that need it',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',
@@ -559,6 +564,7 @@ export const decidingPermissions = [
   'grants.decisions.record',
   'grants.decisions.release',
   'grants.variations.approve',
+  'grants.stage_moves.approve',
   'platform.approvals.decide',
   'platform.members.manage',
   'platform.teams.manage',

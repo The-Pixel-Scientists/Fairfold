@@ -158,6 +158,10 @@ export const submissionSchema = submissionSummarySchema.extend({
 export type Submission = z.infer<typeof submissionSchema>;
 
 /** How many submissions moved; those already in the stage are left as they are. */
-export const stageMoveResultSchema = z.object({ moved: z.int() });
+/**
+ * What a move did: how many moved, and how many now wait for sign-off
+ * because their path needs it (flow/flow.ts). An older server leaves out `waiting`.
+ */
+export const stageMoveResultSchema = z.object({ moved: z.int(), waiting: z.int().optional() });
 
 export type StageMoveResult = z.infer<typeof stageMoveResultSchema>;

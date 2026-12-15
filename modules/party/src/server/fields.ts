@@ -12,6 +12,7 @@ import {
   customValueProblem,
   fieldsFor,
   mergeCustomValues,
+  readCustomValues,
   readCustomFields,
   shownCustomValues,
   type CustomFieldValues,
@@ -52,6 +53,20 @@ async function definitions(tx: Tx) {
 }
 
 /** The record's fields and values, or null for an id this tenant does not hold. */
+/** A record's stored values for the funder's own fields, for another module's rules to read. */
+export async function storedCustomValues(
+  tx: Tx,
+  record: PartyFieldRecord,
+  id: string,
+): Promise<CustomValues> {
+  const row = await fieldsDb(tx)
+    .selectFrom(tables[record])
+    .select('custom')
+    .where('id', '=', id)
+    .executeTakeFirst();
+  return readCustomValues(row?.custom);
+}
+
 export async function partyFields(
   tx: Tx,
   record: PartyFieldRecord,
@@ -147,10 +162,10 @@ export async function savePartyAnswers(
   const all = await definitions(context.tx);
   if (all.length === 0) return;
   const saved = savedValues(definition, answers, all);
-  if (to.personId != null) {
+  if (to.personId !== null && to.personId !== undefined) {
     await saveAnsweredFields(context, 'person', to.personId, saved.person);
   }
-  if (to.organisationId != null) {
+  if (to.organisationId !== null && to.organisationId !== undefined) {
     await saveAnsweredFields(context, 'organisation', to.organisationId, saved.organisation);
   }
 }

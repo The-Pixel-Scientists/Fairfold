@@ -102,7 +102,14 @@ describe('a programme page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Programme' })).toBeTruthy();
     await heading('Community Spaces Fund');
     expect(new Set(sent.map(({ key }) => key))).toEqual(
-      new Set(['GET /auth/session', api.programme, api.rounds, api.emails, api.programmeHistory]),
+      new Set([
+        'GET /auth/session',
+        api.programme,
+        api.rounds,
+        api.emails,
+        api.programmeHistory,
+        `GET /console/programmes/${programme.id}/fields`,
+      ]),
     );
   });
 });

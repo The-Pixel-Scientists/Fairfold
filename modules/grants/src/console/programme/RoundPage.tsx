@@ -35,6 +35,7 @@ import {
   reportFormPath,
   rubricPath,
   stagesPath,
+  flowPath,
 } from './paths.ts';
 
 /** The pages that work on a round, which is where staff look for them. Each shows only to those who may open it. */
@@ -196,10 +197,16 @@ function StagesTab({ roundId, stages }: { roundId: string; stages: readonly Stag
     <div className="flex flex-col gap-4">
       <TabIntro
         title="Stages and rubrics"
-        action={<LinkButton to={stagesPath(roundId)}>Edit stages</LinkButton>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <LinkButton to={flowPath(roundId)}>Design the flow</LinkButton>
+            <LinkButton to={stagesPath(roundId)}>Edit stages</LinkButton>
+          </div>
+        }
       >
-        Every application moves through these stages in order. A person moves it on; nothing is
-        decided automatically. A stage with a rubric is a stage where reviewers score.
+        Applications move through these stages. The flow sets where they start, which stages lead
+        where, which moves need sign-off and what happens when one arrives. A stage with a rubric is
+        a stage where reviewers score.
       </TabIntro>
       <DataTable
         caption="Stages in this round"

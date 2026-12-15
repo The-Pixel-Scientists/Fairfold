@@ -15,6 +15,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.updated',
   'grants.round.stages_changed',
   'grants.round.report_form_changed',
+  'grants.round.flow_changed',
   'grants.stage.rubric_changed',
   'grants.review_kind.named',
   // Form versions (S05-06).
@@ -108,6 +109,9 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.variation_applied',
   'grants.application.variation_withdrawn',
   'grants.application.variation_rejected',
+  'grants.application.stage_move_requested',
+  'grants.application.stage_move_withdrawn',
+  'grants.application.stage_move_rejected',
   'grants.application.closed',
   'grants.application.spend_reported',
   'grants.application.status_changed',
