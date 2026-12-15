@@ -583,6 +583,31 @@ export interface GrantsRound {
   updated_by: string | null;
 }
 
+export interface GrantsRoundEntry {
+  access: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  interest_round_id: string | null;
+  reapply_after_months: number | null;
+  round_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsRoundInvitation {
+  id: Generated<string>;
+  invited_at: Generated<Timestamp>;
+  invited_by: string;
+  note: Generated<string>;
+  organisation_id: string;
+  revoked_at: Timestamp | null;
+  revoked_by: string | null;
+  round_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsRubricCriterion {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -722,6 +747,8 @@ export interface DB {
   'grants.risk': GrantsRisk;
   'grants.risk_review': GrantsRiskReview;
   'grants.round': GrantsRound;
+  'grants.round_entry': GrantsRoundEntry;
+  'grants.round_invitation': GrantsRoundInvitation;
   'grants.rubric_criterion': GrantsRubricCriterion;
   'grants.saved_view': GrantsSavedView;
   'grants.score': GrantsScore;

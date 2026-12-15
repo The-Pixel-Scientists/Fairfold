@@ -80,6 +80,8 @@ grants.reminder_setting | grants | programme_administration | contract | interna
 grants.review_kind | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.review_question | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.round | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.round_entry | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.round_invitation | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.round_invitation.organisation_id
 grants.rubric_criterion | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.saved_view | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.stage | grants | programme_administration | contract | internal | tenant_lifetime - | - | -

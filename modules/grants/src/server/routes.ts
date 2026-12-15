@@ -30,6 +30,7 @@ import { riskHandlers } from './risks/handlers.ts';
 import { auditHandlers } from './audits/handlers.ts';
 import { partnerHandlers } from './partners/handlers.ts';
 import { programmeCaseHandlers, type CaseDependencies } from './programme/case.ts';
+import { entryHandlers } from './programme/entry.ts';
 import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
 import { reminderHandlers, type ReminderDependencies } from './reminders/handlers.ts';
@@ -98,6 +99,7 @@ export function grantsHandlers(
     ...auditHandlers(deps),
     ...partnerHandlers(deps),
     ...programmeCaseHandlers(deps),
+    ...entryHandlers(deps),
   };
   return { ...handlers, ...programmeFileHandlers(deps, handlers) };
 }

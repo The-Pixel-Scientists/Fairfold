@@ -43,6 +43,7 @@ import {
   auditSampleRoutes,
   partnerRoutes,
   programmeCaseRoutes,
+  roundEntryRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -725,6 +726,11 @@ export function composeModules(
       route(programmeCaseRoutes.withdrawProgrammeCase, grants.withdrawProgrammeCase),
       route(programmeCaseRoutes.approveProgrammeCase, grants.approveProgrammeCase),
       route(programmeCaseRoutes.rejectProgrammeCase, grants.rejectProgrammeCase),
+      route(roundEntryRoutes.getRoundEntry, grants.getRoundEntry),
+      route(roundEntryRoutes.setRoundEntry, grants.setRoundEntry),
+      route(roundEntryRoutes.inviteToRound, grants.inviteToRound),
+      route(roundEntryRoutes.revokeInvitation, grants.revokeInvitation),
+      route(roundEntryRoutes.getEntryLinks, grants.getEntryLinks),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>

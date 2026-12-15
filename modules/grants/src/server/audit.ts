@@ -194,4 +194,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.programme.case_approved': configuration,
   'grants.programme.case_rejected': configuration,
   'grants.programme.case_withdrawn': configuration,
+  'grants.round.entry_changed': configuration,
+  'grants.round.organisation_invited': configuration,
+  'grants.round.invitation_revoked': configuration,
 };

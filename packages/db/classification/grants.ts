@@ -636,6 +636,30 @@ export const grants = {
     updated_by: internal,
     updated_at: internal,
   },
+  // Who may enter a round (#194): the funder's own set-up.
+  'grants.round_entry': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    access: internal,
+    interest_round_id: internal,
+    reapply_after_months: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.round_invitation': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    organisation_id: internal,
+    note: internal,
+    invited_by: internal,
+    invited_at: internal,
+    revoked_by: internal,
+    revoked_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -680,9 +704,10 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   'grants.audit_sample_grant': throughApplication,
   'grants.application_partner': { kind: 'party', column: 'person_id' },
+  'grants.round_invitation': { kind: 'party', column: 'organisation_id' },
   // grants.label, grants.saved_view, grants.reminder_setting,
-  // grants.audit_sample and grants.programme_case are configuration, about no
-  // subject.
+  // grants.audit_sample, grants.programme_case and grants.round_entry are
+  // configuration, about no subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -716,6 +741,8 @@ const emailedDecision: ProcessingEntry = {
 export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme': setUp,
   'grants.programme_case': setUp,
+  'grants.round_entry': setUp,
+  'grants.round_invitation': setUp,
   'grants.round': setUp,
   'grants.stage': setUp,
   'grants.rubric_criterion': setUp,

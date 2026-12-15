@@ -25,6 +25,7 @@ import { formatLocal } from './format.ts';
 import { loadReminders, loadRound, loadRoundHistory } from './loaders.ts';
 import { MonitoringChoice } from './MonitoringChoice.tsx';
 import { RoundAdjustments } from './RoundAdjustments.tsx';
+import { RoundEntryTab } from './RoundEntry.tsx';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
 import {
   editRoundPath,
@@ -316,6 +317,11 @@ function RoundOverview({ roundId }: { roundId: string }) {
                 id: 'stages',
                 label: 'Stages and rubrics',
                 content: <StagesTab roundId={roundId} stages={stages} />,
+              },
+              {
+                id: 'entry',
+                label: 'Who can apply',
+                content: <RoundEntryTab roundId={roundId} />,
               },
               {
                 id: 'reminders',

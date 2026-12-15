@@ -134,6 +134,9 @@ describe('grants audit actions', () => {
       'Programme case approved',
       'Programme case rejected',
       'Programme case withdrawn',
+      'Round entry changed',
+      'Round organisation invited',
+      'Round invitation revoked',
     ]);
   });
 });

@@ -108,6 +108,53 @@ export const cases: Record<string, Case> = {
   })),
   'GET /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId }, json: round })),
+  'GET /console/programmes/:programmeId/case': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'PUT /console/programmes/:programmeId/case': record((f) => ({
+    params: { programmeId: f.programmeId },
+    json: {
+      activity: 'grant_making',
+      need: 'Probe.',
+      strategicFit: '',
+      outcomes: '',
+      indicators: '',
+      risks: '',
+      sponsorId: null,
+      budgetHolderId: null,
+      budgetMinor: null,
+      boardDecisionId: null,
+    },
+  })),
+  'POST /console/programmes/:programmeId/case/submit': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'POST /console/programmes/:programmeId/case/withdraw': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'POST /console/programmes/:programmeId/case/approve': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'POST /console/programmes/:programmeId/case/reject': record((f) => ({
+    params: { programmeId: f.programmeId },
+    json: { reasonCode: 'other' },
+  })),
+  'GET /console/programme-case-choices': list(() => ({})),
+  'GET /console/rounds/:roundId/entry': record((f) => ({ params: { roundId: f.roundId } })),
+  'PUT /console/rounds/:roundId/entry': record((f) => ({
+    params: { roundId: f.roundId },
+    json: { access: 'open', interestRoundId: null, reapplyAfterMonths: null },
+  })),
+  'POST /console/rounds/:roundId/invitations': record((f) => ({
+    params: { roundId: f.roundId },
+    json: { organisationId: f.organisationId },
+  })),
+  'POST /console/rounds/:roundId/invitations/:invitationId/revoke': record((f) => ({
+    params: { roundId: f.roundId, invitationId: f.roundId },
+  })),
+  'GET /console/submissions/:submissionId/entry-links': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
   'GET /console/rounds/:roundId/history': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/stages': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId/stages': record((f) => ({

@@ -149,6 +149,11 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.programme.case_approved',
   'grants.programme.case_rejected',
   'grants.programme.case_withdrawn',
+  // Who may enter a round (#194). Ids, the access, the feeding round and the
+  // months, never an invitation's note.
+  'grants.round.entry_changed',
+  'grants.round.organisation_invited',
+  'grants.round.invitation_revoked',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

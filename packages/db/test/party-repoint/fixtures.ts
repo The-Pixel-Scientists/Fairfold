@@ -46,6 +46,7 @@ export const REPOINT_COLUMNS = [
   'assure.visit_attendee.person_id',
   'grants.application_partner.organisation_id',
   'grants.application_partner.person_id',
+  'grants.round_invitation.organisation_id',
 ] as const;
 
 /**
@@ -157,6 +158,17 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             ...partnerRow(tenant, released.application, released.manager),
             person_id: person,
           }),
+        ),
+        key(
+          'grants.round_invitation',
+          'organisation_id',
+          await insert('grants.round_invitation', {
+            tenant_id: tenant.id,
+            round_id: released.parts.round,
+            organisation_id: organisation,
+            invited_by: released.manager,
+          }),
+          organisation,
         ),
       ],
       survivor: {

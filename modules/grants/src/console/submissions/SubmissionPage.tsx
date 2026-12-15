@@ -31,6 +31,7 @@ import { loadSubmission } from './loaders.ts';
 import { MessagesPanel } from './messages/MessagesPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
+import { EntryLinksPanel } from './EntryLinksPanel.tsx';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
@@ -157,6 +158,7 @@ function Detail({ submissionId }: { submissionId: string }) {
             <div className="flex flex-col gap-5">
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
+              <EntryLinksPanel submissionId={submission.id} />
               <AdjustmentsPanel submission={submission} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />
               {submission.organisationSnapshot !== undefined && (

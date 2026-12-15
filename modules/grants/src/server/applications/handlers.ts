@@ -7,7 +7,12 @@
 // Autosaves are not audited, being the applicant's own unsubmitted work.
 // Submitting and withdrawing are in submit.ts.
 
-import { ensurePersonForUser, isCurrentContact } from '@pixel-scientists/party/server';
+import {
+  ensurePersonForUser,
+  isCurrentContact,
+  organisationsOfContact,
+  personIdForUser,
+} from '@pixel-scientists/party/server';
 
 import type {
   AnswersSaved,
@@ -19,7 +24,10 @@ import type {
   SaveAnswersInput,
   StartApplicationInput,
 } from '../../contracts/index.ts';
+import { entryRefusals } from '../../contracts/index.ts';
 import { isDuplicate } from '../forms/tables.ts';
+import { closedTo, invitedOf, waitUntil } from '../programme/entry.ts';
+import type { Tx } from '../programme/tables.ts';
 import type { RoundParams } from '../programme/context.ts';
 import type { ApplicationArgs, ApplicationDependencies, ApplicationParams } from './context.ts';
 import { checkDraftEligibility, saveDraft } from './draft.ts';
@@ -36,16 +44,45 @@ import { applicationsDb } from './tables.ts';
 
 const column = (name: string) => `grants.application.${name}`;
 
+/** A day as an applicant reads it: 3 March 2027. */
+const longDay = (day: string) =>
+  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00Z`),
+  );
+
+/** The organisations the signed-in person is a current contact for. */
+async function callerOrganisations(tx: Tx, userId: string): Promise<string[]> {
+  const personId = await personIdForUser(tx, userId);
+  return personId === null ? [] : (await organisationsOfContact(tx, personId)).map(({ id }) => id);
+}
+
 export function applicationHandlers(deps: ApplicationDependencies) {
-  async function listOpenRounds({ tx }: ApplicationArgs<unknown>): Promise<OpenRoundList> {
-    return { rounds: await readOpenRounds(tx) };
+  async function listOpenRounds({ tx, context }: ApplicationArgs<unknown>): Promise<OpenRoundList> {
+    const rounds = await readOpenRounds(tx);
+    // A round only invited organisations may enter shows only to their contacts (#194).
+    const closed = await closedTo(
+      tx,
+      rounds.map(({ id }) => id),
+      await callerOrganisations(tx, context.session.userId),
+    );
+    return { rounds: rounds.filter(({ id }) => !closed.has(id)) };
   }
 
   async function getOpenRound({
     tx,
+    context,
     input,
   }: ApplicationArgs<RoundParams>): Promise<OpenRoundDetail> {
-    return (await readOpenRound(tx, input.params.roundId)) ?? Promise.reject(deps.notFound());
+    const { roundId } = input.params;
+    const round = await readOpenRound(tx, roundId);
+    if (round === undefined) throw deps.notFound();
+    const closed = await closedTo(
+      tx,
+      [roundId],
+      await callerOrganisations(tx, context.session.userId),
+    );
+    if (closed.has(roundId)) throw deps.notFound();
+    return round;
   }
 
   async function startApplication({
@@ -69,6 +106,12 @@ export function applicationHandlers(deps: ApplicationDependencies) {
     // An organisation the caller is no contact for reads exactly as a missing one.
     if (!(await isCurrentContact(tx, personId, organisationId))) throw deps.notFound();
     if (!(await acceptsApplication(tx, roundId, organisationId))) throw deps.notFound();
+    // A round for invited organisations reads as missing to any other (#194).
+    if (!(await invitedOf(tx, roundId, [organisationId])).has(organisationId)) {
+      throw deps.notFound();
+    }
+    const until = await waitUntil(tx, roundId, organisationId);
+    if (until !== null) throw deps.refuse(409, entryRefusals.tooSoon(longDay(until)));
     const form = await latestPublishedForm(tx, roundId);
     if (form === undefined) throw deps.notFound();
 

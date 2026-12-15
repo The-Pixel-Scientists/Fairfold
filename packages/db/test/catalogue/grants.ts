@@ -88,6 +88,10 @@ export const grants: SchemaCatalogue = {
           ...['tenant_id', 'id', 'round_id', 'version', 'status', 'definition'].map(
             (column) => `SELECT on column grants.form_version.${column}`,
           ),
+          // Only to leave out a round only invited organisations may enter (migration 0287).
+          ...['tenant_id', 'round_id', 'access'].map(
+            (column) => `SELECT on column grants.round_entry.${column}`,
+          ),
         ],
         policies: [
           'app.tenant',
@@ -95,6 +99,7 @@ export const grants: SchemaCatalogue = {
           'grants.programme',
           'grants.round',
           'grants.form_version',
+          'grants.round_entry',
         ].map((table) => `${table} policy public_open_rounds_select`),
       },
     ],

@@ -190,6 +190,7 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
       'grants.adjustment',
       'grants.application',
       'grants.application_partner',
+      'grants.round_invitation',
     ]);
     expect(second.rows).toEqual([
       { table: 'grants.application', rowId: extension.application, change: 'repointed' },
@@ -199,6 +200,9 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
     expect(await partyOf(fixture.tenant, adjustment)).toBe(survivor.organisation);
     expect(
       await partyOf(fixture.tenant, key(fixture, 'grants.application_partner', 'organisation_id')),
+    ).toBe(survivor.organisation);
+    expect(
+      await partyOf(fixture.tenant, key(fixture, 'grants.round_invitation', 'organisation_id')),
     ).toBe(survivor.organisation);
     expect(
       await partyOf(fixture.tenant, key(fixture, 'grants.application', 'applicant_person_id')),
