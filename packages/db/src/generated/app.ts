@@ -291,6 +291,22 @@ export interface AppNoteMention {
   tenant_id: string;
 }
 
+export interface AppQuestionBank {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  label: string;
+  question: Json;
+  question_type: string;
+  retired_at: Timestamp | null;
+  retired_by: string | null;
+  tenant_id: string;
+  topic: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  version: Generated<number>;
+}
+
 export interface AppRequestLimit {
   bucket: string;
   count: Int8;
@@ -503,6 +519,7 @@ export interface DB {
   'app.message_thread': AppMessageThread;
   'app.note': AppNote;
   'app.note_mention': AppNoteMention;
+  'app.question_bank': AppQuestionBank;
   'app.request_limit': AppRequestLimit;
   'app.restore_mode': AppRestoreMode;
   'app.retention_policy': AppRetentionPolicy;

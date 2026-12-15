@@ -99,6 +99,12 @@ export const platformAuditActions = defineAuditActions('platform', [
   // A list downloaded as CSV from the console (issue 174). Values are the
   // list's key, the number of rows and the filters chosen: never search text.
   'platform.list.downloaded',
+  // The question bank (issue 196): a question saved, its wording or topic
+  // changed, retired and restored. Values are its wording, type and topic.
+  'platform.question.saved',
+  'platform.question.changed',
+  'platform.question.retired',
+  'platform.question.restored',
   // A file stored clean, a file refused as infected or unchecked, and a staff
   // download (ADR 0047). Their values are ids, type, size and verdict, never
   // the file's name.

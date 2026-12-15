@@ -70,6 +70,23 @@ describe('parseDefinition', () => {
     expect(refusals(section)).toEqual([{ path: 'sections.1.id', message: m.idUsedTwice }]);
   });
 
+  it('refuses a question from the bank asked twice in one form', () => {
+    const bankQuestion = '0b6f3c1e-58a2-4d1b-9c47-2e8d5f1a7b30';
+    const once = variant((form) => {
+      (form.sections[1]?.fields as object[]).push({ ...yesNo('f_banked'), bankQuestion });
+    });
+    expect(refusals(once)).toEqual([]);
+    const twice = variant((form) => {
+      (form.sections[1]?.fields as object[]).push(
+        { ...yesNo('f_banked'), bankQuestion },
+        { ...yesNo('f_again'), bankQuestion },
+      );
+    });
+    expect(refusals(twice)).toEqual([
+      { path: 'sections.1.fields.8.bankQuestion', message: m.bankQuestionTwice },
+    ]);
+  });
+
   it('refuses ids that are not stable field or section ids', () => {
     for (const id of ['orgname', 'f_Org', 'f_', 's_about', 'f_toString!']) {
       const input = variant((form) => {

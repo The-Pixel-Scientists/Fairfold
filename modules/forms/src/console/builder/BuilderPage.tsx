@@ -18,6 +18,7 @@ import {
   useLeaveGuard,
   useLoad,
   WhenLoaded,
+  useCan,
 } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
 import {
@@ -82,6 +83,7 @@ async function loadBuilder(formId: string) {
 type Built = NonNullable<Awaited<ReturnType<typeof loadBuilder>>>;
 
 function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built) {
+  const questionBank = useCan('platform.questions.manage');
   const [form, setForm] = useState<Form>(loaded);
   const [earlier, setEarlier] = useState(first);
   const [next, setNext] = useState(firstNext);
@@ -274,6 +276,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
             label: 'Edit form',
             content: (
               <FormEditor
+                questionBank={questionBank}
                 definition={definition}
                 onChange={edit}
                 selection={selection}

@@ -21,6 +21,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  useCan,
 } from '@pixel-scientists/ui';
 import {
   ConfirmDialog,
@@ -87,6 +88,7 @@ function DraftEditor({
   monitoring,
   onPublished,
 }: Page & { monitoring: boolean; onPublished: (version: FormVersion) => void }) {
+  const questionBank = useCan('platform.questions.manage');
   const navigate = useNavigate();
   useHeadingFocus();
   const start: FormDefinition = monitoring
@@ -309,6 +311,7 @@ function DraftEditor({
               <MonitoringEditor definition={definition} onChange={edit} issues={issues} />
             ) : (
               <FormEditor
+                questionBank={questionBank}
                 definition={definition}
                 onChange={edit}
                 selection={selection}

@@ -5,7 +5,8 @@
 // takes the definition and gives back the whole changed definition, so the
 // screen that uses it does the saving, publishing and importing.
 
-import type { FormDefinition, FormField } from '@pixel-scientists/domain/forms';
+import type { FormDefinition, FormField, Question } from '@pixel-scientists/domain/forms';
+import type { BankQuestion } from '@pixel-scientists/domain/platform/questions';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '../Button.tsx';
@@ -14,6 +15,7 @@ import { blankQuestion, blankSection, conditionSources, moved } from './draft.ts
 import type { Section } from './draft.ts';
 import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
 import { ImportFile } from './ImportFile.tsx';
+import { AddFromBank } from './QuestionBank.tsx';
 import { FieldList, SectionList } from './Outline.tsx';
 import { flaggedIds, messagesAt } from './problems.ts';
 import type { Problem, Selection } from './problems.ts';
@@ -44,6 +46,11 @@ export interface FormEditorProps {
   onImport: (file: File) => void;
   /** What the form is for: an application form (the default) or a progress report form. */
   purpose?: FormPurpose;
+  /**
+   * Offers the question bank: adding a banked question, and saving one to the
+   * bank. Give it only to a member who holds platform.questions.manage.
+   */
+  questionBank?: boolean;
 }
 
 export function FormEditor({
@@ -55,8 +62,10 @@ export function FormEditor({
   showAll,
   onImport,
   purpose = 'application',
+  questionBank = false,
 }: FormEditorProps) {
   const [announcement, setAnnouncement] = useState('');
+  const [banking, setBanking] = useState(false);
   const focusAfter = useRef<string | null>(null);
 
   useEffect(() => {
@@ -121,6 +130,29 @@ export function FormEditor({
     setAnnouncement('Question added');
     onSelect({ sectionId: section.id, fieldId: added.id });
   }
+
+  function addFromBank(banked: BankQuestion) {
+    if (section === undefined) return;
+    const added: Question = {
+      ...banked.question,
+      id: blankQuestion().id,
+      conditions: [],
+      bankQuestion: banked.id,
+    };
+    setBanking(false);
+    focusAfter.current = 'field-label';
+    changeSection({ ...section, fields: [...section.fields, added] });
+    setAnnouncement('Question added from the question bank');
+    onSelect({ sectionId: section.id, fieldId: added.id });
+  }
+
+  const asked = new Set(
+    sections.flatMap((item) =>
+      item.fields.flatMap((one) =>
+        one.type !== 'content' && one.bankQuestion !== undefined ? [one.bankQuestion] : [],
+      ),
+    ),
+  );
 
   const changeField = (next: FormField) => {
     if (section === undefined) return;
@@ -207,7 +239,24 @@ export function FormEditor({
               select({ sectionId: section.id, fieldId: id });
             }}
             onAdd={addField}
+            {...(questionBank
+              ? {
+                  onAddFromBank: () => {
+                    setBanking(true);
+                  },
+                }
+              : {})}
           />
+          {questionBank && (
+            <AddFromBank
+              open={banking}
+              asked={asked}
+              onAdd={addFromBank}
+              onClose={() => {
+                setBanking(false);
+              }}
+            />
+          )}
         </div>
         <div className="max-w-2xl xl:max-w-none">
           {field === undefined ? (
@@ -233,6 +282,7 @@ export function FormEditor({
               onMove={moveField}
               onRemove={removeField}
               purpose={purpose}
+              questionBank={questionBank}
             />
           )}
         </div>

@@ -30,6 +30,10 @@ platform.break_glass.opened: Emergency access opened
 platform.break_glass.reviewed: Emergency access reviewed
 platform.warehouse.exported: Warehouse exported
 platform.list.downloaded: List downloaded
+platform.question.saved: Question saved
+platform.question.changed: Question changed
+platform.question.retired: Question retired
+platform.question.restored: Question restored
 platform.file.uploaded: File uploaded
 platform.file.refused: File refused
 platform.file.downloaded: File downloaded

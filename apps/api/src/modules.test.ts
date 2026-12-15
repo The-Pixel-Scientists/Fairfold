@@ -52,6 +52,7 @@ import {
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
 import { recordListDownload } from '@pixel-scientists/domain/platform';
+import { questionBankRoutes } from '@pixel-scientists/domain/platform/questions';
 import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
 import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
@@ -202,6 +203,7 @@ describe('composeModules', () => {
       readErasureRequest,
       getWarehouseSnapshot,
       recordListDownload,
+      ...Object.values(questionBankRoutes),
       getPublicTenant,
       getThemeCss,
       getLogo,

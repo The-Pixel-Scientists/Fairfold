@@ -92,7 +92,8 @@
     "consentId": "@absent",
     "draftId": "@absent",
     "eventId": "@absent",
-    "attendeeId": "@absent"
+    "attendeeId": "@absent",
+    "questionId": "@absent"
   },
   "console": {
     "teamPath": "/team",

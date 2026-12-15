@@ -468,6 +468,23 @@ export const app = {
   // person, and times, kept until the tenant leaves. A break-glass grant is
   // kept as long as the audit trail; its reason text is the member's own
   // words, sealed under their subject key, so erasure shreds it.
+  // Questions a funder saves to reuse across forms (issue 196): wording and
+  // how a question is answered, never an answer or a person.
+  'app.question_bank': {
+    tenant_id: internal,
+    id: internal,
+    question: internal,
+    question_type: internal,
+    label: internal,
+    topic: internal,
+    version: internal,
+    retired_at: internal,
+    retired_by: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   'app.team': {
     tenant_id: internal,
     id: internal,
@@ -749,6 +766,7 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.workflow_definition_version': setUp,
   'app.approval_request': approval,
   'app.approval_decision': approval,
+  'app.question_bank': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
   'app.break_glass': {

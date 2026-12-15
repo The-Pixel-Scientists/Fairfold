@@ -107,6 +107,11 @@ export const permissions = {
     stepUp: true,
   },
   'platform.search.use': { app: 'console', label: 'Search across tools', scopes: ['tenant'] },
+  'platform.questions.manage': {
+    app: 'console',
+    label: 'Manage the question bank',
+    scopes: ['tenant'],
+  },
   'platform.lists.download': {
     app: 'console',
     label: 'Download lists as CSV',

@@ -41,6 +41,7 @@ export const navigationPages = {
   commitments: 'grant_making',
   risks: 'grant_making',
   audits: 'grant_making',
+  question_bank: 'grant_making',
   crm: 'relationships',
   assure: 'relationships',
   engage: 'relationships',

@@ -76,6 +76,12 @@ const question = {
    */
   classification: z.enum(classifications).optional(),
   conditions,
+  /**
+   * The question bank's question this one was added from (issue 196), so its
+   * answers can be compared with every other form that asks it. A copy: the
+   * form keeps its own wording, and changing the type drops the link.
+   */
+  bankQuestion: z.uuid().optional(),
 };
 
 const option = z.strictObject({ value: optionValueSchema, label: z.string().min(1).max(200) });
