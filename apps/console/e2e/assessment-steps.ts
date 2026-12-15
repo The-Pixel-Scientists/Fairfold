@@ -139,7 +139,7 @@ export async function submitReview(page: Page): Promise<void> {
   await expect(panel).toContainText('Every criterion has a score');
   await panel.getByRole('button', { name: 'Submit review' }).click();
   await expect(
-    panel.getByRole('status').filter({ hasText: 'Your review is submitted' }),
+    panel.getByRole('status').filter({ hasText: 'You submitted your review' }),
   ).toBeFocused();
   await expect(panel.getByRole('radiogroup')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Submit review' })).toHaveCount(0);

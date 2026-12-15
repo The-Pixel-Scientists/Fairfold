@@ -36,6 +36,7 @@ import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
+import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
@@ -78,6 +79,7 @@ export async function writeDemo(
     await writeOwnRoles(writer);
     await writeSurvey(writer);
     await writeImpact(writer);
+    await writeReports(writer);
     await writeTools(writer);
     if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);
     await client.query('COMMIT');

@@ -55,7 +55,8 @@ export const demoPersonas = [
   },
   {
     id: 'programme-manager',
-    path: '/submissions',
+    // Home: what is waiting for them, then how their grants stand.
+    path: '/',
     app: 'console',
     tenant: 'hollinsea',
     email: 'callum.armstrong@hollinsea.example',
