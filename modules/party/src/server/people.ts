@@ -166,3 +166,53 @@ export async function currentConsents(db: PartyDb, personId: string): Promise<Co
     recordedAt: row.recorded_at.toISOString(),
   }));
 }
+
+/**
+ * Each email address that names exactly one person, matched without regard
+ * to case, to that person's id; merged and erased people are left out. For
+ * grants' history import (#215), which never creates a person.
+ */
+export async function peopleByEmail(
+  tx: Tx,
+  emails: readonly string[],
+): Promise<ReadonlyMap<string, Id>> {
+  const wanted = [...new Set(emails.map((email) => email.trim().toLowerCase()))];
+  if (wanted.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.person as o')
+    .innerJoin('party.party as p', 'p.id', 'o.id')
+    .select((eb) => ['o.id', eb.fn<string>('lower', ['o.email']).as('email')])
+    .where((eb) => eb.fn('lower', ['o.email']), 'in', wanted)
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .execute();
+  const counts = new Map<string, number>();
+  for (const { email } of rows) counts.set(email, (counts.get(email) ?? 0) + 1);
+  return new Map(rows.filter(({ email }) => counts.get(email) === 1).map((r) => [r.email, r.id]));
+}
+
+/**
+ * Each organisation's longest-standing current contact who is neither
+ * merged nor erased, for grants' history import (#215) when a row names no
+ * contact.
+ */
+export async function firstContacts(
+  tx: Tx,
+  organisationIds: readonly string[],
+): Promise<ReadonlyMap<string, Id>> {
+  const ids = [...new Set(organisationIds)];
+  if (ids.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.relationship as r')
+    .innerJoin('party.party as p', 'p.id', 'r.subject_id')
+    .select(['r.object_id', 'r.subject_id'])
+    .where('r.type', '=', 'contact_for')
+    .where('r.ends_on', 'is', null)
+    .where('r.object_id', 'in', ids)
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .orderBy('r.created_at')
+    .orderBy('r.subject_id')
+    .execute();
+  const found = new Map<string, Id>();
+  for (const row of rows) if (!found.has(row.object_id)) found.set(row.object_id, row.subject_id);
+  return found;
+}

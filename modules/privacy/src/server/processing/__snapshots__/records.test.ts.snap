@@ -78,6 +78,9 @@ grants.email_template_version | grants | programme_administration | contract | i
 grants.form_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.historic_file | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.historic_file.organisation_id
 grants.historic_import | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.history_form | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.history_import | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.history_row | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.history_row.application_id
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
@@ -122,6 +125,7 @@ grants.agreement | grants | decisions | contract | internal | tenant_lifetime - 
 grants.award_condition | grants | decisions | contract | internal | tenant_lifetime - | other | grants.award_condition.application_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
+grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
 grants.variation | grants | decisions | contract | internal | tenant_lifetime - | other | grants.variation.application_id
 app.file | platform | file_storage | contract | personal | tenant_lifetime - | identity,other | app.file.created_by

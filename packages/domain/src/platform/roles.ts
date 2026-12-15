@@ -24,6 +24,7 @@ export const roles = {
       'platform.lists.download',
       'platform.questions.manage',
       'grants.documents.manage',
+      'grants.history.load',
       'platform.rates.manage',
       'platform.retention.manage',
       'platform.subject_access.request',

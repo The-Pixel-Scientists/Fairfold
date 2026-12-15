@@ -31,6 +31,7 @@ import { submissionPath } from '../submissions/paths.ts';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
+import { EarlierPaymentsPanel } from '../history/EarlierPaymentsPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
@@ -410,6 +411,7 @@ function GrantView({ grant }: { grant: Grant }) {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
           <PaymentsPanel grant={grant} today={today} />
+          <EarlierPaymentsPanel submissionId={grant.submission.id} />
           <ReportsPanel grant={grant} today={today} />
           <VariationsPanel grant={grant} />
         </div>

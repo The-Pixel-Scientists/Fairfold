@@ -543,3 +543,27 @@ export async function partiesGone(tx: Tx, ids: readonly string[]): Promise<Reado
     .execute();
   return new Set(rows.map(({ id }) => id));
 }
+
+/**
+ * Organisations by exact name, matched without regard to case or spacing at
+ * either end: each name to every live organisation that has it, so a caller
+ * can tell one from many. For grants' history import (#215).
+ */
+export async function organisationsByName(
+  tx: Tx,
+  names: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  const wanted = [...new Set(names.map((name) => name.trim().toLowerCase()))].filter(Boolean);
+  if (wanted.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.organisation as o')
+    .innerJoin('party.party as p', 'p.id', 'o.id')
+    .select((eb) => ['o.id', eb.fn<string>('lower', [eb.fn('btrim', ['o.name'])]).as('name')])
+    .where((eb) => eb.fn('lower', [eb.fn('btrim', ['o.name'])]), 'in', wanted)
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .orderBy('o.id')
+    .execute();
+  const found = new Map<string, string[]>();
+  for (const { id, name } of rows) found.set(name, [...(found.get(name) ?? []), id]);
+  return found;
+}

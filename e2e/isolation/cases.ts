@@ -343,6 +343,36 @@ export const cases: Record<string, Case> = {
   'GET /console/historic-imports/:importId/rows': record((f) => ({
     params: { importId: f.programmeId },
   })),
+  'GET /console/history-imports': list(() => ({})),
+  'POST /console/history-imports': own(OWN_FUNDER),
+  'GET /console/history-imports/:importId': record((f) => ({
+    params: { importId: f.programmeId },
+  })),
+  'PUT /console/history-imports/:importId/mapping': record((f) => ({
+    params: { importId: f.programmeId },
+    json: {
+      mapping: {
+        kind: 'payments',
+        columns: { reference: 'P', application: 'A', paidOn: 'D', amount: 'M', currency: null },
+        dates: 'day_first',
+      },
+      rowCount: 1,
+    },
+  })),
+  'POST /console/history-imports/:importId/check': record((f) => ({
+    params: { importId: f.programmeId },
+    json: { headings: ['P'], rows: [{ row: 1, cells: ['PROBE-1'] }] },
+  })),
+  'POST /console/history-imports/:importId/load': record((f) => ({
+    params: { importId: f.programmeId },
+    json: { headings: ['P'], rows: [{ row: 1, cells: ['PROBE-1'] }] },
+  })),
+  'GET /console/history-imports/:importId/rows': record((f) => ({
+    params: { importId: f.programmeId },
+  })),
+  'GET /console/submissions/:submissionId/history-payments': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
   'POST /console/historic-files/:documentId': record((f) => ({
     params: { documentId: f.fileId },
     file: { name: 'probe.pdf', bytes: accountsPdf() },

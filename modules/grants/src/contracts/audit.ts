@@ -163,6 +163,12 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.historic_import.rows_added',
   'grants.historic_file.stored',
   'grants.historic_file.refused',
+  // Grants history from another system (#215). Ids, kinds, row numbers and
+  // counts, never a cell of the file.
+  'grants.history_import.started',
+  'grants.history_import.mapping_changed',
+  'grants.history_import.checked',
+  'grants.history_import.loaded',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

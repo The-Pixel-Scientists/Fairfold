@@ -365,6 +365,57 @@ export interface GrantsHistoricImport {
   title: string;
 }
 
+export interface GrantsHistoryForm {
+  created_at: Generated<Timestamp>;
+  form_version_id: string;
+  id: Generated<string>;
+  import_id: string;
+  round_id: string;
+  tenant_id: string;
+}
+
+export interface GrantsHistoryImport {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  kind: string;
+  mapping: Json;
+  programme_id: string | null;
+  row_count: number;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsHistoryPayment {
+  amount_minor: Int8;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  id: Generated<string>;
+  import_id: string;
+  paid_on: Timestamp;
+  reference: string;
+  tenant_id: string;
+}
+
+export interface GrantsHistoryRow {
+  application_id: string | null;
+  checked_at: Generated<Timestamp>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  import_id: string;
+  loaded_at: Timestamp | null;
+  payment_id: string | null;
+  problems: Generated<Json>;
+  reference: string | null;
+  row_number: number;
+  state: string;
+  tenant_id: string;
+}
+
 export interface GrantsLabel {
   archived: Generated<boolean>;
   colour: string | null;
@@ -788,6 +839,10 @@ export interface DB {
   'grants.form_version': GrantsFormVersion;
   'grants.historic_file': GrantsHistoricFile;
   'grants.historic_import': GrantsHistoricImport;
+  'grants.history_form': GrantsHistoryForm;
+  'grants.history_import': GrantsHistoryImport;
+  'grants.history_payment': GrantsHistoryPayment;
+  'grants.history_row': GrantsHistoryRow;
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;

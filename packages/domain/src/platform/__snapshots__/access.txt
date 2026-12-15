@@ -32,6 +32,7 @@ grants.decisions.release (console; tenant, step-up for changes)
 grants.payments.request (console; tenant)
 grants.variations.approve (console; tenant)
 grants.documents.manage (console; tenant)
+grants.history.load (console; tenant)
 grants.programmes.approve (console; tenant)
 grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
@@ -111,6 +112,7 @@ tenant_admin (console, "Administrator"):
   platform.lists.download
   platform.questions.manage
   grants.documents.manage
+  grants.history.load
   platform.rates.manage
   platform.retention.manage
   platform.subject_access.request

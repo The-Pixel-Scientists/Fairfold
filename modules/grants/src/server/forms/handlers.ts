@@ -46,7 +46,7 @@ export function formHandlers(deps: FormDependencies) {
   async function lockedDraft(tx: Tx, id: string, whenPublished: string): Promise<VersionRow> {
     const row = await findVersion(tx, id);
     if (row === undefined) throw deps.notFound();
-    if (row.status === 'published') throw deps.refuse(409, whenPublished);
+    if (row.status !== 'draft') throw deps.refuse(409, whenPublished);
     return (
       (await findVersion(tx, id, true)) ?? Promise.reject(deps.refuse(409, formRefusals.changed))
     );

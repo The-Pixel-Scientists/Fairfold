@@ -19,6 +19,7 @@ import type { Args, GrantsDependencies, SentPaymentState } from '../programme/co
 import type { Tx } from '../programme/tables.ts';
 
 type RegisterTables = {
+  'grants.history_payment': { application_id: string; amount_minor: string; currency: string };
   'grants.decision': {
     application_id: string;
     outcome: string;
@@ -153,59 +154,66 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     if (decisions.length === 0) return [];
     const ids = decisions.map((row) => row.id);
 
-    const [variations, payments, reports, agreements, closeouts, owners, day] = await Promise.all([
-      db
-        .selectFrom('grants.variation')
-        .select(['application_id', 'award_after_minor'])
-        .where('application_id', 'in', ids)
-        .where('status', '=', 'applied')
-        .orderBy('settled_at')
-        .orderBy('id')
-        .execute(),
-      db
-        .selectFrom('grants.payment')
-        .select((eb) => [
-          'id',
-          'application_id',
-          eb.cast<string>('due_on', 'text').as('due_on'),
-          'amount_minor',
-          eb.cast<string | null>('paid_on', 'text').as('paid_on'),
-          'requested_at',
-        ])
-        .where('application_id', 'in', ids)
-        .orderBy('due_on')
-        .orderBy('position')
-        .execute(),
-      db
-        .selectFrom('grants.progress_report')
-        .select((eb) => [
-          'application_id',
-          'title',
-          eb.cast<string>('due_on', 'text').as('due_on'),
-          'state',
-        ])
-        .where('application_id', 'in', ids)
-        .where('state', '<>', 'accepted')
-        .orderBy('due_on')
-        .orderBy('created_at')
-        .execute(),
-      db
-        .selectFrom('grants.agreement')
-        .select(['application_id', 'state'])
-        .where('application_id', 'in', ids)
-        .execute(),
-      db
-        .selectFrom('grants.closeout')
-        .select('application_id')
-        .where('application_id', 'in', ids)
-        .execute(),
-      db
-        .selectFrom('grants.application_owner')
-        .select(['application_id', 'membership_id'])
-        .where('application_id', 'in', ids)
-        .execute(),
-      today(tx),
-    ]);
+    const [variations, payments, reports, agreements, closeouts, owners, day, earlier] =
+      await Promise.all([
+        db
+          .selectFrom('grants.variation')
+          .select(['application_id', 'award_after_minor'])
+          .where('application_id', 'in', ids)
+          .where('status', '=', 'applied')
+          .orderBy('settled_at')
+          .orderBy('id')
+          .execute(),
+        db
+          .selectFrom('grants.payment')
+          .select((eb) => [
+            'id',
+            'application_id',
+            eb.cast<string>('due_on', 'text').as('due_on'),
+            'amount_minor',
+            eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+            'requested_at',
+          ])
+          .where('application_id', 'in', ids)
+          .orderBy('due_on')
+          .orderBy('position')
+          .execute(),
+        db
+          .selectFrom('grants.progress_report')
+          .select((eb) => [
+            'application_id',
+            'title',
+            eb.cast<string>('due_on', 'text').as('due_on'),
+            'state',
+          ])
+          .where('application_id', 'in', ids)
+          .where('state', '<>', 'accepted')
+          .orderBy('due_on')
+          .orderBy('created_at')
+          .execute(),
+        db
+          .selectFrom('grants.agreement')
+          .select(['application_id', 'state'])
+          .where('application_id', 'in', ids)
+          .execute(),
+        db
+          .selectFrom('grants.closeout')
+          .select('application_id')
+          .where('application_id', 'in', ids)
+          .execute(),
+        db
+          .selectFrom('grants.application_owner')
+          .select(['application_id', 'membership_id'])
+          .where('application_id', 'in', ids)
+          .execute(),
+        today(tx),
+        // Payments another system made before Fairfold (#215) count as paid.
+        db
+          .selectFrom('grants.history_payment')
+          .select(['application_id', 'amount_minor', 'currency'])
+          .where('application_id', 'in', ids)
+          .execute(),
+      ]);
 
     // The last variation applied wins, as currentAward() reads it.
     const varied = new Map(
@@ -240,7 +248,15 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       const own = paymentsOf.get(decision.id) ?? [];
       const paid = own.filter((row) => paidOn(row) !== null);
       const unpaid = own.filter((row) => paidOn(row) === null);
-      const paidMinor = sum(paid.map((row) => Number(row.amount_minor)));
+      const paidMinor =
+        sum(paid.map((row) => Number(row.amount_minor))) +
+        sum(
+          earlier
+            .filter(
+              (row) => row.application_id === decision.id && row.currency === decision.currency,
+            )
+            .map((row) => Number(row.amount_minor)),
+        );
       const isClosed = closed.has(decision.id);
       const agreement = agreementOf.get(decision.id);
       const status: GrantStatus = isClosed

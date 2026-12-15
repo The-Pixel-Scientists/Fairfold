@@ -29,7 +29,8 @@ type FormTables = {
     tenant_id: string;
     round_id: string;
     version: number;
-    status: Generated<FormVersionStatus>;
+    /** 'legacy' holds history from another system (#215); reads leave it out. */
+    status: Generated<FormVersionStatus | 'legacy'>;
     definition: Json;
     published_at: Date | null;
     published_by: string | null;

@@ -36,6 +36,7 @@ describe('grants audit actions', () => {
         'grants.document',
         'grants.historic_import',
         'grants.historic_file',
+        'grants.history_import',
       ]),
     );
   });
@@ -147,6 +148,10 @@ describe('grants audit actions', () => {
       'Historic import rows added',
       'Historic file stored',
       'Historic file refused',
+      'History import started',
+      'History import mapping changed',
+      'History import checked',
+      'History import loaded',
     ]);
   });
 });

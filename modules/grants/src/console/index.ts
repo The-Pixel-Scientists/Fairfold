@@ -16,6 +16,7 @@ import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
 import { DOCUMENTS_PATH } from './documents/words.ts';
+import { HISTORY_PATH } from './history/words.ts';
 import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
@@ -184,6 +185,17 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./documents/HistoricImportPage.tsx'),
   },
   {
+    path: HISTORY_PATH,
+    title: 'Grants history',
+    load: () => import('./history/HistoryPage.tsx'),
+  },
+  {
+    path: `${HISTORY_PATH}/:importId`,
+    title: 'Grants history',
+    params: ids,
+    load: () => import('./history/HistoryImportPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -266,6 +278,12 @@ export const grantsNavigation = [
     to: DOCUMENTS_PATH,
     label: 'Documents',
     permission: 'grants.documents.manage',
+  },
+  {
+    page: 'history',
+    to: HISTORY_PATH,
+    label: 'Grants history',
+    permission: 'grants.history.load',
   },
 ] as const satisfies readonly {
   page: NavigationPage;

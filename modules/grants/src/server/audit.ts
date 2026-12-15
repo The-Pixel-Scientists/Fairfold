@@ -97,6 +97,9 @@ const ownView: SubjectRule = { none: "A member's own saved view, not about an ap
 const documents: SubjectRule = {
   none: 'A document link or historic file on a programme, grant or organisation, by host or state.',
 };
+const history: SubjectRule = {
+  none: 'A page of a whole history import, by row numbers and counts; each application it loads is its own record.',
+};
 const testSend: SubjectRule = { none: 'A template test sent to the member who asked for it.' };
 
 export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>> = {
@@ -207,4 +210,8 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.historic_import.rows_added': documents,
   'grants.historic_file.stored': documents,
   'grants.historic_file.refused': documents,
+  'grants.history_import.started': history,
+  'grants.history_import.mapping_changed': history,
+  'grants.history_import.checked': history,
+  'grants.history_import.loaded': history,
 };

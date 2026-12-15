@@ -171,17 +171,25 @@ export function financeHandlers(
     });
     const awardMinor = await award(tx, applicationId);
     const scheduledMinor = sum(payments.map((payment) => payment.amountMinor));
+    const currency = await applicationCurrency(tx, applicationId);
+    // Payments another system made before Fairfold (#215) count as paid.
+    const earlier = await financeDb(tx)
+      .selectFrom('grants.history_payment')
+      .select('amount_minor')
+      .where('application_id', '=', applicationId)
+      .where('currency', '=', currency)
+      .execute();
     return {
-      currency: await applicationCurrency(tx, applicationId),
+      currency,
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
       changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
       payments,
       totals: {
         scheduledMinor,
-        paidMinor: sum(
-          payments.filter((payment) => payment.paidOn !== null).map((p) => p.amountMinor),
-        ),
+        paidMinor:
+          sum(payments.filter((payment) => payment.paidOn !== null).map((p) => p.amountMinor)) +
+          sum(earlier.map((row) => Number(row.amount_minor))),
         unscheduledMinor: awardMinor === null ? null : awardMinor - scheduledMinor,
       },
     };

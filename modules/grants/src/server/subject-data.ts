@@ -279,6 +279,10 @@ export const withheld = {
       'An invitation to a round is made to the organisation, not to the person.',
     'grants.document_link':
       "A link to a document in the funder's own store, held against a programme, grant or organisation.",
+    'grants.history_row':
+      'A row of a history import is its number, source reference and problem codes, not about the person.',
+    'grants.history_payment':
+      "A payment another system made is the funder's record of paying the organisation's grant, not about the person.",
     'grants.historic_file':
       "A file loaded from the funder's earlier system against a grant or organisation, not about the person.",
   },

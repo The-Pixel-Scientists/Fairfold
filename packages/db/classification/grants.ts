@@ -714,6 +714,58 @@ export const grants = {
     stored_at: internal,
     created_at: internal,
   },
+  // Grants history from another system (#215, migration 0292). An import keeps
+  // its mapping (the file's column headings and outcome values, the funder's
+  // own filing) and, per row, its number, source reference and problem codes:
+  // never a cell of the file. A historic payment is the funder's record of
+  // paying the organisation's grant.
+  'grants.history_import': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    kind: internal,
+    programme_id: internal,
+    mapping: internal,
+    row_count: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.history_form': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    round_id: internal,
+    form_version_id: internal,
+    created_at: internal,
+  },
+  'grants.history_row': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    row_number: internal,
+    reference: internal,
+    state: internal,
+    problems: internal,
+    application_id: internal,
+    payment_id: internal,
+    checked_at: internal,
+    loaded_at: internal,
+    created_at: internal,
+  },
+  'grants.history_payment': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    application_id: internal,
+    reference: internal,
+    paid_on: internal,
+    amount_minor: internal,
+    currency: internal,
+    created_by: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -761,6 +813,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.round_invitation': { kind: 'party', column: 'organisation_id' },
   'grants.document_link': { kind: 'party', column: 'organisation_id' },
   'grants.historic_file': { kind: 'party', column: 'organisation_id' },
+  'grants.history_row': throughApplication,
+  'grants.history_payment': throughApplication,
+  // grants.history_import and grants.history_form are configuration.
   // grants.document_host and grants.historic_import are configuration too.
   // grants.label, grants.saved_view, grants.reminder_setting,
   // grants.audit_sample, grants.programme_case and grants.round_entry are
@@ -804,6 +859,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.document_link': setUp,
   'grants.historic_import': setUp,
   'grants.historic_file': setUp,
+  'grants.history_import': setUp,
+  'grants.history_form': setUp,
+  'grants.history_row': setUp,
+  'grants.history_payment': application('decisions', 'contract'),
   'grants.round': setUp,
   'grants.stage': setUp,
   'grants.rubric_criterion': setUp,

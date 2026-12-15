@@ -972,3 +972,6 @@ export * from './programme/case.ts';
 export * from './programme/entry.ts';
 export * from './documents/routes.ts';
 export * from './documents/manifest.ts';
+export * from './history/routes.ts';
+export * from './history/values.ts';
+export * from './history/file.ts';

@@ -246,6 +246,11 @@ export const permissions = {
     label: 'Link documents and load historic files',
     scopes: ['tenant'],
   },
+  'grants.history.load': {
+    app: 'console',
+    label: 'Load grants history from another system',
+    scopes: ['tenant'],
+  },
   'grants.programmes.approve': {
     app: 'console',
     label: 'Approve the case for a programme',

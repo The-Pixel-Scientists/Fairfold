@@ -45,6 +45,7 @@ export const eligibilityOutcomeSchema = z.enum(
 export const submissionRouteLabels = {
   portal: 'By the applicant',
   assisted: 'By staff for the applicant',
+  imported: 'Loaded from an earlier system',
 } as const;
 
 export type SubmissionRoute = keyof typeof submissionRouteLabels;
