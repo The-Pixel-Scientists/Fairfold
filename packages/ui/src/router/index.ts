@@ -8,7 +8,7 @@ export type { LinkProps } from './Link.tsx';
 export { RouteAnnouncer } from './RouteAnnouncer.tsx';
 export type { RouteAnnouncerProps } from './RouteAnnouncer.tsx';
 export { DEFAULT_LEAVE_MESSAGE, useLeaveGuard } from './useLeaveGuard.ts';
-export { useLocation, useNavigate, useParams, useSearch } from './context.ts';
+export { useLocation, useNavigate, useParams, useRecordTitle, useSearch } from './context.ts';
 export type {
   NavigateFunction,
   NavigateOptions,

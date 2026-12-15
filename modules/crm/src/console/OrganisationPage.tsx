@@ -8,13 +8,14 @@ import {
   Link,
   NotFoundPage,
   PageHeader,
-  RecordTasksPanel,
   Panel,
+  RecordTasksPanel,
   SummaryList,
   Tag,
-  WhenLoaded,
   useCan,
   useLoad,
+  useRecordTitle,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -139,6 +140,8 @@ function Loaded({ organisationId }: { organisationId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState<Editing>(null);
   const [said, setSaid] = useState('');
+  const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
+  useRecordTitle(found?.organisation.name);
   const changing: Changing = {
     editing,
     may,

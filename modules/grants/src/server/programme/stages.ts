@@ -31,6 +31,7 @@ const CRITERION_IN_USE =
 const DEFAULT_KIND =
   'This is one of the kinds of review every funder starts with. Rename it in the Wording settings.';
 
+const UNIQUE_VIOLATION = '23505';
 const NAME_TAKEN = 'Another kind of review already has this name. Choose a different name.';
 
 const QUESTION_IN_USE =
@@ -283,24 +284,34 @@ export function stageHandlers(deps: GrantsDependencies) {
     const actor = context.membership.id;
     const before = (await reviewKindNames(tx)).get(key) ?? null;
     if (before === name) return { key, name };
-    const taken = [...(await reviewKindNames(tx))].some(
-      ([other, word]) =>
-        other !== key && word.toLocaleLowerCase('en-GB') === name.toLocaleLowerCase('en-GB'),
-    );
+    const lower = name.toLocaleLowerCase('en-GB');
+    // A shipped kind's name counts as taken too, so no two kinds read alike.
+    const taken =
+      [...(await reviewKindNames(tx))].some(
+        ([other, word]) => other !== key && word.toLocaleLowerCase('en-GB') === lower,
+      ) || Object.values(reviewKinds).some((label) => label.toLocaleLowerCase('en-GB') === lower);
     if (taken) throw deps.refuse(409, NAME_TAKEN);
-    await db
-      .insertInto('grants.review_kind')
-      .values((eb) => ({
-        tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        key,
-        name,
-        created_by: actor,
-        updated_by: actor,
-      }))
-      .onConflict((conflict) =>
-        conflict.columns(['tenant_id', 'key']).doUpdateSet({ name, updated_by: actor }),
-      )
-      .execute();
+    try {
+      await db
+        .insertInto('grants.review_kind')
+        .values((eb) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          key,
+          name,
+          created_by: actor,
+          updated_by: actor,
+        }))
+        .onConflict((conflict) =>
+          conflict.columns(['tenant_id', 'key']).doUpdateSet({ name, updated_by: actor }),
+        )
+        .execute();
+    } catch (error) {
+      // Two saves of one name at once: the second meets the unique name.
+      if ((error as { code?: unknown }).code === UNIQUE_VIOLATION) {
+        throw deps.refuse(409, NAME_TAKEN);
+      }
+      throw error;
+    }
     await context.audit.record({
       action: 'grants.review_kind.named',
       entityId: context.session.tenant,

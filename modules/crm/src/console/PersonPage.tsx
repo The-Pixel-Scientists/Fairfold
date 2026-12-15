@@ -11,9 +11,10 @@ import {
   Panel,
   SummaryList,
   Tag,
-  WhenLoaded,
   useCan,
   useLoad,
+  useRecordTitle,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -45,6 +46,8 @@ function Loaded({ personId }: { personId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState(false);
   const [said, setSaid] = useState('');
+  const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
+  useRecordTitle(found === null ? null : personName(found.person));
   return (
     <>
       <p role="status" className="text-body font-medium text-success empty:hidden">

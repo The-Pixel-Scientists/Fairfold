@@ -7,6 +7,7 @@ import {
   Tag,
   useLoad,
   useLocation,
+  useRecordTitle,
   useSearch,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -73,6 +74,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadSubmission, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Submission';
+  useRecordTitle(loaded?.submission.organisation.name);
   const asked = useLocation().hash.slice(1);
 
   return (

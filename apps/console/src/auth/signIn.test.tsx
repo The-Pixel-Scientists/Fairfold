@@ -132,6 +132,19 @@ describe('the sign-in page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
+  it('offers no account and no single sign-on in a demo tab, where the personas are the way in', async () => {
+    stubApi({ 'GET /auth/session': signedOut });
+    window.sessionStorage.setItem('tps.demo-tab', '1');
+    try {
+      openConsole('/northfield/sign-in');
+      await screen.findByRole('heading', { level: 1, name: 'Sign in' });
+      expect(screen.getByRole('link', { name: 'Choose a persona' })).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
+    } finally {
+      window.sessionStorage.removeItem('tps.demo-tab');
+    }
+  });
+
   it('shows the password when asked, and hides it again', async () => {
     const user = userEvent.setup();
     stubApi({ 'GET /auth/session': signedOut });

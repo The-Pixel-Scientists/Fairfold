@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  buttonClassName,
   DataTable,
   EmptyState,
   Link,
@@ -11,8 +12,8 @@ import {
   Stats,
   SummaryList,
   Tag,
-  buttonClassName,
   useLoad,
+  useRecordTitle,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { RecordTasksPanel } from '@pixel-scientists/ui';
@@ -429,6 +430,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadGrant, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Grant';
+  useRecordTitle(loaded?.submission.organisation.name);
   const status = loaded === null ? null : statusOf(loaded);
   return (
     <>

@@ -6,7 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { programmeMessages } from '@pixel-scientists/grants/contracts';
+import { programmeMessages, reviewKinds } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
@@ -439,6 +439,20 @@ describe('rubrics', () => {
       name: 'Friendly look',
     });
     expect(shipped.statusCode).toBe(409);
+    // A shipped kind's name is taken too.
+    const shippedName = await t.send(t.managerA, 'PUT', '/console/review-kinds', {
+      key: other,
+      name: reviewKinds['peer_review'],
+    });
+    expect(shippedName.statusCode).toBe(409);
+    // Two saves of one new name at once: one is saved, the other refused, neither fails.
+    const twice = `Twice ${randomUUID().slice(0, 8)}`;
+    const both = await Promise.all(
+      [`a_${randomUUID().slice(0, 8)}`, `b_${randomUUID().slice(0, 8)}`].map((key) =>
+        t.send(t.managerA, 'PUT', '/console/review-kinds', { key, name: twice }),
+      ),
+    );
+    expect(both.map(({ statusCode }) => statusCode).sort()).toEqual([200, 409]);
     // Another funder does not see the name.
     const theirs = await answer<{ kinds: { key: string }[] }>(
       t.send(t.managerB, 'GET', '/console/review-kinds'),

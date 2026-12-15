@@ -16,6 +16,7 @@ import {
   Textarea,
   useLeaveGuard,
   useLoad,
+  useRecordTitle,
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -688,6 +689,7 @@ function Rubric({ roundId, stageId }: { roundId: string; stageId: string }) {
   const { state, retry } = useLoad(loadRubric, roundId);
   const loaded = state.status === 'ready' ? state.value : null;
   const stage = loaded?.stages.find(({ id }) => id === stageId);
+  useRecordTitle(loaded && stage ? `${loaded.round.title}, ${stage.name}` : null);
 
   return (
     <>
