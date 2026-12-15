@@ -187,6 +187,22 @@ describe('the countries of a submission', () => {
       t.send(t.managerA, 'PUT', countriesPath(id), { work: [], benefit: [] }),
     );
     expect(cleared).toEqual({ work: [], benefit: [] });
+
+    // Each change keeps the countries taken off and added, named with their list.
+    await answer(t.send(t.managerA, 'PUT', countriesPath(id), { work: ['GB'], benefit: ['GB'] }));
+    await answer(t.send(t.managerA, 'PUT', countriesPath(id), { work: ['GB'], benefit: ['KE'] }));
+    const changes = await t.rows<{ changes: Record<string, unknown> }>(
+      `SELECT changes FROM app.audit_event
+        WHERE action = 'grants.application.countries_changed' AND entity_id = $1
+        ORDER BY occurred_at, id`,
+      [id],
+    );
+    expect(changes.map((row) => row.changes['grants.application_country.country_code'])).toEqual([
+      { before: [], after: ['work KE', 'work GB', 'benefit UG', 'benefit KE'] },
+      { before: ['work KE', 'work GB', 'benefit UG', 'benefit KE'], after: [] },
+      { before: [], after: ['work GB', 'benefit GB'] },
+      { before: ['benefit GB'], after: ['benefit KE'] },
+    ]);
   });
 });
 
