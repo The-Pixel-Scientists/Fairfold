@@ -15,6 +15,7 @@ import {
   insertRow,
   insertStatement,
   outcome,
+  type Row,
   type TestTenant,
 } from '../tenants.ts';
 import {
@@ -26,6 +27,27 @@ import {
   type InsightParts,
 } from './fixtures.ts';
 
+/** A dashboard only its maker sees. */
+const dashboardRow = (tenant: TestTenant, member: string): Row => ({
+  tenant_id: tenant.id,
+  name: 'Synthetic dashboard',
+  created_by: member,
+  updated_by: member,
+});
+
+/** A weekly email of the report to its maker, on Mondays at nine. */
+const scheduleRow = (tenant: TestTenant, member: string, report: string): Row => ({
+  tenant_id: tenant.id,
+  report_id: report,
+  frequency: 'weekly',
+  day: 1,
+  hour: 9,
+  recipients: 'me',
+  next_send_at: '2027-01-04T09:00:00Z',
+  created_by: member,
+  updated_by: member,
+});
+
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'insight.report_definition': async (client, tenant) =>
     definitionRow(tenant, await addMember(client, tenant)),
@@ -33,6 +55,49 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     ruleRow(tenant, await addMember(client, tenant)),
   'insight.publication_run': async (client, tenant) =>
     runRow(tenant, await addMember(client, tenant)),
+  'insight.dashboard': async (client, tenant) =>
+    dashboardRow(tenant, await addMember(client, tenant)),
+  'insight.dashboard_tile': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      dashboard_id: await insertRow(client, 'insight.dashboard', dashboardRow(tenant, member)),
+      report_id: await insertRow(
+        client,
+        'insight.report_definition',
+        definitionRow(tenant, member),
+      ),
+      chart: 'table',
+      position: 0,
+    };
+  },
+  'insight.report_schedule': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    const report = await insertRow(
+      client,
+      'insight.report_definition',
+      definitionRow(tenant, member),
+    );
+    return scheduleRow(tenant, member, report);
+  },
+  'insight.report_email': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    const report = await insertRow(
+      client,
+      'insight.report_definition',
+      definitionRow(tenant, member),
+    );
+    return {
+      tenant_id: tenant.id,
+      schedule_id: await insertRow(
+        client,
+        'insight.report_schedule',
+        scheduleRow(tenant, member, report),
+      ),
+      recipient_membership_id: member,
+      due_at: '2027-01-04T09:00:00Z',
+    };
+  },
 };
 
 describe('insight cross-tenant denial', { timeout: 120_000 }, () => {

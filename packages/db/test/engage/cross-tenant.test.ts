@@ -46,6 +46,17 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     return deliveryRow(tenant, parts.mailing, parts.person);
   },
   'engage.story': async (client, tenant) => storyRow(tenant, await addMember(client, tenant)),
+  'engage.mailing_template': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      name: 'Synthetic template',
+      subject: 'Synthetic subject',
+      body: 'A plainly synthetic body.',
+      created_by: member,
+      updated_by: member,
+    };
+  },
   'engage.story_consent': async (client, tenant) => {
     const { member, story } = await addStory(client, tenant);
     return {
