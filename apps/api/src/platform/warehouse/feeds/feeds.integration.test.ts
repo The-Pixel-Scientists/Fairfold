@@ -82,7 +82,16 @@ const rows = (sql: string) => asMigrator(async (client) => (await client.query(s
 
 beforeAll(async () => {
   t = await startProgrammeApi('41492', undefined, undefined, () => ({ settings }));
-  worker = createDatabase<unknown>({ ...databaseSettings('app_worker', 2), role: 'app_worker' });
+  const workerSettings = databaseSettings('app_worker', 2);
+  worker = createDatabase<unknown>({
+    host: workerSettings.host,
+    port: workerSettings.port,
+    database: workerSettings.database,
+    password: workerSettings.password,
+    role: 'app_worker',
+    maxConnections: 2,
+    applicationName: 'tps-db-tests',
+  });
 }, 120_000);
 
 afterAll(async () => {
