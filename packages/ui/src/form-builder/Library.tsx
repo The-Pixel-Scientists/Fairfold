@@ -159,7 +159,8 @@ export function LinkedField({
         <Button
           variant="quiet"
           onClick={() => {
-            const { savesTo: _unlinked, ...plain } = field;
+            const plain = { ...field };
+            delete plain.savesTo;
             onChange(plain);
           }}
         >
