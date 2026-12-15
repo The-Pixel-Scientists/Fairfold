@@ -58,7 +58,7 @@ describe('a warehouse report’s figures', () => {
     );
 
     const chart = screen.getByRole('list', {
-      name: /Awards by programme: Number of rows by group/,
+      name: /Awards by programme: How many by group/,
     });
     expect(within(chart).getByText('Arts')).toBeTruthy();
     expect(within(chart).getByText('30')).toBeTruthy();

@@ -4,7 +4,7 @@ import { DataTable } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { ReportDefinition, ReportResult } from '../../contracts/index.ts';
-import { plainName } from '../format.ts';
+import { columnWords, isMinorUnits, measureWords, plainName } from '../format.ts';
 
 type Cell = ReportResult['rows'][number][number];
 interface Line {
@@ -19,13 +19,21 @@ const show = (value: Cell): string =>
       ? value.toLocaleString('en-GB')
       : String(value);
 
-/** A measure such as `sum.amount_minor` in words: "Sum of amount minor"; `count` is "Number of rows". */
-function measureName(measure: string): string {
-  const [fn = '', column] = measure.split('.');
-  return column === undefined
-    ? 'Number of rows'
-    : `${plainName(fn)} of ${column.replaceAll('_', ' ')}`;
-}
+/** A stored choice such as `charitable_incorporated_organisation`, in words; anything else as it is. */
+const STORED_CHOICE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+
+/** A group's value: a stored choice in words, so a chart and table read as plain English. */
+const showGroup = (value: Cell): string =>
+  typeof value === 'string' && STORED_CHOICE.test(value) ? plainName(value) : show(value);
+
+/** A measure's value: money kept in minor units shown in major units, with pence. */
+const showMeasure = (value: Cell, measure: string): string =>
+  typeof value === 'number' && isMinorUnits(measure)
+    ? (value / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : show(value);
+
+/** A measure such as `sum.amount_minor` in words: "Sum of amount"; `count` is "How many". */
+const measureName = measureWords;
 
 /** The most bars a chart draws; past it, the table still has every row. */
 export const MAX_BARS = 25;
@@ -47,7 +55,14 @@ export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | 
   return result.rows.flatMap((cells) => {
     const value = cells[measureAt];
     if (typeof value !== 'number') return [];
-    return [{ label: groupAt.map((index) => show(cells[index] ?? null)).join(', '), value }];
+    const measures: Record<string, string> = report.measures;
+    const measure = measures[result.columns[measureAt]?.itemId ?? ''] ?? 'count';
+    return [
+      {
+        label: groupAt.map((index) => showGroup(cells[index] ?? null)).join(', '),
+        value: isMinorUnits(measure) ? value / 100 : value,
+      },
+    ];
   });
 }
 
@@ -113,10 +128,15 @@ export function WarehouseResult({
   const columns: Column<Line>[] = result.columns.map(({ itemId, role }, index) => ({
     key: itemId,
     header:
-      role === 'group' ? plainName(groups[itemId] ?? '') : measureName(measures[itemId] ?? 'count'),
+      role === 'group'
+        ? plainName(columnWords(groups[itemId] ?? ''))
+        : measureName(measures[itemId] ?? 'count'),
     rowHeader: index === 0,
     align: role === 'measure' ? 'end' : 'start',
-    cell: (line) => show(line.cells[index] ?? null),
+    cell: (line) =>
+      role === 'group'
+        ? showGroup(line.cells[index] ?? null)
+        : showMeasure(line.cells[index] ?? null, measures[itemId] ?? 'count'),
   }));
   const bars = chart ? barsOf(report, result) : null;
   return (

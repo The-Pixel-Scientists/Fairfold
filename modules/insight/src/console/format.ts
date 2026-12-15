@@ -64,3 +64,21 @@ export function plainName(name: string): string {
   const words = name.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/**
+ * A warehouse column in words: underscores become spaces, and a money column
+ * kept in minor units (`amount_minor`) is named without them ("amount").
+ */
+export function columnWords(column: string): string {
+  return column.replace(/_minor$/, '').replaceAll('_', ' ');
+}
+
+/** Whether a measure such as `sum.amount_minor` adds up money kept in minor units. */
+export const isMinorUnits = (measure: string): boolean =>
+  /^(?:sum|min|max|average)\..*_minor$/.test(measure);
+
+/** A measure in words: `count` is "How many", `sum.amount_minor` is "Sum of amount". */
+export function measureWords(measure: string): string {
+  const [fn = '', column] = measure.split('.');
+  return column === undefined ? 'How many' : `${plainName(fn)} of ${columnWords(column)}`;
+}

@@ -571,7 +571,7 @@ describe('insight dashboards', () => {
       await screen.findByRole('heading', { level: 1, name: 'Board pack figures' }),
     ).toBeTruthy();
     const chart = await screen.findByRole('list', {
-      name: 'Awards by programme: Number of rows by group',
+      name: 'Awards by programme: How many by group',
     });
     expect(within(chart).getByText('30')).toBeTruthy();
     expect(
