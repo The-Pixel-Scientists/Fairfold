@@ -1,0 +1,84 @@
+# Reporting
+
+Choose **Reporting** in the main navigation. It holds saved reports,
+dashboards made of those reports, and emails that tell people when to look at
+a report again.
+
+## Who can do what
+
+| Task                                                                                      | Permission           |
+| ----------------------------------------------------------------------------------------- | -------------------- |
+| Run reports, open dashboards shared with you, and email a report to yourself or your team | Run and view reports |
+| Create and change reports and dashboards                                                  | Set up reports       |
+
+The **Analyst** role has both. **Programme manager** can run and view
+reports.
+Change who has what under [Team and roles](team-and-roles.md).
+
+Reports are shared across your organisation: anyone who can run reports can
+open any saved report. Dashboards are not. Each one says who sees it.
+
+## Create a report
+
+1. Under **Reports**, choose **Create report**.
+2. In **Kind of report**, choose **Warehouse report** for applications,
+   decisions, payments and the other tables, or **Equality monitoring report**
+   for monitoring answers with small numbers hidden.
+3. Give it a **Name**, and a **Description** if it helps.
+4. In **Table to read**, choose the table.
+5. In **Count or add up**, choose from 1 to 10 figures. **How many** counts
+   rows. **Sum of amount** and the other sums add up a column. Money is
+   stored in pence and shown in pounds.
+6. In **Group by**, choose up to 3 columns to break the figures down.
+7. Save it. The report page shows the figures as a table and a bar chart.
+
+Groups show in words, so a stored value such as `in_review` reads as
+"In review".
+
+Every change to a report is kept. Its history shows what changed, by whom and
+when.
+
+## Dashboards
+
+A dashboard puts several saved reports on one page, so the figures you check
+every week are in one place.
+
+1. Under **Dashboards**, choose **Create dashboard**.
+2. Name it and choose **Who sees it**:
+   - **Only me**
+   - **A team I am in**: the team as it stands, so people who join later see
+     it too.
+   - **Everyone who reads reports**
+3. Under **Reports**, choose a report for each tile, and whether it shows as a
+   **Bar chart** or a **Table**. Put the tiles in the order you want.
+4. Choose **Create dashboard**.
+
+Each tile runs its report when the dashboard opens, so the figures are always
+current. Choose **Open the report** on a tile to see the whole report.
+
+## Email a report on a schedule
+
+On a report's page, choose **Email this report**.
+
+1. Choose **Every week** or **Every month**.
+2. Choose the **Day of the week**, or the **Day of the month**. A monthly
+   email goes up to the 28th, which every month has.
+3. Choose the **Time**. It is in your organisation's time zone.
+4. Choose who gets it: **Me**, or **A team I am in**. A team gets it as the
+   team stands each time it is sent.
+5. Choose **Start emailing**.
+
+The email names the report and links to it. It holds no figures: the person
+signs in and sees the report with their own access. Fairfold checks each
+recipient again every time it sends, so someone who has left, or who can no
+longer run reports, stops getting it.
+
+To pause it, tick **Pause it for now**. To end it, choose **Stop emailing**.
+
+For the link to work, the operator sets `TPS_CONSOLE_ORIGIN` for the worker.
+See [self-hosting](../self-hosting/README.md).
+
+## What is recorded
+
+Running a report, and creating, changing or removing a report, a dashboard or
+a scheduled email, is recorded in the [audit log](audit-log.md).
