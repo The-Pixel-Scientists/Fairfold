@@ -11,6 +11,7 @@ import {
   Button,
   CurrencyInput,
   FormField,
+  LongText,
   Meter,
   Panel,
   RadioGroup,
@@ -364,7 +365,11 @@ function PartnerItem({ partner }: { partner: Partner }) {
       {partner.shareMinor !== null && (
         <span className="text-sm">Share: {pounds(partner.shareMinor)}</span>
       )}
-      {partner.note !== '' && <span className="text-body whitespace-pre-line">{partner.note}</span>}
+      {partner.note !== '' && (
+        <LongText as="span" lines={3} label="the note" className="text-body">
+          {partner.note}
+        </LongText>
+      )}
     </span>
   );
 }

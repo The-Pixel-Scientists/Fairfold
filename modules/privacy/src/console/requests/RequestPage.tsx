@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, Link, Notice, PageHeader, Panel, SummaryList, Tag } from '@pixel-scientists/ui';
+import {
+  Button,
+  Link,
+  LongText,
+  Notice,
+  PageHeader,
+  Panel,
+  SummaryList,
+  Tag,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { getRightsRequest, updateRightsRequest } from '../../contracts/index.ts';
@@ -74,7 +83,11 @@ function Request({ request, onChange, reload }: Props) {
             { term: 'Identity check', value: identityWords[request.identityCheck] },
             {
               term: 'Summary',
-              value: <span className="whitespace-pre-wrap">{request.summary}</span>,
+              value: (
+                <LongText as="span" lines={6} label="the summary">
+                  {request.summary}
+                </LongText>
+              ),
             },
             {
               term: 'Consent history',

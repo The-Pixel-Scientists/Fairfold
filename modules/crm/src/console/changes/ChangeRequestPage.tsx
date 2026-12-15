@@ -12,6 +12,7 @@ import {
   DataTable,
   FormField,
   Link,
+  LongText,
   PageHeader,
   Panel,
   Tag,
@@ -180,7 +181,9 @@ function RequestView({ initial }: { initial: ChangeRequest }) {
       />
       {request.state === 'declined' && request.reason !== '' && (
         <Panel title="Why it was declined">
-          <p className="text-body whitespace-pre-line">{request.reason}</p>
+          <LongText lines={8} className="text-body">
+            {request.reason}
+          </LongText>
         </Panel>
       )}
       {request.state !== 'pending' && request.decidedBy !== null && (

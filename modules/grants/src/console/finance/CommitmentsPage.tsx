@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, Notice, PageHeader, Stats, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  DataTable,
+  EmptyState,
+  Notice,
+  PageHeader,
+  Stats,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { CommitmentSchedule } from '../../contracts/index.ts';
@@ -45,6 +53,16 @@ const columnsIn = (currency: string): readonly Column<Row>[] => [
 function Schedule({ schedule }: { schedule: CommitmentSchedule }) {
   const total = (pick: (row: Omit<Row, 'month'>) => number) =>
     schedule.months.reduce((sum, row) => sum + pick(row), 0) + pick(schedule.later);
+  if (total((row) => row.payments) === 0 && schedule.missingRates.length === 0) {
+    return (
+      <EmptyState title="Nothing is committed yet">
+        <p>
+          A payment counts here from the moment it is scheduled on an awarded grant until it is
+          paid. Open a grant and add its payments to see what you owe, month by month.
+        </p>
+      </EmptyState>
+    );
+  }
   return (
     <>
       <Stats

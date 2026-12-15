@@ -13,6 +13,7 @@ import {
   DateInput,
   FormField,
   Input,
+  LongText,
   Panel,
   Select,
   Tag,
@@ -572,7 +573,9 @@ function RiskItem({
         {trend !== null && ` · ${trend}`}
       </p>
       {current.mitigation !== '' && (
-        <p className="text-body whitespace-pre-line text-ink">{current.mitigation}</p>
+        <LongText lines={3} label={`how "${risk.title}" is managed`} className="text-body text-ink">
+          {current.mitigation}
+        </LongText>
       )}
       <details>
         <summary className="cursor-pointer text-body text-link">
@@ -580,7 +583,13 @@ function RiskItem({
         </summary>
         <div className="mt-3 flex flex-col gap-3">
           {risk.description !== '' && (
-            <p className="text-body whitespace-pre-line text-ink">{risk.description}</p>
+            <LongText
+              lines={6}
+              label={`the description of "${risk.title}"`}
+              className="text-body text-ink"
+            >
+              {risk.description}
+            </LongText>
           )}
           <DataTable
             caption={`How "${risk.title}" has been reviewed`}

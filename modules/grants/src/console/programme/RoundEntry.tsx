@@ -16,6 +16,7 @@ import {
   FormField,
   Input,
   Link,
+  LongText,
   Panel,
   RadioGroup,
   Select,
@@ -299,7 +300,15 @@ function Invitations({
       key: 'note',
       header: 'Note',
       cell: (row) =>
-        row.note === '' ? <None /> : <span className="whitespace-pre-line">{row.note}</span>,
+        row.note === '' ? (
+          <None />
+        ) : (
+          <span className="block min-w-48 max-w-96 whitespace-normal">
+            <LongText as="span" lines={3} label="the note">
+              {row.note}
+            </LongText>
+          </span>
+        ),
     },
     {
       key: 'action',

@@ -5,6 +5,7 @@ import {
   DataTable,
   EmptyState,
   Link,
+  LongText,
   PageHeader,
   SummaryList,
   useLoad,
@@ -209,7 +210,9 @@ function Programme({ programmeId }: { programmeId: string }) {
                         description === '' ? (
                           <span className="text-muted">No description yet.</span>
                         ) : (
-                          <span className="whitespace-pre-line">{description}</span>
+                          <LongText as="span" lines={6} label="the description">
+                            {description}
+                          </LongText>
                         ),
                     },
                   ]}

@@ -24,7 +24,7 @@ function Note({ note, focused }: { note: NoteView; focused: boolean }) {
       <p className="text-sm text-muted">
         {nameOf(note.author.name)}, {formatMoment(note.createdAt)}
       </p>
-      <Body text={note.body} />
+      <Body text={note.body} label="the note" />
       {note.mentions.length > 0 && (
         <p className="text-sm text-muted">
           Mentioned: {note.mentions.map((member) => nameOf(member.name)).join(', ')}

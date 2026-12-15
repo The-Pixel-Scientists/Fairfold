@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, EmptyState, FormField, Select, Textarea, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  EmptyState,
+  FormField,
+  LongText,
+  Select,
+  Textarea,
+  useSubmit,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { createLearningNote, removeLearningNote } from '../contracts/index.ts';
@@ -123,7 +131,9 @@ export function NotesSection({
                 {' · '}
                 {formatDay(note.createdAt)}
               </p>
-              <p className="whitespace-pre-line text-body text-ink">{note.text}</p>
+              <LongText lines={6} label="the note" className="text-body text-ink">
+                {note.text}
+              </LongText>
               {canChange && (
                 <div>
                   <Button

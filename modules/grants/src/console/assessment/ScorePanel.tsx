@@ -6,6 +6,7 @@ import {
   ErrorSummary,
   FormField,
   Link,
+  LongText,
   Meter,
   SaveStatus,
   Textarea,
@@ -240,7 +241,11 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
                     </span>
                   </dt>
                   {entry?.comment ? (
-                    <dd className="text-body whitespace-pre-line text-muted">{entry.comment}</dd>
+                    <dd className="text-body text-muted">
+                      <LongText as="span" lines={4} label="the comment">
+                        {entry.comment}
+                      </LongText>
+                    </dd>
                   ) : null}
                 </div>
               );

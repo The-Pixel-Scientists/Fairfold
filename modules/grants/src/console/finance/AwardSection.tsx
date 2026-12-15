@@ -13,6 +13,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  LongText,
   Panel,
   rejectionReasonLabels,
   Select,
@@ -622,7 +623,9 @@ function VariationRow({
           {variationStatuses[variation.status]}
         </Tag>
       </h3>
-      <p className="whitespace-pre-line text-body text-ink">{variation.reason}</p>
+      <LongText lines={4} label="the reason" className="text-body text-ink">
+        {variation.reason}
+      </LongText>
       <p className="text-sm text-muted">
         Asked for on {dayOf(variation.createdAt)}, leaving {variation.payments.length}{' '}
         {variation.payments.length === 1 ? 'payment' : 'payments'}.
@@ -881,7 +884,9 @@ function CloseoutPanel({
               ]}
             />
             {closeout.note !== '' && (
-              <p className="whitespace-pre-line text-body text-ink">{closeout.note}</p>
+              <LongText lines={6} label="the closing note" className="text-body text-ink">
+                {closeout.note}
+              </LongText>
             )}
           </>
         ) : closing ? (
