@@ -17,6 +17,7 @@ const FILTER_KEYS = [
   'eligibility',
   'late',
   'organisationId',
+  'applicantPersonId',
 ] as const;
 
 type FilterKey = (typeof FILTER_KEYS)[number];

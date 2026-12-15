@@ -61,6 +61,9 @@ function matching(tx: Tx, filters: Filters) {
   if (filters.organisationId !== undefined) {
     query = query.where('a.organisation_id', '=', filters.organisationId);
   }
+  if (filters.applicantPersonId !== undefined) {
+    query = query.where('a.applicant_person_id', '=', filters.applicantPersonId);
+  }
   if (filters.eligibility !== undefined) {
     const outcome = filters.eligibility;
     query = query.where((eb) => eb(latestEligibility(eb), '=', outcome));

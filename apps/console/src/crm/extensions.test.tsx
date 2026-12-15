@@ -236,3 +236,60 @@ describe("an organisation's record in CRM", () => {
     );
   });
 });
+
+const PERSON = uuid(2);
+
+const personRecord = {
+  state: 'current',
+  status: 'active',
+  person: {
+    id: PERSON,
+    givenName: 'Sam',
+    familyName: 'Patel',
+    email: 'sam@example.org',
+    phone: null,
+    organisations: [],
+    consents: [],
+  },
+  lists: [],
+  externalReferences: [],
+  timeline: { interactions: 0, latestAt: null },
+};
+
+describe("a person's record in CRM", () => {
+  const personKey = `GET /console/crm/people/${PERSON}`;
+  const personTimelineKey = `GET /console/crm/parties/${PERSON}/timeline`;
+  const appliedKey = `GET /console/submissions?applicantPersonId=${PERSON}`;
+
+  it('shows the applications they made, with their figures, linking to the list', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'crm'] })),
+      [personKey]: ok(personRecord),
+      [personTimelineKey]: ok({ interactions: [], nextCursor: null }),
+      [appliedKey]: ok(applications),
+    });
+    openConsole(`/northfield/crm/people/${PERSON}`);
+
+    const panel = await screen.findByRole('region', { name: 'Applications made' });
+    const glance = within(panel).getByRole('group', { name: 'Applications at a glance' });
+    expect(glance.textContent).toContain('Applications3For 1 organisation');
+    expect(glance.textContent).toContain('Funded150% of 2 decided');
+    const rows = within(panel).getAllByRole('row').slice(1);
+    expect(rows[0]?.textContent).toContain('Community FundRound 1Riverside Trust');
+    expect(
+      within(panel).getByRole('link', { name: 'Open in submissions' }).getAttribute('href'),
+    ).toBe(`/northfield/submissions?applicantPersonId=${PERSON}`);
+  });
+
+  it('shows nothing of grants for someone who made no applications', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'crm'] })),
+      [personKey]: ok(personRecord),
+      [personTimelineKey]: ok({ interactions: [], nextCursor: null }),
+      [appliedKey]: ok({ submissions: [], total: 0, nextCursor: null }),
+    });
+    openConsole(`/northfield/crm/people/${PERSON}`);
+    await screen.findByRole('heading', { name: 'Sam Patel', level: 1 });
+    expect(screen.queryByRole('region', { name: 'Applications made' })).toBeNull();
+  });
+});

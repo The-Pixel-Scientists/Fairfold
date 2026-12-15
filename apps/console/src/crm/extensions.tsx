@@ -22,6 +22,7 @@ import {
   OrganisationApplicationsPanel,
   OrganisationFunding,
   OrganisationGrantsPanel,
+  PersonApplicationsPanel,
 } from '@pixel-scientists/grants/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
@@ -99,6 +100,14 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
 
 /** What the console adds to a person's page, in the order it shows. */
 export const personExtensions: readonly PersonExtension[] = [
+  {
+    key: 'grants',
+    Panels: onlyWhen<PersonPartProps>(
+      'grants',
+      'grants.applications.read',
+      PersonApplicationsPanel,
+    ),
+  },
   {
     key: 'governance',
     Panels: onlyWhen<PersonPartProps>('governance', 'governance.records.read', PersonSeatsPanel),
