@@ -29,6 +29,7 @@ import { DEMO_MARK } from '../src/demo.ts';
 import { checkConnection } from './guard.ts';
 import { writeTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
@@ -47,8 +48,9 @@ const LOCK_TIMEOUT = '60s';
 
 /**
  * The demo's one funder, Hollinsea Community Foundation (scenarios/demo/),
- * with its grants, its tools' rows from the wave1 parts, and its history,
- * in one transaction. With the demo's bank details secret, the payees
+ * with its grants, its tools' rows from the wave1 parts, its history and
+ * five years of past grant-making (scenarios/demo/archive.ts), in one
+ * transaction. With the demo's bank details secret, the payees
  * waiting in Payments get bank details too (scenarios/demo/bank.ts).
  */
 export async function writeDemo(
@@ -80,6 +82,7 @@ export async function writeDemo(
     await writeImpact(writer);
     await writeTools(writer);
     if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);
+    await writeArchive(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

@@ -31,7 +31,7 @@ const quoted = (client: pg.ClientBase, table: string) =>
     .join('.');
 
 /** Insert `rows`, which all have the same columns and an id, keeping the ids under `table`. */
-async function insertRows(
+export async function insertRows(
   client: pg.ClientBase,
   table: string,
   rows: readonly Row[],
