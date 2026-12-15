@@ -55,7 +55,7 @@ describe('a submission', () => {
       'step',
     );
     expect(screen.getByText('Ready to move on')).toBeTruthy();
-    await expectTitle('Submission – Fairfold Grants console');
+    await expectTitle('Harbourside Youth Project – Submission – Fairfold Grants console');
   });
 
   it('goes back to the list with its filters and page', async () => {
