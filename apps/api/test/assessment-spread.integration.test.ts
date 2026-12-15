@@ -6,9 +6,14 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { ScoreSpread, SubmissionScores } from '@pixel-scientists/grants/contracts';
+import type {
+  ReviewerWorkload,
+  ScoreSpread,
+  SubmissionScores,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import {
   noContent,
   ORGANISATION,
@@ -168,5 +173,58 @@ describe('the spread of scores', () => {
     // A draft is no submission.
     expect((await t.send(t.managerA, 'GET', scores(draft.id))).statusCode).toBe(404);
     expect((await t.send(t.managerA, 'GET', spread(randomUUID()))).statusCode).toBe(404);
+  });
+});
+
+describe('reviewer workload', () => {
+  it('counts each reviewer’s reviews by round, overdue past the stage’s date, and how their scores sit', async () => {
+    const round = await t.reviewRound();
+    const s1 = await t.submission(round);
+    const s2 = await t.submission(round);
+    await answer(t.pool(round.open, t.grace, t.alan, t.edsger));
+    await answer(t.assign(round.review.id, [s1], t.grace, t.alan, t.edsger));
+    await answer(t.assign(round.review.id, [s2], t.grace));
+    // On a 1 to 5 scale: Grace totals 3.33 and Alan 5, 1.67 apart, 42% of the scale.
+    await submit(round, s1, t.grace, 4, 2);
+    await submit(round, s1, t.alan, 5, 5);
+    const edsgers = (await t.assignmentsOf(s1)).get(t.edsger.membershipId);
+    await noContent(t.send(t.edsger, 'POST', `/console/reviews/${edsgers}/conflict`));
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('UPDATE grants.stage SET reviews_due_on = current_date - 3 WHERE id = $1', [
+        round.review.id,
+      ]),
+    );
+
+    const workload = await answer<ReviewerWorkload>(
+      t.send(t.managerA, 'GET', `/console/reviewer-workload?programmeId=${round.open.programmeId}`),
+    );
+    const of = (member: Member) =>
+      workload.reviewers.find((load) => load.reviewer.membershipId === member.membershipId);
+
+    expect(workload.reviewers[0]?.reviewer.membershipId).toBe(t.grace.membershipId);
+    expect(of(t.grace)).toMatchObject({
+      reviewer: { name: 'Grace Hopper' },
+      assigned: 2,
+      submitted: 1,
+      open: 1,
+      overdue: 1,
+      conflicted: 0,
+      oldestOverdueDays: 3,
+      compared: 1,
+      difference: -42,
+      rounds: [{ roundId: round.open.round.id, assigned: 2, submitted: 1, overdue: 1 }],
+    });
+    expect(of(t.alan)).toMatchObject({ overdue: 0, compared: 1, difference: 42 });
+    expect(of(t.edsger)).toMatchObject({ assigned: 0, conflicted: 1, difference: null });
+  });
+
+  it('is for members who assign reviews, within their own tenant', async () => {
+    expect((await t.send(t.grace, 'GET', '/console/reviewer-workload')).statusCode).toBe(403);
+    const other = await answer<ReviewerWorkload>(
+      t.send(t.managerB, 'GET', '/console/reviewer-workload'),
+    );
+    expect(
+      other.reviewers.some((load) => load.reviewer.membershipId === t.grace.membershipId),
+    ).toBe(false);
   });
 });

@@ -90,4 +90,56 @@ export const getSubmissionScores = defineRoute({
   responses: { 200: submissionScoresSchema },
 });
 
-export const spreadRoutes = { getScoreSpread, getSubmissionScores } as const;
+/**
+ * One reviewer's load across rounds (issue 182): assignments not
+ * conflicted, those submitted, those still open, and those open past their
+ * stage's review date. `compared` counts their submitted reviews of a
+ * submission someone else also reviewed at the same stage; `difference` is
+ * how far their totals sit from the others' on those, as a percentage of the
+ * rubric's scale, positive when they score higher. Null until there is one.
+ */
+export const reviewerLoadSchema = z.object({
+  reviewer: reviewerRefSchema,
+  assigned: z.int(),
+  submitted: z.int(),
+  open: z.int(),
+  overdue: z.int(),
+  conflicted: z.int(),
+  /** Days the oldest overdue review is past its date. */
+  oldestOverdueDays: z.int().nullable(),
+  rounds: z.array(
+    z.object({
+      roundId: idSchema,
+      roundTitle: z.string(),
+      assigned: z.int(),
+      submitted: z.int(),
+      overdue: z.int(),
+      /** The soonest review date of an open review. */
+      dueOn: z.iso.date().nullable(),
+    }),
+  ),
+  compared: z.int(),
+  difference: z.number().nullable(),
+});
+
+export type ReviewerLoad = z.infer<typeof reviewerLoadSchema>;
+
+export const reviewerWorkloadSchema = z.object({
+  reviewers: z.array(reviewerLoadSchema),
+  /** The day overdue is counted from, in the funder's time zone. */
+  today: z.iso.date(),
+});
+
+export type ReviewerWorkload = z.infer<typeof reviewerWorkloadSchema>;
+
+export const getReviewerWorkload = defineRoute({
+  ...spread,
+  method: 'GET',
+  path: '/console/reviewer-workload',
+  summary:
+    "Read each reviewer's assigned, submitted and overdue reviews across rounds, and how their scores compare",
+  query: z.strictObject({ programmeId: idSchema.optional() }),
+  responses: { 200: reviewerWorkloadSchema },
+});
+
+export const spreadRoutes = { getScoreSpread, getSubmissionScores, getReviewerWorkload } as const;

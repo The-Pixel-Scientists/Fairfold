@@ -11,7 +11,7 @@ import type { NavigationPage, Permission } from '@pixel-scientists/domain/platfo
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 import { lazy } from 'react';
 
-import { REVIEWS_PATH } from './assessment/paths.ts';
+import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
@@ -178,6 +178,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./decisions/ReleasePage.tsx'),
   },
   {
+    path: REVIEW_WORKLOAD_PATH,
+    title: 'Reviewer workload',
+    load: () => import('./assessment/WorkloadPage.tsx'),
+  },
+  {
     path: REVIEWS_PATH,
     title: 'My reviews',
     load: () => import('./assessment/MyReviewsPage.tsx'),
@@ -223,6 +228,12 @@ export const grantsNavigation = [
     permission: 'grants.applications.read',
   },
   { page: 'my_reviews', to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
+  {
+    page: 'review_workload',
+    to: REVIEW_WORKLOAD_PATH,
+    label: 'Reviewer workload',
+    permission: 'grants.reviews.assign',
+  },
 ] as const satisfies readonly {
   page: NavigationPage;
   to: string;

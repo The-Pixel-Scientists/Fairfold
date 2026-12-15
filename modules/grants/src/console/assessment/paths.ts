@@ -13,3 +13,6 @@ export const CONFLICT_DECLARED_PATH = `${REVIEWS_PATH}?conflict=declared`;
 export const reviewersPath = (roundId: string) => `/rounds/${roundId}/reviewers`;
 
 export const spreadPath = (roundId: string) => `/rounds/${roundId}/score-spread`;
+
+/** Every reviewer's load across rounds, for staff who assign reviews. */
+export const REVIEW_WORKLOAD_PATH = '/review-workload';

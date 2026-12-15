@@ -824,6 +824,7 @@ export function composeModules(
       route(assignReviewersAutomatically, grants.assignReviewersAutomatically),
       route(spreadRoutes.getScoreSpread, grants.getScoreSpread),
       route(spreadRoutes.getSubmissionScores, grants.getSubmissionScores),
+      route(spreadRoutes.getReviewerWorkload, grants.getReviewerWorkload),
       route(reviewRoutes.listReviews, grants.listReviews),
       route(reviewRoutes.getReview, grants.getReview),
       route(reviewRoutes.declareConflict, grants.declareConflict),
