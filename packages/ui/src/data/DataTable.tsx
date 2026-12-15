@@ -97,7 +97,7 @@ function useOverflow(region: RefObject<HTMLDivElement | null>): Overflow {
   return overflow;
 }
 
-const shade = 'pointer-events-none absolute inset-y-0 w-4 from-ink/15 to-transparent';
+const shade = 'pointer-events-none absolute inset-y-0 w-8 from-ink/20 to-transparent';
 
 function SortIcon({ direction }: { direction: SortState['direction'] | undefined }) {
   return (
