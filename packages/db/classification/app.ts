@@ -96,6 +96,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.signature_connection.callback_reference_hash',
   'app.signature_request.provider_reference',
   'app.signature_request.sent_sha256',
+  'app.question_bank.question',
 ]);
 
 export const app = {
