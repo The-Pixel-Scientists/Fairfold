@@ -9,6 +9,8 @@ import { consoleSession, problem, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
+import { confirmItIsYou, STEP_UP } from '../subject-access/testing.ts';
+import { STEP_UP_NEEDED } from '../team/change.ts';
 
 setUpConsoleTests();
 
@@ -360,6 +362,77 @@ describe('the audit log', () => {
     expect(screen.getByRole('link', { name: 'Show the whole log' }).getAttribute('href')).toBe(
       '/northfield/audit-log',
     );
+  });
+
+  it('exports the filtered log to a file after step-up, and offers it once ready', async () => {
+    const user = userEvent.setup();
+    const query = `?module=grants&from=2026-10-01`;
+    const request = uuid(9001);
+    const file = uuid(9002);
+    let asked = 0;
+    let reads = 0;
+    const sent = await openLog(
+      {
+        [`${EVENTS}${query}`]: page([event(1)]),
+        'POST /console/audit-events/exports': () => {
+          asked += 1;
+          return asked === 1
+            ? problem(403, STEP_UP_NEEDED)
+            : { status: 202, body: { requestId: request } };
+        },
+        [STEP_UP]: ok(administrator()),
+        [`GET /console/audit-events/exports/${request}`]: () => {
+          reads += 1;
+          const requested = { id: request, requestedAt: '2026-10-14T13:00:00.000Z' };
+          return ok(
+            reads === 1
+              ? { ...requested, status: 'running' }
+              : {
+                  ...requested,
+                  status: 'ready',
+                  fileId: file,
+                  expiresAt: '2026-10-21T13:00:00.000Z',
+                },
+          );
+        },
+      },
+      `/northfield/audit-log${query}`,
+    );
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Export to CSV' }));
+    await confirmItIsYou(user);
+
+    expect(await screen.findByText('Your export is being made')).toBeTruthy();
+    expect(
+      sent
+        .filter(({ key }) => key === 'POST /console/audit-events/exports')
+        .map(({ body }) => body),
+    ).toEqual([
+      { module: 'grants', from: '2026-10-01' },
+      { module: 'grants', from: '2026-10-01' },
+    ]);
+    const link = await screen.findByRole(
+      'link',
+      { name: 'Download audit log (CSV)' },
+      { timeout: 5000 },
+    );
+    expect(link.getAttribute('href')).toBe(`/api/console/files/${file}`);
+    expect(screen.getByText(/21 October 2026, 2:00pm UK time/)).toBeTruthy();
+  });
+
+  it('says why when the export cannot be asked for', async () => {
+    const user = userEvent.setup();
+    await openLog({
+      [EVENTS]: page([event(1)]),
+      'POST /console/audit-events/exports': problem(500, 'The service is not available.'),
+    });
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('button', { name: 'Export to CSV' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBeTruthy();
+    expect(screen.queryByText('Your export is being made')).toBeNull();
   });
 
   it('is not for a programme manager: it says who to ask, and reads nothing', async () => {

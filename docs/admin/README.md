@@ -67,7 +67,7 @@ These are coming. The guide is updated when each one is released:
 | [Team and roles](team-and-roles.md) | Teams with access to chosen records |
 | [Single sign-on](single-sign-on.md) | SAML providers, and enforced single sign-on, so staff at a domain cannot use a password |
 | [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one |
-| [Audit log](audit-log.md) | Search by person and text, and export of the log |
+| [Audit log](audit-log.md) | Search by person's name and by text |
 
 ## How the guide is written
 

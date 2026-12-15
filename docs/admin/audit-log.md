@@ -62,6 +62,19 @@ colleague who is also an administrator.
 The table shows 100 events at a time, newest first. Choose **Load more
 events** for older ones.
 
+## Export the log to a file
+
+Choose **Export to CSV** to save every event that matches your filters, not
+only the ones the table has loaded. You are asked to confirm it is you first.
+
+The file is made in the background, and the page says when it is ready.
+Choose **Download audit log (CSV)**. Only you can download it, and it is
+deleted after the date the page shows. Each row has the time in your time zone
+and in UTC, who acted, the action in words and as a code, the module, what the
+event was about, and what changed.
+
+Asking for an export is itself recorded, with the filters you used.
+
 ## Reading the log is not recorded
 
 Looking at the audit log does not write an event. The actions above do.
@@ -70,4 +83,3 @@ Looking at the audit log does not write an event. The actions above do.
 
 - Search by person's name or by text: not yet available. Use the **Person**
   filter.
-- Export of the log to a file: not yet available.
