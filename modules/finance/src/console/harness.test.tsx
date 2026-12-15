@@ -114,6 +114,7 @@ export const run = (overrides: Record<string, unknown> = {}) => ({
       accountLast4: '5678',
       amountMinor: 250_000,
       dueOn: '2027-02-26',
+      reference: 'FF0000000000',
       newAccount: true,
       source: { module: 'grants', kind: 'award_payment', id: id(110) },
     },

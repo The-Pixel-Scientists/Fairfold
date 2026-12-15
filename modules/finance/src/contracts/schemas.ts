@@ -329,6 +329,8 @@ export const paymentRunItemSchema = z.object({
   accountLast4: z.string().nullable(),
   amountMinor: z.int(),
   dueOn: date,
+  /** The reference the payment file gives the bank, which the payee sees on their statement. */
+  reference: z.string(),
   /** The first payment to these bank details: worth a second look. */
   newAccount: z.boolean(),
   source: sourceSchema,

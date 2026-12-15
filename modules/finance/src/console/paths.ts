@@ -8,6 +8,7 @@ export const LEDGER_PATH = '/payments/ledger';
 
 export const payeePath = (partyId: string) => `/payments/payees/${partyId}`;
 export const runPath = (runId: string) => `/payments/runs/${runId}`;
+export const remittancePath = (runId: string) => `/payments/runs/${runId}/remittance`;
 
 /** Earlier than any payment, so a ledger from it holds every one. */
 export const EVER = '2000-01-01';

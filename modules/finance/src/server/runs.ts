@@ -203,6 +203,7 @@ export function runHandlers(deps: FinanceDependencies) {
       accountLast4: row.account_last4,
       amountMinor: Number(row.amount_minor),
       dueOn: row.due_on,
+      reference: referenceOf(row.request_id),
       newAccount: row.new_account,
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
     }));

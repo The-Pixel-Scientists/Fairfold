@@ -33,6 +33,12 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     params: ids,
     load: () => import('./RunPage.tsx'),
   },
+  {
+    path: '/payments/runs/:runId/remittance',
+    title: 'Remittance advice',
+    params: ids,
+    load: () => import('./RemittancePage.tsx'),
+  },
 ];
 
 export { default } from './PaymentsPage.tsx';
