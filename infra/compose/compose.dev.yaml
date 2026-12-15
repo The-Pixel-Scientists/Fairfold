@@ -40,6 +40,11 @@ services:
       additional_contexts:
         db-scripts: ../../packages/db/scripts
     image: tps-dev-postgres:16.16
+    # The migrations test rolls every migration back and applies it again in
+    # one transaction, which holds a lock on every relation it drops and
+    # makes. With over a thousand relations that passes the default lock
+    # table (64 per connection), so the test needs room the app never does.
+    command: [postgres, -c, max_locks_per_transaction=256]
     environment:
       <<: *postgres-credentials
       POSTGRES_DB: postgres

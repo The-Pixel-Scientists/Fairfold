@@ -236,6 +236,8 @@ const RELEASE_EMAIL_RIGHTS = [
     'created_at',
   ].map((column) => `SELECT on column grants.progress_report.${column}`),
   'UPDATE on column grants.progress_report.answers',
+  // The notes on each section of a report sent back, for the export (0307).
+  'SELECT on column grants.progress_report.return_notes',
   // A funder's own name for a kind of review, in a decision email (0195).
   ...['tenant_id', 'id', 'key', 'name'].map(
     (column) => `SELECT on column grants.review_kind.${column}`,

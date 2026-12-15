@@ -13,3 +13,5 @@ ALTER TABLE grants.progress_report
       jsonb_typeof(return_notes) = 'array' AND jsonb_array_length(return_notes) <= 50);
 
 GRANT UPDATE (return_notes) ON grants.progress_report TO app_api;
+-- The subject access export reads them with the rest of the report.
+GRANT SELECT (return_notes) ON grants.progress_report TO app_worker;
