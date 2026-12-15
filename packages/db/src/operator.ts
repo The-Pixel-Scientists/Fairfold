@@ -35,7 +35,10 @@ async function asSetRole<DB, T>(
   trx: Transaction<DB>,
   work: (trx: Transaction<DB>) => Promise<T>,
 ): Promise<T> {
-  await sql`SET LOCAL ROLE ${sql.id(role)}`.execute(trx);
+  // Each role written out whole: identifiers in SQL are literals here (ADR 0003).
+  const setRole =
+    role === 'app_warehouse' ? sql`SET LOCAL ROLE app_warehouse` : sql`SET LOCAL ROLE app_mail_log`;
+  await setRole.execute(trx);
   let result: T;
   try {
     result = await work(trx);
