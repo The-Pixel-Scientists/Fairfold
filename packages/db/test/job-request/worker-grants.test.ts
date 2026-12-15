@@ -91,6 +91,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'withdrawn_at',
     'organisation_snapshot_id',
     'submission_route',
+    'external_reference',
   ],
   // Migration 0126: the saved view CSV export finds a column's question.
   'grants.form_version': ['tenant_id', 'id', 'definition', 'round_id', 'status'],

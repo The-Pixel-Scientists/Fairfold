@@ -44,6 +44,7 @@ import {
   partnerRoutes,
   programmeCaseRoutes,
   roundEntryRoutes,
+  documentRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -733,6 +734,19 @@ export function composeModules(
       route(roundEntryRoutes.inviteToRound, grants.inviteToRound),
       route(roundEntryRoutes.revokeInvitation, grants.revokeInvitation),
       route(roundEntryRoutes.getEntryLinks, grants.getEntryLinks),
+      route(documentRoutes.listDocuments, grants.listDocuments),
+      route(documentRoutes.addDocumentLink, grants.addDocumentLink),
+      route(documentRoutes.removeDocumentLink, grants.removeDocumentLink),
+      route(documentRoutes.downloadHistoricFile, grants.downloadHistoricFile),
+      route(documentRoutes.getDocumentHosts, grants.getDocumentHosts),
+      route(documentRoutes.setDocumentHosts, grants.setDocumentHosts),
+      route(documentRoutes.listHistoricImports, grants.listHistoricImports),
+      route(documentRoutes.startHistoricImport, grants.startHistoricImport, {
+        replay: ({ tx, id }) => grants.replayHistoricImport(tx, created(id)),
+      }),
+      route(documentRoutes.addManifestRows, grants.addManifestRows),
+      route(documentRoutes.listHistoricRows, grants.listHistoricRows),
+      route(documentRoutes.uploadHistoricFile, grants.uploadHistoricFile),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>

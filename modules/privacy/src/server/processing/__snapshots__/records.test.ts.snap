@@ -71,8 +71,12 @@ party.relationship | party | party_records | legitimate_interests | internal | t
 party.suppression | party | party_records | legal_obligation | personal | tenant_lifetime - | contact,other | party.suppression.person_id
 party.value_history | party | party_records | legitimate_interests | personal | tenant_lifetime - | identity,contact | party.value_history.party_id
 grants.audit_sample | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.document_host | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.document_link | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.document_link.organisation_id
 grants.email_template_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.form_version | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.historic_file | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.historic_file.organisation_id
+grants.historic_import | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.label | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -

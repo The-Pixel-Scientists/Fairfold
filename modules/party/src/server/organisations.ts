@@ -222,6 +222,63 @@ export async function organisationNames(
   return new Map(rows.map(({ id, name }) => [id, name]));
 }
 
+/** A Fairfold id: a UUID. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Organisations by a reference another system holds: a Fairfold id, or a
+ * registered identifier as its scheme, a hyphen and the identifier, as
+ * 360Giving writes one (GB-CHC-1234567), in any case. A reference that
+ * names no organisation is left out; one that names two takes the first.
+ */
+export async function organisationsByReference(
+  tx: Tx,
+  references: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const found = new Map<string, string>();
+  const ids = [...new Set(references.filter((reference) => UUID.test(reference)))];
+  if (ids.length > 0) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.organisation')
+      .select('id')
+      .where(
+        'id',
+        'in',
+        ids.map((id) => id.toLowerCase()),
+      )
+      .execute();
+    const known = new Set(rows.map((row) => row.id));
+    for (const id of ids) if (known.has(id.toLowerCase())) found.set(id, id.toLowerCase());
+  }
+  const others = [...new Set(references.filter((reference) => !UUID.test(reference)))];
+  if (others.length > 0) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.organisation_identifier')
+      .select((eb) => [
+        'organisation_id',
+        eb
+          .fn<string>('upper', [eb.fn('concat_ws', [eb.val('-'), 'scheme', 'identifier'])])
+          .as('reference'),
+      ])
+      .where(
+        (eb) => eb.fn('upper', [eb.fn('concat_ws', [eb.val('-'), 'scheme', 'identifier'])]),
+        'in',
+        others.map((reference) => reference.toUpperCase()),
+      )
+      .orderBy('id')
+      .execute();
+    const byReference = new Map<string, string>();
+    for (const row of rows) {
+      if (!byReference.has(row.reference)) byReference.set(row.reference, row.organisation_id);
+    }
+    for (const reference of others) {
+      const id = byReference.get(reference.toUpperCase());
+      if (id !== undefined) found.set(reference, id);
+    }
+  }
+  return found;
+}
+
 /** An organisation's name alone, for callers that fill a message with it; null if there is no such organisation. */
 export async function organisationName(tx: Tx, id: string): Promise<string | null> {
   const row = await partyDb(tx)

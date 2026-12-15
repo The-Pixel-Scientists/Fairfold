@@ -47,6 +47,8 @@ export const REPOINT_COLUMNS = [
   'grants.application_partner.organisation_id',
   'grants.application_partner.person_id',
   'grants.round_invitation.organisation_id',
+  'grants.document_link.organisation_id',
+  'grants.historic_file.organisation_id',
 ] as const;
 
 /**
@@ -167,6 +169,38 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             round_id: released.parts.round,
             organisation_id: organisation,
             invited_by: released.manager,
+          }),
+          organisation,
+        ),
+        key(
+          'grants.document_link',
+          'organisation_id',
+          await insert('grants.document_link', {
+            tenant_id: tenant.id,
+            organisation_id: organisation,
+            url: 'https://files.example.org/agreements/1',
+            host: 'files.example.org',
+            label: 'Signed agreement',
+            created_by: released.manager,
+          }),
+          organisation,
+        ),
+        key(
+          'grants.historic_file',
+          'organisation_id',
+          await insert('grants.historic_file', {
+            tenant_id: tenant.id,
+            import_id: await insert('grants.historic_import', {
+              tenant_id: tenant.id,
+              title: 'Earlier system',
+              match_on: 'organisation',
+              created_by: released.manager,
+            }),
+            row_number: 1,
+            file_name: 'report.pdf',
+            reference: 'ORG-1',
+            organisation_id: organisation,
+            state: 'waiting',
           }),
           organisation,
         ),

@@ -308,6 +308,45 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId, partnerId: f.applicationId },
   })),
   'GET /console/partnerships': list((f) => ({ query: { organisation: f.organisationId } })),
+  'GET /console/documents': record((f) => ({ query: { submission: f.applicationId } })),
+  'POST /console/documents/links': record((f) => ({
+    json: {
+      record: { submission: f.applicationId },
+      url: 'https://files.example.org/probe',
+      label: 'Probe',
+    },
+  })),
+  'DELETE /console/documents/links/:linkId': record((f) => ({
+    params: { linkId: f.applicationId },
+  })),
+  'GET /console/documents/files/:documentId': record((f) => ({
+    params: { documentId: f.fileId },
+  })),
+  'GET /console/document-hosts': list(() => ({})),
+  'PUT /console/document-hosts': own(OWN_FUNDER),
+  'GET /console/historic-imports': list(() => ({})),
+  'POST /console/historic-imports': own(OWN_FUNDER),
+  'POST /console/historic-imports/:importId/rows': record((f) => ({
+    params: { importId: f.programmeId },
+    json: {
+      rows: [
+        {
+          row: 1,
+          fileName: 'probe.pdf',
+          reference: f.applicationId,
+          label: null,
+          documentOn: null,
+        },
+      ],
+    },
+  })),
+  'GET /console/historic-imports/:importId/rows': record((f) => ({
+    params: { importId: f.programmeId },
+  })),
+  'POST /console/historic-files/:documentId': record((f) => ({
+    params: { documentId: f.fileId },
+    file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
   'GET /console/organisation-change-requests': list((f) => ({
     query: { organisation: f.organisationId, state: 'all' },
   })),

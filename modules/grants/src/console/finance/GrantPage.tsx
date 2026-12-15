@@ -30,6 +30,7 @@ import { useParam } from '../programme/Page.tsx';
 import { submissionPath } from '../submissions/paths.ts';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
+import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
@@ -412,6 +413,7 @@ function GrantView({ grant }: { grant: Grant }) {
           <PartnersPanel submissionId={grant.submission.id} />
           <RisksPanel submissionId={grant.submission.id} />
           <GrantAuditsPanel submissionId={grant.submission.id} />
+          <LinkedDocumentsPanel recordKey={`submission:${grant.submission.id}`} />
           <CloseoutPanel grant={grant} />
         </div>
       </div>

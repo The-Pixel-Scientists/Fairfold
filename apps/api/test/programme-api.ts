@@ -186,7 +186,7 @@ export async function startProgrammeApi(
     TPS_API_PORT: port,
     TPS_DB_NAME: process.env['TPS_TEST_DB_NAME'],
   });
-  const logger = createLogger({ level: 'silent' });
+  const logger = createLogger({ level: (process.env.TPS_TEST_LOG ?? 'silent') as 'silent' });
   const database = openDatabase(settings, logger);
   const auth = testAuth();
   const jobs = await database.startJobs(() => undefined);

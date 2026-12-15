@@ -29,6 +29,7 @@ export {
   organisationName,
   organisationNames,
   organisationSummaries,
+  organisationsByReference,
   organisationsOfContact,
   partiesGone,
   type OrganisationDetails,

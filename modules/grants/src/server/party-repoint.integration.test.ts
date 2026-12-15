@@ -190,6 +190,8 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
       'grants.adjustment',
       'grants.application',
       'grants.application_partner',
+      'grants.document_link',
+      'grants.historic_file',
       'grants.round_invitation',
     ]);
     expect(second.rows).toEqual([

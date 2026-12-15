@@ -106,6 +106,7 @@ describe('a programme page', () => {
         'GET /auth/session',
         api.programme,
         api.programmeCase,
+        `GET /console/documents?programme=${programme.id}`,
         api.rounds,
         api.emails,
         api.programmeHistory,

@@ -14,6 +14,7 @@ import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import {
   OrganisationApplicationsPanel,
   OrganisationFunding,
+  LinkedDocumentsPanel,
   OrganisationGrantsPanel,
   OrganisationPartnershipsPanel,
   OrganisationRisksPanel,
@@ -41,6 +42,7 @@ function GrantsPanels(props: RecordPartProps) {
       <OrganisationApplicationsPanel {...props} />
       <OrganisationPartnershipsPanel {...props} />
       <OrganisationRisksPanel {...props} />
+      <LinkedDocumentsPanel recordKey={`organisation:${props.organisationId}`} />
     </>
   );
 }

@@ -236,6 +236,11 @@ export const permissions = {
     label: 'Approve variations of agreed awards',
     scopes: ['tenant'],
   },
+  'grants.documents.manage': {
+    app: 'console',
+    label: 'Link documents and load historic files',
+    scopes: ['tenant'],
+  },
   'grants.programmes.approve': {
     app: 'console',
     label: 'Approve the case for a programme',

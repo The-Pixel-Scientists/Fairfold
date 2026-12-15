@@ -55,6 +55,7 @@ export const navigationPages = {
   settings: 'admin',
   connect: 'admin',
   data: 'admin',
+  documents: 'admin',
   audit_log: 'admin',
 } as const satisfies Record<string, DefaultSection>;
 

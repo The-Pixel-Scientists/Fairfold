@@ -154,6 +154,15 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.entry_changed',
   'grants.round.organisation_invited',
   'grants.round.invitation_revoked',
+  // Linked documents and historic files (#213). Ids, hosts, states and row
+  // numbers, never an address's path, a label or a file's name.
+  'grants.document.linked',
+  'grants.document.unlinked',
+  'grants.document.hosts_set',
+  'grants.historic_import.started',
+  'grants.historic_import.rows_added',
+  'grants.historic_file.stored',
+  'grants.historic_file.refused',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

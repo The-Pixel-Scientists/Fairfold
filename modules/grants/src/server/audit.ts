@@ -94,6 +94,9 @@ const configuration: SubjectRule = { none: 'Programme, round or form configurati
 const reviewerPool: SubjectRule = { none: 'A reviewer is the actor, found through actor_id.' };
 const aggregate: SubjectRule = { none: 'Covers a whole round or the funder, not one person.' };
 const ownView: SubjectRule = { none: "A member's own saved view, not about an applicant." };
+const documents: SubjectRule = {
+  none: 'A document link or historic file on a programme, grant or organisation, by host or state.',
+};
 const testSend: SubjectRule = { none: 'A template test sent to the member who asked for it.' };
 
 export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>> = {
@@ -197,4 +200,11 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.round.entry_changed': configuration,
   'grants.round.organisation_invited': configuration,
   'grants.round.invitation_revoked': configuration,
+  'grants.document.linked': documents,
+  'grants.document.unlinked': documents,
+  'grants.document.hosts_set': configuration,
+  'grants.historic_import.started': documents,
+  'grants.historic_import.rows_added': documents,
+  'grants.historic_file.stored': documents,
+  'grants.historic_file.refused': documents,
 };

@@ -965,3 +965,5 @@ export {
 } from './partners/routes.ts';
 export * from './programme/case.ts';
 export * from './programme/entry.ts';
+export * from './documents/routes.ts';
+export * from './documents/manifest.ts';

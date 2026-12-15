@@ -22,6 +22,7 @@ import { formatAwards, formatLocalDay } from './format.ts';
 import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
 import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
 import { ProgrammeCaseSection } from './ProgrammeCase.tsx';
+import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
 import { DownloadSetUp, FileProblem } from './ProgrammeFile.tsx';
 import {
   editProgrammePath,
@@ -217,6 +218,7 @@ function Programme({ programmeId }: { programmeId: string }) {
             )}
           </WhenLoaded>
           <ProgrammeCaseSection programmeId={programmeId} />
+          <LinkedDocumentsPanel recordKey={`programme:${programmeId}`} />
           <Rounds programmeId={programmeId} />
           <OutcomeEmails programmeId={programmeId} />
         </div>

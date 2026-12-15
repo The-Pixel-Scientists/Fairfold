@@ -4,7 +4,8 @@
 // transaction whether or not grants is switched on for the tenant. A person's
 // applications, decision emails, message notifications and reminders move to
 // the survivor; an organisation's applications, adjustments and round
-// invitations (migration 0287) do; either's places as a partner (migration
+// invitations (migration 0287), linked documents and historic files
+// (migration 0289) do; either's places as a partner (migration
 // 0283) move too. Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
@@ -151,6 +152,18 @@ async function repointOrganisation(
     .where('organisation_id', '=', loserId)
     .returning('id')
     .execute();
+  const links = await db
+    .updateTable('grants.document_link')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const historic = await db
+    .updateTable('grants.historic_file')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -158,6 +171,8 @@ async function repointOrganisation(
       ...moved('grants.adjustment', adjustments),
       ...moved('grants.application_partner', partners),
       ...moved('grants.round_invitation', invitations),
+      ...moved('grants.document_link', links),
+      ...moved('grants.historic_file', historic),
     ],
   };
 }
@@ -233,6 +248,8 @@ async function restoreOrganisation(
     'grants.adjustment',
     'grants.application_partner',
     'grants.round_invitation',
+    'grants.document_link',
+    'grants.historic_file',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -255,7 +272,25 @@ async function restoreOrganisation(
     .returning('id')
     .execute();
   if (invitations.length !== invitationIds.length) return { ok: false, conflict: 'rows_changed' };
-  const putBack = partners.length + invitations.length;
+  const linkIds = ids['grants.document_link'];
+  const links = await db
+    .updateTable('grants.document_link')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', linkIds.length > 0 ? linkIds : [survivorId])
+    .where('organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (links.length !== linkIds.length) return { ok: false, conflict: 'rows_changed' };
+  const historicIds = ids['grants.historic_file'];
+  const historic = await db
+    .updateTable('grants.historic_file')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', historicIds.length > 0 ? historicIds : [survivorId])
+    .where('organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (historic.length !== historicIds.length) return { ok: false, conflict: 'rows_changed' };
+  const putBack = partners.length + invitations.length + links.length + historic.length;
   const applications = ids['grants.application'];
   const adjustments = ids['grants.adjustment'];
   const found =

@@ -377,6 +377,8 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
           'grants.adjustment': 1,
           'grants.application_partner': 1,
           'grants.round_invitation': 1,
+          'grants.document_link': 1,
+          'grants.historic_file': 1,
         },
         assure: { 'assure.monitoring_visit': 1 },
       },

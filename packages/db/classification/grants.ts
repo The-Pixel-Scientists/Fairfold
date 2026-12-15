@@ -172,6 +172,7 @@ export const grants = {
     organisation_snapshot_id: internal,
     submission_route: internal,
     submitted_by: internal,
+    external_reference: internal,
   },
   'grants.adjustment': {
     tenant_id: internal,
@@ -660,6 +661,55 @@ export const grants = {
     revoked_by: internal,
     revoked_at: internal,
   },
+  // Linked documents and historic files (migration 0289): addresses in the
+  // funder's own store, the hosts it allows, and files loaded from an earlier
+  // system against a grant or organisation. Labels and file names are the
+  // funder's filing, internal like an application file's name.
+  'grants.document_host': {
+    tenant_id: internal,
+    id: internal,
+    host: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.document_link': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    application_id: internal,
+    organisation_id: internal,
+    url: internal,
+    host: internal,
+    label: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.historic_import': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    match_on: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.historic_file': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    row_number: internal,
+    file_name: internal,
+    reference: internal,
+    label: internal,
+    document_on: internal,
+    application_id: internal,
+    organisation_id: internal,
+    state: internal,
+    file_id: internal,
+    refusal: internal,
+    stored_by: internal,
+    stored_at: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -705,6 +755,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.audit_sample_grant': throughApplication,
   'grants.application_partner': { kind: 'party', column: 'person_id' },
   'grants.round_invitation': { kind: 'party', column: 'organisation_id' },
+  'grants.document_link': { kind: 'party', column: 'organisation_id' },
+  'grants.historic_file': { kind: 'party', column: 'organisation_id' },
+  // grants.document_host and grants.historic_import are configuration too.
   // grants.label, grants.saved_view, grants.reminder_setting,
   // grants.audit_sample, grants.programme_case and grants.round_entry are
   // configuration, about no subject.
@@ -743,6 +796,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme_case': setUp,
   'grants.round_entry': setUp,
   'grants.round_invitation': setUp,
+  'grants.document_host': setUp,
+  'grants.document_link': setUp,
+  'grants.historic_import': setUp,
+  'grants.historic_file': setUp,
   'grants.round': setUp,
   'grants.stage': setUp,
   'grants.rubric_criterion': setUp,

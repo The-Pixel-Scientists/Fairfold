@@ -66,6 +66,7 @@ export const subjectTables: Readonly<
         'withdrawn_at',
         'organisation_snapshot_id',
         'submission_route',
+        'external_reference',
       ),
     ],
   },
@@ -274,6 +275,10 @@ export const withheld = {
       "An audit of a grant is the funder's own check of the organisation's grant, not about the person.",
     'grants.round_invitation':
       'An invitation to a round is made to the organisation, not to the person.',
+    'grants.document_link':
+      "A link to a document in the funder's own store, held against a programme, grant or organisation.",
+    'grants.historic_file':
+      "A file loaded from the funder's earlier system against a grant or organisation, not about the person.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

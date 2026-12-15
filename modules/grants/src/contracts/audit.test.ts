@@ -33,6 +33,9 @@ describe('grants audit actions', () => {
         'grants.email_template',
         'grants.programme_config',
         'grants.audit_sample',
+        'grants.document',
+        'grants.historic_import',
+        'grants.historic_file',
       ]),
     );
   });
@@ -137,6 +140,13 @@ describe('grants audit actions', () => {
       'Round entry changed',
       'Round organisation invited',
       'Round invitation revoked',
+      'Document linked',
+      'Document unlinked',
+      'Document hosts set',
+      'Historic import started',
+      'Historic import rows added',
+      'Historic file stored',
+      'Historic file refused',
     ]);
   });
 });

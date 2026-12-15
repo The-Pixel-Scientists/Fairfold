@@ -62,6 +62,7 @@ export interface GrantsApplication {
   applicant_person_id: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  external_reference: string | null;
   form_version_id: string;
   id: Generated<string>;
   organisation_id: string;
@@ -274,6 +275,27 @@ export interface GrantsDecisionEmail {
   updated_by: string | null;
 }
 
+export interface GrantsDocumentHost {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  host: string;
+  id: Generated<string>;
+  tenant_id: string;
+}
+
+export interface GrantsDocumentLink {
+  application_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  host: string;
+  id: Generated<string>;
+  label: string;
+  organisation_id: string | null;
+  programme_id: string | null;
+  tenant_id: string;
+  url: string;
+}
+
 export interface GrantsEligibilityResult {
   application_id: string;
   checked_at: Generated<Timestamp>;
@@ -311,6 +333,34 @@ export interface GrantsFormVersion {
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
   version: number;
+}
+
+export interface GrantsHistoricFile {
+  application_id: string | null;
+  created_at: Generated<Timestamp>;
+  document_on: Timestamp | null;
+  file_id: string | null;
+  file_name: string;
+  id: Generated<string>;
+  import_id: string;
+  label: string | null;
+  organisation_id: string | null;
+  reference: string;
+  refusal: string | null;
+  row_number: number;
+  state: string;
+  stored_at: Timestamp | null;
+  stored_by: string | null;
+  tenant_id: string;
+}
+
+export interface GrantsHistoricImport {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  match_on: string;
+  tenant_id: string;
+  title: string;
 }
 
 export interface GrantsLabel {
@@ -727,9 +777,13 @@ export interface DB {
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
   'grants.decision_email': GrantsDecisionEmail;
+  'grants.document_host': GrantsDocumentHost;
+  'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
   'grants.form_version': GrantsFormVersion;
+  'grants.historic_file': GrantsHistoricFile;
+  'grants.historic_import': GrantsHistoricImport;
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
