@@ -21,6 +21,7 @@ const PLATFORM = [
   'assure.sanctions_list_refresh',
   'platform.outbox_relay',
   'platform.connect_fan_out',
+  'platform.warehouse_fan_out',
 ];
 const TENANT = [
   'platform.file_scan',
@@ -49,6 +50,8 @@ const TENANT = [
   'outbox.webhooks',
   'connect.webhook_send',
   'connect.sweep',
+  'platform.warehouse_scan',
+  'platform.warehouse_feed',
 ];
 const EVENTS = ['crm', 'assure'] as const;
 

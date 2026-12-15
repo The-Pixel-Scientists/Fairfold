@@ -19,6 +19,7 @@ export const roles = {
       'platform.members.manage',
       'platform.audit.read',
       'platform.warehouse.export',
+      'platform.warehouse_feeds.manage',
       'platform.audit.export',
       'platform.search.use',
       'platform.lists.download',

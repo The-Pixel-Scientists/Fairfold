@@ -493,6 +493,43 @@ export interface AppTenantTheme {
   updated_by: string;
 }
 
+export interface AppWarehouseFeed {
+  archived_at: Timestamp | null;
+  archived_by: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  credential: string;
+  generation: Generated<number>;
+  id: Generated<string>;
+  key_version: number | null;
+  kind: string;
+  name: string;
+  schedule: string;
+  sealed_credential: Buffer | null;
+  target: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface AppWarehouseRun {
+  feed_id: string;
+  finished_at: Timestamp | null;
+  generation: number | null;
+  id: Generated<string>;
+  model_version: number | null;
+  problem: string | null;
+  reason: string;
+  requested_at: Generated<Timestamp>;
+  requested_by: string | null;
+  row_count: number | null;
+  sent_from: Int8 | null;
+  sent_through: Int8 | null;
+  status: Generated<string>;
+  tenant_id: string;
+  whole: boolean | null;
+}
+
 export interface AppWarehouseVersion {
   change_seq: Generated<Int8>;
   id: Generated<string>;
@@ -564,6 +601,8 @@ export interface DB {
   'app.tenant_module': AppTenantModule;
   'app.tenant_role': AppTenantRole;
   'app.tenant_theme': AppTenantTheme;
+  'app.warehouse_feed': AppWarehouseFeed;
+  'app.warehouse_run': AppWarehouseRun;
   'app.warehouse_version': AppWarehouseVersion;
   'app.workflow_definition': AppWorkflowDefinition;
   'app.workflow_definition_version': AppWorkflowDefinitionVersion;

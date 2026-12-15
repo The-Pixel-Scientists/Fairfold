@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 8 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 9 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -45,15 +45,17 @@
 -- are created ahead, so that no migration waits on a new version of this
 -- script; each owns nothing until its migration hands it its function. A
 -- new owner role comes with a new version number. Besides app_worker's in
--- app_operator, below, the one membership any role holds is migrator's in
+-- app_operator and app_warehouse, below, the one membership any role holds is migrator's in
 -- each owner, with SET but not INHERIT:
 -- migrator can hand a function to its owner, or replace it as that owner,
 -- but never holds the owner's rights (ADR 0023).
 --
 -- app_operator is the NOLOGIN role operator commands run as (ADR 0024).
--- app_worker is its one member, with SET but not INHERIT, so a worker
--- connection holds its rights only after SET LOCAL ROLE app_operator, and
--- it belongs to no role.
+-- app_warehouse is the NOLOGIN role the scheduled warehouse feed reads the
+-- shared model as (version 9, ADR 0061): it may read the tables the model
+-- is built from, which app_worker may not. app_worker is the one member of
+-- each, with SET but not INHERIT, so a worker connection holds their rights
+-- only after SET LOCAL ROLE, and neither belongs to any role.
 
 BEGIN;
 
@@ -69,12 +71,12 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '8';
+  roles_version CONSTANT text := '9';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
   login_roles CONSTANT text[] := ARRAY['migrator', 'app_api', 'app_worker', 'app_auth', 'app_queue', backup_role];
-  operator_role CONSTANT text := 'app_operator';
+  worker_set_roles CONSTANT text[] := ARRAY['app_operator', 'app_warehouse'];
   owner_roles CONSTANT text[] := ARRAY[
     'owner_auth_session_context',              -- auth.session_context()
     'owner_auth_session_memberships',          -- auth.session_memberships()
@@ -108,7 +110,7 @@ DECLARE
     'owner_app_expire_job_request',            -- app.expire_job_request()
     'owner_assure_load_reference_list'         -- assure.load_reference_list() (ADR 0031)
   ];
-  all_roles CONSTANT text[] := login_roles || operator_role || owner_roles;
+  all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;
   refused text;
   is_login boolean;
@@ -240,7 +242,7 @@ BEGIN
     -- roles from another version of this script.
     EXECUTE format('COMMENT ON ROLE %I IS %L', role_name, 'tps-roles-version=' || roles_version);
 
-    -- A function owner or app_operator never logs in, so it has no password at all.
+    -- A function owner, app_operator or app_warehouse never logs in, so it has no password at all.
     IF NOT is_login THEN
       EXECUTE format('ALTER ROLE %I PASSWORD NULL', role_name);
       CONTINUE;
@@ -279,7 +281,10 @@ BEGIN
     EXECUTE format('GRANT %I TO migrator WITH ADMIN FALSE, INHERIT FALSE, SET TRUE', role_name);
   END LOOP;
 
-  EXECUTE format('GRANT %I TO app_worker WITH ADMIN FALSE, INHERIT FALSE, SET TRUE', operator_role);
+  FOREACH role_name IN ARRAY worker_set_roles
+  LOOP
+    EXECUTE format('GRANT %I TO app_worker WITH ADMIN FALSE, INHERIT FALSE, SET TRUE', role_name);
+  END LOOP;
 END
 $roles$;
 

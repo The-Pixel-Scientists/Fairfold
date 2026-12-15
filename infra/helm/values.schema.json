@@ -268,6 +268,7 @@
         "formsHashKey",
         "bankDetailsSecret",
         "connectSecret",
+        "warehouseSecret",
         "backupStoreCredentials",
         "backupSourceCredentials"
       ],
@@ -295,6 +296,7 @@
         "formsHashKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "bankDetailsSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "connectSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "warehouseSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupStoreCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupSourceCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
       }

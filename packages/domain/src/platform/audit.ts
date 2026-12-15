@@ -96,6 +96,13 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.break_glass.opened',
   'platform.break_glass.reviewed',
   'platform.warehouse.exported',
+  // Warehouse feeds (#214): set up, changed, archived and a run asked for.
+  // Values are the feed's name, kind, destination and schedule: never its
+  // key or password.
+  'platform.warehouse_feed.created',
+  'platform.warehouse_feed.changed',
+  'platform.warehouse_feed.archived',
+  'platform.warehouse_feed.run_requested',
   // A list downloaded as CSV from the console (issue 174). Values are the
   // list's key, the number of rows and the filters chosen: never search text.
   'platform.list.downloaded',

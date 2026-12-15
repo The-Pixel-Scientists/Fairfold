@@ -527,6 +527,21 @@ export interface ModuleSettings {
    * no line for it.
    */
   readonly connect?: { readonly secret: VersionedSecrets } | undefined;
+  /**
+   * Warehouse feeds (ADR 0061). TPS_WAREHOUSE_SECRET, by key version, seals
+   * a feed's key or password; without it no feed can keep one.
+   * TPS_WAREHOUSE_HOSTING_IDENTITY=1 lets a BigQuery feed use the identity
+   * the server runs as on Google Cloud, from the metadata server.
+   * TPS_WAREHOUSE_PRIVATE_NETWORK=1 lets a PostgreSQL feed reach a private
+   * address, and go without TLS there. Optional in the type, as for connect.
+   */
+  readonly warehouse?:
+    | {
+        readonly secret: VersionedSecrets | undefined;
+        readonly hostingIdentity: boolean;
+        readonly privateNetwork: boolean;
+      }
+    | undefined;
 }
 
 const MODULE_SECRET_BYTES = 32;
@@ -665,6 +680,15 @@ export function loadModuleSettings(
 
   const bankDetails = versionedSecrets('TPS_BANK_DETAILS_SECRET', secret, env, problems);
 
+  const warehouseSecret = versionedSecrets('TPS_WAREHOUSE_SECRET', secret, env, problems);
+  const flag = (name: string): boolean => {
+    const value = env[name] || '0';
+    if (value !== '1' && value !== '0') problems.push(`${name} must be 1 or 0.`);
+    return value === '1';
+  };
+  const hostingIdentity = flag('TPS_WAREHOUSE_HOSTING_IDENTITY');
+  const privateNetwork = flag('TPS_WAREHOUSE_PRIVATE_NETWORK');
+
   if (problems.length > 0) throw new ConfigError(problems);
   return {
     finance: bankDetails === undefined ? undefined : { bankDetails },
@@ -679,5 +703,6 @@ export function loadModuleSettings(
         : { proofKey, hashKey, difficulty: Number(difficulty), noProof: noProof === '1' },
     assure: { registryKeys, sanctionsListUrl },
     connect: connectSecret === undefined ? undefined : { secret: connectSecret },
+    warehouse: { secret: warehouseSecret, hostingIdentity, privateNetwork },
   };
 }

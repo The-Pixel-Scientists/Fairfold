@@ -78,6 +78,10 @@ spec:
             - name: TPS_CONNECT_SECRET_FILE
               value: /run/secrets/connect_secret
             {{- end }}
+            {{- if .warehouseSecret }}
+            - name: TPS_WAREHOUSE_SECRET_FILE
+              value: /run/secrets/warehouse_secret
+            {{- end }}
             {{- end }}
           # The image's HEALTHCHECK: /health needs no database, /health/ready does.
           readinessProbe:
@@ -113,7 +117,8 @@ spec:
               "forms_proof_key" "formsProofKey"
               "forms_hash_key" "formsHashKey"
               "bank_details_secret" "bankDetailsSecret"
-              "connect_secret" "connectSecret" }}
+              "connect_secret" "connectSecret"
+              "warehouse_secret" "warehouseSecret" }}
         {{- range $file, $key := $features }}
         {{- if index $.Values.secrets $key }}{{ $_ := set $files $file $key }}{{ end }}
         {{- end }}

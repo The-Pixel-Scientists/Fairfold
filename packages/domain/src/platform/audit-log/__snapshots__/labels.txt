@@ -29,6 +29,10 @@ platform.team_member.removed: Team member removed
 platform.break_glass.opened: Emergency access opened
 platform.break_glass.reviewed: Emergency access reviewed
 platform.warehouse.exported: Warehouse exported
+platform.warehouse_feed.created: Warehouse feed created
+platform.warehouse_feed.changed: Warehouse feed changed
+platform.warehouse_feed.archived: Warehouse feed archived
+platform.warehouse_feed.run_requested: Warehouse feed run requested
 platform.list.downloaded: List downloaded
 platform.question.saved: Question saved
 platform.question.changed: Question changed

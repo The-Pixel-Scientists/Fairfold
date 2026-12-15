@@ -144,6 +144,8 @@ import { listRoutes } from './platform/lists/index.ts';
 import { questionBankRoutes } from './platform/questions/index.ts';
 import { currencyRoutes } from './platform/currencies.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
+import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
+import { feedKeys } from './platform/warehouse/feeds/seal.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
@@ -542,6 +544,15 @@ export function composeModules(
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
       route(getWarehouseSnapshot, warehouseSnapshotHandler({ contributions: composed.warehouse })),
+      ...warehouseFeedRouteList({
+        jobs: deps.jobs,
+        keys:
+          deps.settings.warehouse?.secret === undefined
+            ? undefined
+            : feedKeys(deps.settings.warehouse.secret),
+        hostingIdentity: deps.settings.warehouse?.hostingIdentity ?? false,
+        privateNetwork: deps.settings.warehouse?.privateNetwork ?? false,
+      }),
       ...listRoutes,
       ...questionBankRoutes,
       ...currencyRoutes,

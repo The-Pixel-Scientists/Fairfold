@@ -151,6 +151,9 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name IN ('platform.outbox_relay', 'platform.outbox_relay.dead',
                                 'platform.outbox_tenant', 'platform.outbox_tenant.dead',
                                 'outbox.probe', 'outbox.probe.dead')`.execute(trx);
+      // And 0294's down refuses while a warehouse feed job waits, which the
+      // feed tests leave behind with no worker to run them.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'platform.warehouse_%'`.execute(trx);
       // And 0064's down refuses while a tenant has set an import period,
       // which the crm retention tests leave behind; row-level security hides
       // the settings from migrator.

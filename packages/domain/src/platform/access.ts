@@ -100,6 +100,13 @@ export const permissions = {
     label: 'Download the warehouse snapshot',
     scopes: ['tenant'],
   },
+  // Setting a feed up, changing and archiving it need a recent sign-in (each
+  // route says so); sending now and reading runs do not.
+  'platform.warehouse_feeds.manage': {
+    app: 'console',
+    label: 'Set up feeds to your own warehouse',
+    scopes: ['tenant'],
+  },
   'platform.audit.export': {
     app: 'console',
     label: 'Export the audit log',

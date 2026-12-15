@@ -6,7 +6,8 @@ awards to organisations and dates. You need `psql` and PostgreSQL 16 or later.
 
 The snapshot is a copy of the data, with every version Fairfold has kept, as it
 stands when you download it. It does not update. Download a new one when you
-want fresh numbers.
+want fresh numbers, or set up a [feed](#keep-a-warehouse-up-to-date) that
+sends the same tables to BigQuery or PostgreSQL on a schedule.
 
 ## Get the snapshot
 
@@ -361,5 +362,65 @@ funder's data, and nothing in it expires.
 
 It is not a backup: it holds the warehouse tables only, and nothing in it can
 restore the platform. It is not a scheduled feed: each download is the whole
-history at that moment. Personal data in the warehouse is not available yet,
+history at that moment. For one that keeps itself current, see below. Personal data in the warehouse is not available yet,
 and will be off by default when it is.
+
+## Keep a warehouse up to date
+
+A feed sends the same tables to your own BigQuery dataset or PostgreSQL schema
+every hour or every day, so nobody has to download anything. A tenant admin
+sets feeds up on the Data page, under Warehouse feeds, up to five per funder.
+The design is in [ADR 0061](../adr/0061-warehouse-feeds.md).
+
+The first run sends every table whole. Later runs send only the rows that
+changed since the last good run, and a run with nothing to send does not
+connect at all. Changing a feed's destination, or a Fairfold release that
+changes the model, makes the next run send everything again.
+
+Each destination gets the tables above, the `_current` views, and a
+`fairfold_feed` table with one row per load: when it ran, the change window it
+covered and how many rows it sent. Point your own jobs at `fairfold_feed` to
+tell when the copy was last refreshed.
+
+### Before you start: the operator
+
+Feeds stay off until whoever hosts Fairfold sets `TPS_WAREHOUSE_SECRET` (as a
+file, `TPS_WAREHOUSE_SECRET_FILE`) in both the API and the worker. It seals
+each feed's key or password. Keep a copy in escrow with the other secrets: a
+feed sealed under a lost key has to be set up again. The self-host kit's
+`./fairfold install` makes it; in the Helm chart it is `secrets.warehouseSecret`.
+
+Two settings are off by default:
+
+- `TPS_WAREHOUSE_HOSTING_IDENTITY=1` lets a BigQuery feed sign in as the
+  machine Fairfold runs on, with no key. Only turn it on where that identity
+  belongs to the funder, never on a host shared between funders.
+- `TPS_WAREHOUSE_PRIVATE_NETWORK=1` lets a PostgreSQL feed reach a private
+  address, and lets it connect without TLS. Without it, a feed reaches public
+  addresses only, over TLS, with the server's name checked.
+
+### BigQuery
+
+1. Create a dataset. Fairfold reads its location and loads into it.
+2. Create a service account and give it **BigQuery Data Editor** on the dataset
+   and **BigQuery Job User** on the project.
+3. Make a JSON key for it, and paste the key into the feed. Fairfold seals it
+   at once; nobody can read it back, not even a tenant admin.
+
+### PostgreSQL
+
+1. Create a user that may create a schema in the database, or create the
+   schema yourself and let the user create tables in it.
+2. Make sure the server accepts TLS with a certificate for the host name you
+   give the feed.
+3. Give the feed the host, port, database, schema, user and password.
+
+Each run happens in one transaction, so a failed run leaves the last good copy
+as it was.
+
+### When a run fails
+
+The Data page shows the last run of each feed, and its history. A failed run
+says why in plain words, for example that the key was refused, the account is
+not allowed to write, or the server could not be reached. Fix the cause and
+press **Send now**, or wait for the next scheduled run.

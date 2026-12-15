@@ -6,7 +6,7 @@
 // writes every kept version of every table, with the calendar and rollups,
 // as the load script (script.ts) under the classification map.
 
-import type { ModuleId } from '@pixel-scientists/domain/platform';
+import { switchableModuleIds, type ModuleId } from '@pixel-scientists/domain/platform';
 import {
   keepsHistory,
   warehouseColumns,
@@ -18,6 +18,7 @@ import {
 } from '@pixel-scientists/domain/warehouse';
 
 import type { TenantTransaction } from '../../database.ts';
+import { settingsTables } from '../settings/tables.ts';
 import {
   capture,
   lockWarehouse,
@@ -46,6 +47,36 @@ export interface Contribution {
       Record<WarehouseTableName, (tx: TenantTransaction, tenant: WarehouseTenant) => Promise<Rows>>
     >
   >;
+}
+
+/**
+ * The contributions with every table of a tool the tenant has switched off
+ * read as empty, so its rows stay out while its tables stay in the script.
+ */
+export async function switchedOn(
+  tx: TenantTransaction,
+  contributions: readonly Contribution[],
+): Promise<readonly Contribution[]> {
+  const on = new Set(
+    (
+      await settingsTables(tx)
+        .selectFrom('app.tenant_module')
+        .select('module')
+        .where('enabled', '=', true)
+        .execute()
+    ).map(({ module }) => module),
+  );
+  const switchable: readonly string[] = switchableModuleIds;
+  return contributions.map((contribution) =>
+    !switchable.includes(contribution.module) || on.has(contribution.module)
+      ? contribution
+      : {
+          module: contribution.module,
+          tables: Object.fromEntries(
+            Object.keys(contribution.tables).map((name) => [name, () => Promise.resolve([])]),
+          ),
+        },
+  );
 }
 
 /** Reads the modules' rows and keeps a version of each change, under the tenant's lock. */

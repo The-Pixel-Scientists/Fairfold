@@ -85,7 +85,8 @@ private mail relay, come from ConfigMaps, since a certificate is not secret.
 
 The modules' features are optional. Each stays off while its Secrets are
 left empty, and the API alone mounts them, except `suppressionSecret`,
-`unsubscribeSecret` and `connectSecret`, which the worker mounts too. Each
+`unsubscribeSecret`, `connectSecret` and `warehouseSecret`, which the worker
+mounts too. Each
 value is at least 32 random bytes; the API refuses to start with a shorter
 one.
 
@@ -98,6 +99,7 @@ one.
 | `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                                   |
 | `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md)) |
 | `connectSecret`     | Integrations' signed webhooks ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)), in the API and the worker              |
+| `warehouseSecret`   | Scheduled feeds to your own BigQuery or PostgreSQL ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), in the API and worker   |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. The registry keys and the sanctions list are not in
@@ -139,7 +141,12 @@ the policies are a second layer
 While `connectSecret` is set, the worker may also reach public addresses
 over HTTPS, to send webhooks
 ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)). Without it the
-worker has no way out to the internet.
+worker has no way out to the internet. While `warehouseSecret` is set, the
+worker may reach public addresses on 443 (BigQuery) and 5432 (PostgreSQL),
+to send warehouse feeds
+([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)). A feed to a database
+on a private network needs `TPS_WAREHOUSE_PRIVATE_NETWORK=1` and a policy of
+your own; the chart does not open private ranges.
 
 Some network plugins, kind's among them, do not apply egress policy to the
 node a pod runs on. A pod may then reach its own node's kubelet, and on a

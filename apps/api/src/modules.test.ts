@@ -50,7 +50,7 @@ import {
   teamRoleRoutes,
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
-import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
+import { getWarehouseSnapshot, warehouseFeedRoutes } from '@pixel-scientists/domain/warehouse';
 import { currencyRoutes, recordListDownload } from '@pixel-scientists/domain/platform';
 import { questionBankRoutes } from '@pixel-scientists/domain/platform/questions';
 import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
@@ -204,6 +204,7 @@ describe('composeModules', () => {
       requestErasure,
       readErasureRequest,
       getWarehouseSnapshot,
+      ...Object.values(warehouseFeedRoutes),
       recordListDownload,
       ...Object.values(questionBankRoutes),
       ...Object.values(currencyRoutes),
@@ -437,6 +438,8 @@ describe('the module compositions', () => {
       'platform.subject_access_export',
       'platform.audit_log_export',
       'platform.view_csv_export',
+      'platform.warehouse_scan',
+      'platform.warehouse_feed',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',

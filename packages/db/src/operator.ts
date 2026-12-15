@@ -28,3 +28,27 @@ export function withOperator<DB, T>(
 ): Promise<T> {
   return withTenant(db, tenant, asOperator(work));
 }
+
+/**
+ * `work`, run as app_warehouse (ADR 0061), the role the scheduled warehouse
+ * feed reads the shared model's source tables as. The worker's own role
+ * comes back when `work` ends, whether or not it worked, so what follows in
+ * the transaction runs with app_worker's narrower rights.
+ */
+export async function asWarehouseReader<DB, T>(
+  trx: Transaction<DB>,
+  work: (trx: Transaction<DB>) => Promise<T>,
+): Promise<T> {
+  await sql`SET LOCAL ROLE app_warehouse`.execute(trx);
+  let result: T;
+  try {
+    result = await work(trx);
+  } catch (error) {
+    // A failed statement aborts the transaction, which then refuses RESET
+    // ROLE too; the rollback ends the role anyway, so the first error stands.
+    await sql`RESET ROLE`.execute(trx).catch(() => undefined);
+    throw error;
+  }
+  await sql`RESET ROLE`.execute(trx);
+  return result;
+}
