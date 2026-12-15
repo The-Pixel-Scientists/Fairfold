@@ -412,7 +412,7 @@ const screens: { name: string; search: string; ready: (page: Page) => Promise<vo
     ready: async (page) => {
       await page.getByRole('button', { name: 'Email this report' }).click();
       await page.getByLabel('A team I am in').check();
-      await expect(page.getByLabel('Team')).toBeVisible();
+      await expect(page.getByLabel('Team', { exact: true })).toBeVisible();
     },
   },
   {

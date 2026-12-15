@@ -43,7 +43,7 @@ function Bars({ question }: { question: QuestionSummary }) {
       {question.options.map((option) => (
         <li
           key={option.value}
-          className="grid grid-cols-[minmax(8rem,14rem)_1fr] items-center gap-3"
+          className="grid grid-cols-1 items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(8rem,14rem)_1fr]"
         >
           <span className="text-sm text-ink">{option.label}</span>
           <span className="flex items-center gap-3">
@@ -83,7 +83,7 @@ function Figures({ question }: { question: QuestionSummary }) {
 
 function Question({ question, responses }: { question: QuestionSummary; responses: number }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-divider bg-surface p-4">
+    <section className="flex min-w-0 flex-col gap-3 rounded-lg border border-divider bg-surface p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-body font-semibold text-ink">{question.label}</h3>
         <p className="text-sm text-muted">
@@ -119,7 +119,7 @@ export function Answers({ formId, filters }: { formId: string; filters: Filters 
                   {`Counted over the newest ${MAX_SUMMARY_RESPONSES.toLocaleString('en-GB')} responses. Narrow the dates to count the rest.`}
                 </p>
               )}
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {summary.questions.map((question) => (
                   <Question
                     key={question.fieldId}

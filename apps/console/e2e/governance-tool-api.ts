@@ -85,6 +85,9 @@ export async function stubGovernance(
     [`GET /console/boards/${boardId}/meetings`]: () => ok({ meetings: meetingRows() }),
     [`GET /console/boards/${boardId}/decisions`]: () => ok({ decisions }),
     [`GET /console/boards/${boardId}/members`]: () => ok({ members }),
+    [`GET /console/boards/${boardId}/attendance`]: () =>
+      ok({ since: '2025-12-01', held: 0, people: [] }),
+    'GET /console/terms-ending': ok({ seats: [] }),
     [`POST /console/boards/${boardId}/members`]: (body) => {
       const member = {
         ...(body as Row),
@@ -135,6 +138,15 @@ export async function stubGovernance(
       return created(meeting);
     },
     [`GET /console/board-meetings/${meetingId}`]: () => ok(meeting),
+    [`GET /console/board-meetings/${meetingId}/attendance`]: () =>
+      ok({
+        people: members.map((member) => ({
+          personId: member.personId,
+          personName: PERSON_NAME,
+          role: member.role,
+          status: null,
+        })),
+      }),
     [`PUT /console/board-meetings/${meetingId}`]: (body) => {
       const { agenda, ...rest } = body as Row & { agenda: Row[] };
       meeting = {

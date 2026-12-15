@@ -187,6 +187,34 @@ export async function stubPrivacy(
       modules: options.modules ?? ['grants', 'privacy'],
     },
     {
+      'GET /console/privacy-overview/requests': ok({
+        open: 4,
+        overdue: 1,
+        dueThisWeek: 1,
+        dueThisMonth: 1,
+        dueLater: 0,
+        paused: 1,
+        closedLast90Days: 1,
+        soonest: [
+          { id: uid(2), kind: 'erasure', dueOn: '2027-01-01', daysLeft: -3 },
+          { id: uid(1), kind: 'access', dueOn: '2027-01-12', daysLeft: 8 },
+        ],
+      }),
+      'GET /console/privacy-overview/breaches': ok({
+        steps: { assess: 1, tell_ico: 0, tell_people: 0, done: 2 },
+        clockRunning: [],
+      }),
+      'GET /console/privacy-overview/dpias': ok({
+        statuses: { draft: 1, in_review: 0, signed_off: 2, review_due: 0 },
+        reviews: [],
+      }),
+      'GET /console/privacy-overview/consent': ok({
+        months: [
+          { month: '2026-11', given: 3, withdrawn: 1, holding: 20 },
+          { month: '2026-12', given: 2, withdrawn: 0, holding: 22 },
+        ],
+        channels: { email: 18, sms: 2, phone: 4, post: 6 },
+      }),
       'GET /console/settings': ok({
         name: 'Northfield Foundation',
         timeZone: 'Europe/London',
