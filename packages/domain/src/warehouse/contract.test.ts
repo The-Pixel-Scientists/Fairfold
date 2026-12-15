@@ -92,8 +92,10 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
         columns: {
           id: 'uuid internal grants.application.id',
           round_id: 'uuid internal grants.application.round_id',
-          organisation_id: 'uuid internal grants.application.organisation_id',
+          organisation_id: 'uuid? internal grants.application.organisation_id',
           applicant_person_id: 'uuid internal grants.application.applicant_person_id',
+          applicant_kind: 'text internal grants.application.applicant_kind',
+          host_organisation_id: 'uuid? internal grants.application.host_organisation_id',
           status: 'text internal grants.application.status',
           submitted_at: 'timestamptz internal grants.application.submitted_at',
           submitted_late: 'boolean internal grants.application.submitted_late',

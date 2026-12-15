@@ -155,7 +155,9 @@ function overviewView(loaded: ApplicationWithFiles): View {
       intro: (
         <>
           <p className="[overflow-wrap:anywhere]">
-            This application is for {application.organisation.name}.
+            {application.appliesAs === 'individual'
+              ? 'This application is in your own name.'
+              : `This application is for ${application.organisation.name}.`}
           </p>
           {hasMoreTime(application) && (
             <p>You have more time to apply. Your deadline is {deadlineOf(application)}.</p>

@@ -55,6 +55,8 @@ describe('the warehouse columns the classification map lets through', () => {
         'round_id',
         'organisation_id',
         'applicant_person_id',
+        'applicant_kind',
+        'host_organisation_id',
         'status',
         'submitted_at',
         'submitted_late',

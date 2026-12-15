@@ -8,8 +8,7 @@
 // rule: an instalment sent to Payments is paid once Payments says so.
 // Filters and totals run over every grant; only the page is cut.
 
-import { organisationSummaries } from '@pixel-scientists/party/server';
-
+import { applicantNames } from '../applicants.ts';
 import type { GrantQuery, GrantRegister, GrantRow, GrantStatus } from '../../contracts/index.ts';
 import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
@@ -24,7 +23,12 @@ type RegisterTables = {
     released_at: Date | null;
     recorded_at: Date;
   };
-  'grants.application': { id: string; organisation_id: string; round_id: string };
+  'grants.application': {
+    id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
+    round_id: string;
+  };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
   'grants.variation': {
@@ -126,9 +130,10 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       .innerJoin('grants.application as a', 'a.id', 'd.application_id')
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
-      .select([
+      .select((eb) => [
         'a.id',
-        'a.organisation_id',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
         'd.amount_minor',
         'd.released_at',
         'd.recorded_at',
@@ -213,13 +218,16 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const closed = new Set(closeouts.map((row) => row.application_id));
     const ownerOf = new Map(owners.map((row) => [row.application_id, row.membership_id]));
     const [organisations, officers] = await Promise.all([
-      organisationSummaries(tx, [...new Set(decisions.map((row) => row.organisation_id))]),
+      applicantNames(
+        tx,
+        decisions.map((row) => row.organisation_id),
+      ),
       namesOf(
         tx,
         owners.map((row) => row.membership_id),
       ),
     ]);
-    const names = new Map(organisations.map(({ id, name }) => [id, name]));
+    const names = organisations;
     const soon = addDays(day, 90);
 
     return decisions.map((decision): Built => {

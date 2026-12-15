@@ -186,8 +186,10 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
     // The released application and the draft with the extension are in different rounds.
     expect(first.ok && second.ok).toBe(true);
     if (!first.ok || !second.ok) return;
+    // The organisation's own application, and an individual's it hosts (#209).
     expect(first.rows.map(({ table }) => table).sort()).toEqual([
       'grants.adjustment',
+      'grants.application',
       'grants.application',
       'grants.application_partner',
       'grants.document_link',

@@ -12,6 +12,7 @@ import type { DB } from '@pixel-scientists/db/generated/grants';
 import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { organisationNames, organisationsByReference } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import {
   documentMessages,
   httpsHost,
@@ -481,14 +482,18 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
         : await db(tx)
             .selectFrom('grants.application as a')
             .innerJoin('grants.round as r', 'r.id', 'a.round_id')
-            .select(['a.id', 'a.organisation_id', 'r.title'])
+            .select((eb) => [
+              'a.id',
+              eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
+              'r.title',
+            ])
             .where('a.id', 'in', applicationIds)
             .execute();
     const organisationIds = [
       ...rows.flatMap((row) => (row.organisation_id === null ? [] : [row.organisation_id])),
       ...applications.map((application) => application.organisation_id),
     ];
-    const names = await organisationNames(tx, organisationIds);
+    const names = await applicantNames(tx, organisationIds);
     return rows.map((row) => {
       const application = applications.find((item) => item.id === row.application_id);
       const record =

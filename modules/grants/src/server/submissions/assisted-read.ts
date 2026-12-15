@@ -65,6 +65,9 @@ export async function readAssistedList(tx: Tx, roundId: string): Promise<Assiste
     .select(['a.id', 'a.organisation_id', 'a.applicant_person_id', 'a.updated_at'])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'draft')
+    // Staff start assisted applications for organisations only (#209).
+    .where('a.organisation_id', 'is not', null)
+    .$narrowType<{ organisation_id: string }>()
     .orderBy('a.updated_at', 'desc')
     .orderBy('a.id')
     .execute();
@@ -93,6 +96,8 @@ export async function readAssisted(
       'f.definition',
     ])
     .where('a.id', '=', applicationId)
+    .where('a.organisation_id', 'is not', null)
+    .$narrowType<{ organisation_id: string }>()
     .executeTakeFirst();
   const definition = definitionOf(row?.definition ?? null);
   if (row === undefined || definition === null) return undefined;

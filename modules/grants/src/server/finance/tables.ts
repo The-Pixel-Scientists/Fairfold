@@ -67,7 +67,8 @@ type FinanceTables = {
   };
   'grants.application': {
     id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
   };
   'grants.decision': {
     application_id: string;

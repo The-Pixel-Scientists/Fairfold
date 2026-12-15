@@ -16,7 +16,7 @@ type Generated<T> = {
 type ExportTables = {
   'grants.programme': { id: string; title: string; summary: string; updated_at: Date };
   'grants.round': { id: string; programme_id: string; title: string; updated_at: Date };
-  'grants.application': { id: string; round_id: string; organisation_id: string };
+  'grants.application': { id: string; round_id: string; organisation_id: string | null };
   'grants.decision': {
     id: string;
     application_id: string;

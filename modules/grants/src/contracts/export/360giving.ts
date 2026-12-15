@@ -11,6 +11,9 @@
 //   - currency and amountAwarded: the award, in major units (amountAwarded());
 //   - awardDate: the day it was released, in the tenant's time zone;
 //   - recipientOrganization: the organisation as recipientOrganization() gives it;
+//     or, for an award to an individual (#209), recipientIndividual as
+//     recipientIndividual() gives it, which names no one, as the standard's
+//     guide for grants to individuals asks;
 //   - fundingOrganization: the publisher details' identifier and name;
 //   - grantProgramme: the programme's title;
 //   - dateModified: the latest change to the decision, round, programme or
@@ -43,18 +46,31 @@ const recipientSchema = z.strictObject({
 
 export type RecipientOrganization = z.infer<typeof recipientSchema>;
 
-export const threeSixtyGivingGrantSchema = z.strictObject({
-  id: identifier,
-  title: z.string().min(1).max(120),
-  description: z.string().min(1).max(300),
-  currency: moneySchema.shape.currency,
-  amountAwarded: z.number().positive(),
-  awardDate: z.iso.date(),
-  recipientOrganization: z.array(recipientSchema).length(1),
-  fundingOrganization: z.array(z.strictObject({ id: identifier, name })).length(1),
-  grantProgramme: z.array(z.strictObject({ title: z.string().min(1).max(120) })).length(1),
-  dateModified: z.iso.datetime(),
-});
+/** A person as a 360Giving recipient: an id that means nothing outside the file, and no name. */
+const individualSchema = z.strictObject({ id: identifier, name });
+
+export type RecipientIndividual = z.infer<typeof individualSchema>;
+
+/** A grant names exactly one recipient: an organisation, or an individual (#209). */
+export const threeSixtyGivingGrantSchema = z
+  .strictObject({
+    id: identifier,
+    title: z.string().min(1).max(120),
+    description: z.string().min(1).max(300),
+    currency: moneySchema.shape.currency,
+    amountAwarded: z.number().positive(),
+    awardDate: z.iso.date(),
+    recipientOrganization: z.array(recipientSchema).length(1).optional(),
+    recipientIndividual: z.array(individualSchema).length(1).optional(),
+    fundingOrganization: z.array(z.strictObject({ id: identifier, name })).length(1),
+    grantProgramme: z.array(z.strictObject({ title: z.string().min(1).max(120) })).length(1),
+    dateModified: z.iso.datetime(),
+  })
+  .refine(
+    (grant) =>
+      (grant.recipientOrganization === undefined) !== (grant.recipientIndividual === undefined),
+    { error: 'A grant names one recipient: an organisation or an individual.' },
+  );
 
 export type ThreeSixtyGivingGrant = z.infer<typeof threeSixtyGivingGrantSchema>;
 
@@ -102,6 +118,15 @@ const minorPerMajor: Readonly<Record<Currency, number>> = { GBP: 100 };
 /** An amount as 360Giving writes it, in pounds: 2500050 pence is 25000.5. */
 export function amountAwarded(money: Money): number {
   return money.amountMinor / minorPerMajor[money.currency];
+}
+
+/**
+ * An individual as a 360Giving recipient (#209): the publisher's prefix, IND
+ * and the application's id, and a name that says only that it is a person.
+ * Nothing that could identify them is published.
+ */
+export function recipientIndividual(prefix: string, applicationId: string): RecipientIndividual {
+  return { id: `${prefix}-IND-${applicationId}`, name: 'Individual Recipient' };
 }
 
 const charitySchemes: readonly IdentifierScheme[] = ['GB-CHC', 'GB-SC', 'GB-NIC'];

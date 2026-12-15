@@ -173,6 +173,8 @@ export const grants = {
     submission_route: internal,
     submitted_by: internal,
     external_reference: internal,
+    applicant_kind: internal,
+    host_organisation_id: internal,
   },
   'grants.adjustment': {
     tenant_id: internal,
@@ -645,6 +647,8 @@ export const grants = {
     access: internal,
     interest_round_id: internal,
     reapply_after_months: internal,
+    applicants: internal,
+    host: internal,
     created_by: internal,
     created_at: internal,
     updated_by: internal,

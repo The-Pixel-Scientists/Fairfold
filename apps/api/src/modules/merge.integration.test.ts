@@ -258,7 +258,8 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
     expect(organisations.outcome).toMatchObject({
       merged: true,
       counts: {
-        grants: { 'grants.application': 1, 'grants.adjustment': 1 },
+        // The organisation's application, and an individual's it hosts (#209).
+        grants: { 'grants.application': 2, 'grants.adjustment': 1 },
         assure: { 'assure.monitoring_visit': 1 },
       },
     });
@@ -373,7 +374,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
       unmerged: true,
       counts: {
         grants: {
-          'grants.application': 1,
+          'grants.application': 2,
           'grants.adjustment': 1,
           'grants.application_partner': 1,
           'grants.round_invitation': 1,
@@ -384,6 +385,8 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
       },
     });
     expect(await partyOf(c, organisation)).toBe(organisation.loser);
+    const hosted = key(c, 'grants.application', 'host_organisation_id');
+    expect(await partyOf(c, hosted)).toBe(organisation.loser);
     expect(await partyOf(c, key(c, 'grants.adjustment', 'organisation_id'))).toBe(
       key(c, 'grants.adjustment', 'organisation_id').loser,
     );

@@ -250,7 +250,7 @@ describe('convert', () => {
     expect(json).not.toContain(String.fromCharCode(7));
     expect(json).toContain(String.raw`\"Quoted\"`);
     expect(JSON.parse(json)).toEqual({ grants: [built] });
-    expect(built?.recipientOrganization[0]?.name).toBe(name);
+    expect(built?.recipientOrganization?.[0]?.name).toBe(name);
   });
 
   it('never publishes an individual recipient', () => {

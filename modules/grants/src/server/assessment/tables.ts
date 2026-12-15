@@ -42,7 +42,8 @@ type AssessmentTables = {
     id: string;
     round_id: string;
     form_version_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
     status: ApplicationStatus;
     answers: unknown;
     stage_id: string | null;

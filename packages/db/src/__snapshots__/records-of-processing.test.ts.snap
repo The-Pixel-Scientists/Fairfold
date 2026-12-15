@@ -13209,6 +13209,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "applicant_kind",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "applicant_person_id",
         "perField": false,
         "retention": {
@@ -13242,6 +13250,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "form_version_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "host_organisation_id",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -17693,6 +17709,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "applicants",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "created_at",
         "perField": false,
         "retention": {
@@ -17702,6 +17726,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "created_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "host",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

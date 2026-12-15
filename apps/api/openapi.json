@@ -68100,7 +68100,12 @@
                             },
                             "required": ["amountMinor", "currency"],
                             "additionalProperties": false
-                          }
+                          },
+                          "applicants": {
+                            "type": "string",
+                            "enum": ["organisations", "individuals"]
+                          },
+                          "host": { "type": "string", "enum": ["none", "optional", "required"] }
                         },
                         "required": [
                           "id",
@@ -68373,6 +68378,8 @@
                       "required": ["amountMinor", "currency"],
                       "additionalProperties": false
                     },
+                    "applicants": { "type": "string", "enum": ["organisations", "individuals"] },
+                    "host": { "type": "string", "enum": ["none", "optional", "required"] },
                     "form": {
                       "type": "object",
                       "properties": {
@@ -70695,9 +70702,13 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "hostOrganisationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
-                "required": ["organisationId"],
                 "additionalProperties": false
               }
             }
@@ -70768,6 +70779,7 @@
                       "required": ["id", "name"],
                       "additionalProperties": false
                     },
+                    "appliesAs": { "type": "string", "enum": ["organisation", "individual"] },
                     "closesAt": { "type": "string" },
                     "status": {
                       "type": "string",
@@ -73398,6 +73410,7 @@
                             "required": ["id", "name"],
                             "additionalProperties": false
                           },
+                          "appliesAs": { "type": "string", "enum": ["organisation", "individual"] },
                           "closesAt": { "type": "string" },
                           "status": {
                             "type": "string",
@@ -73732,6 +73745,7 @@
                       "required": ["id", "name"],
                       "additionalProperties": false
                     },
+                    "appliesAs": { "type": "string", "enum": ["organisation", "individual"] },
                     "closesAt": { "type": "string" },
                     "status": {
                       "type": "string",
@@ -76874,6 +76888,7 @@
                       "required": ["id", "name"],
                       "additionalProperties": false
                     },
+                    "appliesAs": { "type": "string", "enum": ["organisation", "individual"] },
                     "closesAt": { "type": "string" },
                     "status": {
                       "type": "string",
@@ -79467,6 +79482,7 @@
                       "required": ["id", "name"],
                       "additionalProperties": false
                     },
+                    "appliesAs": { "type": "string", "enum": ["organisation", "individual"] },
                     "closesAt": { "type": "string" },
                     "status": {
                       "type": "string",
@@ -83595,6 +83611,10 @@
                             "required": ["id", "name"],
                             "additionalProperties": false
                           },
+                          "applicantKind": {
+                            "type": "string",
+                            "enum": ["organisation", "individual"]
+                          },
                           "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                           "submittedAt": {
                             "type": "string",
@@ -83934,6 +83954,7 @@
                       "required": ["id", "name", "legalForm", "identifiers"],
                       "additionalProperties": false
                     },
+                    "applicantKind": { "type": "string", "enum": ["organisation", "individual"] },
                     "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                     "submittedAt": {
                       "type": "string",
@@ -86184,6 +86205,25 @@
                             "name": { "type": ["string", "null"] }
                           },
                           "required": ["membershipId", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "host": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" },
+                            "href": { "type": ["string", "null"] }
+                          },
+                          "required": ["id", "name", "href"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -94328,6 +94368,7 @@
                       "required": ["id", "name", "legalForm", "identifiers"],
                       "additionalProperties": false
                     },
+                    "applicantKind": { "type": "string", "enum": ["organisation", "individual"] },
                     "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                     "submittedAt": {
                       "type": "string",
@@ -96578,6 +96619,25 @@
                             "name": { "type": ["string", "null"] }
                           },
                           "required": ["membershipId", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "host": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" },
+                            "href": { "type": ["string", "null"] }
+                          },
+                          "required": ["id", "name", "href"],
                           "additionalProperties": false
                         },
                         { "type": "null" }
@@ -111036,6 +111096,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "access": { "type": "string", "enum": ["open", "invited"] },
+                    "applicants": { "type": "string", "enum": ["organisations", "individuals"] },
+                    "host": { "type": "string", "enum": ["none", "optional", "required"] },
                     "interestRound": {
                       "anyOf": [
                         {
@@ -111413,7 +111475,9 @@
                       { "type": "integer", "minimum": 1, "maximum": 120 },
                       { "type": "null" }
                     ]
-                  }
+                  },
+                  "applicants": { "type": "string", "enum": ["organisations", "individuals"] },
+                  "host": { "type": "string", "enum": ["none", "optional", "required"] }
                 },
                 "required": ["access", "interestRoundId", "reapplyAfterMonths"],
                 "additionalProperties": false
@@ -111447,6 +111511,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "access": { "type": "string", "enum": ["open", "invited"] },
+                    "applicants": { "type": "string", "enum": ["organisations", "individuals"] },
+                    "host": { "type": "string", "enum": ["none", "optional", "required"] },
                     "interestRound": {
                       "anyOf": [
                         {
@@ -111849,6 +111915,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "access": { "type": "string", "enum": ["open", "invited"] },
+                    "applicants": { "type": "string", "enum": ["organisations", "individuals"] },
+                    "host": { "type": "string", "enum": ["none", "optional", "required"] },
                     "interestRound": {
                       "anyOf": [
                         {
@@ -112241,6 +112309,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
                     "access": { "type": "string", "enum": ["open", "invited"] },
+                    "applicants": { "type": "string", "enum": ["organisations", "individuals"] },
+                    "host": { "type": "string", "enum": ["none", "optional", "required"] },
                     "interestRound": {
                       "anyOf": [
                         {
@@ -170877,6 +170947,20 @@
                                   "additionalProperties": false
                                 }
                               },
+                              "recipientIndividual": {
+                                "minItems": 1,
+                                "maxItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "pattern": "^\\S{1,200}$" },
+                                    "name": { "type": "string", "minLength": 1, "maxLength": 200 }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
                               "fundingOrganization": {
                                 "minItems": 1,
                                 "maxItems": 1,
@@ -170917,7 +171001,6 @@
                               "currency",
                               "amountAwarded",
                               "awardDate",
-                              "recipientOrganization",
                               "fundingOrganization",
                               "grantProgramme",
                               "dateModified"

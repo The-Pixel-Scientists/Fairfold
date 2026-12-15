@@ -396,7 +396,8 @@ export function financeHandlers(
         'p.amount_minor',
         eb.cast<string | null>('p.paid_on', 'text').as('paid_on'),
         'p.requested_at',
-        'a.organisation_id',
+        // The payee: the organisation, or the person for an individual's grant (#209).
+        eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       ])
       .where('p.id', '=', paymentId)
       .where('p.application_id', '=', submissionId)

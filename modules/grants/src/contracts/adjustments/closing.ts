@@ -30,7 +30,8 @@ export interface AdjustmentTiming {
 /** An application, or one about to start (with no id yet), and its round's own closing time. */
 export interface ApplicationTiming {
   readonly roundId: string;
-  readonly organisationId: string;
+  /** Null for an individual's application, which no organisation's extension moves. */
+  readonly organisationId: string | null;
   readonly id: string | null;
   readonly roundClosesAt: Date;
 }

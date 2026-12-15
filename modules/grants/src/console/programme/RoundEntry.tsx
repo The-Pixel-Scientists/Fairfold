@@ -4,6 +4,8 @@
 // only to invited organisations, the round of expressions of interest that
 // feeds it, how long a declined organisation waits, and the invitations,
 // both those staff make and those an accepted expression of interest makes.
+// A round can instead be for individuals applying as themselves (#209),
+// optionally naming an organisation that hosts their work.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -31,9 +33,17 @@ import {
   inviteToRound,
   revokeInvitation,
   roundAccesses,
+  roundApplicants,
+  roundHosts,
   setRoundEntry,
 } from '../../contracts/index.ts';
-import type { Invitation, RoundAccess, RoundEntry } from '../../contracts/index.ts';
+import type {
+  Invitation,
+  RoundAccess,
+  RoundApplicants,
+  RoundEntry,
+  RoundHost,
+} from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { PartyPicker } from '../partners/PartyPicker.tsx';
 import { submissionPath } from '../submissions/paths.ts';
@@ -50,6 +60,29 @@ const accessWords: Record<RoundAccess, { label: string; hint: string }> = {
   },
 };
 
+const applicantWords: Record<RoundApplicants, { label: string; hint: string }> = {
+  organisations: {
+    label: 'Organisations',
+    hint: 'A contact applies on behalf of a charity, company or other organisation.',
+  },
+  individuals: {
+    label: 'Individuals',
+    hint: 'People apply in their own name, such as for a fellowship, bursary or prize. Open to everyone.',
+  },
+};
+
+const hostWords: Record<RoundHost, { label: string; hint: string }> = {
+  none: { label: 'Do not ask', hint: 'Applicants apply on their own.' },
+  optional: {
+    label: 'Ask, but let them leave it out',
+    hint: 'Applicants can name the organisation hosting their work.',
+  },
+  required: {
+    label: 'Ask, and require one',
+    hint: 'Every applicant names the organisation hosting their work, such as a university.',
+  },
+};
+
 const day = (iso: string) => formatDate(iso.slice(0, 10));
 
 function Rules({
@@ -63,6 +96,11 @@ function Rules({
 }) {
   const canManage = useCan('grants.programmes.manage');
   const [access, setAccess] = useState<RoundAccess>(entry.access);
+  const [applicants, setApplicants] = useState<RoundApplicants>(
+    entry.applicants ?? 'organisations',
+  );
+  const [host, setHost] = useState<RoundHost>(entry.host ?? 'none');
+  const individuals = applicants === 'individuals';
   const [interest, setInterest] = useState(entry.interestRound?.id ?? '');
   const [months, setMonths] = useState(
     entry.reapplyAfterMonths === null ? '' : String(entry.reapplyAfterMonths),
@@ -82,9 +120,12 @@ function Rules({
       const next = await call(setRoundEntry, {
         params: { roundId },
         body: {
-          access,
-          interestRoundId: interest === '' ? null : interest,
+          // A round for individuals is open to everyone.
+          access: individuals ? 'open' : access,
+          interestRoundId: individuals || interest === '' ? null : interest,
           reapplyAfterMonths: typed === '' ? null : Number(typed),
+          applicants,
+          host: individuals ? host : 'none',
         },
       });
       onSaved(next);
@@ -105,42 +146,70 @@ function Rules({
         }}
       >
         <RadioGroup
-          id="access"
-          name="access"
-          legend="Who can apply"
-          value={access}
-          options={roundAccesses.map((value) => ({ value, ...accessWords[value] }))}
+          id="applicants"
+          name="applicants"
+          legend="Who applies"
+          hint="This cannot change once applications have started."
+          value={applicants}
+          options={roundApplicants.map((value) => ({ value, ...applicantWords[value] }))}
           onValueChange={(value) => {
-            const found = roundAccesses.find((option) => option === value);
-            if (found !== undefined) setAccess(found);
+            const found = roundApplicants.find((option) => option === value);
+            if (found !== undefined) setApplicants(found);
           }}
         />
-        <FormField
-          id="interestRoundId"
-          label="Expressions of interest (optional)"
-          hint={
-            entry.roundChoices.length === 0
-              ? 'Add a round of expressions of interest to this programme to choose it here.'
-              : 'Organisations whose expression of interest in this round is accepted and released are invited here.'
-          }
-        >
-          <Select
-            value={interest}
-            onChange={(event) => {
-              setInterest(event.currentTarget.value);
+        {individuals ? (
+          <RadioGroup
+            id="host"
+            name="host"
+            legend="Ask for a host organisation"
+            value={host}
+            options={roundHosts.map((value) => ({ value, ...hostWords[value] }))}
+            onValueChange={(value) => {
+              const found = roundHosts.find((option) => option === value);
+              if (found !== undefined) setHost(found);
             }}
+          />
+        ) : (
+          <RadioGroup
+            id="access"
+            name="access"
+            legend="Who can apply"
+            value={access}
+            options={roundAccesses.map((value) => ({ value, ...accessWords[value] }))}
+            onValueChange={(value) => {
+              const found = roundAccesses.find((option) => option === value);
+              if (found !== undefined) setAccess(found);
+            }}
+          />
+        )}
+        {!individuals && (
+          <FormField
+            id="interestRoundId"
+            label="Expressions of interest (optional)"
+            hint={
+              entry.roundChoices.length === 0
+                ? 'Add a round of expressions of interest to this programme to choose it here.'
+                : 'Organisations whose expression of interest in this round is accepted and released are invited here.'
+            }
           >
-            <option value="">None</option>
-            {entry.roundChoices.map((round) => (
-              <option key={round.id} value={round.id}>
-                {round.title}
-              </option>
-            ))}
-          </Select>
-        </FormField>
+            <Select
+              value={interest}
+              onChange={(event) => {
+                setInterest(event.currentTarget.value);
+              }}
+            >
+              <option value="">None</option>
+              {entry.roundChoices.map((round) => (
+                <option key={round.id} value={round.id}>
+                  {round.title}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
         <FormField
           id="reapplyAfterMonths"
-          label="Months before a declined organisation applies again (optional)"
+          label={`Months before a declined ${individuals ? 'applicant' : 'organisation'} applies again (optional)`}
           hint="Counted from when a decision not to fund it in this programme was released. Leave empty for no wait."
         >
           <Input
@@ -346,11 +415,17 @@ export function RoundEntryTab({ roundId }: { roundId: string }) {
               items={[
                 {
                   label: 'Who can apply',
-                  value: <span className="text-lg">{accessWords[entry.access].label}</span>,
+                  value: (
+                    <span className="text-lg">
+                      {entry.applicants === 'individuals'
+                        ? 'Individuals'
+                        : accessWords[entry.access].label}
+                    </span>
+                  ),
                   detail:
                     entry.reapplyAfterMonths === null
                       ? undefined
-                      : `Declined organisations wait ${String(entry.reapplyAfterMonths)} months`,
+                      : `Declined ${entry.applicants === 'individuals' ? 'applicants' : 'organisations'} wait ${String(entry.reapplyAfterMonths)} months`,
                 },
                 {
                   label: 'Invited',
@@ -376,8 +451,12 @@ export function RoundEntryTab({ roundId }: { roundId: string }) {
               </p>
             )}
             <Rules roundId={roundId} entry={entry} onSaved={setChanged} />
-            <FromInterest entry={entry} />
-            <Invitations roundId={roundId} entry={entry} onChange={setChanged} />
+            {entry.applicants === 'individuals' ? null : (
+              <>
+                <FromInterest entry={entry} />
+                <Invitations roundId={roundId} entry={entry} onChange={setChanged} />
+              </>
+            )}
           </div>
         );
       }}

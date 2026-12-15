@@ -22,7 +22,7 @@ export interface OrganisationFigures {
 
 type Tables = {
   'app.tenant_module': { module: string; enabled: boolean };
-  'grants.application': { id: string; organisation_id: string; status: string };
+  'grants.application': { id: string; organisation_id: string | null; status: string };
   'grants.decision': {
     application_id: string;
     outcome: string;

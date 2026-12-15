@@ -13,7 +13,9 @@
 import type { DB } from '@pixel-scientists/db/generated/grants';
 import { organisationNames, partiesGone } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import type {
+  RoundHost,
   EntryLinks,
   InvitationInput,
   RoundEntry,
@@ -52,13 +54,16 @@ const iso = (value: Date | string) => new Date(value).toISOString();
 export async function entryOf(tx: Tx, roundId: string) {
   const row = await entryDb(tx)
     .selectFrom('grants.round_entry')
-    .select(['access', 'interest_round_id', 'reapply_after_months'])
+    .select(['access', 'interest_round_id', 'reapply_after_months', 'applicants', 'host'])
     .where('round_id', '=', roundId)
     .executeTakeFirst();
   return {
     access: row?.access === 'invited' ? ('invited' as const) : ('open' as const),
     interestRoundId: row?.interest_round_id ?? null,
     reapplyAfterMonths: row?.reapply_after_months ?? null,
+    applicants:
+      row?.applicants === 'individuals' ? ('individuals' as const) : ('organisations' as const),
+    host: (row?.host ?? 'none') as RoundHost,
   };
 }
 
@@ -67,7 +72,11 @@ async function acceptedInterest(tx: Tx, interestRoundId: string, organisationIds
   let query = entryDb(tx)
     .selectFrom('grants.application as a')
     .innerJoin('grants.decision as d', 'd.application_id', 'a.id')
-    .select(['a.id', 'a.organisation_id'])
+    // The applicant party: the organisation, or the person for an individual's application (#209).
+    .select((eb) => [
+      'a.id',
+      eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').$notNull().as('organisation_id'),
+    ])
     .where('a.round_id', '=', interestRoundId)
     .where('d.outcome', '=', 'accepted')
     .where('d.released_at', 'is not', null)
@@ -75,7 +84,11 @@ async function acceptedInterest(tx: Tx, interestRoundId: string, organisationIds
     .orderBy('a.id');
   if (organisationIds !== undefined) {
     if (organisationIds.length === 0) return [];
-    query = query.where('a.organisation_id', 'in', organisationIds);
+    query = query.where(
+      (eb) => eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'),
+      'in',
+      organisationIds,
+    );
   }
   return query.execute();
 }
@@ -127,13 +140,14 @@ export async function closedTo(
 }
 
 /**
- * The day an organisation may apply to the round again, when a declined
- * application in the same programme makes it wait; null when it need not.
+ * The day an applicant (an organisation, or a person applying as themselves)
+ * may apply to the round again, when a declined application in the same
+ * programme makes it wait; null when it need not.
  */
 export async function waitUntil(
   tx: Tx,
   roundId: string,
-  organisationId: string,
+  applicantId: string,
 ): Promise<string | null> {
   const { reapplyAfterMonths } = await entryOf(tx, roundId);
   if (reapplyAfterMonths === null) return null;
@@ -142,7 +156,15 @@ export async function waitUntil(
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
     .innerJoin('grants.decision as d', 'd.application_id', 'a.id')
     .select('d.released_at')
-    .where('a.organisation_id', '=', organisationId)
+    .where((eb) =>
+      eb.or([
+        eb('a.organisation_id', '=', applicantId),
+        eb.and([
+          eb('a.organisation_id', 'is', null),
+          eb('a.applicant_person_id', '=', applicantId),
+        ]),
+      ]),
+    )
     .where('a.round_id', '<>', roundId)
     .where('d.outcome', '=', 'declined')
     .where('d.released_at', 'is not', null)
@@ -200,7 +222,9 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
         .execute(),
       db
         .selectFrom('grants.application')
-        .select('organisation_id')
+        .select((eb) =>
+          eb.fn.coalesce('organisation_id', 'applicant_person_id').$notNull().as('organisation_id'),
+        )
         .where('round_id', '=', round.id)
         .where('status', '<>', 'withdrawn')
         .execute(),
@@ -210,7 +234,7 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       ...fromInterest.map((row) => row.organisation_id),
     ];
     const [names, gone, members] = await Promise.all([
-      organisationNames(tx, organisationIds),
+      applicantNames(tx, organisationIds),
       partiesGone(tx, organisationIds),
       namesOf(
         tx,
@@ -236,6 +260,8 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     return {
       roundId: round.id,
       access: entry.access,
+      applicants: entry.applicants,
+      host: entry.host,
       interestRound,
       reapplyAfterMonths: entry.reapplyAfterMonths,
       invitations: invitations.map((row) => ({
@@ -271,6 +297,8 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
   }: NoteArgs<OneRound & { body: RoundEntryInput }>): Promise<RoundEntry> {
     const round = await roundOf(tx, input.params.roundId, true);
     const { access, interestRoundId, reapplyAfterMonths } = input.body;
+    const applicants = input.body.applicants ?? 'organisations';
+    const host = applicants === 'individuals' ? (input.body.host ?? 'none') : 'none';
     if (interestRoundId !== null) {
       const sibling = await entryDb(tx)
         .selectFrom('grants.round')
@@ -283,6 +311,15 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     }
     const before = await entryOf(tx, round.id);
     const db = entryDb(tx);
+    if (applicants !== before.applicants) {
+      const started = await db
+        .selectFrom('grants.application')
+        .select('id')
+        .where('round_id', '=', round.id)
+        .limit(1)
+        .executeTakeFirst();
+      if (started !== undefined) throw deps.refuse(409, entryMessages.applicantsFixed);
+    }
     const exists = await db
       .selectFrom('grants.round_entry')
       .select('id')
@@ -292,6 +329,8 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       access,
       interest_round_id: interestRoundId,
       reapply_after_months: reapplyAfterMonths,
+      applicants,
+      host,
       updated_by: context.membership.id,
     };
     if (exists === undefined) {
@@ -314,6 +353,12 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
         [ACCESS]: { before: before.access, after: access },
         [INTEREST]: { before: before.interestRoundId, after: interestRoundId },
         [MONTHS]: { before: before.reapplyAfterMonths, after: reapplyAfterMonths },
+        ...(before.applicants === applicants
+          ? {}
+          : { 'grants.round_entry.applicants': { before: before.applicants, after: applicants } }),
+        ...(before.host === host
+          ? {}
+          : { 'grants.round_entry.host': { before: before.host, after: host } }),
       },
     });
     return view(tx, round);
@@ -408,7 +453,11 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
         'd.outcome',
       ])
       .where('r.programme_id', '=', programmeId)
-      .where('a.organisation_id', '=', organisationId)
+      .where(
+        (eb) => eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'),
+        '=',
+        organisationId,
+      )
       .where('a.status', '<>', 'draft')
       .orderBy('a.created_at', 'desc')
       .orderBy('a.id')
@@ -422,7 +471,16 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     const application = await entryDb(tx)
       .selectFrom('grants.application as a')
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
-      .select(['a.id', 'a.round_id', 'a.organisation_id', 'a.created_at', 'r.programme_id'])
+      .select((eb) => [
+        'a.id',
+        'a.round_id',
+        eb.fn
+          .coalesce('a.organisation_id', 'a.applicant_person_id')
+          .$notNull()
+          .as('organisation_id'),
+        'a.created_at',
+        'r.programme_id',
+      ])
       .where('a.id', '=', input.params.submissionId)
       .where('a.status', '<>', 'draft')
       .executeTakeFirst();

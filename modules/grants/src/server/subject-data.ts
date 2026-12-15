@@ -67,6 +67,8 @@ export const subjectTables: Readonly<
         'organisation_snapshot_id',
         'submission_route',
         'external_reference',
+        'applicant_kind',
+        'host_organisation_id',
       ),
     ],
   },

@@ -59,6 +59,8 @@ const grantsContract = defineDataContract('grants', 1, {
     round_id: 'internal',
     organisation_id: 'internal',
     applicant_person_id: 'internal',
+    applicant_kind: 'internal',
+    host_organisation_id: 'internal',
     status: 'internal',
     submitted_at: 'internal',
     submitted_late: 'internal',

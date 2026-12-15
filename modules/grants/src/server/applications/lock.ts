@@ -19,6 +19,7 @@ export const refusals = {
   stale:
     'These answers have changed since you opened them. Reload the page to see the latest answers.',
   exists: 'This organisation has already started an application for this round.',
+  existsOwn: 'You have already started an application for this round.',
   notSubmitted: 'Only a submitted application can be withdrawn.',
   fileAnswer: 'Add files to this question by uploading them, not with the answers.',
   decided: 'This application has an outcome, so it can no longer be withdrawn.',
@@ -32,7 +33,8 @@ export interface LockedApplication {
   readonly answersVersion: number;
   readonly formVersionId: string;
   readonly roundId: string;
-  readonly organisationId: string;
+  /** Null for an individual's application (#209). */
+  readonly organisationId: string | null;
   readonly definition: FormDefinition;
 }
 
@@ -53,7 +55,7 @@ type LockRow = {
   answers_version: number;
   form_version_id: string;
   round_id: string;
-  organisation_id: string;
+  organisation_id: string | null;
 };
 
 /** The row with its pinned form version, or a 404 where either is missing. */

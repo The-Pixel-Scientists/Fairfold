@@ -27,7 +27,8 @@ export interface GrantsReads {
     tx: Tx,
     applicationId: string,
   ): Promise<{
-    readonly organisationId: string;
+    /** Null for an individual's application (#209). */
+    readonly organisationId: string | null;
     readonly applicantPersonId: string;
     readonly submittedAt: Date;
   } | null>;
@@ -36,7 +37,8 @@ export interface GrantsReads {
     tx: Tx,
     decisionId: string,
   ): Promise<{
-    readonly organisationId: string;
+    /** Null for an individual's application (#209). */
+    readonly organisationId: string | null;
     readonly recipientPersonId: string;
     readonly releasedAt: Date | null;
   } | null>;
@@ -105,7 +107,9 @@ export function timelineEvents(deps: TimelineEventDependencies) {
           entityId: applicationId,
           occurredAt: application.submittedAt,
         },
-        [application.organisationId, application.applicantPersonId],
+        [application.organisationId, application.applicantPersonId].filter(
+          (id): id is string => id !== null,
+        ),
       );
       return 'recorded';
     }
@@ -123,7 +127,9 @@ export function timelineEvents(deps: TimelineEventDependencies) {
           entityId: decisionId,
           occurredAt: decision.releasedAt,
         },
-        [decision.organisationId, decision.recipientPersonId],
+        [decision.organisationId, decision.recipientPersonId].filter(
+          (id): id is string => id !== null,
+        ),
       );
       return 'recorded';
     }

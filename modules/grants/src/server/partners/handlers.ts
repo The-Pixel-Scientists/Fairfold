@@ -7,6 +7,7 @@
 
 import { organisationNames, partiesGone, peopleByIds } from '@pixel-scientists/party/server';
 
+import { applicantNames, applicantParty } from '../applicants.ts';
 import { partnerMessages } from '../../contracts/index.ts';
 import type {
   Partner,
@@ -45,7 +46,8 @@ type PartnerTables = {
   };
   'grants.application': {
     id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
     round_id: string;
     status: string;
   };
@@ -77,7 +79,11 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
   async function applicationOf(tx: Tx, submissionId: string, lock = false) {
     let query = partnerDb(tx)
       .selectFrom('grants.application')
-      .select(['id', 'organisation_id'])
+      // The lead: the organisation, or the person for an individual's application (#209).
+      .select((eb) => [
+        'id',
+        eb.fn.coalesce('organisation_id', 'applicant_person_id').as('organisation_id'),
+      ])
       .where('id', '=', submissionId)
       .where('status', '<>', 'draft');
     if (lock) query = query.forNoKeyUpdate();
@@ -121,6 +127,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
       application.organisation_id,
       ...rows.flatMap((row) => (row.organisation_id === null ? [] : [row.organisation_id])),
     ];
+    const leadName = await applicantNames(tx, [application.organisation_id]);
     const personIds = rows.flatMap((row) => (row.person_id === null ? [] : [row.person_id]));
     const [organisations, people, members, away, awardMinor] = await Promise.all([
       organisationNames(tx, organisationIds),
@@ -160,7 +167,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
     return {
       lead: {
         id: application.organisation_id,
-        name: organisations.get(application.organisation_id) ?? '',
+        name: leadName.get(application.organisation_id) ?? '',
       },
       partners,
       sharedMinor: partners.reduce((sum, partner) => sum + (partner.shareMinor ?? 0), 0),
@@ -349,6 +356,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
         'm.role',
         'm.share_minor',
         'a.id as application_id',
+        'a.applicant_person_id',
         'a.organisation_id',
         'r.id as round_id',
         'r.title as round_title',
@@ -363,10 +371,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
     else if (person !== undefined) query = query.where('m.person_id', '=', person);
     else return { partnerships: [] };
     const rows = await query.execute();
-    const leads = await organisationNames(
-      tx,
-      rows.map((row) => row.organisation_id),
-    );
+    const leads = await applicantNames(tx, rows.map(applicantParty));
     return {
       partnerships: rows.map((row) => ({
         partnerId: row.id,
@@ -374,7 +379,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
         shareMinor: asMinor(row.share_minor),
         submission: {
           id: row.application_id,
-          lead: { id: row.organisation_id, name: leads.get(row.organisation_id) ?? '' },
+          lead: { id: applicantParty(row), name: leads.get(applicantParty(row)) ?? '' },
           programme: { id: row.programme_id, title: row.programme_title },
           round: { id: row.round_id, title: row.round_title },
           awardMinor: asMinor(row.amount_minor),

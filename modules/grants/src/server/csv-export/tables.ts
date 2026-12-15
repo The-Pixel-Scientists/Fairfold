@@ -15,7 +15,8 @@ type Tables = {
     round_id: string;
     stage_id: string;
     form_version_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
     status: string;
     answers: unknown;
     submitted_at: Date | null;

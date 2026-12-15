@@ -46,7 +46,7 @@ describe('the 360Giving schemas', () => {
       { ...grant, beneficiaryLocation: [{ name: 'Leeds' }] },
       {
         ...grant,
-        recipientOrganization: [{ ...grant.recipientOrganization[0], postalCode: 'LS1 1AA' }],
+        recipientOrganization: [{ ...grant.recipientOrganization?.[0], postalCode: 'LS1 1AA' }],
       },
       { ...grant, fundingOrganization: [{ ...grant.fundingOrganization[0], email: 'a@b.test' }] },
       { ...grant, grantProgramme: [{ title: 'Community grants', code: 'x' }] },

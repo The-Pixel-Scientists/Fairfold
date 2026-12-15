@@ -59,13 +59,15 @@ export interface GrantsAgreement {
 export interface GrantsApplication {
   answers: Generated<Json>;
   answers_version: Generated<number>;
+  applicant_kind: Generated<string>;
   applicant_person_id: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   external_reference: string | null;
   form_version_id: string;
+  host_organisation_id: string | null;
   id: Generated<string>;
-  organisation_id: string;
+  organisation_id: string | null;
   organisation_snapshot_id: string | null;
   round_id: string;
   stage_id: string | null;
@@ -635,8 +637,10 @@ export interface GrantsRound {
 
 export interface GrantsRoundEntry {
   access: Generated<string>;
+  applicants: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
+  host: Generated<string>;
   id: Generated<string>;
   interest_round_id: string | null;
   reapply_after_months: number | null;

@@ -5,7 +5,8 @@
 // applications, decision emails, message notifications and reminders move to
 // the survivor; an organisation's applications, adjustments and round
 // invitations (migration 0287), linked documents and historic files
-// (migration 0289) do; either's places as a partner (migration
+// (migration 0289) do, as do the individuals' applications it hosts
+// (migration 0290); either's places as a partner (migration
 // 0283) move too. Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
@@ -164,10 +165,17 @@ async function repointOrganisation(
     .where('organisation_id', '=', loserId)
     .returning('id')
     .execute();
+  // An individual's application names the organisation hosting the work (#209).
+  const hosted = await db
+    .updateTable('grants.application')
+    .set({ host_organisation_id: survivorId })
+    .where('host_organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
-      ...moved('grants.application', applications),
+      ...moved('grants.application', [...applications, ...hosted]),
       ...moved('grants.adjustment', adjustments),
       ...moved('grants.application_partner', partners),
       ...moved('grants.round_invitation', invitations),
@@ -290,8 +298,34 @@ async function restoreOrganisation(
     .returning('id')
     .execute();
   if (historic.length !== historicIds.length) return { ok: false, conflict: 'rows_changed' };
-  const putBack = partners.length + invitations.length + links.length + historic.length;
-  const applications = ids['grants.application'];
+  // The individuals' applications the organisation hosted (#209) go back on their own.
+  const movedApplications = ids['grants.application'];
+  const hostedIds =
+    movedApplications.length === 0
+      ? []
+      : (
+          await db
+            .selectFrom('grants.application')
+            .select('id')
+            .where('id', 'in', movedApplications)
+            .where('applicant_kind', '=', 'individual')
+            .execute()
+        ).map(({ id }) => id);
+  const hosted =
+    hostedIds.length === 0
+      ? []
+      : await db
+          .updateTable('grants.application')
+          .set({ host_organisation_id: loserId })
+          .where('id', 'in', hostedIds)
+          .where('host_organisation_id', '=', survivorId)
+          .returning('id')
+          .execute();
+  if (hosted.length !== hostedIds.length) return { ok: false, conflict: 'rows_changed' };
+  const putBack =
+    partners.length + invitations.length + links.length + historic.length + hosted.length;
+  const hostedSet = new Set(hostedIds);
+  const applications = movedApplications.filter((id) => !hostedSet.has(id));
   const adjustments = ids['grants.adjustment'];
   const found =
     applications.length === 0

@@ -36,6 +36,7 @@ export interface RepointRows {
 export const REPOINT_COLUMNS = [
   'grants.application.applicant_person_id',
   'grants.application.organisation_id',
+  'grants.application.host_organisation_id',
   'grants.decision_email.recipient_person_id',
   'grants.adjustment.organisation_id',
   'grants.message_notification.recipient_person_id',
@@ -86,7 +87,7 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
     const key = (table: string, column: string, id: string, loser = person): PartyKey => ({
       table,
       column,
-      kind: column === 'organisation_id' ? 'organisation' : 'person',
+      kind: column.endsWith('organisation_id') ? 'organisation' : 'person',
       id,
       loser,
     });
@@ -94,6 +95,23 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
       keys: [
         key('grants.application', 'applicant_person_id', released.application),
         key('grants.application', 'organisation_id', released.application, organisation),
+        // An individual's application the organisation hosts (#209).
+        key(
+          'grants.application',
+          'host_organisation_id',
+          await insert('grants.application', {
+            tenant_id: tenant.id,
+            round_id: released.parts.round,
+            form_version_id: released.parts.formVersion,
+            applicant_person_id: await addPerson(client, tenant),
+            organisation_id: null,
+            applicant_kind: 'individual',
+            host_organisation_id: organisation,
+            created_by: released.parts.member,
+            updated_by: released.parts.member,
+          }),
+          organisation,
+        ),
         key(
           'grants.decision_email',
           'recipient_person_id',

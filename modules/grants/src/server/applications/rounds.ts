@@ -21,6 +21,7 @@ const takingRounds = (db: ApplicationsDb) =>
   db
     .selectFrom('grants.round as r')
     .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+    .leftJoin('grants.round_entry as e', 'e.round_id', 'r.id')
     .where('p.status', '=', 'open')
     .where((eb) =>
       eb.and([
@@ -80,11 +81,11 @@ export async function isOpenRound(tx: Tx, userId: string, roundId: string): Prom
   return false;
 }
 
-/** Whether an organisation can start an application in the round now, by its closing time. */
+/** Whether an organisation, or with null an individual (#209), can start an application in the round now, by its closing time. */
 export async function acceptsApplication(
   tx: Tx,
   roundId: string,
-  organisationId: string,
+  organisationId: string | null,
 ): Promise<boolean> {
   const taking = await takingRounds(applicationsDb(tx))
     .select('r.id')
@@ -106,6 +107,8 @@ const roundColumns = [
   'p.id as programme_id',
   'p.title as programme_title',
   'p.summary as programme_summary',
+  'e.applicants',
+  'e.host',
 ] as const;
 
 type Row = {
@@ -118,6 +121,8 @@ type Row = {
   programme_id: string;
   programme_title: string;
   programme_summary: string;
+  applicants: 'organisations' | 'individuals' | null;
+  host: 'none' | 'optional' | 'required' | null;
 };
 
 const money = (amountMinor: string) =>
@@ -131,6 +136,8 @@ const toOpenRound = (row: Row): OpenRound => ({
   timeZone: row.timezone,
   awardMinimum: money(row.award_min_minor),
   awardMaximum: money(row.award_max_minor),
+  applicants: row.applicants ?? 'organisations',
+  host: row.host ?? 'none',
 });
 
 /** The open rounds, closing soonest first. */

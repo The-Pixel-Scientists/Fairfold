@@ -7,7 +7,9 @@
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import { checkEligibility, type Answers } from '@pixel-scientists/domain/forms';
-import { organisationSummaries, personIdForUser } from '@pixel-scientists/party/server';
+import { personIdForUser } from '@pixel-scientists/party/server';
+
+import { applicantKind, applicantNames, applicantParty } from '../applicants.ts';
 
 import {
   applicantOutcome,
@@ -43,6 +45,7 @@ const summaryRows = (db: ApplicationsDb) =>
       'p.title as programme_title',
       'p.kind as programme_kind',
       'a.organisation_id',
+      'a.applicant_person_id',
       'a.submission_route',
     ])
     // An assisted draft is not there for its applicant until staff have submitted it.
@@ -65,15 +68,6 @@ export async function firstStages(
     .orderBy('position')
     .execute();
   return new Map(rows.map((row) => [row.round_id, row.id]));
-}
-
-/** Organisation names by id, read through party's contract. */
-async function organisationNames(
-  tx: Tx,
-  ids: readonly string[],
-): Promise<ReadonlyMap<string, string>> {
-  const summaries = await organisationSummaries(tx, ids);
-  return new Map(summaries.map(({ id, name }) => [id, name]));
 }
 
 /**
@@ -135,9 +129,10 @@ function toSummary(
       timeZone: row.timezone,
     },
     organisation: {
-      id: row.organisation_id,
-      name: names.get(row.organisation_id) ?? '',
+      id: applicantParty(row),
+      name: names.get(applicantParty(row)) ?? '',
     },
+    appliesAs: applicantKind(row),
     closesAt: localAt(row.timezone, closing.closesAt),
     submissionRoute: row.submission_route,
     status: applicantStatus({
@@ -161,7 +156,7 @@ export async function readApplications(tx: Tx, userId: string): Promise<Applicat
     .orderBy('a.id')
     .execute();
   const first = await firstStages(tx, [...new Set(rows.map((row) => row.round_id))]);
-  const names = await organisationNames(tx, [...new Set(rows.map((row) => row.organisation_id))]);
+  const names = await applicantNames(tx, rows.map(applicantParty));
   const decisions = await releasedDecisions(
     tx,
     rows.map((row) => row.id),
@@ -235,7 +230,7 @@ export async function readApplication(
   if (row === undefined || definition === null) return undefined;
 
   const first = await firstStages(tx, [row.round_id]);
-  const names = await organisationNames(tx, [row.organisation_id]);
+  const names = await applicantNames(tx, [applicantParty(row)]);
   const answers = await answersWithFiles(tx, row.id, row.answers);
   const decision = (await releasedDecisions(tx, [row.id])).get(row.id);
   const closing = await closingTime(tx, {

@@ -101,6 +101,7 @@ describe('listing submissions', () => {
       round: { id: open.round.id, title: 'Autumn 2026' },
       stage: { id: intake.id, name: 'Intake' },
       organisation: { id: expect.any(String) as string, name: 'Northfield Allotment Society' },
+      applicantKind: 'organisation',
       status: 'submitted',
       submittedAt: expect.stringMatching(/Z$/) as string,
       late: false,

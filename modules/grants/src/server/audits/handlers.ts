@@ -8,8 +8,7 @@
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
 // audited with keys only, never the note.
 
-import { organisationSummaries } from '@pixel-scientists/party/server';
-
+import { applicantNames } from '../applicants.ts';
 import { AUDIT_METHOD, auditMessages, auditRulesSchema } from '../../contracts/index.ts';
 import type {
   AuditOutcome,
@@ -65,7 +64,12 @@ type AuditTables = {
     recorded_at: Date;
     released_at: Date | null;
   };
-  'grants.application': { id: string; organisation_id: string; round_id: string };
+  'grants.application': {
+    id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
+    round_id: string;
+  };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
 };
@@ -120,9 +124,10 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       .innerJoin('grants.application as a', 'a.id', 'd.application_id')
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
-      .select([
+      .select((eb) => [
         'a.id',
-        'a.organisation_id',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
         'd.amount_minor',
         'd.recorded_at',
         'r.id as round_id',
@@ -246,13 +251,16 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       ).map((row) => [row.id, row]),
     );
     const [organisations, names] = await Promise.all([
-      organisationSummaries(tx, [...new Set([...rows.values()].map((row) => row.organisation_id))]),
+      applicantNames(
+        tx,
+        [...rows.values()].map((row) => row.organisation_id),
+      ),
       namesOf(
         tx,
         picks.flatMap((pick) => (pick.recorded_by === null ? [] : [pick.recorded_by])),
       ),
     ]);
-    const orgNames = new Map(organisations.map(({ id, name }) => [id, name]));
+    const orgNames = organisations;
     return {
       ...summary,
       grants: picks.flatMap((pick) => {

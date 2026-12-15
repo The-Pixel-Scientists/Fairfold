@@ -69,6 +69,8 @@ async function findApplications(tx: Tx, request: SearchRequest) {
     .select(['a.id', 'a.organisation_id', 'r.title'])
     .where('a.status', 'in', STATUSES)
     .where('a.organisation_id', 'in', [...rank.keys()])
+    // Matched by organisation, so never an individual's (#209).
+    .$narrowType<{ organisation_id: string }>()
     .orderBy('a.submitted_at', 'desc')
     .orderBy('a.id')
     .limit(request.limit)

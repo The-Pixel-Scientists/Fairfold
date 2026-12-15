@@ -149,7 +149,9 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
     if (applicant === null) throw deps.notFound();
     const request = requestOf(tx, context);
     const flags = [
-      ...(await flagsFor(request, applicant.organisationId, applicationId)),
+      ...(applicant.organisationId === null
+        ? []
+        : await flagsFor(request, applicant.organisationId, applicationId)),
       ...(await flagsFor(request, applicant.applicantPersonId, applicationId)),
     ];
     return { flags: ordered(flags) };

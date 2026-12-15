@@ -96,6 +96,8 @@ describe('who can apply to a round', () => {
       access: 'invited',
       interestRoundId: INTEREST,
       reapplyAfterMonths: 12,
+      applicants: 'organisations',
+      host: 'none',
     });
     expect(within(figures).getByText('Only organisations you invite')).toBeTruthy();
     expect(within(figures).getByText('Declined organisations wait 12 months')).toBeTruthy();

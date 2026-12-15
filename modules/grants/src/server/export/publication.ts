@@ -111,9 +111,13 @@ export async function publicationThreeSixtyGiving(
     .limit(MAX_EXPORT_GRANTS + 1)
     .execute();
   const organisations = new Map(
-    (await organisationSummaries(tx, [...new Set(rows.map((row) => row.organisation_id))])).map(
-      (organisation) => [organisation.id, organisation],
-    ),
+    (
+      await organisationSummaries(tx, [
+        ...new Set(
+          rows.flatMap((row) => (row.organisation_id === null ? [] : [row.organisation_id])),
+        ),
+      ])
+    ).map((organisation) => [organisation.id, organisation]),
   );
   try {
     return { status: 'built', ...buildExport(rows, publisher, organisations, timeZone) };

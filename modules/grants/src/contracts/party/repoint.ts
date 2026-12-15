@@ -28,6 +28,7 @@ interface PartyKey {
 export const grantsPartyKeys = [
   { table: 'grants.application', column: 'applicant_person_id', kind: 'person' },
   { table: 'grants.application', column: 'organisation_id', kind: 'organisation' },
+  { table: 'grants.application', column: 'host_organisation_id', kind: 'organisation' },
   { table: 'grants.decision_email', column: 'recipient_person_id', kind: 'person' },
   {
     table: 'grants.adjustment',

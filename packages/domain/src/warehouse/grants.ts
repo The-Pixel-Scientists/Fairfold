@@ -41,8 +41,11 @@ export const grantsTables = {
     columns: {
       id: column('uuid', 'grants.application.id'),
       round_id: column('uuid', 'grants.application.round_id'),
-      organisation_id: column('uuid', 'grants.application.organisation_id'),
+      // Null for an individual's application (#209), whose applicant is the person.
+      organisation_id: nullable('uuid', 'grants.application.organisation_id'),
       applicant_person_id: column('uuid', 'grants.application.applicant_person_id'),
+      applicant_kind: column('text', 'grants.application.applicant_kind'),
+      host_organisation_id: nullable('uuid', 'grants.application.host_organisation_id'),
       status: column('text', 'grants.application.status'),
       submitted_at: column('timestamptz', 'grants.application.submitted_at'),
       submitted_late: column('boolean', 'grants.application.submitted_late'),

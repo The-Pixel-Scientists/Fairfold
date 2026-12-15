@@ -13,6 +13,7 @@ import type { OrganisationSummary } from '@pixel-scientists/party/contracts';
 import {
   amountAwarded,
   grantIdentifier,
+  recipientIndividual,
   recipientOrganization,
   threeSixtyGivingExportSchema,
   type PublisherSetting,
@@ -23,7 +24,8 @@ import { localAt } from '../programme/time.ts';
 /** What one released award is built from. */
 export interface AwardRow {
   readonly application_id: string;
-  readonly organisation_id: string;
+  /** Null for an award to an individual (#209). */
+  readonly organisation_id: string | null;
   readonly amount_minor: string | null;
   readonly currency: 'GBP' | null;
   readonly released_at: Date | null;
@@ -51,17 +53,25 @@ export function buildExport(
   timeZone: string,
 ): ThreeSixtyGivingExport {
   const unverified = new Map<string, { id: string; name: string }>();
-  const grants = rows.map((row) => {
-    const organisation = organisations.get(row.organisation_id);
-    if (organisation === undefined || row.released_at === null || row.currency === null) {
-      throw new ExportInvalid();
+  const recipientOf = (row: AwardRow) => {
+    if (row.organisation_id === null) {
+      return {
+        recipientIndividual: [recipientIndividual(publisher.identifierPrefix, row.application_id)],
+      };
     }
+    const organisation = organisations.get(row.organisation_id);
+    if (organisation === undefined) throw new ExportInvalid();
     const { recipient, verified } = recipientOrganization(publisher.identifierPrefix, {
       ...organisation,
       identifiers: organisation.identifiers.filter((held) => held.verified),
     });
     if (!verified)
       unverified.set(organisation.id, { id: organisation.id, name: organisation.name });
+    return { recipientOrganization: [recipient] };
+  };
+  const grants = rows.map((row) => {
+    if (row.released_at === null || row.currency === null) throw new ExportInvalid();
+    const recipient = recipientOf(row);
     const modified = Math.max(
       row.decision_updated_at.getTime(),
       row.round_updated_at.getTime(),
@@ -77,7 +87,7 @@ export function buildExport(
         currency: row.currency,
       }),
       awardDate: localAt(timeZone, row.released_at).slice(0, 10),
-      recipientOrganization: [recipient],
+      ...recipient,
       fundingOrganization: [{ id: publisher.funderIdentifier, name: publisher.funderName }],
       grantProgramme: [{ title: row.programme_title }],
       dateModified: new Date(modified).toISOString(),

@@ -114,7 +114,7 @@ export function convert(csv: string, publisher: Publisher, dateModified: string)
       problems.push(...built);
     } else {
       grants.push(built);
-      for (const recipient of built.recipientOrganization) recipients.add(recipient.id);
+      for (const recipient of built.recipientOrganization ?? []) recipients.add(recipient.id);
     }
   }
   if (problems.length > 0) return failed();

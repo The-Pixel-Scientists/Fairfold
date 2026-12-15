@@ -6,8 +6,8 @@
 // keys, scores and dates, never the words staff wrote.
 
 import type { Permission } from '@pixel-scientists/domain/platform';
-import { organisationSummaries } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import { riskBand, riskMessages } from '../../contracts/index.ts';
 import type {
   Risk,
@@ -59,7 +59,13 @@ type RiskTables = {
     reviewed_by: string;
     created_at: Generated<Date>;
   };
-  'grants.application': { id: string; organisation_id: string; round_id: string; status: string };
+  'grants.application': {
+    id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
+    round_id: string;
+    status: string;
+  };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
   'grants.decision': { application_id: string; outcome: string; amount_minor: string | null };
@@ -318,13 +324,17 @@ export function riskHandlers(
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
       .leftJoin('grants.decision as d', 'd.application_id', 'a.id')
-      .select([
+      .select((eb) => [
         'k.id',
         'k.category',
         'k.title',
         'k.owner_id',
         'a.id as application_id',
-        'a.organisation_id',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn
+          .coalesce('a.organisation_id', 'a.applicant_person_id')
+          .$notNull()
+          .as('organisation_id'),
         'r.id as round_id',
         'r.title as round_title',
         'p.id as programme_id',
@@ -344,13 +354,16 @@ export function riskHandlers(
       latest.set(review.risk_id, [...(latest.get(review.risk_id) ?? []), review]);
     }
     const [organisations, names] = await Promise.all([
-      organisationSummaries(tx, [...new Set(risks.map((risk) => risk.organisation_id))]),
+      applicantNames(
+        tx,
+        risks.map((risk) => risk.organisation_id),
+      ),
       namesOf(
         tx,
         risks.flatMap((risk) => (risk.owner_id === null ? [] : [risk.owner_id])),
       ),
     ]);
-    const orgNames = new Map(organisations.map(({ id, name }) => [id, name]));
+    const orgNames = organisations;
     const today = new Date().toISOString().slice(0, 10);
     const all = risks.flatMap((risk): RiskRow[] => {
       const [current, previous] = latest.get(risk.id) ?? [];

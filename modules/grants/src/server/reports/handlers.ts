@@ -21,8 +21,9 @@ import {
   type FormDefinition,
 } from '@pixel-scientists/domain/forms';
 import { messages } from '@pixel-scientists/domain/platform';
-import { organisationSummaries, personIdForUser } from '@pixel-scientists/party/server';
+import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import type {
   ApplicantReport,
   ApplicantReportDetail,
@@ -524,7 +525,11 @@ export function reportHandlers(
         'r.state',
         'r.reminders',
         'r.reminded_at',
-        'a.organisation_id',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn
+          .coalesce('a.organisation_id', 'a.applicant_person_id')
+          .$notNull()
+          .as('organisation_id'),
         'o.report_due_soon_days as due_soon_days',
         'o.report_escalate_after_days as escalate_after_days',
       ])
@@ -545,10 +550,9 @@ export function reportHandlers(
     const shown = entries.filter(
       (entry) => input.query.step === undefined || entry.step === input.query.step,
     );
-    const names = new Map(
-      (
-        await organisationSummaries(tx, [...new Set(shown.map(({ row }) => row.organisation_id))])
-      ).map(({ id, name }) => [id, name]),
+    const names = await applicantNames(
+      tx,
+      shown.map(({ row }) => row.organisation_id),
     );
     return {
       reports: shown.map(({ row, daysLate, step }) => ({

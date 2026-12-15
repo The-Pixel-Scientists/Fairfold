@@ -24,9 +24,9 @@ import type {
   SaveAnswersInput,
   StartApplicationInput,
 } from '../../contracts/index.ts';
-import { entryRefusals } from '../../contracts/index.ts';
+import { entryMessages, entryRefusals, startRefusals } from '../../contracts/index.ts';
 import { isDuplicate } from '../forms/tables.ts';
-import { closedTo, invitedOf, waitUntil } from '../programme/entry.ts';
+import { closedTo, entryOf, invitedOf, waitUntil } from '../programme/entry.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { RoundParams } from '../programme/context.ts';
 import type { ApplicationArgs, ApplicationDependencies, ApplicationParams } from './context.ts';
@@ -44,6 +44,13 @@ import { applicationsDb } from './tables.ts';
 
 const column = (name: string) => `grants.application.${name}`;
 
+/** Who is starting an application, as the round lets them. */
+interface StartingApplicant {
+  readonly kind: 'organisation' | 'individual';
+  readonly organisationId: string | null;
+  readonly hostOrganisationId: string | null;
+}
+
 /** A day as an applicant reads it: 3 March 2027. */
 const longDay = (day: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
@@ -57,6 +64,42 @@ async function callerOrganisations(tx: Tx, userId: string): Promise<string[]> {
 }
 
 export function applicationHandlers(deps: ApplicationDependencies) {
+  /**
+   * Who applies to the round, checked against what the round lets in: one of
+   * the caller's organisations, or the caller as themselves in a round for
+   * individuals (#209), with a host organisation when the round asks for one.
+   * Anything the caller may not use reads exactly as missing.
+   */
+  async function applicantFor(
+    tx: Tx,
+    roundId: string,
+    personId: string,
+    body: StartApplicationInput,
+  ): Promise<StartingApplicant> {
+    const entry = await entryOf(tx, roundId);
+    if (entry.applicants === 'individuals') {
+      if (body.organisationId !== undefined) throw deps.refuse(400, startRefusals.asYourself);
+      const host = body.hostOrganisationId ?? null;
+      if (host !== null && entry.host === 'none') throw deps.refuse(400, startRefusals.noHost);
+      if (host === null && entry.host === 'required') {
+        throw deps.refuse(400, entryMessages.hostRequired);
+      }
+      if (host !== null && !(await isCurrentContact(tx, personId, host))) throw deps.notFound();
+      if (!(await acceptsApplication(tx, roundId, null))) throw deps.notFound();
+      return { kind: 'individual', organisationId: null, hostOrganisationId: host };
+    }
+    const { organisationId } = body;
+    if (organisationId === undefined) throw deps.refuse(400, startRefusals.organisation);
+    if (body.hostOrganisationId !== undefined) throw deps.refuse(400, startRefusals.noHost);
+    // An organisation the caller is no contact for reads exactly as a missing one.
+    if (!(await isCurrentContact(tx, personId, organisationId))) throw deps.notFound();
+    if (!(await acceptsApplication(tx, roundId, organisationId))) throw deps.notFound();
+    // A round for invited organisations reads as missing to any other (#194).
+    if (!(await invitedOf(tx, roundId, [organisationId])).has(organisationId)) {
+      throw deps.notFound();
+    }
+    return { kind: 'organisation', organisationId, hostOrganisationId: null };
+  }
   async function listOpenRounds({ tx, context }: ApplicationArgs<unknown>): Promise<OpenRoundList> {
     const rounds = await readOpenRounds(tx);
     // A round only invited organisations may enter shows only to their contacts (#194).
@@ -91,7 +134,6 @@ export function applicationHandlers(deps: ApplicationDependencies) {
     input,
   }: ApplicationArgs<RoundParams & { body: StartApplicationInput }>): Promise<Application> {
     const { roundId } = input.params;
-    const { organisationId } = input.body;
     const { personId, created } = await ensurePersonForUser(tx, {
       userId: context.session.userId,
       email: await context.session.email(),
@@ -103,14 +145,8 @@ export function applicationHandlers(deps: ApplicationDependencies) {
         changes: { 'party.person.email': {}, 'party.person.user_id': {} },
       });
     }
-    // An organisation the caller is no contact for reads exactly as a missing one.
-    if (!(await isCurrentContact(tx, personId, organisationId))) throw deps.notFound();
-    if (!(await acceptsApplication(tx, roundId, organisationId))) throw deps.notFound();
-    // A round for invited organisations reads as missing to any other (#194).
-    if (!(await invitedOf(tx, roundId, [organisationId])).has(organisationId)) {
-      throw deps.notFound();
-    }
-    const until = await waitUntil(tx, roundId, organisationId);
+    const applicant = await applicantFor(tx, roundId, personId, input.body);
+    const until = await waitUntil(tx, roundId, applicant.organisationId ?? personId);
     if (until !== null) throw deps.refuse(409, entryRefusals.tooSoon(longDay(until)));
     const form = await latestPublishedForm(tx, roundId);
     if (form === undefined) throw deps.notFound();
@@ -125,15 +161,21 @@ export function applicationHandlers(deps: ApplicationDependencies) {
           round_id: roundId,
           form_version_id: form.id,
           applicant_person_id: personId,
-          organisation_id: organisationId,
+          organisation_id: applicant.organisationId,
+          applicant_kind: applicant.kind,
+          host_organisation_id: applicant.hostOrganisationId,
           created_by: actor,
           updated_by: actor,
         }))
         .returning('id')
         .executeTakeFirstOrThrow());
     } catch (error) {
-      // The organisation's application for this round was started first.
-      throw isDuplicate(error) ? deps.refuse(409, refusals.exists) : error;
+      // The applicant's application for this round was started first.
+      if (!isDuplicate(error)) throw error;
+      throw deps.refuse(
+        409,
+        applicant.kind === 'individual' ? refusals.existsOwn : refusals.exists,
+      );
     }
     await context.audit.record({
       action: 'grants.application.created',
@@ -141,7 +183,18 @@ export function applicationHandlers(deps: ApplicationDependencies) {
       changes: {
         [column('round_id')]: { before: null, after: roundId },
         [column('form_version_id')]: { before: null, after: form.id },
-        [column('organisation_id')]: { before: null, after: organisationId },
+        [column('applicant_kind')]: { before: null, after: applicant.kind },
+        ...(applicant.organisationId === null
+          ? {}
+          : { [column('organisation_id')]: { before: null, after: applicant.organisationId } }),
+        ...(applicant.hostOrganisationId === null
+          ? {}
+          : {
+              [column('host_organisation_id')]: {
+                before: null,
+                after: applicant.hostOrganisationId,
+              },
+            }),
         [column('status')]: { before: null, after: 'draft' },
       },
     });

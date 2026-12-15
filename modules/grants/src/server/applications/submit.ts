@@ -141,10 +141,14 @@ export async function submitDraft(
   const actor = context.membership.id;
   const submittedBy = route === 'assisted' ? actor : null;
   // The organisation as it stands now; the update below fixes it to this application.
-  const snapshotId = await takeOrganisationSnapshot(
-    { tx, membership: context.membership, audit: context.audit },
-    application.organisationId,
-  );
+  // An individual's application (#209) has no organisation to snapshot.
+  const snapshotId =
+    application.organisationId === null
+      ? null
+      : await takeOrganisationSnapshot(
+          { tx, membership: context.membership, audit: context.audit },
+          application.organisationId,
+        );
   const submitted = await db
     .updateTable('grants.application')
     .set({

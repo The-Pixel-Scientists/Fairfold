@@ -238,3 +238,58 @@ describe('who is applying', () => {
     expect(window.location.pathname).toBe(start);
   });
 });
+
+describe('applying as yourself (#209)', () => {
+  const start = `/northfield/programmes/${ROUND_ID}/start`;
+  const individuals = (host: 'none' | 'optional' | 'required') => ({
+    ...signedIn,
+    [`GET /portal/rounds/${ROUND_ID}`]: ok({
+      ...(roundDetail().body as object),
+      applicants: 'individuals',
+      host,
+    }),
+  });
+
+  it('starts in the applicant’s own name when the round asks for no host', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...individuals('none'),
+      'GET /portal/organisations': organisationList(organisation()),
+      [`POST /portal/rounds/${ROUND_ID}/applications`]: created(application()),
+      [`GET /portal/applications/${APPLICATION_ID}`]: ok(application()),
+    });
+    openPortal(start);
+
+    expect(await heading('Apply as yourself')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /Eastmere Community Garden/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Start application' }));
+
+    await heading('Your application');
+    expect(sent.find(({ key }) => key.startsWith('POST'))?.body).toEqual({});
+  });
+
+  it('asks for the host organisation when the round requires one', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...individuals('required'),
+      'GET /portal/organisations': organisationList(
+        organisation(),
+        organisation({ id: OTHER_ORGANISATION_ID, name: 'Eastmere Institute' }),
+      ),
+      [`POST /portal/rounds/${ROUND_ID}/applications`]: created(application()),
+      [`GET /portal/applications/${APPLICATION_ID}`]: ok(application()),
+    });
+    openPortal(start);
+
+    await user.click(await screen.findByRole('button', { name: 'Start application' }));
+    const summary = await screen.findByRole('alert', { name: 'There is a problem' });
+    expect(within(summary).getByText('Choose the organisation hosting your work.')).toBeTruthy();
+
+    await user.click(screen.getByRole('radio', { name: /Eastmere Institute/ }));
+    await user.click(screen.getByRole('button', { name: 'Start application' }));
+    await heading('Your application');
+    expect(sent.find(({ key }) => key.startsWith('POST'))?.body).toEqual({
+      hostOrganisationId: OTHER_ORGANISATION_ID,
+    });
+  });
+});

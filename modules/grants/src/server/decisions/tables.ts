@@ -31,7 +31,7 @@ type DecisionTables = {
   'grants.application': {
     id: string;
     round_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
     applicant_person_id: string;
     status: ApplicationStatus;
     stage_id: string | null;

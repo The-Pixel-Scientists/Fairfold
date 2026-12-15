@@ -16,6 +16,16 @@ export const roundAccesses = ['open', 'invited'] as const;
 
 export type RoundAccess = (typeof roundAccesses)[number];
 
+/** Who applies to a round (#209): organisations, or individuals as themselves. */
+export const roundApplicants = ['organisations', 'individuals'] as const;
+
+export type RoundApplicants = (typeof roundApplicants)[number];
+
+/** Whether a round for individuals asks for an organisation hosting the work. */
+export const roundHosts = ['none', 'optional', 'required'] as const;
+
+export type RoundHost = (typeof roundHosts)[number];
+
 export const MAX_INVITATION_NOTE = 500;
 
 export const entryMessages = {
@@ -27,6 +37,12 @@ export const entryMessages = {
   invitedAlready: 'This organisation is already invited to this round.',
   revoked: 'This invitation was already withdrawn.',
   erased: 'This organisation has been merged or erased, so it cannot be invited.',
+  applicants: 'Choose whether organisations or individuals apply.',
+  individualsOpen: 'A round for individuals is open to everyone. Invitations name organisations.',
+  host: 'Only a round for individuals asks for a host organisation.',
+  hostRequired: 'Choose the organisation hosting your work.',
+  applicantsFixed:
+    'Applications to this round have started, so who applies cannot change. Open a new round instead.',
 } as const;
 
 /** What an applicant reads when a round refuses them for an earlier application. */
@@ -37,16 +53,34 @@ export const entryRefusals = {
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
-export const roundEntryInputSchema = z.strictObject({
-  access: z.enum(roundAccesses, { error: entryMessages.access }),
-  /** The round of expressions of interest that feeds this one; null for none. */
-  interestRoundId: idSchema.nullable(),
-  reapplyAfterMonths: z
-    .int({ error: entryMessages.reapply })
-    .min(1, { error: entryMessages.reapply })
-    .max(120, { error: entryMessages.reapply })
-    .nullable(),
-});
+export const roundEntryInputSchema = z
+  .strictObject({
+    access: z.enum(roundAccesses, { error: entryMessages.access }),
+    /** The round of expressions of interest that feeds this one; null for none. */
+    interestRoundId: idSchema.nullable(),
+    reapplyAfterMonths: z
+      .int({ error: entryMessages.reapply })
+      .min(1, { error: entryMessages.reapply })
+      .max(120, { error: entryMessages.reapply })
+      .nullable(),
+    /** Who applies (#209). Left out, organisations. */
+    applicants: z.enum(roundApplicants, { error: entryMessages.applicants }).optional(),
+    /** For a round for individuals, whether a host organisation is asked for. Left out, none. */
+    host: z.enum(roundHosts).optional(),
+  })
+  .superRefine((input, context) => {
+    const individuals = input.applicants === 'individuals';
+    if (individuals && input.access !== 'open') {
+      context.addIssue({
+        code: 'custom',
+        path: ['access'],
+        message: entryMessages.individualsOpen,
+      });
+    }
+    if (!individuals && (input.host ?? 'none') !== 'none') {
+      context.addIssue({ code: 'custom', path: ['host'], message: entryMessages.host });
+    }
+  });
 
 export type RoundEntryInput = z.infer<typeof roundEntryInputSchema>;
 
@@ -97,6 +131,8 @@ export const interestInvitationSchema = z.object({
 export const roundEntrySchema = z.object({
   roundId: idSchema,
   access: z.enum(roundAccesses),
+  applicants: z.enum(roundApplicants).optional(),
+  host: z.enum(roundHosts).optional(),
   interestRound: z.object({ id: idSchema, title: z.string() }).nullable(),
   reapplyAfterMonths: z.int().nullable(),
   invitations: z.array(invitationSchema),
