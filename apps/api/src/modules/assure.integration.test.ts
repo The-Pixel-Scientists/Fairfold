@@ -1237,3 +1237,253 @@ describe('the jobs', () => {
     expect(crossed).toMatchObject({ status: 'failed', output: { code: 'invalid_payload' } });
   });
 });
+
+describe('risk signals, ratings and the check queue', () => {
+  let applied: Awaited<ReturnType<typeof addSubmitted>>;
+  const rules = {
+    countryFlagAt: 60,
+    countryAction: 'Add the enhanced controls checklist',
+    countrySource: 'Synthetic index 2026',
+    countries: [
+      { countryCode: 'NG', score: 72 },
+      { countryCode: 'GB', score: 8 },
+    ],
+    sizePercent: 50,
+    sizeAction: 'Legal entity review',
+    reportsShown: true,
+    checkValidMonths: 12,
+    checkWarningDays: 30,
+  };
+
+  beforeAll(async () => {
+    await switchModule(a.tenant, 'grants');
+    await switchModule(b.tenant, 'grants');
+    applied = await addSubmitted(a.tenant);
+    const by = a.officer.membershipId;
+    await asMigratorIn(a.tenant.id, async (client) => {
+      for (const [position, country] of ['GB', 'NG'].entries()) {
+        await insertRow(client, 'grants.application_country', {
+          tenant_id: a.tenant.id,
+          application_id: applied.application,
+          role: 'work',
+          country_code: country,
+          position: position + 1,
+          created_by: by,
+        });
+      }
+      await insertRow(client, 'grants.budget_line', {
+        tenant_id: a.tenant.id,
+        application_id: applied.application,
+        category: 'Staff',
+        year: 2027,
+        planned_minor: '6000000',
+        position: 1,
+        created_by: by,
+      });
+      await insertRow(client, 'grants.progress_report', {
+        tenant_id: a.tenant.id,
+        application_id: applied.application,
+        title: 'Synthetic first report',
+        due_on: '2025-01-31',
+        created_by: by,
+      });
+    });
+  }, 60_000);
+
+  it('reads default rules, saves new ones with the country list replaced, and audits the change', async () => {
+    const before = await answer<{ countryFlagAt: number | null; countries: unknown[] }>(
+      send(a.officer, 'GET', '/console/risk-settings'),
+    );
+    expect(before).toMatchObject({ countryFlagAt: null, countries: [] });
+    const saved = await answer<{ countries: { countryCode: string }[] }>(
+      send(a.officer, 'PUT', '/console/risk-settings', rules),
+    );
+    expect(saved.countries.map(({ countryCode }) => countryCode)).toEqual(['GB', 'NG']);
+    const again = await answer<{ countries: unknown[] }>(
+      send(a.officer, 'PUT', '/console/risk-settings', {
+        ...rules,
+        countries: [{ countryCode: 'NG', score: 72 }],
+      }),
+    );
+    expect(again.countries).toHaveLength(1);
+    await answer(send(a.officer, 'PUT', '/console/risk-settings', rules));
+    const events = await auditRows(a.tenant, 'assure.risk_settings.changed');
+    expect(events[0]?.changes).toMatchObject({
+      'assure.risk_setting.country_threshold': { before: null, after: 60 },
+    });
+    expect(
+      (
+        await send(a.officer, 'PUT', '/console/risk-settings', {
+          ...rules,
+          countries: [{ countryCode: 'XX', score: 1 }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect((await send(reviewerA, 'GET', '/console/risk-settings')).statusCode).toBe(403);
+    expect(
+      (
+        await answer<{ countryFlagAt: number | null }>(
+          send(b.officer, 'GET', '/console/risk-settings'),
+        )
+      ).countryFlagAt,
+    ).toBeNull();
+  });
+
+  it("flags an application's country, its size against an entered income, and earlier reports", async () => {
+    const url = `/console/applications/${applied.application}/risk`;
+    const first = await answer<{ signals: { kind: string; raised: boolean }[] }>(
+      send(a.officer, 'GET', url),
+    );
+    expect(first.signals.find(({ kind }) => kind === 'country')).toMatchObject({
+      raised: true,
+      countries: [
+        { countryCode: 'NG', score: 72 },
+        { countryCode: 'GB', score: 8 },
+      ],
+    });
+    expect(first.signals.find(({ kind }) => kind === 'size')).toMatchObject({
+      asked: { minor: 6_000_000, currency: 'GBP' },
+    });
+
+    await answer(
+      send(a.officer, 'POST', `/console/organisations/${applied.organisation}/incomes`, {
+        incomeMinor: 10_000_000,
+        currency: 'GBP',
+        yearEnd: '2099-03-31',
+        source: 'annual_accounts',
+      }),
+      201,
+    );
+    const risk = await answer<{
+      signals: { kind: string; raised: boolean; percent?: number }[];
+      suggested: string;
+    }>(send(a.officer, 'GET', url));
+    expect(risk.signals.find(({ kind }) => kind === 'size')).toMatchObject({
+      raised: true,
+      percent: 60,
+      action: 'Legal entity review',
+    });
+    // The application's own report is not an earlier one.
+    expect(risk.signals.find(({ kind }) => kind === 'reports')).toMatchObject({ raised: false });
+    expect(risk.suggested).toBe('high');
+
+    const organisation = await answer<{
+      signals: { kind: string; raised: boolean }[];
+      applications: { applicationId: string; raised: string[] }[];
+      incomes: { source: string }[];
+      suggested: string;
+    }>(send(a.officer, 'GET', `/console/organisations/${applied.organisation}/risk`));
+    expect(organisation.signals).toEqual([
+      expect.objectContaining({ kind: 'reports', raised: true }),
+    ]);
+    expect(organisation.applications).toEqual([
+      expect.objectContaining({ applicationId: applied.application, raised: ['country', 'size'] }),
+    ]);
+    expect(organisation.incomes[0]?.source).toBe('annual_accounts');
+    expect(organisation.suggested).toBe('high');
+    expectLooksMissing(
+      await send(b.officer, 'GET', url),
+      await send(b.officer, 'GET', `/console/organisations/${applied.organisation}/risk`),
+    );
+  });
+
+  it('keeps each rating with the signals raised, once for a repeated key, audited by code', async () => {
+    const url = `/console/organisations/${applied.organisation}/ratings`;
+    const key = randomUUID();
+    await answer(send(a.officer, 'POST', url, { rating: 'medium' }, { key }), 201);
+    const repeated = await answer<{ history: unknown[] }>(
+      send(a.officer, 'POST', url, { rating: 'medium' }, { key }),
+      201,
+    );
+    expect(repeated.history).toHaveLength(1);
+    const rated = await answer<{
+      rating: { rating: string; signals: string[] };
+      history: unknown[];
+    }>(send(a.officer, 'POST', url, { rating: 'high' }), 201);
+    expect(rated.rating).toMatchObject({ rating: 'high', signals: ['country', 'size', 'reports'] });
+    expect(rated.history).toHaveLength(2);
+    const events = await auditRows(a.tenant, 'assure.organisation.rated');
+    expect(events.at(-1)).toMatchObject({
+      subject_party_id: applied.organisation,
+      changes: { 'assure.organisation_rating.rating': { before: 'medium', after: 'high' } },
+    });
+    expect((await send(a.officer, 'POST', url, { rating: 'severe' })).statusCode).toBe(400);
+    expect((await send(b.officer, 'POST', url, { rating: 'low' })).statusCode).toBe(404);
+  });
+
+  it('queues saved checks by where they stand, a finished one running out after the set months', async () => {
+    const checklist = await answer<{
+      id: string;
+      version: { id: string; items: { id: string }[] };
+    }>(
+      send(a.officer, 'POST', '/console/checklists', {
+        name: 'Risk queue checklist',
+        items: [{ id: randomUUID(), label: 'Bank details seen', kind: 'yes_no', required: true }],
+      }),
+      201,
+    );
+    const item = checklist.version.items[0]?.id ?? '';
+    await answer(
+      send(
+        a.officer,
+        'PUT',
+        `/console/applications/${applied.application}/checklists/${checklist.id}`,
+        {
+          versionId: checklist.version.id,
+          answers: { [item]: { kind: 'yes_no', value: 'yes' } },
+        },
+      ),
+    );
+    const mine = (queue: { checks: { checklistId: string; status: string }[] }) =>
+      queue.checks.find(({ checklistId }) => checklistId === checklist.id);
+    const fresh = await answer<{ checks: { checklistId: string; status: string }[] }>(
+      send(a.officer, 'GET', '/console/checks'),
+    );
+    expect(mine(fresh)).toMatchObject({ status: 'complete', rating: 'high' });
+
+    await asMigratorIn(a.tenant.id, (client) =>
+      client.query(
+        `UPDATE assure.checklist_response SET completed_at = now() - interval '13 months'
+          WHERE checklist_id = $1`,
+        [checklist.id],
+      ),
+    );
+    const expired = await answer<{
+      checks: { checklistId: string; status: string }[];
+      counts: { expired: number };
+    }>(send(a.officer, 'GET', '/console/checks?status=expired'));
+    expect(mine(expired)).toMatchObject({ status: 'expired' });
+    expect(expired.counts.expired).toBeGreaterThanOrEqual(1);
+    expect(expired.checks.every(({ status }) => status === 'expired')).toBe(true);
+    expect(
+      (await answer<{ checks: unknown[] }>(send(b.officer, 'GET', '/console/checks'))).checks,
+    ).toEqual([]);
+    expect((await send(a.officer, 'GET', '/console/checks?status=old')).statusCode).toBe(400);
+  });
+
+  it('marks a visit planned and finds it on its month', async () => {
+    const visit = await answer<{ id: string; planned: boolean }>(
+      send(a.officer, 'POST', '/console/visits', {
+        organisationId: applied.organisation,
+        applicationId: null,
+        visitedOn: '2030-06-15',
+        planned: true,
+        type: 'in_person',
+        attendeePersonIds: [],
+        findings: '',
+        followUps: [],
+        evidence: [],
+      }),
+      201,
+    );
+    expect(visit.planned).toBe(true);
+    const june = await answer<{ visits: { id: string; planned: boolean }[] }>(
+      send(a.officer, 'GET', '/console/visits?from=2030-06-01&to=2030-06-30'),
+    );
+    expect(june.visits).toEqual([expect.objectContaining({ id: visit.id, planned: true })]);
+    const july = await answer<{ visits: unknown[] }>(
+      send(a.officer, 'GET', '/console/visits?from=2030-07-01&to=2030-07-31'),
+    );
+    expect(july.visits).toEqual([]);
+  });
+});

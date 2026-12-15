@@ -151,9 +151,13 @@ assure.checklist | assure | due_diligence | legitimate_interests | internal | te
 assure.checklist_response | assure | due_diligence | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.checklist_response.application_id
 assure.checklist_response_file | assure | due_diligence | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.checklist_response_file.response_id
 assure.checklist_version | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
+assure.country_risk | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
 assure.duplicate_flag | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | identity,other | assure.duplicate_flag.party_id,assure.duplicate_flag.other_party_id
 assure.lookup_officer | assure | due_diligence | legitimate_interests | personal | fixed 365 | identity,other | assure.lookup_officer.person_id
 assure.lookup_snapshot | assure | due_diligence | legitimate_interests | personal | fixed 2190 | identity,other | assure.lookup_snapshot.organisation_id
+assure.organisation_income | assure | due_diligence | legitimate_interests | internal | fixed 2190 | identity,other | assure.organisation_income.organisation_id
+assure.organisation_rating | assure | due_diligence | legitimate_interests | internal | fixed 2190 | identity,other | assure.organisation_rating.organisation_id
+assure.risk_setting | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
 assure.match_decision | assure | sanctions_screening | legal_obligation | internal | fixed 2190 | identity | assure.match_decision.match_id
 assure.reference_list | assure | sanctions_screening | legal_obligation | internal | tenant_lifetime - | - | -
 assure.sanctions_entry | assure | sanctions_screening | legal_obligation | personal | fixed 90 | identity | -

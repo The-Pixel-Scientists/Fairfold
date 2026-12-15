@@ -52,6 +52,10 @@ export const wordingGroups = {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
   },
+  risk: {
+    title: 'Risk ratings',
+    hint: 'What your team calls each risk rating it gives an organisation in due diligence.',
+  },
   relationships: {
     title: 'Kinds of relationship',
     hint: 'What your team calls each kind of link between a person or an organisation and an organisation. Add kinds of your own on any organisation or person record.',
@@ -315,6 +319,9 @@ export const wordingCatalogue = {
     label: 'Anything else',
     default: 'Other form',
   },
+  'risk.low': { group: 'risk', label: 'The lowest rating', default: 'Low risk' },
+  'risk.medium': { group: 'risk', label: 'The middle rating', default: 'Medium risk' },
+  'risk.high': { group: 'risk', label: 'The highest rating', default: 'High risk' },
 } as const satisfies Record<string, Word>;
 
 /** The kinds of programme a funder runs. Every kind uses the same rounds, stages, reviews, decisions and payments. */

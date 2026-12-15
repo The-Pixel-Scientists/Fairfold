@@ -54,6 +54,7 @@ function Form({ visit }: { visit: Visit | null }) {
   const [organisation, setOrganisation] = useState<Found | null>(null);
   const [application, setApplication] = useState<Found | null>(null);
   const [visitedOn, setVisitedOn] = useState<string | null>(visit?.visitedOn ?? null);
+  const [planned, setPlanned] = useState(visit?.planned ?? false);
   const [type, setType] = useState<Visit['type'] | ''>(visit?.type ?? '');
   const [attendees, setAttendees] = useState<readonly Found[]>(
     (visit?.attendeePersonIds ?? []).map((id, index) => ({
@@ -83,6 +84,7 @@ function Form({ visit }: { visit: Visit | null }) {
     }
     const shape = {
       visitedOn: visitedOn ?? '',
+      planned,
       type,
       attendeePersonIds: attendees.map(({ id }) => id),
       findings,
@@ -160,8 +162,14 @@ function Form({ visit }: { visit: Visit | null }) {
             </Link>
           </p>
         )}
+        <Checkbox
+          className="self-start"
+          label="Planned, not yet made: untick it once the visit has taken place"
+          checked={planned}
+          onCheckedChange={setPlanned}
+        />
         <DateInput
-          legend="Date of visit"
+          legend={planned ? 'Date planned' : 'Date of visit'}
           id="visitedOn"
           value={visitedOn}
           onChange={setVisitedOn}

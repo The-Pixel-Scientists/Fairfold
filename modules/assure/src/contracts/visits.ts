@@ -37,6 +37,8 @@ const evidenceSchema = z.strictObject({ fileId: idSchema, caption: z.string() })
 /** What a visit records, besides whom it is for. */
 const visitShape = {
   visitedOn: dateSchema,
+  /** Booked but not yet made: the date is when it is planned for. */
+  planned: z.boolean().default(false),
   type: choice(visitTypes, assureMessages.visitType),
   attendeePersonIds: z
     .array(idSchema)
@@ -70,6 +72,7 @@ export const visitSchema = z.strictObject({
   organisationName: z.string(),
   applicationId: idSchema.nullable(),
   visitedOn: dateSchema,
+  planned: z.boolean(),
   type: z.enum(visitTypes),
   attendeePersonIds: z.array(idSchema),
   findings: z.string(),
@@ -81,10 +84,12 @@ export const visitSchema = z.strictObject({
 
 export type Visit = z.infer<typeof visitSchema>;
 
-/** Newest visit first. */
+/** Newest visit first, on or between the dates given, for a calendar. */
 export const visitQuerySchema = z.strictObject({
   organisationId: idSchema.optional(),
   applicationId: idSchema.optional(),
+  from: dateSchema.optional(),
+  to: dateSchema.optional(),
   cursor: cursorSchema.optional(),
 });
 
@@ -97,6 +102,7 @@ export const visitPageSchema = z.strictObject({
         organisationName: true,
         applicationId: true,
         visitedOn: true,
+        planned: true,
         type: true,
       })
       .extend({ openFollowUps: z.int().min(0) }),

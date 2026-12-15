@@ -33,6 +33,7 @@ import {
   registryHandlers,
   registryRefresh,
   responseHandlers,
+  riskHandlers,
   SCREENING_QUEUE,
   screeningHandlers,
   screeningJob,
@@ -54,7 +55,11 @@ import {
 import { idSchema } from '@pixel-scientists/domain';
 import { defineSubscriptions } from '@pixel-scientists/domain/events';
 import { applicationSubmitted } from '@pixel-scientists/grants/contracts';
-import { readApplicantContact } from '@pixel-scientists/grants/server';
+import {
+  readApplicantContact,
+  readOverdueReports,
+  readRiskFacts,
+} from '@pixel-scientists/grants/server';
 import { registerRepoints } from '@pixel-scientists/party/contracts';
 import { createPartyMerges, partyNames, partyRepoint } from '@pixel-scientists/party/server';
 import { z } from 'zod';
@@ -144,6 +149,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
   const checklists = templateHandlers(checklistDeps);
   const responses = responseHandlers(checklistDeps);
   const visits = visitHandlers(checklistDeps);
+  const risk = riskHandlers({
+    ...checklistDeps,
+    readFacts: readRiskFacts,
+    readOverdue: readOverdueReports,
+  });
   const duplicates = duplicateHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -194,6 +204,19 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     }),
     route(assureRoutes.getVisit, visits.getVisit),
     route(assureRoutes.updateVisit, visits.updateVisit),
+    route(assureRoutes.getRiskSettings, risk.getRiskSettings),
+    route(assureRoutes.setRiskSettings, risk.setRiskSettings),
+    route(assureRoutes.getApplicationRisk, risk.getApplicationRisk),
+    route(assureRoutes.getOrganisationRisk, risk.getOrganisationRisk),
+    route(assureRoutes.addOrganisationIncome, risk.addOrganisationIncome, {
+      replay: ({ tx, input }) =>
+        risk.replayOrganisationRisk({ tx, organisationId: input.params.organisationId }),
+    }),
+    route(assureRoutes.rateOrganisation, risk.rateOrganisation, {
+      replay: ({ tx, input }) =>
+        risk.replayOrganisationRisk({ tx, organisationId: input.params.organisationId }),
+    }),
+    route(assureRoutes.listChecks, risk.listChecks),
   ];
 
   const refresh = registryRefresh({

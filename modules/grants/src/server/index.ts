@@ -55,6 +55,12 @@ export { readApplicantContact, type ApplicantContact } from './applicant-contact
 export { grantsSubjectRules } from './audit.ts';
 export { grantsTimelineReads } from './timeline-reads.ts';
 export { organisationFigures, type OrganisationFigures } from './organisation-figures.ts';
+export {
+  readOverdueReports,
+  readRiskFacts,
+  type OverdueReport,
+  type RiskFacts,
+} from './risk-facts.ts';
 export { grantsSearch } from './search/index.ts';
 // For a module that keeps a programme's id, such as impact: whether the tenant has the programme, and the programmes to choose from.
 export { programmeExists, programmeTitles } from './programme/read.ts';

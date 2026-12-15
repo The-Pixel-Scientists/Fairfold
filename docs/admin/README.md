@@ -50,6 +50,8 @@ looks after your servers.
     CSV file your finance system imports.
 12. [Tasks](tasks.md): work for one person on one record, My tasks, and the
     tasks a round makes for itself.
+13. [Due diligence risk](due-diligence-risk.md): risk signals, ratings, the
+    check queue and the visit calendar.
 
 ## What is not available yet
 
