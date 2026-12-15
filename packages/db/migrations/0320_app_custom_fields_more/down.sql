@@ -3,6 +3,7 @@
 -- Migration 0320, down: drop the values on people and programmes, and put
 -- the size checks back as 0261 made them.
 
+REVOKE SELECT (custom) ON party.person FROM app_worker;
 REVOKE UPDATE (custom) ON grants.programme FROM app_api;
 REVOKE UPDATE (custom) ON party.person FROM app_api;
 DROP TRIGGER clear_erased_custom ON party.person;

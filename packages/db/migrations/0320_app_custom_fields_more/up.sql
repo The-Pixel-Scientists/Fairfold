@@ -67,3 +67,7 @@ CREATE TRIGGER clear_erased_custom BEFORE INSERT OR UPDATE ON party.person
 
 GRANT UPDATE (custom) ON party.person TO app_api;
 GRANT UPDATE (custom) ON grants.programme TO app_api;
+
+-- A person's own values are personal data, so the subject access export
+-- job reads them as app_worker beside the person's other columns (0044).
+GRANT SELECT (custom) ON party.person TO app_worker;
