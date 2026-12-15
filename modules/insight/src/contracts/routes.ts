@@ -18,6 +18,12 @@ import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
+import {
+  dashboardInputSchema,
+  dashboardListSchema,
+  dashboardSchema,
+  dashboardTeamsSchema,
+} from './dashboards.ts';
 import { dataContractListSchema } from './data-contracts.ts';
 import {
   reportDefinitionInputSchema,
@@ -42,6 +48,7 @@ const disclosure = { ...base, permission: 'insight.disclosure_rules.manage' } as
 
 const report = { params: z.strictObject({ reportId: idSchema }) } as const;
 const run = { params: z.strictObject({ runId: idSchema }) } as const;
+const dashboard = { params: z.strictObject({ dashboardId: idSchema }) } as const;
 
 export const listReportDefinitions = defineRoute({
   ...read,
@@ -189,6 +196,60 @@ export const listDataContracts = defineRoute({
   responses: { 200: dataContractListSchema },
 });
 
+export const listDashboards = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/dashboards',
+  summary: 'List the dashboards the member may see: their own, their teams’ and everyone’s',
+  responses: { 200: dashboardListSchema },
+});
+
+export const listDashboardTeams = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/dashboard-teams',
+  summary: 'List the teams the member is in, which a dashboard may be shared with',
+  responses: { 200: dashboardTeamsSchema },
+});
+
+export const getDashboard = defineRoute({
+  ...read,
+  ...dashboard,
+  method: 'GET',
+  path: '/console/dashboards/:dashboardId',
+  summary: 'Read a dashboard and its reports in order, without any figure',
+  responses: { 200: dashboardSchema },
+});
+
+export const createDashboard = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/dashboards',
+  summary: 'Make a dashboard of warehouse reports',
+  body: dashboardInputSchema,
+  responses: { 201: dashboardSchema },
+});
+
+export const updateDashboard = defineRoute({
+  ...manage,
+  ...dashboard,
+  method: 'PUT',
+  path: '/console/dashboards/:dashboardId',
+  summary: "Change a dashboard's name, sharing or reports, as the member who made it",
+  body: dashboardInputSchema,
+  responses: { 200: dashboardSchema },
+});
+
+export const removeDashboard = defineRoute({
+  ...manage,
+  ...dashboard,
+  method: 'DELETE',
+  path: '/console/dashboards/:dashboardId',
+  summary: 'Remove a dashboard, as the member who made it; its reports stay',
+  responses: { 204: null },
+});
+
 export const insightRoutes = {
   listReportDefinitions,
   getReportDefinition,
@@ -206,4 +267,10 @@ export const insightRoutes = {
   getDisclosureRule,
   updateDisclosureRule,
   listDataContracts,
+  listDashboards,
+  listDashboardTeams,
+  getDashboard,
+  createDashboard,
+  updateDashboard,
+  removeDashboard,
 } as const;

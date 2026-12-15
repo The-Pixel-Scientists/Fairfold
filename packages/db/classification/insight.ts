@@ -47,6 +47,23 @@ export const insight = {
     ...times,
     ...actors,
   },
+  // A dashboard is configuration: staff's name and words for it, who it is shared with, and its reports in order.
+  'insight.dashboard': {
+    ...key,
+    name: internal,
+    description: internal,
+    shared_with: internal,
+    team_id: internal,
+    ...times,
+    ...actors,
+  },
+  'insight.dashboard_tile': {
+    ...key,
+    dashboard_id: internal,
+    report_id: internal,
+    chart: internal,
+    position: internal,
+  },
   'insight.disclosure_rule': {
     ...key,
     threshold: internal,
@@ -98,6 +115,8 @@ const reporting: ProcessingEntry = {
 
 export const insightProcessing: ProcessingRegistry<typeof insight> = {
   'insight.report_definition': reporting,
+  'insight.dashboard': reporting,
+  'insight.dashboard_tile': reporting,
   'insight.disclosure_rule': reporting,
   'insight.report_run': reporting,
   // The annual return and the SORP grant-making note are a charity's duty.

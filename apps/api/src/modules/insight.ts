@@ -218,6 +218,19 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, platform }
       route(routes.getDisclosureRule, insight.getDisclosureRule),
       route(routes.updateDisclosureRule, insight.updateDisclosureRule),
       route(routes.listDataContracts, insight.listDataContracts),
+      route(routes.listDashboards, insight.listDashboards),
+      route(routes.listDashboardTeams, insight.listDashboardTeams),
+      route(routes.getDashboard, insight.getDashboard),
+      route(routes.createDashboard, insight.createDashboard, {
+        replay: ({ tx, context, id }) =>
+          insight.getDashboard({
+            tx,
+            context,
+            input: { params: { dashboardId: platform.created(id) } },
+          }),
+      }),
+      route(routes.updateDashboard, insight.updateDashboard),
+      route(routes.removeDashboard, insight.removeDashboard),
     ],
     jobs: [publicationJob],
   };

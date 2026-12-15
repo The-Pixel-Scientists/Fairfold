@@ -184,7 +184,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          connect.webhook_attempt`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
-      await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,
+      await sql`TRUNCATE insight.dashboard_tile, insight.dashboard, insight.report_definition, insight.disclosure_rule,
                          insight.publication_run, insight.report_run`.execute(trx);
       // And 0089 to 0091's downs refuse while any privacy table holds a row,
       // which the privacy tests leave behind. Requests went with party.

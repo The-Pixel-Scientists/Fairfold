@@ -11,7 +11,8 @@ import { randomUUID } from 'node:crypto';
 import { insightRefusals } from '@pixel-scientists/insight/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { createTestTenant } from '../../../../packages/db/test/tenants.ts';
+import { teamMemberRow, teamRow } from '../../../../packages/db/test/teams/fixtures.ts';
+import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import {
   answer,
@@ -402,5 +403,172 @@ describe('the data contracts', () => {
   it('are listed for a member who reads reports, whatever the tenant holds', async () => {
     const list = await answer<{ contracts: unknown[] }>(send('GET', '/console/data-contracts'));
     expect(Array.isArray(list.contracts)).toBe(true);
+  });
+});
+
+describe('a dashboard', () => {
+  const DASHBOARDS = '/console/dashboards';
+
+  interface Dashboard {
+    id: string;
+    name: string;
+    sharedWith: string;
+    teamId: string | null;
+    teamName: string | null;
+    mine: boolean;
+    tiles: { reportId: string; reportName: string; chart: string; archived: boolean }[];
+  }
+
+  const dashboardBody = (change: object = {}) => ({
+    name: `Board pack ${randomUUID()}`,
+    description: 'Figures for the board.',
+    sharedWith: 'owner',
+    teamId: null,
+    tiles: [],
+    ...change,
+  });
+
+  /** A team of tenant A holding the members given. */
+  const aTeam = (members: readonly Member[]) =>
+    asMigratorIn(t.tenantA.id, async (client) => {
+      const team = await insertRow(client, 'app.team', teamRow(t.tenantA, analystA.membershipId));
+      for (const member of members) {
+        await insertRow(
+          client,
+          'app.team_member',
+          teamMemberRow(t.tenantA, team, member.membershipId, analystA.membershipId),
+        );
+      }
+      return team;
+    });
+
+  const listed = async (member: Member) =>
+    (
+      await answer<{ dashboards: { id: string }[] }>(send('GET', DASHBOARDS, undefined, member))
+    ).dashboards.map(({ id }) => id);
+
+  it('is made of warehouse reports in order, read without figures, and audited', async () => {
+    const [first, second] = await Promise.all([aReport(), aReport()]);
+    const made = await answer<Dashboard>(
+      send(
+        'POST',
+        DASHBOARDS,
+        dashboardBody({
+          tiles: [
+            { reportId: second.id, chart: 'table' },
+            { reportId: first.id, chart: 'bar' },
+          ],
+        }),
+      ),
+      201,
+    );
+    expect(made).toMatchObject({ sharedWith: 'owner', mine: true });
+    expect(made.tiles.map(({ reportId, chart }) => [reportId, chart])).toEqual([
+      [second.id, 'table'],
+      [first.id, 'bar'],
+    ]);
+    expect(await events(t.tenantA, 'insight.dashboard.created')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ entity_id: made.id })]),
+    );
+
+    const changed = await answer<Dashboard>(
+      send(
+        'PUT',
+        `${DASHBOARDS}/${made.id}`,
+        dashboardBody({ name: made.name, tiles: [{ reportId: first.id, chart: 'table' }] }),
+      ),
+    );
+    expect(changed.tiles).toHaveLength(1);
+    expect((await answer<Dashboard>(send('GET', `${DASHBOARDS}/${made.id}`))).tiles[0]?.chart).toBe(
+      'table',
+    );
+  });
+
+  it('refuses an equality monitoring report, an archived one and a team its maker is not in', async () => {
+    const monitoring = await aReport(monitoringReport());
+    const archived = await aReport();
+    await answer(send('POST', `${REPORTS}/${archived.id}/archive`));
+    for (const reportId of [monitoring.id, archived.id, randomUUID()]) {
+      const refused = await answer<{ detail: string }>(
+        send('POST', DASHBOARDS, dashboardBody({ tiles: [{ reportId, chart: 'bar' }] })),
+        400,
+      );
+      expect(refused.detail).toBe(insightRefusals.tileReport);
+    }
+    const elsewhere = await aTeam([]);
+    const refused = await answer<{ detail: string }>(
+      send('POST', DASHBOARDS, dashboardBody({ sharedWith: 'team', teamId: elsewhere })),
+      400,
+    );
+    expect(refused.detail).toBe(insightRefusals.notYourTeam);
+  });
+
+  it('is seen by its owner, its team or everyone, and changed only by its owner', async () => {
+    const colleague = await addMember(t.tenantA, 'console', 'analyst');
+    const outsider = await addMember(t.tenantA, 'console', 'analyst');
+    const team = await aTeam([analystA, colleague]);
+    const teams = await answer<{ teams: { id: string }[] }>(
+      send('GET', '/console/dashboard-teams', undefined, colleague),
+    );
+    expect(teams.teams.map(({ id }) => id)).toContain(team);
+
+    const own = await answer<Dashboard>(send('POST', DASHBOARDS, dashboardBody()), 201);
+    const shared = await answer<Dashboard>(
+      send('POST', DASHBOARDS, dashboardBody({ sharedWith: 'team', teamId: team })),
+      201,
+    );
+    const everyone = await answer<Dashboard>(
+      send('POST', DASHBOARDS, dashboardBody({ sharedWith: 'everyone' })),
+      201,
+    );
+    expect(shared.teamName).not.toBeNull();
+
+    const seenBy = async (member: Member) =>
+      (await listed(member)).filter((id) => [own.id, shared.id, everyone.id].includes(id));
+    expect((await seenBy(analystA)).sort()).toEqual([own.id, shared.id, everyone.id].sort());
+    expect((await seenBy(colleague)).sort()).toEqual([shared.id, everyone.id].sort());
+    expect(await seenBy(outsider)).toEqual([everyone.id]);
+    expect((await send('GET', `${DASHBOARDS}/${own.id}`, undefined, colleague)).statusCode).toBe(
+      404,
+    );
+
+    const read = await answer<Dashboard>(
+      send('GET', `${DASHBOARDS}/${shared.id}`, undefined, colleague),
+    );
+    expect(read.mine).toBe(false);
+    for (const [method, body] of [
+      ['PUT', dashboardBody()],
+      ['DELETE', undefined],
+    ] as const) {
+      const refused = await answer<{ detail: string }>(
+        send(method, `${DASHBOARDS}/${shared.id}`, body, colleague),
+        409,
+      );
+      expect(refused.detail).toBe(insightRefusals.notYourDashboard);
+    }
+    expect((await send('DELETE', `${DASHBOARDS}/${shared.id}`)).statusCode).toBe(204);
+    expect(await listed(colleague)).not.toContain(shared.id);
+  });
+
+  it('reads as missing in another tenant, and a manager may only look', async () => {
+    const made = await answer<Dashboard>(
+      send('POST', DASHBOARDS, dashboardBody({ sharedWith: 'everyone' })),
+      201,
+    );
+    for (const [method, body] of [
+      ['GET', undefined],
+      ['PUT', dashboardBody()],
+      ['DELETE', undefined],
+    ] as const) {
+      const outside = await send(method, `${DASHBOARDS}/${made.id}`, body, analystB);
+      const missing = await send(method, `${DASHBOARDS}/${randomUUID()}`, body, analystB);
+      expect(outside.statusCode, method).toBe(404);
+      expectLooksMissing(outside, missing);
+    }
+    expect(await listed(analystB)).not.toContain(made.id);
+    expect((await send('GET', `${DASHBOARDS}/${made.id}`, undefined, t.managerA)).statusCode).toBe(
+      200,
+    );
+    expect((await send('POST', DASHBOARDS, dashboardBody(), t.managerA)).statusCode).toBe(403);
   });
 });

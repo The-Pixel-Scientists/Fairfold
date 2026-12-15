@@ -8,6 +8,7 @@
 
 import { dataContractList } from '../contracts/index.ts';
 import type { InsightDependencies } from './context.ts';
+import { dashboardHandlers } from './dashboards.ts';
 import { definitionHandlers } from './definitions.ts';
 import { disclosureHandlers } from './disclosure.ts';
 import { monitoringHandlers } from './monitoring.ts';
@@ -37,6 +38,7 @@ export function insightHandlers(deps: InsightDependencies) {
     ...disclosureHandlers(deps),
     ...monitoringHandlers(deps),
     ...reportHandlers(deps),
+    ...dashboardHandlers(deps),
     // The registry holds no tenant data.
     listDataContracts: () => Promise.resolve(dataContractList()),
   };

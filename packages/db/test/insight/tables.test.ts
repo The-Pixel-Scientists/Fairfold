@@ -59,9 +59,11 @@ async function ownTenant(): Promise<{ own: TestTenant; member: string }> {
 describe('insight grants', () => {
   const rights = (role: string, privilege: string, table: string, columns: readonly string[]) =>
     columns.map((column) => `${role} ${privilege} ${table}.${column}`);
-  // Only app_api, where the disclosure engine runs, reads the run log (ADR 0032).
+  // Only app_api, where the disclosure engine runs, reads the run log (ADR 0032),
+  // and only people, through app_api, keep dashboards.
+  const apiOnly = new Set(['insight.report_run', 'insight.dashboard', 'insight.dashboard_tile']);
   const reads = Object.entries(insight).flatMap(([table, columns]) =>
-    (table === 'insight.report_run' ? ['app_api'] : ['app_api', 'app_worker']).flatMap((role) =>
+    (apiOnly.has(table) ? ['app_api'] : ['app_api', 'app_worker']).flatMap((role) =>
       rights(role, 'SELECT', table, Object.keys(columns)),
     ),
   );
@@ -121,6 +123,31 @@ describe('insight grants', () => {
       'created_by',
       'updated_by',
     ]),
+    ...rights('app_api', 'INSERT', 'insight.dashboard', [
+      'tenant_id',
+      'name',
+      'description',
+      'shared_with',
+      'team_id',
+      'created_by',
+      'updated_by',
+    ]),
+    ...rights('app_api', 'UPDATE', 'insight.dashboard', [
+      'name',
+      'description',
+      'shared_with',
+      'team_id',
+      'updated_by',
+    ]),
+    ...rights('app_api', 'INSERT', 'insight.dashboard_tile', [
+      'tenant_id',
+      'dashboard_id',
+      'report_id',
+      'chart',
+      'position',
+    ]),
+    'app_api DELETE insight.dashboard',
+    'app_api DELETE insight.dashboard_tile',
     ...rights('app_worker', 'UPDATE', 'insight.publication_run', [
       'state',
       'output_file_id',

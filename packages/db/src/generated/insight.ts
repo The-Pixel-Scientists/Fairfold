@@ -23,6 +23,28 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface InsightDashboard {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: string | null;
+  id: Generated<string>;
+  name: string;
+  shared_with: Generated<string>;
+  team_id: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface InsightDashboardTile {
+  chart: string;
+  dashboard_id: string;
+  id: Generated<string>;
+  position: number;
+  report_id: string;
+  tenant_id: string;
+}
+
 export interface InsightDisclosureRule {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -88,6 +110,8 @@ export interface InsightReportRun {
 }
 
 export interface DB {
+  'insight.dashboard': InsightDashboard;
+  'insight.dashboard_tile': InsightDashboardTile;
   'insight.disclosure_rule': InsightDisclosureRule;
   'insight.publication_run': InsightPublicationRun;
   'insight.report_definition': InsightReportDefinition;

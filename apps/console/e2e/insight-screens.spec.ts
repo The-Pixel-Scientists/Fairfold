@@ -49,6 +49,59 @@ const definition = {
 
 const shown = (count: number) => ({ suppressed: false, count });
 
+const WAREHOUSE = '66666666-6666-4666-8666-666666666666';
+const DASHBOARD = '77777777-7777-4777-8777-777777777777';
+const item = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const warehouse = {
+  ...definition,
+  id: WAREHOUSE,
+  kind: 'warehouse',
+  name: 'Awards by programme',
+  source: 'grants_application',
+  measures: { [item(2)]: 'count' },
+  groupBy: { [item(3)]: 'programme_title' },
+  version: 1,
+};
+
+const warehouseRun = {
+  run: {
+    id: RUN,
+    reportId: WAREHOUSE,
+    reportVersion: 1,
+    kind: 'warehouse',
+    outcome: 'shown',
+    disclosureRuleVersion: null,
+    ranAt: now,
+    ranByMembershipId: ME,
+  },
+  columns: [
+    { itemId: item(3), role: 'group' },
+    { itemId: item(2), role: 'measure' },
+  ],
+  rows: [
+    ['Arts and heritage', 12],
+    ['Safety research', 30],
+    ['Skills', 7],
+  ],
+  truncated: false,
+};
+
+const dashboard = {
+  id: DASHBOARD,
+  name: 'Board pack figures',
+  description: 'What the board sees each quarter.',
+  sharedWith: 'everyone',
+  teamId: null,
+  teamName: null,
+  mine: true,
+  updatedAt: now,
+  tiles: [
+    { reportId: WAREHOUSE, reportName: 'Awards by programme', chart: 'bar', archived: false },
+    { reportId: WAREHOUSE, reportName: 'Awards by programme', chart: 'table', archived: false },
+  ],
+};
+
 const monitoring = {
   runId: RUN,
   reportId: REPORT,
@@ -126,8 +179,16 @@ async function stub(page: Page, more: Record<string, Handler> = {}): Promise<Stu
     { permissions, modules },
     {
       'GET /console/reports': ok({
-        reports: [{ ...definition, kind: 'monitoring', archivedAt: null, updatedAt: now }],
+        reports: [
+          { ...definition, kind: 'monitoring', archivedAt: null, updatedAt: now },
+          warehouse,
+        ],
       }),
+      [`GET /console/reports/${WAREHOUSE}`]: ok(warehouse),
+      [`POST /console/reports/${WAREHOUSE}/runs`]: ok(warehouseRun),
+      'GET /console/dashboards': ok({ dashboards: [{ ...dashboard, tiles: 2 }] }),
+      [`GET /console/dashboards/${DASHBOARD}`]: ok(dashboard),
+      'GET /console/dashboard-teams': ok({ teams: [{ id: item(5), name: 'Programmes' }] }),
       [`GET /console/reports/${REPORT}`]: ok(definition),
       [`POST /console/reports/${REPORT}/monitoring-runs`]: ok(monitoring),
       'GET /console/disclosure-rule': ok(rule),
@@ -332,6 +393,20 @@ const screens: { name: string; search: string; ready: (page: Page) => Promise<vo
     ready: async (page) => {
       await page.getByRole('button', { name: 'Run report' }).click();
       await expect(page.locator('figure')).toBeAttached();
+    },
+  },
+  {
+    name: 'a dashboard with a chart and a table',
+    search: `?view=dashboard&id=${DASHBOARD}`,
+    ready: async (page) => {
+      await expect(page.getByRole('table', { name: 'Awards by programme: figures' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the dashboard form with a report on it',
+    search: `?view=dashboard-edit&id=${DASHBOARD}`,
+    ready: async (page) => {
+      await expect(page.getByRole('list', { name: 'Reports on the dashboard' })).toBeVisible();
     },
   },
   {

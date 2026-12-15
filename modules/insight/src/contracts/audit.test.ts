@@ -16,6 +16,9 @@ it('defines insight’s audit actions, every one insight.*', () => {
     'insight.publication_run.prepared',
     'insight.publication_run.submitted',
     'insight.disclosure_rule.changed',
+    'insight.dashboard.created',
+    'insight.dashboard.changed',
+    'insight.dashboard.removed',
   ]);
   for (const action of insightAuditActions) expect(isAuditAction(action)).toBe(true);
 });

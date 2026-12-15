@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Saved dashboards (issue 192). A member sees a dashboard they made, one
+// shared with everyone, or one shared with a team they are in now; any
+// other reads as missing. Only its maker changes or removes it, and may
+// share it only with a team they are in. Each tile names a warehouse report
+// that is not archived when the dashboard is saved. Nothing here runs a
+// report or holds a figure: the console runs each tile's report when the
+// dashboard opens. Audit events name the dashboard and the fields changed.
+
+import {
+  insightRefusals,
+  type Dashboard,
+  type DashboardChart,
+  type DashboardList,
+  type DashboardSharing,
+  type DashboardTeams,
+} from '../contracts/index.ts';
+import { insightDb, iso, type Args, type InsightDependencies, type Tx } from './context.ts';
+
+type TeamTables = {
+  'app.team': { id: string; name: string; archived_at: Date | null };
+  'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
+};
+
+const db = (tx: Tx) => insightDb(tx).$extendTables<TeamTables>();
+
+export interface DashboardBody {
+  readonly name: string;
+  readonly description: string | null;
+  readonly sharedWith: DashboardSharing;
+  readonly teamId: string | null;
+  readonly tiles: readonly { readonly reportId: string; readonly chart: DashboardChart }[];
+}
+
+/** An empty description is none. */
+const tidy = (body: DashboardBody): DashboardBody => ({
+  ...body,
+  description: body.description === '' ? null : body.description,
+});
+
+export interface DashboardParams {
+  readonly params: { readonly dashboardId: string };
+}
+
+/** The teams the member is in now, by id. */
+async function teamsOf(tx: Tx, membershipId: string): Promise<Map<string, string>> {
+  const rows = await db(tx)
+    .selectFrom('app.team_member as m')
+    .innerJoin('app.team as t', 't.id', 'm.team_id')
+    .select(['t.id', 't.name'])
+    .where('m.membership_id', '=', membershipId)
+    .where('m.removed_at', 'is', null)
+    .where('t.archived_at', 'is', null)
+    .orderBy('t.name')
+    .execute();
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+const columns = [
+  'id',
+  'name',
+  'description',
+  'shared_with',
+  'team_id',
+  'created_by',
+  'updated_at',
+] as const;
+
+/** The dashboards the member may see, by the rule above. */
+function visible(tx: Tx, membershipId: string) {
+  return db(tx)
+    .selectFrom('insight.dashboard as d')
+    .leftJoin('app.team as t', 't.id', 'd.team_id')
+    .select(columns.map((column) => `d.${column}` as const))
+    .select('t.name as team_name')
+    .where((eb) =>
+      eb.or([
+        eb('d.created_by', '=', membershipId),
+        eb('d.shared_with', '=', 'everyone'),
+        eb.and([
+          eb('d.shared_with', '=', 'team'),
+          eb.exists(
+            eb
+              .selectFrom('app.team_member as m')
+              .select('m.team_id')
+              .whereRef('m.team_id', '=', 'd.team_id')
+              .where('m.membership_id', '=', membershipId)
+              .where('m.removed_at', 'is', null),
+          ),
+        ]),
+      ]),
+    );
+}
+
+type Row = Awaited<ReturnType<ReturnType<typeof visible>['executeTakeFirstOrThrow']>>;
+
+const summaryOf = (row: Row, membershipId: string) => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  sharedWith: row.shared_with as DashboardSharing,
+  teamId: row.team_id,
+  teamName: row.team_name,
+  mine: row.created_by === membershipId,
+  updatedAt: iso(row.updated_at),
+});
+
+export function dashboardHandlers(deps: InsightDependencies) {
+  async function read(tx: Tx, dashboardId: string, membershipId: string): Promise<Dashboard> {
+    const row = await visible(tx, membershipId).where('d.id', '=', dashboardId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const tiles = await db(tx)
+      .selectFrom('insight.dashboard_tile as tile')
+      .innerJoin('insight.report_definition as r', 'r.id', 'tile.report_id')
+      .select(['tile.report_id', 'tile.chart', 'r.name', 'r.archived_at'])
+      .where('tile.dashboard_id', '=', dashboardId)
+      .orderBy('tile.position')
+      .execute();
+    return {
+      ...summaryOf(row, membershipId),
+      tiles: tiles.map((tile) => ({
+        reportId: tile.report_id,
+        reportName: tile.name,
+        chart: tile.chart as DashboardChart,
+        archived: tile.archived_at !== null,
+      })),
+    };
+  }
+
+  /** Refuses a team the member is not in, or a tile that is not a warehouse report in use. */
+  async function check(tx: Tx, body: DashboardBody, membershipId: string): Promise<void> {
+    if (body.teamId !== null && !(await teamsOf(tx, membershipId)).has(body.teamId)) {
+      throw deps.refuse(400, insightRefusals.notYourTeam);
+    }
+    const ids = [...new Set(body.tiles.map(({ reportId }) => reportId))];
+    if (ids.length === 0) return;
+    const usable = await db(tx)
+      .selectFrom('insight.report_definition')
+      .select('id')
+      .where('id', 'in', ids)
+      .where('kind', '=', 'warehouse')
+      .where('archived_at', 'is', null)
+      .execute();
+    if (usable.length !== ids.length) throw deps.refuse(400, insightRefusals.tileReport);
+  }
+
+  async function writeTiles(
+    tx: Tx,
+    dashboardId: string,
+    tiles: DashboardBody['tiles'],
+  ): Promise<void> {
+    await db(tx)
+      .deleteFrom('insight.dashboard_tile')
+      .where('dashboard_id', '=', dashboardId)
+      .execute();
+    if (tiles.length === 0) return;
+    await db(tx)
+      .insertInto('insight.dashboard_tile')
+      .values((eb) =>
+        tiles.map((tile, position) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          dashboard_id: dashboardId,
+          report_id: tile.reportId,
+          chart: tile.chart,
+          position,
+        })),
+      )
+      .execute();
+  }
+
+  /** The member's own dashboard, locked, or a refusal: missing if they cannot see it, 409 if it is not theirs. */
+  async function own(tx: Tx, dashboardId: string, membershipId: string) {
+    const row = await visible(tx, membershipId)
+      .where('d.id', '=', dashboardId)
+      .forUpdate('d')
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.created_by !== membershipId) throw deps.refuse(409, insightRefusals.notYourDashboard);
+    return row;
+  }
+
+  async function listDashboards({ tx, context }: Args<unknown>): Promise<DashboardList> {
+    const me = context.membership.id;
+    const rows = await visible(tx, me).orderBy('d.name').orderBy('d.id').limit(500).execute();
+    const counts = new Map<string, number>();
+    if (rows.length > 0) {
+      const tiles = await db(tx)
+        .selectFrom('insight.dashboard_tile')
+        .select((eb) => ['dashboard_id', eb.fn.countAll<string>().as('tiles')])
+        .where(
+          'dashboard_id',
+          'in',
+          rows.map((row) => row.id),
+        )
+        .groupBy('dashboard_id')
+        .execute();
+      for (const row of tiles) counts.set(row.dashboard_id, Number(row.tiles));
+    }
+    return {
+      dashboards: rows.map((row) => ({ ...summaryOf(row, me), tiles: counts.get(row.id) ?? 0 })),
+    };
+  }
+
+  async function listDashboardTeams({ tx, context }: Args<unknown>): Promise<DashboardTeams> {
+    const teams = await teamsOf(tx, context.membership.id);
+    return { teams: [...teams].map(([id, name]) => ({ id, name })) };
+  }
+
+  const getDashboard = ({ tx, context, input }: Args<DashboardParams>) =>
+    read(tx, input.params.dashboardId, context.membership.id);
+
+  async function createDashboard({ tx, context, input }: Args<{ body: DashboardBody }>) {
+    const me = context.membership.id;
+    const body = tidy(input.body);
+    await check(tx, body, me);
+    const { id } = await db(tx)
+      .insertInto('insight.dashboard')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        name: body.name,
+        description: body.description,
+        shared_with: body.sharedWith,
+        team_id: body.teamId,
+        created_by: me,
+        updated_by: me,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await writeTiles(tx, id, body.tiles);
+    await context.audit.record({ action: 'insight.dashboard.created', entityId: id });
+    return read(tx, id, me);
+  }
+
+  async function updateDashboard({
+    tx,
+    context,
+    input,
+  }: Args<DashboardParams & { body: DashboardBody }>) {
+    const me = context.membership.id;
+    const { dashboardId } = input.params;
+    const body = tidy(input.body);
+    const before = await own(tx, dashboardId, me);
+    await check(tx, body, me);
+    const was = await read(tx, dashboardId, me);
+    const changed = [
+      before.name === body.name ? [] : ['name'],
+      before.description === body.description ? [] : ['description'],
+      before.shared_with === body.sharedWith && before.team_id === body.teamId
+        ? []
+        : ['shared_with', 'team_id'],
+    ].flat();
+    const tilesChanged =
+      JSON.stringify(was.tiles.map(({ reportId, chart }) => ({ reportId, chart }))) !==
+      JSON.stringify(body.tiles.map(({ reportId, chart }) => ({ reportId, chart })));
+    if (changed.length === 0 && !tilesChanged) return was;
+    await db(tx)
+      .updateTable('insight.dashboard')
+      .set({
+        name: body.name,
+        description: body.description,
+        shared_with: body.sharedWith,
+        team_id: body.teamId,
+        updated_by: me,
+      })
+      .where('id', '=', dashboardId)
+      .execute();
+    if (tilesChanged) await writeTiles(tx, dashboardId, body.tiles);
+    await context.audit.record({
+      action: 'insight.dashboard.changed',
+      entityId: dashboardId,
+      changes: Object.fromEntries(
+        [
+          ...changed.map((field) => `insight.dashboard.${field}`),
+          ...(tilesChanged ? ['insight.dashboard_tile.report_id'] : []),
+        ].map((column): [string, object] => [column, {}]),
+      ),
+    });
+    return read(tx, dashboardId, me);
+  }
+
+  async function removeDashboard({ tx, context, input }: Args<DashboardParams>) {
+    const { dashboardId } = input.params;
+    await own(tx, dashboardId, context.membership.id);
+    await db(tx).deleteFrom('insight.dashboard').where('id', '=', dashboardId).execute();
+    await context.audit.record({ action: 'insight.dashboard.removed', entityId: dashboardId });
+    return undefined;
+  }
+
+  return {
+    listDashboards,
+    listDashboardTeams,
+    getDashboard,
+    createDashboard,
+    updateDashboard,
+    removeDashboard,
+  };
+}
