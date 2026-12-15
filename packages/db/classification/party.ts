@@ -56,6 +56,8 @@ export const party = {
     address_postcode: personal,
     address_country_code: personal,
     website: internal,
+    // Values of the funder's own fields (migration 0261): facts about the organisation, never a person.
+    custom: internal,
     // Generated from name, so classified and retained as it is (ADR 0025).
     search_vector: internal,
   },

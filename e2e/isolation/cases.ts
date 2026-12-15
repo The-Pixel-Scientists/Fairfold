@@ -358,6 +358,13 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId, roleId: f.applicationId },
     json: { endsOn: '2027-01-01' },
   })),
+  'GET /console/submissions/:submissionId/fields': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/fields': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { values: {} },
+  })),
   'GET /portal/applications/:applicationId/agreement': record((f) => ({
     params: { applicationId: f.applicationId },
   })),
@@ -386,6 +393,13 @@ export const cases: Record<string, Case> = {
     params: { organisationId: f.organisationId },
   })),
   'GET /console/people/:personId': record((f) => ({ params: { personId: f.personId } })),
+  'GET /console/organisations/:organisationId/fields': record((f) => ({
+    params: { organisationId: f.organisationId },
+  })),
+  'PUT /console/organisations/:organisationId/fields': record((f) => ({
+    params: { organisationId: f.organisationId },
+    json: { values: {} },
+  })),
 
   // Settings, team and the audit log.
   'GET /console/settings': list(() => ({})),
@@ -394,6 +408,8 @@ export const cases: Record<string, Case> = {
   'PUT /console/settings/wording': own(OWN_FUNDER),
   'GET /console/settings/navigation': list(() => ({})),
   'PUT /console/settings/navigation': own(OWN_FUNDER),
+  'GET /console/settings/custom-fields': list(() => ({})),
+  'PUT /console/settings/custom-fields': own(OWN_FUNDER),
   'GET /console/settings/theme': list(() => ({})),
   'PUT /console/settings/theme': own(OWN_FUNDER),
   'PUT /console/settings/theme/tokens': own(OWN_FUNDER),

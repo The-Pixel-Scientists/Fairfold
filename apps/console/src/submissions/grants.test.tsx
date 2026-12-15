@@ -26,6 +26,7 @@ const row = (n: number, change: Record<string, unknown> = {}) => ({
   reportsLate: 1,
   officer: { membershipId: uuid(700), name: 'Ada Reed' },
   decidedAt: '2026-11-20T10:00:00.000Z',
+  custom: {},
   ...change,
 });
 
@@ -44,6 +45,7 @@ const register = (grants: ReturnType<typeof row>[]) => ({
   page: 1,
   pages: 1,
   programmes: [{ id: ids.programme, title: 'Community Fund' }],
+  fields: [],
 });
 
 describe('the grants register', () => {
@@ -81,6 +83,37 @@ describe('the grants register', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'closed');
     expect(await screen.findByRole('heading', { name: 'No grants match' })).toBeTruthy();
     expect(window.location.search).toBe('?status=closed');
+  });
+
+  it("filters by the funder's own list fields", async () => {
+    const user = userEvent.setup();
+    const regionField = {
+      key: 'region',
+      label: 'Region',
+      help: '',
+      type: 'choice',
+      records: ['grant'],
+      classification: 'internal',
+      options: [
+        { key: 'north', label: 'North' },
+        { key: 'south', label: 'South' },
+      ],
+    };
+    const withField = (grants: ReturnType<typeof row>[]) => ({
+      ...register(grants),
+      fields: [regionField],
+    });
+    stubApi({
+      ...manager(),
+      'GET /console/grants': ok(withField([row(1, { custom: { region: 'north' } })])),
+      'GET /console/grants?field=region&value=south': ok(withField([])),
+    });
+    openConsole('/northfield/grants');
+
+    await screen.findByRole('table', { name: 'Grants' });
+    await user.selectOptions(screen.getByLabelText('Your own fields'), 'region=south');
+    expect(await screen.findByRole('heading', { name: 'No grants match' })).toBeTruthy();
+    expect(window.location.search).toBe('?field=region&value=south');
   });
 });
 

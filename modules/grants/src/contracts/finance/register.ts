@@ -9,6 +9,11 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  customFieldKeySchema,
+  customFieldSchema,
+  customValuesSchema,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** Where a grant stands, in the order a grant moves through them. */
@@ -44,7 +49,9 @@ export const GRANT_PAGE_SIZE = 50;
  * Filters for the register, all optional. `q` matches the organisation's
  * name; `organisation` keeps one organisation's grants, for its record in
  * CRM; `officer` is a membership id, or `me`; `late` keeps grants with a
- * progress report overdue. `page` counts from 1.
+ * progress report overdue. `field` and `value` keep grants whose own field
+ * (issue 180) holds that choice, or yes or no. `page` counts from 1; `all`
+ * answers every grant that matches on one page, for a download.
  */
 export const grantQuerySchema = z.strictObject({
   q: z.string().trim().max(100).optional(),
@@ -53,11 +60,14 @@ export const grantQuerySchema = z.strictObject({
   status: grantStatusSchema.optional(),
   officer: z.union([idSchema, z.literal('me')]).optional(),
   late: z.literal('yes').optional(),
+  field: customFieldKeySchema.optional(),
+  value: customFieldKeySchema.optional(),
   sort: grantSortSchema.optional(),
   page: z
     .string()
     .regex(/^[1-9][0-9]{0,3}$/)
     .optional(),
+  all: z.literal('yes').optional(),
 });
 
 export type GrantQuery = z.infer<typeof grantQuerySchema>;
@@ -81,6 +91,8 @@ export const grantRowSchema = z.object({
   reportsLate: z.int(),
   officer: z.object({ membershipId: idSchema, name: z.string().nullable() }).nullable(),
   decidedAt: z.iso.datetime(),
+  /** Its values for the funder's own fields, by key. */
+  custom: customValuesSchema,
 });
 
 export type GrantRow = z.infer<typeof grantRowSchema>;
@@ -107,6 +119,8 @@ export const grantRegisterSchema = z.object({
   pages: z.int(),
   /** Every programme with a grant, to filter by. */
   programmes: z.array(named),
+  /** The funder's own fields on grants, in its order. */
+  fields: z.array(customFieldSchema),
 });
 
 export type GrantRegister = z.infer<typeof grantRegisterSchema>;

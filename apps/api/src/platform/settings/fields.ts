@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The fields a tenant defines for its organisations and grants (migration
+// 0261). The settings page sends the definitions whole. A change writes a
+// `platform.tenant` configuration version and `platform.tenant.updated` with
+// the definitions that changed: definitions are configuration, never
+// personal data. Values stay on the records, so a removed field's values
+// wait, unread, for the field to come back.
+
+import {
+  customFieldRecords,
+  customFieldTypes,
+  readCustomFields,
+  type CustomField,
+} from '@pixel-scientists/domain/platform';
+import type {
+  ConfigDiff,
+  getCustomFields,
+  updateCustomFields,
+} from '@pixel-scientists/domain/platform/settings';
+
+import type { TenantTransaction } from '../../database.ts';
+import type { Handler } from '../../routes/register.ts';
+import { settingsTables } from './tables.ts';
+
+/** The most changed entries one audit event lists (the audit writer keeps 20). */
+const MAX_AUDIT_ENTRIES = 20;
+
+async function readStored(tx: TenantTransaction, tenant: string, lock = false) {
+  const query = settingsTables(tx)
+    .selectFrom('app.tenant')
+    .select(['custom_fields'])
+    .where('id', '=', tenant);
+  const row = await (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
+  return readCustomFields(row.custom_fields);
+}
+
+/** A definition in one line: `field key: Label (type, records, classification[, choices])`. */
+function line(field: CustomField): string {
+  const records = field.records.map((record) => customFieldRecords[record].toLowerCase());
+  const choices = field.options.length === 0 ? '' : `, ${String(field.options.length)} choices`;
+  const words = `${field.label} (${customFieldTypes[field.type].toLowerCase()}, ${records.join(' and ')}, ${field.classification}${choices})`;
+  return `field ${field.key}: ${words.slice(0, 160)}`;
+}
+
+const fingerprint = (field: CustomField) => JSON.stringify(field);
+
+export const getCustomFieldsHandler: Handler<typeof getCustomFields> = async ({ tx, context }) => ({
+  fields: await readStored(tx, context.session.tenant),
+});
+
+export const updateCustomFieldsHandler: Handler<typeof updateCustomFields> = async ({
+  tx,
+  context,
+  input,
+}) => {
+  const tenant = context.session.tenant;
+  const was = await readStored(tx, tenant, true);
+  const now = input.body.fields;
+  const before = new Map(was.map((field) => [field.key, field]));
+  const after = new Map(now.map((field) => [field.key, field]));
+  const removed = was
+    .filter(
+      (field) =>
+        after.get(field.key) === undefined ||
+        fingerprint(after.get(field.key) as CustomField) !== fingerprint(field),
+    )
+    .map(line);
+  const added = now
+    .filter(
+      (field) =>
+        before.get(field.key) === undefined ||
+        fingerprint(before.get(field.key) as CustomField) !== fingerprint(field),
+    )
+    .map(line);
+  const order = (fields: readonly CustomField[]) => fields.map(({ key }) => key).join(',');
+  if (removed.length === 0 && added.length === 0 && order(was) === order(now)) {
+    return { fields: was };
+  }
+
+  const diff: ConfigDiff<'platform.tenant'> = [
+    { field: 'customFields', from: was.map(line).slice(0, 40), to: now.map(line).slice(0, 40) },
+  ];
+  await settingsTables(tx)
+    .updateTable('app.tenant')
+    .set({ custom_fields: JSON.stringify({ fields: now }) })
+    .where('id', '=', tenant)
+    .execute();
+  await context.config.record('platform.tenant', tenant, diff);
+  await context.audit.record({
+    action: 'platform.tenant.updated',
+    entityId: tenant,
+    changes: {
+      'app.tenant.custom_fields': {
+        before: removed.slice(0, MAX_AUDIT_ENTRIES),
+        after: added.slice(0, MAX_AUDIT_ENTRIES),
+      },
+    },
+  });
+  return { fields: now };
+};

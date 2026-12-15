@@ -25,6 +25,7 @@ const totals = (grants: number, change: Record<string, number> = {}) => ({
   page: 1,
   pages: 1,
   programmes: [{ id: ids.programme, title: 'Community Fund' }],
+  fields: [],
 });
 
 const ladder = {

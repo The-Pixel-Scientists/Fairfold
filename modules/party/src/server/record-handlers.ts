@@ -7,6 +7,11 @@
 // reads as a missing one.
 
 import type { Id } from '@pixel-scientists/domain';
+import {
+  CustomValueError,
+  type CustomFieldValues,
+  type CustomValues,
+} from '@pixel-scientists/domain/platform';
 
 import {
   partyMessages,
@@ -22,6 +27,7 @@ import {
   type RelationshipInput,
   type ValueHistoryPage,
 } from '../contracts/index.ts';
+import { changeOrganisationFields, organisationFields } from './fields.ts';
 import type { PartyContext } from './handlers.ts';
 import { readHistory } from './history.ts';
 import {
@@ -94,6 +100,41 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
       });
     }
     return found(await managedOrganisation(tx, organisationId));
+  }
+
+  async function getOrganisationFields({
+    tx,
+    input,
+  }: Args<{ params: { organisationId: string } }>): Promise<CustomFieldValues> {
+    const { fields, values } = found(await organisationFields(tx, input.params.organisationId));
+    return { fields, values };
+  }
+
+  async function updateOrganisationFields({
+    tx,
+    context,
+    input,
+  }: Args<{
+    params: { organisationId: string };
+    body: { values: CustomValues };
+  }>): Promise<CustomFieldValues> {
+    const { organisationId } = input.params;
+    await writable(tx, organisationId, 'organisation');
+    let outcome: { changed: boolean } | null;
+    try {
+      outcome = await changeOrganisationFields(tx, organisationId, input.body.values);
+    } catch (error) {
+      if (error instanceof CustomValueError) throw refuse(400, error.message);
+      throw error;
+    }
+    if (found(outcome).changed) {
+      await context.audit.record({
+        action: 'party.organisation.updated',
+        entityId: organisationId,
+        changes: { 'party.organisation.custom': {} },
+      });
+    }
+    return getOrganisationFields({ tx, context, input });
   }
 
   async function updatePerson({
@@ -250,6 +291,8 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
   return {
     updateOrganisation,
     updatePerson,
+    getOrganisationFields,
+    updateOrganisationFields,
     addIdentifier: addOrganisationIdentifier,
     verifyIdentifier: verifyOrganisationIdentifier,
     removeIdentifier: removeOrganisationIdentifier,

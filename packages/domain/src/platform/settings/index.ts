@@ -32,6 +32,7 @@ export {
   type PublicEmbedOrigins,
 } from './embed-origins.ts';
 export {
+  getCustomFields,
   getLogo,
   getNavigation,
   getPublicTenant,
@@ -45,6 +46,7 @@ export {
   removeThemeTokens,
   settingsRoutes,
   switchModule,
+  updateCustomFields,
   updateNavigation,
   updateSettings,
   updateTheme,

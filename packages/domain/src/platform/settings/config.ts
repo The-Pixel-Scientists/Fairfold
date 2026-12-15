@@ -99,6 +99,7 @@ export const configDiffSchemas = {
         wordChange,
         change('defaultStages', z.array(z.string().max(MAX_WORD_LENGTH)).max(10)),
         change('navigation', z.array(z.string().max(120)).max(40)),
+        change('customFields', z.array(z.string().max(120)).max(40)),
       ]),
     )
     .min(1),

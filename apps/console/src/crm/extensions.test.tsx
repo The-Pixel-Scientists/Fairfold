@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SESSION, ok } from '../programme/fixtures.ts';
@@ -49,6 +50,7 @@ const grant = (n: number, change: Record<string, unknown> = {}) => ({
   reportsLate: 0,
   officer: { membershipId: uuid(700), name: 'Ada Reed' },
   decidedAt: '2026-11-20T10:00:00.000Z',
+  custom: {},
   ...change,
 });
 
@@ -67,6 +69,7 @@ const register = (grants: ReturnType<typeof grant>[]) => ({
   page: 1,
   pages: 1,
   programmes: [{ id: uuid(300), title: 'Community Fund' }],
+  fields: [],
 });
 
 const submission = (n: number, decision: { outcome: string; released: boolean } | null) => ({
@@ -291,5 +294,62 @@ describe("a person's record in CRM", () => {
     openConsole(`/northfield/crm/people/${PERSON}`);
     await screen.findByRole('heading', { name: 'Sam Patel', level: 1 });
     expect(screen.queryByRole('region', { name: 'Applications made' })).toBeNull();
+  });
+});
+
+describe("the funder's own fields on an organisation", () => {
+  const region = {
+    key: 'region',
+    label: 'Region',
+    help: '',
+    type: 'choice',
+    records: ['organisation'],
+    classification: 'internal',
+    options: [
+      { key: 'north', label: 'North' },
+      { key: 'south', label: 'South' },
+    ],
+  };
+  const founded = { ...region, key: 'founded', label: 'Founded', type: 'date', options: [] };
+  const fieldsKey = `GET /console/organisations/${ORGANISATION}/fields`;
+  const saveKey = `PUT /console/organisations/${ORGANISATION}/fields`;
+
+  it('shows each with its value, and changes them in place', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['crm'] })),
+      [recordKey]: ok(record),
+      [timelineKey]: ok({ interactions: [], nextCursor: null }),
+      [fieldsKey]: ok({ fields: [region, founded], values: { founded: '1998-04-01' } }),
+      [saveKey]: (body) =>
+        ok({ fields: [region, founded], values: (body as { values: unknown }).values }),
+    });
+    openConsole(page);
+
+    const panel = await screen.findByRole('region', { name: 'Further details' });
+    expect(panel.textContent).toContain('RegionNot recorded');
+    expect(panel.textContent).toContain('Founded1 April 1998');
+
+    await user.click(within(panel).getByRole('button', { name: /^Change/ }));
+    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Region' }), 'south');
+    await user.click(within(panel).getByRole('button', { name: 'Save' }));
+
+    expect(await within(panel).findByText('Saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === saveKey)?.body).toEqual({
+      values: { region: 'south', founded: '1998-04-01' },
+    });
+    expect(panel.textContent).toContain('RegionSouth');
+  });
+
+  it('shows nothing when the funder has no fields for organisations', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['crm'] })),
+      [recordKey]: ok(record),
+      [timelineKey]: ok({ interactions: [], nextCursor: null }),
+      [fieldsKey]: ok({ fields: [], values: {} }),
+    });
+    openConsole(page);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Further details' })).toBeNull();
   });
 });

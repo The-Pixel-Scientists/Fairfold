@@ -30,6 +30,7 @@ import { checkConnection } from './guard.ts';
 import { writeTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
+import { writeOwnFields } from './scenarios/demo/fields.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
@@ -83,6 +84,7 @@ export async function writeDemo(
     await writeTools(writer);
     if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);
     await writeArchive(writer);
+    await writeOwnFields(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

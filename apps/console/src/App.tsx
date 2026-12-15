@@ -188,6 +188,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     load: () => import('./platform/settings/MenuPage.tsx'),
   },
   {
+    path: '/settings/fields',
+    title: 'Your own fields',
+    load: () => import('./platform/settings/FieldsPage.tsx'),
+  },
+  {
     path: '/settings/modules',
     title: 'Modules',
     load: () => import('./platform/settings/ModulesPage.tsx'),

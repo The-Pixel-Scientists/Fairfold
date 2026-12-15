@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
+import { customFieldsSchema } from '../fields.ts';
 import { navigationLayoutSchema, navigationSettingsResponseSchema } from '../navigation.ts';
 import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
 import {
@@ -80,6 +81,23 @@ export const updateNavigation = defineRoute({
   summary: "Save the tenant's menu sections, their names and order, and the pages in each",
   body: navigationLayoutSchema,
   responses: { 200: navigationSettingsResponseSchema },
+});
+
+export const getCustomFields = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/settings/custom-fields',
+  summary: 'Read the fields the tenant defines for its organisations and grants',
+  responses: { 200: customFieldsSchema },
+});
+
+export const updateCustomFields = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/settings/custom-fields',
+  summary: "Save the tenant's own fields: their names, types, choices, records and classification",
+  body: customFieldsSchema,
+  responses: { 200: customFieldsSchema },
 });
 
 export const getTheme = defineRoute({
@@ -187,6 +205,8 @@ export const settingsRoutes = {
   updateWording,
   getNavigation,
   updateNavigation,
+  getCustomFields,
+  updateCustomFields,
   getTheme,
   updateTheme,
   updateThemeTokens,

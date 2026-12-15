@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  CustomFieldsPanel,
   PageHeader,
   Tabs,
   Tag,
+  useCan,
   useLoad,
   useLocation,
   useSearch,
@@ -27,7 +29,7 @@ import { EligibilityTab } from './detail/EligibilityTab.tsx';
 import { HistoryTab } from './detail/HistoryTab.tsx';
 import { Neighbours } from './detail/Neighbours.tsx';
 import { StagePath } from './detail/StagePath.tsx';
-import { loadSubmission } from './loaders.ts';
+import { loadSubmission, loadSubmissionFields, saveSubmissionFields } from './loaders.ts';
 import { MessagesPanel } from './messages/MessagesPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
 import { submissionsPath } from './paths.ts';
@@ -136,6 +138,7 @@ function Detail({ submissionId }: { submissionId: string }) {
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
               <AdjustmentsPanel submission={submission} />
+              <SubmissionFields submissionId={submission.id} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />
               {submission.organisationSnapshot !== undefined && (
                 <SnapshotPanel
@@ -154,6 +157,19 @@ function Detail({ submissionId }: { submissionId: string }) {
         )}
       </WhenLoaded>
     </>
+  );
+}
+
+/** The funder's own fields on this submission, changed by those who triage. */
+function SubmissionFields({ submissionId }: { submissionId: string }) {
+  const canEdit = useCan('grants.applications.triage');
+  return (
+    <CustomFieldsPanel
+      id={submissionId}
+      load={loadSubmissionFields}
+      save={saveSubmissionFields}
+      canEdit={canEdit}
+    />
   );
 }
 

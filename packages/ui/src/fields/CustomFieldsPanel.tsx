@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A record's values for the funder's own fields (issue 180), on an
+// organisation's or a grant's page. It shows nothing at all when the funder
+// has defined no fields for that kind of record, so a funder that never uses
+// them never sees an empty box. Staff who may change the record change the
+// values in place; the server checks each against its field.
+
+import {
+  customValueWords,
+  type CustomField,
+  type CustomFieldValues,
+  type CustomValue,
+  type CustomValues,
+} from '@pixel-scientists/domain/platform';
+import { useState } from 'react';
+
+import { Button } from '../Button.tsx';
+import { CheckboxGroup } from '../CheckboxGroup.tsx';
+import { asProblem } from '../auth/problems.ts';
+import { useLoad } from '../data/useLoad.tsx';
+import { DateInput } from '../forms/DateInput.tsx';
+import { FormField, Input, Select } from '../FormField.tsx';
+import { Panel } from '../layout/Panel.tsx';
+
+export interface CustomFieldsPanelProps {
+  /** The record's id, passed to `load` and `save`. */
+  readonly id: string;
+  /** Reads the fields and values. Define it once, outside any component. */
+  readonly load: (id: string) => Promise<CustomFieldValues>;
+  /** Sends the values changed (null clears one) and answers the record's fields and values. */
+  readonly save: (id: string, values: CustomValues) => Promise<CustomFieldValues>;
+  /** Whether the member may change the values. */
+  readonly canEdit: boolean;
+  readonly title?: string;
+}
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** A value as the record shows it: a date in words, a number with separators, choices by name. */
+export function shownValue(field: CustomField, value: CustomValue | undefined): string {
+  if (value === undefined || value === null) return '';
+  if (field.type === 'date' && typeof value === 'string') {
+    const [year, month, day] = value.split('-').map(Number);
+    return `${String(day)} ${MONTHS[(month ?? 1) - 1] ?? ''} ${String(year)}`;
+  }
+  if (field.type === 'number' && typeof value === 'number') return value.toLocaleString('en-GB');
+  return customValueWords(field, value);
+}
+
+type Draft = Record<string, string | string[] | null>;
+
+function draftOf(fields: readonly CustomField[], values: CustomValues): Draft {
+  return Object.fromEntries(
+    fields.map((field): [string, string | string[] | null] => {
+      const value = values[field.key];
+      if (field.type === 'multi_choice') return [field.key, Array.isArray(value) ? value : []];
+      if (field.type === 'date') return [field.key, typeof value === 'string' ? value : null];
+      if (field.type === 'yes_no') {
+        return [field.key, value === true ? 'yes' : value === false ? 'no' : ''];
+      }
+      return [field.key, value === undefined || value === null ? '' : String(value)];
+    }),
+  );
+}
+
+/** The values to send, or the first problem the page can name before sending. */
+function changeOf(
+  fields: readonly CustomField[],
+  draft: Draft,
+): { values: CustomValues } | { problem: string } {
+  const values: Record<string, CustomValue> = {};
+  for (const field of fields) {
+    const entry = draft[field.key];
+    if (field.type === 'multi_choice') {
+      values[field.key] = Array.isArray(entry) && entry.length > 0 ? entry : null;
+    } else if (field.type === 'yes_no') {
+      values[field.key] = entry === 'yes' ? true : entry === 'no' ? false : null;
+    } else if (field.type === 'number') {
+      const text = typeof entry === 'string' ? entry.replaceAll(',', '').trim() : '';
+      if (text === '') values[field.key] = null;
+      else if (Number.isFinite(Number(text))) values[field.key] = Number(text);
+      else return { problem: `${field.label} must be a number, such as 1200` };
+    } else if (field.type === 'date') {
+      if (entry !== null && typeof entry === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(entry)) {
+        return { problem: `${field.label} must be a real date, such as 1 4 2027` };
+      }
+      values[field.key] = typeof entry === 'string' && entry !== '' ? entry : null;
+    } else {
+      const text = typeof entry === 'string' ? entry.trim() : '';
+      values[field.key] = text === '' ? null : text;
+    }
+  }
+  return { values };
+}
+
+const boxId = (field: CustomField) => `custom-${field.key}`;
+
+function ValueControl({
+  field,
+  value,
+  onChange,
+}: {
+  field: CustomField;
+  value: string | string[] | null;
+  onChange: (next: string | string[] | null) => void;
+}) {
+  const hint = field.help === '' ? undefined : field.help;
+  if (field.type === 'date') {
+    return (
+      <DateInput
+        legend={field.label}
+        id={boxId(field)}
+        hint={hint}
+        value={typeof value === 'string' ? value : null}
+        onChange={onChange}
+      />
+    );
+  }
+  if (field.type === 'multi_choice') {
+    return (
+      <CheckboxGroup
+        id={boxId(field)}
+        legend={field.label}
+        hint={hint}
+        name={boxId(field)}
+        values={Array.isArray(value) ? value : []}
+        onValuesChange={onChange}
+        options={field.options.map((option) => ({ value: option.key, label: option.label }))}
+      />
+    );
+  }
+  const text = typeof value === 'string' ? value : '';
+  if (field.type === 'choice' || field.type === 'yes_no') {
+    const options =
+      field.type === 'yes_no'
+        ? [
+            { key: 'yes', label: 'Yes' },
+            { key: 'no', label: 'No' },
+          ]
+        : field.options;
+    return (
+      <FormField id={boxId(field)} label={field.label} hint={hint}>
+        <Select
+          value={text}
+          onChange={(event) => {
+            onChange(event.currentTarget.value);
+          }}
+        >
+          <option value="">Not recorded</option>
+          {options.map((option) => (
+            <option key={option.key} value={option.key}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+    );
+  }
+  return (
+    <FormField id={boxId(field)} label={field.label} hint={hint}>
+      <Input
+        value={text}
+        inputMode={field.type === 'number' ? 'decimal' : undefined}
+        maxLength={field.type === 'text' ? 500 : 30}
+        autoComplete="off"
+        onChange={(event) => {
+          onChange(event.currentTarget.value);
+        }}
+      />
+    </FormField>
+  );
+}
+
+function FieldsView({
+  id,
+  initial,
+  save,
+  canEdit,
+  title,
+}: {
+  id: string;
+  initial: CustomFieldValues;
+  save: CustomFieldsPanelProps['save'];
+  canEdit: boolean;
+  title: string;
+}) {
+  const [current, setCurrent] = useState(initial);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [problem, setProblem] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const { fields, values } = current;
+
+  if (fields.length === 0) return null;
+
+  const editing = draft !== null;
+  return (
+    <Panel
+      title={title}
+      actions={
+        canEdit && !editing ? (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setNotice('');
+              setProblem('');
+              setDraft(draftOf(fields, values));
+            }}
+          >
+            Change <span className="sr-only">{title.toLowerCase()}</span>
+          </Button>
+        ) : undefined
+      }
+    >
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
+      {editing ? (
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const change = changeOf(fields, draft);
+            if ('problem' in change) {
+              setProblem(change.problem);
+              return;
+            }
+            setBusy(true);
+            setProblem('');
+            save(id, change.values)
+              .then((next) => {
+                setCurrent(next);
+                setDraft(null);
+                setNotice('Saved.');
+              })
+              .catch((error: unknown) => {
+                setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+              })
+              .finally(() => {
+                setBusy(false);
+              });
+          }}
+        >
+          {problem !== '' && (
+            <p role="alert" className="text-body text-danger">
+              {problem}
+            </p>
+          )}
+          {fields.map((field) => (
+            <ValueControl
+              key={field.key}
+              field={field}
+              value={draft[field.key] ?? null}
+              onChange={(next) => {
+                setDraft({ ...draft, [field.key]: next });
+              }}
+            />
+          ))}
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" variant="primary" aria-disabled={busy || undefined}>
+              Save
+            </Button>
+            <Button
+              type="button"
+              variant="quiet"
+              onClick={() => {
+                setDraft(null);
+                setProblem('');
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(8rem,auto)_1fr]">
+          {fields.map((field) => {
+            const shown = shownValue(field, values[field.key]);
+            return (
+              <div key={field.key} className="contents">
+                <dt className="text-body text-muted">{field.label}</dt>
+                <dd className={shown === '' ? 'text-body text-muted' : 'text-body text-ink'}>
+                  {shown === '' ? 'Not recorded' : shown}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
+    </Panel>
+  );
+}
+
+/** The funder's own fields on one record, or nothing when it has none for this kind of record. */
+export function CustomFieldsPanel({
+  id,
+  load,
+  save,
+  canEdit,
+  title = 'Further details',
+}: CustomFieldsPanelProps) {
+  const { state } = useLoad(load, id);
+  // Quiet while loading or when it fails: the panel is an extra, never a blocker.
+  if (state.status !== 'ready') return null;
+  return (
+    <FieldsView
+      key={id}
+      id={id}
+      initial={state.value}
+      save={save}
+      canEdit={canEdit}
+      title={title}
+    />
+  );
+}

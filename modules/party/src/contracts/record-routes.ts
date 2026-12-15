@@ -9,6 +9,10 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  customFieldValuesSchema,
+  customValuesChangeSchema,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { identifierInputSchema } from './identifiers.ts';
@@ -130,6 +134,17 @@ export const getPersonHistory = defineRoute({
   responses: { 200: valueHistoryPageSchema },
 });
 
+/** Sets the values given (null clears one) and keeps the rest. */
+export const updateOrganisationFields = defineRoute({
+  ...manage,
+  ...organisation,
+  method: 'PUT',
+  path: '/console/organisations/:organisationId/fields',
+  summary: "Change an organisation's values for the funder's own fields",
+  body: customValuesChangeSchema,
+  responses: { 200: customFieldValuesSchema },
+});
+
 /** Registered by the party server for crm v1 (S12-10). */
 export const partyRecordRoutes = {
   updateOrganisation,
@@ -141,4 +156,5 @@ export const partyRecordRoutes = {
   endRelationship,
   getOrganisationHistory,
   getPersonHistory,
+  updateOrganisationFields,
 } as const;

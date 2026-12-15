@@ -177,6 +177,7 @@ export {
   partyRecordRoutes,
   removeIdentifier,
   updateOrganisation,
+  updateOrganisationFields,
   updatePerson,
   verifyIdentifier,
 } from './record-routes.ts';
@@ -209,6 +210,7 @@ export {
   createOrganisation,
   getMyOrganisation,
   getOrganisation,
+  getOrganisationFields,
   getPerson,
   getProfile,
   listMyOrganisations,

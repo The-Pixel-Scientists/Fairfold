@@ -4,18 +4,28 @@
 // reads again only when a page asks it to.
 
 import { apiBasePath, call, ProblemError } from '@pixel-scientists/domain/api';
+import type { CustomValues } from '@pixel-scientists/domain/platform';
 
 import {
   downloadSubmissionAttachment,
   getSubmission,
+  getSubmissionFields,
   listProgrammes,
   listStages,
   listSubmissionAttachments,
   listSubmissions,
   moveSubmissionsToStage,
+  updateSubmissionFields,
 } from '../../contracts/index.ts';
 import type { ProgrammeList, SubmissionQuery } from '../../contracts/index.ts';
 import { callQuery, withCursor } from './query.ts';
+
+/** The funder's own fields on a submission or grant, and their values. */
+export const loadSubmissionFields = (submissionId: string) =>
+  call(getSubmissionFields, { params: { submissionId } });
+
+export const saveSubmissionFields = (submissionId: string, values: CustomValues) =>
+  call(updateSubmissionFields, { params: { submissionId }, body: { values } });
 
 export const loadSubmissionPage = (query: SubmissionQuery) =>
   call(listSubmissions, { query: callQuery(query) });

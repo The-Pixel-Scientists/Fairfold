@@ -3,6 +3,7 @@
 import { legalForms } from '@pixel-scientists/party/contracts';
 import type { ConsoleOrganisation } from '@pixel-scientists/party/contracts';
 import {
+  CustomFieldsPanel,
   Button,
   DataTable,
   Link,
@@ -22,7 +23,7 @@ import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx'
 import { useOrganisationExtensions } from './extensions.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { IdentifierActions } from './IdentifierActions.tsx';
-import { loadOrganisation } from './loaders.ts';
+import { loadOrganisation, loadOrganisationFields, saveOrganisationFields } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
@@ -179,6 +180,12 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   Summary !== undefined && <Summary key={key} organisationId={organisation.id} />,
               )}
               <Details organisation={organisation} changing={changing} />
+              <CustomFieldsPanel
+                id={organisation.id}
+                load={loadOrganisationFields}
+                save={saveOrganisationFields}
+                canEdit={may && record.status === 'active'}
+              />
               <Panel
                 title="Identifiers"
                 actions={

@@ -45,6 +45,7 @@ describe('party routes', () => {
       '/console/organisations',
       '/console/organisations/:organisationId',
       '/console/people/:personId',
+      '/console/organisations/:organisationId/fields',
     ]);
     for (const route of consoleRoutes) {
       expect(route).toMatchObject({

@@ -62,6 +62,7 @@ export interface GrantsApplication {
   applicant_person_id: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  custom: Generated<Json>;
   form_version_id: string;
   id: Generated<string>;
   organisation_id: string;

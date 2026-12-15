@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { call } from '@pixel-scientists/domain/api';
+import { recordListDownload, type CustomField } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
@@ -13,6 +15,8 @@ import {
   Select,
   Stats,
   Tag,
+  saveText,
+  useCan,
   useLoad,
   useNavigate,
   useSearch,
@@ -32,6 +36,7 @@ import type { GrantQuery, GrantRegister, GrantRow } from '../../contracts/index.
 import { formatDate } from '../assessment/words.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
+import { registerCsv } from './registerCsv.ts';
 import { loadGrants, statusTones } from './grants.ts';
 import { GRANTS_PATH, grantPath } from './paths.ts';
 
@@ -51,6 +56,79 @@ export function grantsSearch(query: GrantQuery): string {
 }
 
 const wrap = 'block min-w-40 max-w-64 whitespace-normal';
+
+/** The own fields the register can filter by: list fields and yes-or-no fields. */
+const filterable = (fields: readonly CustomField[]) =>
+  fields.flatMap((field) => {
+    if (field.type === 'yes_no') {
+      return [
+        {
+          field,
+          choices: [
+            { key: 'yes', label: 'Yes' },
+            { key: 'no', label: 'No' },
+          ],
+        },
+      ];
+    }
+    return field.type === 'choice' || field.type === 'multi_choice'
+      ? [{ field, choices: field.options }]
+      : [];
+  });
+
+/** The filters chosen, as the download records them: never the search words. */
+const chosenFilters = (query: GrantQuery) =>
+  (['organisation', 'programme', 'status', 'officer', 'late', 'field', 'value'] as const).flatMap(
+    (key) => {
+      const value = query[key];
+      return value === undefined ? [] : [`${key}=${value}`];
+    },
+  );
+
+function DownloadRegister({ query, total }: { query: GrantQuery; total: number }) {
+  const allowed = useCan('platform.lists.download');
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  if (!allowed || total === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {state === 'failed' && (
+        <p role="alert" className="text-body text-danger">
+          The download did not work, so no file was made. Try again.
+        </p>
+      )}
+      <Button
+        variant="secondary"
+        aria-disabled={state === 'busy' || undefined}
+        onClick={() => {
+          if (state === 'busy') return;
+          setState('busy');
+          const every = { ...query, page: undefined, all: 'yes' as const };
+          call(recordListDownload, {
+            body: {
+              list: 'grants',
+              rows: total,
+              filters: chosenFilters(query),
+              searched: (query.q ?? '') !== '',
+            },
+          })
+            .then(() => loadGrants(every))
+            .then(
+              (register) => {
+                const stamp = new Date().toISOString().slice(0, 10);
+                saveText(`grants-${stamp}.csv`, registerCsv(register), 'text/csv;charset=utf-8');
+                setState('idle');
+              },
+              () => {
+                setState('failed');
+              },
+            );
+        }}
+      >
+        Download CSV <span className="sr-only">of {total.toLocaleString('en-GB')} grants</span>
+      </Button>
+    </div>
+  );
+}
 
 const columns: readonly Column<GrantRow>[] = [
   {
@@ -204,6 +282,36 @@ function Filters({ query, register }: { query: GrantQuery; register: GrantRegist
           ))}
         </Select>
       </FormField>
+      {filterable(register.fields).length > 0 && (
+        <FormField id="grants-field" label="Your own fields" className="w-56">
+          <Select
+            value={
+              query.field !== undefined && query.value !== undefined
+                ? `${query.field}=${query.value}`
+                : ''
+            }
+            onChange={(event) => {
+              const [field, value] = event.currentTarget.value.split('=');
+              go(
+                field === undefined || field === '' || value === undefined
+                  ? { field: undefined, value: undefined }
+                  : { field, value },
+              );
+            }}
+          >
+            <option value="">Any value</option>
+            {filterable(register.fields).map(({ field, choices }) => (
+              <optgroup key={field.key} label={field.label}>
+                {choices.map((choice) => (
+                  <option key={choice.key} value={`${field.key}=${choice.key}`}>
+                    {field.label}: {choice.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <div className="flex min-h-control flex-wrap items-center gap-x-5 gap-y-2">
         <Checkbox
           label="Only mine"
@@ -306,6 +414,12 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
         </EmptyState>
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-body text-muted">
+              {totals.grants.toLocaleString('en-GB')} {totals.grants === 1 ? 'grant' : 'grants'}
+            </p>
+            <DownloadRegister query={query} total={totals.grants} />
+          </div>
           <DataTable
             caption="Grants"
             columns={columns}

@@ -4,7 +4,13 @@
 // the same as one that is not there, so the page cannot say which it is.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { getOrganisationHistory, getPersonHistory } from '@pixel-scientists/party/contracts';
+import type { CustomValues } from '@pixel-scientists/domain/platform';
+import {
+  getOrganisationFields,
+  getOrganisationHistory,
+  getPersonHistory,
+  updateOrganisationFields,
+} from '@pixel-scientists/party/contracts';
 
 import {
   getOrganisationRecord,
@@ -29,6 +35,13 @@ async function orNotFound<T>(read: () => Promise<T>): Promise<T | typeof NOT_FOU
 
 export const loadOrganisation = (organisationId: string) =>
   orNotFound(() => call(getOrganisationRecord, { params: { organisationId } }));
+
+/** The funder's own fields on an organisation, and their values. */
+export const loadOrganisationFields = (organisationId: string) =>
+  call(getOrganisationFields, { params: { organisationId } });
+
+export const saveOrganisationFields = (organisationId: string, values: CustomValues) =>
+  call(updateOrganisationFields, { params: { organisationId }, body: { values } });
 
 export const loadPerson = (personId: string) =>
   orNotFound(() => call(getPersonRecord, { params: { personId } }));
