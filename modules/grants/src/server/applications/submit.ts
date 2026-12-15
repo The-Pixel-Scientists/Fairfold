@@ -24,6 +24,7 @@ import type { Tx } from '../programme/tables.ts';
 import { publishApplicationSubmitted } from '../events/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
 import { countriesRequestOf, readCountries } from '../finance/countries.ts';
+import { saveFormAnswers } from '../award/fields.ts';
 import { stageWorkflow } from '../submissions/stage-workflow.ts';
 import { closingTime } from './closing.ts';
 import type {
@@ -170,6 +171,14 @@ export async function submitDraft(
       moved_by: actor,
     }))
     .execute();
+  // Answers to questions that are the funder's own fields go to their records.
+  await saveFormAnswers(tx, context, {
+    definition,
+    answers,
+    applicationId,
+    organisationId: application.organisationId,
+    personId: submitted.applicant_person_id,
+  });
   await context.audit.record({
     action: 'grants.application.submitted',
     entityId: applicationId,

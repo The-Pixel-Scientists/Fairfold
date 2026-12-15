@@ -26,7 +26,8 @@ import { settingsTables } from './tables.ts';
 /** The most changed entries one audit event lists (the audit writer keeps 20). */
 const MAX_AUDIT_ENTRIES = 20;
 
-async function readStored(tx: TenantTransaction, tenant: string, lock = false) {
+/** The tenant's own fields as stored, or none where they do not pass. */
+export async function readStored(tx: TenantTransaction, tenant: string, lock = false) {
   const query = settingsTables(tx)
     .selectFrom('app.tenant')
     .select(['custom_fields'])

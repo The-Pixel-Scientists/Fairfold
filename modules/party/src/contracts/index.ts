@@ -179,6 +179,7 @@ export {
   updateOrganisation,
   updateOrganisationFields,
   updatePerson,
+  updatePersonFields,
   verifyIdentifier,
 } from './record-routes.ts';
 export {
@@ -212,6 +213,7 @@ export {
   getOrganisation,
   getOrganisationFields,
   getPerson,
+  getPersonFields,
   getProfile,
   listMyOrganisations,
   listOrganisations,

@@ -58,10 +58,13 @@ export function withColumnType(column: Column, type: ColumnType): Column {
   }
 }
 
+/** A new question's id, which no other question has had. */
+export const newFieldId = () => `f_${randomId(12)}`;
+
 /** A question that asks for a short answer, to start from. Applicants must answer it unless the manager says not. */
 export function blankQuestion(): Question {
   return {
-    id: `f_${randomId(12)}`,
+    id: newFieldId(),
     type: 'short_text',
     label: '',
     required: true,

@@ -71,6 +71,8 @@ export const grants = {
     description: internal,
     status: internal,
     kind: internal,
+    // Values of the funder's own fields on the programme (migration 0320): set-up facts, never a person.
+    custom: internal,
   },
   'grants.round': {
     ...keyAndActors,

@@ -46,6 +46,13 @@ export {
   type FormSettingsInput,
   type FormVersion,
 } from './forms.ts';
+export {
+  fieldLibrarySchema,
+  getFieldLibrary,
+  libraryFieldSchema,
+  libraryRoutes,
+  type FieldLibrary,
+} from './library.ts';
 export { formsMessages, type FormsMessage } from './messages.ts';
 export {
   getMyFormDraft,

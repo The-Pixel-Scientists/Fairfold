@@ -180,6 +180,18 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       answers,
       context.membership.id,
     );
+    if (deps.saveAnswers !== undefined) {
+      const version = await store(tx).signedInVersion(formId, input.body.formVersionId);
+      if (version !== undefined) {
+        await deps.saveAnswers(
+          tx,
+          context.audit,
+          personId,
+          definitionOf(version.definition),
+          answers,
+        );
+      }
+    }
     await context.audit.record({
       action: 'forms.response.submitted',
       entityId: responseId,

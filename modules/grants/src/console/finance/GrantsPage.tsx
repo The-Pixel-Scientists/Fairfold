@@ -71,7 +71,7 @@ const filterable = (fields: readonly CustomField[]) =>
         },
       ];
     }
-    return field.type === 'choice' || field.type === 'multi_choice'
+    return field.type === 'choice' || field.type === 'select' || field.type === 'multi_choice'
       ? [{ field, choices: field.options }]
       : [];
   });

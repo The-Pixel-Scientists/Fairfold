@@ -559,6 +559,7 @@ export function composeModules(
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
       route(partyRoutes.getOrganisationFields, records.getOrganisationFields),
+      route(partyRoutes.getPersonFields, records.getPersonFields),
       route(partyRecordRoutes.updateOrganisation, records.updateOrganisation),
       route(partyRecordRoutes.updatePerson, records.updatePerson),
       route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
@@ -574,6 +575,7 @@ export function composeModules(
       route(partyRecordRoutes.getOrganisationHistory, records.getOrganisationHistory),
       route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
       route(partyRecordRoutes.updateOrganisationFields, records.updateOrganisationFields),
+      route(partyRecordRoutes.updatePersonFields, records.updatePersonFields),
       route(programmeRoutes.listProgrammes, grants.listProgrammes),
       route(programmeRoutes.createProgramme, grants.createProgramme, {
         replay: ({ tx, context, id }) =>
@@ -691,6 +693,9 @@ export function composeModules(
       route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
       route(submissionFieldRoutes.getSubmissionFields, grants.getSubmissionFields),
       route(submissionFieldRoutes.updateSubmissionFields, grants.updateSubmissionFields),
+      route(submissionFieldRoutes.getProgrammeFields, grants.getProgrammeFields),
+      route(submissionFieldRoutes.getFormFieldLibrary, grants.getFormFieldLibrary),
+      route(submissionFieldRoutes.updateProgrammeFields, grants.updateProgrammeFields),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>

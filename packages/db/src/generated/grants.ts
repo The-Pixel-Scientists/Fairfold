@@ -352,6 +352,7 @@ export interface GrantsPayment {
 export interface GrantsProgramme {
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  custom: Generated<Json>;
   description: Generated<string>;
   id: Generated<string>;
   kind: Generated<string>;

@@ -4,6 +4,7 @@
 // in the portal, and anyone on a public form.
 
 import { formRoutes } from './forms.ts';
+import { libraryRoutes } from './library.ts';
 import { portalFormRoutes } from './portal.ts';
 import { publicFormRoutes } from './public.ts';
 import { consoleResponseRoutes } from './responses.ts';
@@ -11,6 +12,7 @@ import { templateRoutes } from './templates.ts';
 
 export const formsRoutes = {
   ...formRoutes,
+  ...libraryRoutes,
   ...templateRoutes,
   ...consoleResponseRoutes,
   ...portalFormRoutes,

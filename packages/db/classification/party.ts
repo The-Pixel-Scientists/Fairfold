@@ -77,6 +77,8 @@ export const party = {
     email: personal,
     phone: personal,
     user_id: personal,
+    // Values of the funder's own fields on people (migration 0320): the person's personal data.
+    custom: personal,
     // Generated from the names and email, so classified and retained as they
     // are, and emptied with them by erasure (ADR 0025).
     search_vector: personal,

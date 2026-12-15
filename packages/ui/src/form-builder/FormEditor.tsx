@@ -5,15 +5,22 @@
 // takes the definition and gives back the whole changed definition, so the
 // screen that uses it does the saving, publishing and importing.
 
-import type { FormDefinition, FormField } from '@pixel-scientists/domain/forms';
+import {
+  questionFromField,
+  type FormDefinition,
+  type FormField,
+  type SavedRecord,
+} from '@pixel-scientists/domain/forms';
+import type { CustomField } from '@pixel-scientists/domain/platform';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '../Button.tsx';
 import { EmptyState } from '../EmptyState.tsx';
-import { blankQuestion, blankSection, conditionSources, moved } from './draft.ts';
+import { blankQuestion, blankSection, conditionSources, moved, newFieldId } from './draft.ts';
 import type { Section } from './draft.ts';
 import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
 import { ImportFile } from './ImportFile.tsx';
+import { AddFromLibrary, LinkedField, type FieldLibrary } from './Library.tsx';
 import { FieldList, SectionList } from './Outline.tsx';
 import { flaggedIds, messagesAt } from './problems.ts';
 import type { Problem, Selection } from './problems.ts';
@@ -44,6 +51,8 @@ export interface FormEditorProps {
   onImport: (file: File) => void;
   /** What the form is for: an application form (the default) or a progress report form. */
   purpose?: FormPurpose;
+  /** The funder's own fields the form can ask, and the records its answers are saved to. */
+  library?: FieldLibrary;
 }
 
 export function FormEditor({
@@ -55,6 +64,7 @@ export function FormEditor({
   showAll,
   onImport,
   purpose = 'application',
+  library,
 }: FormEditorProps) {
   const [announcement, setAnnouncement] = useState('');
   const focusAfter = useRef<string | null>(null);
@@ -119,6 +129,15 @@ export function FormEditor({
     focusAfter.current = 'field-label';
     changeSection({ ...section, fields: [...section.fields, added] });
     setAnnouncement('Question added');
+    onSelect({ sectionId: section.id, fieldId: added.id });
+  }
+
+  function addFromLibrary(from: CustomField, record: SavedRecord) {
+    if (section === undefined) return;
+    const added = questionFromField(from, record, newFieldId());
+    focusAfter.current = 'field-label';
+    changeSection({ ...section, fields: [...section.fields, added] });
+    setAnnouncement(`${from.label} added as a question`);
     onSelect({ sectionId: section.id, fieldId: added.id });
   }
 
@@ -208,6 +227,11 @@ export function FormEditor({
             }}
             onAdd={addField}
           />
+          {library !== undefined && (
+            <div className="mt-3 flex flex-col">
+              <AddFromLibrary library={library} definition={definition} onAdd={addFromLibrary} />
+            </div>
+          )}
         </div>
         <div className="max-w-2xl xl:max-w-none">
           {field === undefined ? (
@@ -221,19 +245,22 @@ export function FormEditor({
               onRemove={removeSection}
             />
           ) : (
-            <FieldEditor
-              key={field.id}
-              field={field}
-              sources={conditionSources(definition, field.id)}
-              position={fieldIndex}
-              count={section.fields.length}
-              section={section.title}
-              errors={shown(messagesAt(problems, sectionIndex, fieldIndex))}
-              onChange={changeField}
-              onMove={moveField}
-              onRemove={removeField}
-              purpose={purpose}
-            />
+            <div className="flex flex-col gap-4">
+              <LinkedField field={field} library={library} onChange={changeField} />
+              <FieldEditor
+                key={field.id}
+                field={field}
+                sources={conditionSources(definition, field.id)}
+                position={fieldIndex}
+                count={section.fields.length}
+                section={section.title}
+                errors={shown(messagesAt(problems, sectionIndex, fieldIndex))}
+                onChange={changeField}
+                onMove={moveField}
+                onRemove={removeField}
+                purpose={purpose}
+              />
+            </div>
           )}
         </div>
       </div>

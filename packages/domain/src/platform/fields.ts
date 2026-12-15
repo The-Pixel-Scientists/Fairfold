@@ -9,31 +9,54 @@
 //
 // A field's classification says who may see its values beyond the funder's
 // staff: `internal` stays inside Fairfold and its exports to the funder;
-// `public` may go out with the funder's published data. Neither is for
-// personal data: a field holds facts about an organisation or a grant, never
-// about a person, and its label and help say so to the staff who fill it.
+// `public` may go out with the funder's published data; `personal` is for a
+// field on people (migration 0320), whose values are the person's personal
+// data, so they go into the person's subject access export and are cleared
+// when the person is erased. A field on organisations, grants or programmes
+// holds facts about them, never about a person, and is never `personal`.
+//
+// A form question can be one of these fields (forms/definition.ts,
+// `savesTo`): the builder copies the field's name, kind and choices into the
+// question, and the applicant's answer is saved to the record when the
+// application or report is sent.
 //
 // Removing a field keeps the values already recorded, unread, so adding it
 // back with the same key brings them back.
 
 import { z } from 'zod';
 
+import { formatMoney } from './money.ts';
+
 /** The kinds of value a field holds, with the words the settings page shows. */
 export const customFieldTypes = {
-  text: 'Text',
+  text: 'Short text',
+  long_text: 'Long text, in paragraphs',
   number: 'Number',
+  money: 'Amount of money',
   date: 'Date',
-  choice: 'One choice from a list',
-  multi_choice: 'Any choices from a list',
   yes_no: 'Yes or no',
+  choice: 'Radio buttons: pick one',
+  select: 'Drop-down list: pick one',
+  multi_choice: 'Tick boxes: pick any',
+  email: 'Email address',
+  url: 'Web address',
+  phone: 'Phone number',
 } as const;
 
 export type CustomFieldType = keyof typeof customFieldTypes;
 
+/** The kinds whose value is picked from the field's own list of choices. */
+export const listedFieldTypes: readonly CustomFieldType[] = ['choice', 'select', 'multi_choice'];
+
+/** Whether a field's value is picked from its own list of choices. */
+export const isListed = (type: CustomFieldType) => listedFieldTypes.includes(type);
+
 /** The records a field can be on. */
 export const customFieldRecords = {
   organisation: 'Organisations',
+  person: 'People',
   grant: 'Applications and grants',
+  programme: 'Programmes',
 } as const;
 
 export type CustomFieldRecord = keyof typeof customFieldRecords;
@@ -41,11 +64,19 @@ export type CustomFieldRecord = keyof typeof customFieldRecords;
 export const customFieldClassifications = {
   internal: 'Internal only',
   public: 'May be published',
+  personal: 'Personal data about the person',
 } as const;
 
-export const MAX_CUSTOM_FIELDS = 40;
-export const MAX_CUSTOM_OPTIONS = 30;
+export type CustomFieldClassification = keyof typeof customFieldClassifications;
+
+export const MAX_CUSTOM_FIELDS = 80;
+export const MAX_CUSTOM_OPTIONS = 50;
+/** The longest short text, web address and so on. */
 export const MAX_CUSTOM_TEXT = 500;
+/** The longest long text. */
+export const MAX_CUSTOM_LONG_TEXT = 2000;
+/** The largest amount of money, in pence: a thousand million pounds. */
+export const MAX_CUSTOM_MONEY_MINOR = 100_000_000_000;
 const MAX_LABEL = 60;
 const MAX_HELP = 200;
 
@@ -89,12 +120,28 @@ export const customFieldSchema = z
     records: z
       .array(z.enum(Object.keys(customFieldRecords) as [CustomFieldRecord, ...CustomFieldRecord[]]))
       .min(1, { error: 'Choose the records the field is on' })
-      .max(2),
-    classification: z.enum(['internal', 'public']),
+      .max(Object.keys(customFieldRecords).length),
+    classification: z.enum(['internal', 'public', 'personal']),
     options: z.array(optionSchema).max(MAX_CUSTOM_OPTIONS).default([]),
   })
   .superRefine((field, issue) => {
-    const listed = field.type === 'choice' || field.type === 'multi_choice';
+    const listed = isListed(field.type);
+    const onPeople = field.records.includes('person');
+    if (onPeople && (field.records.length > 1 || field.classification !== 'personal')) {
+      issue.addIssue({
+        code: 'custom',
+        path: ['classification'],
+        message:
+          'A field on people holds personal data: put it on people alone and mark it as personal data',
+      });
+    }
+    if (!onPeople && field.classification === 'personal') {
+      issue.addIssue({
+        code: 'custom',
+        path: ['classification'],
+        message: 'Only a field on people holds personal data',
+      });
+    }
     if (listed && field.options.length < 2) {
       issue.addIssue({
         code: 'custom',
@@ -150,7 +197,7 @@ export const fieldsFor = (fields: readonly CustomField[], record: CustomFieldRec
 
 /** A value as stored and sent: text, a number, a date, a choice's key, choices' keys or yes/no. */
 export const customValueSchema = z.union([
-  z.string().max(MAX_CUSTOM_TEXT),
+  z.string().max(MAX_CUSTOM_LONG_TEXT),
   z.number(),
   z.boolean(),
   z.array(customFieldKeySchema).max(MAX_CUSTOM_OPTIONS),
@@ -164,6 +211,12 @@ export const customValuesSchema = z.record(customFieldKeySchema, customValueSche
 export type CustomValues = z.infer<typeof customValuesSchema>;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+const URL_ADDRESS = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
+const PHONE = /^\+?[0-9 ()-]{6,30}$/;
+
+const textOf = (value: CustomValue, max: number) =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 
 /** Why a value does not suit its field, or null when it does. Null always does: it clears the field. */
 export function customValueProblem(field: CustomField, value: CustomValue): string | null {
@@ -171,11 +224,38 @@ export function customValueProblem(field: CustomField, value: CustomValue): stri
   const options = new Set(field.options.map(({ key }) => key));
   switch (field.type) {
     case 'text':
-      return typeof value === 'string' && value.trim().length > 0
+      return textOf(value, MAX_CUSTOM_TEXT)
         ? null
-        : `${field.label} must be text`;
+        : `${field.label} must be text of ${String(MAX_CUSTOM_TEXT)} characters or fewer`;
+    case 'long_text':
+      return textOf(value, MAX_CUSTOM_LONG_TEXT)
+        ? null
+        : `${field.label} must be text of ${String(MAX_CUSTOM_LONG_TEXT)} characters or fewer`;
+    case 'email':
+      return textOf(value, 254) && typeof value === 'string' && EMAIL.test(value.trim())
+        ? null
+        : `${field.label} must be an email address, such as name@example.org`;
+    case 'url':
+      return textOf(value, MAX_CUSTOM_TEXT) &&
+        typeof value === 'string' &&
+        URL_ADDRESS.test(value.trim())
+        ? null
+        : `${field.label} must be a web address starting https://`;
+    case 'phone':
+      return typeof value === 'string' && PHONE.test(value.trim())
+        ? null
+        : `${field.label} must be a phone number, such as 0161 496 0000`;
     case 'number':
-      return typeof value === 'number' ? null : `${field.label} must be a number`;
+      return typeof value === 'number' && Number.isFinite(value)
+        ? null
+        : `${field.label} must be a number`;
+    case 'money':
+      return Number.isSafeInteger(value) &&
+        typeof value === 'number' &&
+        value >= 0 &&
+        value <= MAX_CUSTOM_MONEY_MINOR
+        ? null
+        : `${field.label} must be an amount of money, such as 1200.50`;
     case 'date':
       return typeof value === 'string' &&
         DAY.test(value) &&
@@ -185,6 +265,7 @@ export function customValueProblem(field: CustomField, value: CustomValue): stri
     case 'yes_no':
       return typeof value === 'boolean' ? null : `${field.label} must be yes or no`;
     case 'choice':
+    case 'select':
       return typeof value === 'string' && options.has(value)
         ? null
         : `${field.label} must be one of its choices`;
@@ -249,7 +330,12 @@ export function customValueWords(field: CustomField, value: CustomValue | undefi
   if (value === undefined || value === null) return '';
   const label = (key: string) => field.options.find((option) => option.key === key)?.label ?? key;
   if (field.type === 'yes_no') return value === true ? 'Yes' : 'No';
-  if (field.type === 'choice' && typeof value === 'string') return label(value);
+  if (field.type === 'money' && typeof value === 'number') {
+    return formatMoney({ amountMinor: value, currency: 'GBP' });
+  }
+  if ((field.type === 'choice' || field.type === 'select') && typeof value === 'string') {
+    return label(value);
+  }
   if (field.type === 'multi_choice' && Array.isArray(value)) return value.map(label).join(', ');
   return String(value);
 }

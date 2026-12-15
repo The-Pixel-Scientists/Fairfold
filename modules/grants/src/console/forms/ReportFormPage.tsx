@@ -24,6 +24,7 @@ import {
   Preview,
   refusedProblems,
   summaryOf,
+  useFieldLibrary,
 } from '@pixel-scientists/ui/form-builder';
 import type { Problem, Selection } from '@pixel-scientists/ui/form-builder';
 import { useMemo, useState } from 'react';
@@ -36,6 +37,7 @@ import {
 } from '../../contracts/index.ts';
 import type { Programme, ReportForm, Round } from '../../contracts/index.ts';
 import { loadRound } from '../programme/loaders.ts';
+import { grantFormRecords, loadFieldLibrary } from './loaders.ts';
 import { LinkButton, ManagePage, useParam } from '../programme/Page.tsx';
 import { PROGRAMMES_PATH, programmePath, roundPath } from '../programme/paths.ts';
 import { checkDefinition } from './check.ts';
@@ -69,6 +71,7 @@ function reportProblems(definition: FormDefinition): Problem[] {
 
 function Editor({ round, programme, form }: Page) {
   useHeadingFocus();
+  const library = useFieldLibrary(loadFieldLibrary, grantFormRecords);
   const start = form.definition ?? form.defaultDefinition;
   const [definition, setDefinition] = useState<FormDefinition>(start);
   const [own, setOwn] = useState(form.definition !== null);
@@ -214,6 +217,7 @@ function Editor({ round, programme, form }: Page) {
                 showAll={attempt > 0}
                 onImport={(file) => void importFile(file)}
                 purpose="report"
+                library={library}
               />
             ),
           },

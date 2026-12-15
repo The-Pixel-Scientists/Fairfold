@@ -8,6 +8,8 @@
 
 import {
   customValueWords,
+  MAX_CUSTOM_LONG_TEXT,
+  MAX_CUSTOM_TEXT,
   type CustomField,
   type CustomFieldValues,
   type CustomValue,
@@ -20,8 +22,9 @@ import { CheckboxGroup } from '../CheckboxGroup.tsx';
 import { asProblem } from '../auth/problems.ts';
 import { useLoad } from '../data/useLoad.tsx';
 import { DateInput } from '../forms/DateInput.tsx';
-import { FormField, Input, Select } from '../FormField.tsx';
+import { FormField, Input, Select, Textarea } from '../FormField.tsx';
 import { Panel } from '../layout/Panel.tsx';
+import { RadioGroup } from '../RadioGroup.tsx';
 
 export interface CustomFieldsPanelProps {
   /** The record's id, passed to `load` and `save`. */
@@ -72,6 +75,9 @@ function draftOf(fields: readonly CustomField[], values: CustomValues): Draft {
       if (field.type === 'yes_no') {
         return [field.key, value === true ? 'yes' : value === false ? 'no' : ''];
       }
+      if (field.type === 'money') {
+        return [field.key, typeof value === 'number' ? (value / 100).toFixed(2) : ''];
+      }
       return [field.key, value === undefined || value === null ? '' : String(value)];
     }),
   );
@@ -94,6 +100,12 @@ function changeOf(
       if (text === '') values[field.key] = null;
       else if (Number.isFinite(Number(text))) values[field.key] = Number(text);
       else return { problem: `${field.label} must be a number, such as 1200` };
+    } else if (field.type === 'money') {
+      const text =
+        typeof entry === 'string' ? entry.replaceAll(',', '').replace(/^£/, '').trim() : '';
+      if (text === '') values[field.key] = null;
+      else if (/^\d+(?:\.\d{1,2})?$/.test(text)) values[field.key] = Math.round(Number(text) * 100);
+      else return { problem: `${field.label} must be an amount in pounds, such as 1200.50` };
     } else if (field.type === 'date') {
       if (entry !== null && typeof entry === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(entry)) {
         return { problem: `${field.label} must be a real date, such as 1 4 2027` };
@@ -108,6 +120,13 @@ function changeOf(
 }
 
 const boxId = (field: CustomField) => `custom-${field.key}`;
+
+/** The browser's own input type for the kinds that have one. */
+const inputTypes: Partial<Record<CustomField['type'], string>> = {
+  email: 'email',
+  url: 'url',
+  phone: 'tel',
+};
 
 function ValueControl({
   field,
@@ -144,7 +163,37 @@ function ValueControl({
     );
   }
   const text = typeof value === 'string' ? value : '';
-  if (field.type === 'choice' || field.type === 'yes_no') {
+  if (field.type === 'choice') {
+    return (
+      <RadioGroup
+        id={boxId(field)}
+        legend={field.label}
+        hint={hint}
+        name={boxId(field)}
+        value={text}
+        onValueChange={onChange}
+        options={[
+          ...field.options.map((option) => ({ value: option.key, label: option.label })),
+          { value: '', label: 'Not recorded' },
+        ]}
+      />
+    );
+  }
+  if (field.type === 'long_text') {
+    return (
+      <FormField id={boxId(field)} label={field.label} hint={hint}>
+        <Textarea
+          value={text}
+          maxLength={MAX_CUSTOM_LONG_TEXT}
+          rows={5}
+          onChange={(event) => {
+            onChange(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+    );
+  }
+  if (field.type === 'select' || field.type === 'yes_no') {
     const options =
       field.type === 'yes_no'
         ? [
@@ -171,11 +220,16 @@ function ValueControl({
     );
   }
   return (
-    <FormField id={boxId(field)} label={field.label} hint={hint}>
+    <FormField
+      id={boxId(field)}
+      label={field.label}
+      hint={field.type === 'money' ? (hint ?? 'In pounds, such as 1200.50') : hint}
+    >
       <Input
         value={text}
-        inputMode={field.type === 'number' ? 'decimal' : undefined}
-        maxLength={field.type === 'text' ? 500 : 30}
+        type={inputTypes[field.type] ?? 'text'}
+        inputMode={field.type === 'number' || field.type === 'money' ? 'decimal' : undefined}
+        maxLength={field.type === 'number' || field.type === 'money' ? 30 : MAX_CUSTOM_TEXT}
         autoComplete="off"
         onChange={(event) => {
           onChange(event.currentTarget.value);
@@ -294,7 +348,13 @@ function FieldsView({
             return (
               <div key={field.key} className="contents">
                 <dt className="text-body text-muted">{field.label}</dt>
-                <dd className={shown === '' ? 'text-body text-muted' : 'text-body text-ink'}>
+                <dd
+                  className={
+                    shown === ''
+                      ? 'text-body text-muted'
+                      : 'text-body whitespace-pre-line break-words text-ink'
+                  }
+                >
                   {shown === '' ? 'Not recorded' : shown}
                 </dd>
               </div>

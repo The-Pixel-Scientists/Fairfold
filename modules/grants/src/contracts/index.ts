@@ -527,8 +527,11 @@ export {
   type StatusInput,
 } from './award/lifecycle.ts';
 export {
+  getFormFieldLibrary,
+  getProgrammeFields,
   getSubmissionFields,
   submissionFieldRoutes,
+  updateProgrammeFields,
   updateSubmissionFields,
 } from './award/fields.ts';
 export {

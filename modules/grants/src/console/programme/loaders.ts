@@ -4,10 +4,12 @@
 // useLoad reads again only when the page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { CustomValues } from '@pixel-scientists/domain/platform';
 
 import {
   getEmailTemplates,
   getProgramme,
+  getProgrammeFields,
   getProgrammeHistory,
   getReminderSetting,
   getRound,
@@ -15,12 +17,19 @@ import {
   listProgrammes,
   listRounds,
   listStages,
+  updateProgrammeFields,
 } from '../../contracts/index.ts';
 
 export const loadProgrammes = () => call(listProgrammes, {});
 
 export const loadProgramme = (programmeId: string) =>
   call(getProgramme, { params: { programmeId } });
+
+export const loadProgrammeFields = (programmeId: string) =>
+  call(getProgrammeFields, { params: { programmeId } });
+
+export const saveProgrammeFields = (programmeId: string, values: CustomValues) =>
+  call(updateProgrammeFields, { params: { programmeId }, body: { values } });
 
 export const loadRounds = (programmeId: string) => call(listRounds, { params: { programmeId } });
 
