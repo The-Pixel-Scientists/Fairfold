@@ -871,6 +871,8 @@ export function composeModules(
       // Archiving twice answers the archived framework, so the route needs no key.
       route(impactRoutes.archiveFramework, impact.archiveFramework),
       route(impactRoutes.getFrameworkSummary, impact.getFrameworkSummary),
+      route(impactRoutes.getFrameworkRollup, impact.getFrameworkRollup),
+      route(impactRoutes.listIndicatorGrants, impact.listIndicatorGrants),
       route(impactRoutes.listProgrammeChoices, impact.listProgrammeChoices),
       route(impactRoutes.listTargets, impact.listTargets),
       route(impactRoutes.createTarget, impact.createTarget, {

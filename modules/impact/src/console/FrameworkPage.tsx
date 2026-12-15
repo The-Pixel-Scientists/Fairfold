@@ -18,7 +18,7 @@ import { loadFrameworkPage, loadSummary } from './loaders.ts';
 import type { FrameworkPageData } from './loaders.ts';
 import { NotesSection } from './NotesSection.tsx';
 import { Gate, LinkButton, RemoveDialog, useCanChange, useParam } from './Page.tsx';
-import { editFrameworkPath, IMPACT_PATH } from './paths.ts';
+import { editFrameworkPath, IMPACT_PATH, rollupPath } from './paths.ts';
 import { ProgressSection } from './Progress.tsx';
 import { ReportedSection } from './ReportedSection.tsx';
 import { ResultsSection } from './ResultsSection.tsx';
@@ -52,18 +52,21 @@ function FrameworkView({ initial }: { initial: FrameworkPageData }) {
         description={framework.description === '' ? undefined : framework.description}
         eyebrow={archived ? <Tag tone="neutral">Archived</Tag> : undefined}
         actions={
-          canSetUp && (
-            <>
-              <LinkButton to={editFrameworkPath(framework.id)}>Edit framework</LinkButton>
-              <Button
-                onClick={() => {
-                  setArchiving(true);
-                }}
-              >
-                Archive framework
-              </Button>
-            </>
-          )
+          <>
+            <LinkButton to={rollupPath(framework.id)}>Results across the portfolio</LinkButton>
+            {canSetUp && (
+              <>
+                <LinkButton to={editFrameworkPath(framework.id)}>Edit framework</LinkButton>
+                <Button
+                  onClick={() => {
+                    setArchiving(true);
+                  }}
+                >
+                  Archive framework
+                </Button>
+              </>
+            )}
+          </>
         }
       />
       {archived && (
