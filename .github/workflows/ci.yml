@@ -221,6 +221,15 @@ jobs:
           - { part: 'review journeys', scenario: applications, journeys: REVIEW_JOURNEYS }
           - { part: 'programme journey', scenario: base, journeys: PROGRAMME_JOURNEY }
           - { part: 'wave 1 journeys', scenario: wave1 }
+          # Every journey again in Firefox and in WebKit (Safari's engine).
+          - { part: 'manager journeys, Firefox', scenario: configured, journeys: MANAGER_JOURNEYS, browser: firefox }
+          - { part: 'review journeys, Firefox', scenario: applications, journeys: REVIEW_JOURNEYS, browser: firefox }
+          - { part: 'programme journey, Firefox', scenario: base, journeys: PROGRAMME_JOURNEY, browser: firefox }
+          - { part: 'wave 1 journeys, Firefox', scenario: wave1, browser: firefox }
+          - { part: 'manager journeys, WebKit', scenario: configured, journeys: MANAGER_JOURNEYS, browser: webkit }
+          - { part: 'review journeys, WebKit', scenario: applications, journeys: REVIEW_JOURNEYS, browser: webkit }
+          - { part: 'programme journey, WebKit', scenario: base, journeys: PROGRAMME_JOURNEY, browser: webkit }
+          - { part: 'wave 1 journeys, WebKit', scenario: wave1, browser: webkit }
     # Patterns that match spec file names. A run whose pattern matches no
     # test fails.
     env:
@@ -279,6 +288,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           JOURNEYS: ${{ matrix.journeys }}
           TPS_E2E_WAVE1: ${{ matrix.scenario == 'wave1' && '1' || '' }}
+          TPS_E2E_BROWSER: ${{ matrix.browser || 'chromium' }}
         run: |
           names=$(node scripts/dev-names.ts)
           project=$(jq --raw-output .stackProject <<< "$names")
@@ -288,7 +298,7 @@ jobs:
               --add-host console.localhost:127.0.0.1 --add-host portal.localhost:127.0.0.1 \
               --volume "$PWD:$PWD" --workdir "$PWD" \
               --volume "$HOME/.tps:/root/.tps:ro" \
-              --env CI --env TPS_E2E_STACK=1 --env TPS_E2E_WAVE1 \
+              --env CI --env TPS_E2E_STACK=1 --env TPS_E2E_WAVE1 --env TPS_E2E_BROWSER \
               --env-file "$RUNNER_TEMP/e2e-manager" \
               "$PLAYWRIGHT_IMAGE" \
               node node_modules/@playwright/test/cli.js test "$@" 2>&1 |

@@ -35,6 +35,11 @@
 // /api/ goes to this worktree's `pnpm dev` API, if it is running. The stack
 // serves both over HTTPS through its proxy, with a certificate of its own:
 // Chromium trusts that certificate's key alone, and no other check is off.
+//
+// TPS_E2E_BROWSER=firefox or webkit runs the stack's projects in that
+// browser instead (CI runs every journey in all three). Neither can be told
+// to trust one key, so there they skip the certificate check, which only
+// ever meets the stack's own certificate on this machine.
 
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -48,6 +53,15 @@ import { publicKeyHash, STACK_CERTIFICATE } from './scripts/stack.ts';
 const { ports, stackProject } = currentDevNames();
 const ci = Boolean(process.env['CI']);
 const stack = process.env['TPS_E2E_STACK'] === '1';
+const stackBrowsers = {
+  chromium: 'Desktop Chrome',
+  firefox: 'Desktop Firefox',
+  webkit: 'Desktop Safari',
+} as const;
+const stackBrowser = (process.env['TPS_E2E_BROWSER'] ?? 'chromium') as keyof typeof stackBrowsers;
+if (!Object.hasOwn(stackBrowsers, stackBrowser)) {
+  throw new Error(`TPS_E2E_BROWSER must be one of ${Object.keys(stackBrowsers).join(', ')}.`);
+}
 const apiOrigin = `http://127.0.0.1:${String(ports.api)}`;
 
 type App = 'console' | 'portal';
@@ -84,22 +98,34 @@ function buildServer(app: App, port: number, outDir: string, nodeEnv: string) {
 const scheme = stack ? 'https' : 'http';
 const appURL = (app: App, port: number): string => `${scheme}://${app}.localhost:${String(port)}`;
 
-/** Chromium's flag that trusts the stack's certificate, by its key, and nothing else. */
-const trustStack = stack
-  ? {
-      launchOptions: {
-        args: [
-          `--ignore-certificate-errors-spki-list=${publicKeyHash(readFileSync(STACK_CERTIFICATE, 'utf8'))}`,
-        ],
-      },
-    }
-  : {};
+/**
+ * Chromium's flag that trusts the stack's certificate, by its key, and
+ * nothing else. Firefox and WebKit have no such flag, so on the stack they
+ * skip the certificate check (see the note at the top).
+ */
+function trustStack(): Project['use'] {
+  if (!stack) return {};
+  if (stackBrowser !== 'chromium') {
+    return {
+      ignoreHTTPSErrors: true,
+      ...(stackBrowser === 'firefox' ? noFormHistory : {}),
+    };
+  }
+  return {
+    launchOptions: {
+      args: [
+        `--ignore-certificate-errors-spki-list=${publicKeyHash(readFileSync(STACK_CERTIFICATE, 'utf8'))}`,
+      ],
+    },
+  };
+}
 
 function project(name: string, app: App, port: number, options: Project = {}): Project {
+  const device = stack ? stackBrowsers[stackBrowser] : 'Desktop Chrome';
   return {
     name,
     testDir: `apps/${app}/e2e`,
-    use: { ...devices['Desktop Chrome'], baseURL: appURL(app, port), ...trustStack },
+    use: { ...devices[device], baseURL: appURL(app, port), ...trustStack() },
     ...options,
   };
 }
