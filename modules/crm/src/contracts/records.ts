@@ -69,6 +69,8 @@ export const interactionSchema = z.strictObject({
   summary: personal(z.string().max(INTERACTION_SUMMARY_MAX)).nullable(),
   /** The recording membership; null for an item another module added. */
   recordedBy: idSchema.nullable(),
+  /** The logged email this item is, for an email copied to the logging address (ADR 0062). */
+  loggedEmailId: idSchema.nullable(),
 });
 
 export type Interaction = z.infer<typeof interactionSchema>;

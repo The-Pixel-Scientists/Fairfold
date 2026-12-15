@@ -90,16 +90,17 @@ mounts too. Each
 value is at least 32 random bytes; the API refuses to start with a shorter
 one.
 
-| Value               | What it turns on                                                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                                  |
-| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`, in the API and worker |
-| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`, in the API and the worker                                     |
-| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value           |
-| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                                   |
-| `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md)) |
-| `connectSecret`     | Integrations' signed webhooks ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)), in the API and the worker              |
-| `warehouseSecret`   | Scheduled feeds to your own BigQuery or PostgreSQL ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), in the API and worker   |
+| Value               | What it turns on                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crmPreviewSecret`  | crm's merge preview and confirm, which it signs                                                                                             |
+| `suppressionSecret` | Marketing email ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)), with `unsubscribeSecret`, in the API and worker            |
+| `unsubscribeSecret` | The unsubscribe link in marketing email, with `suppressionSecret`, in the API and the worker                                                |
+| `formsProofKey`     | Public forms ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)), with `formsHashKey`, a different value                      |
+| `formsHashKey`      | Public forms and the lookup by reference, with `formsProofKey`                                                                              |
+| `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md))            |
+| `connectSecret`     | Integrations' signed webhooks ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)), in the API and the worker                         |
+| `warehouseSecret`   | Scheduled feeds to your own BigQuery or PostgreSQL ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), in the API and worker              |
+| `mailLogSecret`     | Emails logged against records ([ADR 0062](../../docs/adr/0062-logged-email.md)), with `mailLog.domain` and `mailLog.authservId`, in the API |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. The registry keys and the sanctions list are not in

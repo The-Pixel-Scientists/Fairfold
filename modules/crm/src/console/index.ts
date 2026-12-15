@@ -44,6 +44,17 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./PersonPage.tsx'),
   },
   {
+    path: '/crm/email-logging',
+    title: 'Email logging',
+    load: () => import('./emails/EmailLoggingPage.tsx'),
+  },
+  {
+    path: '/crm/emails/:emailId',
+    title: 'Email',
+    params: ids,
+    load: () => import('./emails/EmailPage.tsx'),
+  },
+  {
     path: '/crm/change-requests',
     title: 'Organisation changes',
     load: () => import('./changes/ChangeRequestsPage.tsx'),
@@ -95,4 +106,5 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
 export default lazy(() => import('./Landing.tsx'));
 
 export { CrmExtensions } from './extensions.tsx';
+export { EmailsPanel } from './emails/EmailsPanel.tsx';
 export type { OrganisationExtension, RecordPartProps } from './extensions.tsx';

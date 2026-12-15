@@ -11,6 +11,7 @@ import {
   defineRoute,
   idempotencyHeadersSchema,
   idempotencyKeySchema,
+  inboundMailBodySchema,
   oneClickUnsubscribeBodySchema,
   type RouteContract,
 } from './route.ts';
@@ -375,6 +376,57 @@ describe('checkRoute for SSO completions (ADR 0010)', () => {
     expect(checkRoute({ ...callback, method: 'POST', body: acs.body })).toContain(
       'The oidc_callback route is a GET.',
     );
+  });
+});
+
+describe('checkRoute for the mail relay (ADR 0062)', () => {
+  const relay = {
+    method: 'POST',
+    path: '/public/mail-log',
+    audience: 'public',
+    module: 'crm',
+    summary: 'Take an email copied to a logging address',
+    permission: null,
+    scope: null,
+    inboundMail: true,
+    body: inboundMailBodySchema,
+    responses: { 202: null },
+  } satisfies RouteContract;
+
+  it('passes a public POST taking exactly the recipient and the message, answering 202', () => {
+    expect(checkRoute(relay)).toEqual([]);
+    // "From: a@b.test", a blank line and "x", in base64.
+    const message = 'RnJvbTogYUBiLnRlc3QNCg0KeA==';
+    expect(inboundMailBodySchema.safeParse({ recipient: 'log+x@b.test', message }).success).toBe(
+      true,
+    );
+    for (const body of [
+      { recipient: 'log+x@b.test' },
+      { recipient: 'log+x@b.test', message: 'not base64!' },
+      { recipient: 'log+x@b.test', message, extra: 1 },
+    ]) {
+      expect(inboundMailBodySchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
+    }
+  });
+
+  it('refuses the marker on any other route', () => {
+    const bad: [RouteContract, string][] = [
+      [{ ...relay, method: 'PUT' }, 'Only a public POST route'],
+      [
+        { ...valid, method: 'POST', body: inboundMailBodySchema, inboundMail: true } as never,
+        'Only a public POST route',
+      ],
+      [
+        { ...relay, body: z.strictObject({ message: z.string() }) },
+        'exactly inboundMailBodySchema',
+      ],
+      [{ ...relay, responses: { 200: null } }, 'answers 202 with no body'],
+      [{ ...relay, inboundMail: false } as never, 'is true or left out'],
+      [{ ...relay, idempotent: true } as never, 'never idempotent'],
+    ];
+    for (const [route, problem] of bad) {
+      expect(checkRoute(route).join(' '), problem).toContain(problem);
+    }
   });
 });
 

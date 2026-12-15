@@ -241,6 +241,31 @@ function isClientTokenRequest(request: FastifyRequest): boolean {
 }
 
 /**
+ * Whether the request is the mail relay posting a logged email (ADR 0062): a
+ * JSON POST with no `Origin` to a route whose contract takes inbound mail. A
+ * browser always names its origin on a POST, so a page cannot use this. The
+ * route checks the relay's secret before it reads the message.
+ */
+function isInboundMailRequest(request: FastifyRequest): boolean {
+  const { config } = request.routeOptions;
+  const type = request.headers['content-type'];
+  if (
+    request.method !== 'POST' ||
+    request.headers.origin !== undefined ||
+    type === undefined ||
+    !JSON_TYPE.test(type) ||
+    !isRegisteredFromContract({ config }) ||
+    !('contract' in config)
+  ) {
+    return false;
+  }
+  const contract = config.contract as RouteContract;
+  return (
+    contract.audience === 'public' && 'inboundMail' in contract && contract.inboundMail === true
+  );
+}
+
+/**
  * Whether the request is to the agent endpoint (ADR 0056): the one route
  * registered with `agentEndpoint`, which reads a bearer token and never a
  * cookie.
@@ -386,6 +411,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (read) return undefined;
     if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
     if (isClientTokenRequest(request)) return undefined;
+    if (isInboundMailRequest(request)) return undefined;
     if (isAgentEndpoint(request)) {
       // An agent is a program, not a page: a request that names an origin came from a browser, and is refused.
       if (resolved !== 'console' || request.headers.origin !== undefined) {

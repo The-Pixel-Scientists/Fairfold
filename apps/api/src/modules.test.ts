@@ -437,6 +437,7 @@ describe('the module compositions', () => {
       'platform.erasure',
       'platform.subject_access_export',
       'platform.audit_log_export',
+      'crm.mail_log',
       'platform.view_csv_export',
       'platform.warehouse_scan',
       'platform.warehouse_feed',

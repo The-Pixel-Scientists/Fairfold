@@ -16,11 +16,13 @@ export type AppRole = (typeof APP_ROLES)[number];
 /**
  * The NOLOGIN app roles, each with the one login role that may SET ROLE to
  * it (ADR 0009): operator commands run as app_operator through app_worker,
- * and the scheduled warehouse feed reads as app_warehouse (ADR 0061).
+ * the scheduled warehouse feed reads as app_warehouse (ADR 0061), and the
+ * job that logs emails runs as app_mail_log (ADR 0062).
  */
 export const SET_ROLES = {
   app_operator: 'app_worker',
   app_warehouse: 'app_worker',
+  app_mail_log: 'app_worker',
 } as const satisfies Record<string, LoginRole>;
 export type SetRole = keyof typeof SET_ROLES;
 

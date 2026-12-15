@@ -164,7 +164,8 @@ describe('schema lint', () => {
       return findSchemaProblems(client, registry);
     });
 
-    const allRoles = 'app_api, app_auth, app_operator, app_queue, app_warehouse, app_worker';
+    const allRoles =
+      'app_api, app_auth, app_mail_log, app_operator, app_queue, app_warehouse, app_worker';
     expect(problems).toEqual(
       [
         'app.lint_bare does not enable row-level security.',

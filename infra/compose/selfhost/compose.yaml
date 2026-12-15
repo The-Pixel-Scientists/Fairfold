@@ -188,6 +188,11 @@ services:
       TPS_BANK_DETAILS_SECRET_FILE: /run/secrets/bank_details_secret
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
       TPS_WAREHOUSE_SECRET_FILE: /run/secrets/warehouse_secret
+      # Emails logged against records (ADR 0062): off until all three are set
+      # in fairfold.env (docs/self-hosting/logged-email.md).
+      TPS_MAIL_LOG_SECRET: ${TPS_MAIL_LOG_SECRET:-}
+      TPS_MAIL_LOG_DOMAIN: ${TPS_MAIL_LOG_DOMAIN:-}
+      TPS_MAIL_LOG_AUTHSERV_ID: ${TPS_MAIL_LOG_AUTHSERV_ID:-}
     secrets:
       - { source: app_api_password, <<: *node-secret }
       - { source: app_auth_password, <<: *node-secret }

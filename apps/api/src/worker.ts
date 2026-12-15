@@ -17,7 +17,14 @@ import { createSmtpTransport } from './email/transport.ts';
 import { createLogger } from './logger.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import { proxyProblems } from './outbound/proxy.ts';
-import { createFilesJob, createJobFiles, createJobOutputs } from './platform/files/index.ts';
+import {
+  createFileService,
+  createFilesJob,
+  createJobFiles,
+  createJobOutputs,
+  createScannerStorage,
+  createStorage,
+} from './platform/files/index.ts';
 import { startTelemetry } from './telemetry/index.ts';
 import { jobLogger } from './worker/job-logger.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
@@ -93,6 +100,15 @@ async function main(): Promise<void> {
         jobLogger(logger),
         workerModuleJobs(mail, {
           jobs: sender,
+          // Logged email's attachments are stored as uploads are (ADR 0062).
+          files: createFileService(
+            settings.files,
+            createStorage(settings.files.storage, pinnedFetch(settings.files.storage.endpoint)),
+            createScannerStorage(
+              settings.files.storage,
+              pinnedFetch(settings.files.storage.endpoint),
+            ),
+          ),
           jobFiles: createJobFiles(settings.files, pinnedFetch(settings.files.storage.endpoint)),
           settings: settings.modules,
           jobOutputs: createJobOutputs(

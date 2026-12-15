@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Reading a logged email (ADR 0062): the MIME parser, the relay's
+// Authentication-Results, the relay's secret and the logging address, and
+// the lines the job matches people from.
+
+import { describe, expect, it } from 'vitest';
+
+import { readResults, senderVouched } from './authentication.ts';
+import { plainLine, quotedMailboxes } from './job.ts';
+import {
+  decodeWords,
+  htmlToText,
+  messageHeaders,
+  parseMessage,
+  readMailboxes,
+  UnreadableMessage,
+} from './mime.ts';
+import { addressToken, bearerMatches, vouchedFor } from './receive.ts';
+
+const crlf = (lines: readonly string[]) => Buffer.from(lines.join('\r\n'), 'latin1');
+
+const RELAY = 'mx.fairfold.test';
+const signed = (domain: string) =>
+  `Authentication-Results: ${RELAY}; dkim=pass header.d=${domain} header.s=s1; spf=pass smtp.mailfrom=${domain}`;
+
+const simple = crlf([
+  signed('funder.test'),
+  'From: "Sam Officer" <Sam.Officer@funder.test>',
+  'To: Ada Lovelace <ada@charity.test>, bob@charity.test',
+  'Cc: =?utf-8?q?Zo=C3=AB_Brown?= <zoe@other.test>',
+  'Subject: =?utf-8?b?R3JhbnQgdXBkYXRlIOKAkyBzcHJpbmc=?=',
+  'Date: Tue, 15 Dec 2026 09:30:00 +0000',
+  'Message-ID: <abc123@funder.test>',
+  'Content-Type: text/plain; charset=utf-8',
+  'Content-Transfer-Encoding: quoted-printable',
+  '',
+  'Hello Ada,=0D=0AYour grant is on track. Caf=C3=A9 money agreed.',
+  '',
+]);
+
+describe('the MIME parser', () => {
+  it('reads the headers, the people and a quoted-printable body', () => {
+    const message = parseMessage(simple);
+    expect(message.subject).toBe('Grant update – spring');
+    expect(message.messageId).toBe('<abc123@funder.test>');
+    expect(message.from).toEqual({ name: 'Sam Officer', address: 'sam.officer@funder.test' });
+    expect(message.to.map(({ address }) => address)).toEqual([
+      'ada@charity.test',
+      'bob@charity.test',
+    ]);
+    expect(message.cc).toEqual([{ name: 'Zoë Brown', address: 'zoe@other.test' }]);
+    expect(message.date?.toISOString()).toBe('2026-12-15T09:30:00.000Z');
+    expect(message.text).toContain('Café money agreed.');
+    expect(message.attachments).toEqual([]);
+  });
+
+  it('keeps the plain part of an alternative, and reads attachments and forwarded messages', () => {
+    const pdf = Buffer.from('%PDF-1.7\n%synthetic\n').toString('base64');
+    const message = parseMessage(
+      crlf([
+        'From: sam@funder.test',
+        'To: log+abcdefghijklmnop@log.fairfold.test',
+        'Subject: Fwd: report',
+        'Content-Type: multipart/mixed; boundary="outer"',
+        '',
+        '--outer',
+        'Content-Type: multipart/alternative; boundary="inner"',
+        '',
+        '--inner',
+        'Content-Type: text/plain',
+        '',
+        'See below.',
+        '--inner',
+        'Content-Type: text/html',
+        '',
+        '<p>See <b>below</b>.</p>',
+        '--inner--',
+        '--outer',
+        'Content-Type: application/pdf; name="report.pdf"',
+        "Content-Disposition: attachment; filename*=utf-8''q3%20report.pdf",
+        'Content-Transfer-Encoding: base64',
+        '',
+        pdf,
+        '--outer',
+        'Content-Type: message/rfc822',
+        '',
+        'From: Ada <ada@charity.test>',
+        'To: sam@funder.test',
+        'Subject: Our report',
+        '',
+        'Report attached.',
+        '--outer--',
+        '',
+      ]),
+    );
+    expect(message.text).toContain('See below.');
+    expect(message.text).not.toContain('<b>');
+    expect(message.text).toContain('Report attached.');
+    expect(message.forwarded.map(({ address }) => address)).toContain('ada@charity.test');
+    expect(message.attachments).toHaveLength(1);
+    expect(message.attachments[0]?.name).toBe('q3 report.pdf');
+    expect(Buffer.from(message.attachments[0]?.bytes ?? []).toString()).toContain('%PDF-1.7');
+  });
+
+  it('refuses what is not an email', () => {
+    expect(() => parseMessage(Buffer.from('not an email at all'))).toThrow(UnreadableMessage);
+  });
+
+  it('decodes encoded words and turns HTML into text', () => {
+    expect(decodeWords('=?iso-8859-1?q?caf=E9?= time')).toBe('café time');
+    expect(htmlToText('<style>p{}</style><p>One&nbsp;&amp; two</p><br>three')).toMatch(
+      /One\s& two\s+three/,
+    );
+  });
+
+  it('reads groups and quoted names in address lists', () => {
+    expect(readMailboxes('"Lovelace, Ada" <ada@charity.test>, team: bob@charity.test;')).toEqual([
+      { name: 'Lovelace, Ada', address: 'ada@charity.test' },
+      { name: null, address: 'bob@charity.test' },
+    ]);
+  });
+});
+
+describe("the relay's Authentication-Results", () => {
+  const headers = messageHeaders(simple);
+
+  it('reads the methods and their properties, without comments', () => {
+    const { authservId, results } = readResults(
+      `${RELAY} (a comment); dkim=pass (good) header.d=funder.test; dmarc=fail header.from=x.test`,
+    );
+    expect(authservId).toBe(RELAY);
+    expect(results.map(({ method, result }) => `${method}=${result}`)).toEqual([
+      'dkim=pass',
+      'dmarc=fail',
+    ]);
+  });
+
+  it('vouches for a From domain the relay saw signed, or a domain under it', () => {
+    expect(senderVouched(headers, RELAY, 'sam.officer@funder.test')).toBe(true);
+    expect(senderVouched(headers, RELAY, 'sam@mail.funder.test')).toBe(true);
+    expect(senderVouched(headers, RELAY, 'sam@notfunder.test')).toBe(false);
+  });
+
+  it("trusts only its own relay's header, and only the topmost", () => {
+    expect(senderVouched(headers, 'mx.someone-else.test', 'sam.officer@funder.test')).toBe(false);
+    const forged = messageHeaders(
+      crlf([
+        `Authentication-Results: ${RELAY}; dkim=fail header.d=funder.test`,
+        signed('funder.test'),
+        'From: sam@funder.test',
+        '',
+        'x',
+      ]),
+    );
+    expect(senderVouched(forged, RELAY, 'sam@funder.test')).toBe(false);
+  });
+
+  it('does not take SPF alone', () => {
+    const spf = messageHeaders(
+      crlf([
+        `Authentication-Results: ${RELAY}; spf=pass smtp.mailfrom=funder.test`,
+        'From: a@funder.test',
+        '',
+        'x',
+      ]),
+    );
+    expect(senderVouched(spf, RELAY, 'a@funder.test')).toBe(false);
+  });
+
+  it('takes DMARC passing for the From domain', () => {
+    const dmarc = messageHeaders(
+      crlf([
+        `Authentication-Results: ${RELAY}; dmarc=pass header.from=funder.test`,
+        'From: a@funder.test',
+        '',
+        'x',
+      ]),
+    );
+    expect(senderVouched(dmarc, RELAY, 'a@funder.test')).toBe(true);
+    expect(
+      vouchedFor(
+        crlf([
+          `Authentication-Results: ${RELAY}; dmarc=pass header.from=funder.test`,
+          'From: a@funder.test',
+          '',
+          'x',
+        ]),
+        RELAY,
+      ),
+    ).toBe(true);
+    expect(vouchedFor(Buffer.from('nonsense'), RELAY)).toBe(false);
+  });
+});
+
+describe("the relay's route", () => {
+  const settings = { domain: 'log.fairfold.test', localPart: 'log' };
+
+  it('takes only the bearer secret it was given', () => {
+    expect(bearerMatches('Bearer s3cret-value', 's3cret-value')).toBe(true);
+    expect(bearerMatches('Bearer s3cret-valuf', 's3cret-value')).toBe(false);
+    expect(bearerMatches('s3cret-value', 's3cret-value')).toBe(false);
+    expect(bearerMatches(undefined, 's3cret-value')).toBe(false);
+  });
+
+  it("reads a logging address's token, and nothing from any other address", () => {
+    expect(addressToken('Log+ABCDEFGHIJKLMN23@Log.Fairfold.test', settings)).toBe(
+      'abcdefghijklmn23',
+    );
+    expect(addressToken('<log+abcdefghijklmn23@log.fairfold.test>', settings)).toBe(
+      'abcdefghijklmn23',
+    );
+    expect(addressToken('log+abcdefghijklmn23@elsewhere.test', settings)).toBeNull();
+    expect(addressToken('other+abcdefghijklmn23@log.fairfold.test', settings)).toBeNull();
+    expect(addressToken('log+short@log.fairfold.test', settings)).toBeNull();
+  });
+});
+
+describe('what the job matches and keeps', () => {
+  it('finds the people in the From, To and Cc lines a mail program writes above a quote', () => {
+    const { from, others } = quotedMailboxes(
+      [
+        'Thanks, see below.',
+        '',
+        '-----Original Message-----',
+        'From: Ada Lovelace [mailto:ada@charity.test]',
+        'Sent: 14 December 2026 10:00',
+        'To: Sam <sam@funder.test>',
+        'Cc: bob@charity.test',
+        '> From: Zoe <zoe@other.test>',
+      ].join('\n'),
+    );
+    expect(from.map(({ address }) => address)).toEqual(['ada@charity.test', 'zoe@other.test']);
+    expect(others.map(({ address }) => address)).toEqual(['sam@funder.test', 'bob@charity.test']);
+  });
+
+  it('makes one clean line of text the timeline takes', () => {
+    expect(plainLine('  Re:\tgrant​ update\n ', 100)).toBe('Re: grant update');
+    expect(plainLine('x'.repeat(50), 10)).toBe('x'.repeat(10));
+  });
+});

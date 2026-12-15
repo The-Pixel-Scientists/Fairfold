@@ -8,6 +8,7 @@
 import { duplicateRoutes } from './duplicates.ts';
 import { importRoutes } from './imports.ts';
 import { listRoutes } from './lists.ts';
+import { mailLogRoutes } from './mail-log.ts';
 import { mergeRoutes } from './merge.ts';
 import { recordRoutes } from './records.ts';
 import { referenceRoutes } from './references.ts';
@@ -23,4 +24,5 @@ export const crmRoutes = {
   ...listRoutes,
   ...segmentRoutes,
   ...importRoutes,
+  ...mailLogRoutes,
 } as const;

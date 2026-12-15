@@ -45,7 +45,7 @@
 -- are created ahead, so that no migration waits on a new version of this
 -- script; each owns nothing until its migration hands it its function. A
 -- new owner role comes with a new version number. Besides app_worker's in
--- app_operator and app_warehouse, below, the one membership any role holds is migrator's in
+-- app_operator, app_warehouse and app_mail_log, below, the one membership any role holds is migrator's in
 -- each owner, with SET but not INHERIT:
 -- migrator can hand a function to its owner, or replace it as that owner,
 -- but never holds the owner's rights (ADR 0023).
@@ -53,7 +53,10 @@
 -- app_operator is the NOLOGIN role operator commands run as (ADR 0024).
 -- app_warehouse is the NOLOGIN role the scheduled warehouse feed reads the
 -- shared model as (version 9, ADR 0061): it may read the tables the model
--- is built from, which app_worker may not. app_worker is the one member of
+-- is built from, which app_worker may not. app_mail_log is the NOLOGIN role
+-- the job that logs emails against records runs as (version 9, ADR 0062):
+-- it may read people and grants to match an email, and store its scanned
+-- attachments as uploads are stored. app_worker is the one member of
 -- each, with SET but not INHERIT, so a worker connection holds their rights
 -- only after SET LOCAL ROLE, and neither belongs to any role.
 
@@ -76,7 +79,7 @@ DECLARE
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
   login_roles CONSTANT text[] := ARRAY['migrator', 'app_api', 'app_worker', 'app_auth', 'app_queue', backup_role];
-  worker_set_roles CONSTANT text[] := ARRAY['app_operator', 'app_warehouse'];
+  worker_set_roles CONSTANT text[] := ARRAY['app_operator', 'app_warehouse', 'app_mail_log'];
   owner_roles CONSTANT text[] := ARRAY[
     'owner_auth_session_context',              -- auth.session_context()
     'owner_auth_session_memberships',          -- auth.session_memberships()
@@ -108,7 +111,8 @@ DECLARE
     'owner_app_erase_file',                    -- S11-74, app.erase_file()
     'owner_forms_public_form',                 -- S12-44, forms.public_form() (ADR 0036)
     'owner_app_expire_job_request',            -- app.expire_job_request()
-    'owner_assure_load_reference_list'         -- assure.load_reference_list() (ADR 0031)
+    'owner_assure_load_reference_list',        -- assure.load_reference_list() (ADR 0031)
+    'owner_crm_receive_logged_email'           -- crm.receive_logged_email() (ADR 0062)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;

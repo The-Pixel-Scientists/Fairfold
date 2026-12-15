@@ -3,6 +3,7 @@
 import { Link, useCan } from '@pixel-scientists/ui';
 
 import { CHANGES_PATH } from './changes/api.ts';
+import { EMAIL_LOGGING_PATH } from './emails/api.ts';
 import {
   CRM_PATH,
   DUPLICATES_PATH,
@@ -16,6 +17,7 @@ export function SectionNav() {
   const duplicates = useCan('crm.duplicates.review');
   const imports = useCan('crm.imports.run');
   const changes = useCan('party.records.read');
+  const logging = useCan('crm.mail_log.manage');
   return (
     <nav aria-label="Records sections">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body">
@@ -41,6 +43,11 @@ export function SectionNav() {
         {imports && (
           <li>
             <Link to={START_IMPORT_PATH}>Import records</Link>
+          </li>
+        )}
+        {logging && (
+          <li>
+            <Link to={EMAIL_LOGGING_PATH}>Email logging</Link>
           </li>
         )}
       </ul>

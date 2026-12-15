@@ -166,6 +166,38 @@ export {
   type ExternalReferenceInput,
   type ExternalSystem,
 } from './references.ts';
+export {
+  attachmentRefusals,
+  changeMailLog,
+  downloadLoggedEmailFile,
+  getLoggedEmail,
+  getMailLog,
+  listGrantEmails,
+  listPartyEmails,
+  loggedEmailDirections,
+  loggedEmailGrantsSchema,
+  loggedEmailMatches,
+  loggedEmailPageSchema,
+  loggedEmailQuerySchema,
+  loggedEmailSchema,
+  loggedEmailSummarySchema,
+  mailLogChangeSchema,
+  mailLogProblems,
+  mailLogRoutes,
+  mailLogSettingsSchema,
+  mailLogStatuses,
+  receiveLoggedEmail,
+  setLoggedEmailGrants,
+  type AttachmentRefusal,
+  type LoggedEmail,
+  type LoggedEmailGrants,
+  type LoggedEmailPage,
+  type LoggedEmailQuery,
+  type LoggedEmailSummary,
+  type MailLogChange,
+  type MailLogProblem,
+  type MailLogSettings,
+} from './mail-log.ts';
 export { crmRoutes } from './routes.ts';
 export { cursorSchema, isPersonal, PAGE_SIZE, pageQuerySchema } from './schemas.ts';
 export {

@@ -16,6 +16,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import type { Interaction, TimelinePage } from '../contracts/index.ts';
+import { emailPath } from './emails/api.ts';
 import { toolsOn } from './Gate.tsx';
 import { loadTimeline } from './loaders.ts';
 import { formatMoment, interactionWords, moduleWords } from './words.ts';
@@ -78,6 +79,9 @@ function Items({ partyId, first }: { partyId: string; first: TimelinePage }) {
           <div className="flex min-w-48 max-w-prose flex-col gap-1 whitespace-pre-wrap">
             {item.summary !== null && <span>{item.summary}</span>}
             {path !== null && <Link to={path}>Open the application</Link>}
+            {item.loggedEmailId !== null && (
+              <Link to={emailPath(item.loggedEmailId)}>Read the email</Link>
+            )}
           </div>
         );
       },

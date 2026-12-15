@@ -29,17 +29,13 @@ export function withOperator<DB, T>(
   return withTenant(db, tenant, asOperator(work));
 }
 
-/**
- * `work`, run as app_warehouse (ADR 0061), the role the scheduled warehouse
- * feed reads the shared model's source tables as. The worker's own role
- * comes back when `work` ends, whether or not it worked, so what follows in
- * the transaction runs with app_worker's narrower rights.
- */
-export async function asWarehouseReader<DB, T>(
+/** `work` as one of app_worker's SET-only roles; app_worker comes back when it ends, worked or not. */
+async function asSetRole<DB, T>(
+  role: 'app_warehouse' | 'app_mail_log',
   trx: Transaction<DB>,
   work: (trx: Transaction<DB>) => Promise<T>,
 ): Promise<T> {
-  await sql`SET LOCAL ROLE app_warehouse`.execute(trx);
+  await sql`SET LOCAL ROLE ${sql.id(role)}`.execute(trx);
   let result: T;
   try {
     result = await work(trx);
@@ -51,4 +47,29 @@ export async function asWarehouseReader<DB, T>(
   }
   await sql`RESET ROLE`.execute(trx);
   return result;
+}
+
+/**
+ * `work`, run as app_warehouse (ADR 0061), the role the scheduled warehouse
+ * feed reads the shared model's source tables as. The worker's own role
+ * comes back when `work` ends, whether or not it worked, so what follows in
+ * the transaction runs with app_worker's narrower rights.
+ */
+export function asWarehouseReader<DB, T>(
+  trx: Transaction<DB>,
+  work: (trx: Transaction<DB>) => Promise<T>,
+): Promise<T> {
+  return asSetRole('app_warehouse', trx, work);
+}
+
+/**
+ * `work`, run as app_mail_log (ADR 0062), the role the job that logs emails
+ * against records runs as: it matches people and grants and stores the
+ * email's attachments as uploads are stored. app_worker comes back after.
+ */
+export function asMailLogger<DB, T>(
+  trx: Transaction<DB>,
+  work: (trx: Transaction<DB>) => Promise<T>,
+): Promise<T> {
+  return asSetRole('app_mail_log', trx, work);
 }

@@ -672,6 +672,7 @@ describe('the policy before the transaction', () => {
       '/console/probes/crm-records-export',
       '/console/probes/crm-parties-merge',
       '/console/probes/crm-imports-run',
+      '/console/probes/crm-mail-log-manage',
       '/console/probes/assure-screening-decide',
       '/console/probes/forms-retention-manage',
       '/console/probes/forms-responses-export',

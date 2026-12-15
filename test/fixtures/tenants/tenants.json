@@ -95,6 +95,7 @@
     "attendeeId": "@absent",
     "questionId": "@absent",
     "linkId": "@absent",
+    "emailId": "@absent",
     "documentId": "@absent"
   },
   "console": {

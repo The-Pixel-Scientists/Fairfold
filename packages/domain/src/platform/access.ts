@@ -321,6 +321,13 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  // The funder's logging address for emails (ADR 0062): changing it stops the old one working.
+  'crm.mail_log.manage': {
+    app: 'console',
+    label: 'Set up the address emails are logged through',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
   'assure.lookup.read': {
     app: 'console',
     label: 'View registry lookups and officers',

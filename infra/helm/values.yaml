@@ -124,6 +124,10 @@ secrets:
   # mounts it as well. While it is set, the worker may also reach public
   # addresses on 443 (BigQuery) and 5432 (PostgreSQL). Keep a copy in escrow.
   warehouseSecret: ''
+  # Emails logged against records (ADR 0062): the mail relay's bearer
+  # secret, with mailLog.domain and mailLog.authservId below. The API alone
+  # mounts it.
+  mailLogSecret: ''
   # The nightly backup's two shared-credentials files (an AWS CLI
   # `credentials` file each), used once backup.enabled is true: one for the
   # backup store, and one with read access to the file store's clean/ prefix.
@@ -136,6 +140,15 @@ secrets:
 forms:
   proofDifficulty: 14
   noProofFallback: true
+
+# Emails logged against records (ADR 0062), on while secrets.mailLogSecret is
+# set: the domain the relay takes logging addresses on, the host name the
+# relay writes in its Authentication-Results header, and the local part of
+# each address (log+<token>@domain).
+mailLog:
+  domain: ''
+  authservId: ''
+  localPart: log
 
 api:
   replicas: 1

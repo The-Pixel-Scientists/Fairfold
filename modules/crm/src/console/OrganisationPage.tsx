@@ -28,6 +28,7 @@ import { loadOrganisation } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName, schemeWords } from './words.ts';
@@ -277,6 +278,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
               )}
               <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
               <ValueHistory kind="organisation" id={organisation.id} />
+              <EmailsPanel partyId={organisation.id} />
               <Timeline partyId={organisation.id} />
             </>
           );

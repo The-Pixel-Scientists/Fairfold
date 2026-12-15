@@ -72,6 +72,11 @@ secrets:
   bankDetailsSecret: tps-bank-details-secret
   connectSecret: tps-connect-secret
   warehouseSecret: tps-warehouse-secret
+  mailLogSecret: tps-mail-log-secret
+
+mailLog:
+  domain: log.fairfold.test
+  authservId: mx.fairfold.test
 
 api:
   # kind's pod network, where the edge runs.

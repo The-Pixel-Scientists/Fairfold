@@ -35,6 +35,7 @@ export const roles = {
       'platform.break_glass.review',
       'grants.data.export',
       'crm.records.export',
+      'crm.mail_log.manage',
       'forms.responses.export',
       'forms.retention.manage',
       'privacy.requests.manage',

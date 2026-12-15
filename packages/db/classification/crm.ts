@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the crm schema (migrations 0063, 0109 and 0129, ADR
-// 0016, ADR 0025). crm holds party ids, never a copy of a party's name, email,
+// Field classification for the crm schema (migrations 0063, 0109, 0129 and
+// 0295, ADR 0016, ADR 0025, ADR 0062). crm holds party ids, never a copy of a party's name, email,
 // address or identifier. Ids, codes, counts, hashes and times are internal.
 // Staff's interaction summaries, import cells and external ids and URLs are
 // personal. List and segment names and descriptions are configuration that
@@ -88,6 +88,7 @@ export const crm = {
     // Erasure: replaced by 'erased'.
     summary: personal,
     recorded_by: internal,
+    logged_email_id: internal,
     ...times,
   },
   'crm.merge_record': {
@@ -163,6 +164,69 @@ export const crm = {
     added_by: internal,
     ...times,
   },
+  // Migration 0295 (#212, ADR 0062): emails logged against records.
+  'crm.mail_log_address': {
+    ...key,
+    token: internal,
+    enabled: internal,
+    ...times,
+    ...actors,
+  },
+  'crm.mail_inbox': {
+    ...key,
+    received_at: internal,
+    request_id: internal,
+    // Held only until the mail log job reads it, minutes later, then wiped.
+    message: {
+      sensitivity: 'personal',
+      retention: { kind: 'fixed', days: 1, from: 'received_at' },
+    },
+    status: internal,
+    problem: internal,
+    logged_email_id: internal,
+    finished_at: internal,
+  },
+  'crm.logged_email': {
+    ...key,
+    // Erasure of any party it is about: written values cleared, 'erased' where required.
+    message_id: personal,
+    logged_by: internal,
+    direction: internal,
+    subject: personal,
+    sent_at: internal,
+    from_name: personal,
+    from_address: personal,
+    to_addresses: personal,
+    cc_addresses: personal,
+    body: personal,
+    body_cut: internal,
+    erased_at: internal,
+    created_at: internal,
+  },
+  'crm.logged_email_party': {
+    ...key,
+    email_id: internal,
+    party_id: internal,
+    role: internal,
+  },
+  'crm.logged_email_record': {
+    ...key,
+    email_id: internal,
+    entity_type: internal,
+    entity_id: internal,
+    matched_by: internal,
+    added_by: internal,
+    added_at: internal,
+  },
+  'crm.logged_email_file': {
+    ...key,
+    email_id: internal,
+    position: internal,
+    // An attachment's own name; the file is erased with the email's parties.
+    name: personal,
+    file_id: internal,
+    refusal: internal,
+  },
 } satisfies ClassificationRegistry;
 
 /**
@@ -177,6 +241,27 @@ export const crmSubjects: SubjectPathRegistry = {
   'crm.import_row': { kind: 'parties', columns: ['created_party_id', 'duplicate_party_id'] },
   'crm.duplicate_dismissal': { kind: 'parties', columns: ['party_id', 'other_party_id'] },
   'crm.external_reference': { kind: 'party', column: 'party_id' },
+  'crm.mail_log_address': { kind: 'none', reason: "The funder's own logging address." },
+  'crm.mail_inbox': {
+    kind: 'none',
+    reason:
+      'A raw message, held only until the mail log job reads it minutes later and then wiped; what it logs is reached through crm.logged_email_party.',
+  },
+  'crm.logged_email': {
+    kind: 'none',
+    reason:
+      'An email is about every party in crm.logged_email_party, which subject access and erasure follow to it.',
+  },
+  'crm.logged_email_party': { kind: 'party', column: 'party_id' },
+  'crm.logged_email_record': {
+    kind: 'none',
+    reason: 'Links a logged email to a grant; ids only.',
+  },
+  'crm.logged_email_file': {
+    kind: 'none',
+    reason:
+      'An attachment of a logged email, which subject access and erasure reach through crm.logged_email_party.',
+  },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -204,4 +289,10 @@ export const crmProcessing: ProcessingRegistry<typeof crm> = {
   'crm.import_row': records(parties, ['identity', 'contact']),
   'crm.duplicate_dismissal': records(parties, ['other']),
   'crm.external_reference': records(parties, ['online_identifiers']),
+  'crm.mail_log_address': records([], []),
+  'crm.mail_inbox': records(parties, ['identity', 'contact', 'other']),
+  'crm.logged_email': records(parties, ['identity', 'contact', 'other']),
+  'crm.logged_email_party': records(parties, ['other']),
+  'crm.logged_email_record': records([], []),
+  'crm.logged_email_file': records(parties, ['other']),
 };

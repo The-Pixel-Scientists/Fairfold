@@ -36,6 +36,9 @@ export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
   'platform.warehouse_scan',
 ]);
 
+/** Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062). */
+export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', ['crm.mail_log']);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -47,6 +50,7 @@ export function platformHandlers(
     fanOutHandler(fanOutQueue, logger),
     fanOutHandler(connectFanOutQueue, logger),
     fanOutHandler(warehouseFanOutQueue, logger),
+    fanOutHandler(mailLogFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

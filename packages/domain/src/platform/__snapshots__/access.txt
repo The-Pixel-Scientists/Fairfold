@@ -3,7 +3,7 @@ platform.settings.manage (console; tenant)
 platform.members.manage (console; tenant, step-up for changes)
 platform.audit.read (console; tenant)
 platform.warehouse.export (console; tenant)
-platform.warehouse.feeds.manage (console; tenant)
+platform.warehouse_feeds.manage (console; tenant)
 platform.audit.export (console; tenant, step-up for changes)
 platform.search.use (console; tenant)
 platform.rates.manage (console; tenant)
@@ -47,6 +47,7 @@ crm.parties.merge (console; tenant, step-up for changes)
 crm.lists.manage (console; tenant)
 crm.segments.manage (console; tenant)
 crm.imports.run (console; tenant, step-up for changes)
+crm.mail_log.manage (console; tenant, step-up for changes)
 assure.lookup.read (console; tenant)
 assure.lookup.run (console; tenant)
 assure.lookup.link (console; tenant)
@@ -108,7 +109,7 @@ tenant_admin (console, "Administrator"):
   platform.members.manage
   platform.audit.read
   platform.warehouse.export
-  platform.warehouse.feeds.manage
+  platform.warehouse_feeds.manage
   platform.audit.export
   platform.search.use
   platform.lists.download
@@ -124,6 +125,7 @@ tenant_admin (console, "Administrator"):
   platform.break_glass.review
   grants.data.export
   crm.records.export
+  crm.mail_log.manage
   forms.responses.export
   forms.retention.manage
   privacy.requests.manage

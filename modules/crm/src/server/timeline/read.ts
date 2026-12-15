@@ -35,6 +35,7 @@ const COLUMNS = [
   'source_entity_id',
   'summary',
   'recorded_by',
+  'logged_email_id',
 ] as const;
 
 function toInteraction(row: {
@@ -46,6 +47,7 @@ function toInteraction(row: {
   source_entity_id: string | null;
   summary: string | null;
   recorded_by: string | null;
+  logged_email_id: string | null;
 }): Interaction {
   const module = row.source_module as Interaction['module'];
   return {
@@ -59,6 +61,7 @@ function toInteraction(row: {
         : { module, entityType: row.source_entity_type, entityId: row.source_entity_id },
     summary: row.summary,
     recordedBy: row.recorded_by,
+    loggedEmailId: row.logged_email_id,
   };
 }
 

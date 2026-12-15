@@ -62,6 +62,12 @@ crm.import_row | crm | party_records | legitimate_interests | personal | tenant_
 crm.interaction | crm | party_records | legitimate_interests | personal | tenant_lifetime - | other | crm.interaction.party_id
 crm.list | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.list_member | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.list_member.party_id
+crm.logged_email | crm | party_records | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | -
+crm.logged_email_file | crm | party_records | legitimate_interests | personal | tenant_lifetime - | other | -
+crm.logged_email_party | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.logged_email_party.party_id
+crm.logged_email_record | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
+crm.mail_inbox | crm | party_records | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | -
+crm.mail_log_address | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.merge_record | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record.loser_id,crm.merge_record.survivor_id
 crm.merge_record_row | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record_row.merge_record_id
 crm.segment | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -

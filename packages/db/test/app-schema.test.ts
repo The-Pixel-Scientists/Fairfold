@@ -107,6 +107,10 @@ describe('the app schema', () => {
         'owner_app_erase_documents USAGE',
         // The warehouse feed reads the model's source tables as app_warehouse, migration 0294.
         'app_warehouse USAGE',
+        // The mail log job reads and writes app's tables as app_mail_log, and
+        // the relay's function reads the tenant and its switches, migration 0295.
+        'app_mail_log USAGE',
+        'owner_crm_receive_logged_email USAGE',
       ].sort(),
     });
   });
@@ -170,6 +174,10 @@ describe('app.current_tenant_id()', () => {
         'owner_app_erase_documents',
         // The tenant policies on the tables it reads call it, migration 0294.
         'app_warehouse',
+        // The tenant policies on the tables the mail log job uses call it, and
+        // those the relay's function reads, migration 0295.
+        'app_mail_log',
+        'owner_crm_receive_logged_email',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),

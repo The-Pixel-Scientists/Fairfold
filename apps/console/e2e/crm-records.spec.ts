@@ -118,6 +118,7 @@ const crmApi: Record<string, Handler> = {
         source: { module: 'grants', entityType: 'grants.application', entityId: uuid(11) },
         summary: null,
         recordedBy: null,
+        loggedEmailId: null,
       },
     ],
     nextCursor: null,

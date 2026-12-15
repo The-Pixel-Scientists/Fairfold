@@ -15,6 +15,7 @@ import { warehouseFeedJobs } from '../platform/warehouse/feeds/jobs.ts';
 import { feedKeys } from '../platform/warehouse/feeds/seal.ts';
 import { METADATA_TOKEN_URL } from '../platform/warehouse/feeds/bigquery.ts';
 import { pinnedFetch } from '../outbound/pinned.ts';
+import { mailLogJob } from '../email/inbound/job.ts';
 import { erasureJob } from '../platform/erasure/index.ts';
 import { subjectAccessJob } from '../platform/subject-access/index.ts';
 import {
@@ -29,7 +30,7 @@ import type { ModuleJob } from './registry.ts';
 
 export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonly ModuleJob[] {
   const composed = composedFor({ ...inputs, mail });
-  const outputs = moduleDependencies(inputs).jobOutputs;
+  const { jobOutputs: outputs, files } = moduleDependencies(inputs);
   const warehouse = inputs.settings?.warehouse;
   return collectModuleJobs([
     {
@@ -41,6 +42,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         erasureJob({ contributions: composed.erasure, target: partyErasureTarget }),
         subjectAccessJob({ contributions: composed.subjectData, mergeSet: partyMergeSet, outputs }),
         auditLogExportJob(outputs),
+        mailLogJob({ files, domain: inputs.settings?.mailLog?.domain }),
         csvExportJob({ outputs, tenantTimeZone }),
         ...warehouseFeedJobs({
           contributions: composed.warehouse,

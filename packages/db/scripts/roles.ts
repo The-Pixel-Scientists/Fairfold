@@ -69,6 +69,7 @@ export const OWNER_ROLES = [
   'owner_forms_public_form',
   'owner_app_expire_job_request',
   'owner_assure_load_reference_list',
+  'owner_crm_receive_logged_email',
 ] as const;
 
 /**
@@ -86,8 +87,15 @@ export const OPERATOR_MEMBER = 'app_worker' satisfies LoginRole;
  */
 export const WAREHOUSE_ROLE = 'app_warehouse';
 
+/**
+ * The NOLOGIN role the job that logs emails against records runs as
+ * (ADR 0062): it reads people and grants to match an email and stores its
+ * attachments as uploads. Its one member is OPERATOR_MEMBER, as above.
+ */
+export const MAIL_LOG_ROLE = 'app_mail_log';
+
 /** The NOLOGIN roles app_worker may SET ROLE to, and nothing else may. */
-export const WORKER_SET_ROLES = [OPERATOR_ROLE, WAREHOUSE_ROLE] as const;
+export const WORKER_SET_ROLES = [OPERATOR_ROLE, WAREHOUSE_ROLE, MAIL_LOG_ROLE] as const;
 
 /**
  * How the roles script connects, from TPS_DB_ADMIN_MODE: as a true

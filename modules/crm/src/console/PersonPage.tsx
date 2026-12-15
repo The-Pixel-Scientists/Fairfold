@@ -25,6 +25,7 @@ import { loadPerson } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName } from './words.ts';
@@ -151,6 +152,7 @@ function Loaded({ personId }: { personId: string }) {
                 }}
               />
               <ValueHistory kind="person" id={person.id} />
+              <EmailsPanel partyId={person.id} />
               <Timeline partyId={person.id} />
             </>
           );

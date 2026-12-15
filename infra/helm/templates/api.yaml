@@ -82,6 +82,17 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- if .mailLogSecret }}
+            # Emails logged against records (ADR 0062): the mail relay's secret and its domain.
+            - name: TPS_MAIL_LOG_SECRET_FILE
+              value: /run/secrets/mail_log_secret
+            - name: TPS_MAIL_LOG_DOMAIN
+              value: {{ required "Set mailLog.domain with secrets.mailLogSecret" $.Values.mailLog.domain | quote }}
+            - name: TPS_MAIL_LOG_AUTHSERV_ID
+              value: {{ required "Set mailLog.authservId with secrets.mailLogSecret" $.Values.mailLog.authservId | quote }}
+            - name: TPS_MAIL_LOG_LOCAL_PART
+              value: {{ $.Values.mailLog.localPart | quote }}
+            {{- end }}
             {{- end }}
           # The image's HEALTHCHECK: /health needs no database, /health/ready does.
           readinessProbe:
@@ -118,7 +129,8 @@ spec:
               "forms_hash_key" "formsHashKey"
               "bank_details_secret" "bankDetailsSecret"
               "connect_secret" "connectSecret"
-              "warehouse_secret" "warehouseSecret" }}
+              "warehouse_secret" "warehouseSecret"
+              "mail_log_secret" "mailLogSecret" }}
         {{- range $file, $key := $features }}
         {{- if index $.Values.secrets $key }}{{ $_ := set $files $file $key }}{{ end }}
         {{- end }}

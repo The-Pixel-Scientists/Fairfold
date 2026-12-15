@@ -111,6 +111,7 @@ async function expectDenialAs(role: LoginRole | SetRole, fixtures: Fixtures): Pr
     const tenant = client.escapeIdentifier(tenantColumn(table));
     const { rows } = await client.query<{
       select: boolean;
+      select_tenant: boolean;
       select_any: boolean;
       delete: boolean;
       update: string | null;
@@ -118,6 +119,7 @@ async function expectDenialAs(role: LoginRole | SetRole, fixtures: Fixtures): Pr
       // A role may read only some columns; the statements below read id,
       // but for one that reads no column at all.
       `SELECT pg_catalog.has_column_privilege($1::regclass, 'id', 'SELECT') AS select,
+              pg_catalog.has_column_privilege($1::regclass, $2, 'SELECT') AS select_tenant,
               pg_catalog.has_any_column_privilege($1::regclass, 'SELECT') AS select_any,
               pg_catalog.has_table_privilege($1::regclass, 'DELETE') AS delete,
               (SELECT a.attname FROM pg_catalog.pg_attribute a
@@ -155,7 +157,8 @@ async function expectDenialAs(role: LoginRole | SetRole, fixtures: Fixtures): Pr
       expect(
         await run(`SELECT 1 FROM ${quoted} WHERE ${tenant} <> $1`, [tenantB.id]),
         `${role} reads any other tenant's row`,
-      ).toBe(seen(0));
+        // A role may read the tenant column of a table without its id, as a job's role does.
+      ).toBe(can.select_tenant ? 0 : DENIED);
       expect(await run(update, [rowA]), `${role} updates A's row`).toBe(changed(0));
       expect(
         await run(`UPDATE ${quoted} SET ${tenant} = $1 WHERE id = $2`, [tenantA.id, rowB]),

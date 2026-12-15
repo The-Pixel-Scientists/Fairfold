@@ -60,6 +60,7 @@ describe('permissions', () => {
       'crm.records.export',
       'crm.parties.merge',
       'crm.imports.run',
+      'crm.mail_log.manage',
       'assure.screening.decide',
       'forms.retention.manage',
       'forms.responses.export',
