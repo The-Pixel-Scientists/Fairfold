@@ -12,6 +12,7 @@ import {
   type Member,
   type MemberInput,
   type MemberList,
+  type SeatList,
   type MemberUpdate,
 } from '../contracts/index.ts';
 import { openBoard, readBoardRow } from './boards.ts';
@@ -108,6 +109,34 @@ export function memberHandlers(deps: GovernanceDependencies) {
     return { members: rows.map((row) => toMember(row, people)) };
   }
 
+  /** Every seat one person holds or held, open ones first, each with its group's name. */
+  async function listSeats({ tx, input }: Args<{ query: { person: string } }>): Promise<SeatList> {
+    const db = governanceDb(tx);
+    const rows = await selectMembers(db)
+      .where('person_id', '=', input.query.person)
+      .orderBy((eb) => eb('ended_on', 'is not', null))
+      .orderBy('ended_on', 'desc')
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    if (rows.length === 0) return { seats: [] };
+    const [people, boards] = await Promise.all([
+      deps.people(tx, [input.query.person]),
+      db
+        .selectFrom('governance.board')
+        .select(['id', 'name'])
+        .where('id', 'in', [...new Set(rows.map((row) => row.board_id))])
+        .execute(),
+    ]);
+    const names = new Map(boards.map((board) => [board.id, board.name]));
+    return {
+      seats: rows.map((row) => ({
+        ...toMember(row, people),
+        boardName: names.get(row.board_id) ?? '',
+      })),
+    };
+  }
+
   /** For a replay of the add: the seat as it reads now. */
   const getMember = async ({ tx, input }: Args<MemberParams>): Promise<Member> =>
     named(tx, await readMember(tx, input.params.memberId));
@@ -200,5 +229,5 @@ export function memberHandlers(deps: GovernanceDependencies) {
     return undefined;
   }
 
-  return { listMembers, getMember, addMember, updateMember, removeMember };
+  return { listMembers, listSeats, getMember, addMember, updateMember, removeMember };
 }

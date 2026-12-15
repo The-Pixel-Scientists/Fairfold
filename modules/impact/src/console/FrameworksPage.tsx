@@ -7,6 +7,7 @@ import {
   PageHeader,
   Tag,
   useCan,
+  useListView,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -25,6 +26,7 @@ const columns: readonly Column<Row>[] = [
     key: 'name',
     header: 'Framework',
     rowHeader: true,
+    sortable: true,
     cell: (row) => (
       <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
         <Link to={frameworkPath(row.id)}>{row.name}</Link>
@@ -42,8 +44,62 @@ const columns: readonly Column<Row>[] = [
     cell: (row) =>
       row.archivedAt === null ? <Tag tone="info">Active</Tag> : <Tag tone="neutral">Archived</Tag>,
   },
-  { key: 'updated', header: 'Last changed', cell: (row) => formatDay(row.updatedAt) },
+  {
+    key: 'updated',
+    header: 'Last changed',
+    sortable: true,
+    cell: (row) => formatDay(row.updatedAt),
+  },
 ];
+
+const statusOf = (row: Row) => (row.archivedAt === null ? 'Active' : 'Archived');
+
+function FrameworkTable({ frameworks }: { frameworks: readonly Row[] }) {
+  const view = useListView({
+    list: 'impact_frameworks',
+    noun: { one: 'framework', other: 'frameworks' },
+    fileName: 'outcomes-frameworks',
+    rows: frameworks,
+    search: { label: 'Framework', text: (row) => `${row.name} ${row.description}` },
+    filters: [
+      {
+        key: 'status',
+        label: 'Status',
+        all: 'Active or archived',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'archived', label: 'Archived' },
+        ],
+        matches: (row, value) => (row.archivedAt === null) === (value === 'active'),
+      },
+    ],
+    sorts: { name: (row) => row.name, updated: (row) => row.updatedAt },
+    csv: [
+      { header: 'Framework', value: (row) => row.name },
+      { header: 'Description', value: (row) => row.description },
+      { header: 'Outcomes', value: (row) => row.outcomeCount },
+      { header: 'Indicators', value: (row) => row.indicatorCount },
+      { header: 'Status', value: statusOf },
+      { header: 'Last changed', value: (row) => row.updatedAt },
+    ],
+  });
+  return (
+    <>
+      {view.toolbar}
+      <DataTable
+        caption="Outcomes frameworks"
+        captionHidden
+        columns={columns}
+        rows={view.rows}
+        rowKey={(row) => row.id}
+        sort={view.sort}
+        onSortChange={view.onSortChange}
+        empty={<p className="text-body text-muted">No frameworks match.</p>}
+      />
+      {view.pager}
+    </>
+  );
+}
 
 function Frameworks() {
   const { state, retry } = useLoad(loadFrameworks);
@@ -75,13 +131,7 @@ function Frameworks() {
               </p>
             </EmptyState>
           ) : (
-            <DataTable
-              caption="Outcomes frameworks"
-              captionHidden
-              columns={columns}
-              rows={frameworks}
-              rowKey={(row) => row.id}
-            />
+            <FrameworkTable frameworks={frameworks} />
           )
         }
       </WhenLoaded>

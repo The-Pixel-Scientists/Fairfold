@@ -57,6 +57,7 @@ describe('engage routes', () => {
         'GET /console/mailings/:mailingId',
         'GET /console/mailings/:mailingId/audience',
         'GET /console/mailings/:mailingId/deliveries',
+        'GET /console/mailing-deliveries',
         'GET /console/stories',
         'GET /console/published-stories',
         'GET /console/stories/:storyId',
@@ -102,6 +103,8 @@ describe('engage routes', () => {
         for (const key of keysIn(part)) {
           // Recording a consent names the person who gave it, never the acting member.
           if (route === routes.addStoryConsent && key === 'personId') continue;
+          // A person's record lists the mailings sent to them: the person is what is read.
+          if (route === routes.listPersonDeliveries && key === 'person') continue;
           expect(key, route.path).not.toMatch(
             /tenant|user|membership|actor|person|party|email|address/i,
           );

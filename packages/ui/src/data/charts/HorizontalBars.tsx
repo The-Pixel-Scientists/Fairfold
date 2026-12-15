@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cx } from '@pixel-scientists/ui';
+import { cx } from '../../cx.ts';
 import type { ReactNode } from 'react';
 
 export interface BarSeries {

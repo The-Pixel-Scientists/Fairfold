@@ -126,3 +126,16 @@ export const auditSearchPageSchema = auditEventPageSchema.extend({
 });
 
 export type AuditSearchPage = z.infer<typeof auditSearchPageSchema>;
+
+/**
+ * A record's history (#193): the events about one record, newest first, to
+ * staff who can read the record. `by` keeps one member's changes and `field`
+ * the events that changed one field.
+ */
+export const recordHistoryQuerySchema = z.strictObject({
+  cursor: auditCursorSchema.optional(),
+  by: idSchema.optional(),
+  field: changedFieldSchema.optional(),
+});
+
+export type RecordHistoryQuery = z.infer<typeof recordHistoryQuerySchema>;

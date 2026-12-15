@@ -8,3 +8,7 @@ export const GRANTS_PATH = '/grants';
 
 /** One grant's page, by its submission's id. */
 export const grantPath = (submissionId: string) => `${GRANTS_PATH}/${submissionId}`;
+
+export const dashboardPath = (roundId: string) => `/rounds/${roundId}/dashboard`;
+export const programmeDashboardPath = (programmeId: string) =>
+  `/programmes/${programmeId}/dashboard`;

@@ -5,14 +5,11 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { pounds, programmes } from '../story.ts';
-import { ChartPanel } from './ChartPanel.tsx';
-import { DailyColumns } from './charts/DailyColumns.tsx';
-import { Funnel, kept } from './charts/Funnel.tsx';
-import type { FunnelStep } from './charts/Funnel.tsx';
-import { HorizontalBars } from './charts/HorizontalBars.tsx';
 import { FilterChip } from './FilterChip.tsx';
 import { percent } from './format.ts';
 import { InsightFrame } from './InsightFrame.tsx';
+import { ChartPanel, DailyColumns, Funnel, kept, HorizontalBars } from '@pixel-scientists/ui';
+import type { FunnelStep } from '@pixel-scientists/ui';
 import {
   budget,
   dayLabel,

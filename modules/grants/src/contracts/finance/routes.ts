@@ -46,6 +46,7 @@ import {
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
+import { getProgrammeDashboard, getRoundDashboard } from './dashboards.ts';
 import { listGrants } from './register.ts';
 
 /** The most lines one budget holds, and the most payments one schedule holds. */
@@ -302,6 +303,8 @@ export const commitmentQuerySchema = z.strictObject({
     .string()
     .regex(/^([1-9]|[12][0-9]|3[0-6])$/, says(financeMessages.months))
     .optional(),
+  /** Only the grants of this programme. */
+  programme: idSchema.optional(),
 });
 
 export type CommitmentQuery = z.infer<typeof commitmentQuerySchema>;
@@ -315,13 +318,67 @@ export const commitmentScheduleSchema = z.object({
       liabilityMinor: z.int(),
       contingentMinor: z.int(),
       payments: z.int(),
+      /** Instalments paid in the month, by the date they were paid. */
+      paidMinor: z.int(),
     }),
   ),
   /** Payments due after the last month shown. */
   later: z.object({ liabilityMinor: z.int(), contingentMinor: z.int(), payments: z.int() }),
+  /** This month, `2027-04`: months before it are history, from it on a forecast. */
+  thisMonth: z.string(),
+  /** Payments not yet made that fall due after the current financial year ends. */
+  carriedForward: z.object({
+    yearEnd: z.iso.date(),
+    liabilityMinor: z.int(),
+    contingentMinor: z.int(),
+    payments: z.int(),
+  }),
 });
 
 export type CommitmentSchedule = z.infer<typeof commitmentScheduleSchema>;
+
+/**
+ * The month to open, and optionally the first month of the schedule shown,
+ * where unpaid instalments due earlier count, and a programme.
+ */
+export const commitmentMonthQuerySchema = z.strictObject({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, says(financeMessages.from)),
+  from: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, says(financeMessages.from))
+    .optional(),
+  programme: idSchema.optional(),
+});
+
+export type CommitmentMonthQuery = z.infer<typeof commitmentMonthQuerySchema>;
+
+const named = z.object({ id: idSchema, name: z.string() });
+
+/** Where one instalment stands: not sent yet, waiting or in a run in Payments, or paid. */
+export const instalmentStates = ['scheduled', 'waiting', 'in_run', 'paid'] as const;
+
+/** The instalments behind a month of the schedule: those due and not paid, and those paid in it. */
+export const commitmentMonthSchema = z.object({
+  currency: z.literal('GBP'),
+  month: z.string(),
+  instalments: z.array(
+    z.object({
+      id: idSchema,
+      submissionId: idSchema,
+      organisation: named,
+      programme: named,
+      round: named,
+      dueOn: z.iso.date(),
+      amountMinor: z.int(),
+      basis: z.enum(['liability', 'contingent']),
+      condition: z.string(),
+      state: z.enum(instalmentStates),
+      paidOn: z.iso.date().nullable(),
+    }),
+  ),
+});
+
+export type CommitmentMonth = z.infer<typeof commitmentMonthSchema>;
 
 const read = {
   audience: 'console',
@@ -403,6 +460,15 @@ export const getCommitments = defineRoute({
   responses: { 200: commitmentScheduleSchema },
 });
 
+export const getCommitmentMonth = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/commitments/month',
+  summary: 'List the instalments behind one month of the commitment schedule',
+  query: commitmentMonthQuerySchema,
+  responses: { 200: commitmentMonthSchema },
+});
+
 const own = {
   audience: 'portal',
   module: 'grants',
@@ -436,7 +502,10 @@ export const financeRoutes = {
   sendPayment,
   takeBackPayment,
   getCommitments,
+  getCommitmentMonth,
   listGrants,
+  getRoundDashboard,
+  getProgrammeDashboard,
   getApplicantBudget,
   setApplicantBudget,
   // The countries of an award sit with its budget, as the same staff keep them.

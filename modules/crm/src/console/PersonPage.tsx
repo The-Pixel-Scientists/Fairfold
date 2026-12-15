@@ -24,6 +24,7 @@ import { loadPerson } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { usePersonExtensions } from './extensions.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName } from './words.ts';
@@ -41,6 +42,7 @@ const organisationColumns: readonly Column<Organisation>[] = [
 
 function Loaded({ personId }: { personId: string }) {
   const { state, retry } = useLoad(loadPerson, personId);
+  const extensions = usePersonExtensions();
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState(false);
   const [said, setSaid] = useState('');
@@ -135,6 +137,9 @@ function Loaded({ personId }: { personId: string }) {
                   </ul>
                 </Panel>
               )}
+              {extensions.map(({ key, Panels }) => (
+                <Panels key={key} personId={person.id} />
+              ))}
               <Merges
                 kind="person"
                 id={person.id}

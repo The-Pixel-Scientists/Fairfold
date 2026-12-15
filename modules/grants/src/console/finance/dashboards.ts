@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Reading and wording the round and programme dashboards (#178). The pages
+// draw these; the tests check the words without a browser.
+
+import { call } from '@pixel-scientists/domain/api';
+import type { FunnelStep } from '@pixel-scientists/ui';
+
+import { getProgrammeDashboard, getRoundDashboard } from '../../contracts/index.ts';
+import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
+
+export const loadRoundDashboard = (roundId: string) =>
+  call(getRoundDashboard, { params: { roundId } });
+
+export const loadProgrammeDashboard = (programmeId: string) =>
+  call(getProgrammeDashboard, { params: { programmeId } });
+
+/** The calendar day an instant falls on in a time zone, as `YYYY-MM-DD`. */
+export function dayIn(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
+}
+
+/** `part` as a whole percentage of `whole`, or a dash when there is no whole. */
+export function percent(part: number, whole: number): string {
+  return whole <= 0 ? '–' : `${String(Math.round((part / whole) * 100))}%`;
+}
+
+/** The round's funnel: started, sent, eligible, each stage, awarded. Empty stages after the last reached are kept, so the shape is always the round's. */
+export function funnelOf(dashboard: RoundDashboard): FunnelStep[] {
+  const { figures, stages } = dashboard;
+  return [
+    { key: 'started', label: 'Started', count: figures.started },
+    { key: 'submitted', label: 'Sent', count: figures.submitted },
+    { key: 'eligible', label: 'Eligible', count: figures.eligible },
+    ...stages.map((stage) => ({
+      key: `stage-${stage.id}`,
+      label: stage.name,
+      count: stage.reached,
+    })),
+    { key: 'awarded', label: 'Awarded', count: figures.awarded },
+  ];
+}
+
+/** Where the most applications fell away after they were sent, in words. */
+export function narrowestStep(steps: readonly FunnelStep[]): string {
+  let narrowest: number | null = null;
+  let share = 1;
+  for (let index = 2; index < steps.length; index += 1) {
+    const before = steps[index - 1]?.count ?? 0;
+    const step = steps[index]?.count ?? 0;
+    if (before === 0) continue;
+    if (step / before < share) {
+      share = step / before;
+      narrowest = index;
+    }
+  }
+  if (narrowest === null) {
+    return steps[1]?.count === 0
+      ? 'No applications have been sent yet.'
+      : 'Every application sent is still in the round.';
+  }
+  const step = steps[narrowest];
+  const before = steps[narrowest - 1];
+  if (step === undefined || before === undefined) return '';
+  return `${percent(step.count, before.count)} went from ${before.label.toLowerCase()} to ${step.label.toLowerCase()}, the narrowest step.`;
+}
+
+/** Applications sent on each day, and the share that came in the last `last` days before closing. */
+export function lastDaysShare(days: RoundDashboard['days'], closing: string, last = 3) {
+  const closingAt = days.findIndex((day) => day.day === closing);
+  const end = closingAt === -1 ? days.length - 1 : closingAt;
+  const from = Math.max(0, end - last + 1);
+  const total = days.reduce((sum, day) => sum + day.sent, 0);
+  const inLast = days.slice(from, end + 1).reduce((sum, day) => sum + day.sent, 0);
+  return { from, end, total, inLast };
+}
+
+/** The round's figures in the order the stats show them. */
+export function roundHeadline(dashboard: RoundDashboard) {
+  const { figures, round } = dashboard;
+  return { ...figures, budgetMinor: round.budgetMinor };
+}
+
+/** How a programme's rounds compare: award rate and how far over budget the asks ran. */
+export function roundRows(dashboard: ProgrammeDashboard) {
+  return dashboard.rounds.map((round) => ({
+    ...round,
+    awardRate: percent(round.awarded, round.submitted),
+    oversubscribed:
+      round.budgetMinor > 0 && round.askedMinor > 0
+        ? `${(round.askedMinor / round.budgetMinor).toFixed(1)} times`
+        : '–',
+  }));
+}

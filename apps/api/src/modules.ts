@@ -36,6 +36,7 @@ import {
   messageRoutes,
   monitoringRoutes,
   financeRoutes,
+  lifecycleRoutes,
   reportRoutes,
   awardRoutes,
   noteRoutes,
@@ -97,6 +98,7 @@ import { inboxRoutes } from './platform/approvals/index.ts';
 import {
   listAuditEventsHandler,
   readAuditExportHandler,
+  recordHistory,
   replayAuditExportRequest,
   requestAuditExportHandler,
   searchAuditEventsHandler,
@@ -666,13 +668,24 @@ export function composeModules(
       route(financeRoutes.sendPayment, grants.sendPayment),
       route(financeRoutes.takeBackPayment, grants.takeBackPayment),
       route(financeRoutes.getCommitments, grants.getCommitments),
+      route(financeRoutes.getCommitmentMonth, grants.getCommitmentMonth),
       route(financeRoutes.listGrants, grants.listGrants),
+      route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
+      route(financeRoutes.getProgrammeDashboard, grants.getProgrammeDashboard),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),
       route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
       route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
       route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries),
       route(financeRoutes.getApplicantCountries, grants.getApplicantCountries),
       route(financeRoutes.setApplicantCountries, grants.setApplicantCountries),
+      route(lifecycleRoutes.getLifecycle, grants.getLifecycle),
+      route(
+        lifecycleRoutes.getSubmissionHistory,
+        recordHistory('grants.application', 'submissionId'),
+      ),
+      route(lifecycleRoutes.setGrantStatus, grants.setGrantStatus),
+      route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),
+      route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>
@@ -859,6 +872,7 @@ export function composeModules(
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
+      route(governanceRoutes.getBoardHistory, recordHistory('governance.board', 'boardId')),
       route(governanceRoutes.createBoard, governance.createBoard, {
         replay: ({ tx, context, id }) =>
           governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),
@@ -877,6 +891,7 @@ export function composeModules(
       // Approving twice answers the approved meeting, so the route needs no key.
       route(governanceRoutes.approveMinutes, governance.approveMinutes),
       route(governanceRoutes.listDecisions, governance.listDecisions),
+      route(governanceRoutes.listDecisionsAbout, governance.listDecisionsAbout),
       route(governanceRoutes.createDecision, governance.createDecision, {
         replay: ({ tx, context, id }) =>
           governance.getDecision({ tx, context, input: { params: { decisionId: created(id) } } }),
@@ -893,6 +908,7 @@ export function composeModules(
       route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
       route(governanceRoutes.checkDelegation, governance.checkDelegation),
       route(governanceRoutes.listMembers, governance.listMembers),
+      route(governanceRoutes.listSeats, governance.listSeats),
       route(governanceRoutes.addMember, governance.addMember, {
         replay: ({ tx, context, id }) =>
           governance.getMember({ tx, context, input: { params: { memberId: created(id) } } }),

@@ -21,6 +21,7 @@ export {
   auditSearchEventSchema,
   auditSearchPageSchema,
   auditSearchSchema,
+  recordHistoryQuerySchema,
   type AuditEvent,
   type AuditEventPage,
   type AuditEventQuery,
@@ -28,4 +29,5 @@ export {
   type AuditSearch,
   type AuditSearchEvent,
   type AuditSearchPage,
+  type RecordHistoryQuery,
 } from './schemas.ts';

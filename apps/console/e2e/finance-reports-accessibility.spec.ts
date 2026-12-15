@@ -22,6 +22,7 @@ const month = (name: string, liabilityMinor: number, contingentMinor: number) =>
   liabilityMinor,
   contingentMinor,
   payments: liabilityMinor + contingentMinor > 0 ? 1 : 0,
+  paidMinor: 0,
 });
 
 const entry = (n: number, step: string, daysLate: number, state = 'due') => ({
@@ -51,8 +52,16 @@ const states = [
               currency: 'GBP',
               months: [month('2027-04', 600_000, 0), month('2027-05', 0, 400_000)],
               later: { liabilityMinor: 100_000, contingentMinor: 0, payments: 1 },
+              thisMonth: '2027-04',
+              carriedForward: {
+                yearEnd: '2028-03-31',
+                liabilityMinor: 100_000,
+                contingentMinor: 0,
+                payments: 1,
+              },
             },
           },
+          'GET /console/programmes': { status: 200, body: { programmes: [] } },
         },
       );
       await page.goto('/northfield/commitments');

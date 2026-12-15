@@ -33,6 +33,8 @@ import {
   markPaidSchema,
   payeeListSchema,
   paymentFileSchema,
+  paymentLedgerQuerySchema,
+  paymentLedgerSchema,
   paymentRequestListSchema,
   paymentRequestQuerySchema,
   paymentRequestSchema,
@@ -158,6 +160,15 @@ export const listPaymentRequests = defineRoute({
   responses: { 200: paymentRequestListSchema },
 });
 
+export const listPaymentLedger = defineRoute({
+  ...readPayments,
+  method: 'GET',
+  path: '/console/payments/ledger',
+  summary: 'List the payments made between two dates, newest first, with totals by month',
+  query: paymentLedgerQuerySchema,
+  responses: { 200: paymentLedgerSchema },
+});
+
 export const cancelPaymentRequest = defineRoute({
   ...prepare,
   ...request,
@@ -261,6 +272,7 @@ export const financeRoutes = {
   stopBankDetails,
   revealBankDetails,
   listPaymentRequests,
+  listPaymentLedger,
   cancelPaymentRequest,
   listPaymentRuns,
   getPaymentRun,

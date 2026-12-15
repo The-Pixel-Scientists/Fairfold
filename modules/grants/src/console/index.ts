@@ -69,6 +69,18 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./programme/RoundPage.tsx'),
   },
   {
+    path: '/rounds/:roundId/dashboard',
+    title: 'Round dashboard',
+    params: ids,
+    load: () => import('./finance/RoundDashboardPage.tsx'),
+  },
+  {
+    path: '/programmes/:programmeId/dashboard',
+    title: 'Programme dashboard',
+    params: ids,
+    load: () => import('./finance/ProgrammeDashboardPage.tsx'),
+  },
+  {
     path: '/rounds/:roundId/edit',
     title: 'Edit round',
     params: ids,

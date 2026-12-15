@@ -85,6 +85,9 @@ export const cases: Record<string, Case> = {
   'GET /console/programmes/:programmeId': record((f) => ({
     params: { programmeId: f.programmeId },
   })),
+  'GET /console/programmes/:programmeId/dashboard': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
   'PUT /console/programmes/:programmeId': record((f) => ({
     params: { programmeId: f.programmeId },
     json: programme,
@@ -108,6 +111,7 @@ export const cases: Record<string, Case> = {
   })),
   'GET /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId }, json: round })),
+  'GET /console/rounds/:roundId/dashboard': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/history': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/stages': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId/stages': record((f) => ({
@@ -198,6 +202,9 @@ export const cases: Record<string, Case> = {
 
   // Triage.
   'GET /console/grants': list((f) => ({ query: { programme: f.programmeId } })),
+  'GET /console/commitments/month': list((f) => ({
+    query: { month: '2027-04', programme: f.programmeId },
+  })),
   'GET /console/submissions': list((f) => ({ query: { roundId: f.roundId } })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },
@@ -332,6 +339,24 @@ export const cases: Record<string, Case> = {
   'POST /console/submissions/:submissionId/close': record((f) => ({
     params: { submissionId: f.applicationId },
     json: { underspendMinor: 0 },
+  })),
+  'GET /console/submissions/:submissionId/history': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'GET /console/submissions/:submissionId/lifecycle': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/lifecycle/status': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { status: 'completed', effectiveOn: '2027-01-01' },
+  })),
+  'POST /console/submissions/:submissionId/lifecycle/roles': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { role: 'case_officer', membershipId: f.applicationId, startsOn: '2027-01-01' },
+  })),
+  'POST /console/submissions/:submissionId/lifecycle/roles/:roleId/end': record((f) => ({
+    params: { submissionId: f.applicationId, roleId: f.applicationId },
+    json: { endsOn: '2027-01-01' },
   })),
   'GET /portal/applications/:applicationId/agreement': record((f) => ({
     params: { applicationId: f.applicationId },

@@ -3,8 +3,6 @@
 import { Button, DataTable, Panel, Stats, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import { ChartPanel } from './ChartPanel.tsx';
-import { HorizontalBars } from './charts/HorizontalBars.tsx';
 import {
   applications,
   totalAwarded,
@@ -17,6 +15,7 @@ import {
 import type { Group, Question } from './equalityData.ts';
 import { FEWER_THAN_5, safeCount } from './format.ts';
 import { InsightFrame } from './InsightFrame.tsx';
+import { ChartPanel, HorizontalBars } from '@pixel-scientists/ui';
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 

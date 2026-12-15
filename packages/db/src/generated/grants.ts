@@ -273,6 +273,29 @@ export interface GrantsFormVersion {
   version: number;
 }
 
+export interface GrantsGrantRole {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ends_on: Timestamp | null;
+  id: Generated<string>;
+  membership_id: string;
+  role: string;
+  starts_on: Timestamp;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface GrantsGrantStatus {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  effective_on: Timestamp;
+  id: Generated<string>;
+  recorded_by: string;
+  status: string;
+  tenant_id: string;
+}
+
 export interface GrantsLabel {
   archived: Generated<boolean>;
   colour: string | null;
@@ -612,6 +635,8 @@ export interface DB {
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
   'grants.form_version': GrantsFormVersion;
+  'grants.grant_role': GrantsGrantRole;
+  'grants.grant_status': GrantsGrantStatus;
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;

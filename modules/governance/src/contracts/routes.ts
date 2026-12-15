@@ -16,6 +16,10 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { boardInputSchema, boardListSchema, boardSchema } from './boards.ts';
@@ -23,6 +27,8 @@ import {
   decisionInputSchema,
   decisionListSchema,
   decisionSchema,
+  decisionsAboutQuerySchema,
+  decisionsAboutSchema,
   decisionUpdateSchema,
 } from './decisions.ts';
 import {
@@ -42,6 +48,8 @@ import {
 import {
   memberInputSchema,
   memberListSchema,
+  seatListSchema,
+  seatsQuerySchema,
   memberSchema,
   memberUpdateSchema,
 } from './members.ts';
@@ -83,6 +91,17 @@ export const getBoard = defineRoute({
   path: '/console/boards/:boardId',
   summary: 'Read a board or other group',
   responses: { 200: boardSchema },
+});
+
+/** Who changed what on a board, and when (#193). */
+export const getBoardHistory = defineRoute({
+  ...read,
+  ...board,
+  method: 'GET',
+  path: '/console/boards/:boardId/history',
+  summary: 'Read the changes to a board or other group, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
 });
 
 export const createBoard = defineRoute({
@@ -182,6 +201,15 @@ export const listDecisions = defineRoute({
   responses: { 200: decisionListSchema },
 });
 
+export const listDecisionsAbout = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/board-decisions',
+  summary: 'List the decisions about one organisation, in every group, latest first',
+  query: decisionsAboutQuerySchema,
+  responses: { 200: decisionsAboutSchema },
+});
+
 export const createDecision = defineRoute({
   ...meetings,
   method: 'POST',
@@ -274,6 +302,15 @@ export const listMembers = defineRoute({
   responses: { 200: memberListSchema },
 });
 
+export const listSeats = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/board-members',
+  summary: "List one person's seats in every group, open ones first",
+  query: seatsQuerySchema,
+  responses: { 200: seatListSchema },
+});
+
 export const addMember = defineRoute({
   ...structure,
   ...board,
@@ -345,6 +382,7 @@ export const removeInterest = defineRoute({
 export const governanceRoutes = {
   listBoards,
   getBoard,
+  getBoardHistory,
   createBoard,
   updateBoard,
   archiveBoard,
@@ -355,6 +393,7 @@ export const governanceRoutes = {
   updateMeeting,
   approveMinutes,
   listDecisions,
+  listDecisionsAbout,
   createDecision,
   updateDecision,
   removeDecision,
@@ -365,6 +404,7 @@ export const governanceRoutes = {
   removeDelegationRule,
   checkDelegation,
   listMembers,
+  listSeats,
   addMember,
   updateMember,
   removeMember,

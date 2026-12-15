@@ -565,7 +565,16 @@ describe('the people in governance', () => {
       200,
     );
     expect(ended.endedOn).toBe('2026-11-30');
-    await seat(board.id, person);
+    const reseated = await seat(board.id, person);
+
+    // The person's record lists every seat, open ones first, with the group's name.
+    const seats = await answer<{ seats: (Seat & { boardName: string })[] }>(
+      send('GET', `${SEATS}?person=${person}`, undefined, analyst),
+    );
+    expect(seats.seats.map(({ id, boardName }) => [id, boardName])).toEqual([
+      [reseated.id, board.name],
+      [made.id, board.name],
+    ]);
 
     expect((await send('DELETE', `${SEATS}/${made.id}`)).statusCode).toBe(204);
     expect(await subjectsOf('governance.board_member.removed', made.id)).toEqual([person]);
@@ -820,5 +829,18 @@ describe('the people in governance', () => {
         [other, true],
       ]),
     );
+
+    // Each organisation's record lists the decisions about it, with the group's name.
+    const about = async (organisation: string) =>
+      (
+        await answer<{ decisions: { id: string; boardName: string }[] }>(
+          send('GET', `${DECISIONS}?organisation=${organisation}`),
+        )
+      ).decisions;
+    expect(await about(elsewhere)).toEqual([
+      expect.objectContaining({ id: confirmed.id, boardName: board.name }),
+    ]);
+    // It moved away from the first organisation, so its record no longer lists it.
+    expect((await about(applicant)).map(({ id }) => id)).not.toContain(confirmed.id);
   });
 });

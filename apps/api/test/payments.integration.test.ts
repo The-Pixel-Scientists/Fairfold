@@ -474,6 +474,26 @@ describe('payment runs', () => {
     );
     expect(requests).toMatchObject([{ id: asked, paidOn: today }]);
     await refused(call(clerk, 'POST', `/runs/${run.id}/cancel`), 'runClosed');
+
+    // The ledger holds it by the date paid, in the month's total too.
+    type Ledger = {
+      totals: { payments: number; paidMinor: number };
+      months: { month: string; paidMinor: number }[];
+      payments: { id: string; paidOn: string }[];
+      truncated: boolean;
+    };
+    const ledger = await ok<Ledger>(call(clerk, 'GET', '/ledger'));
+    expect(ledger.payments).toMatchObject([{ id: asked, paidOn: today }]);
+    expect(ledger.totals).toEqual({ payments: 1, paidMinor: 250_000 });
+    expect(ledger.months.at(-1)).toMatchObject({ month: today.slice(0, 7), paidMinor: 250_000 });
+    expect(ledger.months).toHaveLength(12);
+    expect(ledger.truncated).toBe(false);
+    const elsewhere = await ok<Ledger>(
+      call(clerk, 'GET', `/ledger?payee=${randomUUID()}&from=2000-01-01`),
+    );
+    expect(elsewhere.totals.payments).toBe(0);
+    const before = await ok<Ledger>(call(clerk, 'GET', '/ledger?from=2001-01-01&to=2001-12-31'));
+    expect(before.payments).toEqual([]);
   });
 
   it('free their payments when rejected, and a waiting payment can then be cancelled', async () => {

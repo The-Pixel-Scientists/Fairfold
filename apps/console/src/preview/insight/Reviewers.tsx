@@ -12,12 +12,11 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 
 import { criteria } from '../story.ts';
-import { ChartPanel } from './ChartPanel.tsx';
 import { DotPlot } from './charts/DotPlot.tsx';
-import { HorizontalBars } from './charts/HorizontalBars.tsx';
 import { InsightFrame } from './InsightFrame.tsx';
 import { calibration, disagreement, gap, panelMean } from './reviewerData.ts';
 import type { Calibration } from './reviewerData.ts';
+import { ChartPanel, HorizontalBars } from '@pixel-scientists/ui';
 
 /** A gap this size or more is marked, in words and on the chart. */
 const MARKED_GAP = 0.5;

@@ -18,6 +18,7 @@ import { budgetRequests, countriesRequests, latePolicies } from '../../contracts
 import type { ReminderSetting, Round, Stage } from '../../contracts/index.ts';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { decisionsPath } from '../decisions/paths.ts';
+import { dashboardPath } from '../finance/paths.ts';
 import { formPath } from '../forms/paths.ts';
 import { submissionsPath } from '../submissions/paths.ts';
 import { ConfigHistory } from './ConfigHistory.tsx';
@@ -304,7 +305,12 @@ function RoundOverview({ roundId }: { roundId: string }) {
           loaded &&
           `Applications open on ${formatLocal(loaded.round.opensAt)} and close on ${formatLocal(loaded.round.closesAt)} (${loaded.round.timeZone}).`
         }
-        actions={<LinkButton to={editRoundPath(roundId)}>Edit round</LinkButton>}
+        actions={
+          <>
+            <LinkButton to={dashboardPath(roundId)}>Dashboard</LinkButton>
+            <LinkButton to={editRoundPath(roundId)}>Edit round</LinkButton>
+          </>
+        }
       />
       <WhenLoaded state={state} label="Loading the round" retry={retry}>
         {({ round, stages }) => (

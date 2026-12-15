@@ -152,6 +152,7 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.getMailing, handlers.getMailing),
       route(engageRoutes.estimateAudience, handlers.estimateAudience),
       route(engageRoutes.listDeliveries, handlers.listDeliveries),
+      route(engageRoutes.listPersonDeliveries, handlers.listPersonDeliveries),
       route(engageRoutes.createMailing, handlers.createMailing, {
         replay: ({ tx, context, id }) =>
           handlers.getMailing({

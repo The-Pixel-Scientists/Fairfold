@@ -50,6 +50,7 @@ import {
   withdrawDetails,
 } from './loaders.ts';
 import { PAYEES_PATH, PAYMENTS_PATH } from './paths.ts';
+import { PaymentsMadePanel } from './PaymentsMade.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import type { Action } from './useAction.ts';
@@ -326,6 +327,7 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
 function Details({ loaded }: { loaded: BankDetailsList }) {
   const [list, setList] = useState(loaded);
   const canPropose = useCan('finance.bank_details.propose');
+  const canSeePayments = useCan('finance.payments.read');
   const stepUp = useStepUp();
   const action = useAction(stepUp);
   const refresh = async () => {
@@ -357,6 +359,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
         )}
       </section>
       {canPropose && <EnterDetails partyId={list.payeePartyId} {...shared} />}
+      {canSeePayments && <PaymentsMadePanel partyId={list.payeePartyId} name={list.payeeName} />}
       {stepUp.dialog}
     </>
   );

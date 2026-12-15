@@ -6,15 +6,24 @@
 // what it shows; otherwise nothing is asked of the API.
 
 import { OrganisationChecksPanel } from '@pixel-scientists/assure/console';
-import { CrmExtensions } from '@pixel-scientists/crm/console';
-import type { OrganisationExtension, RecordPartProps } from '@pixel-scientists/crm/console';
+import { CrmExtensions, CrmPersonExtensions } from '@pixel-scientists/crm/console';
+import type {
+  OrganisationExtension,
+  PersonExtension,
+  PersonPartProps,
+  RecordPartProps,
+} from '@pixel-scientists/crm/console';
+import { PersonMailingsPanel } from '@pixel-scientists/engage/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
+import { OrganisationPaymentsPanel } from '@pixel-scientists/finance/console';
+import { OrganisationDecisionsPanel, PersonSeatsPanel } from '@pixel-scientists/governance/console';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import {
   OrganisationApplicationsPanel,
   OrganisationFunding,
   OrganisationGrantsPanel,
 } from '@pixel-scientists/grants/console';
+import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy } from 'react';
@@ -40,12 +49,12 @@ function GrantsPanels(props: RecordPartProps) {
   );
 }
 
-function onlyWhen(
+function onlyWhen<Props extends object>(
   module: SwitchableModuleId,
   permission: string,
-  Part: ComponentType<RecordPartProps>,
-): ComponentType<RecordPartProps> {
-  function Allowed(props: RecordPartProps) {
+  Part: ComponentType<Props>,
+): ComponentType<Props> {
+  function Allowed(props: Props) {
     return useMay(module, permission) ? <Part {...props} /> : null;
   }
   Allowed.displayName = `When(${module}, ${permission})`;
@@ -75,13 +84,41 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     Panels: onlyWhen('grants', 'grants.applications.read', GrantsPanels),
   },
   {
+    key: 'finance',
+    Panels: onlyWhen('finance', 'finance.payments.read', OrganisationPaymentsPanel),
+  },
+  {
     key: 'assure',
     Panels: onlyWhenOn('assure', OrganisationChecksPanel),
+  },
+  {
+    key: 'governance',
+    Panels: onlyWhen('governance', 'governance.records.read', OrganisationDecisionsPanel),
+  },
+];
+
+/** What the console adds to a person's page, in the order it shows. */
+export const personExtensions: readonly PersonExtension[] = [
+  {
+    key: 'governance',
+    Panels: onlyWhen<PersonPartProps>('governance', 'governance.records.read', PersonSeatsPanel),
+  },
+  {
+    key: 'engage',
+    Panels: onlyWhen<PersonPartProps>('engage', 'engage.mailings.read', PersonMailingsPanel),
+  },
+  {
+    key: 'privacy',
+    Panels: onlyWhen<PersonPartProps>('privacy', 'privacy.requests.manage', PersonConsentPanel),
   },
 ];
 
 export function WithCrmExtensions({ children }: { children: ReactNode }) {
-  return <CrmExtensions value={organisationExtensions}>{children}</CrmExtensions>;
+  return (
+    <CrmExtensions value={organisationExtensions}>
+      <CrmPersonExtensions value={personExtensions}>{children}</CrmPersonExtensions>
+    </CrmExtensions>
+  );
 }
 
 /** CRM's pages, each given what the other tools add to its records. */

@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { id, open, PAYEE, request, session, stubFetch } from './harness.test.tsx';
+import { spans } from './LedgerPage.tsx';
+
+const reader = session([]);
+
+const ledger = (payments: unknown[], change: object = {}) => ({
+  currency: 'GBP',
+  from: '2026-01-01',
+  to: '2026-12-14',
+  totals: { payments: payments.length, paidMinor: 250_000 * payments.length },
+  months: [
+    { month: '2026-11', payments: 1, paidMinor: 250_000 },
+    { month: '2026-12', payments: payments.length - 1, paidMinor: 250_000 * (payments.length - 1) },
+  ],
+  payments,
+  truncated: false,
+  ...change,
+});
+
+const paid = (n: number, paidOn: string, change: object = {}) =>
+  request(n, { status: 'paid', paidOn, runId: null, ...change });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('the payments ledger', () => {
+  it('offers spans of time from today', () => {
+    const offered = spans('2026-12-14');
+    expect(offered.lastYear).toEqual({ label: '2025', from: '2025-01-01', to: '2025-12-31' });
+    expect(offered.thisYear?.from).toBe('2026-01-01');
+  });
+
+  it('lists every payment made, newest first, with the totals and a month to pick', async () => {
+    const sent = stubFetch({
+      'GET /ledger': {
+        status: 200,
+        body: ledger([
+          paid(10, '2026-12-02'),
+          paid(11, '2026-11-20', { payeeName: 'Mill Lane Arts', payeePartyId: id(2) }),
+        ]),
+      },
+      'GET /ledger?from=2026-11-01&to=2026-11-30': {
+        status: 200,
+        body: ledger([paid(11, '2026-11-20')], { from: '2026-11-01', to: '2026-11-30' }),
+      },
+    });
+    open('/payments/ledger', reader);
+
+    const table = await screen.findByRole('table', { name: 'Payments made, newest first' });
+    expect(
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent),
+    ).toEqual([
+      '2 December 2026Riverside TrustGrant award26 February 2027£2,500',
+      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500',
+    ]);
+    expect(screen.getByRole('group', { name: 'Paid in this span' }).textContent).toContain(
+      'Paid£5,000',
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Show the payments made in November 2026: £2,500' }),
+    );
+    expect(await screen.findByText('1 November 2026 to 30 November 2026')).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe('GET /ledger?from=2026-11-01&to=2026-11-30');
+  });
+
+  it('shows a payee what they have been paid, with a way to the whole ledger', async () => {
+    stubFetch({
+      [`GET /payees/${PAYEE}/bank-details`]: {
+        status: 200,
+        body: { payeePartyId: PAYEE, payeeName: 'Riverside Trust', versions: [] },
+      },
+      [`GET /ledger?from=2000-01-01&payee=${PAYEE}`]: {
+        status: 200,
+        body: ledger([paid(10, '2026-12-02'), paid(12, '2026-11-02')]),
+      },
+    });
+    open(`/payments/payees/${PAYEE}`, reader);
+
+    const panel = await screen.findByRole('region', { name: 'Payments made' });
+    expect(await within(panel).findByText('£5,000')).toBeTruthy();
+    expect(within(panel).getByText('2 December 2026', { selector: 'dd' })).toBeTruthy();
+    expect(
+      within(panel)
+        .getByRole('link', { name: 'Every payment to Riverside Trust' })
+        .getAttribute('href'),
+    ).toBe(`/payments/ledger?from=2000-01-01&payee=${PAYEE}`);
+  });
+});

@@ -128,3 +128,13 @@ export type Decision = z.infer<typeof decisionSchema>;
 export const decisionListSchema = z.object({ decisions: z.array(decisionSchema) });
 
 export type DecisionList = z.infer<typeof decisionListSchema>;
+
+/** The organisation whose decisions to list. */
+export const decisionsAboutQuerySchema = z.strictObject({ organisation: idSchema });
+
+/** Every decision about an organisation, in any group, latest first, each with its group's name. */
+export const decisionsAboutSchema = z.object({
+  decisions: z.array(decisionSchema.extend({ boardName: z.string() })),
+});
+
+export type DecisionsAbout = z.infer<typeof decisionsAboutSchema>;

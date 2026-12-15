@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { AuditEventPage } from '@pixel-scientists/domain/platform/audit-log';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { RecordHistory } from './RecordHistory.tsx';
+
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${String(n)}`;
+
+const page: AuditEventPage = {
+  events: [
+    {
+      id: id(1),
+      occurredAt: '2027-02-01T10:05:00.000Z',
+      action: 'grants.application.status_changed',
+      entityType: 'grants.application',
+      entityId: id(9),
+      actor: { kind: 'staff', membershipId: id(2), name: 'Sam Patel' },
+      changes: { 'grants.grant_status.status': { before: 'under_offer', after: 'awarded' } },
+    },
+  ],
+  nextCursor: 'next',
+};
+
+describe('the record history panel', () => {
+  it('reads nothing until opened, then lists who changed what and narrows by person', async () => {
+    const load = vi.fn((query: object) =>
+      Promise.resolve('cursor' in query ? { events: [], nextCursor: null } : page),
+    );
+    render(<RecordHistory load={load} what="this grant" />);
+    expect(load).not.toHaveBeenCalled();
+    expect(screen.getByText('Every change to this grant, who made it and when.')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show the history' }));
+    expect(await screen.findByText(/by Sam Patel/)).toBeTruthy();
+    expect(screen.getByText('under_offer')).toBeTruthy();
+    expect(screen.getByText(/1 February 2027/)).toBeTruthy();
+    expect(load).toHaveBeenLastCalledWith({});
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Who' }), 'Sam Patel');
+    expect(load).toHaveBeenLastCalledWith({ by: id(2) });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Show older changes' }));
+    expect(load).toHaveBeenLastCalledWith({ by: id(2), cursor: 'next' });
+  });
+
+  it('says so when nothing is recorded yet', async () => {
+    render(
+      <RecordHistory
+        load={() => Promise.resolve({ events: [], nextCursor: null })}
+        what="this form"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show the history' }));
+    expect(await screen.findByText('Nothing has been recorded about this form yet.')).toBeTruthy();
+  });
+});
