@@ -124,6 +124,24 @@ const existing: Record<string, Handler> = {
     sentWithoutCheck: 1,
     spam: 2,
   }),
+  [`GET /console/forms/${formId}/answer-summary`]: ok({
+    responses: 12,
+    more: false,
+    questions: [
+      {
+        fieldId: 'f_helped',
+        label: 'Did the event help?',
+        type: 'yes_no',
+        answered: 10,
+        options: [
+          { value: 'yes', label: 'Yes', count: 8 },
+          { value: 'no', label: 'No', count: 2 },
+        ],
+        numbers: null,
+        currency: null,
+      },
+    ],
+  }),
   [`GET /console/forms/${formId}/responses`]: ok({
     responses: [responseSummary(), responseSummary({ route: 'anonymous', personId: null })].map(
       (item, index) => ({ ...item, id: `00000000-0000-4000-8000-00000000000${String(7 + index)}` }),

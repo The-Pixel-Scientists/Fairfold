@@ -27,6 +27,7 @@ const draft = {
   body: 'The next round opens in the spring.\n\nWe hope to hear from you.',
   audience: { kind: 'list', id: LIST },
   purpose: 'future_funding',
+  formId: null as string | null,
   state: 'draft',
   deliveries: none,
   outcomes: [],
@@ -61,6 +62,7 @@ const summary = Object.fromEntries(
 const options = {
   lists: [{ id: LIST, name: 'Newsletter readers' }],
   segments: [{ id: SEGMENT, name: 'Past applicants' }],
+  forms: [] as { id: string; name: string }[],
 };
 
 const api = {
@@ -184,6 +186,7 @@ describe('a draft', () => {
       body: '',
       audience: null,
       purpose: null,
+      formId: null,
     });
     expect(await screen.findByText('This draft is not ready to send')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send mailing' })).toBeNull();
@@ -210,6 +213,7 @@ describe('a draft', () => {
         body: draft.body,
         audience: { kind: 'segment', id: SEGMENT },
         purpose: 'future_funding',
+        formId: null,
       });
     });
   });
@@ -234,7 +238,7 @@ describe('a draft', () => {
     stubApi({
       ...session(),
       ...pageReads(),
-      [api.options]: ok({ lists: [], segments: [] }),
+      [api.options]: ok({ lists: [], segments: [], forms: [] }),
       [api.estimate]: problem(409, engageRefusals.audienceGone),
     });
     openConsole(page);
@@ -466,5 +470,71 @@ describe('sending later, templates and what people did', () => {
     const figures = await screen.findByRole('group', { name: 'What happened' });
     expect(figures.textContent).toContain('Unsubscribed since2');
     expect(figures.textContent).toContain('Bounced1');
+  });
+});
+
+describe('a mailing that asks people to answer a form', () => {
+  const FORM = uuid(20);
+  const withForms = { ...options, forms: [{ id: FORM, name: 'Grantee feedback 2027' }] };
+
+  it('chooses the form by name when the draft is written', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.options]: ok(withForms),
+      [api.update]: ok({ ...draft, formId: FORM }),
+    });
+    openConsole(`${page}/edit`);
+
+    await user.selectOptions(
+      await screen.findByLabelText(/^Ask them to answer a form/),
+      'Grantee feedback 2027',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.update)?.body).toMatchObject({ formId: FORM });
+    });
+  });
+
+  it('counts who answered, and writes a reminder to the rest as a new draft', async () => {
+    const user = userEvent.setup();
+    const REMINDER = uuid(21);
+    const sent = stubApi({
+      ...session(),
+      [api.read]: ok({ ...sentMailing, formId: FORM }),
+      [api.options]: ok(withForms),
+      [`GET /console/mailings/${MAILING}/form-replies`]: ok({
+        formId: FORM,
+        title: 'Grantee feedback 2027',
+        sent: 40,
+        answered: 30,
+      }),
+      [api.create]: { status: 201, body: { ...draft, id: REMINDER, formId: FORM } },
+      [`GET /console/mailings/${REMINDER}`]: ok({ ...draft, id: REMINDER, formId: FORM }),
+    });
+    openConsole(page);
+
+    const figures = await screen.findByRole('group', { name: 'Answers to the form' });
+    expect(figures.textContent).toContain('Answered the form30');
+    expect(figures.textContent).toContain('Response rate75%');
+    expect(figures.textContent).toContain('10 not answered yet');
+    expect(screen.getByText('Grantee feedback 2027')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Send a reminder' }));
+    await user.click(await screen.findByRole('button', { name: 'Write reminder' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.create)?.body).toEqual({
+        name: 'Reminder: Spring news',
+        subject: 'Reminder: News from the fund',
+        body: draft.body,
+        audience: draft.audience,
+        purpose: 'future_funding',
+        formId: FORM,
+      });
+    });
+    expect(await screen.findByLabelText(/^Ask them to answer a form/)).toBeTruthy();
   });
 });

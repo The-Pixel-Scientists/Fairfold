@@ -30,7 +30,7 @@ import { naming, topField } from './problems.ts';
 import { EVERYONE, purposeLabel } from './words.ts';
 
 /** The form's boxes, first first. The message's box is `message`, the request's field `body`. */
-const FIELDS = ['name', 'subject', 'message', 'audience', 'purpose'];
+const FIELDS = ['name', 'subject', 'message', 'audience', 'purpose', 'formId'];
 
 const boxFor = (field: string) => {
   const top = topField(field);
@@ -57,6 +57,7 @@ interface Draft {
   message: string;
   audience: string;
   purpose: string;
+  formId: string;
 }
 
 const draftOf = (mailing?: Mailing): Draft => ({
@@ -65,6 +66,7 @@ const draftOf = (mailing?: Mailing): Draft => ({
   message: mailing?.body ?? '',
   audience: choiceOf(mailing?.audience ?? null),
   purpose: mailing?.purpose ?? '',
+  formId: mailing?.formId ?? '',
 });
 
 /**
@@ -104,6 +106,7 @@ export function MailingForm({
         body: draft.message,
         audience: audienceOf(draft.audience),
         purpose: consentPurposes.find((purpose) => purpose === draft.purpose) ?? null,
+        formId: draft.formId === '' ? null : draft.formId,
       };
       setSavedId(
         mailing === undefined
@@ -135,6 +138,8 @@ export function MailingForm({
     draft.audience !== '' &&
     draft.audience !== 'everyone' &&
     ![...options.lists, ...options.segments].some(({ id }) => draft.audience.endsWith(`:${id}`));
+  // A form closed since the draft was saved stays chosen until someone chooses again; sending refuses it.
+  const formGone = draft.formId !== '' && !options.forms.some(({ id }) => id === draft.formId);
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-5">
@@ -265,6 +270,29 @@ export function MailingForm({
           ))}
         </Select>
       </FormField>
+      {(options.forms.length > 0 || draft.formId !== '') && (
+        <FormField
+          id="formId"
+          label="Ask them to answer a form (optional)"
+          hint="Each email ends with a link to the form. Anyone who has already answered it is left out, so you can send the same mailing again as a reminder. Only forms people answer when signed in are listed, as they show who answered."
+          error={form.errorFor('formId')}
+        >
+          <Select
+            value={draft.formId}
+            onChange={(event) => {
+              set({ formId: event.currentTarget.value });
+            }}
+          >
+            <option value="">No form</option>
+            {formGone && <option value={draft.formId}>No longer open: choose again</option>}
+            {options.forms.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save draft

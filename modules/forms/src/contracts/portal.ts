@@ -181,3 +181,11 @@ export const portalFormRoutes = {
   listMyResponses,
   getMyResponse,
 } as const;
+
+/** Where a signed-in person answers a form, inside the funder's portal address. */
+export const SIGNED_IN_FORM_PATH = '/your-forms/:formId';
+
+/** The address of a form for people who sign in, as an email links to it after the funder's slug. */
+export function signedInFormPath(formId: string): string {
+  return SIGNED_IN_FORM_PATH.replace(':formId', encodeURIComponent(formId));
+}

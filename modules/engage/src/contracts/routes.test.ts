@@ -56,6 +56,7 @@ describe('engage routes', () => {
         'GET /console/mailing-audiences',
         'GET /console/mailings/:mailingId',
         'GET /console/mailings/:mailingId/audience',
+        'GET /console/mailings/:mailingId/form-replies',
         'GET /console/mailings/:mailingId/deliveries',
         'GET /console/mailing-templates',
         'GET /console/stories',
@@ -173,7 +174,7 @@ describe('a mailing', () => {
   const draft = { name: 'Spring news', subject: '', body: '', audience: null, purpose: null };
 
   it('may be a draft with only a name', () => {
-    expect(mailingInputSchema.parse(draft)).toEqual(draft);
+    expect(mailingInputSchema.parse(draft)).toEqual({ ...draft, formId: null });
     const unnamed = mailingInputSchema.safeParse({ ...draft, name: '  ' });
     expect(unnamed.error?.issues[0]?.message).toBe(engageMessages.mailingName);
   });

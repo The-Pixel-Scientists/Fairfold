@@ -44,7 +44,7 @@ export interface EngageContext {
  */
 export interface Audiences {
   /** The lists and segments there are to choose from. */
-  options(tx: Tx): Promise<AudienceOptions>;
+  options(tx: Tx): Promise<Omit<AudienceOptions, 'forms'>>;
   /**
    * The people in the audience, each once: everyone who agreed to the
    * purpose, or the people on the list or in the segment with the current
@@ -57,6 +57,23 @@ export interface Audiences {
     purpose: ConsentPurpose,
     enough: number,
   ): Promise<readonly string[] | null>;
+}
+
+/**
+ * The forms a mailing may ask people to answer, read through the forms
+ * module's tables by the API (ADR 0016). Only a published form of this
+ * funder that takes signed-in answers qualifies, because only a signed-in
+ * answer says who answered. All of it reads as nothing while forms is off.
+ */
+export interface FormInvitations {
+  /** The forms a mailing may ask about now, by title. */
+  options(tx: Tx): Promise<readonly { readonly id: string; readonly name: string }[]>;
+  /** Whether a mailing may ask people to answer this form now. */
+  takes(tx: Tx, formId: string): Promise<boolean>;
+  /** The form's title, or null when it cannot be read. */
+  title(tx: Tx, formId: string): Promise<string | null>;
+  /** Of these people, those who have sent the form a signed-in response. */
+  answered(tx: Tx, formId: string, personIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 /** A person as the shared record names them. */
@@ -74,6 +91,7 @@ export interface EngageDependencies {
   /** A failure the caller can fix, in plain words, with the fields at fault. */
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   readonly audiences: Audiences;
+  readonly forms: FormInvitations;
   /** Party's may-contact check for many people at once, for an estimate (ADR 0033). */
   readonly mayContactEach: (
     tx: Tx,

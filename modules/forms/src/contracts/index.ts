@@ -60,6 +60,8 @@ export {
   portalFormSchema,
   portalReceiptSchema,
   saveMyFormDraft,
+  SIGNED_IN_FORM_PATH,
+  signedInFormPath,
   submitMyResponse,
   type PortalAnswersInput,
 } from './portal.ts';

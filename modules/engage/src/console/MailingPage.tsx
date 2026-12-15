@@ -23,7 +23,9 @@ import { useState } from 'react';
 import {
   BOUNCE_WINDOW_DAYS,
   cancelMailing,
+  createMailing,
   createTemplate,
+  getFormReplies,
   getMailing as getMailingAgain,
   removeMailing,
   sendMailing,
@@ -139,7 +141,49 @@ function Outcomes({ mailing }: { mailing: Mailing }) {
   );
 }
 
-type Asking = 'send' | 'cancel' | 'remove' | 'template' | null;
+const loadReplies = (mailingId: string) => call(getFormReplies, { params: { mailingId } });
+
+/** How many of the people sent a mailing have answered the form it asked about, and a reminder to the rest. */
+function Replies({ mailing, onRemind }: { mailing: Mailing; onRemind: (() => void) | null }) {
+  const { state, retry } = useLoad(loadReplies, mailing.id);
+  return (
+    <WhenLoaded state={state} label="Counting answers to the form" retry={retry}>
+      {(replies) => {
+        const waiting = replies.sent - replies.answered;
+        const rate = replies.sent === 0 ? 0 : Math.round((replies.answered / replies.sent) * 100);
+        return (
+          <>
+            <Stats
+              label="Answers to the form"
+              items={[
+                { label: 'Sent it', value: count(replies.sent) },
+                { label: 'Answered the form', value: count(replies.answered) },
+                {
+                  label: 'Response rate',
+                  value: `${String(rate)}%`,
+                  detail: `${count(waiting)} not answered yet`,
+                },
+              ]}
+            />
+            <p className="text-body text-muted">
+              {`Counts people who answered ${replies.title ?? 'the form'} when signed in, at any time. `}
+              {onRemind === null || waiting === 0
+                ? 'Who answered is on the form’s responses page.'
+                : 'A reminder goes to the same audience and leaves out anyone who has answered by the time it is sent.'}
+            </p>
+            {onRemind !== null && waiting > 0 && (
+              <div>
+                <Button onClick={onRemind}>Send a reminder</Button>
+              </div>
+            )}
+          </>
+        );
+      }}
+    </WhenLoaded>
+  );
+}
+
+type Asking = 'send' | 'cancel' | 'remove' | 'template' | 'remind' | null;
 
 /** A value for a date-and-time box, in the browser's own time zone. */
 const localInput = (time: Date) => {
@@ -275,6 +319,11 @@ function MailingView({ initial }: { initial: MailingPageData }) {
   };
 
   const audience = audienceLabel(mailing.audience, initial.options);
+  const formName =
+    mailing.formId === null
+      ? null
+      : (initial.options.forms.find(({ id }) => id === mailing.formId)?.name ??
+        'A form that is no longer open');
   const purpose = purposeLabel(mailing.purpose);
   const { label, tone } = stateWords[mailing.state];
 
@@ -374,6 +423,7 @@ function MailingView({ initial }: { initial: MailingPageData }) {
               term: 'What they agreed to hear about',
               value: purpose ?? <None words="Not chosen yet" />,
             },
+            ...(formName === null ? [] : [{ term: 'Asks them to answer', value: formName }]),
             ...(mailing.queuedAt === null
               ? []
               : [
@@ -410,6 +460,41 @@ function MailingView({ initial }: { initial: MailingPageData }) {
         <Section title="What happened">
           <Outcomes mailing={mailing} />
         </Section>
+      )}
+      {!draft && mailing.formId !== null && (
+        <Section title="Answers to the form">
+          <Replies
+            mailing={mailing}
+            onRemind={
+              manage && mailing.state === 'sent'
+                ? () => {
+                    setAsking('remind');
+                  }
+                : null
+            }
+          />
+        </Section>
+      )}
+      {asking === 'remind' && (
+        <ConfirmDialog
+          title="Write a reminder?"
+          description="This makes a new draft with the same message, audience and form, for you to check and send. Anyone who has answered the form by the time it is sent is left out."
+          submit="Write reminder"
+          onClose={close}
+          action={async () => {
+            const reminder = await call(createMailing, {
+              body: {
+                name: `Reminder: ${mailing.name}`.slice(0, 200),
+                subject: mailing.subject === '' ? '' : `Reminder: ${mailing.subject}`.slice(0, 200),
+                body: mailing.body,
+                audience: mailing.audience,
+                purpose: mailing.purpose,
+                formId: mailing.formId,
+              },
+            });
+            navigate(editMailingPath(reminder.id));
+          }}
+        />
       )}
       {asking === 'send' && (
         <SendDialog

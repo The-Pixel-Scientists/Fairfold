@@ -40,11 +40,14 @@ import {
 } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
+import { signedInFormPath } from '@pixel-scientists/forms/contracts';
+
 import { createCheckedSender } from '../email/checked.ts';
 import { suppressionKeys } from '../email/suppression-hash.ts';
 import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
 import { route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { formInvitations } from './forms-invitations.ts';
 import type { ModuleDependencies, ModuleFactory } from './types.ts';
 
 /** The send queue (migration 0174): a mailing's id and nothing else. */
@@ -91,7 +94,7 @@ function checkedSender({ settings, mail, log }: ModuleDependencies): SendChecked
   }
   const reveal = ({ versions }: typeof marketing.unsubscribe) =>
     new Map([...versions].map(([version, secret]) => [version, secret.reveal()]));
-  return createCheckedSender({
+  const send = createCheckedSender({
     sender: {
       // The module mail sender has one code more than the platform's: no address to send to.
       send: async (email) => {
@@ -111,6 +114,14 @@ function checkedSender({ settings, mail, log }: ModuleDependencies): SendChecked
     portalOrigin: mail.portalOrigin,
     contact: { mayContact, emailRecipient },
   });
+  // A mailing that asks people to answer a form ends with a link to it.
+  return (tx, { formId, ...input }) =>
+    send(tx, {
+      ...input,
+      ...(formId === undefined
+        ? {}
+        : { link: { words: 'Answer the form here', path: signedInFormPath(formId) } }),
+    });
 }
 
 export const engageComposition: ModuleFactory = (deps) => {
@@ -119,6 +130,7 @@ export const engageComposition: ModuleFactory = (deps) => {
     notFound: platform.notFound,
     refuse: platform.refuse,
     audiences,
+    forms: formInvitations,
     mayContactEach,
     people: peopleByIds,
     canSend: settings.marketing !== undefined,
@@ -153,6 +165,7 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.listAudienceOptions, handlers.listAudienceOptions),
       route(engageRoutes.getMailing, handlers.getMailing),
       route(engageRoutes.estimateAudience, handlers.estimateAudience),
+      route(engageRoutes.getFormReplies, handlers.getFormReplies),
       route(engageRoutes.listDeliveries, handlers.listDeliveries),
       route(engageRoutes.createMailing, handlers.createMailing, {
         replay: ({ tx, context, id }) =>

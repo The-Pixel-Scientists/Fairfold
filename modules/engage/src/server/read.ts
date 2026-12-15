@@ -26,6 +26,7 @@ export const mailingColumns = [
   'audience_kind',
   'audience_id',
   'purpose',
+  'form_id',
   'state',
   'queued_at',
   'send_after',
@@ -42,6 +43,7 @@ export interface MailingRow {
   readonly audience_kind: string | null;
   readonly audience_id: string | null;
   readonly purpose: string | null;
+  readonly form_id: string | null;
   readonly state: string;
   readonly queued_at: Date | null;
   readonly send_after: Date | null;
@@ -104,6 +106,7 @@ export function toSummary(row: MailingRow, deliveries?: DeliveryCounts): Mailing
     subject: row.subject,
     audience: audienceOf(row),
     purpose: row.purpose as ConsentPurpose | null,
+    formId: row.form_id,
     state: row.state as MailingState,
     deliveries: deliveries ?? noDeliveries(),
     queuedAt: row.queued_at === null ? null : iso(row.queued_at),

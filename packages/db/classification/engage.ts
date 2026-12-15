@@ -48,6 +48,7 @@ export const engage = {
     queued_by: internal,
     completed_at: internal,
     send_after: internal,
+    form_id: internal,
     ...times,
     created_by: internal,
     updated_by: internal,

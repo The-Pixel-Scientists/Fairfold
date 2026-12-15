@@ -40,6 +40,7 @@ describe('engage routes', () => {
       .map(([name]) => name);
     expect(open.sort()).toEqual([
       'estimateAudience',
+      'getFormReplies',
       'getMailing',
       'getStory',
       'listAudienceOptions',

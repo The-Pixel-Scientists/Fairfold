@@ -25,6 +25,7 @@ import {
   audienceOptionsSchema,
   deliveryPageSchema,
   deliveryQuerySchema,
+  formRepliesSchema,
   mailingInputSchema,
   mailingListSchema,
   mailingSchema,
@@ -85,6 +86,15 @@ export const estimateAudience = defineRoute({
   path: '/console/mailings/:mailingId/audience',
   summary: 'Estimate who a mailing would reach now and who the consent check would leave out',
   responses: { 200: audienceEstimateSchema },
+});
+
+export const getFormReplies = defineRoute({
+  ...read,
+  ...mailing,
+  method: 'GET',
+  path: '/console/mailings/:mailingId/form-replies',
+  summary: 'Count how many of the people a mailing reached have answered the form it asked about',
+  responses: { 200: formRepliesSchema },
 });
 
 export const listDeliveries = defineRoute({
@@ -295,6 +305,7 @@ export const engageRoutes = {
   listAudienceOptions,
   getMailing,
   estimateAudience,
+  getFormReplies,
   listDeliveries,
   createMailing,
   updateMailing,

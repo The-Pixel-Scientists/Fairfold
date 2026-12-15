@@ -54,7 +54,10 @@ export function sendingHandlers(deps: EngageDependencies) {
     const people = await deps.audiences.people(tx, audience, purpose, MAX_RECIPIENTS + 1);
     if (people === null) throw deps.refuse(409, engageRefusals.audienceGone);
     if (people.length > MAX_RECIPIENTS) throw deps.refuse(409, engageRefusals.tooMany);
-    return { people, purpose };
+    if (row.form_id === null) return { people, purpose };
+    // A mailing that asks people to answer a form leaves out those who already have, so a reminder reaches only the rest.
+    const answered = await deps.forms.answered(tx, row.form_id, people);
+    return { people: people.filter((personId) => !answered.has(personId)), purpose };
   }
 
   async function estimateAudience({ tx, input }: Args<MailingParams>): Promise<AudienceEstimate> {

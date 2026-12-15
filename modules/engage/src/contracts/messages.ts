@@ -66,6 +66,9 @@ export const engageRefusals = {
   templateTaken: 'Another template has this name. Choose a different name.',
   sendAtPast: 'Choose a time at least 5 minutes from now, or send it now.',
   sendAtFar: 'Choose a time within the next 90 days.',
+  formNotOpen:
+    'This form is not published for people to answer when signed in. Choose another form, or none.',
+  noForm: "This mailing doesn't ask anyone to answer a form.",
 } as const;
 
 /** How far ahead a mailing may be set to send. */

@@ -17,6 +17,7 @@ import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { listRow } from '../../../packages/db/test/crm/fixtures.ts';
 import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
+import { formRow, publishVersion } from '../../../packages/db/test/forms/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -51,6 +52,7 @@ interface Mailing {
   body: string;
   audience: { kind: string; id?: string } | null;
   purpose: string | null;
+  formId: string | null;
   state: string;
   deliveries: { pending: number; sent: number; skipped: number; failed: number };
   outcomes: { state: string; code: string | null; people: number }[];
@@ -291,6 +293,7 @@ describe('who may use the mailing routes', () => {
       ['GET', `${MAILINGS}/${id}`, undefined, 'read'],
       ['GET', `${MAILINGS}/${id}/audience`, undefined, 'read'],
       ['GET', `${MAILINGS}/${id}/deliveries`, undefined, 'read'],
+      ['GET', `${MAILINGS}/${id}/form-replies`, undefined, 'read'],
       ['POST', MAILINGS, mailingBody(), 'write'],
       ['PUT', `${MAILINGS}/${id}`, mailingBody(), 'write'],
       ['POST', `${MAILINGS}/${id}/send`, NOW, 'write'],
@@ -308,6 +311,8 @@ describe('who may use the mailing routes', () => {
       expect(signedOut.statusCode, `${method} ${url} signed out`).toBe(401);
       const reader = await send(method, url, body, analyst);
       if (needs === 'write') expect(reader.statusCode, `${method} ${url}`).toBe(403);
+      // This mailing asks about no form, so there is nothing to count: refused, not forbidden.
+      else if (url.endsWith('/form-replies')) expect(reader.statusCode, url).toBe(409);
       else expect(reader.statusCode, `${method} ${url}`).toBe(200);
     }
     expect((await read(id)).state).toBe('draft');
@@ -819,6 +824,115 @@ describe('after a mailing is sent', () => {
     });
 
     expect((await read(id, analyst)).reactions).toEqual({ unsubscribed: 1, bounced: 1 });
+  });
+});
+
+describe('a mailing that asks people to answer a form', () => {
+  beforeAll(async () => {
+    await switchModule(t.tenantA, 'forms');
+  });
+
+  /** A published form of tenant A, answered when signed in unless `respondents` says otherwise. */
+  const aForm = (change: Record<string, unknown> = {}) =>
+    asMigratorIn(t.tenantA.id, async (client) => {
+      const form = await insertRow(
+        client,
+        'forms.form',
+        formRow(t.tenantA, t.managerA.membershipId, {
+          title: `Synthetic grantee survey ${randomUUID()}`,
+          ...change,
+        }),
+      );
+      const version = await publishVersion(client, t.tenantA, form, t.managerA.membershipId);
+      return { form, version };
+    });
+
+  const answered = (parts: { form: string; version: string }, personId: string) =>
+    asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'forms.response', {
+        tenant_id: t.tenantA.id,
+        form_id: parts.form,
+        form_version_id: parts.version,
+        route: 'signed_in',
+        respondent_person_id: personId,
+        status: 'submitted',
+        answers: '{}',
+        created_by: t.managerA.membershipId,
+        updated_by: t.managerA.membershipId,
+      }),
+    );
+
+  it('offers only forms taken when signed in, and refuses any other', async () => {
+    const open = await aForm();
+    const anonymous = await aForm({ respondents: 'anonymous' });
+    const options = await answer<{ forms: { id: string; name: string }[] }>(
+      send('GET', '/console/mailing-audiences'),
+    );
+    const offered = options.forms.map(({ id }) => id);
+    expect(offered).toContain(open.form);
+    expect(offered).not.toContain(anonymous.form);
+
+    for (const formId of [anonymous.form, randomUUID()]) {
+      const refused = await answer<Problem>(send('POST', MAILINGS, mailingBody({ formId })), 400);
+      expect(refused.detail).toBe(engageRefusals.formNotOpen);
+    }
+    const asks = await aMailing({ formId: open.form });
+    expect(asks.formId).toBe(open.form);
+    const changed = await answer<Mailing>(
+      send('PUT', `${MAILINGS}/${asks.id}`, mailingBody({ name: 'x', formId: null })),
+    );
+    expect(changed.formId).toBeNull();
+  });
+
+  it('links each email to the form, leaves out who has answered, and counts who answers', async () => {
+    const parts = await aForm();
+    const [early, late, never] = await Promise.all([
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+    ]);
+    await answered(parts, early.id);
+    const list = await aList(t.tenantA, t.managerA, [early.id, late.id, never.id]);
+    const { id } = await aMailing({ audience: { kind: 'list', id: list }, formId: parts.form });
+
+    const estimate = await answer<Estimate>(send('GET', `${MAILINGS}/${id}/audience`));
+    expect(estimate).toMatchObject({ people: 2, allowed: 2 });
+    const queued = await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`, NOW));
+    expect(queued.deliveries.pending).toBe(2);
+    await runSend(t.tenantA, id);
+
+    expect(emailsTo(early.email)).toEqual([]);
+    const [email] = emailsTo(late.email);
+    const link = `https://apply.example.org/${t.tenantA.slug}/your-forms/${parts.form}`;
+    expect(email?.text).toContain(`${BODY}\n\nAnswer the form here: ${link}\n`);
+
+    const replies = () =>
+      answer<{ formId: string; title: string | null; sent: number; answered: number }>(
+        send('GET', `${MAILINGS}/${id}/form-replies`, undefined, analyst),
+      );
+    expect(await replies()).toMatchObject({ formId: parts.form, sent: 2, answered: 0 });
+    await answered(parts, late.id);
+    expect(await replies()).toMatchObject({ sent: 2, answered: 1 });
+
+    // A reminder to the same list reaches only the one who has not answered.
+    const reminder = await aMailing({ audience: { kind: 'list', id: list }, formId: parts.form });
+    expect(
+      (await answer<Estimate>(send('GET', `${MAILINGS}/${reminder.id}/audience`))).people,
+    ).toBe(1);
+  });
+
+  it('keeps the form a sent mailing asked about', async () => {
+    const parts = await aForm();
+    const person = await aPerson(t.tenantA, t.managerA, 'given');
+    const list = await aList(t.tenantA, t.managerA, [person.id]);
+    const { id } = await aMailing({ audience: { kind: 'list', id: list }, formId: parts.form });
+    await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`, NOW));
+    const changed = await rowsOf(
+      t.tenantA,
+      `UPDATE engage.mailing SET form_id = NULL WHERE id = $1`,
+      [id],
+    ).catch((error: unknown) => (error as { code?: string }).code);
+    expect(changed).toBe('55000');
   });
 });
 

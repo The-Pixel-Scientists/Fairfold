@@ -30,6 +30,7 @@ export interface EngageMailing {
   completed_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string;
+  form_id: string | null;
   id: Generated<string>;
   name: string;
   purpose: string | null;
