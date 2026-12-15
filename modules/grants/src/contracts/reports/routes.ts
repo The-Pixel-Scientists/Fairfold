@@ -35,12 +35,14 @@ import {
   answersSchema,
   formDefinitionSchema,
   questionsOf,
+  sectionIdSchema,
   type FormDefinition,
 } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
 import { formDefinitionInputSchema } from '../forms/inputs.ts';
 import { reportMessages, says } from './messages.ts';
+import type { ReportMessageKey } from './messages.ts';
 
 /** The most reports one award owes. */
 export const MAX_REPORTS = 40;
@@ -109,7 +111,7 @@ const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 /** Writing of up to `max` characters, line breaks allowed, trimmed, free of hidden characters. */
-const writing = (max: number, empty: 'reason', tooLong: 'reasonTooLong') =>
+const writing = (max: number, empty: ReportMessageKey, tooLong: ReportMessageKey) =>
   z
     .string()
     .trim()
@@ -217,12 +219,45 @@ export const reportDraftSavedSchema = z.object({ savedAt: z.iso.datetime() });
 
 export type ReportDraftSaved = z.infer<typeof reportDraftSavedSchema>;
 
-/** Why a report goes back, which the applicant reads as a message from the funder. */
+/** The most sections one report sent back can carry a note on. */
+export const MAX_SECTION_NOTES = 50;
+
+/**
+ * Why a report goes back, which the applicant reads as a message from the
+ * funder, with a note on what to change in any section of its form.
+ */
 export const reportReturnSchema = z.strictObject({
   reason: writing(1500, 'reason', 'reasonTooLong'),
+  sections: z
+    .array(
+      z.strictObject({
+        sectionId: sectionIdSchema,
+        note: writing(1000, 'sectionNote', 'sectionNoteTooLong'),
+      }),
+    )
+    .max(MAX_SECTION_NOTES)
+    .refine(
+      (notes) => new Set(notes.map((note) => note.sectionId)).size === notes.length,
+      says(reportMessages.sectionTwice),
+    )
+    .default([]),
 });
 
 export type ReportReturn = z.input<typeof reportReturnSchema>;
+
+/** A note on one section of a report sent back, with the section's title. */
+export const returnNoteSchema = z.object({
+  sectionId: sectionIdSchema,
+  section: z.string(),
+  note: z.string(),
+});
+
+export type ReturnNote = z.infer<typeof returnNoteSchema>;
+
+/** The notes as a report keeps them (migration 0307), by section id alone. */
+export const storedReturnNotesSchema = z.array(
+  z.object({ sectionId: sectionIdSchema, note: z.string() }),
+);
 
 /** A report as the applicant sees it. */
 export const applicantReportSchema = z.object({
@@ -236,6 +271,8 @@ export const applicantReportSchema = z.object({
   opensOn: z.iso.date(),
   /** Whether the grantee can write and send it now: open and not sent, or sent back. */
   writable: z.boolean(),
+  /** What to change in each section, from the last time it was sent back (migration 0307). */
+  returnNotes: z.array(returnNoteSchema),
 });
 
 export type ApplicantReport = z.infer<typeof applicantReportSchema>;

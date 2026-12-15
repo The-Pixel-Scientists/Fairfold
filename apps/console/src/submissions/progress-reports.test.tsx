@@ -23,6 +23,7 @@ const report = (n: number, change: object = {}) => ({
   submittedAt: null,
   opensOn: '2027-06-16',
   writable: false,
+  returnNotes: [],
   daysLate: -30,
   body: null,
   definition: null,
@@ -123,6 +124,79 @@ describe('a submission’s progress reports', () => {
     expect(await panel.findByText('Year 1 report sent back to the applicant.')).toBeTruthy();
     expect(calls.find(({ key }) => key === `POST ${REPORTS}/${sent.id}/return`)?.body).toEqual({
       reason: 'Say how many people used the hall.',
+      sections: [],
+    });
+  });
+
+  it('sends a report on its form back with a note on any section, beside it for the applicant', async () => {
+    const onForm = report(3, {
+      state: 'submitted',
+      step: 'to_review',
+      submittedAt: '2027-06-20T09:00:00.000Z',
+      definition: {
+        sections: [
+          {
+            id: 's_reach',
+            title: 'Reach',
+            conditions: [],
+            fields: [
+              {
+                id: 'f_reach',
+                type: 'long_text',
+                label: 'Who came?',
+                required: true,
+                identity: false,
+                audiences: ['applicant', 'staff', 'reviewer'],
+                conditions: [],
+                maxCharacters: 2000,
+              },
+            ],
+          },
+          {
+            id: 's_money',
+            title: 'Spending',
+            conditions: [],
+            fields: [
+              {
+                id: 'f_money',
+                type: 'long_text',
+                label: 'What did it cost?',
+                required: true,
+                identity: false,
+                audiences: ['applicant', 'staff', 'reviewer'],
+                conditions: [],
+                maxCharacters: 2000,
+              },
+            ],
+          },
+        ],
+      },
+      answers: { f_reach: 'Forty people.', f_money: 'About £900.' },
+    });
+    const returned = {
+      ...onForm,
+      state: 'returned',
+      step: 'due_soon',
+      returnNotes: [{ sectionId: 's_money', section: 'Spending', note: 'Split the costs.' }],
+    };
+    const calls = reads({
+      [`GET ${REPORTS}`]: ok({ reports: [onForm] }),
+      [`POST ${REPORTS}/${onForm.id}/return`]: ok(returned),
+    });
+    const { user, panel } = await openTab();
+    await user.type(
+      await panel.findByRole('textbox', { name: /^Why it goes back/ }),
+      'A little more on the money, please.',
+    );
+    expect(panel.getByRole('group', { name: 'What to change in each section' })).toBeTruthy();
+    await user.type(panel.getByRole('textbox', { name: /^Spending/ }), 'Split the costs.');
+    await user.click(panel.getByRole('button', { name: /^Send it back/ }));
+
+    expect(await panel.findByText('Notes sent back on each section')).toBeTruthy();
+    expect(panel.getByText('Split the costs.')).toBeTruthy();
+    expect(calls.find(({ key }) => key === `POST ${REPORTS}/${onForm.id}/return`)?.body).toEqual({
+      reason: 'A little more on the money, please.',
+      sections: [{ sectionId: 's_money', note: 'Split the costs.' }],
     });
   });
 
@@ -235,6 +309,18 @@ describe('the overdue ladder', () => {
       'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report',
     ]);
     expect(screen.getByText('1 report of 2 match')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /^By month due/ }));
+    const months = screen.getByRole('list', { name: 'Reports due by month' });
+    expect(
+      within(months)
+        .getAllByRole('listitem')
+        .filter((item) => item.parentElement === months)
+        .map((item) => item.querySelector('summary')?.textContent),
+    ).toEqual(['January 20271 reportEscalate: 1', 'January 20281 reportTo review: 1']);
+    expect(
+      within(months).getAllByRole('link', { name: 'Larkspur Community Hall', hidden: true }),
+    ).toHaveLength(2);
   });
 
   it('searches, sorts and downloads what matches, recording the download first', async () => {

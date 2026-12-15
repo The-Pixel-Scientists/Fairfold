@@ -452,6 +452,8 @@ export const grants = {
   // The reason a report was sent back is a message (app.message), as a report's
   // text was before report forms (migration 0231). Its answers are the
   // grantee's, classified as the most any answer can be, as an application's are.
+  // Its notes on each section when sent back (0307) are staff's account of what
+  // to change, written as a variation's reason is.
   'grants.progress_report': {
     tenant_id: internal,
     id: internal,
@@ -470,6 +472,7 @@ export const grants = {
     definition: internal,
     answers: special,
     answers_saved_at: internal,
+    return_notes: internal,
   },
   // The funder's own terms; the grantee who accepted is the application's applicant.
   'grants.agreement': {

@@ -34,6 +34,7 @@ const report = (n: number, change: object = {}) => ({
   submittedAt: null,
   opensOn: `2027-0${String(n * 3)}-14`,
   writable: false,
+  returnNotes: [],
   ...change,
 });
 

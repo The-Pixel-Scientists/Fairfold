@@ -131,20 +131,37 @@ describe('a progress report', () => {
     expect(again.statusCode).toBe(409);
     expect(again.json<Problem>().detail).toBe(reportMessages.notOpen);
 
-    const returned = await answer<Report>(
+    const sendBack = (sections: object[]) =>
       t.send(
         t.managerA,
         'POST',
         staffPath(id, `/${report.id}/return`),
-        { reason: 'Say how many people used the hall.' },
+        { reason: 'Say how many people used the hall.', sections },
         'console',
         null,
         randomUUID(),
-      ),
+      );
+    // A note must be about a section the report's form has.
+    const unknown = await sendBack([{ sectionId: 's_nowhere', note: 'Count them.' }]);
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json<Problem>().detail).toBe(reportMessages.unknownSection);
+    const returned = await answer<Report>(
+      sendBack([{ sectionId: 's_report', note: 'Count the visitors on each day.' }]),
     );
-    expect(returned).toMatchObject({ state: 'returned', step: 'due_soon' });
+    expect(returned).toMatchObject({
+      state: 'returned',
+      step: 'due_soon',
+      returnNotes: [
+        {
+          sectionId: 's_report',
+          section: 'Your progress report',
+          note: 'Count the visitors on each day.',
+        },
+      ],
+    });
     const thread = await t.applicantThread(id);
     expect(thread.messages.at(-1)?.body).toContain('Say how many people used the hall.');
+    expect(thread.messages.at(-1)?.body).toContain('There is a note on one section of the report');
     expect(await t.waiting([id])).toHaveLength(1);
 
     await answer(submit(id, report.id, 'Synthetic report: 40 people used the hall'));

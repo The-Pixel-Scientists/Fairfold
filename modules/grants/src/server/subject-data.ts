@@ -209,7 +209,7 @@ export const subjectTables: Readonly<
         'created_at',
       ),
       ['answers', 'special_category'],
-      ...internal('answers_saved_at'),
+      ...internal('answers_saved_at', 'return_notes'),
     ],
   },
   'grants.decision': {

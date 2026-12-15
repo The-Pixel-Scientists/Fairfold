@@ -382,6 +382,7 @@ export interface GrantsProgressReport {
   id: Generated<string>;
   reminded_at: Timestamp | null;
   reminders: Generated<number>;
+  return_notes: Generated<Json>;
   reviewed_at: Timestamp | null;
   reviewed_by: string | null;
   state: Generated<string>;

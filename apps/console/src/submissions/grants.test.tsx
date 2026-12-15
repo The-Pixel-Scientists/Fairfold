@@ -162,6 +162,7 @@ describe('a grant’s page', () => {
             submittedAt: '2027-01-30T10:00:00.000Z',
             opensOn: '2027-01-17',
             writable: false,
+            returnNotes: [],
             daysLate: 0,
             reminders: 0,
             remindedAt: null,

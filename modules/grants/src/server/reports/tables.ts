@@ -50,6 +50,7 @@ type ReportTables = {
     definition: Json<FormDefinition | null> | null;
     answers: JsonWithDefault<Answers>;
     answers_saved_at: Date | null;
+    return_notes: Generated<unknown>;
   };
   'grants.award_condition': {
     id: string;
