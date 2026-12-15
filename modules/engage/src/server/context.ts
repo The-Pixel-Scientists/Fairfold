@@ -97,8 +97,15 @@ export interface EngageDependencies {
   readonly queueSend: (
     tx: Tx,
     mailingId: string,
-    by: { readonly membershipId: string; readonly requestId: string },
+    by: {
+      readonly membershipId: string;
+      readonly requestId: string;
+      /** For a mailing sent later, when the job starts. */
+      readonly startAfter?: Date;
+    },
   ) => Promise<void>;
+  /** The clock, for tests; the server's own time otherwise. */
+  readonly now?: () => Date;
 }
 
 export interface Args<I> {

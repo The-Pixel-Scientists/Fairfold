@@ -4,6 +4,8 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   Button,
   DataTable,
+  FormField,
+  Input,
   Notice,
   PageHeader,
   Stats,
@@ -12,22 +14,27 @@ import {
   useCan,
   useLoad,
   useNavigate,
+  useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
+  BOUNCE_WINDOW_DAYS,
   cancelMailing,
+  createTemplate,
   getMailing as getMailingAgain,
   removeMailing,
   sendMailing,
+  UNSUBSCRIBE_WINDOW_DAYS,
 } from '../contracts/index.ts';
 import type { AudienceEstimate, DeliveryOutcome, Mailing } from '../contracts/index.ts';
 import { hasAudience, loadEstimate, loadMailingPage } from './loaders.ts';
 import type { MailingPageData } from './loaders.ts';
-import { ConfirmDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
-import { editMailingPath, ENGAGE_PATH } from './paths.ts';
+import { ConfirmDialog, FormDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
+import { editMailingPath, ENGAGE_PATH, TEMPLATES_PATH } from './paths.ts';
+import { naming, topField } from './problems.ts';
 import {
   audienceLabel,
   formatMoment,
@@ -108,6 +115,16 @@ function Outcomes({ mailing }: { mailing: Mailing }) {
           { label: 'Left out', value: count(deliveries.skipped) },
           { label: 'Could not be sent', value: count(deliveries.failed) },
           { label: 'Waiting', value: count(deliveries.pending) },
+          {
+            label: 'Unsubscribed since',
+            value: count(mailing.reactions.unsubscribed),
+            detail: `within ${String(UNSUBSCRIBE_WINDOW_DAYS)} days of it arriving`,
+          },
+          {
+            label: 'Bounced',
+            value: count(mailing.reactions.bounced),
+            detail: `address bounced within ${String(BOUNCE_WINDOW_DAYS)} days`,
+          },
         ]}
       />
       {left.length > 0 && (
@@ -122,16 +139,135 @@ function Outcomes({ mailing }: { mailing: Mailing }) {
   );
 }
 
-type Asking = 'send' | 'cancel' | 'remove' | null;
+type Asking = 'send' | 'cancel' | 'remove' | 'template' | null;
+
+/** A value for a date-and-time box, in the browser's own time zone. */
+const localInput = (time: Date) => {
+  const shifted = new Date(time.getTime() - time.getTimezoneOffset() * 60_000);
+  return shifted.toISOString().slice(0, 16);
+};
+
+/** Asks whether to send now or later, and when. */
+function SendDialog({
+  description,
+  onClose,
+  send,
+}: {
+  description: string;
+  onClose: () => void;
+  send: (sendAt: string | null) => Promise<void>;
+}) {
+  const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [at, setAt] = useState(() => localInput(new Date(Date.now() + 24 * 60 * 60 * 1000)));
+  const form = useSubmit(
+    ['sendAt'],
+    naming(topField, async () => {
+      const time = new Date(at);
+      await send(when === 'now' ? null : Number.isNaN(time.getTime()) ? at : time.toISOString());
+    }),
+  );
+  return (
+    <FormDialog
+      title="Send this mailing?"
+      description={description}
+      submit={when === 'now' ? 'Send mailing' : 'Send it later'}
+      form={form}
+      onClose={onClose}
+    >
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-body font-medium text-ink">When</legend>
+        {(
+          [
+            ['now', 'Now'],
+            ['later', 'At a time I choose'],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value} className="flex items-center gap-2 text-body text-ink">
+            <input
+              type="radio"
+              name="when"
+              value={value}
+              checked={when === value}
+              onChange={() => {
+                setWhen(value);
+              }}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      {when === 'later' && (
+        <FormField
+          id="sendAt"
+          label="Date and time to send"
+          hint="In your own time zone, within the next 90 days. Who it goes to is fixed now; whether each person still agrees is checked as it sends."
+          error={form.errorFor('sendAt')}
+        >
+          <Input
+            type="datetime-local"
+            value={at}
+            onChange={(event) => {
+              setAt(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+      )}
+    </FormDialog>
+  );
+}
+
+/** Saves the mailing's subject and words as a template under a name. */
+function TemplateDialog({
+  mailing,
+  onClose,
+}: {
+  mailing: Mailing;
+  onClose: (saved: boolean) => void;
+}) {
+  const [name, setName] = useState(mailing.name);
+  const form = useSubmit(
+    ['name'],
+    naming(topField, async () => {
+      await call(createTemplate, {
+        body: { name, subject: mailing.subject, body: mailing.body },
+      });
+      onClose(true);
+    }),
+  );
+  return (
+    <FormDialog
+      title="Save as a template"
+      description="The subject and message are copied into a template for new mailings. Changing the template later does not change this mailing."
+      submit="Save template"
+      form={form}
+      onClose={() => {
+        onClose(false);
+      }}
+    >
+      <FormField id="name" label="Template name" error={form.errorFor('name')}>
+        <Input
+          value={name}
+          autoComplete="off"
+          onChange={(event) => {
+            setName(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+    </FormDialog>
+  );
+}
 
 function MailingView({ initial }: { initial: MailingPageData }) {
   const navigate = useNavigate();
   const [mailing, setMailing] = useState(initial.mailing);
   const [asking, setAsking] = useState<Asking>(null);
+  const [savedTemplate, setSavedTemplate] = useState(false);
   const manage = useCan('engage.mailings.manage');
   const send = useCan('engage.mailings.send');
   const draft = mailing.state === 'draft';
   const going = mailing.state === 'queued' || mailing.state === 'sending';
+  // Queued with a time to send: the worker moves it on to sending when the time comes.
+  const later = mailing.state === 'queued' && mailing.sendAfter !== null;
   const ready = mailing.subject !== '' && mailing.body !== '' && hasAudience(mailing);
   const params = { mailingId: mailing.id };
   const close = () => {
@@ -162,6 +298,15 @@ function MailingView({ initial }: { initial: MailingPageData }) {
             )}
             {draft && manage && (
               <LinkButton to={editMailingPath(mailing.id)}>Edit draft</LinkButton>
+            )}
+            {manage && mailing.body !== '' && (
+              <Button
+                onClick={() => {
+                  setAsking('template');
+                }}
+              >
+                Save as a template
+              </Button>
             )}
             {draft && manage && (
               <Button
@@ -200,7 +345,18 @@ function MailingView({ initial }: { initial: MailingPageData }) {
             : 'It needs a subject, the message, who it goes to and what they agreed to hear about before it can be sent.'}
         </Notice>
       )}
-      {going && (
+      {savedTemplate && (
+        <Notice tone="success" title="Saved as a template">
+          New mailings can start from it. <LinkButton to={TEMPLATES_PATH}>See templates</LinkButton>
+        </Notice>
+      )}
+      {later && mailing.sendAfter !== null && (
+        <Notice tone="info" title={`This mailing sends on ${formatMoment(mailing.sendAfter)}`}>
+          Who it goes to is fixed. Each person is checked again when their email is sent. Stop it
+          before then if it should not go.
+        </Notice>
+      )}
+      {going && !later && (
         <Notice tone="info" title="This mailing is going out">
           Emails are sent a few at a time. Check progress to see how far it has got, or stop it:
           anyone not yet written to is then left out.
@@ -220,7 +376,15 @@ function MailingView({ initial }: { initial: MailingPageData }) {
             },
             ...(mailing.queuedAt === null
               ? []
-              : [{ term: 'Sending started', value: formatMoment(mailing.queuedAt) }]),
+              : [
+                  {
+                    term: mailing.sendAfter === null ? 'Sending started' : 'Queued',
+                    value: formatMoment(mailing.queuedAt),
+                  },
+                ]),
+            ...(mailing.sendAfter === null
+              ? []
+              : [{ term: 'Sends', value: formatMoment(mailing.sendAfter) }]),
             ...(mailing.completedAt === null
               ? []
               : [
@@ -248,13 +412,20 @@ function MailingView({ initial }: { initial: MailingPageData }) {
         </Section>
       )}
       {asking === 'send' && (
-        <ConfirmDialog
-          title="Send this mailing?"
-          description={`It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}. Once sending starts you cannot change the words.`}
-          submit="Send mailing"
+        <SendDialog
+          description={`It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}. Once it is queued you cannot change the words.`}
           onClose={close}
-          action={async () => {
-            setMailing(await call(sendMailing, { params }));
+          send={async (sendAt) => {
+            setMailing(await call(sendMailing, { params, body: { sendAt } }));
+            close();
+          }}
+        />
+      )}
+      {asking === 'template' && (
+        <TemplateDialog
+          mailing={mailing}
+          onClose={(saved) => {
+            setSavedTemplate(saved);
             close();
           }}
         />

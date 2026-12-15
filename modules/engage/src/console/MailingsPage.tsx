@@ -16,7 +16,7 @@ import type { Column } from '@pixel-scientists/ui';
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
 import { Gate, LinkButton, None } from './Page.tsx';
-import { mailingPath, NEW_MAILING_PATH, STORIES_PATH } from './paths.ts';
+import { mailingPath, NEW_MAILING_PATH, STORIES_PATH, TEMPLATES_PATH } from './paths.ts';
 import { formatMoment, stateWords } from './words.ts';
 
 const columns: readonly Column<MailingSummary>[] = [
@@ -37,7 +37,14 @@ const columns: readonly Column<MailingSummary>[] = [
   {
     key: 'state',
     header: 'Status',
-    cell: (row) => <Tag tone={stateWords[row.state].tone}>{stateWords[row.state].label}</Tag>,
+    cell: (row) => (
+      <span className="flex flex-col items-start gap-1">
+        <Tag tone={stateWords[row.state].tone}>{stateWords[row.state].label}</Tag>
+        {row.state === 'queued' && row.sendAfter !== null && (
+          <span className="text-sm text-muted">Sends {formatMoment(row.sendAfter)}</span>
+        )}
+      </span>
+    ),
   },
   {
     key: 'sent',
@@ -134,6 +141,7 @@ function Mailings() {
         actions={
           <>
             <LinkButton to={STORIES_PATH}>Stories</LinkButton>
+            <LinkButton to={TEMPLATES_PATH}>Templates</LinkButton>
             {manage && (
               <LinkButton to={NEW_MAILING_PATH} variant="primary">
                 New mailing

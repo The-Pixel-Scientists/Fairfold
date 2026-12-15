@@ -47,6 +47,7 @@ describe('engage routes', () => {
       'listMailings',
       'listPublishedStories',
       'listStories',
+      'listTemplates',
     ]);
   });
 

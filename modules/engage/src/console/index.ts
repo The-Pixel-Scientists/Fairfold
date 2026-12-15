@@ -8,7 +8,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
-import { NEW_MAILING_PATH, NEW_STORY_PATH, STORIES_PATH } from './paths.ts';
+import { NEW_MAILING_PATH, NEW_STORY_PATH, STORIES_PATH, TEMPLATES_PATH } from './paths.ts';
 
 /** Only real ids are the addresses of mailings, so `/communications/new` and typing mistakes never reach them. */
 const ids: SearchSchema<Params> = {
@@ -19,6 +19,11 @@ const ids: SearchSchema<Params> = {
 };
 
 export const engageConsoleRoutes: readonly RouteDefinition[] = [
+  {
+    path: TEMPLATES_PATH,
+    title: 'Mailing templates',
+    load: () => import('./TemplatesPage.tsx'),
+  },
   {
     path: STORIES_PATH,
     title: 'Stories',

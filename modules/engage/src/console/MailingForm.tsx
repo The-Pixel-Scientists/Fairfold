@@ -17,7 +17,13 @@ import {
 import { useEffect, useState } from 'react';
 
 import { createMailing, MAX_BODY, updateMailing } from '../contracts/index.ts';
-import type { Audience, AudienceOptions, Mailing, MailingInput } from '../contracts/index.ts';
+import type {
+  Audience,
+  AudienceOptions,
+  Mailing,
+  MailingInput,
+  Template,
+} from '../contracts/index.ts';
 import { LinkButton } from './Page.tsx';
 import { ENGAGE_PATH, mailingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -66,11 +72,21 @@ const draftOf = (mailing?: Mailing): Draft => ({
  * save; the rest is needed to send. Either way it opens the mailing's page
  * once saved.
  */
-export function MailingForm({ mailing, options }: { mailing?: Mailing; options: AudienceOptions }) {
+export function MailingForm({
+  mailing,
+  options,
+  templates = [],
+}: {
+  mailing?: Mailing;
+  options: AudienceOptions;
+  /** For a new mailing, the templates it may start from. */
+  templates?: readonly Template[];
+}) {
   const navigate = useNavigate();
   const [initial] = useState(() => draftOf(mailing));
   const [draft, setDraft] = useState<Draft>(initial);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState('');
 
   useLeaveGuard(savedId === null && JSON.stringify(draft) !== JSON.stringify(initial));
 
@@ -123,6 +139,35 @@ export function MailingForm({ mailing, options }: { mailing?: Mailing; options: 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-5">
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      {mailing === undefined && templates.length > 0 && (
+        <FormField
+          id="template"
+          label="Start from a template"
+          hint="Copies its subject and message into this draft, replacing what is there."
+        >
+          <Select
+            value={templateId}
+            onChange={(event) => {
+              const chosen = templates.find(({ id }) => id === event.currentTarget.value);
+              setTemplateId(event.currentTarget.value);
+              if (chosen !== undefined) {
+                set({
+                  name: draft.name === '' ? chosen.name : draft.name,
+                  subject: chosen.subject,
+                  message: chosen.body,
+                });
+              }
+            }}
+          >
+            <option value="">No template</option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <FormField
         id="name"
         label="Name"

@@ -20,6 +20,8 @@ export const engageMessages = {
   consentWay: 'Choose how consent was given.',
   withdrawnOn: 'Enter the date consent was withdrawn.',
   consentEnding: 'Choose why consent ended.',
+  templateName: 'Enter a name for the template.',
+  sendAt: 'Enter the date and time to send it.',
 } as const;
 
 export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages];
@@ -61,4 +63,12 @@ export const engageRefusals = {
   consentEnded: 'This consent has already been withdrawn.',
   consentBefore: 'Enter a date on or after the day consent was given.',
   notPublished: "This story isn't published, so there is nothing to take down.",
+  templateTaken: 'Another template has this name. Choose a different name.',
+  sendAtPast: 'Choose a time at least 5 minutes from now, or send it now.',
+  sendAtFar: 'Choose a time within the next 90 days.',
 } as const;
+
+/** How far ahead a mailing may be set to send. */
+export const MAX_SEND_AHEAD_DAYS = 90;
+/** How soon a mailing sent later may start, so there is time to stop it. */
+export const MIN_SEND_AHEAD_MINUTES = 5;

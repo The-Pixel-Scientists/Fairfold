@@ -10,13 +10,20 @@ import type { EngageDependencies } from './context.ts';
 import { mailingHandlers } from './mailings.ts';
 import { sendingHandlers } from './sending.ts';
 import { storyHandlers } from './stories.ts';
+import { templateHandlers } from './templates.ts';
 
 export type { Audiences, EngageContext, EngageDependencies, PersonLabel } from './context.ts';
 export { engageSubjectRules } from './audit.ts';
 export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from './job.ts';
 export { engageRepoint } from './repoint.ts';
+export { readTemplate } from './templates.ts';
 export { engageSubjectData } from './subject-data.ts';
 
 export function engageHandlers(deps: EngageDependencies) {
-  return { ...mailingHandlers(deps), ...sendingHandlers(deps), ...storyHandlers(deps) };
+  return {
+    ...mailingHandlers(deps),
+    ...sendingHandlers(deps),
+    ...templateHandlers(deps),
+    ...storyHandlers(deps),
+  };
 }

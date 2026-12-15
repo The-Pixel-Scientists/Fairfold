@@ -11,6 +11,7 @@ import {
   getStory,
   listAudienceOptions,
   listMailings,
+  listTemplates,
   listStories,
 } from '../contracts/index.ts';
 import type { AudienceEstimate, Mailing } from '../contracts/index.ts';
@@ -18,6 +19,14 @@ import type { AudienceEstimate, Mailing } from '../contracts/index.ts';
 export const loadMailings = () => call(listMailings, {});
 
 export const loadAudienceOptions = () => call(listAudienceOptions, {});
+
+export const loadTemplates = () => call(listTemplates, {});
+
+/** A new mailing's page: who it can go to, and the templates it can start from. */
+export async function loadNewMailing() {
+  const [options, { templates }] = await Promise.all([loadAudienceOptions(), loadTemplates()]);
+  return { options, templates };
+}
 
 export const loadStories = () => call(listStories, {});
 

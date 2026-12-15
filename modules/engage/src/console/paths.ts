@@ -8,6 +8,8 @@ export const NEW_MAILING_PATH = '/communications/new';
 export const mailingPath = (mailingId: string) => `/communications/${mailingId}`;
 export const editMailingPath = (mailingId: string) => `/communications/${mailingId}/edit`;
 
+export const TEMPLATES_PATH = '/communications/templates';
+
 export const STORIES_PATH = '/communications/stories';
 export const NEW_STORY_PATH = '/communications/stories/new';
 

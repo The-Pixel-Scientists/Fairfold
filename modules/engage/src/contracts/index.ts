@@ -19,8 +19,11 @@ export {
   deliveryQuerySchema,
   deliverySchema,
   deliveryStates,
+  BOUNCE_WINDOW_DAYS,
+  UNSUBSCRIBE_WINDOW_DAYS,
   mailingInputSchema,
   mailingListSchema,
+  mailingReactionsSchema,
   mailingSchema,
   mailingStates,
   mailingSummarySchema,
@@ -37,10 +40,29 @@ export {
   type Mailing,
   type MailingInput,
   type MailingList,
+  type MailingReactions,
   type MailingState,
   type MailingSummary,
+  sendInputSchema,
+  type SendInput,
 } from './mailings.ts';
-export { MAX_RECIPIENTS, engageMessages, engageRefusals, type EngageMessage } from './messages.ts';
+export {
+  MAX_RECIPIENTS,
+  MAX_SEND_AHEAD_DAYS,
+  MIN_SEND_AHEAD_MINUTES,
+  engageMessages,
+  engageRefusals,
+  type EngageMessage,
+} from './messages.ts';
+export {
+  MAX_TEMPLATES,
+  templateInputSchema,
+  templateListSchema,
+  templateSchema,
+  type Template,
+  type TemplateInput,
+  type TemplateList,
+} from './templates.ts';
 export {
   cancelMailing,
   createMailing,
@@ -53,6 +75,10 @@ export {
   removeMailing,
   sendMailing,
   updateMailing,
+  listTemplates,
+  createTemplate,
+  updateTemplate,
+  removeTemplate,
   addStoryConsent,
   createStory,
   getStory,

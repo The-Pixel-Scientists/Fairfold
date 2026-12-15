@@ -16,12 +16,15 @@ import type { ConsentPurpose } from '@pixel-scientists/party/contracts';
 
 import {
   MAX_RECIPIENTS,
+  MAX_SEND_AHEAD_DAYS,
+  MIN_SEND_AHEAD_MINUTES,
   engageRefusals,
   type AudienceEstimate,
   type Delivery,
   type DeliveryPage,
   type DeliveryState,
   type Mailing,
+  type SendInput,
 } from '../contracts/index.ts';
 import {
   engageDb,
@@ -82,8 +85,30 @@ export function sendingHandlers(deps: EngageDependencies) {
     };
   }
 
-  async function sendMailing({ tx, context, input }: Args<MailingParams>): Promise<Mailing> {
+  /** The time a mailing sent later starts, checked against the window it may start in. */
+  function startTime(sendAt: string | null): Date | null {
+    if (sendAt === null) return null;
+    const at = new Date(sendAt);
+    const now = (deps.now ?? (() => new Date()))().getTime();
+    const problem =
+      at.getTime() < now + MIN_SEND_AHEAD_MINUTES * 60_000
+        ? engageRefusals.sendAtPast
+        : at.getTime() > now + MAX_SEND_AHEAD_DAYS * 86_400_000
+          ? engageRefusals.sendAtFar
+          : null;
+    if (problem !== null) {
+      throw deps.refuse(400, problem, [{ field: 'body.sendAt', message: problem }]);
+    }
+    return at;
+  }
+
+  async function sendMailing({
+    tx,
+    context,
+    input,
+  }: Args<MailingParams & { body: SendInput }>): Promise<Mailing> {
     const { mailingId } = input.params;
+    const sendAfter = startTime(input.body.sendAt);
     const row = await readMailingRow(tx, mailingId, true);
     if (row === undefined) throw deps.notFound();
     if (row.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
@@ -108,6 +133,7 @@ export function sendingHandlers(deps: EngageDependencies) {
       .set({
         state: 'queued',
         queued_by: context.membership.id,
+        send_after: sendAfter,
         updated_by: context.membership.id,
       })
       .where('id', '=', mailingId)
@@ -127,11 +153,17 @@ export function sendingHandlers(deps: EngageDependencies) {
     await deps.queueSend(tx, mailingId, {
       membershipId: context.membership.id,
       requestId: context.requestId,
+      ...(sendAfter === null ? {} : { startAfter: sendAfter }),
     });
     await context.audit.record({
       action: 'engage.mailing.queued',
       entityId: mailingId,
-      changes: { 'engage.mailing.state': { before: 'draft', after: 'queued' } },
+      changes: {
+        'engage.mailing.state': { before: 'draft', after: 'queued' },
+        ...(sendAfter === null
+          ? {}
+          : { 'engage.mailing.send_after': { after: sendAfter.toISOString() } }),
+      },
     });
     const queued = await readMailingRow(tx, mailingId);
     if (queued === undefined) throw deps.notFound();

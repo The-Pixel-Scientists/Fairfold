@@ -57,6 +57,7 @@ describe('engage routes', () => {
         'GET /console/mailings/:mailingId',
         'GET /console/mailings/:mailingId/audience',
         'GET /console/mailings/:mailingId/deliveries',
+        'GET /console/mailing-templates',
         'GET /console/stories',
         'GET /console/published-stories',
         'GET /console/stories/:storyId',
@@ -65,6 +66,9 @@ describe('engage routes', () => {
         'POST /console/mailings',
         'PUT /console/mailings/:mailingId',
         'DELETE /console/mailings/:mailingId',
+        'POST /console/mailing-templates',
+        'PUT /console/mailing-templates/:templateId',
+        'DELETE /console/mailing-templates/:templateId',
       ],
       'engage.mailings.send': [
         'POST /console/mailings/:mailingId/send',
@@ -91,7 +95,7 @@ describe('engage routes', () => {
 
   it('make the create idempotent', () => {
     const creates = engageRoutes.filter((route) => Object.hasOwn(route.responses, 201));
-    expect(creates).toEqual([routes.createMailing, routes.createStory]);
+    expect(creates).toEqual([routes.createMailing, routes.createTemplate, routes.createStory]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
 

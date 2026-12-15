@@ -9,7 +9,9 @@
 // address, a name or the message, so nothing in it is personal, and its
 // subject path is the person. A story is staff's words about funded work,
 // published only with the consent of the people in it; each consent row
-// names its person and holds dates and codes. Nothing is special category.
+// names its person and holds dates and codes. A mailing template (migration
+// 0309) is staff's reusable words, under the same rule as a mailing's.
+// Nothing is special category.
 //
 // Every row is kept for the tenant's lifetime: a mailing and its deliveries
 // are the funder's record of what it sent to whom, and of the consent check
@@ -45,6 +47,16 @@ export const engage = {
     queued_at: internal,
     queued_by: internal,
     completed_at: internal,
+    send_after: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.mailing_template': {
+    ...key,
+    name: internal,
+    subject: internal,
+    body: internal,
     ...times,
     created_by: internal,
     updated_by: internal,
@@ -107,6 +119,12 @@ const communications = (
 
 export const engageProcessing: ProcessingRegistry<typeof engage> = {
   'engage.mailing': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // Reusable words for a mailing, about no person (#189).
+  'engage.mailing_template': communications({
     legalBasis: 'legitimate_interests',
     dataSubjects: [],
     dataCategories: [],

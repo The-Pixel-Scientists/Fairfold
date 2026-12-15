@@ -2,13 +2,13 @@
 
 import { PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 
-import { loadAudienceOptions } from './loaders.ts';
+import { loadNewMailing } from './loaders.ts';
 import { MailingForm } from './MailingForm.tsx';
 import { Gate } from './Page.tsx';
 import { ENGAGE_PATH } from './paths.ts';
 
 function NewMailing() {
-  const { state, retry } = useLoad(loadAudienceOptions);
+  const { state, retry } = useLoad(loadNewMailing);
   return (
     <>
       <PageHeader
@@ -17,7 +17,7 @@ function NewMailing() {
         description="Save a draft as soon as it has a name. Nothing is sent until you choose to send it."
       />
       <WhenLoaded state={state} label="Loading lists and segments" retry={retry}>
-        {(options) => <MailingForm options={options} />}
+        {({ options, templates }) => <MailingForm options={options} templates={templates} />}
       </WhenLoaded>
     </>
   );

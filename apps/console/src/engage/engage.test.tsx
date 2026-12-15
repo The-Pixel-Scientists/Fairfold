@@ -31,9 +31,11 @@ const draft = {
   deliveries: none,
   outcomes: [],
   queuedAt: null,
+  sendAfter: null,
   completedAt: null,
   createdAt: stamp,
   updatedAt: stamp,
+  reactions: { unsubscribed: 0, bounced: 0 },
 };
 
 const sentMailing = {
@@ -51,7 +53,9 @@ const sentMailing = {
 };
 
 const summary = Object.fromEntries(
-  Object.entries(draft).filter(([key]) => key !== 'body' && key !== 'outcomes'),
+  Object.entries(draft).filter(
+    ([key]) => key !== 'body' && key !== 'outcomes' && key !== 'reactions',
+  ),
 );
 
 const options = {
@@ -69,6 +73,8 @@ const api = {
   send: `POST /console/mailings/${MAILING}/send`,
   cancel: `POST /console/mailings/${MAILING}/cancel`,
   remove: `DELETE /console/mailings/${MAILING}`,
+  templates: 'GET /console/mailing-templates',
+  createTemplate: 'POST /console/mailing-templates',
 };
 
 const session = (roles: Parameters<typeof consoleSession>[0] = {}) => ({
@@ -156,6 +162,7 @@ describe('a draft', () => {
     const sent = stubApi({
       ...session(),
       [api.options]: ok(options),
+      [api.templates]: ok({ templates: [] }),
       [api.create]: {
         status: 201,
         body: { ...draft, subject: '', body: '', audience: null, purpose: null },
@@ -257,7 +264,7 @@ describe('a draft', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Send mailing' }));
 
     expect(await screen.findByText('This mailing is going out')).toBeTruthy();
-    expect(sent.some(({ key }) => key === api.send)).toBe(true);
+    expect(sent.find(({ key }) => key === api.send)?.body).toEqual({ sendAt: null });
     expect(screen.getByRole('button', { name: 'Stop sending' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
   });
@@ -272,7 +279,7 @@ describe('a draft', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Send mailing' }));
 
     expect(await within(dialog).findByRole('alert')).toBeTruthy();
-    expect(within(dialog).getByRole('alert').textContent).toBe(engageRefusals.notSetUp);
+    expect(within(dialog).getByRole('alert').textContent).toContain(engageRefusals.notSetUp);
   });
 
   it('gives a reader the words and the estimate, and no way to change or send', async () => {
@@ -312,5 +319,152 @@ describe('a mailing that was sent', () => {
 
     expect(await screen.findByText('This mailing can no longer be changed')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull();
+  });
+});
+
+describe('sending later, templates and what people did', () => {
+  it('sends at a chosen time, and the page then says when', async () => {
+    const user = userEvent.setup();
+    const at = '2026-12-20T09:30:00.000Z';
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.send]: ok({
+        ...draft,
+        state: 'queued',
+        queuedAt: stamp,
+        sendAfter: at,
+        deliveries: { ...none, pending: 44 },
+        outcomes: [{ state: 'pending', code: null, people: 44 }],
+      }),
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
+    await user.click(within(dialog).getByRole('radio', { name: 'At a time I choose' }));
+    const when = within(dialog).getByLabelText(/^Date and time to send/);
+    await user.clear(when);
+    await user.type(when, '2026-12-20T09:30');
+    await user.click(within(dialog).getByRole('button', { name: 'Send it later' }));
+
+    expect(await screen.findByText(/^This mailing sends on 20 December 2026/)).toBeTruthy();
+    const body = sent.find(({ key }) => key === api.send)?.body as { sendAt: string };
+    expect(new Date(body.sendAt).getTime()).toBe(new Date('2026-12-20T09:30').getTime());
+    expect(screen.queryByText('This mailing is going out')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop sending' })).toBeTruthy();
+  });
+
+  it('saves a mailing’s words as a template', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.createTemplate]: {
+        status: 201,
+        body: {
+          id: uuid(50),
+          name: 'Spring news',
+          subject: draft.subject,
+          body: draft.body,
+          createdAt: stamp,
+          updatedAt: stamp,
+        },
+      },
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Save as a template' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Save as a template' });
+    await user.click(within(dialog).getByRole('button', { name: 'Save template' }));
+
+    expect(await screen.findByText('Saved as a template')).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.createTemplate)?.body).toEqual({
+      name: 'Spring news',
+      subject: draft.subject,
+      body: draft.body,
+    });
+  });
+
+  it('starts a new mailing from a template', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...session(),
+      [api.options]: ok(options),
+      [api.templates]: ok({
+        templates: [
+          {
+            id: uuid(50),
+            name: 'Newsletter',
+            subject: 'News from the fund',
+            body: 'Dear friends,',
+            createdAt: stamp,
+            updatedAt: stamp,
+          },
+        ],
+      }),
+    });
+    openConsole('/northfield/communications/new');
+
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: /^Start from a template/ }),
+      'Newsletter',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(/^Name/).value).toBe('Newsletter');
+    expect(screen.getByLabelText<HTMLInputElement>(/^Subject/).value).toBe('News from the fund');
+  });
+
+  it('lists templates, and makes one', async () => {
+    const user = userEvent.setup();
+    const made = {
+      id: uuid(51),
+      name: 'Invitation',
+      subject: 'Come to our open day',
+      body: 'We would like to see you.',
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    let templates: object[] = [];
+    const sent = stubApi({
+      ...session(),
+      [api.templates]: () => ok({ templates }),
+      [api.createTemplate]: () => {
+        templates = [made];
+        return { status: 201, body: made };
+      },
+    });
+    openConsole('/northfield/communications/templates');
+
+    expect(await heading('Mailing templates')).toBeTruthy();
+    expect(screen.getByText('No templates yet')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'New template' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New template' });
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Invitation');
+    await user.type(within(dialog).getByLabelText(/^Subject/), 'Come to our open day');
+    await user.type(within(dialog).getByLabelText(/^Message/), 'We would like to see you.');
+    await user.click(within(dialog).getByRole('button', { name: 'Save template' }));
+
+    const table = await screen.findByRole('table', { name: 'Mailing templates' });
+    expect(within(table).getByRole('row', { name: /Invitation/ }).textContent).toContain(
+      'Come to our open day',
+    );
+    expect(sent.find(({ key }) => key === api.createTemplate)?.body).toEqual({
+      name: 'Invitation',
+      subject: 'Come to our open day',
+      body: 'We would like to see you.',
+    });
+  });
+
+  it('counts who unsubscribed or bounced after it was sent', async () => {
+    stubApi({
+      ...session(),
+      [api.read]: ok({ ...sentMailing, reactions: { unsubscribed: 2, bounced: 1 } }),
+      [api.options]: ok(options),
+    });
+    openConsole(page);
+
+    const figures = await screen.findByRole('group', { name: 'What happened' });
+    expect(figures.textContent).toContain('Unsubscribed since2');
+    expect(figures.textContent).toContain('Bounced1');
   });
 });

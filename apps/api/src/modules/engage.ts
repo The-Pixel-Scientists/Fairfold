@@ -25,6 +25,7 @@ import {
   engageSubjectData,
   engageSubjectRules,
   mailingSender,
+  readTemplate,
   type Audiences,
   type SendChecked,
 } from '@pixel-scientists/engage/server';
@@ -127,6 +128,7 @@ export const engageComposition: ModuleFactory = (deps) => {
         mailingSendQueue,
         { mailingId },
         { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+        by.startAfter === undefined ? {} : { startAfter: by.startAfter },
       );
     },
   });
@@ -164,6 +166,16 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.removeMailing, handlers.removeMailing),
       route(engageRoutes.sendMailing, handlers.sendMailing),
       route(engageRoutes.cancelMailing, handlers.cancelMailing),
+      route(engageRoutes.listTemplates, handlers.listTemplates),
+      route(engageRoutes.createTemplate, handlers.createTemplate, {
+        replay: async ({ tx, id }) => {
+          const template = await readTemplate(tx, platform.created(id));
+          if (template === undefined) throw platform.notFound();
+          return template;
+        },
+      }),
+      route(engageRoutes.updateTemplate, handlers.updateTemplate),
+      route(engageRoutes.removeTemplate, handlers.removeTemplate),
       route(engageRoutes.listStories, handlers.listStories),
       route(engageRoutes.listPublishedStories, handlers.listPublishedStories),
       route(engageRoutes.getStory, handlers.getStory),

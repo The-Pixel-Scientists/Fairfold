@@ -97,6 +97,8 @@ const mailingShape = {
   state: z.enum(mailingStates),
   deliveries: deliveryCountsSchema,
   queuedAt: timestampSchema.nullable(),
+  /** When a mailing sent later starts; null for one sent at once, or a draft. */
+  sendAfter: timestampSchema.nullable(),
   completedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
@@ -120,12 +122,37 @@ export const deliveryOutcomeSchema = z.object({
 
 export type DeliveryOutcome = z.infer<typeof deliveryOutcomeSchema>;
 
+/**
+ * What people did after it was sent to them, from party's suppressions:
+ * unsubscribed from its purpose within 30 days, or their address bounced
+ * within 7. Counts only.
+ */
+export const mailingReactionsSchema = z.object({
+  unsubscribed: countSchema,
+  bounced: countSchema,
+});
+
+export type MailingReactions = z.infer<typeof mailingReactionsSchema>;
+
+/** Days after a send in which an unsubscribe counts against the mailing. */
+export const UNSUBSCRIBE_WINDOW_DAYS = 30;
+/** Days after a send in which a bounce counts against the mailing. */
+export const BOUNCE_WINDOW_DAYS = 7;
+
 export const mailingSchema = z.object({
   ...mailingShape,
   body: z.string(),
   /** Most people first. */
   outcomes: z.array(deliveryOutcomeSchema),
+  reactions: mailingReactionsSchema,
 });
+
+/** Send now, or at a time in the next 90 days. */
+export const sendInputSchema = z.strictObject({
+  sendAt: timestampSchema.nullable().default(null),
+});
+
+export type SendInput = z.infer<typeof sendInputSchema>;
 
 export type Mailing = z.infer<typeof mailingSchema>;
 

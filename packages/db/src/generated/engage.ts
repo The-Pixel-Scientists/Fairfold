@@ -35,7 +35,20 @@ export interface EngageMailing {
   purpose: string | null;
   queued_at: Timestamp | null;
   queued_by: string | null;
+  send_after: Timestamp | null;
   state: Generated<string>;
+  subject: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface EngageMailingTemplate {
+  body: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  name: string;
   subject: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -77,6 +90,7 @@ export interface EngageStoryConsent {
 export interface DB {
   'engage.delivery': EngageDelivery;
   'engage.mailing': EngageMailing;
+  'engage.mailing_template': EngageMailingTemplate;
   'engage.story': EngageStory;
   'engage.story_consent': EngageStoryConsent;
 }

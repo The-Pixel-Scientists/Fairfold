@@ -28,6 +28,7 @@ import {
   mailingInputSchema,
   mailingListSchema,
   mailingSchema,
+  sendInputSchema,
 } from './mailings.ts';
 import {
   consentEndInputSchema,
@@ -37,6 +38,7 @@ import {
   storyListSchema,
   storySchema,
 } from './stories.ts';
+import { templateInputSchema, templateListSchema, templateSchema } from './templates.ts';
 
 const base = { audience: 'console', module: 'engage', scope: 'tenant' } as const;
 const read = { ...base, permission: 'engage.mailings.read' } as const;
@@ -129,7 +131,9 @@ export const sendMailing = defineRoute({
   ...mailing,
   method: 'POST',
   path: '/console/mailings/:mailingId/send',
-  summary: 'Queue a mailing for everyone in its audience who agreed to its purpose',
+  summary:
+    'Queue a mailing for everyone in its audience who agreed to its purpose, now or at a later time',
+  body: sendInputSchema,
   responses: { 200: mailingSchema },
 });
 
@@ -247,6 +251,45 @@ export const withdrawStory = defineRoute({
   responses: { 200: storySchema },
 });
 
+const template = { params: z.strictObject({ templateId: idSchema }) } as const;
+
+export const listTemplates = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/mailing-templates',
+  summary: 'List mailing templates, by name',
+  responses: { 200: templateListSchema },
+});
+
+export const createTemplate = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/mailing-templates',
+  summary: 'Make a mailing template',
+  body: templateInputSchema,
+  responses: { 201: templateSchema },
+});
+
+export const updateTemplate = defineRoute({
+  ...manage,
+  ...template,
+  method: 'PUT',
+  path: '/console/mailing-templates/:templateId',
+  summary: "Change a mailing template's name or words; mailings made from it keep theirs",
+  body: templateInputSchema,
+  responses: { 200: templateSchema },
+});
+
+export const removeTemplate = defineRoute({
+  ...manage,
+  ...template,
+  method: 'DELETE',
+  path: '/console/mailing-templates/:templateId',
+  summary: 'Remove a mailing template; mailings made from it keep their words',
+  responses: { 204: null },
+});
+
 export const engageRoutes = {
   listMailings,
   listAudienceOptions,
@@ -258,6 +301,10 @@ export const engageRoutes = {
   removeMailing,
   sendMailing,
   cancelMailing,
+  listTemplates,
+  createTemplate,
+  updateTemplate,
+  removeTemplate,
   listStories,
   listPublishedStories,
   getStory,
