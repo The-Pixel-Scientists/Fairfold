@@ -51,3 +51,4 @@ export * from './theme/index.ts';
 export * from './combobox/index.ts';
 export * from './approval/index.ts';
 export * from './record-access/index.ts';
+export * from './tasks/index.ts';

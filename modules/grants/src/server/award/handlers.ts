@@ -57,6 +57,8 @@ import { ensureThread } from '../messages/thread.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import type { GrantsDependencies } from '../programme/context.ts';
+import { makeTemplateTasks } from '../tasks/make.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
@@ -116,9 +118,10 @@ const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
   );
 
 export function awardHandlers(
-  deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> & {
-    readonly schedule: ScheduleFunctions;
-  },
+  deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> &
+    Pick<GrantsDependencies, 'tasks'> & {
+      readonly schedule: ScheduleFunctions;
+    },
 ) {
   async function staffApplication(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -1263,6 +1266,7 @@ export function awardHandlers(
       entityId: application.id,
       changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
     });
+    await makeTemplateTasks(tx, deps.tasks, context.audit, 'agreement_accepted', [application.id]);
     return applicantView(tx, application.id, awardMinor);
   }
 

@@ -71,6 +71,12 @@ export const governance = {
     archived_at: internal,
     ...changed,
   },
+  'governance.meeting_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    meeting_id: internal,
+  },
   'governance.meeting': {
     ...key,
     board_id: internal,
@@ -162,6 +168,7 @@ const business = {
 export const governanceSubjects: SubjectPathRegistry = {
   'governance.board': business,
   'governance.meeting': business,
+  'governance.meeting_task': business,
   'governance.agenda_item': business,
   'governance.decision_record': business,
   'governance.decision_subject': { kind: 'party', column: 'organisation_id' },
@@ -182,6 +189,7 @@ const record = (named: boolean): ProcessingEntry => ({
 export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.board': record(true),
   'governance.meeting': record(true),
+  'governance.meeting_task': record(false),
   'governance.agenda_item': record(true),
   'governance.decision_record': record(true),
   'governance.delegation_rule': record(false),

@@ -15,6 +15,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.updated',
   'grants.round.stages_changed',
   'grants.round.report_form_changed',
+  'grants.round.task_templates_changed',
   'grants.stage.rubric_changed',
   'grants.review_kind.named',
   // Form versions (S05-06).
@@ -119,6 +120,8 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // Money paid back on an award recorded, or voided as recorded in error (migration 0304).
   'grants.application.repayment_recorded',
   'grants.application.repayment_voided',
+  // A task added to an application, by staff or by a round's template (migration 0305).
+  'grants.application.task_added',
   'grants.application.spend_reported',
   'grants.application.message_sent',
   'grants.application.messages_viewed',

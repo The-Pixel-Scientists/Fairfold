@@ -130,6 +130,13 @@ export interface GovernanceMeeting {
   updated_by: string;
 }
 
+export interface GovernanceMeetingTask {
+  id: Generated<string>;
+  meeting_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
 export interface GovernanceVote {
   choice: string;
   conflict_interest_id: string | null;
@@ -149,5 +156,6 @@ export interface DB {
   'governance.declared_interest': GovernanceDeclaredInterest;
   'governance.delegation_rule': GovernanceDelegationRule;
   'governance.meeting': GovernanceMeeting;
+  'governance.meeting_task': GovernanceMeetingTask;
   'governance.vote': GovernanceVote;
 }

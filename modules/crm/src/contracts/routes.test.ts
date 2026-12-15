@@ -83,6 +83,8 @@ describe('crm routes', () => {
           "GET /console/crm/imports/:importId crm.imports.run",
           "GET /console/crm/imports/:importId/rows crm.imports.run",
           "POST /console/crm/imports/:importId/confirmation crm.imports.run",
+          "GET /console/crm/organisations/:organisationId/tasks crm.records.read",
+          "POST /console/crm/organisations/:organisationId/tasks crm.records.read",
         ]
       `);
     for (const route of routes) {

@@ -99,6 +99,10 @@ export const platformAuditActions = defineAuditActions('platform', [
   // A list downloaded as CSV from the console (issue 174). Values are the
   // list's key, the number of rows and the filters chosen: never search text.
   'platform.list.downloaded',
+  // A task changed: where it stands, who does it, when it is due (issue 179).
+  // Values are ids, statuses and dates, never a title or its detail.
+  'platform.task.added',
+  'platform.task.changed',
   // A file stored clean, a file refused as infected or unchecked, and a staff
   // download (ADR 0047). Their values are ids, type, size and verdict, never
   // the file's name.

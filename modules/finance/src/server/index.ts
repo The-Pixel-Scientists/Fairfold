@@ -44,3 +44,4 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...ledgerHandlers(deps),
   };
 }
+export { paymentTasks } from './tasks.ts';

@@ -25,6 +25,7 @@ import { formatLocal } from './format.ts';
 import { loadReminders, loadRound, loadRoundHistory } from './loaders.ts';
 import { MonitoringChoice } from './MonitoringChoice.tsx';
 import { RoundAdjustments } from './RoundAdjustments.tsx';
+import { RoundTasks } from './RoundTasks.tsx';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
 import {
   editRoundPath,
@@ -321,6 +322,11 @@ function RoundOverview({ roundId }: { roundId: string }) {
                 id: 'reminders',
                 label: 'Reminders',
                 content: <RemindersTab round={round} />,
+              },
+              {
+                id: 'tasks',
+                label: 'Tasks',
+                content: <RoundTasks roundId={roundId} />,
               },
               ...(adjust
                 ? [

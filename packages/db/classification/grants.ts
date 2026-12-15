@@ -546,6 +546,29 @@ export const grants = {
     created_at: internal,
     created_by: internal,
   },
+  'grants.application_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    application_id: internal,
+  },
+  // A template's title and detail are configuration, about no one.
+  'grants.task_template': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    trigger: internal,
+    stage_id: internal,
+    title: internal,
+    detail: internal,
+    due_days: internal,
+    assign_to: internal,
+    assignee_id: internal,
+    position: internal,
+    created_by: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
   'grants.finance_reference': {
     tenant_id: internal,
     id: internal,
@@ -624,8 +647,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_revision': throughApplication,
   'grants.finance_reference': throughApplication,
   'grants.repayment': throughApplication,
-  // grants.label, grants.saved_view and grants.reminder_setting are
-  // configuration, about no subject.
+  'grants.application_task': throughApplication,
+  // grants.label, grants.saved_view, grants.reminder_setting and
+  // grants.task_template are configuration, about no subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -730,6 +754,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.application_revision': application('grant_applications', 'contract'),
   'grants.finance_reference': application('grant_monitoring', 'contract'),
   'grants.repayment': application('grant_monitoring', 'contract'),
+  'grants.application_task': application('grant_applications', 'contract'),
+  'grants.task_template': setUp,
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

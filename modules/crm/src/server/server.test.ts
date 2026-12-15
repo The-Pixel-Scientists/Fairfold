@@ -12,14 +12,19 @@ import { permissionsFor } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
 import { classification, subjectPaths } from '../../../../packages/db/classification.ts';
-import { crmRoutes, importRoutes, segmentFields } from '../contracts/index.ts';
+import {
+  crmRoutes,
+  importRoutes,
+  organisationTaskRoutes,
+  segmentFields,
+} from '../contracts/index.ts';
 import * as server from './index.ts';
 import { subjectTables } from './subject-data.ts';
 
 const handlers = server.crmHandlers({} as server.CrmDependencies);
 
-/** Routes another task owns, or that wait for a schema or a decision. */
-const notBuilt = Object.keys(importRoutes);
+/** Routes another task owns, or that wait for a schema or a decision; the platform answers the task routes. */
+const notBuilt = [...Object.keys(importRoutes), ...Object.keys(organisationTaskRoutes)];
 
 describe('crm routes', () => {
   const built = Object.entries(crmRoutes).filter(([name]) => !notBuilt.includes(name));
@@ -51,6 +56,7 @@ describe('crm routes', () => {
       'crmRepoint',
       'crmSubjectData',
       'crmTimelineEvents',
+      'organisationTasks',
     ]);
   });
 });

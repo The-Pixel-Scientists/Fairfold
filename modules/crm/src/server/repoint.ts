@@ -3,7 +3,7 @@
 // crm's part of a merge (ADR 0025), run in the merge's own transaction like
 // every module's, whether or not crm is switched on for the tenant. The
 // loser's list memberships, interactions and external references move to
-// the survivor, and so do its relationships. A list the survivor is already on keeps only the survivor's
+// the survivor, and so do its relationships and the tasks on it. A list the survivor is already on keeps only the survivor's
 // membership, and an event-fed interaction the survivor already has stays on
 // the loser, since no app role may delete an interaction and the unique key
 // refuses a second one. Merge records are never touched: they keep the ids
@@ -117,6 +117,14 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
     relationships.push(...rows);
   }
 
+  // Tasks on the organisation go with it (issue 179).
+  const tasks = await db
+    .updateTable('crm.organisation_task')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+
   return {
     ok: true,
     rows: [
@@ -124,6 +132,7 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
       ...moved('crm.interaction', interactions),
       ...moved('crm.external_reference', references),
       ...moved('crm.relationship', relationships),
+      ...moved('crm.organisation_task', tasks),
     ],
   };
 }
@@ -142,6 +151,7 @@ async function restore(
     'crm.interaction',
     'crm.external_reference',
     'crm.relationship',
+    'crm.organisation_task',
   ]);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = crmDb(tx);
@@ -187,6 +197,16 @@ async function restore(
         .execute();
       moved += back.length;
     }
+  }
+  if (ids['crm.organisation_task'].length > 0) {
+    const back = await db
+      .updateTable('crm.organisation_task')
+      .set({ organisation_id: loserId })
+      .where('id', 'in', ids['crm.organisation_task'])
+      .where('organisation_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    moved += back.length;
   }
   return restoreResult(rows, moved);
 }

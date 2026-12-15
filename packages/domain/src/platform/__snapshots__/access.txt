@@ -5,6 +5,7 @@ platform.audit.read (console; tenant)
 platform.warehouse.export (console; tenant)
 platform.audit.export (console; tenant, step-up for changes)
 platform.search.use (console; tenant)
+platform.tasks.use (console; tenant)
 platform.lists.download (console; tenant)
 platform.files.download (console; tenant)
 platform.retention.manage (console; tenant, step-up for changes)
@@ -103,6 +104,7 @@ tenant_admin (console, "Administrator"):
   platform.warehouse.export
   platform.audit.export
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   platform.retention.manage
   platform.subject_access.request
@@ -143,6 +145,7 @@ programme_manager (console, "Programme manager"):
   grants.payments.request
   grants.variations.approve
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   platform.approvals.read
   platform.approvals.decide
@@ -184,6 +187,7 @@ reviewer (console, "Reviewer"):
 due_diligence_officer (console, "Due diligence officer"):
   platform.files.download
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   assure.lookup.read
@@ -204,6 +208,7 @@ data_protection_lead (console, "Data protection lead"):
 analyst (console, "Analyst"):
   platform.files.download
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   insight.reports.read
   insight.reports.manage
@@ -216,6 +221,7 @@ analyst (console, "Analyst"):
 
 payments_preparer (console, "Prepare payments"):
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   platform.approvals.read
@@ -226,6 +232,7 @@ payments_preparer (console, "Prepare payments"):
 
 payments_approver (console, "Approve payments"):
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   platform.approvals.read
@@ -238,6 +245,7 @@ payments_approver (console, "Approve payments"):
 
 payments_releaser (console, "Release payments"):
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   finance.payees.read

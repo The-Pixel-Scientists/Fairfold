@@ -30,6 +30,8 @@ platform.break_glass.opened: Emergency access opened
 platform.break_glass.reviewed: Emergency access reviewed
 platform.warehouse.exported: Warehouse exported
 platform.list.downloaded: List downloaded
+platform.task.added: Task added
+platform.task.changed: Task changed
 platform.file.uploaded: File uploaded
 platform.file.refused: File refused
 platform.file.downloaded: File downloaded

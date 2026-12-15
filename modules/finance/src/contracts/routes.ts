@@ -19,6 +19,7 @@
 // member to have signed in again in the last few minutes, and so does every
 // approval.
 
+import { paymentTaskRoutes } from './tasks.ts';
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
@@ -273,4 +274,5 @@ export const financeRoutes = {
   markPaymentRunPaid,
   cancelPaymentRun,
   ...ledgerRoutes,
+  ...paymentTaskRoutes,
 } as const;

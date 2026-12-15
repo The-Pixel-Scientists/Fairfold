@@ -62,3 +62,4 @@ export function crmHandlers(deps: CrmDependencies) {
     ...timelineHandlers(deps),
   };
 }
+export { organisationTasks } from './tasks.ts';

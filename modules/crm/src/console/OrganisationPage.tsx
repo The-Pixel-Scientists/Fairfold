@@ -8,6 +8,7 @@ import {
   Link,
   NotFoundPage,
   PageHeader,
+  RecordTasksPanel,
   Panel,
   SummaryList,
   Tag,
@@ -18,6 +19,7 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { crmRoutes } from '../contracts/index.ts';
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
 import { useOrganisationExtensions } from './extensions.tsx';
 import { Gate, useParam } from './Gate.tsx';
@@ -180,6 +182,14 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   Summary !== undefined && <Summary key={key} organisationId={organisation.id} />,
               )}
               <Details organisation={organisation} changing={changing} />
+              <RecordTasksPanel
+                routes={{
+                  list: crmRoutes.listOrganisationTasks,
+                  add: crmRoutes.addOrganisationTask,
+                }}
+                params={{ organisationId: organisation.id }}
+                record="this organisation"
+              />
               <Panel
                 title="Identifiers"
                 actions={

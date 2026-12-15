@@ -143,6 +143,13 @@ export interface CrmMergeRecordRow {
   tenant_id: string;
 }
 
+export interface CrmOrganisationTask {
+  id: Generated<string>;
+  organisation_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
 export interface CrmRelationship {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -196,6 +203,7 @@ export interface DB {
   'crm.list_member': CrmListMember;
   'crm.merge_record': CrmMergeRecord;
   'crm.merge_record_row': CrmMergeRecordRow;
+  'crm.organisation_task': CrmOrganisationTask;
   'crm.relationship': CrmRelationship;
   'crm.relationship_kind': CrmRelationshipKind;
   'crm.segment': CrmSegment;

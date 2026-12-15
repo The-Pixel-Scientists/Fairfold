@@ -9,6 +9,7 @@ import {
   searchAuditEvents,
 } from '@pixel-scientists/domain/platform/audit-log';
 import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
+import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
   readErasureRequest,
@@ -71,6 +72,7 @@ import {
   monitoringRoutes,
   financeRoutes,
   noteRoutes,
+  grantsTaskRoutes,
   reportRoutes,
   awardRoutes,
   programmeFileRoutes,
@@ -175,6 +177,7 @@ describe('composeModules', () => {
       archiveTeam,
       addTeamMember,
       removeTeamMember,
+      ...Object.values(platformTaskRoutes),
       getSettings,
       updateSettings,
       getWording,
@@ -216,6 +219,7 @@ describe('composeModules', () => {
       ...Object.values(assistedRoutes),
       ...Object.values(financeRoutes),
       ...Object.values(noteRoutes),
+      ...Object.values(grantsTaskRoutes),
       ...Object.values(messageRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),

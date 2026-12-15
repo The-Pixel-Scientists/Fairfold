@@ -15,6 +15,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import {
@@ -24,6 +25,7 @@ import {
   paymentBases,
   variationStatuses,
 } from '../../contracts/index.ts';
+import { applicationTaskRoutes } from '../../contracts/index.ts';
 import type { Payment, Report, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
@@ -409,6 +411,11 @@ function GrantView({ grant }: { grant: Grant }) {
           <VariationsPanel grant={grant} />
         </div>
         <div className="flex flex-col gap-6">
+          <RecordTasksPanel
+            routes={applicationTaskRoutes}
+            params={{ submissionId: grant.submission.id }}
+            record="this grant"
+          />
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
           <CloseoutPanel grant={grant} />

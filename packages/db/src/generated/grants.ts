@@ -149,6 +149,13 @@ export interface GrantsApplicationRevision {
   tenant_id: string;
 }
 
+export interface GrantsApplicationTask {
+  application_id: string;
+  id: Generated<string>;
+  task_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsAssignment {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -614,6 +621,23 @@ export interface GrantsStageTransition {
   to_stage_id: string;
 }
 
+export interface GrantsTaskTemplate {
+  assign_to: Generated<string>;
+  assignee_id: string | null;
+  created_by: string;
+  detail: Generated<string>;
+  due_days: Generated<number>;
+  id: Generated<string>;
+  position: number;
+  round_id: string;
+  stage_id: string | null;
+  tenant_id: string;
+  title: string;
+  trigger: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsVariation {
   application_id: string;
   approval_request_id: string;
@@ -644,6 +668,7 @@ export interface DB {
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
   'grants.application_revision': GrantsApplicationRevision;
+  'grants.application_task': GrantsApplicationTask;
   'grants.assignment': GrantsAssignment;
   'grants.award_condition': GrantsAwardCondition;
   'grants.budget_line': GrantsBudgetLine;
@@ -676,5 +701,6 @@ export interface DB {
   'grants.spend_report': GrantsSpendReport;
   'grants.stage': GrantsStage;
   'grants.stage_transition': GrantsStageTransition;
+  'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;
 }

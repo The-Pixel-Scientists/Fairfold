@@ -2,6 +2,7 @@
 
 import {
   PageHeader,
+  RecordTasksPanel,
   Tabs,
   Tag,
   useLoad,
@@ -10,7 +11,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 
-import { submissionQuerySchema } from '../../contracts/index.ts';
+import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
@@ -139,6 +140,11 @@ function Detail({ submissionId }: { submissionId: string }) {
             <div className="flex flex-col gap-5">
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
+              <RecordTasksPanel
+                routes={applicationTaskRoutes}
+                params={{ submissionId: submission.id }}
+                record="this application"
+              />
               <RevisionsPanel submission={submission} />
               <AdjustmentsPanel submission={submission} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />

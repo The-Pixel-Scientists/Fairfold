@@ -171,6 +171,12 @@ export const crm = {
     ...times,
     ...actors,
   },
+  'crm.organisation_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    organisation_id: internal,
+  },
   'crm.relationship': {
     ...key,
     kind: internal,
@@ -199,6 +205,7 @@ export const crmSubjects: SubjectPathRegistry = {
   'crm.duplicate_dismissal': { kind: 'parties', columns: ['party_id', 'other_party_id'] },
   'crm.external_reference': { kind: 'party', column: 'party_id' },
   'crm.relationship': { kind: 'parties', columns: ['from_party_id', 'to_party_id'] },
+  'crm.organisation_task': { kind: 'party', column: 'organisation_id' },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -228,4 +235,5 @@ export const crmProcessing: ProcessingRegistry<typeof crm> = {
   'crm.external_reference': records(parties, ['online_identifiers']),
   'crm.relationship_kind': records([], []),
   'crm.relationship': records(parties, ['other']),
+  'crm.organisation_task': records(parties, ['other']),
 };

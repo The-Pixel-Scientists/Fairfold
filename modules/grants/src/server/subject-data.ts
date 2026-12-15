@@ -267,6 +267,8 @@ export const withheld = {
     'grants.application_note':
       'Staff notes about an application are not yet read for export: the export job cannot read them until the database grants it.',
     'grants.application_owner': 'Who owns an application is staff triage and names a staff member.',
+    'grants.application_task':
+      "Tasks on an application are staff's own work, not shown to applicants, and name a staff member.",
     'grants.application_label':
       'Labels on an application are staff triage, not shown to applicants.',
     'grants.adjustment':

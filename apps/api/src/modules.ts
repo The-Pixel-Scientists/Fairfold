@@ -39,6 +39,7 @@ import {
   reportRoutes,
   awardRoutes,
   noteRoutes,
+  grantsTaskRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -52,6 +53,7 @@ import {
   triageRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  applicationTasksAbout,
   csvExportHandlers,
   grantsErasure,
   grantsHandlers,
@@ -71,6 +73,7 @@ import {
   governanceHandlers,
   governanceRepoint,
   governanceSubjectData,
+  meetingTasks,
 } from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
@@ -120,6 +123,7 @@ import {
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
+import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
@@ -308,6 +312,7 @@ const platform: PlatformHelpers = {
   configHistory: readConfigHistory,
   membersWith,
   notes: notesPlatform,
+  tasks: tasksPlatform,
 };
 
 /** What a process has to give the modules; what it leaves out fails when a module uses it. */
@@ -366,6 +371,10 @@ const builtIn: ModuleComposition = {
   warehouse: [partyWarehouse, grantsWarehouse, impactWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
   repoints: [partyRepoint, grantsRepoint, governanceRepoint],
+  taskOwners: [
+    { kind: 'application', permission: 'grants.applications.read', about: applicationTasksAbout },
+    meetingTasks,
+  ],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -424,6 +433,11 @@ export function mergeCompositions(
       uniqueBy(rules, ([action]) => action, 'audit subject rule for'),
     ),
     agents: all.find(({ agents }) => agents !== undefined)?.agents,
+    taskOwners: uniqueBy(
+      all.flatMap(({ taskOwners = [] }) => taskOwners),
+      ({ kind }) => kind,
+      'task owner',
+    ),
   };
 }
 
@@ -477,6 +491,7 @@ export function composeModules(
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
     notes: notesPlatform,
+    tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
     payments: grantsPayments,
     ...deps.mail,
@@ -521,6 +536,7 @@ export function composeModules(
       ...teamRoutes(inputs.auth ?? noAuth),
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
       ...teamsRoutes(),
+      ...taskRoutes(composed.taskOwners),
       ...settingsRoutes,
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
@@ -687,6 +703,13 @@ export function composeModules(
           missing(),
       }),
       route(noteRoutes.listMentionableMembers, grants.listMentionableMembers),
+      route(grantsTaskRoutes.listApplicationTasks, grants.listApplicationTasks),
+      // A task has no replay of its own: the list answers again, with the task in it.
+      route(grantsTaskRoutes.addApplicationTask, grants.addApplicationTask, {
+        replay: ({ tx, context, input }) => grants.listApplicationTasks({ tx, context, input }),
+      }),
+      route(grantsTaskRoutes.getTaskTemplates, grants.getTaskTemplates),
+      route(grantsTaskRoutes.setTaskTemplates, grants.setTaskTemplates),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>
@@ -918,6 +941,11 @@ export function composeModules(
       }),
       route(governanceRoutes.updateInterest, governance.updateInterest),
       route(governanceRoutes.removeInterest, governance.removeInterest),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listMeetingTasks, add: governanceRoutes.addMeetingTask },
+        'meetingId',
+        meetingTasks,
+      ),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

@@ -41,3 +41,4 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...packHandlers(deps),
   };
 }
+export { meetingTasks } from './tasks.ts';

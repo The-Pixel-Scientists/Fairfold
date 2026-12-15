@@ -113,6 +113,12 @@ export const finance = {
   },
   'finance.payment_run_approval': { ...link, payment_run_id: internal },
   // Migration 0302: codes the funder's finance system uses, and the export's layout.
+  'finance.payment_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    payment_request_id: internal,
+  },
   'finance.reference': {
     ...key,
     payee_party_id: internal,
@@ -157,6 +163,11 @@ export const financeSubjects: SubjectPathRegistry = {
     reason: 'A link between a run and its approval request, with ids alone.',
   },
   'finance.reference': { kind: 'party', column: 'payee_party_id' },
+  'finance.payment_task': {
+    kind: 'join',
+    column: 'payment_request_id',
+    table: 'finance.payment_request',
+  },
   'finance.ledger_layout': {
     kind: 'none',
     reason: "The columns of the tenant's ledger export, about no one.",
@@ -186,5 +197,6 @@ export const financeProcessing: ProcessingRegistry<typeof finance> = {
   'finance.payment_run_item': payments(['applicant'], ['financial']),
   'finance.payment_run_approval': payments([], []),
   'finance.reference': payments(['applicant'], []),
+  'finance.payment_task': payments(['applicant'], []),
   'finance.ledger_layout': payments([], []),
 };

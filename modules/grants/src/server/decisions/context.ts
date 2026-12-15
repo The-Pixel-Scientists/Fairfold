@@ -24,7 +24,7 @@ export interface MailSender {
 
 export interface DecisionDependencies extends Pick<
   GrantsDependencies,
-  'notFound' | 'refuse' | 'publish'
+  'notFound' | 'refuse' | 'publish' | 'tasks'
 > {
   /**
    * Queues the job that sends one outbox row's email, in the request's transaction (ADR 0009).

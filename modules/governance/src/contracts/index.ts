@@ -130,3 +130,4 @@ export {
   updateMeeting,
   updateMember,
 } from './routes.ts';
+export { addMeetingTask, listMeetingTasks, meetingTaskRoutes } from './tasks.ts';

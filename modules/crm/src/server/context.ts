@@ -79,6 +79,12 @@ type Tables = {
     added_by: string;
     created_at: Generated<Date>;
   };
+  'crm.organisation_task': {
+    tenant_id: string;
+    id: Generated<string>;
+    task_id: string;
+    organisation_id: string;
+  };
   'crm.relationship': {
     id: Generated<string>;
     kind: string;

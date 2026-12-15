@@ -25,3 +25,4 @@ export {
   financeWorkflows,
   paymentRunWorkflow,
 } from './workflows.ts';
+export { paymentTaskRoutes } from './tasks.ts';

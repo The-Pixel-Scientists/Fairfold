@@ -22,6 +22,8 @@ export {
   type ReminderDependencies,
   type TemplateDependencies,
   type ViewDependencies,
+  type GrantsTasks,
+  applicationTasksAbout,
 } from './routes.ts';
 export {
   resolveViewForViewer,

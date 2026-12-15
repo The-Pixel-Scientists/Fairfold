@@ -26,7 +26,10 @@ describe('governance routes', () => {
   });
 
   it('change nothing under the read permission, and read with a GET', () => {
+    // Adding a task to a meeting is the one exception: whoever reads the meeting may add one
+    // if they also work on tasks, which the platform's handler checks (issue 179).
     for (const route of governanceRoutes) {
+      if (route === routes.addMeetingTask) continue;
       if (route.permission?.endsWith('.read')) expect(route.method).toBe('GET');
     }
   });

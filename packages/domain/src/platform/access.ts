@@ -107,6 +107,8 @@ export const permissions = {
     stepUp: true,
   },
   'platform.search.use': { app: 'console', label: 'Search across tools', scopes: ['tenant'] },
+  /** Their own tasks, and a task on a record they can see (issue 179). */
+  'platform.tasks.use': { app: 'console', label: 'Work on tasks', scopes: ['tenant'] },
   'platform.lists.download': {
     app: 'console',
     label: 'Download lists as CSV',

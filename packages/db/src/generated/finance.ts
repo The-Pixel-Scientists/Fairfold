@@ -124,6 +124,13 @@ export interface FinancePaymentRunItem {
   tenant_id: string;
 }
 
+export interface FinancePaymentTask {
+  id: Generated<string>;
+  payment_request_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
 export interface FinanceReference {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
@@ -144,5 +151,6 @@ export interface DB {
   'finance.payment_run': FinancePaymentRun;
   'finance.payment_run_approval': FinancePaymentRunApproval;
   'finance.payment_run_item': FinancePaymentRunItem;
+  'finance.payment_task': FinancePaymentTask;
   'finance.reference': FinanceReference;
 }

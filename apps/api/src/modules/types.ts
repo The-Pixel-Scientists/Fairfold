@@ -6,6 +6,7 @@
 // shared, and apps/api/src/modules.ts merges the compositions and stops
 // start-up on a name two of them define.
 
+import type { TaskOwner, TasksPlatform } from '../platform/tasks/index.ts';
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
@@ -92,6 +93,7 @@ export interface PlatformHelpers {
   readonly configHistory: typeof readConfigHistory;
   readonly membersWith: typeof membersWith;
   readonly notes: typeof notesPlatform;
+  readonly tasks: TasksPlatform;
 }
 
 /** Everything the platform gives a module. The worker passes the same, and the parts it has no use for fail when used. */
@@ -134,6 +136,8 @@ export interface ModuleComposition {
   readonly subjectRules?: Readonly<Record<string, SubjectRule>>;
   /** What the agent endpoint is served from: connect's alone. */
   readonly agents?: AgentEndpoint;
+  /** What the module answers about the tasks on its records (issue 179), for My tasks. */
+  readonly taskOwners?: readonly TaskOwner[];
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;

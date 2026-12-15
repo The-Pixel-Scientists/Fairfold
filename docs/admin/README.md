@@ -48,6 +48,8 @@ looks after your servers.
     organisation. Not yet available.
 11. [Ledger export](ledger-export.md): finance system references and the
     CSV file your finance system imports.
+12. [Tasks](tasks.md): work for one person on one record, My tasks, and the
+    tasks a round makes for itself.
 
 ## What is not available yet
 
