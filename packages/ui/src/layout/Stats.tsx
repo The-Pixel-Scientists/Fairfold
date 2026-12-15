@@ -16,18 +16,22 @@ export interface StatsProps {
   items: readonly StatItem[];
 }
 
-/** Key numbers as tiles that wrap to fit, each with a large value and an optional detail. */
+/**
+ * Key numbers as tiles that wrap to fit, each with a large value and an
+ * optional detail. Two sit side by side on a phone 390 pixels wide, with a
+ * little less padding and type, and one to a row at 320.
+ */
 export function Stats({ label, items }: StatsProps) {
   return (
     <div role="group" aria-label={label}>
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
         {items.map((item, index) => (
           <div
             key={index}
-            className="flex min-w-0 flex-col gap-1 rounded-lg border border-divider bg-surface p-4"
+            className="flex min-w-0 flex-col gap-1 rounded-lg border border-divider bg-surface p-3 sm:p-4"
           >
             <dt className="text-sm font-medium text-muted">{item.label}</dt>
-            <dd className="text-2xl font-semibold tracking-tight text-ink tabular-nums">
+            <dd className="text-xl font-semibold sm:text-2xl tracking-tight text-ink tabular-nums">
               {item.value}
             </dd>
             {item.detail !== undefined && item.detail !== null && (

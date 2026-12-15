@@ -19,7 +19,7 @@ const landings: Record<string, string> = {
   CRM: 'Organisations and people',
   'Due Diligence': 'Possible matches',
   Forms: 'Forms',
-  'Data Protection': 'Data protection requests',
+  'Data Protection': 'Data protection overview',
   Reporting: 'Reports',
 };
 const permissions = [
@@ -44,6 +44,23 @@ async function openAs(page: Page, modules: string[], held = permissions) {
     'GET /console/screening-matches': { status: 200, body: { matches: [], nextCursor: null } },
     'GET /console/forms': { status: 200, body: { forms: [], nextCursor: null } },
     'GET /console/rights-requests': { status: 200, body: { requests: [], nextCursor: null } },
+    'GET /console/privacy-overview/requests': {
+      status: 200,
+      body: {
+        open: 0,
+        overdue: 0,
+        dueThisWeek: 0,
+        dueThisMonth: 0,
+        dueLater: 0,
+        paused: 0,
+        closedLast90Days: 0,
+        soonest: [],
+      },
+    },
+    'GET /console/privacy-overview/consent': {
+      status: 200,
+      body: { months: [], channels: { email: 0, sms: 0, phone: 0, post: 0 } },
+    },
     'GET /console/reports': { status: 200, body: { reports: [] } },
   });
 }
@@ -134,6 +151,14 @@ test.describe('module navigation', () => {
       await page.setViewportSize(viewport);
       await page.goto('/northfield/crm');
       await expect(page.getByRole('heading', { level: 1, name: landings['CRM'] })).toBeVisible();
+      // Below tablet width the menu is folded behind its button; check it open.
+      if (viewport.width < 768) {
+        const menu = page.getByRole('button', { name: 'Menu', exact: true });
+        await expect(menu).toHaveAttribute('aria-expanded', 'false');
+        await expect(navigation(page)).toBeHidden();
+        await menu.click();
+        await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      }
       await expect(navigation(page).getByRole('link', { name: 'CRM' })).toHaveAttribute(
         'aria-current',
         'page',
