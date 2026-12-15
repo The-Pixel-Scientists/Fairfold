@@ -60,6 +60,7 @@ import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
+import { membersWith } from '../platform/members.ts';
 import { settingsTables } from '../platform/settings/tables.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
@@ -157,7 +158,11 @@ type Members = {
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
-/** An active member's own person's address and given name, never their sign-in address. */
+/**
+ * An active member's own person's address and given name, never their
+ * sign-in address, while they may still read reports: a team member whose
+ * role no longer allows it is not sent even the report's name.
+ */
 async function memberContact(tx: TenantTransaction, membershipId: string) {
   const member = await tx
     .$extendTables<Members>()
@@ -166,6 +171,7 @@ async function memberContact(tx: TenantTransaction, membershipId: string) {
     .where('id', '=', membershipId)
     .executeTakeFirst();
   if (member?.status !== 'active') return null;
+  if (!(await membersWith(tx, 'insight.reports.read')).includes(membershipId)) return null;
   const personId = await personIdForUser(tx, member.user_id);
   const contact = personId === null ? null : await contactDetails(tx, personId);
   return contact === null || ERASED_ADDRESS.test(contact.email) ? null : contact;

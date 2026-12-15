@@ -18,6 +18,7 @@ import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { teamMemberRow, teamRow } from '../../../../packages/db/test/teams/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { membersWith } from '../platform/members.ts';
 import {
   answer,
   rowsOf,
@@ -757,6 +758,13 @@ describe('a scheduled report', () => {
     ]);
     expect(outcomes).toEqual(['done', 'done']);
     expect(sent).toHaveLength(1);
+    // The worker can tell who may read reports, which it asks before sending to anyone.
+    const readers = await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
+      membersWith(trx, 'insight.reports.read'),
+    );
+    expect(readers).toEqual(
+      expect.arrayContaining([analystA.membershipId, colleague.membershipId]),
+    );
     expect(sent[0]?.subject).toContain('Report ready');
     expect(sent[0]?.text).toContain(
       `https://console.example.org/insight?view=report&id=${report.id}`,
