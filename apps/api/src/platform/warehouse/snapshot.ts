@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Builds the warehouse snapshot (ADR 0016, D14): reads each module's
-// contribution in the caller's transaction, adds the platform's `date`
-// table, and writes the load script under the classification map.
+// Builds the warehouse snapshot (ADR 0016, D14, #214): under the tenant's
+// warehouse lock, reads each module's contribution in the caller's
+// transaction, keeps a version of every row that changed (history.ts), then
+// writes every kept version of every table, with the calendar and rollups,
+// as the load script (script.ts) under the classification map.
 
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import {
+  keepsHistory,
+  warehouseColumns,
   warehouseTableNames,
   warehouseTables,
   type ClassificationLookup,
@@ -14,8 +18,23 @@ import {
 } from '@pixel-scientists/domain/warehouse';
 
 import type { TenantTransaction } from '../../database.ts';
-import { dateRows } from './date.ts';
-import { writeScript, type TableRows } from './script.ts';
+import {
+  capture,
+  lockWarehouse,
+  publishedValues,
+  readTables,
+  readVersions,
+  type CaptureCounts,
+  type Version,
+} from './history.ts';
+import {
+  indexDimension,
+  publishDerived,
+  publishVersions,
+  referencedDimensions,
+  type PublishedTable,
+} from './publish.ts';
+import { writeScript } from './script.ts';
 
 type Rows = readonly Readonly<Record<string, unknown>>[];
 
@@ -29,6 +48,99 @@ export interface Contribution {
   >;
 }
 
+/** Reads the modules' rows and keeps a version of each change, under the tenant's lock. */
+export async function captureWarehouse(
+  tx: TenantTransaction,
+  input: {
+    readonly tenantId: string;
+    readonly tenant: WarehouseTenant;
+    readonly contributions: readonly Contribution[];
+    readonly classification: ClassificationLookup;
+    readonly at: Date;
+  },
+): Promise<CaptureCounts> {
+  await lockWarehouse(tx, input.tenantId);
+  return capture(tx, {
+    tenantId: input.tenantId,
+    tables: await readTables(tx, input.contributions, input.tenant),
+    classification: input.classification,
+    now: input.at,
+  });
+}
+
+/**
+ * Every table as the warehouse holds it, in the model's order, from the
+ * versions given: all of each table's versions, or only those in `send`
+ * where it names the table (a feed's changes). Dimension versions in force,
+ * the calendar and the rollups always come from `all`.
+ */
+export function publishTables(input: {
+  readonly all: ReadonlyMap<WarehouseTableName, readonly Version[]>;
+  readonly send?: ReadonlyMap<WarehouseTableName, readonly Version[]>;
+  readonly tenant: WarehouseTenant;
+  readonly classification: ClassificationLookup;
+}): PublishedTable[] {
+  const dimensions = new Map<WarehouseTableName, ReturnType<typeof indexDimension>>();
+  for (const dimension of referencedDimensions()) {
+    dimensions.set(dimension, indexDimension(input.all.get(dimension) ?? []));
+  }
+  const derived = new Map(
+    publishDerived(input.all.get('commitment') ?? [], input.tenant, input.classification).map(
+      (table) => [table.table, table],
+    ),
+  );
+  return warehouseTableNames.flatMap((name) => {
+    if (!keepsHistory(name)) return derived.get(name) ?? [];
+    const versions = (input.send ?? input.all).get(name) ?? [];
+    return [publishVersions(name, versions, dimensions, input.classification)];
+  });
+}
+
+/** Every kept version of every table that keeps history. */
+export async function readAllVersions(
+  tx: TenantTransaction,
+): Promise<Map<WarehouseTableName, Version[]>> {
+  const all = new Map<WarehouseTableName, Version[]>();
+  for (const name of warehouseTableNames) {
+    if (keepsHistory(name)) all.set(name, await readVersions(tx, name));
+  }
+  return all;
+}
+
+/**
+ * Rows as if each were its first version, kept at `at`, for a snapshot made
+ * with no database: the starter dashboards' synthetic data (infra/bi).
+ */
+export function firstVersions(
+  tables: ReadonlyMap<WarehouseTableName, Rows>,
+  classification: ClassificationLookup,
+  at: Date,
+): Map<WarehouseTableName, Version[]> {
+  const all = new Map<WarehouseTableName, Version[]>();
+  let sk = 0;
+  for (const name of warehouseTableNames) {
+    if (!keepsHistory(name)) continue;
+    const allowed = warehouseColumns(name, classification);
+    const { key } = warehouseTables[name];
+    all.set(
+      name,
+      (tables.get(name) ?? []).map((row) => {
+        sk += 1;
+        const values = publishedValues(name, row, allowed);
+        return {
+          sk: String(sk),
+          changeSeq: String(sk),
+          rowId: String(values[key]),
+          values,
+          validFrom: at,
+          validTo: null,
+        };
+      }),
+    );
+  }
+  return all;
+}
+
 export async function buildSnapshot(
   tx: TenantTransaction,
   input: {
@@ -40,29 +152,15 @@ export async function buildSnapshot(
     readonly maxBytes: number;
   },
 ): Promise<ReturnType<typeof writeScript>> {
-  const fed = new Map<WarehouseTableName, Rows>();
-  for (const name of warehouseTableNames) {
-    const { module } = warehouseTables[name];
-    if (module === 'platform') continue;
-    const read = input.contributions.find(
-      (contribution) => contribution.module === module && Object.hasOwn(contribution.tables, name),
-    )?.tables[name];
-    if (read === undefined) throw new Error(`No module feeds the warehouse table ${name}.`);
-    fed.set(name, await read(tx, input.tenant));
-  }
-  const days = (fed.get('commitment') ?? []).flatMap((row) =>
-    typeof row['committed_on'] === 'string' ? [row['committed_on']] : [],
-  );
-
-  const tables: TableRows[] = warehouseTableNames.map((name) => ({
-    name,
-    rows: name === 'date' ? dateRows(days, input.tenant) : (fed.get(name) ?? []),
-  }));
+  await captureWarehouse(tx, input);
   return writeScript({
     tenantId: input.tenantId,
     at: input.at,
-    tables,
-    classification: input.classification,
+    tables: publishTables({
+      all: await readAllVersions(tx),
+      tenant: input.tenant,
+      classification: input.classification,
+    }),
     maxBytes: input.maxBytes,
   });
 }

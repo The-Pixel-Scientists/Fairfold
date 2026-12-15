@@ -11,9 +11,9 @@ sql: |-
          d.fiscal_year || ' to ' || (d.fiscal_year + 1) || ', quarter ' || d.fiscal_quarter AS period,
          c.currency AS currency,
          c.amount_minor / 100.0 AS amount
-    FROM warehouse.commitment AS c
-    JOIN warehouse.programme AS p ON p.id = c.programme_id
-    JOIN warehouse."date" AS d ON d."date" = c.committed_on
+    FROM warehouse.fct_commitment_current AS c
+    JOIN warehouse.dim_programme_current AS p ON p.programme_id = c.programme_id
+    JOIN warehouse.dim_date AS d ON d."date" = c.committed_on
 main_dttm_col: null
 filter_select_enabled: true
 uuid: 6bb9a888-347b-4db9-a544-1f981e297c3e

@@ -6,10 +6,10 @@ you have released are included.
 
 ## Who can download
 
-| Download | Permission | Roles that have it |
-| --- | --- | --- |
-| 360Giving file | Export grants data | Administrator |
-| Warehouse snapshot | Export the warehouse | Administrator |
+| Download           | Permission           | Roles that have it |
+| ------------------ | -------------------- | ------------------ |
+| 360Giving file     | Export grants data   | Administrator      |
+| Warehouse snapshot | Export the warehouse | Administrator      |
 
 To choose which programme or round goes in the 360Giving file, you also need
 the **Programme manager** role. Without it the page says "You cannot choose a
@@ -65,9 +65,10 @@ all rounds has no released awards yet". Release decisions first. See [Releasing 
 
 ## The warehouse snapshot
 
-One SQL file with a copy of your data as it stands now. Load it into
-PostgreSQL 16 or later to ask your own questions. It does not update. Download
-a new one when you want fresh numbers.
+One SQL file with a copy of your data as it stands now, and every earlier
+version of each row that Fairfold has kept since the first snapshot. Load it
+into PostgreSQL 16 or later to ask your own questions. It does not update.
+Download a new one when you want fresh numbers.
 
 1. Under **Warehouse snapshot**, choose **Download warehouse snapshot**.
 2. The page says "Saved" with the file's name.
@@ -79,7 +80,13 @@ a new one when you want fresh numbers.
   answers;
 - scores, without reviewers' comments;
 - the awards you have released, as commitments;
-- a date table that follows your financial year.
+- a date table that follows your financial year;
+- each organisation's verified charity, company and other register numbers,
+  so you can join your own data to it.
+
+Tables are named for what they hold: `dim_` for things such as organisations,
+`fct_` for events and amounts such as awards, `brg_` for links between two
+things and `agg_` for totals worked out in advance.
 
 **Show the tables** lists each table and what it holds.
 

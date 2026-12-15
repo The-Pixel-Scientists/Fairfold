@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { messageForIssue } from '@pixel-scientists/domain/platform';
+import { identifierColumnSchemes } from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -79,6 +80,10 @@ describe('identifiers', () => {
       'GB-MPR',
       'XI-ROR',
     ]);
+  });
+
+  it('each have a column of verified identifiers in the warehouse (#214)', () => {
+    expect(Object.values(identifierColumnSchemes)).toEqual(identifierSchemeIds);
   });
 
   it.each(identifierSchemeIds)('store %s numbers as the register writes them', (scheme) => {

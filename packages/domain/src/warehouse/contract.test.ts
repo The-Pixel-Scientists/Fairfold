@@ -276,6 +276,18 @@ const additions: Record<string, Record<number, string[]>> = {
   },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
+  // Verified identifiers as columns, and every identifier as a bridge (#214).
+  party: {
+    1: [
+      'organisation.identifier_gb_chc',
+      'organisation.identifier_gb_sc',
+      'organisation.identifier_gb_nic',
+      'organisation.identifier_gb_coh',
+      'organisation.identifier_gb_mpr',
+      'organisation.identifier_xi_ror',
+      'organisation_identifier',
+    ],
+  },
 };
 
 const contracts = Object.values(dataContracts).filter((value) => value !== null);
@@ -346,7 +358,11 @@ describe('the data contract registry', () => {
       'forms_response',
       'forms_answer',
     ]);
-    expect(Object.keys(dataContracts.party.tables)).toEqual(['organisation', 'person']);
+    expect(Object.keys(dataContracts.party.tables)).toEqual([
+      'organisation',
+      'organisation_identifier',
+      'person',
+    ]);
     expect(Object.keys(dataContracts.grants.tables)).toEqual([
       'programme',
       'commitment',

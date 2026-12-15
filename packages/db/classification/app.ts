@@ -97,6 +97,8 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.signature_request.provider_reference',
   'app.signature_request.sent_sha256',
   'app.question_bank.question',
+  'app.warehouse_version.row_hash',
+  'app.warehouse_version.row_values',
 ]);
 
 export const app = {
@@ -500,6 +502,20 @@ export const app = {
     created_at: internal,
     created_by: internal,
   },
+  // The warehouse's kept versions (#214): published values only, which are
+  // public or internal, so a version holds nothing about a person.
+  'app.warehouse_version': {
+    tenant_id: internal,
+    id: internal,
+    sk: internal,
+    change_seq: internal,
+    table_name: internal,
+    row_id: internal,
+    row_hash: internal,
+    row_values: internal,
+    valid_from: internal,
+    valid_to: internal,
+  },
   'app.team': {
     tenant_id: internal,
     id: internal,
@@ -783,6 +799,7 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.approval_decision': approval,
   'app.question_bank': setUp,
   'app.exchange_rate': setUp,
+  'app.warehouse_version': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
   'app.break_glass': {

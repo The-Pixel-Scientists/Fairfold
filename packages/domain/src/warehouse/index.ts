@@ -32,6 +32,21 @@ export {
   type WarehouseTable,
   type WarehouseType,
 } from './model.ts';
+export { identifierColumnSchemes } from './shared.ts';
+export {
+  currentView,
+  keepsHistory,
+  refColumn,
+  starColumns,
+  starKey,
+  starKinds,
+  starName,
+  starTables,
+  type StarColumn,
+  type StarKind,
+  type StarSource,
+  type StarTable,
+} from './star.ts';
 export { getWarehouseSnapshot, MAX_SNAPSHOT_BYTES, warehouseRoutes } from './routes.ts';
 export {
   warehouseColumns,

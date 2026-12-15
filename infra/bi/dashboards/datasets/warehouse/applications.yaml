@@ -16,9 +16,9 @@ sql: |-
            ELSE 'No decision released'
          END AS status,
          a.submitted_late AS submitted_late
-    FROM warehouse.grants_application AS a
-    JOIN warehouse.grants_round AS r ON r.id = a.round_id
-    JOIN warehouse.programme AS p ON p.id = r.programme_id
+    FROM warehouse.fct_application_current AS a
+    JOIN warehouse.dim_round_current AS r ON r.round_id = a.round_id
+    JOIN warehouse.dim_programme_current AS p ON p.programme_id = r.programme_id
 main_dttm_col: null
 filter_select_enabled: true
 uuid: 40ad4d25-fc43-4bb8-b5e7-81feeab35391

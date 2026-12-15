@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The shared warehouse tables (ADR 0016) that every module's rows join to.
-// `organisation` and `person` come only from the party module. `programme`
-// and `commitment` take rows from any module, with `source_module`; grants
-// feeds both in MVP1. `date` is the platform's calendar. There is no
-// `payment` table until a module pays.
+// `organisation`, its identifiers and `person` come only from the party
+// module. `programme` and `commitment` take rows from any module, with
+// `source_module`; grants feeds both. `date` is the platform's calendar and
+// `commitment_month` its rollup of commitments.
 
 import { column, nullable, sourceModule, type WarehouseTable } from './model.ts';
 
@@ -12,6 +12,35 @@ import { column, nullable, sourceModule, type WarehouseTable } from './model.ts'
 const commitmentDay = ['grants.decision.released_at', 'app.tenant.timezone'] as const;
 
 const fiscalDay = [...commitmentDay, 'app.tenant.fiscal_year_start_month'] as const;
+
+const identifierSources = [
+  'party.organisation_identifier.scheme',
+  'party.organisation_identifier.identifier',
+  'party.organisation_identifier.verified_at',
+] as const;
+
+/**
+ * The registers with their own checks, as the party module lists them
+ * (identifierSchemeIds), each as a column: GB-CHC is `identifier_gb_chc`.
+ * The party contribution's tests check the two lists match.
+ */
+export const identifierColumnSchemes = {
+  identifier_gb_chc: 'GB-CHC',
+  identifier_gb_sc: 'GB-SC',
+  identifier_gb_nic: 'GB-NIC',
+  identifier_gb_coh: 'GB-COH',
+  identifier_gb_mpr: 'GB-MPR',
+  identifier_xi_ror: 'XI-ROR',
+} as const;
+
+const verifiedIdentifiers = {
+  identifier_gb_chc: nullable('text', ...identifierSources),
+  identifier_gb_sc: nullable('text', ...identifierSources),
+  identifier_gb_nic: nullable('text', ...identifierSources),
+  identifier_gb_coh: nullable('text', ...identifierSources),
+  identifier_gb_mpr: nullable('text', ...identifierSources),
+  identifier_xi_ror: nullable('text', ...identifierSources),
+} as const;
 
 export const sharedTables = {
   organisation: {
@@ -38,6 +67,25 @@ export const sharedTables = {
         'party.organisation_identifier.verified_at',
       ),
       created_at: column('timestamptz', 'party.organisation.created_at'),
+      // Its verified identifier on each register with its own checks, for
+      // joining other data without matching names. Null if it has none there,
+      // or staff have not verified it. brg_organisation_identifier holds
+      // every identifier, any register's, verified or not.
+      ...verifiedIdentifiers,
+    },
+  },
+  organisation_identifier: {
+    module: 'party',
+    rows: 'Every identifier of every organisation, on any register, whether or not staff verified it.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'party.organisation_identifier.id'),
+      organisation_id: column('uuid', 'party.organisation_identifier.organisation_id'),
+      // An org-id.guide list code, such as GB-CHC or US-EIN.
+      scheme: column('text', 'party.organisation_identifier.scheme'),
+      identifier: column('text', 'party.organisation_identifier.identifier'),
+      verified: column('boolean', 'party.organisation_identifier.verified_at'),
+      verified_at: nullable('timestamptz', 'party.organisation_identifier.verified_at'),
     },
   },
   person: {
@@ -90,6 +138,20 @@ export const sharedTables = {
       // The calendar year in which its fiscal year starts, and its quarter of that fiscal year.
       fiscal_year: column('integer', ...fiscalDay),
       fiscal_quarter: column('integer', ...fiscalDay),
+    },
+  },
+  commitment_month: {
+    module: 'platform',
+    rows: 'Released awards added up by programme, month of release and currency, from current commitments.',
+    key: 'id',
+    columns: {
+      // The programme's id, the month's first day and the currency, joined by colons.
+      id: column('text', 'grants.round.programme_id', ...commitmentDay, 'grants.decision.currency'),
+      month: column('date', ...commitmentDay),
+      programme_id: column('uuid', 'grants.round.programme_id'),
+      currency: column('text', 'grants.decision.currency', ...commitmentDay),
+      awards: column('integer', 'grants.decision.id', ...commitmentDay),
+      amount_minor: column('bigint', 'grants.decision.amount_minor', ...commitmentDay),
     },
   },
 } as const satisfies Record<string, WarehouseTable>;

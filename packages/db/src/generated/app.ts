@@ -493,6 +493,19 @@ export interface AppTenantTheme {
   updated_by: string;
 }
 
+export interface AppWarehouseVersion {
+  change_seq: Generated<Int8>;
+  id: Generated<string>;
+  row_hash: Buffer;
+  row_id: string;
+  row_values: Json;
+  sk: Generated<Int8>;
+  table_name: string;
+  tenant_id: string;
+  valid_from: Timestamp;
+  valid_to: Timestamp | null;
+}
+
 export interface AppWorkflowDefinition {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -551,6 +564,7 @@ export interface DB {
   'app.tenant_module': AppTenantModule;
   'app.tenant_role': AppTenantRole;
   'app.tenant_theme': AppTenantTheme;
+  'app.warehouse_version': AppWarehouseVersion;
   'app.workflow_definition': AppWorkflowDefinition;
   'app.workflow_definition_version': AppWorkflowDefinitionVersion;
 }

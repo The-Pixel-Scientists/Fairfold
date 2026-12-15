@@ -19,8 +19,8 @@ sql: |-
          c.organisation_id AS organisation_id,
          c.currency AS currency,
          c.amount_minor / 100.0 AS amount
-    FROM warehouse.commitment AS c
-    JOIN warehouse.organisation AS o ON o.id = c.organisation_id
+    FROM warehouse.fct_commitment_current AS c
+    JOIN warehouse.dim_organisation_current AS o ON o.organisation_id = c.organisation_id
 main_dttm_col: null
 filter_select_enabled: true
 uuid: d8da98fd-f9b7-472f-a2e4-880157f8a8d0

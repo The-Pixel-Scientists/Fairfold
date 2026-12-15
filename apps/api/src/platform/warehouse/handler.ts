@@ -71,6 +71,8 @@ export function warehouseSnapshotHandler(deps: {
   /** For tests; the contract's limit otherwise. */
   readonly maxBytes?: number;
   readonly now?: () => Date;
+  /** For tests with no database; buildSnapshot otherwise. */
+  readonly build?: typeof buildSnapshot;
 }): Handler<typeof getWarehouseSnapshot> {
   return async ({ tx, context }) => {
     const tenantId = context.session.tenant;
@@ -83,7 +85,7 @@ export function warehouseSnapshotHandler(deps: {
 
     let built;
     try {
-      built = await buildSnapshot(tx, {
+      built = await (deps.build ?? buildSnapshot)(tx, {
         tenantId,
         tenant: { timezone: row.timezone, fiscalYearStartMonth: row.fiscal_year_start_month },
         contributions: await switchedOn(tx, deps.contributions),
