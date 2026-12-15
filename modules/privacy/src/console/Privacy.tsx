@@ -23,6 +23,7 @@ import { BreachesPage } from './breaches/BreachesPage.tsx';
 import { ConsentPage } from './consent/ConsentPage.tsx';
 import { DpiaPage } from './dpia/DpiaPage.tsx';
 import { DpiasPage } from './dpia/DpiasPage.tsx';
+import { OverviewPage } from './overview/OverviewPage.tsx';
 import { UnsavedContext, useRead, ZoneContext } from './hooks.ts';
 import { loadTimeZone } from './loaders.ts';
 import { viewPath, views } from './paths.ts';
@@ -53,14 +54,19 @@ const searchSchema: SearchSchema<Address> = {
 };
 
 const sections = [
+  { view: 'overview', label: 'Overview', permission: 'any' },
   { view: 'requests', label: 'Requests', permission: 'privacy.requests.manage' },
   { view: 'breaches', label: 'Breaches', permission: 'privacy.breaches.manage' },
   { view: 'dpias', label: 'DPIAs', permission: 'privacy.dpias.manage' },
   { view: 'processing', label: 'Records of processing', permission: 'privacy.processing.manage' },
 ] as const satisfies readonly { view: View; label: string; permission: string }[];
 
+/** The overview shows to a member who can open any other section. */
+const ANY = 'any';
+
 /** The section a screen belongs to, so its link in the navigation is marked as the current one. */
 const sectionOf: Record<View, (typeof sections)[number]['view']> = {
+  overview: 'overview',
   requests: 'requests',
   request: 'requests',
   consent: 'requests',
@@ -79,7 +85,10 @@ export default function Privacy() {
     'privacy.dpias.manage': useCan('privacy.dpias.manage'),
     'privacy.processing.manage': useCan('privacy.processing.manage'),
   };
-  const allowed = sections.filter(({ permission }) => can[permission]);
+  const anyAllowed = Object.values(can).some(Boolean);
+  const allowed = sections.filter(({ permission }) =>
+    permission === ANY ? anyAllowed : can[permission],
+  );
   const { state } = useRead(loadTimeZone);
   const unsaved = useRef(false);
   const [leaving, setLeaving] = useState<HTMLAnchorElement | null>(null);
@@ -102,6 +111,9 @@ export default function Privacy() {
 
   let page: ReactNode = <NotFoundPage />;
   switch (view) {
+    case 'overview':
+      page = <OverviewPage />;
+      break;
     case 'requests':
       page = <RequestsPage />;
       break;

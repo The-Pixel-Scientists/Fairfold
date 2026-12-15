@@ -152,6 +152,31 @@ export {
   type RightsRequestQuery,
   type RightsRequestUpdate,
 } from './requests.ts';
+export {
+  breachOverviewSchema,
+  breachStep,
+  breachSteps,
+  consentChannels,
+  consentOverviewSchema,
+  CONSENT_MONTHS,
+  dpiaOverviewSchema,
+  getBreachOverview,
+  getConsentOverview,
+  getDpiaOverview,
+  getRequestOverview,
+  monthsTo,
+  nextMonth,
+  overviewRoutes,
+  OVERVIEW_LIST,
+  requestOverviewSchema,
+  REVIEW_AHEAD_DAYS,
+  startOfDayIn,
+  type BreachOverview,
+  type BreachStep,
+  type ConsentOverview,
+  type DpiaOverview,
+  type RequestOverview,
+} from './overview.ts';
 export { privacyRoutes } from './routes.ts';
 export {
   getRequestErasure,

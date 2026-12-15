@@ -50,6 +50,7 @@ export { partyReadsForCrm } from './crm-reads.ts';
 export { createPartyMerges } from './merge.ts';
 export { partyNewRecords, type NewRecordDependencies } from './new-records.ts';
 export {
+  partyConsentCounts,
   partyConsentHistory,
   partyNames,
   type ReadContext,

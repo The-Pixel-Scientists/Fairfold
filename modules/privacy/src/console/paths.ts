@@ -9,6 +9,7 @@ import { apiBasePath } from '@pixel-scientists/domain/api';
 export const PRIVACY_PATH = '/privacy';
 
 export const views = [
+  'overview',
   'requests',
   'request',
   'breaches',

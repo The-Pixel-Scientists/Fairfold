@@ -122,3 +122,61 @@ export const partyNames: PartyNames<Tx> = {
     return found;
   },
 };
+
+const CONSENT_CHANNELS = ['email', 'sms', 'phone', 'post'] as const;
+
+/**
+ * Counts of consent for privacy's overview (#191): no person leaves here.
+ * `recorded` counts choices made in a span; `holding` counts the people whose
+ * latest choice on a channel before an instant is given, on any channel and
+ * on each.
+ */
+export const partyConsentCounts = {
+  async recorded(tx: Tx, from: Date, to: Date) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.consent')
+      .select((eb) => ['state', eb.fn.countAll<string>().as('count')])
+      .where('recorded_at', '>=', from)
+      .where('recorded_at', '<', to)
+      .groupBy('state')
+      .execute();
+    const of = (state: string) => Number(rows.find((row) => row.state === state)?.count ?? 0);
+    return { given: of('given'), withdrawn: of('withdrawn') };
+  },
+
+  async holding(tx: Tx, at: Date) {
+    const db = partyDb(tx);
+    const latest = db
+      .selectFrom('party.consent')
+      .select(['person_id', 'channel', 'state'])
+      .distinctOn(['person_id', 'purpose', 'channel'])
+      .where('recorded_at', '<', at)
+      .orderBy('person_id')
+      .orderBy('purpose')
+      .orderBy('channel')
+      .orderBy('recorded_at', 'desc')
+      .orderBy('id', 'desc')
+      .as('latest');
+    const rows = await db
+      .selectFrom(latest)
+      .select((eb) => [
+        'latest.channel',
+        eb.fn.count<string>('latest.person_id').distinct().as('people'),
+      ])
+      .where('latest.state', '=', 'given')
+      .groupBy('latest.channel')
+      .execute();
+    const any = await db
+      .selectFrom(latest)
+      .select((eb) => eb.fn.count<string>('latest.person_id').distinct().as('people'))
+      .where('latest.state', '=', 'given')
+      .executeTakeFirstOrThrow();
+    const channels = Object.fromEntries(
+      CONSENT_CHANNELS.map((channel) => [
+        channel,
+        Number(rows.find((row) => row.channel === channel)?.people ?? 0),
+      ]),
+    ) as Record<(typeof CONSENT_CHANNELS)[number], number>;
+    return { any: Number(any.people), channels };
+  },
+};

@@ -1,0 +1,333 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The data protection overview (#191): open requests by days left, breaches
+// by the step they wait for, DPIAs due for review and consent month by month,
+// with the next thing to do at the top. Each part shows only for a member who
+// holds its permission, and links through to the screen where the work is.
+
+import { call } from '@pixel-scientists/domain/api';
+import { Link, PageHeader, Panel, Stats, Tag, useCan } from '@pixel-scientists/ui';
+
+import {
+  breachSteps,
+  consentChannels,
+  getBreachOverview,
+  getConsentOverview,
+  getDpiaOverview,
+  getRequestOverview,
+} from '../../contracts/index.ts';
+import type {
+  BreachOverview,
+  BreachStep,
+  ConsentOverview,
+  DpiaOverview,
+  RequestOverview,
+} from '../../contracts/index.ts';
+import { useRead, useZone } from '../hooks.ts';
+import type { Read } from '../hooks.ts';
+import { Reading } from '../parts.tsx';
+import { viewPath } from '../paths.ts';
+import { dpiaWords, formatDate, formatMoment, kindWords } from '../words.ts';
+
+const loadRequests = () => call(getRequestOverview, {});
+const loadBreaches = () => call(getBreachOverview, {});
+const loadDpias = () => call(getDpiaOverview, {});
+const loadConsent = () => call(getConsentOverview, {});
+const nothing = () => Promise.resolve(null);
+
+export const stepWords: Readonly<Record<BreachStep, string>> = {
+  assess: 'Waiting for an assessment',
+  tell_ico: 'Tell the ICO',
+  tell_people: 'Tell the people affected',
+  done: 'Nothing more to do',
+};
+
+const channelWords: Readonly<Record<(typeof consentChannels)[number], string>> = {
+  email: 'Email',
+  sms: 'Text message',
+  phone: 'Phone',
+  post: 'Post',
+};
+
+const plural = (count: number, one: string, other: string) =>
+  `${String(count)} ${count === 1 ? one : other}`;
+
+/** "3 days left", "Due today" or "2 days overdue". */
+export function daysLeftWords(days: number): string {
+  if (days === 0) return 'Due today';
+  return days > 0
+    ? `${plural(days, 'day', 'days')} left`
+    : `${plural(-days, 'day', 'days')} overdue`;
+}
+
+const monthWords = new Intl.DateTimeFormat('en-GB', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const monthName = (month: string) => monthWords.format(new Date(`${month}-01T00:00:00Z`));
+
+const ready = <T,>(read: Read<T | null>): T | null => (read.status === 'ready' ? read.value : null);
+
+/** The one thing to do first, from whichever parts have loaded. */
+export function nextAction(parts: {
+  requests: RequestOverview | null;
+  breaches: BreachOverview | null;
+  dpias: DpiaOverview | null;
+}): { text: string; to: string } | null {
+  const { requests, breaches, dpias } = parts;
+  const clock = breaches?.clockRunning[0];
+  if (clock !== undefined) {
+    return {
+      text: `${stepWords[clock.step]}: the ICO must hear of a breach within ${plural(clock.hoursRemaining, 'hour', 'hours')}.`,
+      to: viewPath('breach', clock.id),
+    };
+  }
+  const first = requests?.soonest[0];
+  if (first !== undefined && first.daysLeft <= 7) {
+    return {
+      text: `Answer the ${kindWords[first.kind].toLowerCase()} request: ${daysLeftWords(first.daysLeft).toLowerCase()}.`,
+      to: viewPath('request', first.id),
+    };
+  }
+  if (breaches !== null && breaches.steps.assess > 0) {
+    return {
+      text: `Assess ${plural(breaches.steps.assess, 'breach', 'breaches')} not yet assessed.`,
+      to: viewPath('breaches'),
+    };
+  }
+  const review = dpias?.reviews[0];
+  if (review !== undefined && review.daysLeft <= 14) {
+    return {
+      text: `Review the DPIA ${review.title}: ${daysLeftWords(review.daysLeft).toLowerCase()}.`,
+      to: viewPath('dpia', review.id),
+    };
+  }
+  return null;
+}
+
+function RequestsPart({ overview }: { overview: RequestOverview }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Stats
+        label="Open requests by days left"
+        items={[
+          { label: 'Overdue', value: String(overview.overdue) },
+          { label: 'Due within 7 days', value: String(overview.dueThisWeek) },
+          { label: 'Due within 30 days', value: String(overview.dueThisMonth) },
+          { label: 'Due later', value: String(overview.dueLater) },
+          { label: 'Clock paused', value: String(overview.paused) },
+        ]}
+      />
+      <p className="text-body text-muted">
+        {plural(overview.open, 'request', 'requests')} open;{' '}
+        {plural(overview.closedLast90Days, 'request', 'requests')} closed in the last 90 days.
+      </p>
+      {overview.soonest.length > 0 && (
+        <ul aria-label="Requests due soonest" className="flex flex-col gap-2">
+          {overview.soonest.map((request) => (
+            <li key={request.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Link to={viewPath('request', request.id)}>{kindWords[request.kind]} request</Link>
+              <span className="text-body text-muted">due {formatDate(request.dueOn)}</span>
+              <Tag
+                tone={
+                  request.daysLeft < 0 ? 'danger' : request.daysLeft <= 7 ? 'warning' : 'neutral'
+                }
+              >
+                {daysLeftWords(request.daysLeft)}
+              </Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>
+        <Link to={viewPath('requests')}>Every request</Link>
+      </p>
+    </div>
+  );
+}
+
+function BreachesPart({ overview }: { overview: BreachOverview }) {
+  const zone = useZone();
+  return (
+    <div className="flex flex-col gap-4">
+      <Stats
+        label="Breaches by the step they wait for"
+        items={breachSteps.map((step) => ({
+          label: stepWords[step],
+          value: String(overview.steps[step]),
+        }))}
+      />
+      {overview.clockRunning.length > 0 && (
+        <ul aria-label="Breaches the ICO has not yet been told of" className="flex flex-col gap-2">
+          {overview.clockRunning.map((breach) => (
+            <li key={breach.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Link to={viewPath('breach', breach.id)}>
+                Breach found at {formatMoment(breach.becameAwareAt, zone)}
+              </Link>
+              <Tag tone={breach.hoursRemaining < 24 ? 'danger' : 'warning'}>
+                {plural(breach.hoursRemaining, 'hour', 'hours')} left to tell the ICO
+              </Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>
+        <Link to={viewPath('breaches')}>The breach log</Link>
+      </p>
+    </div>
+  );
+}
+
+function DpiasPart({ overview }: { overview: DpiaOverview }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Stats
+        label="DPIAs by status"
+        items={(['draft', 'in_review', 'signed_off', 'review_due'] as const).map((status) => ({
+          label: dpiaWords[status],
+          value: String(overview.statuses[status]),
+        }))}
+      />
+      {overview.reviews.length > 0 ? (
+        <ul aria-label="DPIA reviews coming up" className="flex flex-col gap-2">
+          {overview.reviews.map((dpia) => (
+            <li key={dpia.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <Link to={viewPath('dpia', dpia.id)}>{dpia.title}</Link>
+              <span className="text-body text-muted">review by {formatDate(dpia.reviewOn)}</span>
+              <Tag
+                tone={dpia.daysLeft < 0 ? 'danger' : dpia.daysLeft <= 14 ? 'warning' : 'neutral'}
+              >
+                {daysLeftWords(dpia.daysLeft)}
+              </Tag>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-body text-muted">No reviews are due in the next 60 days.</p>
+      )}
+      <p>
+        <Link to={viewPath('dpias')}>Every DPIA</Link>
+      </p>
+    </div>
+  );
+}
+
+function ConsentPart({ overview }: { overview: ConsentOverview }) {
+  const most = Math.max(1, ...overview.months.map((month) => month.holding));
+  return (
+    <div className="flex flex-col gap-4">
+      <Stats
+        label="People holding consent now, by channel"
+        items={consentChannels.map((channel) => ({
+          label: channelWords[channel],
+          value: String(overview.channels[channel]),
+        }))}
+      />
+      <div className="overflow-x-auto">
+        <table className="w-full text-body">
+          <caption className="sr-only">Consent to future funding contact, month by month</caption>
+          <thead>
+            <tr className="border-b border-divider text-left text-sm text-muted">
+              <th scope="col" className="py-2 pr-4 font-medium">
+                Month
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                Given
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                Withdrawn
+              </th>
+              <th scope="col" className="py-2 pr-4 text-right font-medium">
+                Holding at the end
+              </th>
+              <th scope="col" className="w-1/3 py-2 font-medium">
+                <span className="sr-only">Holding, as a bar</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {overview.months.map((month) => (
+              <tr key={month.month} className="border-b border-divider last:border-0">
+                <th scope="row" className="py-2 pr-4 text-left font-medium text-ink">
+                  {monthName(month.month)}
+                </th>
+                <td className="py-2 pr-4 text-right tabular-nums">{month.given}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{month.withdrawn}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{month.holding}</td>
+                <td className="py-2" aria-hidden="true">
+                  <div
+                    className="h-2 rounded-full bg-accent"
+                    style={{ width: `${String(Math.round((month.holding / most) * 100))}%` }}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** Where data protection stands, for the members who do the work. */
+export function OverviewPage() {
+  const can = {
+    requests: useCan('privacy.requests.manage'),
+    breaches: useCan('privacy.breaches.manage'),
+    dpias: useCan('privacy.dpias.manage'),
+  };
+  const requests = useRead(can.requests ? loadRequests : nothing);
+  const breaches = useRead(can.breaches ? loadBreaches : nothing);
+  const dpias = useRead(can.dpias ? loadDpias : nothing);
+  const consent = useRead(can.requests ? loadConsent : nothing);
+  const next = nextAction({
+    requests: ready(requests.state),
+    breaches: ready(breaches.state),
+    dpias: ready(dpias.state),
+  });
+
+  return (
+    <div className="flex flex-col gap-stack">
+      <PageHeader
+        title="Data protection overview"
+        description="What is open, what is due and what needs doing first, across rights requests, breaches, impact assessments and consent."
+      />
+      {next !== null && (
+        <p className="text-body text-ink">
+          <span className="font-semibold">Next: </span>
+          <Link to={next.to}>{next.text}</Link>
+        </p>
+      )}
+      {can.requests && (
+        <Panel title="Rights requests">
+          <Reading state={requests.state} label="Loading requests" retry={requests.reload} inline>
+            {(overview) => (overview === null ? null : <RequestsPart overview={overview} />)}
+          </Reading>
+        </Panel>
+      )}
+      {can.breaches && (
+        <Panel title="Breaches">
+          <Reading state={breaches.state} label="Loading breaches" retry={breaches.reload} inline>
+            {(overview) => (overview === null ? null : <BreachesPart overview={overview} />)}
+          </Reading>
+        </Panel>
+      )}
+      {can.dpias && (
+        <Panel title="Impact assessments">
+          <Reading state={dpias.state} label="Loading DPIAs" retry={dpias.reload} inline>
+            {(overview) => (overview === null ? null : <DpiasPart overview={overview} />)}
+          </Reading>
+        </Panel>
+      )}
+      {can.requests && (
+        <Panel title="Consent to future funding contact">
+          <Reading state={consent.state} label="Loading consent" retry={consent.reload} inline>
+            {(overview) => (overview === null ? null : <ConsentPart overview={overview} />)}
+          </Reading>
+        </Panel>
+      )}
+    </div>
+  );
+}
