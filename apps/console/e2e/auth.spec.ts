@@ -353,6 +353,7 @@ test.describe('the console shell', () => {
       'Grants',
       'Commitments',
       'Progress reports',
+      'Reviewer workload',
     ]);
     await expect(page.getByRole('button', { name: 'Switch funder' })).toHaveCount(0);
   });
