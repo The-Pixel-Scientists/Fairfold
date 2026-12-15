@@ -111,6 +111,8 @@ export const reviewerLoadSchema = z.object({
     z.object({
       roundId: idSchema,
       roundTitle: z.string(),
+      /** The round's programme, since two programmes' rounds can share a title. */
+      programmeTitle: z.string(),
       assigned: z.int(),
       submitted: z.int(),
       overdue: z.int(),

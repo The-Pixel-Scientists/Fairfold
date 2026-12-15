@@ -27,6 +27,10 @@ import type { ReviewerLoad, ReviewerWorkload } from '../../contracts/index.ts';
 import { remindersPath } from '../programme/paths.ts';
 import { reviewersPath, spreadPath } from './paths.ts';
 
+/** A round by its programme and title, since two programmes' rounds can share a title. */
+const roundName = (round: { programmeTitle: string; roundTitle: string }): string =>
+  `${round.programmeTitle}, ${round.roundTitle}`;
+
 /** A reviewer scoring this far from others, as a share of the scale, is called out. */
 const NOTABLE = 10;
 
@@ -115,7 +119,7 @@ function Workload({ workload }: { workload: ReviewerWorkload }) {
         <ul className="flex flex-col gap-1">
           {load.rounds.map((round) => (
             <li key={round.roundId}>
-              <Link to={reviewersPath(round.roundId)}>{round.roundTitle}</Link>
+              <Link to={reviewersPath(round.roundId)}>{roundName(round)}</Link>
               <span className="text-sm text-muted">
                 {`: ${String(round.submitted)} of ${String(round.assigned)} done`}
                 {round.overdue > 0 ? `, ${String(round.overdue)} overdue` : ''}
@@ -129,7 +133,7 @@ function Workload({ workload }: { workload: ReviewerWorkload }) {
 
   const roundsHeld = [
     ...new Map(
-      reviewers.flatMap((load) => load.rounds.map((round) => [round.roundId, round.roundTitle])),
+      reviewers.flatMap((load) => load.rounds.map((round) => [round.roundId, roundName(round)])),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
 
@@ -204,7 +208,7 @@ function Workload({ workload }: { workload: ReviewerWorkload }) {
       {next !== undefined && chaseRound !== undefined && (
         <p className="text-body text-ink">
           Next: {nameOf(next)} has {String(next.overdue)} overdue in{' '}
-          <Link to={reviewersPath(chaseRound.roundId)}>{chaseRound.roundTitle}</Link>. Chasers for
+          <Link to={reviewersPath(chaseRound.roundId)}>{roundName(chaseRound)}</Link>. Chasers for
           overdue reviews go out as each round&apos;s{' '}
           <Link to={remindersPath(chaseRound.roundId)}>reminders</Link> are set; compare scores on
           its <Link to={spreadPath(chaseRound.roundId)}>score spread</Link>.

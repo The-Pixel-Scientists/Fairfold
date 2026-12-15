@@ -15,6 +15,7 @@ const WORKLOAD = 'GET /console/reviewer-workload';
 const round = (change: object = {}) => ({
   roundId: ids.round,
   roundTitle: 'Spring 2027',
+  programmeTitle: 'Community Fund',
   assigned: 4,
   submitted: 2,
   overdue: 2,

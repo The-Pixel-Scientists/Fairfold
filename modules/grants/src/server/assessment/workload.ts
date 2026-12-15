@@ -18,6 +18,7 @@ import { weightedTotal } from './totals.ts';
 type Extra = {
   'app.tenant': { id: string; timezone: string };
   'grants.round': { id: string; programme_id: string; title: string };
+  'grants.programme': { id: string; title: string };
 };
 
 const DAY_MS = 86_400_000;
@@ -45,6 +46,7 @@ interface Row {
   reviewer_membership_id: string;
   round_id: string;
   round_title: string;
+  programme_title: string;
   stage_id: string;
   status: string;
   due_on: string | null;
@@ -88,12 +90,14 @@ export async function reviewerWorkload(
     .innerJoin('grants.application as p', 'p.id', 'a.application_id')
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .innerJoin('grants.programme as g', 'g.id', 'r.programme_id')
     .select((eb) => [
       'a.id',
       'a.application_id',
       'a.reviewer_membership_id',
       'a.round_id',
       'r.title as round_title',
+      'g.title as programme_title',
       'a.stage_id',
       'a.status',
       eb.cast<string | null>('s.reviews_due_on', 'text').as('due_on'),
@@ -165,6 +169,7 @@ export async function reviewerWorkload(
         return {
           roundId,
           roundTitle: inRound[0]?.round_title ?? '',
+          programmeTitle: inRound[0]?.programme_title ?? '',
           assigned: inRound.length,
           submitted: inRound.filter((row) => row.status === 'submitted').length,
           overdue: inRound.filter(isOverdue).length,
