@@ -80,6 +80,19 @@ export {
   type DashboardTeams,
 } from './dashboards.ts';
 export {
+  LAST_MONTH_DAY,
+  reportScheduleInputSchema,
+  reportScheduleSchema,
+  reportScheduleStateSchema,
+  scheduleFrequencies,
+  scheduleRecipients,
+  type ReportSchedule,
+  type ReportScheduleInput,
+  type ReportScheduleState,
+  type ScheduleFrequency,
+  type ScheduleRecipients,
+} from './schedules.ts';
+export {
   archiveReportDefinition,
   createDashboard,
   createReportDefinition,
@@ -89,6 +102,7 @@ export {
   getPublicationRun,
   getReportDefinition,
   getReportRun,
+  getReportSchedule,
   insightRoutes,
   listDashboards,
   listDashboardTeams,
@@ -98,8 +112,10 @@ export {
   markPublicationRunSubmitted,
   preparePublicationRun,
   removeDashboard,
+  removeReportSchedule,
   runMonitoringReport,
   runReport,
+  saveReportSchedule,
   updateDashboard,
   updateDisclosureRule,
   updateReportDefinition,

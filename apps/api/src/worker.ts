@@ -61,6 +61,7 @@ async function main(): Promise<void> {
   const mail = {
     sender: createSender(settings.smtp, logger, createSmtpTransport(settings.smtp)),
     portalOrigin: settings.portalOrigin,
+    consoleAddress: settings.consoleAddress,
   };
   const connection = { host: database.host, port: database.port, database: database.database };
   const tls = database.tls === undefined ? {} : { tls: database.tls };

@@ -57,6 +57,9 @@ describe('insight routes', () => {
         'GET /console/dashboards',
         'GET /console/dashboard-teams',
         'GET /console/dashboards/:dashboardId',
+        'GET /console/reports/:reportId/schedule',
+        'PUT /console/reports/:reportId/schedule',
+        'DELETE /console/reports/:reportId/schedule',
       ],
       'insight.reports.manage': [
         'POST /console/reports',

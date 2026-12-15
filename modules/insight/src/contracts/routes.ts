@@ -38,6 +38,7 @@ import {
   publicationRunSchema,
 } from './publications.ts';
 import { reportResultSchema, reportRunSchema } from './runs.ts';
+import { reportScheduleInputSchema, reportScheduleStateSchema } from './schedules.ts';
 
 const base = { audience: 'console', module: 'insight', scope: 'tenant' } as const;
 const read = { ...base, permission: 'insight.reports.read' } as const;
@@ -250,6 +251,36 @@ export const removeDashboard = defineRoute({
   responses: { 204: null },
 });
 
+// A member's own email of a report: anyone who reads reports may have one
+// sent to themselves, or to a team they are in.
+export const getReportSchedule = defineRoute({
+  ...read,
+  ...report,
+  method: 'GET',
+  path: '/console/reports/:reportId/schedule',
+  summary: "Read the member's own schedule for emailing a report, if they have one",
+  responses: { 200: reportScheduleStateSchema },
+});
+
+export const saveReportSchedule = defineRoute({
+  ...read,
+  ...report,
+  method: 'PUT',
+  path: '/console/reports/:reportId/schedule',
+  summary: "Set, change or pause the member's own schedule for emailing a warehouse report",
+  body: reportScheduleInputSchema,
+  responses: { 200: reportScheduleStateSchema },
+});
+
+export const removeReportSchedule = defineRoute({
+  ...read,
+  ...report,
+  method: 'DELETE',
+  path: '/console/reports/:reportId/schedule',
+  summary: "Stop emailing a report, removing the member's own schedule for it",
+  responses: { 204: null },
+});
+
 export const insightRoutes = {
   listReportDefinitions,
   getReportDefinition,
@@ -273,4 +304,7 @@ export const insightRoutes = {
   createDashboard,
   updateDashboard,
   removeDashboard,
+  getReportSchedule,
+  saveReportSchedule,
+  removeReportSchedule,
 } as const;

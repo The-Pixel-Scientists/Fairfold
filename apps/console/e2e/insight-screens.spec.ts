@@ -189,6 +189,10 @@ async function stub(page: Page, more: Record<string, Handler> = {}): Promise<Stu
       'GET /console/dashboards': ok({ dashboards: [{ ...dashboard, tiles: 2 }] }),
       [`GET /console/dashboards/${DASHBOARD}`]: ok(dashboard),
       'GET /console/dashboard-teams': ok({ teams: [{ id: item(5), name: 'Programmes' }] }),
+      [`GET /console/reports/${WAREHOUSE}/schedule`]: ok({
+        timezone: 'Europe/London',
+        schedule: null,
+      }),
       [`GET /console/reports/${REPORT}`]: ok(definition),
       [`POST /console/reports/${REPORT}/monitoring-runs`]: ok(monitoring),
       'GET /console/disclosure-rule': ok(rule),
@@ -400,6 +404,15 @@ const screens: { name: string; search: string; ready: (page: Page) => Promise<vo
     search: `?view=dashboard&id=${DASHBOARD}`,
     ready: async (page) => {
       await expect(page.getByRole('table', { name: 'Awards by programme: figures' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a warehouse report with its email form open',
+    search: `?view=report&id=${WAREHOUSE}`,
+    ready: async (page) => {
+      await page.getByRole('button', { name: 'Email this report' }).click();
+      await page.getByLabel('A team I am in').check();
+      await expect(page.getByLabel('Team')).toBeVisible();
     },
   },
   {

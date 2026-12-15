@@ -440,6 +440,7 @@ services:
       retries: 30
     environment:
       <<: [*database, *storage, *smtp]
+      TPS_CONSOLE_ORIGIN: https://console.localhost:${TPS_STACK_CONSOLE_PORT:?Run pnpm stack}
       TPS_PORTAL_ORIGIN: https://portal.localhost:${TPS_STACK_PORTAL_PORT:?Run pnpm stack}
       # Compose's internal network, which no other machine can reach.
       TPS_DB_TLS: disable

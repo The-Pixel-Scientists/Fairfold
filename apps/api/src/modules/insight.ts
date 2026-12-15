@@ -31,6 +31,8 @@ import {
   preparePublication,
   PUBLICATION_PREPARE_QUEUE,
   regulatoryHandlers,
+  scanReportSchedules,
+  sendReportEmail,
   type WarehouseRead,
   type WarehouseRow,
 } from '@pixel-scientists/insight/server';
@@ -52,7 +54,7 @@ import {
 } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
-import { partyWarehouse } from '@pixel-scientists/party/server';
+import { contactDetails, partyWarehouse, personIdForUser } from '@pixel-scientists/party/server';
 
 import { z } from 'zod';
 
@@ -131,7 +133,56 @@ async function warehouseRows(
   };
 }
 
-export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, platform }) => {
+/** Migration 0312's queues: the hourly scan holds a slot, the send one email row's id. */
+export const reportScheduleScanQueue = defineQueue(
+  'insight.report_schedule_scan',
+  'tenant',
+  z.strictObject({ slot: idSchema }),
+);
+
+export const reportEmailSendQueue = defineQueue(
+  'insight.report_email_send',
+  'tenant',
+  z.strictObject({ reportEmailId: idSchema }),
+);
+
+/** Mail server failures worth another try. */
+const TRANSIENT = new Set(['connection_failed', 'timeout']);
+
+/** The address party gives an erased person. */
+const ERASED_ADDRESS = /@erased\.invalid$/;
+
+type Members = {
+  'app.membership': { id: string; user_id: string; status: string };
+  'app.tenant_module': { module: string; enabled: boolean };
+};
+
+/** An active member's own person's address and given name, never their sign-in address. */
+async function memberContact(tx: TenantTransaction, membershipId: string) {
+  const member = await tx
+    .$extendTables<Members>()
+    .selectFrom('app.membership')
+    .select(['user_id', 'status'])
+    .where('id', '=', membershipId)
+    .executeTakeFirst();
+  if (member?.status !== 'active') return null;
+  const personId = await personIdForUser(tx, member.user_id);
+  const contact = personId === null ? null : await contactDetails(tx, personId);
+  return contact === null || ERASED_ADDRESS.test(contact.email) ? null : contact;
+}
+
+/** Whether insight is on for the tenant, as its routes need. */
+async function insightOn(tx: TenantTransaction): Promise<boolean> {
+  const row = await tx
+    .$extendTables<Members>()
+    .selectFrom('app.tenant_module')
+    .select('enabled')
+    .where('module', '=', 'insight')
+    .executeTakeFirst();
+  return row?.enabled === true;
+}
+
+export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, platform }) => {
   const insight = insightHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -186,6 +237,40 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, platform }
     },
   };
 
+  const scheduleScanJob: ModuleJob = {
+    queue: reportScheduleScanQueue,
+    handler: async (trx, job) => {
+      if (!reportScheduleScanQueue.data.safeParse(job.data).success) {
+        throw new JobError('invalid_payload');
+      }
+      if (!(await insightOn(trx))) return;
+      await scanReportSchedules(trx, async (tx, reportEmailId) => {
+        await sendJob(tx, reportEmailSendQueue, { reportEmailId }, job.context, {
+          singletonOn: ['reportEmailId'],
+        });
+      });
+    },
+  };
+  const sendEmail = sendReportEmail({
+    recipient: memberContact,
+    send: (email) => mail.sender.send(email),
+    transient: (code) => TRANSIENT.has(code),
+    consoleAddress: mail.consoleAddress ?? null,
+  });
+  const emailSendJob: ModuleJob = {
+    queue: reportEmailSendQueue,
+    handler: async (trx, job) => {
+      const payload = reportEmailSendQueue.data.safeParse(job.data);
+      if (!payload.success) throw new JobError('invalid_payload');
+      const outcome = await sendEmail(trx, {
+        reportEmailId: payload.data.reportEmailId,
+        requestId: job.context.requestId,
+      });
+      if (outcome === 'missing') throw new JobError('not_found');
+      if (outcome === 'retry') throw new JobError('internal');
+    },
+  };
+
   return {
     routes: [
       route(routes.listReportDefinitions, insight.listReportDefinitions),
@@ -231,7 +316,10 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, platform }
       }),
       route(routes.updateDashboard, insight.updateDashboard),
       route(routes.removeDashboard, insight.removeDashboard),
+      route(routes.getReportSchedule, insight.getReportSchedule),
+      route(routes.saveReportSchedule, insight.saveReportSchedule),
+      route(routes.removeReportSchedule, insight.removeReportSchedule),
     ],
-    jobs: [publicationJob],
+    jobs: [publicationJob, scheduleScanJob, emailSendJob],
   };
 };

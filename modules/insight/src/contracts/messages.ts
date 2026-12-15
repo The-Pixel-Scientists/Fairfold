@@ -13,6 +13,8 @@ export const insightMessages = {
   dashboardName: 'Enter a name for the dashboard.',
   dashboardTeam: 'Choose the team to share it with, or share it another way.',
   tooManyTiles: 'A dashboard holds up to 20 reports.',
+  scheduleDay: 'Choose a day of the week for a weekly email.',
+  scheduleTeam: 'Choose the team to email, or send it to yourself.',
   hiddenCharacters: 'Remove line breaks and hidden characters.',
   columns: 'Choose columns from the table the report reads.',
   measures: 'Choose from 1 to 10 things to count or add up.',
@@ -43,6 +45,8 @@ export const insightRefusals = {
   tileReport:
     'Choose warehouse reports that are not archived. Equality monitoring reports run on their own page.',
   notYourTeam: 'Choose a team you are in.',
+  scheduleReport:
+    'Only a warehouse report that is not archived can be emailed. Equality monitoring reports are run on their own page.',
   notYourDashboard: 'Only the person who made this dashboard can change or remove it.',
   kindFixed: "A report's kind can't be changed. Make a new report instead.",
   monitoringOnly: 'Run equality monitoring reports from the equality monitoring page.',

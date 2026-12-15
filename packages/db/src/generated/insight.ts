@@ -87,6 +87,18 @@ export interface InsightReportDefinition {
   version: Generated<number>;
 }
 
+export interface InsightReportEmail {
+  created_at: Generated<Timestamp>;
+  due_at: Timestamp;
+  id: Generated<string>;
+  outcome_code: string | null;
+  recipient_membership_id: string;
+  schedule_id: string;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface InsightReportRun {
   breakdown: string | null;
   created_at: Generated<Timestamp>;
@@ -109,11 +121,31 @@ export interface InsightReportRun {
   updated_by: string;
 }
 
+export interface InsightReportSchedule {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  day: number;
+  frequency: string;
+  hour: number;
+  id: Generated<string>;
+  last_sent_at: Timestamp | null;
+  next_send_at: Timestamp;
+  paused_at: Timestamp | null;
+  recipients: string;
+  report_id: string;
+  team_id: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface DB {
   'insight.dashboard': InsightDashboard;
   'insight.dashboard_tile': InsightDashboardTile;
   'insight.disclosure_rule': InsightDisclosureRule;
   'insight.publication_run': InsightPublicationRun;
   'insight.report_definition': InsightReportDefinition;
+  'insight.report_email': InsightReportEmail;
   'insight.report_run': InsightReportRun;
+  'insight.report_schedule': InsightReportSchedule;
 }

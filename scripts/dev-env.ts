@@ -163,6 +163,8 @@ export const PROFILES = {
     'TPS_DB_APP_QUEUE_PASSWORD',
     // The worker signs webhooks with the secrets the API sealed.
     'TPS_CONNECT_SECRET_FILE',
+    // A scheduled report's email links to the report in the console.
+    CONSOLE_ORIGIN,
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
     ...FILES,

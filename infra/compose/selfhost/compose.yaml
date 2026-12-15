@@ -234,8 +234,7 @@ services:
       timeout: 5s
       retries: 30
     environment:
-      <<: [*database, *storage, *smtp, *clamd, *storage-keys]
-      TPS_PORTAL_ORIGIN: https://${TPS_PORTAL_HOST:?Set TPS_PORTAL_HOST in fairfold.env}
+      <<: [*database, *storage, *smtp, *clamd, *storage-keys, *origins]
       TPS_DB_APP_WORKER_PASSWORD_FILE: /run/secrets/app_worker_password
       TPS_DB_APP_QUEUE_PASSWORD_FILE: /run/secrets/app_queue_password
       TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek

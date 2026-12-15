@@ -632,3 +632,76 @@ describe('insight dashboards', () => {
     ).toBeTruthy();
   });
 });
+
+describe('emailing a report', () => {
+  const warehouse = {
+    ...monitoringDefinition,
+    kind: 'warehouse',
+    name: 'Awards by programme',
+    source: 'grants_application',
+    measures: { '00000000-0000-4000-8000-000000000002': 'count' },
+    groupBy: { '00000000-0000-4000-8000-000000000003': 'programme_title' },
+    version: 1,
+  };
+  const saved = {
+    timezone: 'Europe/London',
+    schedule: {
+      id: RUN,
+      reportId: REPORT,
+      frequency: 'weekly',
+      day: 3,
+      hour: 8,
+      recipients: 'me',
+      teamId: null,
+      teamName: null,
+      paused: false,
+      nextSendAt: '2027-04-07T07:00:00.000Z',
+      lastSentAt: null,
+    },
+  };
+
+  it('sets up a weekly email to the member, then says when it next goes', async () => {
+    const sent = stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: warehouse },
+      [`GET /api/console/reports/${REPORT}/schedule`]: {
+        status: 200,
+        body: { timezone: 'Europe/London', schedule: null },
+      },
+      'GET /api/console/dashboard-teams': { status: 200, body: { teams: [] } },
+      [`PUT /api/console/reports/${REPORT}/schedule`]: { status: 200, body: saved },
+    });
+    openInsight(`?view=report&id=${REPORT}`);
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Email this report' }));
+    await user.selectOptions(screen.getByLabelText('Day of the week'), '3');
+    await user.selectOptions(screen.getByLabelText('Time'), '8');
+    expect(screen.getByText('In London time.')).toBeTruthy();
+    // With no team, the member can only send it to themselves.
+    expect(screen.queryByLabelText('A team I am in')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Start emailing' }));
+
+    expect(
+      await screen.findByText(
+        /Emailed to you every Wednesday at 08:00, London time\. Next on 7 April 2027\./,
+      ),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({
+      frequency: 'weekly',
+      day: 3,
+      hour: 8,
+      recipients: 'me',
+      teamId: null,
+      paused: false,
+    });
+  });
+
+  it('is not offered for an equality monitoring report', async () => {
+    stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: monitoringDefinition },
+    });
+    openInsight(`?view=report&id=${REPORT}`);
+    expect(await screen.findByRole('button', { name: 'Run report' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Email this report' })).toBeNull();
+  });
+});

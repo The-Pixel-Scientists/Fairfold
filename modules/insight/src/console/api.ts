@@ -11,6 +11,7 @@ import {
   createDashboard,
   createReportDefinition,
   getDashboard,
+  getReportSchedule,
   getDisclosureRule,
   getPublicationRun,
   getReportDefinition,
@@ -22,8 +23,10 @@ import {
   markPublicationRunSubmitted,
   preparePublicationRun,
   removeDashboard,
+  removeReportSchedule,
   runMonitoringReport,
   runReport,
+  saveReportSchedule,
   updateDashboard,
   updateDisclosureRule,
   updateReportDefinition,
@@ -33,6 +36,7 @@ import type {
   DisclosureRuleInput,
   PublicationRunInput,
   ReportDefinitionInput,
+  ReportScheduleInput,
 } from '../contracts/index.ts';
 
 export const loadReports = () => call(listReportDefinitions, {});
@@ -67,3 +71,9 @@ export const changeDashboard = (dashboardId: string, body: DashboardInput) =>
   call(updateDashboard, { params: { dashboardId }, body });
 export const deleteDashboard = (dashboardId: string) =>
   call(removeDashboard, { params: { dashboardId } });
+export const loadReportSchedule = (reportId: string) =>
+  call(getReportSchedule, { params: { reportId } });
+export const setReportSchedule = (reportId: string, body: ReportScheduleInput) =>
+  call(saveReportSchedule, { params: { reportId }, body });
+export const stopReportSchedule = (reportId: string) =>
+  call(removeReportSchedule, { params: { reportId } });

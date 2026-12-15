@@ -96,6 +96,31 @@ describe('the worker settings', () => {
     );
   });
 
+  it('links scheduled reports under the console only when its origin is set', () => {
+    expect(loadWorkerSettings(env).consoleAddress).toBeNull();
+    expect(
+      loadWorkerSettings({ ...env, TPS_CONSOLE_ORIGIN: 'https://console.example.org' })
+        .consoleAddress,
+    ).toBe('https://console.example.org');
+    expect(
+      loadWorkerSettings({
+        ...env,
+        TPS_CONSOLE_ORIGIN: 'https://grants.example.org',
+        TPS_CONSOLE_PATH_PREFIX: '/console',
+      }).consoleAddress,
+    ).toBe('https://grants.example.org/console');
+    expect(
+      problems({ ...env, TPS_CONSOLE_ORIGIN: 'https://console.example.org/staff' }).join(),
+    ).toContain('TPS_CONSOLE_ORIGIN must be an origin');
+    expect(
+      problems({
+        ...env,
+        TPS_CONSOLE_ORIGIN: 'https://console.example.org',
+        TPS_CONSOLE_PATH_PREFIX: '/api',
+      }).join(),
+    ).toContain('TPS_CONSOLE_PATH_PREFIX');
+  });
+
   it('needs the removal key as well as the file settings', () => {
     const found = problems({ ...env, [removalSecret]: undefined });
     expect(found.join()).toContain('REMOVAL_SECRET_ACCESS_KEY');

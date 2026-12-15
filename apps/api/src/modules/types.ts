@@ -35,6 +35,8 @@ import type { ModuleJob } from '../worker/registry.ts';
 export interface Mail {
   readonly sender: MailSender;
   readonly portalOrigin: string;
+  /** The console's origin and path prefix, which staff emails link under, where the worker knows it. */
+  readonly consoleAddress?: string | null;
 }
 
 /** The API's pool and counters, for what a module reads or counts outside a tenant transaction. */

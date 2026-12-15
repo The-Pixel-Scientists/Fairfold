@@ -7,10 +7,14 @@
 // (modules/insight), where the counts can be set.
 
 import { randomUUID } from 'node:crypto';
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { scanReportSchedules, sendReportEmail } from '@pixel-scientists/insight/server';
 
 import { insightRefusals } from '@pixel-scientists/insight/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { teamMemberRow, teamRow } from '../../../../packages/db/test/teams/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
@@ -570,5 +574,206 @@ describe('a dashboard', () => {
       200,
     );
     expect((await send('POST', DASHBOARDS, dashboardBody(), t.managerA)).statusCode).toBe(403);
+  });
+});
+
+describe('a scheduled report', () => {
+  const scheduleOf = (reportId: string) => `${REPORTS}/${reportId}/schedule`;
+
+  interface State {
+    timezone: string;
+    schedule: null | {
+      id: string;
+      frequency: string;
+      day: number;
+      hour: number;
+      recipients: string;
+      teamId: string | null;
+      paused: boolean;
+      nextSendAt: string | null;
+      lastSentAt: string | null;
+    };
+  }
+
+  const weekly = (change: object = {}) => ({
+    frequency: 'weekly',
+    day: 1,
+    hour: 9,
+    recipients: 'me',
+    teamId: null,
+    paused: false,
+    ...change,
+  });
+
+  const settings = databaseSettings('app_worker', 2);
+  const worker = createDatabase<unknown>({
+    host: settings.host,
+    port: settings.port,
+    database: settings.database,
+    password: settings.password,
+    role: 'app_worker',
+    maxConnections: 2,
+    applicationName: 'tps-db-tests',
+  });
+
+  afterAll(async () => {
+    await worker.destroy();
+  });
+
+  /** The scan in tenant A as the worker runs it, returning the email rows it queued. */
+  const scan = async () => {
+    const queued: string[] = [];
+    await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
+      scanReportSchedules(trx, (_tx, id) => {
+        queued.push(id);
+        return Promise.resolve();
+      }),
+    );
+    return queued;
+  };
+
+  /** Makes a schedule due now, as an hour passing would. */
+  const due = (scheduleId: string) =>
+    asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        "UPDATE insight.report_schedule SET next_send_at = now() - interval '1 minute' WHERE id = $1",
+        [scheduleId],
+      ),
+    );
+
+  it('is set, paused and removed by its member alone, and audited', async () => {
+    const report = await aReport();
+    const other = await addMember(t.tenantA, 'console', 'analyst');
+    expect(await answer<State>(send('GET', scheduleOf(report.id)))).toMatchObject({
+      schedule: null,
+      timezone: expect.any(String) as string,
+    });
+
+    const set = await answer<State>(send('PUT', scheduleOf(report.id), weekly()));
+    expect(set.schedule).toMatchObject({ frequency: 'weekly', day: 1, hour: 9, paused: false });
+    expect(Date.parse(set.schedule?.nextSendAt ?? '')).toBeGreaterThan(Date.now());
+    // Another member has their own, separately.
+    expect(
+      (await answer<State>(send('GET', scheduleOf(report.id), undefined, other))).schedule,
+    ).toBe(null);
+    expectLooksMissing(
+      await send('GET', scheduleOf(report.id), undefined, analystB),
+      await send('GET', scheduleOf(randomUUID())),
+    );
+
+    const paused = await answer<State>(
+      send('PUT', scheduleOf(report.id), weekly({ paused: true })),
+    );
+    expect(paused.schedule).toMatchObject({ paused: true, nextSendAt: null });
+    expect(await events(t.tenantA, 'insight.report_schedule.saved')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          entity_id: set.schedule?.id,
+          changes: { 'insight.report_schedule.paused_at': {} },
+        }),
+      ]),
+    );
+
+    expect((await send('DELETE', scheduleOf(report.id))).statusCode).toBe(204);
+    expect((await answer<State>(send('GET', scheduleOf(report.id)))).schedule).toBeNull();
+    expect((await send('DELETE', scheduleOf(report.id))).statusCode).toBe(404);
+    expect(await events(t.tenantA, 'insight.report_schedule.removed')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ entity_id: set.schedule?.id })]),
+    );
+  });
+
+  it('refuses a monitoring report, an archived one, a team its member is not in and a weekday past Sunday', async () => {
+    const monitoring = await aReport(monitoringReport());
+    const archived = await aReport();
+    await answer(send('POST', `${REPORTS}/${archived.id}/archive`));
+    const report = await aReport();
+    const team = await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'app.team', teamRow(t.tenantA, analystA.membershipId)),
+    );
+
+    for (const id of [monitoring.id, archived.id]) {
+      const refused = await send('PUT', scheduleOf(id), weekly());
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json<{ detail: string }>().detail).toBe(insightRefusals.scheduleReport);
+    }
+    const notIn = await send(
+      'PUT',
+      scheduleOf(report.id),
+      weekly({ recipients: 'team', teamId: team }),
+    );
+    expect(notIn.statusCode).toBe(400);
+    expect(notIn.json<{ detail: string }>().detail).toBe(insightRefusals.notYourTeam);
+    expect((await send('PUT', scheduleOf(report.id), weekly({ day: 9 }))).statusCode).toBe(400);
+  });
+
+  it('emails each member of its team once when due, then moves on, with a link and no figure', async () => {
+    const report = await aReport();
+    const colleague = await addMember(t.tenantA, 'console', 'analyst');
+    const team = await asMigratorIn(t.tenantA.id, async (client) => {
+      const made = await insertRow(client, 'app.team', teamRow(t.tenantA, analystA.membershipId));
+      for (const member of [analystA, colleague]) {
+        await insertRow(
+          client,
+          'app.team_member',
+          teamMemberRow(t.tenantA, made, member.membershipId, analystA.membershipId),
+        );
+      }
+      return made;
+    });
+    const { schedule } = await answer<State>(
+      send('PUT', scheduleOf(report.id), weekly({ recipients: 'team', teamId: team })),
+    );
+    if (schedule === null) throw new Error('The schedule was not saved.');
+    expect(await scan()).toEqual([]);
+
+    await due(schedule.id);
+    const queued = await scan();
+    expect(queued).toHaveLength(2);
+    // A second run in the same hour finds nothing due.
+    expect(await scan()).toEqual([]);
+    const after = await answer<State>(send('GET', scheduleOf(report.id)));
+    expect(after.schedule?.lastSentAt).not.toBeNull();
+    expect(Date.parse(after.schedule?.nextSendAt ?? '')).toBeGreaterThan(Date.now());
+
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const sendOne = sendReportEmail({
+      recipient: (_tx, membershipId) =>
+        Promise.resolve(
+          membershipId === colleague.membershipId
+            ? null
+            : { email: 'analyst@example.org', givenName: 'Ada' },
+        ),
+      send: (email) => {
+        sent.push(email);
+        return Promise.resolve({ sent: true });
+      },
+      transient: () => false,
+      consoleAddress: 'https://console.example.org',
+    });
+    const outcomes = await withTenant(worker, trustedTenantId(t.tenantA.id), async (trx) => [
+      ...(await Promise.all(
+        queued.map((id) => sendOne(trx, { reportEmailId: id, requestId: randomUUID() })),
+      )),
+    ]);
+    expect(outcomes).toEqual(['done', 'done']);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.subject).toContain('Report ready');
+    expect(sent[0]?.text).toContain(
+      `https://console.example.org/insight?view=report&id=${report.id}`,
+    );
+    const rows = await rowsOf<{ status: string; outcome_code: string | null }>(
+      t.tenantA,
+      'SELECT status, outcome_code FROM insight.report_email WHERE schedule_id = $1 ORDER BY status',
+      [schedule.id],
+    );
+    expect(rows).toEqual([
+      { status: 'sent', outcome_code: null },
+      { status: 'skipped', outcome_code: 'no_recipient' },
+    ]);
+    // A row already finished sends nothing more.
+    await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
+      sendOne(trx, { reportEmailId: queued[0] ?? '', requestId: randomUUID() }),
+    );
+    expect(sent).toHaveLength(1);
   });
 });

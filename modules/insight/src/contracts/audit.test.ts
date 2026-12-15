@@ -19,6 +19,8 @@ it('defines insight’s audit actions, every one insight.*', () => {
     'insight.dashboard.created',
     'insight.dashboard.changed',
     'insight.dashboard.removed',
+    'insight.report_schedule.saved',
+    'insight.report_schedule.removed',
   ]);
   for (const action of insightAuditActions) expect(isAuditAction(action)).toBe(true);
 });

@@ -23,6 +23,9 @@ export const insightAuditActions = defineAuditActions('insight', [
   'insight.dashboard.created',
   'insight.dashboard.changed',
   'insight.dashboard.removed',
+  // A member's own schedule for emailing a report, set, changed or paused, and removed.
+  'insight.report_schedule.saved',
+  'insight.report_schedule.removed',
 ]);
 
 export type InsightAuditAction = (typeof insightAuditActions)[number];

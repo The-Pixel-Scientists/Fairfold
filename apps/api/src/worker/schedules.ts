@@ -6,10 +6,17 @@
 // a tenant. The nightly retention job runs at 03:30, clear of the hour a clock
 // change repeats or skips. The sanctions list download runs each morning at
 // 06:15, so screening that day works from a list no more than a day old.
+// Scheduled reports are scanned at ten past each hour, so a report due at
+// the hour goes out within a few minutes of it.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
-import { connectFanOutQueue, fanOutQueue, fileFanOutQueue } from './jobs/index.ts';
+import {
+  connectFanOutQueue,
+  fanOutQueue,
+  fileFanOutQueue,
+  reportFanOutQueue,
+} from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
 
@@ -23,4 +30,5 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
+  defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
 ];

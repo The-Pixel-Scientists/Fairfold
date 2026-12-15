@@ -61,6 +61,7 @@ locals {
       TPS_SUBJECT_KEK_VERSION = "1"
     }, var.personas ? { TPS_DEMO = "1" } : {})
     worker = merge(local.database_env, local.files_env, local.smtp_env, {
+      TPS_CONSOLE_ORIGIN                = local.origin.console
       TPS_PORTAL_ORIGIN                 = local.origin.portal
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
