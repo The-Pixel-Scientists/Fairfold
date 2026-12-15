@@ -298,11 +298,11 @@ function Loaded() {
 export default function RiskSettingsPage() {
   return (
     <Gate permission="assure.checklists.manage">
+      <SectionNav current="risk" />
       <PageHeader
         title="Risk rules"
         description="The signals due diligence raises on each application and organisation, and when a finished check runs out."
       />
-      <SectionNav current="risk" />
       <Loaded />
     </Gate>
   );

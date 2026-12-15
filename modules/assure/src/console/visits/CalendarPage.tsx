@@ -200,12 +200,12 @@ function Calendar() {
 export default function CalendarPage() {
   return (
     <Gate permission="assure.visits.manage">
+      <SectionNav current="calendar" />
       <PageHeader
         title="Visit calendar"
         description="Monitoring visits by month, planned and made. Plan a visit by recording it and ticking planned."
         actions={<Link to={NEW_VISIT_PATH}>Plan or record a visit</Link>}
       />
-      <SectionNav current="calendar" />
       <Calendar />
     </Gate>
   );
