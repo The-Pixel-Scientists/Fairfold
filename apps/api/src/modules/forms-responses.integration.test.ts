@@ -212,6 +212,8 @@ describe('who may use the response routes', () => {
     const consoleRoutes: [Method, string, unknown][] = [
       ['GET', `${FORMS}/${form.id}/responses`, undefined],
       ['GET', `${FORMS}/${form.id}/response-totals`, undefined],
+      ['GET', `${FORMS}/${form.id}/answer-summary`, undefined],
+      ['GET', `${FORMS}/${form.id}/response-export`, undefined],
       ['GET', `/console/form-responses/${response}`, undefined],
       ['POST', '/console/form-responses/lookup', { reference: newToken() }],
       ['POST', `/console/form-responses/${response}/spam`, { reason: 'test' }],
@@ -513,6 +515,48 @@ describe('staff reading responses', () => {
     ).toHaveLength(1);
   });
 
+  it('count and download the answers staff may see, leaving out spam, and record the download', async () => {
+    const { form, version } = await aForm();
+    await answer(submitAs(applicantA, form.id, sent(version.id, { f_count: 'Counted' })), 201);
+    const spam = await answer<Receipt>(
+      submitAs(otherApplicantA, form.id, sent(version.id, { f_rating: 'spam' })),
+      201,
+    );
+    await answer(
+      send(t.managerA, 'POST', `/console/form-responses/${spam.responseId}/spam`, {
+        reason: 'test',
+      }),
+    );
+
+    const summary = await answer<{ responses: number; questions: unknown[] }>(
+      send(t.managerA, 'GET', `${FORMS}/${form.id}/answer-summary`),
+    );
+    // Every question here is text, so there is nothing to chart.
+    expect(summary).toEqual({ responses: 1, more: false, questions: [] });
+    expect(
+      await rowsOf(
+        t.tenantA,
+        `SELECT 1 FROM app.audit_event WHERE action = 'forms.form.responses_exported'`,
+      ),
+    ).toEqual([]);
+
+    const download = await answer<{
+      fields: { fieldId: string }[];
+      responses: Response[];
+      more: boolean;
+    }>(send(t.managerA, 'GET', `${FORMS}/${form.id}/response-export`));
+    expect(download.fields.map((field) => field.fieldId)).toEqual(['f_rating', 'f_note']);
+    expect(download.responses).toHaveLength(1);
+    expect(download.responses[0]?.answers).toEqual({ f_rating: 'good', f_note: 'It was fine.' });
+    expect(JSON.stringify(download)).not.toContain('Counted');
+    const exported = await rowsOf<{ entity_id: string; actor_id: string }>(
+      t.tenantA,
+      `SELECT entity_id, actor_id FROM app.audit_event
+        WHERE action = 'forms.form.responses_exported'`,
+    );
+    expect(exported).toEqual([{ entity_id: form.id, actor_id: t.managerA.membershipId }]);
+  });
+
   it('page with a cursor, filter by route and refuse a cursor that is not theirs', async () => {
     const { form, version } = await aForm();
     for (let index = 0; index < 3; index += 1) {
@@ -546,6 +590,8 @@ describe('staff reading responses', () => {
     const routes: [Method, (form: string, response: string) => string, unknown][] = [
       ['GET', (f) => `${FORMS}/${f}/responses`, undefined],
       ['GET', (f) => `${FORMS}/${f}/response-totals`, undefined],
+      ['GET', (f) => `${FORMS}/${f}/answer-summary`, undefined],
+      ['GET', (f) => `${FORMS}/${f}/response-export`, undefined],
       ['GET', (_f, r) => `/console/form-responses/${r}`, undefined],
       ['POST', (_f, r) => `/console/form-responses/${r}/spam`, { reason: 'test' }],
       ['POST', (_f, r) => `/console/form-responses/${r}/not-spam`, undefined],

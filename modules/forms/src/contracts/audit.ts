@@ -7,7 +7,8 @@
 // subject party id travels in the audit context (ADR 0027), never as a
 // value. An anonymous submission is written by `forms.submit_public_response`
 // with the system actor and the request id (ADR 0036). `forms.response.viewed`
-// is a sensitive read by staff.
+// is a sensitive read by staff, and so is `forms.form.responses_exported`,
+// which records that a member took a form's responses as a download.
 
 import { defineAuditActions } from '@pixel-scientists/domain/platform';
 
@@ -15,6 +16,7 @@ export const formsAuditActions = defineAuditActions('forms', [
   'forms.form.created',
   'forms.form.updated',
   'forms.form.retention_changed',
+  'forms.form.responses_exported',
   'forms.form_draft.saved',
   'forms.form_version.published',
   'forms.response.submitted',

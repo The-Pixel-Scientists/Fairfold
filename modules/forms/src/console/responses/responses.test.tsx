@@ -2,7 +2,7 @@
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   form,
@@ -13,6 +13,7 @@ import {
   versionSummary,
 } from '../fixtures.test.ts';
 import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
+import { answerCell } from './Download.tsx';
 
 setUpFormsTests();
 
@@ -23,6 +24,7 @@ const opening = {
   [`GET ${base}`]: ok(form),
   [`GET ${base}/versions`]: ok({ versions: [versionSummary(1)] }),
   [`GET ${base}/response-totals`]: ok(totals),
+  [`GET ${base}/answer-summary*`]: ok({ responses: 0, more: false, questions: [] }),
 };
 
 describe('the responses page', () => {
@@ -229,5 +231,118 @@ describe('reading one response', () => {
     expect(window.location.href).not.toContain('kind');
     expect(JSON.stringify(window.history.state)).not.toContain('kind');
     expect(window.location.href).not.toContain(id(55));
+  });
+});
+
+describe('answers at a glance', () => {
+  const summary = {
+    responses: 4,
+    more: false,
+    questions: [
+      {
+        fieldId: 'f_where',
+        label: 'Where did you hear about us?',
+        type: 'single_choice',
+        answered: 4,
+        options: [
+          { value: 'web', label: 'Our website', count: 3 },
+          { value: 'friend', label: 'A friend', count: 1 },
+        ],
+        numbers: null,
+        currency: null,
+      },
+      {
+        fieldId: 'f_budget',
+        label: 'Budget',
+        type: 'currency',
+        answered: 2,
+        options: [],
+        numbers: { min: 1000, max: 3000, mean: 2000, median: 2000, total: 4000 },
+        currency: 'GBP',
+      },
+    ],
+  };
+
+  it('shows each choice as counts and shares, and each amount as its range and total', async () => {
+    stubApi({
+      ...opening,
+      [`GET ${base}/answer-summary`]: ok(summary),
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    const bars = await screen.findByRole('list', {
+      name: 'Answers to Where did you hear about us?',
+    });
+    expect(within(bars).getByText('3 responses (75%)')).toBeTruthy();
+    expect(within(bars).getByText('1 response (25%)')).toBeTruthy();
+    expect(screen.getByText('Answered by 2 responses of 4')).toBeTruthy();
+    expect(screen.getByText('£10 to £30')).toBeTruthy();
+    expect(screen.getByText('£40')).toBeTruthy();
+  });
+
+  it('says when there is nothing to count', async () => {
+    stubApi({
+      ...opening,
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    expect(await screen.findByRole('heading', { name: 'Nothing to count' })).toBeTruthy();
+  });
+
+  it('downloads the responses as a spreadsheet and says how many', async () => {
+    const user = userEvent.setup();
+    const created = vi.fn(() => 'blob:responses');
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }),
+    );
+    const sent = stubApi({
+      ...opening,
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+      [`GET ${base}/response-export`]: ok({
+        fields: [
+          {
+            fieldId: 'f_where',
+            label: 'Where did you hear about us?',
+            type: 'single_choice',
+            options: [{ value: 'web', label: 'Our website' }],
+          },
+        ],
+        responses: [{ ...responseSummary(), answers: { f_where: 'web' } }],
+        more: false,
+      }),
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    await user.click(await screen.findByRole('button', { name: 'Download responses (CSV)' }));
+
+    expect(await screen.findByText('Downloaded 1 response.')).toBeTruthy();
+    expect(sent.some(({ key }) => key === `GET ${base}/response-export`)).toBe(true);
+    expect(created).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a response download', () => {
+  it('writes each answer in words', () => {
+    const field = (type: string, options: { value: string; label: string }[] = []) => ({
+      fieldId: 'f_x',
+      label: 'X',
+      type,
+      options,
+    });
+    const choice = field('multiple_choice', [
+      { value: 'a', label: 'Apples' },
+      { value: 'b', label: 'Bananas' },
+    ]);
+    expect(answerCell(choice, ['a', 'b'])).toBe('Apples; Bananas');
+    expect(answerCell(field('yes_no'), false)).toBe('No');
+    expect(answerCell(field('currency'), { amountMinor: 1250, currency: 'GBP' })).toBe('£12.50');
+    expect(
+      answerCell(field('uk_address'), { line1: '1 High St', town: 'Leeds', postcode: 'LS1 1AA' }),
+    ).toBe('1 High St, Leeds, LS1 1AA');
+    expect(answerCell(field('table'), [{}, {}])).toBe('2 rows');
+    expect(answerCell(field('short_text'), undefined)).toBe('');
   });
 });

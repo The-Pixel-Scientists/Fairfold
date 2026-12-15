@@ -439,3 +439,121 @@ describe('the portal scope rules', () => {
     expect(await own('user-1', undefined)).toBe(true);
   });
 });
+
+describe('counting and downloading answers', () => {
+  const charted = formDefinitionSchema.parse({
+    sections: [
+      {
+        id: 's_one',
+        title: 'About you',
+        fields: [
+          {
+            id: 'f_where',
+            type: 'single_choice',
+            label: 'Where did you hear?',
+            options: [
+              { value: 'web', label: 'Website' },
+              { value: 'friend', label: 'A friend' },
+            ],
+          },
+          {
+            id: 'f_topics',
+            type: 'multiple_choice',
+            label: 'Topics',
+            options: [
+              { value: 'safety', label: 'Safety' },
+              { value: 'skills', label: 'Skills' },
+            ],
+          },
+          { id: 'f_again', type: 'yes_no', label: 'Would you apply again?' },
+          { id: 'f_staff', type: 'number', label: 'Staff' },
+          { id: 'f_budget', type: 'currency', label: 'Budget' },
+          {
+            id: 'f_health',
+            type: 'yes_no',
+            label: 'Counted only',
+            audiences: 'aggregate_only',
+            classification: 'special_category',
+          },
+          { id: 'f_note', type: 'short_text', label: 'Anything else' },
+        ],
+      },
+    ],
+  });
+  const row = (id: string, answers: Record<string, unknown>) =>
+    detail({ id, definition: charted, answers });
+  const rows = [
+    row(ID, {
+      f_where: 'web',
+      f_topics: ['safety', 'skills'],
+      f_again: true,
+      f_staff: 4,
+      f_budget: { amountMinor: 1000, currency: 'GBP' },
+      f_health: true,
+      f_note: 'Thanks',
+    }),
+    row(OTHER, {
+      f_where: 'friend',
+      f_topics: ['safety'],
+      f_again: false,
+      f_staff: 10,
+      f_budget: { amountMinor: 3000, currency: 'GBP' },
+      f_health: false,
+    }),
+    row(PERSON, { f_where: 'web', f_staff: 7, f_health: true }),
+  ];
+  const input = { params: { formId: OTHER }, query: {} };
+
+  it('counts choices and sums numbers, never an aggregate-only or a text question', async () => {
+    const received = vi.fn(() => Promise.resolve(rows));
+    const { handlers, args, read } = setup({ received });
+
+    const summary = await handlers.getAnswerSummary(args(input));
+
+    expect(received).toHaveBeenCalledWith(OTHER, expect.any(Object), 5001);
+    expect(summary.responses).toBe(3);
+    expect(summary.more).toBe(false);
+    expect(summary.questions.map((question) => question.fieldId)).toEqual([
+      'f_where',
+      'f_topics',
+      'f_again',
+      'f_staff',
+      'f_budget',
+    ]);
+    const [where, topics, again, staff, budget] = summary.questions;
+    expect(where?.options).toEqual([
+      { value: 'web', label: 'Website', count: 2 },
+      { value: 'friend', label: 'A friend', count: 1 },
+    ]);
+    expect(topics).toMatchObject({ answered: 2 });
+    expect(topics?.options.map((option) => option.count)).toEqual([2, 1]);
+    expect(again?.options.map((option) => option.count)).toEqual([1, 1]);
+    expect(staff?.numbers).toEqual({ min: 4, max: 10, mean: 7, median: 7, total: 21 });
+    expect(budget).toMatchObject({ answered: 2, currency: 'GBP' });
+    expect(budget?.numbers?.total).toBe(4000);
+    expect(read).toEqual([]);
+  });
+
+  it('downloads the staff projection and records it as a read of the form', async () => {
+    const { handlers, args, read } = setup({ received: () => Promise.resolve(rows) });
+
+    const download = await handlers.exportResponses(args(input));
+
+    expect(download.fields.map((field) => field.fieldId)).not.toContain('f_health');
+    expect(download.fields.map((field) => field.fieldId)).toContain('f_note');
+    expect(download.responses[0]?.answers).not.toHaveProperty('f_health');
+    expect(download.responses[0]?.answers).toHaveProperty('f_note', 'Thanks');
+    expect(read).toEqual([{ action: 'forms.form.responses_exported', entityId: OTHER }]);
+  });
+
+  it('says when more responses matched than it reads, and refuses an unknown form', async () => {
+    const many = Array.from({ length: 5001 }, () => rows[2] ?? detail());
+    const { handlers, args } = setup({ received: () => Promise.resolve(many) });
+    const summary = await handlers.getAnswerSummary(args(input));
+    expect(summary).toMatchObject({ responses: 5000, more: true });
+
+    const gone = setup({ formExists: () => Promise.resolve(false) });
+    await expect(gone.handlers.exportResponses(gone.args(input))).rejects.toThrow('not found');
+    expect(gone.read).toEqual([]);
+  });
+});

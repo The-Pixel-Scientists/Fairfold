@@ -111,6 +111,8 @@ export interface ResponseStore {
     limit: number,
   ): Promise<SummaryRow[]>;
   totals(formId: string, filters: Filters): Promise<Totals>;
+  /** The newest `limit` responses that match and are not marked as spam, with their answers as stored. */
+  received(formId: string, filters: Filters, limit: number): Promise<DetailRow[]>;
   find(responseId: string, lock?: boolean): Promise<DetailRow | undefined>;
   /** The submitted anonymous response whose token's keyed hash this is, if the token is live. */
   findByToken(tokenHash: Buffer): Promise<DetailRow | undefined>;
