@@ -262,6 +262,28 @@ describe('an award after it is made', () => {
       applied.submissions.every((submission) => submission.organisation.id === organisationId),
     ).toBe(true);
 
+    // One person's applications, as their record in CRM shows them.
+    const [applicant] = await t.rows<{ applicant_person_id: string }>(
+      'SELECT applicant_person_id FROM grants.application WHERE id = $1',
+      [id],
+    );
+    const made = await answer<{ submissions: { id: string }[]; total: number }>(
+      t.send(
+        t.managerA,
+        'GET',
+        `/console/submissions?applicantPersonId=${applicant?.applicant_person_id ?? ''}`,
+      ),
+    );
+    expect(made.submissions.map((submission) => submission.id)).toContain(id);
+    const none = await answer<{ total: number }>(
+      t.send(
+        t.managerA,
+        'GET',
+        '/console/submissions?applicantPersonId=00000000-0000-4000-8000-000000000000',
+      ),
+    );
+    expect(none.total).toBe(0);
+
     const closed = await answer<Register>(
       t.send(t.managerA, 'GET', '/console/grants?status=closed'),
     );

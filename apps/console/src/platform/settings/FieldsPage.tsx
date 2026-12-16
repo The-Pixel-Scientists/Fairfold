@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The funder's own fields (issue 180): the themes, regions, sizes and flags
+// it records on organisations and on applications and grants, beyond what
+// Fairfold ships. The admin names each field, picks its kind of value, the
+// records it is on and who may see it beyond staff. The page sends the
+// definitions whole. A field's key is made from its first name and never
+// changes, so renaming a field or a choice keeps the values already recorded.
+// Removing a field keeps its values, unread, for when it is added back.
+
+import {
+  customFieldClassifications,
+  customFieldRecords,
+  customFieldTypes,
+  MAX_CUSTOM_FIELDS,
+  MAX_CUSTOM_OPTIONS,
+  type CustomField,
+  type CustomFieldRecord,
+  type CustomFieldType,
+} from '@pixel-scientists/domain/platform';
+import { getCustomFields, updateCustomFields } from '@pixel-scientists/domain/platform/settings';
+import {
+  Button,
+  CheckboxGroup,
+  ErrorSummary,
+  FormField,
+  Input,
+  Select,
+  asProblem,
+  useLeaveGuard,
+  useSubmit,
+} from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { callApi } from '../../api.ts';
+import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
+import { useLoad } from './useLoad.ts';
+
+interface Choice {
+  readonly key: string;
+  readonly label: string;
+}
+
+interface Draft {
+  /** Set once the field is saved; until then the key follows the name. */
+  readonly saved: boolean;
+  readonly key: string;
+  readonly label: string;
+  readonly help: string;
+  readonly type: CustomFieldType;
+  readonly records: readonly CustomFieldRecord[];
+  readonly classification: 'internal' | 'public';
+  readonly options: readonly Choice[];
+}
+
+const typeKeys = Object.keys(customFieldTypes) as CustomFieldType[];
+const recordKeys = Object.keys(customFieldRecords) as CustomFieldRecord[];
+const listed = (type: CustomFieldType) => type === 'choice' || type === 'multi_choice';
+
+/** Names the session owns; a key may not start with one. */
+const OWNED = /^(?:tenant|actor|user|created_by|updated_by)/;
+
+/** `Region of work` → `region_of_work`, unique among `taken`. */
+export function keyFrom(label: string, taken: ReadonlySet<string>, fallback = 'field'): string {
+  let base = label
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .replace(/^[^a-z]+/, '')
+    .slice(0, 32);
+  if (base.length < 2 || OWNED.test(base)) base = fallback;
+  let key = base;
+  let index = 2;
+  while (taken.has(key)) {
+    key = `${base}_${String(index)}`;
+    index += 1;
+  }
+  return key;
+}
+
+const draftOf = (field: CustomField): Draft => ({ ...field, saved: true });
+
+function fieldsOf(drafts: readonly Draft[]): CustomField[] {
+  return drafts.map(({ key, label, help, type, records, classification, options }) => ({
+    key,
+    label: label.trim(),
+    help: help.trim(),
+    type,
+    records: [...records],
+    classification,
+    options: listed(type)
+      ? options
+          .filter(({ label: name }) => name.trim() !== '')
+          .map((o) => ({ ...o, label: o.label.trim() }))
+      : [],
+  }));
+}
+
+/** A new field's key follows its name; a saved one's never changes. */
+function withKeys(drafts: readonly Draft[]): Draft[] {
+  const taken = new Set(drafts.filter(({ saved }) => saved).map(({ key }) => key));
+  return drafts.map((draft) => {
+    if (draft.saved) return draft;
+    const key = keyFrom(draft.label, taken);
+    taken.add(key);
+    return { ...draft, key };
+  });
+}
+
+const box = (index: number, part: string) => `field-${String(index)}-${part}`;
+const PARTS = ['label', 'help', 'type', 'records', 'classification', 'options', 'key'] as const;
+const FIELDS = [
+  ...Array.from({ length: MAX_CUSTOM_FIELDS }, (_, index) =>
+    PARTS.map((part) => box(index, part)),
+  ).flat(),
+  'fields',
+] as const;
+
+/** Where the server's problem belongs on this page. */
+function fieldFor(field: string): string {
+  const match = /^body\.fields\.(\d+)\.([a-z]+)/.exec(field);
+  if (match && (PARTS as readonly string[]).includes(match[2] ?? '')) {
+    return box(Number(match[1]), match[2] ?? 'label');
+  }
+  return 'fields';
+}
+
+function remap(error: unknown): unknown {
+  const problem = asProblem(error);
+  if (problem === null) return error;
+  return {
+    ...problem,
+    errors: problem.errors.map(({ field, message }) => ({ field: fieldFor(field), message })),
+  };
+}
+
+function ChoicesEditor({
+  index,
+  draft,
+  error,
+  onChange,
+}: {
+  index: number;
+  draft: Draft;
+  error: string | undefined;
+  onChange: (options: Choice[]) => void;
+}) {
+  const options = draft.options;
+  const add = () => {
+    const taken = new Set(options.map(({ key }) => key));
+    onChange([
+      ...options,
+      { key: keyFrom('', taken, `choice_${String(options.length + 1)}`), label: '' },
+    ]);
+  };
+  return (
+    <fieldset className="flex flex-col gap-3" id={box(index, 'options')}>
+      <legend className="mb-2 text-body font-medium text-ink">Choices</legend>
+      {error !== undefined && (
+        <p className="text-body text-danger" id={`${box(index, 'options')}-error`}>
+          {error}
+        </p>
+      )}
+      <ol className="flex flex-col gap-2">
+        {options.map((option, at) => (
+          <li key={option.key} className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <FormField
+                id={`${box(index, 'options')}-${String(at)}`}
+                label={`Choice ${String(at + 1)}`}
+              >
+                <Input
+                  value={option.label}
+                  maxLength={80}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    const label = event.target.value;
+                    onChange(options.map((item, i) => (i === at ? { ...item, label } : item)));
+                  }}
+                />
+              </FormField>
+            </div>
+            <Button
+              type="button"
+              onClick={() => {
+                onChange(options.filter((_, i) => i !== at));
+              }}
+            >
+              Remove <span className="sr-only">choice {String(at + 1)}</span>
+            </Button>
+          </li>
+        ))}
+      </ol>
+      {options.length < MAX_CUSTOM_OPTIONS && (
+        <div>
+          <Button type="button" onClick={add}>
+            Add a choice
+          </Button>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
+  const [saved, setSaved] = useState(() => JSON.stringify(initial));
+  const [drafts, setDrafts] = useState<readonly Draft[]>(() => initial.map(draftOf));
+  const [done, setDone] = useState(false);
+  useLeaveGuard(JSON.stringify(fieldsOf(drafts)) !== saved);
+
+  const change = (next: (current: readonly Draft[]) => readonly Draft[]) => {
+    setDone(false);
+    setDrafts((current) => withKeys(next(current)));
+  };
+  const edit = (index: number, patch: Partial<Draft>) => {
+    change((current) =>
+      current.map((draft, at) => (at === index ? { ...draft, ...patch } : draft)),
+    );
+  };
+  const move = (index: number, by: -1 | 1) => {
+    change((current) => {
+      const next = [...current];
+      const [field] = next.splice(index, 1);
+      if (field === undefined) return current;
+      next.splice(index + by, 0, field);
+      return next;
+    });
+  };
+
+  const form = useSubmit(FIELDS, async () => {
+    let result: { fields: CustomField[] };
+    try {
+      result = await callApi(updateCustomFields, { body: { fields: fieldsOf(drafts) } });
+    } catch (error) {
+      throw remap(error);
+    }
+    setDrafts(result.fields.map(draftOf));
+    setSaved(JSON.stringify(result.fields));
+    setDone(true);
+  });
+
+  const nameOf = (draft: Draft, index: number) =>
+    draft.label.trim() || `Field ${String(index + 1)}`;
+
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <p className="text-body text-muted">
+        Record what matters to your funder that Fairfold does not ask for already, such as a region,
+        a theme or whether a grant is match funded. Staff fill these in on each organisation and on
+        each application or grant, and they show in the grants register and its download. They are
+        for facts about organisations and grants, never about a person.
+      </p>
+      {drafts.length === 0 && (
+        <p className="rounded-md border border-divider bg-surface p-4 text-body text-muted">
+          You have no fields of your own yet.
+        </p>
+      )}
+      {drafts.map((draft, index) => (
+        <SettingsCard
+          key={draft.saved ? draft.key : `new-${String(index)}`}
+          title={nameOf(draft, index)}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              id={box(index, 'label')}
+              label="Name"
+              hint={draft.saved ? `Key ${draft.key}, which downloads use` : undefined}
+              error={form.errorFor(box(index, 'label')) ?? form.errorFor(box(index, 'key'))}
+            >
+              <Input
+                value={draft.label}
+                maxLength={80}
+                autoComplete="off"
+                onChange={(event) => {
+                  edit(index, { label: event.target.value });
+                }}
+              />
+            </FormField>
+            <FormField
+              id={box(index, 'type')}
+              label="Kind of value"
+              error={form.errorFor(box(index, 'type'))}
+            >
+              <Select
+                value={draft.type}
+                onChange={(event) => {
+                  const type = event.target.value as CustomFieldType;
+                  const options =
+                    listed(type) && draft.options.length === 0
+                      ? [
+                          { key: 'choice_1', label: '' },
+                          { key: 'choice_2', label: '' },
+                        ]
+                      : draft.options;
+                  edit(index, { type, options });
+                }}
+              >
+                {typeKeys.map((type) => (
+                  <option key={type} value={type}>
+                    {customFieldTypes[type]}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+          <FormField
+            id={box(index, 'help')}
+            label="Hint for staff (optional)"
+            error={form.errorFor(box(index, 'help'))}
+          >
+            <Input
+              value={draft.help}
+              maxLength={200}
+              autoComplete="off"
+              onChange={(event) => {
+                edit(index, { help: event.target.value });
+              }}
+            />
+          </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CheckboxGroup
+              id={box(index, 'records')}
+              legend="On"
+              name={box(index, 'records')}
+              values={draft.records}
+              onValuesChange={(values) => {
+                edit(index, { records: values as CustomFieldRecord[] });
+              }}
+              options={recordKeys.map((record) => ({
+                value: record,
+                label: customFieldRecords[record],
+              }))}
+              error={form.errorFor(box(index, 'records'))}
+            />
+            <FormField
+              id={box(index, 'classification')}
+              label="Who may see it"
+              error={form.errorFor(box(index, 'classification'))}
+            >
+              <Select
+                value={draft.classification}
+                onChange={(event) => {
+                  edit(index, { classification: event.target.value as 'internal' | 'public' });
+                }}
+              >
+                {(['internal', 'public'] as const).map((key) => (
+                  <option key={key} value={key}>
+                    {customFieldClassifications[key]}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+          {listed(draft.type) && (
+            <ChoicesEditor
+              index={index}
+              draft={draft}
+              error={form.errorFor(box(index, 'options'))}
+              onChange={(options) => {
+                edit(index, { options });
+              }}
+            />
+          )}
+          <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
+            <Button
+              type="button"
+              aria-disabled={index === 0 || undefined}
+              onClick={() => {
+                if (index > 0) move(index, -1);
+              }}
+            >
+              Move up <span className="sr-only">{nameOf(draft, index)}</span>
+            </Button>
+            <Button
+              type="button"
+              aria-disabled={index === drafts.length - 1 || undefined}
+              onClick={() => {
+                if (index < drafts.length - 1) move(index, 1);
+              }}
+            >
+              Move down <span className="sr-only">{nameOf(draft, index)}</span>
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                change((current) => current.filter((_, at) => at !== index));
+              }}
+            >
+              Remove <span className="sr-only">{nameOf(draft, index)}</span>
+            </Button>
+          </div>
+        </SettingsCard>
+      ))}
+      {drafts.length < MAX_CUSTOM_FIELDS && (
+        <div>
+          <Button
+            type="button"
+            onClick={() => {
+              change((current) => [
+                ...current,
+                {
+                  saved: false,
+                  key: '',
+                  label: '',
+                  help: '',
+                  type: 'text',
+                  records: ['grant'],
+                  classification: 'internal',
+                  options: [],
+                },
+              ]);
+            }}
+          >
+            Add a field
+          </Button>
+        </div>
+      )}
+      <p className="text-body text-muted">
+        Removing a field hides it everywhere but keeps what staff recorded, so adding it back with
+        the same name brings the values back.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+          Save fields
+        </Button>
+        <p role="status" className="text-body font-medium text-success">
+          {done && 'Fields saved.'}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+const loadFields = () => callApi(getCustomFields, {});
+
+function Fields() {
+  const { state, retry } = useLoad(loadFields);
+  return (
+    <WhenLoaded state={state} label="Loading your fields" retry={retry}>
+      {({ fields }) => <FieldsForm initial={fields} />}
+    </WhenLoaded>
+  );
+}
+
+/** The fields the funder records on organisations, applications and grants. */
+export default function FieldsPage() {
+  return (
+    <SettingsFrame title="Your own fields">
+      <Fields />
+    </SettingsFrame>
+  );
+}

@@ -8,11 +8,18 @@
 // rule: an instalment sent to Payments is paid once Payments says so.
 // Filters and totals run over every grant; only the page is cut.
 
+import {
+  fieldsFor,
+  shownCustomValues,
+  type CustomField,
+  type CustomValue,
+} from '@pixel-scientists/domain/platform';
 import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import type { GrantQuery, GrantRegister, GrantRow, GrantStatus } from '../../contracts/index.ts';
 import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { tenantFields } from '../award/fields.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -24,7 +31,7 @@ type RegisterTables = {
     released_at: Date | null;
     recorded_at: Date;
   };
-  'grants.application': { id: string; organisation_id: string; round_id: string };
+  'grants.application': { id: string; organisation_id: string; round_id: string; custom: unknown };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
   'grants.variation': {
@@ -94,6 +101,33 @@ const sorts: Record<NonNullable<GrantQuery['sort']>, (a: Built, b: Built) => num
   decided: (a, b) => b.row.decidedAt.localeCompare(a.row.decidedAt),
 };
 
+/**
+ * Whether a grant's values pass the own-field filter: a list field holding
+ * the choice, or a yes-or-no field answered so. No filter, or a field that is
+ * not a list or yes-or-no field on grants now, keeps every grant.
+ */
+function fieldFilter(
+  fields: readonly CustomField[],
+  query: GrantQuery,
+): (values: Readonly<Record<string, CustomValue>>) => boolean {
+  const field = fields.find(({ key }) => key === query.field);
+  const wanted = query.value;
+  if (field === undefined || wanted === undefined) return () => true;
+  switch (field.type) {
+    case 'choice':
+      return (values) => values[field.key] === wanted;
+    case 'multi_choice':
+      return (values) => {
+        const value = values[field.key];
+        return Array.isArray(value) && value.includes(wanted);
+      };
+    case 'yes_no':
+      return (values) => values[field.key] === (wanted === 'yes');
+    default:
+      return () => true;
+  }
+}
+
 export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   async function statesOf(
     tx: Tx,
@@ -119,7 +153,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   }
 
   /** Every grant the funder has made, built into rows. */
-  async function allGrants(tx: Tx): Promise<Built[]> {
+  async function allGrants(tx: Tx, fields: readonly CustomField[]): Promise<Built[]> {
     const db = registerDb(tx);
     const decisions = await db
       .selectFrom('grants.decision as d')
@@ -129,6 +163,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       .select([
         'a.id',
         'a.organisation_id',
+        'a.custom',
         'd.amount_minor',
         'd.released_at',
         'd.recorded_at',
@@ -275,6 +310,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
               ? null
               : { membershipId: officerId, name: officers.get(officerId) ?? null },
           decidedAt: decision.recorded_at.toISOString(),
+          custom: shownCustomValues(fields, 'grant', decision.custom),
         },
       };
     });
@@ -286,7 +322,9 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     input,
   }: Args<{ query: GrantQuery }>): Promise<GrantRegister> {
     const { query } = input;
-    const grants = await allGrants(tx);
+    const fields = fieldsFor(await tenantFields(tx), 'grant');
+    const grants = await allGrants(tx, fields);
+    const holds = fieldFilter(fields, query);
     const programmes = [
       ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
     ].sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
@@ -302,12 +340,14 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           (query.programme === undefined || grant.programmeId === query.programme) &&
           (query.status === undefined || grant.row.status === query.status) &&
           (officer === undefined || grant.officerId === officer) &&
-          (query.late === undefined || grant.row.reportsLate > 0),
+          (query.late === undefined || grant.row.reportsLate > 0) &&
+          holds(grant.row.custom),
       )
       .sort(
         (a, b) => sorts[query.sort ?? 'next_payment'](a, b) || a.row.id.localeCompare(b.row.id),
       );
-    const pages = Math.max(1, Math.ceil(shown.length / GRANT_PAGE_SIZE));
+    const size = query.all === 'yes' ? Math.max(1, shown.length) : GRANT_PAGE_SIZE;
+    const pages = Math.max(1, Math.ceil(shown.length / size));
     const page = Math.min(Number(query.page ?? '1'), pages);
     const rows = shown.map(({ row }) => row);
     return {
@@ -321,10 +361,11 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         dueSoonMinor: sum(shown.map((grant) => grant.dueSoonMinor)),
         reportsLate: sum(rows.map((row) => row.reportsLate)),
       },
-      grants: rows.slice((page - 1) * GRANT_PAGE_SIZE, page * GRANT_PAGE_SIZE),
+      grants: rows.slice((page - 1) * size, page * size),
       page,
       pages,
       programmes,
+      fields,
     };
   }
 

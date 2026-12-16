@@ -54,6 +54,7 @@ export interface PartyOrganisation {
   address_town: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  custom: Generated<Json>;
   id: string;
   kind: Generated<string>;
   legal_form: string;

@@ -196,7 +196,9 @@ describe('a payment run', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Record as paid' }));
     expect(await screen.findByText('Payment run recorded as paid.')).toBeTruthy();
     expect(sent.at(-1)).toEqual({ key: `POST /runs/${RUN}/paid`, body: { paidOn: '2026-12-03' } });
-    expect(screen.getByText('This run is paid. There is nothing more to do.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Remittance advice' }).getAttribute('href')).toBe(
+      `/payments/runs/${RUN}/remittance`,
+    );
   });
 
   it('says why an approved run cannot be released, and offers no release', async () => {

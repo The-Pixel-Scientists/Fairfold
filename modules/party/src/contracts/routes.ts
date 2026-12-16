@@ -8,6 +8,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { customFieldValuesSchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -137,6 +138,16 @@ export const getPerson = defineRoute({
   responses: { 200: consolePersonSchema },
 });
 
+/** The organisation's values for the funder's own fields (migration 0261), with the fields. */
+export const getOrganisationFields = defineRoute({
+  ...staff,
+  method: 'GET',
+  path: '/console/organisations/:organisationId/fields',
+  summary: "Read an organisation's values for the funder's own fields",
+  params: z.strictObject({ organisationId: idSchema }),
+  responses: { 200: customFieldValuesSchema },
+});
+
 export const partyRoutes = {
   getProfile,
   updateProfile,
@@ -148,4 +159,5 @@ export const partyRoutes = {
   listOrganisations,
   getOrganisation,
   getPerson,
+  getOrganisationFields,
 } as const;

@@ -37,6 +37,7 @@ import {
   monitoringRoutes,
   financeRoutes,
   lifecycleRoutes,
+  submissionFieldRoutes,
   reportRoutes,
   awardRoutes,
   noteRoutes,
@@ -557,6 +558,7 @@ export function composeModules(
       route(partyRoutes.listOrganisations, party.listOrganisations),
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
+      route(partyRoutes.getOrganisationFields, records.getOrganisationFields),
       route(partyRecordRoutes.updateOrganisation, records.updateOrganisation),
       route(partyRecordRoutes.updatePerson, records.updatePerson),
       route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
@@ -571,6 +573,7 @@ export function composeModules(
       route(partyRecordRoutes.endRelationship, records.endRelationship),
       route(partyRecordRoutes.getOrganisationHistory, records.getOrganisationHistory),
       route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
+      route(partyRecordRoutes.updateOrganisationFields, records.updateOrganisationFields),
       route(programmeRoutes.listProgrammes, grants.listProgrammes),
       route(programmeRoutes.createProgramme, grants.createProgramme, {
         replay: ({ tx, context, id }) =>
@@ -686,6 +689,8 @@ export function composeModules(
       route(lifecycleRoutes.setGrantStatus, grants.setGrantStatus),
       route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),
       route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
+      route(submissionFieldRoutes.getSubmissionFields, grants.getSubmissionFields),
+      route(submissionFieldRoutes.updateSubmissionFields, grants.updateSubmissionFields),
       route(noteRoutes.listNotes, grants.listNotes),
       route(noteRoutes.addNote, grants.addNote, {
         replay: async ({ tx, context, input, id }) =>

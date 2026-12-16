@@ -415,6 +415,7 @@ export interface AppTeamMember {
 
 export interface AppTenant {
   created_at: Generated<Timestamp>;
+  custom_fields: Generated<Json>;
   default_stages: Generated<Json>;
   fiscal_year_start_month: Generated<number>;
   id: Generated<string>;

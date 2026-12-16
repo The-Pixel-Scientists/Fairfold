@@ -254,3 +254,10 @@ export {
   organisationSubmissionsPath,
 } from './finance/OrganisationGrants.tsx';
 export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';
+
+/** A person's applications, for their record in CRM. */
+export {
+  PersonApplicationsPanel,
+  personSubmissionsPath,
+} from './submissions/PersonApplications.tsx';
+export type { PersonApplicationsProps } from './submissions/PersonApplications.tsx';

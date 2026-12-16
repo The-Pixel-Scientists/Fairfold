@@ -27,6 +27,8 @@ type SettingsTables = {
     default_stages: { __select__: unknown; __insert__: never; __update__: string };
     /** Unchecked jsonb: read it with readNavigation() before use. Written as JSON text. */
     navigation: { __select__: unknown; __insert__: never; __update__: string };
+    /** Unchecked jsonb: read it with readCustomFields() before use. Written as JSON text. */
+    custom_fields: { __select__: unknown; __insert__: never; __update__: string };
   };
   'app.tenant_theme': {
     tenant_id: string;

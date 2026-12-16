@@ -8,6 +8,7 @@
 
 import {
   Button,
+  buttonClassName,
   DataTable,
   DateInput,
   ErrorSummary,
@@ -41,7 +42,7 @@ import {
   releaseRun,
   submitRun,
 } from './loaders.ts';
-import { PAYMENTS_PATH, payeePath } from './paths.ts';
+import { PAYMENTS_PATH, payeePath, remittancePath } from './paths.ts';
 import { runTones } from './PaymentsPage.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
@@ -265,11 +266,24 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
     );
   }
 
+  if (run.status === 'paid') {
+    return (
+      <>
+        <p className="text-body text-muted">
+          This run is paid. Send each payee their remittance advice, so they can match the money to
+          their grant.
+        </p>
+        <div>
+          <Link to={remittancePath(run.id)} className={buttonClassName('secondary')}>
+            Remittance advice
+          </Link>
+        </div>
+      </>
+    );
+  }
   return (
     <p className="text-body text-muted">
-      {run.status === 'paid'
-        ? 'This run is paid. There is nothing more to do.'
-        : 'This run was cancelled. Its payments went back to waiting.'}
+      This run was cancelled. Its payments went back to waiting.
     </p>
   );
 }

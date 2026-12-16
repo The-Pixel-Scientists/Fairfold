@@ -46,7 +46,7 @@ const CONTACTS_TWICE = 150;
 const DAY = 86_400_000;
 
 /** A pseudo-random number in [0, 1) from mulberry32, the same sequence on every run. */
-function generator(seed: number): () => number {
+export function generator(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -73,7 +73,7 @@ function shuffled<T>(random: Random, list: readonly T[]): T[] {
 }
 
 /** A form for a programme's awards, between `min` and `max` pounds. */
-function volumeForm(min: number, max: number) {
+export function volumeForm(min: number, max: number) {
   return {
     sections: [
       {
@@ -136,7 +136,7 @@ function volumeForm(min: number, max: number) {
   };
 }
 
-const templates: Programme['templates'] = {
+export const templates: Programme['templates'] = {
   accepted: {
     subject: '{{programme_title}}: we are offering you a grant',
     body: 'Dear {{given_name}},\n\nWe are pleased to offer {{organisation_name}} a grant of {{award_amount}}.\n\n{{portal_link}}',
@@ -368,7 +368,7 @@ const variants: readonly ((name: string) => string)[] = [
   (name) => name.replace(' ', '  '),
 ];
 
-function organisationsOf(random: Random): VolumeOrganisation[] {
+export function organisationsOf(random: Random): VolumeOrganisation[] {
   const names = shuffled(
     random,
     places.flatMap((place) =>
@@ -432,7 +432,7 @@ function organisationsOf(random: Random): VolumeOrganisation[] {
   return organisations;
 }
 
-function peopleOf(random: Random, slug: string): VolumePerson[] {
+export function peopleOf(random: Random, slug: string): VolumePerson[] {
   const pairs = shuffled(
     random,
     givenNames.flatMap((given) => familyNames.map((family) => [given, family] as const)),

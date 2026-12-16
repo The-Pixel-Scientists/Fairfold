@@ -172,6 +172,8 @@ export const grants = {
     organisation_snapshot_id: internal,
     submission_route: internal,
     submitted_by: internal,
+    // Values of the funder's own fields on the grant (migration 0261): facts about it, never a person.
+    custom: internal,
   },
   'grants.adjustment': {
     tenant_id: internal,

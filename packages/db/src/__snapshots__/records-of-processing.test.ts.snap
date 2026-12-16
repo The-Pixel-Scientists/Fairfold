@@ -3217,6 +3217,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "custom_fields",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "default_stages",
         "perField": false,
         "retention": {
@@ -12844,6 +12852,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "custom",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "form_version_id",
         "perField": false,
         "retention": {
@@ -18734,6 +18750,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "created_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "custom",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

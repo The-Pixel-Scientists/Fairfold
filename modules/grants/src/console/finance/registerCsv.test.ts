@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { describe, expect, it } from 'vitest';
+
+import type { GrantRegister } from '../../contracts/index.ts';
+import { registerCsv } from './registerCsv.ts';
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const register: GrantRegister = {
+  currency: 'GBP',
+  totals: {
+    grants: 1,
+    live: 1,
+    awardedMinor: 1_000_050,
+    paidMinor: 0,
+    remainingMinor: 1_000_050,
+    dueSoonMinor: 0,
+    reportsLate: 0,
+  },
+  grants: [
+    {
+      id: id(1),
+      organisation: { id: id(2), name: '=Riverside, Trust' },
+      programme: { id: id(3), title: 'Community Fund' },
+      round: { id: id(4), title: 'Autumn 2026' },
+      status: 'live',
+      awardMinor: 1_000_050,
+      paidMinor: 0,
+      remainingMinor: 1_000_050,
+      nextPayment: { dueOn: '2027-04-01', amountMinor: 500_000 },
+      nextReport: null,
+      reportsLate: 0,
+      officer: null,
+      decidedAt: '2026-11-20T10:00:00.000Z',
+      custom: { region: 'north', themes: ['arts', 'health'], match: true },
+    },
+  ],
+  page: 1,
+  pages: 1,
+  programmes: [],
+  fields: [
+    {
+      key: 'region',
+      label: 'Region',
+      help: '',
+      type: 'choice',
+      records: ['grant'],
+      classification: 'internal',
+      options: [
+        { key: 'north', label: 'North' },
+        { key: 'south', label: 'South' },
+      ],
+    },
+    {
+      key: 'themes',
+      label: 'Themes',
+      help: '',
+      type: 'multi_choice',
+      records: ['grant'],
+      classification: 'public',
+      options: [
+        { key: 'arts', label: 'Arts' },
+        { key: 'health', label: 'Health' },
+      ],
+    },
+    {
+      key: 'match',
+      label: 'Match funded',
+      help: '',
+      type: 'yes_no',
+      records: ['grant'],
+      classification: 'internal',
+      options: [],
+    },
+  ],
+};
+
+describe('the grants register as CSV', () => {
+  it('has a row per grant, pounds and ISO days, and the own fields last in words', () => {
+    const [headings, row] = registerCsv(register)
+      .replace(/^\uFEFF/, '')
+      .split('\r\n');
+    expect(headings).toBe(
+      'Grant id,Organisation,Programme,Round,Status,Awarded (£),Paid (£),Still to pay (£),Next payment due,Next payment (£),Next report due,Reports late,Grant officer,Decided on,Region,Themes,Match funded',
+    );
+    expect(row).toBe(
+      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,10000.50,0.00,10000.50,2027-04-01,5000.00,,0,,2026-11-20,North,"Arts, Health",Yes`,
+    );
+  });
+});

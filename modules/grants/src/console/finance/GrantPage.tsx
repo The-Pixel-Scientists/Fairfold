@@ -3,6 +3,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
+  CustomFieldsPanel,
   DataTable,
   EmptyState,
   Link,
@@ -15,6 +16,7 @@ import {
   SummaryList,
   Tag,
   buttonClassName,
+  useCan,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -32,6 +34,7 @@ import {
 import type { Payment, Report, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
+import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
 import { submissionPath } from '../submissions/paths.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
@@ -396,6 +399,19 @@ function GrantHistory({ submissionId }: { submissionId: string }) {
   return <RecordHistory load={load} what="this grant" />;
 }
 
+/** The funder's own fields on this grant, changed by those who triage. */
+function GrantFields({ submissionId }: { submissionId: string }) {
+  const canEdit = useCan('grants.applications.triage');
+  return (
+    <CustomFieldsPanel
+      id={submissionId}
+      load={loadSubmissionFields}
+      save={saveSubmissionFields}
+      canEdit={canEdit}
+    />
+  );
+}
+
 function GrantView({ grant }: { grant: Grant }) {
   const today = todayOnCalendar();
   if (grant.award.awardMinor === null) {
@@ -420,6 +436,7 @@ function GrantView({ grant }: { grant: Grant }) {
         </div>
         <div className="flex flex-col gap-6">
           <LifecyclePanel submissionId={grant.submission.id} />
+          <GrantFields submissionId={grant.submission.id} />
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
           <CloseoutPanel grant={grant} />

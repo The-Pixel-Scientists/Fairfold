@@ -69,7 +69,7 @@ export function AppShell({
       <SkipLink targetId={MAIN_CONTENT_ID} />
       <div
         className={cx(
-          'grid min-h-dvh grid-cols-1',
+          'grid min-h-dvh grid-cols-1 print:block',
           hasNavigation
             ? 'grid-rows-[auto_auto_1fr] md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[auto_1fr]'
             : 'grid-rows-[auto_1fr]',
@@ -77,7 +77,7 @@ export function AppShell({
       >
         <header
           className={cx(
-            'col-span-full flex flex-wrap items-center justify-between gap-x-gutter gap-y-2 border-b border-divider px-gutter py-2',
+            'col-span-full flex flex-wrap items-center justify-between gap-x-gutter gap-y-2 border-b border-divider px-gutter py-2 print:hidden',
             hasNavigation && 'md:border-b-0 md:pl-5',
           )}
         >
@@ -104,7 +104,7 @@ export function AppShell({
         {hasNavigation && (
           <nav
             aria-label={navigationLabel}
-            className="border-b border-divider px-gutter py-3 md:border-b-0 md:px-3 md:py-2"
+            className="border-b border-divider px-gutter py-3 md:border-b-0 md:px-3 md:py-2 print:hidden"
           >
             {navigation}
           </nav>
@@ -122,11 +122,12 @@ export function AppShell({
               'min-w-0 flex-1 px-gutter py-6',
               hasNavigation &&
                 'md:rounded-lg md:border md:border-divider md:bg-surface md:px-10 md:py-9 md:shadow-(--shadow-raised)',
+              'print:border-0 print:p-0 print:shadow-none',
             )}
           >
             {children}
           </main>
-          <footer className="flex flex-wrap items-center justify-end gap-3 px-gutter py-3">
+          <footer className="flex flex-wrap items-center justify-end gap-3 px-gutter py-3 print:hidden">
             <ColourSchemeSwitch />
           </footer>
         </div>

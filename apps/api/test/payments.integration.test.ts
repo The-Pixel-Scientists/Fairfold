@@ -410,6 +410,7 @@ describe('payment runs', () => {
     expect(run.items[0]).toMatchObject({
       payeeName: 'Riverside Community Trust',
       accountLast4: '3456',
+      reference: `FF${asked.replaceAll('-', '').slice(0, 10).toUpperCase()}`,
       newAccount: true,
     });
     expect(run.skipped).toEqual([{ requestId: unpayable, reason: 'no_bank_details' }]);

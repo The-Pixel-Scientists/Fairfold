@@ -273,6 +273,8 @@ export const withheld = {
       'Once an application is submitted, a later change date shows that staff have moved it on, and when.',
     'grants.application.updated_by':
       'Once an application is submitted, it names the staff member who moved it on.',
+    'grants.application.custom':
+      "The funder's own fields describe the organisation's application or grant for its staff, not the person.",
     'grants.progress_report.created_by': 'It names the staff member who asked for the report.',
     'grants.progress_report.reviewed_by': 'It names the staff member who reviewed the report.',
     'grants.progress_report.reminders':

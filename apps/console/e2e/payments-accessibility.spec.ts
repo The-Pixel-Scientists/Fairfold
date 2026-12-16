@@ -81,6 +81,7 @@ const run = {
       accountLast4: '5678',
       amountMinor: 425_000,
       dueOn: '2027-02-26',
+      reference: 'FF0000000000',
       newAccount: true,
       source: { module: 'grants', kind: 'award_payment', id: uuid(110) },
     },
@@ -136,6 +137,21 @@ const states = [
       });
       await page.goto(`/northfield/payments/runs/${RUN}`);
       await expect(page.getByRole('button', { name: 'Approve this run' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the remittance advice of a paid run',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        [`GET /console/payments/runs/${RUN}`]: {
+          status: 200,
+          body: { ...run, status: 'paid', paidOn: '2027-02-27', releaseProblem: null },
+        },
+      });
+      await page.goto(`/northfield/payments/runs/${RUN}/remittance`);
+      await expect(
+        page.getByRole('region', { name: 'Larkspur Community Hall', exact: true }),
+      ).toBeVisible();
     },
   },
   {

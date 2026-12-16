@@ -348,6 +348,23 @@ function Submissions({ query }: { query: SubmissionQuery }) {
           Only this organisation&apos;s submissions are shown.
         </Notice>
       )}
+      {query.applicantPersonId !== undefined && (
+        <Notice
+          tone="info"
+          title="Submissions from one applicant"
+          action={
+            <Link
+              to={submissionsPath(
+                searchOf({ ...query, applicantPersonId: undefined, cursor: undefined }),
+              )}
+            >
+              Show every submission
+            </Link>
+          }
+        >
+          Only the submissions this person made as the applicant are shown.
+        </Notice>
+      )}
       {state.status === 'loading' && (
         <LoadingState label="Loading submissions" className="rounded-lg bg-surface" />
       )}

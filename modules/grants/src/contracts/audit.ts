@@ -112,6 +112,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.spend_reported',
   'grants.application.status_changed',
   'grants.application.role_changed',
+  'grants.application.fields_changed',
   'grants.application.message_sent',
   'grants.application.messages_viewed',
   // Triage, saved views, exports and test sends (S12-07). A bulk change

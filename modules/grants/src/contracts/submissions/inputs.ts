@@ -22,6 +22,8 @@ export const submissionQuerySchema = z.strictObject({
   late: z.stringbool().optional(),
   /** One organisation's submissions, for its record in CRM. */
   organisationId: idSchema.optional(),
+  /** The submissions one person made as the applicant, for their record in CRM. */
+  applicantPersonId: idSchema.optional(),
   cursor: submissionCursorSchema.optional(),
 });
 
