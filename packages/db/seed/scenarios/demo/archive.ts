@@ -482,7 +482,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       opens_at: round.opensAt,
       closes_at: round.closesAt,
       timezone: 'Europe/London',
-      budget_minor: 40 * AWARD_MAX * 100,
+      // About what a round of this size awards, so the dashboards show most of each budget spent.
+      budget_minor: 20 * AWARD_MAX * 100,
       award_min_minor: AWARD_MIN * 100,
       award_max_minor: AWARD_MAX * 100,
       late_policy: 'refuse',

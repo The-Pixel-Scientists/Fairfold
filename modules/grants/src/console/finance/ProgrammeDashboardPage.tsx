@@ -74,8 +74,12 @@ function Figures({ dashboard }: { dashboard: ProgrammeDashboard }) {
       label="Programme summary"
       items={[
         { label: 'Rounds', value: dashboard.rounds.length },
-        { label: 'Applications sent', value: sent },
-        { label: 'Grants made', value: awarded, detail: `${percent(awarded, sent)} of those sent` },
+        { label: 'Applications sent', value: sent.toLocaleString('en-GB') },
+        {
+          label: 'Grants made',
+          value: awarded.toLocaleString('en-GB'),
+          detail: `${percent(awarded, sent)} of those sent`,
+        },
         { label: 'Awarded', value: pounds(awardedMinor) },
         {
           label: 'Paid',
@@ -89,7 +93,12 @@ function Figures({ dashboard }: { dashboard: ProgrammeDashboard }) {
 
 function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
   const rows = roundRows(dashboard);
-  const max = Math.max(1, ...rows.map((row) => Math.max(row.askedMinor, row.budgetMinor)));
+  // A prize or challenge asks for no money, so its rounds show only what was awarded.
+  const asks = rows.some((row) => row.askedMinor > 0);
+  const max = Math.max(
+    1,
+    ...rows.map((row) => Math.max(row.askedMinor, row.budgetMinor, row.awardedMinor)),
+  );
   const busiest = [...rows].sort((a, b) => b.submitted - a.submitted)[0];
   return (
     <ChartPanel
@@ -99,10 +108,10 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
           ? 'No round has had applications yet.'
           : `${busiest.title} drew the most applications (${String(busiest.submitted)}), with ${busiest.awardRate} awarded.`
       }
-      summary={`Paired bars for ${rows.length === 1 ? 'one round' : `${String(rows.length)} rounds, oldest first`}. ${rows
+      summary={`${asks ? 'Paired bars' : 'Bars'} for ${rows.length === 1 ? 'one round' : `${String(rows.length)} rounds, oldest first`}. ${rows
         .map(
           (row) =>
-            `${row.title}: ${pounds(row.askedMinor)} asked for, ${pounds(row.awardedMinor)} awarded`,
+            `${row.title}: ${asks ? `${pounds(row.askedMinor)} asked for, ` : ''}${pounds(row.awardedMinor)} awarded`,
         )
         .join('. ')}.`}
       numbers={
@@ -116,10 +125,14 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
       }
     >
       <HorizontalBars
-        series={[
-          { name: 'Asked for', fill: 'fill-edge' },
-          { name: 'Awarded', fill: 'fill-accent' },
-        ]}
+        series={
+          asks
+            ? [
+                { name: 'Asked for', fill: 'fill-edge' },
+                { name: 'Awarded', fill: 'fill-accent' },
+              ]
+            : [{ name: 'Awarded', fill: 'fill-accent' }]
+        }
         max={max}
         noteHeading="Award rate"
         rows={rows.map((row) => ({
@@ -135,10 +148,12 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
             </>
           ),
           note: row.awardRate,
-          values: [
-            { value: row.askedMinor, text: pounds(row.askedMinor) },
-            { value: row.awardedMinor, text: pounds(row.awardedMinor) },
-          ],
+          values: asks
+            ? [
+                { value: row.askedMinor, text: pounds(row.askedMinor) },
+                { value: row.awardedMinor, text: pounds(row.awardedMinor) },
+              ]
+            : [{ value: row.awardedMinor, text: `${pounds(row.awardedMinor)} awarded` }],
         }))}
       />
     </ChartPanel>
