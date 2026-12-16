@@ -35,7 +35,9 @@ export const crmMessages = {
   importField: 'Choose a field from the list for each column you import.',
   importRequired: 'Choose a column for every required field.',
   duplicateChoice: 'Choose whether to skip possible duplicates or add them as new records.',
-  externalSystem: 'Choose the other system: Twenty, Salesforce or other.',
+  externalSystem: 'Choose the other system: Twenty, Salesforce, ORCID or other.',
+  orcid: 'Enter the ORCID iD as orcid.org shows it, like 0000-0002-1825-0097.',
+  orcidPeopleOnly: 'An ORCID iD belongs to a person. Add it on the person’s record.',
   externalId:
     'Enter the id from the other system: up to 100 letters, numbers, dots, hyphens, underscores or colons.',
   externalUrl: 'Enter a link that starts with https://, with no user name or password in it.',

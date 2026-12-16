@@ -39,7 +39,7 @@ export {
   type RateLimitClient,
   type RateLimitScope,
 } from './rate-limits.ts';
-export { asOperator, withOperator } from './operator.ts';
+export { asMailLogger, asOperator, asWarehouseReader, withOperator } from './operator.ts';
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';

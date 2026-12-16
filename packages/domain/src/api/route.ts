@@ -178,6 +178,14 @@ interface PublicRoute extends RouteBase {
    * authority.
    */
   readonly clientToken?: true;
+  /**
+   * The route a funder's mail relay posts a logged email to (ADR 0062): the
+   * relay's secret is its only authority, sent as a bearer token, and a
+   * server sends it with no `Origin`, so the route is exempt from the Origin
+   * check. Its body is exactly inboundMailBodySchema, and it answers 202
+   * with no body whatever became of the message.
+   */
+  readonly inboundMail?: true;
 }
 
 export type RouteContract = MemberRoute | AuthRoute | PublicRoute;
@@ -244,6 +252,24 @@ export const clientTokenSchema = z.object({
 
 export type ClientToken = z.infer<typeof clientTokenSchema>;
 
+/** The largest raw message the inbound mail route takes: 15 MiB, base64 in the body (ADR 0062). */
+export const INBOUND_MAIL_MAX_BYTES = 15 * 1024 * 1024;
+
+/**
+ * What a mail relay posts (ADR 0062): the address the message was sent to,
+ * which names the funder, and the message as it arrived (RFC 5322), in
+ * base64.
+ */
+export const inboundMailBodySchema = z.strictObject({
+  recipient: z.string().min(3).max(320),
+  message: z
+    .base64()
+    .min(4)
+    .max(Math.ceil(INBOUND_MAIL_MAX_BYTES / 3) * 4),
+});
+
+export type InboundMailBody = z.infer<typeof inboundMailBodySchema>;
+
 /** The SAML ACS form fields, sorted: the IdP's response and our own opaque value. */
 const SAML_FORM = 'RelayState,SAMLResponse';
 
@@ -287,6 +313,7 @@ export function checkRoute(route: RouteContract): string[] {
     ...redirectProblems(route),
     ...oneClickProblems(route),
     ...clientTokenProblems(route),
+    ...inboundMailProblems(route),
   );
 
   const pathParams = rest.filter((segment) => segment.startsWith(':')).map((s) => s.slice(1));
@@ -418,6 +445,27 @@ function clientTokenProblems(route: RouteContract): string[] {
   }
   if (idempotent !== undefined) {
     problems.push('The client token route is never idempotent: every call makes a new token.');
+  }
+  return problems;
+}
+
+/** The inbound mail route is a public POST taking exactly its body and answering 202 with none. */
+function inboundMailProblems(route: RouteContract): string[] {
+  if (!Object.hasOwn(route, 'inboundMail')) return [];
+  const { inboundMail, idempotent } = route as { inboundMail: unknown; idempotent?: unknown };
+  const problems: string[] = [];
+  if (inboundMail !== true) problems.push('inboundMail is true or left out.');
+  if (route.audience !== 'public' || route.method !== 'POST') {
+    problems.push('Only a public POST route is the inbound mail route.');
+  }
+  if (route.body !== inboundMailBodySchema) {
+    problems.push('The inbound mail route takes exactly inboundMailBodySchema.');
+  }
+  if (Object.keys(route.responses).join() !== '202' || route.responses[202] !== null) {
+    problems.push('The inbound mail route answers 202 with no body, and nothing else.');
+  }
+  if (idempotent !== undefined) {
+    problems.push('The inbound mail route is never idempotent: a relay sends no key.');
   }
   return problems;
 }

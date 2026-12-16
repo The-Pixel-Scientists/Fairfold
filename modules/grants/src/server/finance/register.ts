@@ -9,29 +9,39 @@
 // Filters and totals run over every grant; only the page is cut.
 
 import {
+  currencyOf,
   fieldsFor,
   shownCustomValues,
   type CustomField,
   type CustomValue,
 } from '@pixel-scientists/domain/platform';
-import { organisationSummaries } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import type { GrantQuery, GrantRegister, GrantRow, GrantStatus } from '../../contracts/index.ts';
 import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
+import { baseConverter } from '../currency.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
 type RegisterTables = {
+  'grants.history_payment': { application_id: string; amount_minor: string; currency: string };
   'grants.decision': {
     application_id: string;
     outcome: string;
     amount_minor: string | null;
+    currency: string | null;
     released_at: Date | null;
     recorded_at: Date;
   };
-  'grants.application': { id: string; organisation_id: string; round_id: string; custom: unknown };
+  'grants.application': {
+    id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
+    round_id: string;
+    custom: unknown;
+  };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
   'grants.variation': {
@@ -160,11 +170,13 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       .innerJoin('grants.application as a', 'a.id', 'd.application_id')
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
-      .select([
+      .select((eb) => [
         'a.id',
-        'a.organisation_id',
         'a.custom',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
         'd.amount_minor',
+        'd.currency',
         'd.released_at',
         'd.recorded_at',
         'r.id as round_id',
@@ -178,59 +190,66 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     if (decisions.length === 0) return [];
     const ids = decisions.map((row) => row.id);
 
-    const [variations, payments, reports, agreements, closeouts, owners, day] = await Promise.all([
-      db
-        .selectFrom('grants.variation')
-        .select(['application_id', 'award_after_minor'])
-        .where('application_id', 'in', ids)
-        .where('status', '=', 'applied')
-        .orderBy('settled_at')
-        .orderBy('id')
-        .execute(),
-      db
-        .selectFrom('grants.payment')
-        .select((eb) => [
-          'id',
-          'application_id',
-          eb.cast<string>('due_on', 'text').as('due_on'),
-          'amount_minor',
-          eb.cast<string | null>('paid_on', 'text').as('paid_on'),
-          'requested_at',
-        ])
-        .where('application_id', 'in', ids)
-        .orderBy('due_on')
-        .orderBy('position')
-        .execute(),
-      db
-        .selectFrom('grants.progress_report')
-        .select((eb) => [
-          'application_id',
-          'title',
-          eb.cast<string>('due_on', 'text').as('due_on'),
-          'state',
-        ])
-        .where('application_id', 'in', ids)
-        .where('state', '<>', 'accepted')
-        .orderBy('due_on')
-        .orderBy('created_at')
-        .execute(),
-      db
-        .selectFrom('grants.agreement')
-        .select(['application_id', 'state'])
-        .where('application_id', 'in', ids)
-        .execute(),
-      db
-        .selectFrom('grants.closeout')
-        .select('application_id')
-        .where('application_id', 'in', ids)
-        .execute(),
-      db
-        .selectFrom('grants.application_owner')
-        .select(['application_id', 'membership_id'])
-        .where('application_id', 'in', ids)
-        .execute(),
-      today(tx),
-    ]);
+    const [variations, payments, reports, agreements, closeouts, owners, day, earlier] =
+      await Promise.all([
+        db
+          .selectFrom('grants.variation')
+          .select(['application_id', 'award_after_minor'])
+          .where('application_id', 'in', ids)
+          .where('status', '=', 'applied')
+          .orderBy('settled_at')
+          .orderBy('id')
+          .execute(),
+        db
+          .selectFrom('grants.payment')
+          .select((eb) => [
+            'id',
+            'application_id',
+            eb.cast<string>('due_on', 'text').as('due_on'),
+            'amount_minor',
+            eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+            'requested_at',
+          ])
+          .where('application_id', 'in', ids)
+          .orderBy('due_on')
+          .orderBy('position')
+          .execute(),
+        db
+          .selectFrom('grants.progress_report')
+          .select((eb) => [
+            'application_id',
+            'title',
+            eb.cast<string>('due_on', 'text').as('due_on'),
+            'state',
+          ])
+          .where('application_id', 'in', ids)
+          .where('state', '<>', 'accepted')
+          .orderBy('due_on')
+          .orderBy('created_at')
+          .execute(),
+        db
+          .selectFrom('grants.agreement')
+          .select(['application_id', 'state'])
+          .where('application_id', 'in', ids)
+          .execute(),
+        db
+          .selectFrom('grants.closeout')
+          .select('application_id')
+          .where('application_id', 'in', ids)
+          .execute(),
+        db
+          .selectFrom('grants.application_owner')
+          .select(['application_id', 'membership_id'])
+          .where('application_id', 'in', ids)
+          .execute(),
+        today(tx),
+        // Payments another system made before Fairfold (#215) count as paid.
+        db
+          .selectFrom('grants.history_payment')
+          .select(['application_id', 'amount_minor', 'currency'])
+          .where('application_id', 'in', ids)
+          .execute(),
+      ]);
 
     // The last variation applied wins, as currentAward() reads it.
     const varied = new Map(
@@ -248,13 +267,16 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const closed = new Set(closeouts.map((row) => row.application_id));
     const ownerOf = new Map(owners.map((row) => [row.application_id, row.membership_id]));
     const [organisations, officers] = await Promise.all([
-      organisationSummaries(tx, [...new Set(decisions.map((row) => row.organisation_id))]),
+      applicantNames(
+        tx,
+        decisions.map((row) => row.organisation_id),
+      ),
       namesOf(
         tx,
         owners.map((row) => row.membership_id),
       ),
     ]);
-    const names = new Map(organisations.map(({ id, name }) => [id, name]));
+    const names = organisations;
     const soon = addDays(day, 90);
 
     return decisions.map((decision): Built => {
@@ -262,7 +284,15 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       const own = paymentsOf.get(decision.id) ?? [];
       const paid = own.filter((row) => paidOn(row) !== null);
       const unpaid = own.filter((row) => paidOn(row) === null);
-      const paidMinor = sum(paid.map((row) => Number(row.amount_minor)));
+      const paidMinor =
+        sum(paid.map((row) => Number(row.amount_minor))) +
+        sum(
+          earlier
+            .filter(
+              (row) => row.application_id === decision.id && row.currency === decision.currency,
+            )
+            .map((row) => Number(row.amount_minor)),
+        );
       const isClosed = closed.has(decision.id);
       const agreement = agreementOf.get(decision.id);
       const status: GrantStatus = isClosed
@@ -293,6 +323,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           programme: { id: decision.programme_id, title: decision.programme_title },
           round: { id: decision.round_id, title: decision.round_title },
           status,
+          currency: currencyOf(decision.currency ?? 'GBP'),
           awardMinor,
           paidMinor,
           remainingMinor: isClosed ? 0 : Math.max(0, awardMinor - paidMinor),
@@ -350,15 +381,19 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const pages = Math.max(1, Math.ceil(shown.length / size));
     const page = Math.min(Number(query.page ?? '1'), pages);
     const rows = shown.map(({ row }) => row);
+    // Totals in the base currency, so grants in several currencies add up (#144).
+    const converter = await baseConverter(tx);
+    const inBase = (row: GrantRow, amountMinor: number) =>
+      converter.toBase({ amountMinor, currency: row.currency })?.amountMinor ?? 0;
     return {
-      currency: 'GBP',
+      currency: converter.base,
       totals: {
         grants: rows.length,
         live: rows.filter((row) => row.status === 'live').length,
-        awardedMinor: sum(rows.map((row) => row.awardMinor)),
-        paidMinor: sum(rows.map((row) => row.paidMinor)),
-        remainingMinor: sum(rows.map((row) => row.remainingMinor)),
-        dueSoonMinor: sum(shown.map((grant) => grant.dueSoonMinor)),
+        awardedMinor: sum(rows.map((row) => inBase(row, row.awardMinor))),
+        paidMinor: sum(rows.map((row) => inBase(row, row.paidMinor))),
+        remainingMinor: sum(rows.map((row) => inBase(row, row.remainingMinor))),
+        dueSoonMinor: sum(shown.map((grant) => inBase(grant.row, grant.dueSoonMinor))),
         reportsLate: sum(rows.map((row) => row.reportsLate)),
       },
       grants: rows.slice((page - 1) * size, page * size),
@@ -366,6 +401,8 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       pages,
       programmes,
       fields,
+      // Read last: toBase above notes each currency it had no rate for.
+      missingRates: [...converter.missing],
     };
   }
 

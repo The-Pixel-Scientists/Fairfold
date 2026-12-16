@@ -12,7 +12,7 @@ import type { Tx } from './programme/tables.ts';
 
 export interface ApplicantContact {
   readonly applicationId: string;
-  readonly organisationId: string;
+  readonly organisationId: string | null;
   readonly applicantPersonId: string;
 }
 

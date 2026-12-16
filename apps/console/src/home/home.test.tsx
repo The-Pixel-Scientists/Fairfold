@@ -11,6 +11,7 @@ setUpConsoleTests();
 
 const totals = (grants: number, change: Record<string, number> = {}) => ({
   currency: 'GBP',
+  missingRates: [],
   totals: {
     grants,
     live: grants,

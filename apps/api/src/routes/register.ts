@@ -109,7 +109,10 @@ export type Handler<C extends RouteContract> = C extends { readonly audience: Me
         readonly idempotent: true;
       }
         ? { idempotencyKey: string }
-        : unknown),
+        : unknown) &
+        (C extends { readonly inboundMail: true }
+          ? { authorization: string | undefined }
+          : unknown),
     ) => Promise<Output<C>>;
 
 interface HandlerArgs {
@@ -118,6 +121,8 @@ interface HandlerArgs {
   input: ScopeInput;
   client?: string;
   idempotencyKey?: string;
+  /** The relay's `Authorization` header, for an inbound mail route only (ADR 0062). */
+  authorization?: string | undefined;
 }
 
 /**
@@ -594,6 +599,9 @@ export function registerRoutes(
             input,
             client: clientNetwork(request.ip),
             idempotencyKey: keys.get(request),
+            ...('inboundMail' in contract && contract.inboundMail === true
+              ? { authorization: request.headers.authorization }
+              : {}),
           });
         }
         reply.code(status);

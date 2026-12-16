@@ -6,6 +6,7 @@ import {
   buttonClassName,
   EmptyState,
   FormField,
+  LongText,
   Notice,
   PageHeader,
   Tag,
@@ -159,7 +160,9 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
               <li key={item.id}>
                 <span className="font-semibold">{item.title}</span>
                 {item.notes !== '' && (
-                  <p className="whitespace-pre-line text-muted">{item.notes}</p>
+                  <LongText lines={3} label={`the notes on ${item.title}`} className="text-muted">
+                    {item.notes}
+                  </LongText>
                 )}
               </li>
             ))}

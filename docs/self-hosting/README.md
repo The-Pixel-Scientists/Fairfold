@@ -27,8 +27,9 @@ what you run came from that release
   candidate.
 - [Administrator guide](../admin/README.md): everything an organisation's
   administrator does in the console, once it is running.
-- [Funder stylesheets](funder-stylesheet.md) and
-  [warehouse snapshots](warehouse-snapshot.md).
+- [Funder stylesheets](funder-stylesheet.md),
+  [warehouse snapshots](warehouse-snapshot.md) and
+  [logging emails against records](logged-email.md).
 
 ## Help with hosting
 

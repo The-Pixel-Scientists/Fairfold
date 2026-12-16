@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The grants register as a CSV file: every grant the filters match, one row
-// each, amounts in pounds, dates as ISO days, and the funder's own fields
+// each, amounts in the grant's own currency (#144), dates as ISO days, and the funder's own fields
 // (issue 180) last, in its order, each value in words.
 
-import { csvText, customValueWords } from '@pixel-scientists/domain/platform';
+import { csvText, customValueWords, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import type { Currency } from '@pixel-scientists/domain/platform';
 
 import { grantStatuses } from '../../contracts/index.ts';
 import type { GrantRegister } from '../../contracts/index.ts';
 
 const day = (iso: string) => iso.slice(0, 10);
-const inPounds = (minor: number) => (minor / 100).toFixed(2);
+/** `1000050` pence as `10000.50`; a currency with no minor unit has no decimals. */
+const inMajor = (minor: number, currency: Currency) => {
+  const digits = minorDigitsOf(currency);
+  return (minor / 10 ** digits).toFixed(digits);
+};
 
 /** The register as CSV: every grant the filters match, with the funder's own fields last. */
 export function registerCsv(register: GrantRegister): string {
@@ -20,11 +25,12 @@ export function registerCsv(register: GrantRegister): string {
     'Programme',
     'Round',
     'Status',
-    'Awarded (£)',
-    'Paid (£)',
-    'Still to pay (£)',
+    'Currency',
+    'Awarded',
+    'Paid',
+    'Still to pay',
     'Next payment due',
-    'Next payment (£)',
+    'Next payment',
     'Next report due',
     'Reports late',
     'Grant officer',
@@ -39,11 +45,12 @@ export function registerCsv(register: GrantRegister): string {
       row.programme.title,
       row.round.title,
       grantStatuses[row.status],
-      inPounds(row.awardMinor),
-      inPounds(row.paidMinor),
-      inPounds(row.remainingMinor),
+      row.currency,
+      inMajor(row.awardMinor, row.currency),
+      inMajor(row.paidMinor, row.currency),
+      inMajor(row.remainingMinor, row.currency),
       row.nextPayment?.dueOn ?? '',
-      row.nextPayment === null ? '' : inPounds(row.nextPayment.amountMinor),
+      row.nextPayment === null ? '' : inMajor(row.nextPayment.amountMinor, row.currency),
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
       row.officer?.name ?? '',

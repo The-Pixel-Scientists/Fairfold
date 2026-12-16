@@ -126,15 +126,15 @@ describe('convert', () => {
     'refuses the amount %j',
     (amount) => {
       expect(problems(convert(csv({ ...grant, Amount: amount }), publisher, modified))).toEqual([
-        'Row 2, Amount: Enter the amount awarded in pounds, more than zero, like 2500 or 2500.50, with no £ sign or commas.',
+        'Row 2, Amount: Enter the amount awarded, more than zero, like 2500 or 2500.50, with no currency sign or commas.',
       ]);
     },
   );
 
-  it('refuses a currency other than GBP, without a second message about the amount', () => {
+  it('refuses a currency it does not know, without a second message about the amount', () => {
     expect(
-      problems(convert(csv({ ...grant, Currency: 'EUR', Amount: 'lots' }), publisher, modified)),
-    ).toEqual(['Row 2, Currency: Enter the currency code GBP.']);
+      problems(convert(csv({ ...grant, Currency: 'XYZ', Amount: 'lots' }), publisher, modified)),
+    ).toEqual(['Row 2, Currency: Enter a three-letter currency code, like GBP, EUR or USD.']);
   });
 
   it.each(['14/05/2027', '2027-13-01', '2027-02-30', '2027-05-14T10:00:00Z', ''])(
@@ -158,7 +158,7 @@ describe('convert', () => {
     expect(
       problems(convert(csv({ ...grant, 'Recipient scheme': 'GBXX' }), publisher, modified)),
     ).toEqual([
-      'Row 2, Recipient scheme: Enter the register the number is from: GB-CHC, GB-SC, GB-NIC, GB-COH or GB-MPR.',
+      'Row 2, Recipient scheme: Enter the register the number is from: GB-CHC, GB-SC, GB-NIC, GB-COH, GB-MPR or XI-ROR.',
     ]);
   });
 
@@ -233,7 +233,7 @@ describe('convert', () => {
     expect(problems(result)).toEqual([
       'Row 3, Grant reference: row 2 has the same reference. Give each grant its own reference.',
       'Row 3, Title: Enter a title of up to 120 characters.',
-      'Row 3, Amount: Enter the amount awarded in pounds, more than zero, like 2500 or 2500.50, with no £ sign or commas.',
+      'Row 3, Amount: Enter the amount awarded, more than zero, like 2500 or 2500.50, with no currency sign or commas.',
       'Row 3, Award date: Enter the date of the award as year, month and day, like 2027-05-14.',
       'Row 3, Recipient identifier: Enter a charity number of 6 or 7 digits, like 1234567.',
       'Row 4, Programme title: Enter a programme title of up to 120 characters.',
@@ -250,7 +250,7 @@ describe('convert', () => {
     expect(json).not.toContain(String.fromCharCode(7));
     expect(json).toContain(String.raw`\"Quoted\"`);
     expect(JSON.parse(json)).toEqual({ grants: [built] });
-    expect(built?.recipientOrganization[0]?.name).toBe(name);
+    expect(built?.recipientOrganization?.[0]?.name).toBe(name);
   });
 
   it('never publishes an individual recipient', () => {

@@ -80,6 +80,7 @@ export function sendReleaseEmail(deps: ReleaseEmailDependencies) {
         'd.id as decision_id',
         'd.outcome',
         'd.amount_minor',
+        'd.currency',
         'd.released_at',
         'a.organisation_id',
         'p.title as programme_title',

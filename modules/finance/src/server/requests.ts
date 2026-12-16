@@ -6,6 +6,7 @@
 // source's tables: the tool that asked reads back where its requests stand
 // through `financePayments` below, in its own request's transaction.
 
+import { convert, currencyOf, type Currency } from '@pixel-scientists/domain/platform';
 import {
   financeRefusals,
   MAX_LEDGER_ROWS,
@@ -33,6 +34,10 @@ interface RequestRow {
   readonly id: string;
   readonly payee_party_id: string;
   readonly amount_minor: string;
+  readonly currency: string;
+  readonly base_currency: string;
+  readonly rate: string | null;
+  readonly base_amount_minor: string;
   readonly due_on: string;
   readonly source_module: string;
   readonly source_kind: string;
@@ -53,6 +58,10 @@ function select(tx: Tx) {
       'r.id',
       'r.payee_party_id',
       'r.amount_minor',
+      'r.currency',
+      'r.base_currency',
+      'r.rate',
+      'r.base_amount_minor',
       eb.cast<string>('r.due_on', 'text').as('due_on'),
       'r.source_module',
       'r.source_kind',
@@ -94,7 +103,13 @@ const toRequest = (row: RequestRow, names: ReadonlyMap<string, string>): Payment
   payeePartyId: row.payee_party_id,
   payeeName: names.get(row.payee_party_id) ?? '',
   amountMinor: Number(row.amount_minor),
-  currency: 'GBP',
+  currency: currencyOf(row.currency),
+  // In the base currency at the rate recorded when it was asked for (#144).
+  base: {
+    amountMinor: Number(row.base_amount_minor),
+    currency: currencyOf(row.base_currency),
+    rate: row.rate === null ? null : plainRate(row.rate),
+  },
   dueOn: row.due_on,
   source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
   status: statusOf(row),
@@ -125,7 +140,10 @@ export function requestHandlers(deps: FinanceDependencies) {
       tx,
       rows.map((row) => row.payee_party_id),
     );
-    return { currency: 'GBP', requests: rows.map((row) => toRequest(row, names)) };
+    return {
+      currency: (await baseOf(tx)).base,
+      requests: rows.map((row) => toRequest(row, names)),
+    };
   }
 
   /** The paid side of the books: totals and months over every match, then the newest payments. */
@@ -249,8 +267,10 @@ async function cancel(
 /** What another tool asks Payments to pay. */
 export interface PaymentAsk {
   readonly payeePartyId: string;
-  /** Whole pence, in pounds. */
+  /** Whole minor units of `currency`. */
   readonly amountMinor: number;
+  /** Left out, pounds. */
+  readonly currency?: Currency;
   /** `YYYY-MM-DD`. */
   readonly dueOn: string;
   readonly source: { readonly module: string; readonly kind: string; readonly id: string };
@@ -282,7 +302,9 @@ export const financePayments = {
     tx: Tx,
     context: Caller,
     ask: PaymentAsk,
-  ): Promise<{ readonly requestId: string; readonly created: boolean }> {
+  ): Promise<
+    { readonly requestId: string; readonly created: boolean } | { readonly noRate: Currency }
+  > {
     const db = financeDb(tx);
     const existing = await db
       .selectFrom('finance.payment_request')
@@ -293,13 +315,25 @@ export const financePayments = {
       .where('status', '<>', 'cancelled')
       .executeTakeFirst();
     if (existing !== undefined) return { requestId: existing.id, created: false };
+    // The base amount is fixed now, at the rate in use today (#144).
+    const currency = ask.currency ?? 'GBP';
+    const { base, rateFor } = await baseOf(tx);
+    const rate = currency === base ? null : rateFor(currency);
+    if (currency !== base && rate === null) return { noRate: currency };
+    const inBase =
+      rate === null
+        ? ask.amountMinor
+        : convert({ amountMinor: ask.amountMinor, currency }, rate, base).amountMinor;
     const { id } = await db
       .insertInto('finance.payment_request')
       .values({
         tenant_id: await tenantOf(tx),
         payee_party_id: ask.payeePartyId,
         amount_minor: ask.amountMinor,
-        currency: 'GBP',
+        currency,
+        base_currency: base,
+        rate,
+        base_amount_minor: inBase,
         due_on: ask.dueOn,
         source_module: ask.source.module,
         source_kind: ask.source.kind,
@@ -369,3 +403,47 @@ export const financePayments = {
 } as const;
 
 export type FinancePayments = typeof financePayments;
+
+/** A rate as numeric gives it back, without the zeros its scale pads it with: 1.17250000 is 1.1725. */
+const plainRate = (stored: string): string =>
+  stored.includes('.') ? stored.replace(/0+$/, '').replace(/\.$/, '') : stored;
+
+/** The funder's base currency and the rate in use today for each other currency (#144). */
+export async function baseOf(
+  tx: Tx,
+): Promise<{ readonly base: Currency; readonly rateFor: (currency: Currency) => string | null }> {
+  const db = tx.$extendTables<RateTables>();
+  const tenant = await db
+    .selectFrom('app.tenant')
+    .select('base_currency')
+    .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+    .executeTakeFirst();
+  const base = currencyOf(tenant?.base_currency ?? 'GBP');
+  const rows = await db
+    .selectFrom('app.exchange_rate')
+    .distinctOn('currency')
+    .select(['currency', 'rate'])
+    .where('base_currency', '=', base)
+    // Today in UTC, as the date a rate takes effect is written.
+    .where('effective_on', '<=', (eb) =>
+      eb.cast<Date>(eb.val(new Date().toISOString().slice(0, 10)), 'date'),
+    )
+    .orderBy('currency')
+    .orderBy('effective_on', 'desc')
+    .orderBy('created_at', 'desc')
+    .execute();
+  const rates = new Map(rows.map(({ currency, rate }) => [currency, rate]));
+  return { base, rateFor: (currency) => rates.get(currency) ?? null };
+}
+
+/** The platform tables a rate is read from (migration 0291), as app_api may read them. */
+type RateTables = {
+  'app.tenant': { id: string; base_currency: string };
+  'app.exchange_rate': {
+    currency: string;
+    base_currency: string;
+    rate: string;
+    effective_on: Date;
+    created_at: Date;
+  };
+};

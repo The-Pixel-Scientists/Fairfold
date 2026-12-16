@@ -43,7 +43,9 @@ type ApplicationTables = {
     round_id: string;
     form_version_id: string;
     applicant_person_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_kind: Generated<'organisation' | 'individual'>;
+    host_organisation_id: Generated<string | null>;
     organisation_snapshot_id: Generated<string | null>;
     status: Generated<ApplicationStatus>;
     answers: Json;
@@ -57,6 +59,11 @@ type ApplicationTables = {
     submitted_by: Generated<string | null>;
     created_by: string;
     updated_by: string;
+  };
+  'grants.round_entry': {
+    round_id: string;
+    applicants: 'organisations' | 'individuals';
+    host: 'none' | 'optional' | 'required';
   };
   'grants.adjustment': {
     id: string;
@@ -87,6 +94,7 @@ type ApplicationTables = {
     application_id: string;
     outcome: Outcome;
     amount_minor: string | null;
+    currency: string | null;
     released_at: Date | null;
   };
   'grants.closeout': { application_id: string };

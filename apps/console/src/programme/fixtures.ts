@@ -143,6 +143,33 @@ export const api = {
   setReminders: `PUT /console/rounds/${ids.round}/reminder-setting`,
   reviewKinds: 'GET /console/review-kinds',
   nameReviewKind: 'PUT /console/review-kinds',
+  programmeCase: `GET /console/programmes/${ids.programme}/case`,
+  saveCase: `PUT /console/programmes/${ids.programme}/case`,
+  submitCase: `POST /console/programmes/${ids.programme}/case/submit`,
+  approveCase: `POST /console/programmes/${ids.programme}/case/approve`,
+  caseChoices: 'GET /console/programme-case-choices',
+} as const;
+
+/** A programme with no case written yet. */
+export const noCase = {
+  programmeId: ids.programme,
+  status: 'none',
+  activity: 'grant_making',
+  need: '',
+  strategicFit: '',
+  outcomes: '',
+  indicators: '',
+  risks: '',
+  sponsor: null,
+  budgetHolder: null,
+  budgetMinor: null,
+  boardDecision: null,
+  approval: null,
+  requestedBy: null,
+  mine: false,
+  complete: false,
+  updatedAt: null,
+  updatedBy: null,
 } as const;
 
 /** What a round's page reads, and the reads the programme page makes. */
@@ -155,6 +182,7 @@ export const reads = {
   [api.stages]: ok({ stages }),
   [api.roundHistory]: ok(history),
   [api.reviewKinds]: ok({ kinds: [] }),
+  [api.programmeCase]: ok(noCase),
 };
 
 export const heading = (name: string) => screen.findByRole('heading', { level: 1, name });

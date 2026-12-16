@@ -7,6 +7,7 @@ export const NEW_PROGRAMME_PATH = '/programmes/new';
 
 export const programmePath = (programmeId: string) => `/programmes/${programmeId}`;
 export const editProgrammePath = (programmeId: string) => `/programmes/${programmeId}/edit`;
+export const programmeCasePath = (programmeId: string) => `/programmes/${programmeId}/case`;
 export const emailsPath = (programmeId: string) => `/programmes/${programmeId}/emails`;
 export const newRoundPath = (programmeId: string) => `/programmes/${programmeId}/rounds/new`;
 

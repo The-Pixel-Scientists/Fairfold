@@ -148,6 +148,7 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
     if (ids.has(id)) problems.push({ path: [...path, 'id'], message: m.idUsedTwice });
     ids.add(id);
   };
+  const banked = new Set<string>();
   definition.sections.forEach((section, s) => {
     const at = ['sections', s];
     useId(section.id, at);
@@ -160,6 +161,12 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
     section.fields.forEach((field, f) => {
       const here = [...at, 'fields', f];
       useId(field.id, here);
+      if (field.type !== 'content' && field.bankQuestion !== undefined) {
+        if (banked.has(field.bankQuestion)) {
+          problems.push({ path: [...here, 'bankQuestion'], message: m.bankQuestionTwice });
+        }
+        banked.add(field.bankQuestion);
+      }
       const fieldSources = conditionSources(
         field.conditions,
         earlier,

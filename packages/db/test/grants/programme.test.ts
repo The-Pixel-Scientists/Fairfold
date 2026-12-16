@@ -176,7 +176,7 @@ describe('grants.round', { timeout: 30_000 }, () => {
     );
   });
 
-  it('lets app_api add and change rounds, but not move them or change their currency', async () => {
+  it('lets app_api add and change rounds, and their currency, but not move them', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const { text, values } = insertStatement(
         client,
@@ -196,7 +196,12 @@ describe('grants.round', { timeout: 30_000 }, () => {
       );
       expect(changed.rows).toEqual([{ budget_minor: '9000000' }]);
 
-      for (const change of ['programme_id = programme_id', "currency = 'GBP'", 'id = id']) {
+      // A round with no application yet can change currency (#144); keep_round_currency guards the rest.
+      const moved = await client.query(`UPDATE grants.round SET currency = 'EUR' WHERE id = $1`, [
+        added.rows[0]?.id,
+      ]);
+      expect(moved.rowCount).toBe(1);
+      for (const change of ['programme_id = programme_id', 'id = id']) {
         expect(await outcome(client, `UPDATE grants.round SET ${change}`), change).toBe('42501');
       }
     });
@@ -219,7 +224,7 @@ describe('grants.round', { timeout: 30_000 }, () => {
     ['refuses an amount over the bound', { budget_minor: MAX_AMOUNT_MINOR + 1 }, '23514'],
     ['refuses an award maximum below the minimum', { award_max_minor: 99_999 }, '23514'],
     ['refuses a budget below the award maximum', { budget_minor: 2_499_999 }, '23514'],
-    ['refuses a currency other than GBP', { currency: 'EUR' }, '23514'],
+    ['refuses a currency that is not a three-letter code', { currency: 'gbp' }, '23514'],
     ['refuses an unknown late policy', { late_policy: 'accept' }, '23514'],
     ['refuses an empty title', { title: '' }, '23514'],
     ['refuses a title with a zero-width space', { title: 'Spring\u200b2027' }, '23514'],

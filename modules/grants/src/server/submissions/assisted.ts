@@ -69,6 +69,8 @@ export function assistedHandlers(deps: SubmissionDependencies) {
   /** The assisted application, or a 404; the alternative route is checked on the way. */
   async function lockLive(tx: Tx, applicationId: string) {
     const application = await lockAssisted(tx, deps, applicationId);
+    // Staff start assisted applications for organisations only (#209).
+    if (application.organisationId === null) throw deps.notFound();
     await requireAlternativeRoute(tx, application.roundId, application.organisationId);
     return application;
   }

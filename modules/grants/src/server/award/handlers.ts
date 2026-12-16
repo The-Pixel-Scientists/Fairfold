@@ -15,6 +15,7 @@
 
 import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { applicationCurrency } from '../currency.ts';
 import type {
   AcceptAgreement,
   AgreementInput,
@@ -286,7 +287,7 @@ export function awardHandlers(
       blockers.push('variation_waiting');
     }
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       awardMinor: award.awardMinor,
       decidedMinor: award.decidedMinor,
       released: award.released,
@@ -904,7 +905,7 @@ export function awardHandlers(
       .execute();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       awardMinor,
       agreement:
         agreement === undefined
@@ -964,7 +965,10 @@ export function awardHandlers(
 
   async function getSpendHistory({ tx, input }: AwardArgs<Submission>): Promise<SpendHistory> {
     const application = await staffApplication(tx, input.params.submissionId);
-    return { currency: 'GBP', reports: await spendReports(tx, application.id) };
+    return {
+      currency: await applicationCurrency(tx, application.id),
+      reports: await spendReports(tx, application.id),
+    };
   }
 
   /** A date as YYYY-MM-DD, at UTC. */

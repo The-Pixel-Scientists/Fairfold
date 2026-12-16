@@ -35,9 +35,9 @@ export interface SubmissionDependencies {
 export function submissionSubscriber(deps: SubmissionDependencies) {
   return async (tx: Tx, job: SubmissionJob): Promise<void> => {
     if (job.data.type !== SUBMITTED) return;
-    const submitted = idSchema.safeParse(
-      (job.data.data as { organisationId?: unknown }).organisationId,
-    );
+    // An individual's application (#209) names no organisation: the person applying is screened.
+    const payload = job.data.data as { organisationId?: unknown; applicantPersonId?: unknown };
+    const submitted = idSchema.safeParse(payload.organisationId ?? payload.applicantPersonId);
     if (!submitted.success) throw deps.fail('invalid_payload');
     const partyId = submitted.data;
 

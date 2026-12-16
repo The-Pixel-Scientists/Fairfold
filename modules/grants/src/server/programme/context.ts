@@ -6,7 +6,7 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { EventDefinition } from '@pixel-scientists/domain/events';
-import type { FieldProblem, Wording } from '@pixel-scientists/domain/platform';
+import type { Currency, FieldProblem, Wording } from '@pixel-scientists/domain/platform';
 
 import type {
   ConfigDiff,
@@ -65,9 +65,11 @@ export interface GrantsPayments {
       readonly paymentId: string;
       readonly payeePartyId: string;
       readonly amountMinor: number;
+      /** The award's currency, its round's (#144). */
+      readonly currency: Currency;
       readonly dueOn: string;
     },
-  ): Promise<void>;
+  ): Promise<'sent' | { readonly noRate: Currency }>;
   /** Cancels the instalment's request while it waits; says why not where it is too late. */
   cancel(
     tx: Tx,

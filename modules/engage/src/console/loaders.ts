@@ -7,8 +7,12 @@ import { call, ProblemError } from '@pixel-scientists/domain/api';
 
 import {
   estimateAudience,
+  getEvent,
   getMailing,
   getStory,
+  listAttendance,
+  listEventChoices,
+  listEvents,
   listAudienceOptions,
   listMailings,
   listStories,
@@ -22,6 +26,25 @@ export const loadAudienceOptions = () => call(listAudienceOptions, {});
 export const loadStories = () => call(listStories, {});
 
 export const loadStory = (storyId: string) => call(getStory, { params: { storyId } });
+
+export const loadEvents = () => call(listEvents, {});
+
+export const loadEventChoices = () => call(listEventChoices, {});
+
+export const loadEvent = (eventId: string) => call(getEvent, { params: { eventId } });
+
+/** An event with what it could link to, for its edit form. */
+export async function loadEventForm(eventId: string) {
+  const [event, choices] = await Promise.all([loadEvent(eventId), loadEventChoices()]);
+  return { event, choices };
+}
+
+/** One person's or one organisation's events; null when they cannot be read. */
+export const loadPersonEvents = (person: string) =>
+  call(listAttendance, { query: { person } }).catch(() => null);
+
+export const loadOrganisationEvents = (organisation: string) =>
+  call(listAttendance, { query: { organisation } }).catch(() => null);
 
 /** A mailing with the lists and segments it could go to, which also name the one it does. */
 export async function loadMailingPage(mailingId: string) {

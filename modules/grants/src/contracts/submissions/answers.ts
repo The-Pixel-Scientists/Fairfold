@@ -39,7 +39,10 @@ export const submissionSummarySchema = z.object({
   programme: z.object({ id: idSchema, title: z.string() }),
   round: z.object({ id: idSchema, title: z.string() }),
   stage: stageRefSchema,
+  /** The applicant: the organisation, or the person for an individual's application (#209). */
   organisation: z.object({ id: idSchema, name: z.string() }),
+  /** Whether an organisation or an individual applies. Absent from an older server: an organisation. */
+  applicantKind: z.enum(['organisation', 'individual']).optional(),
   status: submissionStatusSchema,
   submittedAt: z.iso.datetime(),
   late: z.boolean(),
@@ -148,6 +151,11 @@ export const submissionSchema = submissionSummarySchema.extend({
     email: z.string(),
   }),
   submittedBy: memberRefSchema.nullable().optional(),
+  /** The organisation hosting an individual's work, where the round asks for one. */
+  host: z
+    .object({ id: idSchema, name: z.string(), href: z.string().nullable() })
+    .nullable()
+    .optional(),
   organisationSnapshot: organisationSnapshotSchema.nullable().optional(),
   currentOrganisation: currentOrganisationSchema.optional(),
   withdrawnAt: z.iso.datetime().nullable(),

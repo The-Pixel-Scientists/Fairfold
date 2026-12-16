@@ -32,7 +32,7 @@ export const programmeInputSchema = z.strictObject({
 
 export type ProgrammeInput = z.infer<typeof programmeInputSchema>;
 
-/** The largest budget or award, in minor units: £1,000,000,000. The database checks the same bound. */
+/** The largest budget or award, in minor units: 1,000,000,000 pounds, euros or dollars. The database checks the same bound. */
 export const MAX_AMOUNT_MINOR = 100_000_000_000;
 
 /** A budget or award: more than nothing, and no more than MAX_AMOUNT_MINOR. */
@@ -99,6 +99,18 @@ export const roundInputSchema = z
   .refine(
     (round) => round.budget.amountMinor >= round.awardMaximum.amountMinor,
     across('budget', 'awardMaximum', programmeMessages.budget),
+  )
+  // One currency for the round (#144): its awards, budgets and payments are all in it.
+  .refine(
+    (round) =>
+      round.awardMinimum.currency === round.budget.currency &&
+      round.awardMaximum.currency === round.budget.currency,
+    {
+      ...says(programmeMessages.sameCurrency),
+      path: ['awardMaximum'],
+      // Only once every amount is valid on its own, so one mistake gives one message.
+      when: ({ issues }: z.core.ParsePayload) => issues.length === 0,
+    },
   );
 
 export type RoundInput = z.infer<typeof roundInputSchema>;

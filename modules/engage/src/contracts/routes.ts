@@ -15,6 +15,10 @@
 //   them; the stories published now are a read an API client or an agent
 //   may make. Members who manage stories write them, record and withdraw
 //   consent, publish them and take them down.
+// - Members who view mailings also read events, who came to each, and the
+//   events of one person or organisation. Members who manage events make,
+//   change, cancel and remove them and record who was invited, registered
+//   and came.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -32,6 +36,17 @@ import {
   mailingSchema,
 } from './mailings.ts';
 import {
+  attendanceListSchema,
+  attendanceQuerySchema,
+  attendeeChangeSchema,
+  attendeeInputSchema,
+  eventChoicesSchema,
+  eventInputSchema,
+  eventListSchema,
+  eventSchema,
+  registrationsTakenSchema,
+} from './events.ts';
+import {
   consentEndInputSchema,
   consentInputSchema,
   publishedStoriesSchema,
@@ -45,11 +60,16 @@ const read = { ...base, permission: 'engage.mailings.read' } as const;
 const manage = { ...base, permission: 'engage.mailings.manage' } as const;
 const send = { ...base, permission: 'engage.mailings.send' } as const;
 const stories = { ...base, permission: 'engage.stories.manage' } as const;
+const events = { ...base, permission: 'engage.events.manage' } as const;
 
 const mailing = { params: z.strictObject({ mailingId: idSchema }) } as const;
 const story = { params: z.strictObject({ storyId: idSchema }) } as const;
 const consent = {
   params: z.strictObject({ storyId: idSchema, consentId: idSchema }),
+} as const;
+const event = { params: z.strictObject({ eventId: idSchema }) } as const;
+const attendee = {
+  params: z.strictObject({ eventId: idSchema, attendeeId: idSchema }),
 } as const;
 
 export const listMailings = defineRoute({
@@ -258,6 +278,117 @@ export const withdrawStory = defineRoute({
   responses: { 200: storySchema },
 });
 
+export const listEvents = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/events',
+  outside: { carries: 'internal', tool: 'list_events' },
+  summary: 'List events, latest first, with how many people came to each',
+  responses: { 200: eventListSchema },
+});
+
+export const listEventChoices = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/event-choices',
+  summary: 'List the programmes and registration forms an event can link to',
+  responses: { 200: eventChoicesSchema },
+});
+
+export const listAttendance = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/event-attendance',
+  summary: "List one person's or one organisation's events and their part in each",
+  query: attendanceQuerySchema,
+  responses: { 200: attendanceListSchema },
+});
+
+export const getEvent = defineRoute({
+  ...read,
+  ...event,
+  method: 'GET',
+  path: '/console/events/:eventId',
+  summary: 'Read an event with everyone recorded against it',
+  responses: { 200: eventSchema },
+});
+
+export const createEvent = defineRoute({
+  ...events,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/events',
+  summary: 'Make an event',
+  body: eventInputSchema,
+  responses: { 201: eventSchema },
+});
+
+export const updateEvent = defineRoute({
+  ...events,
+  ...event,
+  method: 'PUT',
+  path: '/console/events/:eventId',
+  summary: 'Change an event that has not been cancelled',
+  body: eventInputSchema,
+  responses: { 200: eventSchema },
+});
+
+export const removeEvent = defineRoute({
+  ...events,
+  ...event,
+  method: 'DELETE',
+  path: '/console/events/:eventId',
+  summary: 'Remove an event no one is recorded against',
+  responses: { 204: null },
+});
+
+export const cancelEvent = defineRoute({
+  ...events,
+  ...event,
+  method: 'POST',
+  path: '/console/events/:eventId/cancel',
+  summary: 'Cancel an event, keeping who was recorded against it',
+  responses: { 200: eventSchema },
+});
+
+export const addAttendee = defineRoute({
+  ...events,
+  ...event,
+  method: 'POST',
+  path: '/console/events/:eventId/attendees',
+  summary: 'Record a person against an event',
+  body: attendeeInputSchema,
+  responses: { 200: eventSchema },
+});
+
+export const changeAttendee = defineRoute({
+  ...events,
+  ...attendee,
+  method: 'PUT',
+  path: '/console/events/:eventId/attendees/:attendeeId',
+  summary: "Change a person's part in an event",
+  body: attendeeChangeSchema,
+  responses: { 200: eventSchema },
+});
+
+export const removeAttendee = defineRoute({
+  ...events,
+  ...attendee,
+  method: 'DELETE',
+  path: '/console/events/:eventId/attendees/:attendeeId',
+  summary: 'Remove a person recorded against an event in error',
+  responses: { 200: eventSchema },
+});
+
+export const takeRegistrations = defineRoute({
+  ...events,
+  ...event,
+  method: 'POST',
+  path: '/console/events/:eventId/registrations',
+  summary: "Add everyone who signed in and sent the event's registration form as registered",
+  responses: { 200: registrationsTakenSchema },
+});
+
 export const engageRoutes = {
   listMailings,
   listAudienceOptions,
@@ -281,4 +412,16 @@ export const engageRoutes = {
   withdrawStoryConsent,
   publishStory,
   withdrawStory,
+  listEvents,
+  listEventChoices,
+  listAttendance,
+  getEvent,
+  createEvent,
+  updateEvent,
+  removeEvent,
+  cancelEvent,
+  addAttendee,
+  changeAttendee,
+  removeAttendee,
+  takeRegistrations,
 } as const;

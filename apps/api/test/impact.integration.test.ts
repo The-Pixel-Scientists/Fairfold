@@ -1090,29 +1090,30 @@ describe('the warehouse snapshot', () => {
     expect(response.statusCode, response.body).toBe(200);
     const text = response.body;
 
-    const row = <T extends { id?: string }>(rows: T[], wanted: string) =>
-      rows.find((candidate) => candidate.id === wanted);
-    expect(row(table(text, 'impact_framework'), id)).toMatchObject({
+    // Each row is one version: the Fairfold id is `<entity>_id` (#214).
+    const row = (rows: Record<string, string>[], key: string, wanted: string) =>
+      rows.find((candidate) => candidate[key] === wanted);
+    expect(row(table(text, 'dim_framework'), 'framework_id', id)).toMatchObject({
       name: framework.name,
       version: '1',
       archived_at: '\\N',
     });
-    expect(row(table(text, 'impact_outcome'), outcome)).toMatchObject({
+    expect(row(table(text, 'dim_outcome'), 'outcome_id', outcome)).toMatchObject({
       framework_id: id,
       name: 'Stronger neighbourhoods',
       position: '0',
     });
-    expect(row(table(text, 'impact_indicator'), people)).toMatchObject({
+    expect(row(table(text, 'dim_indicator'), 'indicator_id', people)).toMatchObject({
       outcome_id: outcome,
       unit: 'people',
       unit_label: '\\N',
       aggregation: 'sum',
     });
-    expect(row(table(text, 'impact_indicator'), visits)).toMatchObject({
+    expect(row(table(text, 'dim_indicator'), 'indicator_id', visits)).toMatchObject({
       unit: 'number',
       unit_label: 'home visits',
     });
-    expect(table(text, 'impact_target').filter((target) => target['framework_id'] === id)).toEqual([
+    expect(table(text, 'fct_target').filter((target) => target['framework_id'] === id)).toEqual([
       expect.objectContaining({
         indicator_id: visits,
         programme_id: '\\N',
@@ -1123,14 +1124,14 @@ describe('the warehouse snapshot', () => {
       }),
     ]);
     // A small figure goes as recorded: it is the funder's own total, not a count made from people's answers.
-    expect(row(table(text, 'impact_result'), measured.id)).toMatchObject({
+    expect(row(table(text, 'fct_result'), 'result_id', measured.id)).toMatchObject({
       indicator_id: people,
       programme_id: '\\N',
       application_id: '\\N',
       value: '3',
       source: 'manual',
     });
-    expect(row(table(text, 'impact_result'), reported.id)).toMatchObject({
+    expect(row(table(text, 'fct_result'), 'result_id', reported.id)).toMatchObject({
       indicator_id: visits,
       programme_id: programme,
       application_id: application,

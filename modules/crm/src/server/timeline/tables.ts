@@ -23,6 +23,8 @@ type Tables = {
     source_entity_id: string | null;
     summary: string | null;
     recorded_by: string | null;
+    /** The logged email this item shows (migration 0295); null for every other item. */
+    logged_email_id: Generated<string | null>;
   };
 };
 

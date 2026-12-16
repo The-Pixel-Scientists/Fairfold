@@ -29,12 +29,14 @@ export const grantsPayments: GrantsPayments = {
   // The context is the request's own, whose audit takes any module's
   // actions; each module sees it narrowed to its own.
   async request(tx, context, ask) {
-    await financePayments.request(tx, context as unknown as Caller, {
+    const answer = await financePayments.request(tx, context as unknown as Caller, {
       payeePartyId: ask.payeePartyId,
       amountMinor: ask.amountMinor,
+      currency: ask.currency,
       dueOn: ask.dueOn,
       source: { ...SOURCE, id: ask.paymentId },
     });
+    return 'noRate' in answer ? answer : 'sent';
   },
 
   cancel: (tx, context, paymentId) =>

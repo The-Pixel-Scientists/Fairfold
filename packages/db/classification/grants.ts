@@ -174,6 +174,9 @@ export const grants = {
     submitted_by: internal,
     // Values of the funder's own fields on the grant (migration 0261): facts about it, never a person.
     custom: internal,
+    external_reference: internal,
+    applicant_kind: internal,
+    host_organisation_id: internal,
   },
   'grants.adjustment': {
     tenant_id: internal,
@@ -567,6 +570,227 @@ export const grants = {
     created_at: internal,
     updated_at: internal,
   },
+  // The risk register (0280): staff's own record of the risks on an
+  // application or grant, written as configuration is, about the work and
+  // not about a person.
+  'grants.risk': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    category: internal,
+    title: internal,
+    description: internal,
+    owner_id: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.risk_review': {
+    tenant_id: internal,
+    id: internal,
+    risk_id: internal,
+    likelihood: internal,
+    impact: internal,
+    status: internal,
+    mitigation: internal,
+    review_on: internal,
+    reviewed_by: internal,
+    created_at: internal,
+  },
+  // Audit samples (0282): a draw's rules, seed and pool size are the
+  // funder's own configuration; an audit's outcome and note are staff's
+  // record of the work, as a variation's reason is.
+  'grants.audit_sample': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    rules: internal,
+    method: internal,
+    seed: internal,
+    requested: internal,
+    population: internal,
+    drawn_by: internal,
+    created_at: internal,
+  },
+  'grants.audit_sample_grant': {
+    tenant_id: internal,
+    id: internal,
+    sample_id: internal,
+    application_id: internal,
+    position: internal,
+    outcome: internal,
+    note: internal,
+    recorded_by: internal,
+    recorded_at: internal,
+  },
+  // Partners (0283): which organisations and people work on an
+  // application besides the lead, by key. The note is staff's record of the
+  // partnership, as a variation's reason is.
+  'grants.application_partner': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    organisation_id: internal,
+    person_id: internal,
+    role: internal,
+    share_minor: internal,
+    note: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  // A programme's case (#208): the funder's own planning, about no person.
+  'grants.programme_case': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    activity: internal,
+    need: internal,
+    strategic_fit: internal,
+    outcomes: internal,
+    indicators: internal,
+    risks: internal,
+    sponsor_id: internal,
+    budget_holder_id: internal,
+    budget_minor: internal,
+    approval_request_id: internal,
+    definition_key: internal,
+    step_id: internal,
+    board_decision_id: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  // Who may enter a round (#194): the funder's own set-up.
+  'grants.round_entry': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    access: internal,
+    interest_round_id: internal,
+    reapply_after_months: internal,
+    applicants: internal,
+    host: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.round_invitation': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    organisation_id: internal,
+    note: internal,
+    invited_by: internal,
+    invited_at: internal,
+    revoked_by: internal,
+    revoked_at: internal,
+  },
+  // Linked documents and historic files (migration 0289): addresses in the
+  // funder's own store, the hosts it allows, and files loaded from an earlier
+  // system against a grant or organisation. Labels and file names are the
+  // funder's filing, internal like an application file's name.
+  'grants.document_host': {
+    tenant_id: internal,
+    id: internal,
+    host: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.document_link': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    application_id: internal,
+    organisation_id: internal,
+    url: internal,
+    host: internal,
+    label: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.historic_import': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    match_on: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.historic_file': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    row_number: internal,
+    file_name: internal,
+    reference: internal,
+    label: internal,
+    document_on: internal,
+    application_id: internal,
+    organisation_id: internal,
+    state: internal,
+    file_id: internal,
+    refusal: internal,
+    stored_by: internal,
+    stored_at: internal,
+    created_at: internal,
+  },
+  // Grants history from another system (#215, migration 0292). An import keeps
+  // its mapping (the file's column headings and outcome values, the funder's
+  // own filing) and, per row, its number, source reference and problem codes:
+  // never a cell of the file. A historic payment is the funder's record of
+  // paying the organisation's grant.
+  'grants.history_import': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    kind: internal,
+    programme_id: internal,
+    mapping: internal,
+    row_count: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.history_form': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    round_id: internal,
+    form_version_id: internal,
+    created_at: internal,
+  },
+  'grants.history_row': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    row_number: internal,
+    reference: internal,
+    state: internal,
+    problems: internal,
+    application_id: internal,
+    payment_id: internal,
+    checked_at: internal,
+    loaded_at: internal,
+    created_at: internal,
+  },
+  'grants.history_payment': {
+    tenant_id: internal,
+    id: internal,
+    import_id: internal,
+    application_id: internal,
+    reference: internal,
+    paid_on: internal,
+    amount_minor: internal,
+    currency: internal,
+    created_by: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const throughApplication = {
@@ -610,6 +834,19 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.grant_status': throughApplication,
   'grants.grant_role': throughApplication,
   // grants.label, grants.saved_view and grants.reminder_setting are
+  'grants.risk': throughApplication,
+  'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
+  'grants.audit_sample_grant': throughApplication,
+  'grants.application_partner': { kind: 'party', column: 'person_id' },
+  'grants.round_invitation': { kind: 'party', column: 'organisation_id' },
+  'grants.document_link': { kind: 'party', column: 'organisation_id' },
+  'grants.historic_file': { kind: 'party', column: 'organisation_id' },
+  'grants.history_row': throughApplication,
+  'grants.history_payment': throughApplication,
+  // grants.history_import and grants.history_form are configuration.
+  // grants.document_host and grants.historic_import are configuration too.
+  // grants.label, grants.saved_view, grants.reminder_setting,
+  // grants.audit_sample, grants.programme_case and grants.round_entry are
   // configuration, about no subject.
 };
 
@@ -643,6 +880,17 @@ const emailedDecision: ProcessingEntry = {
 
 export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme': setUp,
+  'grants.programme_case': setUp,
+  'grants.round_entry': setUp,
+  'grants.round_invitation': setUp,
+  'grants.document_host': setUp,
+  'grants.document_link': setUp,
+  'grants.historic_import': setUp,
+  'grants.historic_file': setUp,
+  'grants.history_import': setUp,
+  'grants.history_form': setUp,
+  'grants.history_row': setUp,
+  'grants.history_payment': application('decisions', 'contract'),
   'grants.round': setUp,
   'grants.stage': setUp,
   'grants.rubric_criterion': setUp,
@@ -714,6 +962,14 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.spend_report': application('grant_monitoring', 'contract'),
   'grants.grant_status': application('grant_monitoring', 'contract'),
   'grants.grant_role': application('grant_monitoring', 'contract'),
+  'grants.risk': application('grant_monitoring', 'legitimate_interests'),
+  'grants.risk_review': application('grant_monitoring', 'legitimate_interests'),
+  'grants.audit_sample': setUp,
+  'grants.audit_sample_grant': application('grant_monitoring', 'legitimate_interests'),
+  'grants.application_partner': application('grant_applications', 'legitimate_interests', [
+    'applicant',
+    'applicant_contact',
+  ]),
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

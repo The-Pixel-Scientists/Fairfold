@@ -11,7 +11,7 @@
 
 import { classification } from '@pixel-scientists/db/classification';
 import type { ClassificationLookup } from '@pixel-scientists/domain/warehouse';
-import { warehouseTableNames } from '@pixel-scientists/domain/warehouse';
+import { keepsHistory, starName, warehouseTableNames } from '@pixel-scientists/domain/warehouse';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accepted, declined, startDecisionsApi, waitlisted } from '../../../test/decisions-api.ts';
@@ -197,18 +197,23 @@ describe('the download', () => {
     expect(lines).toContain('BEGIN;');
     expect(lines.at(-2)).toBe('COMMIT;');
     expect([...response.body.matchAll(/^CREATE TABLE "(\w+)"/gm)].map((match) => match[1])).toEqual(
-      warehouseTableNames,
+      warehouseTableNames.map(starName),
+    );
+    expect([...response.body.matchAll(/^CREATE VIEW "(\w+)"/gm)].map((match) => match[1])).toEqual(
+      warehouseTableNames.filter(keepsHistory).map((name) => `${starName(name)}_current`),
     );
   });
 
   it('holds the released award as a commitment and no unreleased decision', async () => {
     const text = await script();
 
-    const commitments = table(text, 'commitment');
+    const commitments = table(text, 'fct_commitment');
 
     expect(commitments).toHaveLength(1);
     expect(commitments[0]).toMatchObject({
-      id: seeded.decisionId,
+      commitment_id: seeded.decisionId,
+      is_current: 't',
+      valid_to: '\\N',
       source_module: 'grants',
       programme_id: seeded.round.open.programmeId,
       amount_minor: '1500000',
@@ -218,7 +223,7 @@ describe('the download', () => {
     expect(text).not.toContain('1234500');
 
     const outcomes = new Map(
-      table(text, 'grants_application').map((row) => [row['id'], row['outcome']] as const),
+      table(text, 'fct_application').map((row) => [row['application_id'], row['outcome']] as const),
     );
     expect(outcomes.get(seeded.a)).toBe('accepted');
     expect([...outcomes.values()].sort()).toEqual([
@@ -233,7 +238,7 @@ describe('the download', () => {
   it('holds what an award contracted, and its instalments, only once the award is released', async () => {
     const text = await script();
 
-    const lines = table(text, 'grants_budget_line');
+    const lines = table(text, 'fct_budget_line');
     expect(
       lines.map((row) => [
         row['application_id'] === seeded.a ? 'released' : 'not released',
@@ -251,7 +256,7 @@ describe('the download', () => {
       ['not released', 'Equipment', '2027', '\\N', '120050', '\\N', '\\N'],
     ]);
 
-    const payments = table(text, 'grants_payment');
+    const payments = table(text, 'fct_instalment');
     expect(payments).toHaveLength(2);
     expect(payments[0]).toMatchObject({
       application_id: seeded.a,
@@ -277,7 +282,7 @@ describe('the download', () => {
   it('holds the offered agreement of a released award and its conditions, never the terms', async () => {
     const text = await script();
 
-    const agreements = table(text, 'grants_agreement');
+    const agreements = table(text, 'fct_agreement');
     expect(agreements).toHaveLength(1);
     expect(agreements[0]).toMatchObject({
       application_id: seeded.a,
@@ -285,19 +290,19 @@ describe('the download', () => {
       accepted_at: '\\N',
     });
     expect(text).not.toContain('Synthetic agreement terms.');
-    const conditions = table(text, 'grants_award_condition');
+    const conditions = table(text, 'fct_award_condition');
     expect(conditions.map((row) => [row['application_id'], row['title'], row['state']])).toEqual([
       [seeded.a, 'A signed mandate', 'open'],
     ]);
-    expect(table(text, 'grants_variation')).toEqual([]);
-    expect(table(text, 'grants_closeout')).toEqual([]);
+    expect(table(text, 'fct_variation')).toEqual([]);
+    expect(table(text, 'fct_closeout')).toEqual([]);
   });
 
   it('holds the countries where the work happens and who benefits, in order', async () => {
     const text = await script();
 
     expect(
-      table(text, 'grants_application_country').map((row) => [
+      table(text, 'brg_application_country').map((row) => [
         row['application_id'],
         row['role'],
         row['country_code'],
@@ -314,8 +319,8 @@ describe('the download', () => {
     const text = await script();
 
     expect(text).not.toContain(seeded.draft.id);
-    expect(table(text, 'grants_application')).toHaveLength(5);
-    expect(table(text, 'grants_score').map((row) => row['assignment_id'])).toEqual([
+    expect(table(text, 'fct_application')).toHaveLength(5);
+    expect(table(text, 'fct_score').map((row) => row['assignment_id'])).toEqual([
       seeded.gradedAssignment,
       seeded.gradedAssignment,
     ]);
@@ -334,7 +339,22 @@ describe('the download', () => {
     ]) {
       expect(text).not.toContain(hidden);
     }
-    expect(table(text, 'person').every((row) => Object.keys(row).length === 3)).toBe(true);
+    // A person's key, status and when they were added, with its history: nothing else.
+    expect(
+      table(text, 'dim_person').every((row) =>
+        Object.keys(row).every((column) =>
+          [
+            'person_sk',
+            'person_id',
+            'status',
+            'created_at',
+            'valid_from',
+            'valid_to',
+            'is_current',
+          ].includes(column),
+        ),
+      ),
+    ).toBe(true);
     expect(text).toContain(ORGANISATION);
   });
 
@@ -352,7 +372,7 @@ describe('the download', () => {
       Object.fromEntries(
         warehouseTableNames.map((name) => [
           countField(name),
-          { before: null, after: table(text, name).length },
+          { before: null, after: table(text, starName(name)).length },
         ]),
       ),
     );
@@ -368,10 +388,10 @@ describe('the download', () => {
       `SELECT coalesce(json_agg(j), '[]') FROM (
          SELECT o.name AS organisation, o.org_id, p.title AS programme, c.amount_minor,
                 c.currency, c.source_module, d.year, d.fiscal_year
-           FROM commitment c
-           JOIN organisation o ON o.id = c.organisation_id
-           JOIN programme p ON p.id = c.programme_id
-           JOIN date d ON d.date = c.committed_on) j`,
+           FROM fct_commitment_current c
+           JOIN dim_organisation o ON o.organisation_sk = c.organisation_sk
+           JOIN dim_programme_current p ON p.programme_id = c.programme_id
+           JOIN dim_date d ON d.date = c.committed_on) j`,
     );
     expect(joined).toEqual([
       {
@@ -388,9 +408,9 @@ describe('the download', () => {
     const organisations = await t.rows<{ count: string }>(
       'SELECT count(*) FROM party.organisation',
     );
-    expect(await postgres.json<number>(loaded.database, 'SELECT count(*) FROM organisation')).toBe(
-      Number(organisations[0]?.count),
-    );
+    expect(
+      await postgres.json<number>(loaded.database, 'SELECT count(*) FROM dim_organisation_current'),
+    ).toBe(Number(organisations[0]?.count));
   });
 
   it('stores nothing from another tenant, whose own snapshot holds only its own rows', async () => {
@@ -400,12 +420,45 @@ describe('the download', () => {
     expect(other.split('\n')[1]).toBe(`-- Tenant: ${t.tenantB.id}`);
     expect(other).toContain('Tenant B only');
     expect(own).not.toContain('Tenant B only');
-    expect(table(other, 'commitment')).toEqual([]);
-    expect(table(other, 'organisation')).toEqual([]);
+    expect(table(other, 'fct_commitment')).toEqual([]);
+    expect(table(other, 'dim_organisation')).toEqual([]);
     const ids = (text: string) => new Set(text.match(UUID));
     const shared = [...ids(own)].filter((id) => ids(other).has(id));
     expect(shared).toEqual([]);
     expect(await events(t.tenantB, 'platform.warehouse.exported')).toHaveLength(1);
+  });
+
+  it('keeps each version of a changed row, and points a fact at the version in force when it happened', async () => {
+    const { programmeId } = seeded.round.open;
+    const versionsOf = (text: string) =>
+      table(text, 'dim_programme').filter((row) => row['programme_id'] === programmeId);
+    expect(versionsOf(await script())).toHaveLength(1);
+
+    await answer(
+      t.send(
+        t.managerA,
+        'PUT',
+        `/console/programmes/${programmeId}`,
+        programmeBody({ title: 'Community Spaces Fund, second phase' }),
+      ),
+    );
+    const text = await script();
+
+    const [first, second] = versionsOf(text);
+    expect([
+      first?.['title'],
+      first?.['is_current'],
+      second?.['title'],
+      second?.['is_current'],
+    ]).toEqual(['Community Spaces Fund', 'f', 'Community Spaces Fund, second phase', 't']);
+    expect(second?.['valid_to']).toBe('\\N');
+    expect(Date.parse(first?.['valid_to'] ?? '')).toBe(Date.parse(second?.['valid_from'] ?? ''));
+    // The award was released before the change, so it points at the first version.
+    const commitments = table(text, 'fct_commitment');
+    expect(commitments).toHaveLength(1);
+    expect(commitments[0]?.['programme_sk']).toBe(first?.['programme_sk']);
+    // A download with nothing changed keeps no new version.
+    expect(versionsOf(await script())).toHaveLength(2);
   });
 });
 
@@ -485,18 +538,18 @@ describe('the classification map', () => {
   it('is what lets a column out: classify it personal and it leaves the file', async () => {
     const whole = await built(classification);
     expect(whole).toContain(ORGANISATION);
-    expect(table(whole, 'commitment')[0]).toHaveProperty('amount_minor', '1500000');
+    expect(table(whole, 'fct_commitment')[0]).toHaveProperty('amount_minor', '1500000');
 
     const withoutName = await built(reclassify('party.organisation.name', 'personal'));
     expect(withoutName).not.toContain(ORGANISATION);
-    expect(withoutName).not.toMatch(/^CREATE TABLE "organisation" \([^;]*"name"/m);
-    expect(table(withoutName, 'organisation')[0]).not.toHaveProperty('name');
+    expect(withoutName).not.toMatch(/^CREATE TABLE "dim_organisation" \([^;]*"name"/m);
+    expect(table(withoutName, 'dim_organisation')[0]).not.toHaveProperty('name');
 
     const withoutAmount = await built(
       reclassify('grants.decision.amount_minor', 'special_category'),
     );
-    expect(withoutAmount).not.toMatch(/^CREATE TABLE "commitment" \([^;]*"amount_minor"/m);
+    expect(withoutAmount).not.toMatch(/^CREATE TABLE "fct_commitment" \([^;]*"amount_minor"/m);
     expect(withoutAmount).not.toContain('1500000');
-    expect(table(withoutAmount, 'commitment')[0]).toHaveProperty('currency', 'GBP');
+    expect(table(withoutAmount, 'fct_commitment')[0]).toHaveProperty('currency', 'GBP');
   });
 });

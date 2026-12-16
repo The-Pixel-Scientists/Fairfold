@@ -4,13 +4,15 @@ import { ThreeSixtyGivingSection } from '@pixel-scientists/grants/console';
 import { EmptyState, LoadingState, PageHeader, PageHeading, useCan } from '@pixel-scientists/ui';
 import { Suspense } from 'react';
 
+import { FeedsSection } from './FeedsSection.tsx';
 import { WarehouseSection } from './WarehouseSection.tsx';
 
 /** The funder's downloads: the 360Giving file and the warehouse snapshot, each for those who may take it. */
 export default function DataPage() {
   const threeSixtyGiving = useCan('grants.data.export');
   const warehouse = useCan('platform.warehouse.export');
-  if (!threeSixtyGiving && !warehouse) {
+  const feeds = useCan('platform.warehouse_feeds.manage');
+  if (!threeSixtyGiving && !warehouse && !feeds) {
     return (
       <div className="flex flex-col gap-stack">
         <PageHeading>Data</PageHeading>
@@ -24,7 +26,7 @@ export default function DataPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Data"
-        description="Download your data in open formats. Neither download holds personal details, and only awards you have released are included."
+        description="Download your data in open formats, or keep your own warehouse up to date. None of it holds personal details, and only awards you have released are included."
       />
       {threeSixtyGiving && (
         <Suspense
@@ -36,6 +38,7 @@ export default function DataPage() {
         </Suspense>
       )}
       {warehouse && <WarehouseSection />}
+      {feeds && <FeedsSection />}
     </div>
   );
 }

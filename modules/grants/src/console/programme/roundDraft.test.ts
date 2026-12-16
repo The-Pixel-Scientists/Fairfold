@@ -42,6 +42,7 @@ describe('roundDraft', () => {
       budgetRequest: 'none',
       countriesRequest: 'none',
       title: '',
+      currency: 'GBP',
       opens: { date: null, time: '' },
       closes: { date: null, time: '' },
       budget: null,

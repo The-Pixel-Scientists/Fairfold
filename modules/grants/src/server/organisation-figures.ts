@@ -8,6 +8,9 @@
 // row-level security keeps it to the tenant; nothing while grants is off.
 // The caller decides whether the member may see them.
 
+import type { Currency } from '@pixel-scientists/domain/platform';
+
+import { baseConverter } from './currency.ts';
 import type { Tx } from './programme/tables.ts';
 
 export interface OrganisationFigures {
@@ -16,17 +19,20 @@ export interface OrganisationFigures {
   readonly applications: number;
   /** Of those, how many had a released decision to fund them. */
   readonly funded: number;
+  /** The funder's base currency: grants in another are turned into it at today's rate (#144). */
+  readonly currency: Currency;
   readonly awardedMinor: number;
   readonly paidMinor: number;
 }
 
 type Tables = {
   'app.tenant_module': { module: string; enabled: boolean };
-  'grants.application': { id: string; organisation_id: string; status: string };
+  'grants.application': { id: string; organisation_id: string | null; status: string };
   'grants.decision': {
     application_id: string;
     outcome: string;
     amount_minor: string | null;
+    currency: string | null;
     released_at: Date | null;
   };
   'grants.payment': { application_id: string; amount_minor: string; paid_on: Date | null };
@@ -57,7 +63,7 @@ export async function organisationFigures(
       ? []
       : await db
           .selectFrom('grants.decision')
-          .select(['application_id', 'amount_minor'])
+          .select(['application_id', 'amount_minor', 'currency'])
           .where('application_id', 'in', applicationIds)
           .where('outcome', '=', 'accepted')
           .where('released_at', 'is not', null)
@@ -73,18 +79,28 @@ export async function organisationFigures(
           .where('paid_on', 'is not', null)
           .execute();
   const ownerOf = new Map(applications.map(({ id, organisation_id }) => [id, organisation_id]));
+  const converter = await baseConverter(tx);
+  const currencyOf = new Map(
+    decisions.map(({ application_id, currency }) => [application_id, currency ?? 'GBP']),
+  );
+  const inBase = (applicationId: string, amountMinor: number): number =>
+    converter.toBase({
+      amountMinor,
+      currency: (currencyOf.get(applicationId) ?? 'GBP') as Currency,
+    })?.amountMinor ?? 0;
   return ids.map((organisationId) => {
     const own = (applicationId: string) => ownerOf.get(applicationId) === organisationId;
     return {
       organisationId,
       applications: applications.filter((row) => row.organisation_id === organisationId).length,
       funded: [...funded].filter(own).length,
+      currency: converter.base,
       awardedMinor: decisions
         .filter((row) => own(row.application_id))
-        .reduce((sum, row) => sum + Number(row.amount_minor ?? 0), 0),
+        .reduce((sum, row) => sum + inBase(row.application_id, Number(row.amount_minor ?? 0)), 0),
       paidMinor: payments
         .filter((row) => own(row.application_id))
-        .reduce((sum, row) => sum + Number(row.amount_minor), 0),
+        .reduce((sum, row) => sum + inBase(row.application_id, Number(row.amount_minor)), 0),
     };
   });
 }

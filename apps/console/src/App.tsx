@@ -37,6 +37,7 @@ import SignUpPage from './auth/SignUpPage.tsx';
 import { APPROVALS_PATH } from './platform/approvals/paths.ts';
 import { AUDIT_LOG_PATH } from './platform/audit-log/paths.ts';
 import { DATA_PATH } from './platform/data/paths.ts';
+import { QUESTION_BANK_PATH } from './platform/questions/paths.ts';
 import { RETENTION_PATH } from './platform/retention/paths.ts';
 import { SSO_PATH } from './platform/sso/paths.ts';
 import { SUBJECT_ACCESS_PATH } from './platform/subject-access/paths.ts';
@@ -106,6 +107,16 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       load: () => import('./platform/audit-log/AuditLogPage.tsx'),
     },
     ...moduleRoutes,
+    {
+      path: QUESTION_BANK_PATH,
+      title: 'Question bank',
+      load: () => import('./platform/questions/QuestionBankPage.tsx'),
+    },
+    {
+      path: `${QUESTION_BANK_PATH}/:questionId`,
+      title: 'Question bank',
+      load: () => import('./platform/questions/QuestionPage.tsx'),
+    },
     {
       path: SSO_PATH,
       title: 'Single sign-on',
@@ -196,6 +207,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     path: '/settings/modules',
     title: 'Modules',
     load: () => import('./platform/settings/ModulesPage.tsx'),
+  },
+  {
+    path: '/settings/currencies',
+    title: 'Currencies',
+    load: () => import('./platform/settings/CurrenciesPage.tsx'),
   },
   {
     path: '/settings/approvals',

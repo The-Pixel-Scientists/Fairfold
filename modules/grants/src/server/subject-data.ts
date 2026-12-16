@@ -66,6 +66,9 @@ export const subjectTables: Readonly<
         'withdrawn_at',
         'organisation_snapshot_id',
         'submission_route',
+        'external_reference',
+        'applicant_kind',
+        'host_organisation_id',
       ),
     ],
   },
@@ -181,6 +184,14 @@ export const subjectTables: Readonly<
       ...internal('answers_saved_at'),
     ],
   },
+  // Where the person is a partner on an application (migration 0283).
+  'grants.application_partner': {
+    column: 'person_id',
+    columns: [
+      ...keyAndActors,
+      ...internal('application_id', 'organisation_id', 'person_id', 'role', 'share_minor', 'note'),
+    ],
+  },
   'grants.decision': {
     column: 'application_id',
     parent: 'grants.application',
@@ -261,6 +272,22 @@ export const withheld = {
     'grants.grant_status':
       "A grant's lifecycle status is the funder's own record of the organisation's grant, not about the person.",
     'grants.grant_role': 'Roles on a grant are staff assignments and name staff members.',
+    'grants.risk':
+      "The risk register is the funder's own assessment of the work, not about the person.",
+    'grants.risk_review':
+      "Reviews of a risk are the funder's own assessment of the work, not about the person.",
+    'grants.audit_sample_grant':
+      "An audit of a grant is the funder's own check of the organisation's grant, not about the person.",
+    'grants.round_invitation':
+      'An invitation to a round is made to the organisation, not to the person.',
+    'grants.document_link':
+      "A link to a document in the funder's own store, held against a programme, grant or organisation.",
+    'grants.history_row':
+      'A row of a history import is its number, source reference and problem codes, not about the person.',
+    'grants.history_payment':
+      "A payment another system made is the funder's record of paying the organisation's grant, not about the person.",
+    'grants.historic_file':
+      "A file loaded from the funder's earlier system against a grant or organisation, not about the person.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

@@ -154,9 +154,9 @@ function RuleDialog({
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           id="ceilingMinor"
-          label="Up to (£)"
+          label="Up to"
           optional
-          hint="Leave empty for any amount."
+          hint="In your base currency, set in Settings, Currencies. Leave empty for any amount."
           error={form.errorFor('ceilingMinor')}
         >
           <Input
@@ -276,7 +276,11 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
       header: 'Applies to',
       cell: (row) => (row.action === null ? <None /> : delegatedActionLabels[row.action]),
     },
-    { key: 'ceiling', header: 'Amount', cell: (row) => formatCeiling(row.ceilingMinor) },
+    {
+      key: 'ceiling',
+      header: 'Amount',
+      cell: (row) => formatCeiling(row.ceilingMinor, row.currency),
+    },
     { key: 'holder', header: 'Held by', cell: (row) => row.holderName },
     { key: 'approvers', header: 'Needs', cell: (row) => approversText(row.approvers) },
     ...(manage && holders !== null
@@ -363,7 +367,7 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
       {open !== null && open !== 'new' && 'remove' in open && (
         <RemoveDialog
           title="Remove this rule?"
-          description={`${open.remove.duty}, ${formatCeiling(open.remove.ceilingMinor).toLowerCase()}, held by ${open.remove.holderName}.`}
+          description={`${open.remove.duty}, ${formatCeiling(open.remove.ceilingMinor, open.remove.currency).toLowerCase()}, held by ${open.remove.holderName}.`}
           submit="Remove rule"
           onClose={close}
           action={async () => {

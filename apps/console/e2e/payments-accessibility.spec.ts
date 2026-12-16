@@ -41,6 +41,7 @@ const request = (n: number, payeeName: string, payable: boolean) => ({
   payeeName,
   amountMinor: 425_000,
   currency: 'GBP',
+  base: { amountMinor: 425_000, currency: 'GBP', rate: null },
   dueOn: '2027-02-26',
   source: { module: 'grants', kind: 'award_payment', id: uuid(n + 100) },
   status: 'waiting',

@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// app.warehouse_feed and app.warehouse_run (migration 0294, #214): denied
+// across tenants, never deleted, a sealed credential the API writes but
+// never reads back, an archived feed that holds none, one waiting run a
+// feed, a finished run that never changes, and app_warehouse, which reads
+// the model's source tables and writes nothing.
+
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { expectCrossTenantDenial } from '../cross-tenant.ts';
+import {
+  addMember,
+  asMigratorIn,
+  asRoleIn,
+  createTestTenant,
+  insertRow,
+  outcome,
+  type TestTenant,
+} from '../tenants.ts';
+import { withClient } from '../connect.ts';
+
+const feedRow = (tenant: TestTenant, member: string) => ({
+  tenant_id: tenant.id,
+  name: 'Finance warehouse',
+  kind: 'postgres',
+  target: JSON.stringify({
+    host: 'warehouse.example.org',
+    port: 5432,
+    database: 'analytics',
+    schema: 'fairfold',
+    user: 'feed',
+    tls: true,
+  }),
+  credential: 'password',
+  sealed_credential: Buffer.alloc(64, 7),
+  key_version: 1,
+  schedule: 'daily',
+  created_by: member,
+  updated_by: member,
+});
+
+let tenant: TestTenant;
+let member: string;
+let feed: string;
+
+beforeAll(async () => {
+  tenant = await createTestTenant();
+  member = await asMigratorIn(tenant.id, (client) => addMember(client, tenant));
+  feed = await asMigratorIn(tenant.id, (client) =>
+    insertRow(client, 'app.warehouse_feed', feedRow(tenant, member)),
+  );
+}, 60_000);
+
+describe('app.warehouse_feed', { timeout: 30_000 }, () => {
+  it('is denied across tenants', () =>
+    expectCrossTenantDenial('app.warehouse_feed', async (client, row) =>
+      feedRow(row, await addMember(client, row)),
+    ));
+
+  it('lets the API keep a sealed credential but never read it back, and delete nothing', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(
+        await outcome(client, 'SELECT sealed_credential FROM app.warehouse_feed WHERE id = $1', [
+          feed,
+        ]),
+      ).toBe('42501');
+      expect(
+        await outcome(client, 'SELECT name, credential FROM app.warehouse_feed WHERE id = $1', [
+          feed,
+        ]),
+      ).toBe('ok');
+      expect(await outcome(client, 'DELETE FROM app.warehouse_feed WHERE id = $1', [feed])).toBe(
+        '42501',
+      );
+    });
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(
+        await outcome(client, 'SELECT sealed_credential FROM app.warehouse_feed WHERE id = $1', [
+          feed,
+        ]),
+      ).toBe('ok');
+      expect(
+        await outcome(client, "UPDATE app.warehouse_feed SET name = 'x' WHERE id = $1", [feed]),
+      ).toBe('42501');
+    });
+  });
+
+  it('holds a credential only while live, and a key only with its version', async () => {
+    const insert = (values: Record<string, unknown>) =>
+      asMigratorIn(tenant.id, (client) =>
+        outcome(
+          client,
+          `INSERT INTO app.warehouse_feed (${Object.keys(values).join(', ')})
+           VALUES (${Object.keys(values)
+             .map((_, index) => `$${String(index + 1)}`)
+             .join(', ')})`,
+          Object.values(values),
+        ),
+      );
+    const row = feedRow(tenant, member);
+    expect(await insert({ ...row, sealed_credential: null, key_version: null })).toBe('23514');
+    expect(await insert({ ...row, key_version: null })).toBe('23514');
+    expect(await insert({ ...row, kind: 'bigquery' })).toBe('23514');
+    expect(await insert({ ...row, kind: 'bigquery', credential: 'hosting' })).toBe('23514');
+    expect(
+      await insert({
+        ...row,
+        kind: 'bigquery',
+        credential: 'hosting',
+        sealed_credential: null,
+        key_version: null,
+      }),
+    ).toBe('ok');
+    expect(await insert({ ...row, archived_at: '2026-12-15T09:00:00Z', archived_by: member })).toBe(
+      '23514',
+    );
+  });
+});
+
+describe('app.warehouse_run', { timeout: 30_000 }, () => {
+  it('is denied across tenants', () =>
+    expectCrossTenantDenial('app.warehouse_run', async (client, row) => {
+      const by = await addMember(client, row);
+      const id = await insertRow(client, 'app.warehouse_feed', feedRow(row, by));
+      return { tenant_id: row.id, feed_id: id, reason: 'schedule' };
+    }));
+
+  it('waits once a feed, finishes once, and then never changes', async () => {
+    const own = await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'app.warehouse_feed', feedRow(tenant, member)),
+    );
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      const run = await insertRow(client, 'app.warehouse_run', {
+        tenant_id: tenant.id,
+        feed_id: own,
+        reason: 'schedule',
+      });
+      expect(
+        await outcome(
+          client,
+          "INSERT INTO app.warehouse_run (tenant_id, feed_id, reason) VALUES ($1, $2, 'schedule')",
+          [tenant.id, own],
+        ),
+      ).toBe('23505');
+      expect(
+        await outcome(
+          client,
+          "UPDATE app.warehouse_run SET status = 'succeeded', finished_at = now() WHERE id = $1",
+          [run],
+        ),
+      ).toBe('23514');
+      await client.query(
+        `UPDATE app.warehouse_run SET status = 'succeeded', finished_at = now(), row_count = 3,
+           whole = true, sent_from = 0, sent_through = 9, generation = 1, model_version = 7
+         WHERE id = $1`,
+        [run],
+      );
+      expect(
+        await outcome(client, "UPDATE app.warehouse_run SET problem = 'internal' WHERE id = $1", [
+          run,
+        ]),
+      ).toBe('55000');
+      expect(await outcome(client, 'DELETE FROM app.warehouse_run WHERE id = $1', [run])).toBe(
+        '42501',
+      );
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(
+        await outcome(
+          client,
+          "INSERT INTO app.warehouse_run (tenant_id, feed_id, reason) VALUES ($1, $2, 'manual')",
+          [tenant.id, own],
+        ),
+      ).toBe('23514');
+      expect(
+        await outcome(
+          client,
+          "INSERT INTO app.warehouse_run (tenant_id, feed_id, reason, requested_by) VALUES ($1, $2, 'manual', $3)",
+          [tenant.id, own, member],
+        ),
+      ).toBe('ok');
+    });
+  });
+});
+
+describe('app_warehouse', () => {
+  it('is entered by app_worker only, reads the source tables and writes none', async () => {
+    await withClient('app_worker', async (client) => {
+      await client.query('BEGIN');
+      try {
+        await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [tenant.id]);
+        expect(await outcome(client, 'SELECT count(*) FROM grants.score')).toBe('42501');
+        await client.query('SET LOCAL ROLE app_warehouse');
+        expect(await outcome(client, 'SELECT count(*) FROM grants.score')).toBe('ok');
+        expect(await outcome(client, 'SELECT count(*) FROM party.person')).toBe('ok');
+        expect(await outcome(client, 'UPDATE grants.programme SET id = id')).toBe('42501');
+        expect(await outcome(client, 'SELECT count(*) FROM app.membership')).toBe('42501');
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, 'SET LOCAL ROLE app_warehouse')).toBe('42501');
+    });
+  });
+});

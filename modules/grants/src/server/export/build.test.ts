@@ -71,6 +71,20 @@ describe('buildExport', () => {
     expect(summary).toEqual({ grants: 1, unverifiedRecipients: [] });
   });
 
+  it('publishes an award to an individual with no name or identifier of theirs (#209)', () => {
+    const { file, summary } = buildExport(
+      [{ ...row, organisation_id: null }],
+      publisher,
+      new Map(),
+      'Europe/London',
+    );
+    expect(file.grants[0]).not.toHaveProperty('recipientOrganization');
+    expect(file.grants[0]?.recipientIndividual).toEqual([
+      { id: `360G-northfield-IND-${applicationId}`, name: 'Individual Recipient' },
+    ]);
+    expect(summary.unverifiedRecipients).toEqual([]);
+  });
+
   it('publishes an organisation with no identifier under the prefix, and names it once as unverified', () => {
     const other = { ...row, application_id: '7a1f6b1e-6d2a-4c47-9a51-2f0a3c1d9e11' };
     const { file, summary } = buildExport(
@@ -80,7 +94,7 @@ describe('buildExport', () => {
       'Europe/London',
     );
 
-    expect(file.grants.map((grant) => grant.recipientOrganization[0]?.id)).toEqual([
+    expect(file.grants.map((grant) => grant.recipientOrganization?.[0]?.id)).toEqual([
       `360G-northfield-${organisationId}`,
       `360G-northfield-${organisationId}`,
     ]);
@@ -135,7 +149,7 @@ describe('buildExport', () => {
 
     const parsed = JSON.parse(JSON.stringify(file)) as typeof file;
     expect(parsed.grants).toHaveLength(1);
-    expect(parsed.grants[0]?.recipientOrganization[0]?.name).toBe(name);
+    expect(parsed.grants[0]?.recipientOrganization?.[0]?.name).toBe(name);
   });
 
   it('fails the whole file, with a code and no value, when a grant does not match the schema', () => {

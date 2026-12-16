@@ -96,9 +96,26 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.break_glass.opened',
   'platform.break_glass.reviewed',
   'platform.warehouse.exported',
+  // Warehouse feeds (#214): set up, changed, archived and a run asked for.
+  // Values are the feed's name, kind, destination and schedule: never its
+  // key or password.
+  'platform.warehouse_feed.created',
+  'platform.warehouse_feed.changed',
+  'platform.warehouse_feed.archived',
+  'platform.warehouse_feed.run_requested',
   // A list downloaded as CSV from the console (issue 174). Values are the
   // list's key, the number of rows and the filters chosen: never search text.
   'platform.list.downloaded',
+  // The question bank (issue 196): a question saved, its wording or topic
+  // changed, retired and restored. Values are its wording, type and topic.
+  'platform.question.saved',
+  'platform.question.changed',
+  'platform.question.retired',
+  'platform.question.restored',
+  // A funder's currencies changed, and an exchange rate recorded (#144).
+  // Values are currency codes, a rate and its date.
+  'platform.currencies.updated',
+  'platform.exchange_rate.recorded',
   // A file stored clean, a file refused as infected or unchecked, and a staff
   // download (ADR 0047). Their values are ids, type, size and verdict, never
   // the file's name.

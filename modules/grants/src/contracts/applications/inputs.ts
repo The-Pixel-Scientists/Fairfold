@@ -10,10 +10,26 @@ import { idSchema } from '@pixel-scientists/domain';
 import { answersSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
-/** The organisation applying, which must be one the caller is a current contact for. */
-export const startApplicationInputSchema = z.strictObject({ organisationId: idSchema });
+/**
+ * Who applies. In a round for organisations, `organisationId` names one the
+ * caller is a current contact for. In a round for individuals (#209) the
+ * caller applies as themselves and leaves it out; `hostOrganisationId`, when
+ * the round asks for one, names an organisation hosting the work, which must
+ * also be one the caller is a current contact for.
+ */
+export const startApplicationInputSchema = z.strictObject({
+  organisationId: idSchema.optional(),
+  hostOrganisationId: idSchema.optional(),
+});
 
 export type StartApplicationInput = z.infer<typeof startApplicationInputSchema>;
+
+/** What an applicant reads when the start of an application names the wrong applicant (#209). */
+export const startRefusals = {
+  organisation: 'Choose the organisation applying.',
+  asYourself: 'This round is for individuals, so you apply as yourself.',
+  noHost: 'This round does not ask for a host organisation.',
+} as const;
 
 /** The `answersVersion` the applicant's answers were based on. */
 const basedOn = z.int().min(1);

@@ -13,7 +13,11 @@ import type {
   PersonPartProps,
   RecordPartProps,
 } from '@pixel-scientists/crm/console';
-import { PersonMailingsPanel } from '@pixel-scientists/engage/console';
+import {
+  OrganisationEventsPanel,
+  PersonEventsPanel,
+  PersonMailingsPanel,
+} from '@pixel-scientists/engage/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import { OrganisationPaymentsPanel } from '@pixel-scientists/finance/console';
 import { OrganisationDecisionsPanel, PersonSeatsPanel } from '@pixel-scientists/governance/console';
@@ -21,8 +25,12 @@ import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import {
   OrganisationApplicationsPanel,
   OrganisationFunding,
+  LinkedDocumentsPanel,
   OrganisationGrantsPanel,
+  OrganisationPartnershipsPanel,
+  OrganisationRisksPanel,
   PersonApplicationsPanel,
+  PersonPartnershipsPanel,
 } from '@pixel-scientists/grants/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
@@ -46,6 +54,29 @@ function GrantsPanels(props: RecordPartProps) {
     <>
       <OrganisationGrantsPanel {...props} />
       <OrganisationApplicationsPanel {...props} />
+      <OrganisationPartnershipsPanel {...props} />
+      <OrganisationRisksPanel {...props} />
+      <LinkedDocumentsPanel recordKey={`organisation:${props.organisationId}`} />
+    </>
+  );
+}
+
+/** A person's applications, then where they are a partner. */
+function PersonGrantsPanels(props: PersonPartProps) {
+  return (
+    <>
+      <PersonApplicationsPanel {...props} />
+      <PersonPartnershipsPanel {...props} />
+    </>
+  );
+}
+
+/** The mailings sent to a person, then the events they were at. */
+function PersonEngagePanels(props: PersonPartProps) {
+  return (
+    <>
+      <PersonMailingsPanel {...props} />
+      <PersonEventsPanel {...props} />
     </>
   );
 }
@@ -96,17 +127,17 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     key: 'governance',
     Panels: onlyWhen('governance', 'governance.records.read', OrganisationDecisionsPanel),
   },
+  {
+    key: 'engage',
+    Panels: onlyWhen('engage', 'engage.mailings.read', OrganisationEventsPanel),
+  },
 ];
 
 /** What the console adds to a person's page, in the order it shows. */
 export const personExtensions: readonly PersonExtension[] = [
   {
     key: 'grants',
-    Panels: onlyWhen<PersonPartProps>(
-      'grants',
-      'grants.applications.read',
-      PersonApplicationsPanel,
-    ),
+    Panels: onlyWhen<PersonPartProps>('grants', 'grants.applications.read', PersonGrantsPanels),
   },
   {
     key: 'governance',
@@ -114,7 +145,7 @@ export const personExtensions: readonly PersonExtension[] = [
   },
   {
     key: 'engage',
-    Panels: onlyWhen<PersonPartProps>('engage', 'engage.mailings.read', PersonMailingsPanel),
+    Panels: onlyWhen<PersonPartProps>('engage', 'engage.mailings.read', PersonEngagePanels),
   },
   {
     key: 'privacy',

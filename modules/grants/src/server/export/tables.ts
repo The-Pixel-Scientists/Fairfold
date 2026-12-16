@@ -16,13 +16,18 @@ type Generated<T> = {
 type ExportTables = {
   'grants.programme': { id: string; title: string; summary: string; updated_at: Date };
   'grants.round': { id: string; programme_id: string; title: string; updated_at: Date };
-  'grants.application': { id: string; round_id: string; organisation_id: string };
+  'grants.application': {
+    id: string;
+    round_id: string;
+    organisation_id: string | null;
+    applicant_kind: 'organisation' | 'individual';
+  };
   'grants.decision': {
     id: string;
     application_id: string;
     outcome: 'accepted' | 'waitlisted' | 'declined';
     amount_minor: string | null;
-    currency: 'GBP' | null;
+    currency: string | null;
     released_at: Date | null;
     updated_at: Date;
   };

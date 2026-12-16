@@ -34,9 +34,12 @@ import {
   emailRecipient,
   mayContact,
   mayContactEach,
+  organisationNames,
+  partiesGone,
   partyReadsForCrm,
   peopleByIds,
 } from '@pixel-scientists/party/server';
+import { programmeTitles } from '@pixel-scientists/grants/server';
 import { z } from 'zod';
 
 import { createCheckedSender } from '../email/checked.ts';
@@ -44,6 +47,7 @@ import { suppressionKeys } from '../email/suppression-hash.ts';
 import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
 import { route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { registrants, registrationForms } from './engage-events.ts';
 import type { ModuleDependencies, ModuleFactory } from './types.ts';
 
 /** The send queue (migration 0174): a mailing's id and nothing else. */
@@ -120,6 +124,16 @@ export const engageComposition: ModuleFactory = (deps) => {
     audiences,
     mayContactEach,
     people: peopleByIds,
+    organisations: async (tx, ids) => {
+      const names = await organisationNames(tx, ids);
+      const gone = await partiesGone(tx, [...names.keys()]);
+      return new Map(
+        [...names].map(([id, name]) => [id, { name, current: !gone.has(id) }] as const),
+      );
+    },
+    programmes: programmeTitles,
+    registrationForms,
+    registrants,
     canSend: settings.marketing !== undefined,
     queueSend: async (tx, mailingId, by) => {
       await sendJob(
@@ -179,6 +193,21 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.withdrawStoryConsent, handlers.withdrawStoryConsent),
       route(engageRoutes.publishStory, handlers.publishStory),
       route(engageRoutes.withdrawStory, handlers.withdrawStory),
+      route(engageRoutes.listEvents, handlers.listEvents),
+      route(engageRoutes.listEventChoices, handlers.listEventChoices),
+      route(engageRoutes.listAttendance, handlers.listAttendance),
+      route(engageRoutes.getEvent, handlers.getEvent),
+      route(engageRoutes.createEvent, handlers.createEvent, {
+        replay: ({ tx, context, id }) =>
+          handlers.getEvent({ tx, context, input: { params: { eventId: platform.created(id) } } }),
+      }),
+      route(engageRoutes.updateEvent, handlers.updateEvent),
+      route(engageRoutes.removeEvent, handlers.removeEvent),
+      route(engageRoutes.cancelEvent, handlers.cancelEvent),
+      route(engageRoutes.addAttendee, handlers.addAttendee),
+      route(engageRoutes.changeAttendee, handlers.changeAttendee),
+      route(engageRoutes.removeAttendee, handlers.removeAttendee),
+      route(engageRoutes.takeRegistrations, handlers.takeRegistrations),
     ],
     jobs: [sendJobHandler],
     subjectData: [engageSubjectData],

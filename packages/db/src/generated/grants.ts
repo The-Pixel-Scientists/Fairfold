@@ -59,13 +59,16 @@ export interface GrantsAgreement {
 export interface GrantsApplication {
   answers: Generated<Json>;
   answers_version: Generated<number>;
+  applicant_kind: Generated<string>;
   applicant_person_id: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   custom: Generated<Json>;
+  external_reference: string | null;
   form_version_id: string;
+  host_organisation_id: string | null;
   id: Generated<string>;
-  organisation_id: string;
+  organisation_id: string | null;
   organisation_snapshot_id: string | null;
   round_id: string;
   stage_id: string | null;
@@ -135,6 +138,21 @@ export interface GrantsApplicationOwner {
   tenant_id: string;
 }
 
+export interface GrantsApplicationPartner {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  organisation_id: string | null;
+  person_id: string | null;
+  role: string;
+  share_minor: Int8 | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsAssignment {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -148,6 +166,31 @@ export interface GrantsAssignment {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsAuditSample {
+  created_at: Generated<Timestamp>;
+  drawn_by: string;
+  id: Generated<string>;
+  method: string;
+  population: number;
+  requested: number;
+  rules: Json;
+  seed: string;
+  tenant_id: string;
+  title: string;
+}
+
+export interface GrantsAuditSampleGrant {
+  application_id: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  outcome: Generated<string>;
+  position: number;
+  recorded_at: Timestamp | null;
+  recorded_by: string | null;
+  sample_id: string;
+  tenant_id: string;
 }
 
 export interface GrantsAwardCondition {
@@ -235,6 +278,27 @@ export interface GrantsDecisionEmail {
   updated_by: string | null;
 }
 
+export interface GrantsDocumentHost {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  host: string;
+  id: Generated<string>;
+  tenant_id: string;
+}
+
+export interface GrantsDocumentLink {
+  application_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  host: string;
+  id: Generated<string>;
+  label: string;
+  organisation_id: string | null;
+  programme_id: string | null;
+  tenant_id: string;
+  url: string;
+}
+
 export interface GrantsEligibilityResult {
   application_id: string;
   checked_at: Generated<Timestamp>;
@@ -294,6 +358,85 @@ export interface GrantsGrantStatus {
   id: Generated<string>;
   recorded_by: string;
   status: string;
+  tenant_id: string;
+}
+
+export interface GrantsHistoricFile {
+  application_id: string | null;
+  created_at: Generated<Timestamp>;
+  document_on: Timestamp | null;
+  file_id: string | null;
+  file_name: string;
+  id: Generated<string>;
+  import_id: string;
+  label: string | null;
+  organisation_id: string | null;
+  reference: string;
+  refusal: string | null;
+  row_number: number;
+  state: string;
+  stored_at: Timestamp | null;
+  stored_by: string | null;
+  tenant_id: string;
+}
+
+export interface GrantsHistoricImport {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  match_on: string;
+  tenant_id: string;
+  title: string;
+}
+
+export interface GrantsHistoryForm {
+  created_at: Generated<Timestamp>;
+  form_version_id: string;
+  id: Generated<string>;
+  import_id: string;
+  round_id: string;
+  tenant_id: string;
+}
+
+export interface GrantsHistoryImport {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  kind: string;
+  mapping: Json;
+  programme_id: string | null;
+  row_count: number;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsHistoryPayment {
+  amount_minor: Int8;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  id: Generated<string>;
+  import_id: string;
+  paid_on: Timestamp;
+  reference: string;
+  tenant_id: string;
+}
+
+export interface GrantsHistoryRow {
+  application_id: string | null;
+  checked_at: Generated<Timestamp>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  import_id: string;
+  loaded_at: Timestamp | null;
+  payment_id: string | null;
+  problems: Generated<Json>;
+  reference: string | null;
+  row_number: number;
+  state: string;
   tenant_id: string;
 }
 
@@ -361,6 +504,29 @@ export interface GrantsProgramme {
   title: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsProgrammeCase {
+  activity: Generated<string>;
+  approval_request_id: string | null;
+  board_decision_id: string | null;
+  budget_holder_id: string | null;
+  budget_minor: Int8 | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  definition_key: Generated<string>;
+  id: Generated<string>;
+  indicators: Generated<string>;
+  need: Generated<string>;
+  outcomes: Generated<string>;
+  programme_id: string;
+  risks: Generated<string>;
+  sponsor_id: string | null;
+  step_id: Generated<string>;
+  strategic_fit: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GrantsProgressReport {
@@ -492,6 +658,33 @@ export interface GrantsReviewQuestion {
   updated_by: string;
 }
 
+export interface GrantsRisk {
+  application_id: string;
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  id: Generated<string>;
+  owner_id: string | null;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsRiskReview {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  impact: number;
+  likelihood: number;
+  mitigation: Generated<string>;
+  review_on: Timestamp | null;
+  reviewed_by: string;
+  risk_id: string;
+  status: string;
+  tenant_id: string;
+}
+
 export interface GrantsRound {
   award_max_minor: Int8;
   award_min_minor: Int8;
@@ -515,6 +708,33 @@ export interface GrantsRound {
   title: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface GrantsRoundEntry {
+  access: Generated<string>;
+  applicants: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  host: Generated<string>;
+  id: Generated<string>;
+  interest_round_id: string | null;
+  reapply_after_months: number | null;
+  round_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsRoundInvitation {
+  id: Generated<string>;
+  invited_at: Generated<Timestamp>;
+  invited_by: string;
+  note: Generated<string>;
+  organisation_id: string;
+  revoked_at: Timestamp | null;
+  revoked_by: string | null;
+  round_id: string;
+  tenant_id: string;
 }
 
 export interface GrantsRubricCriterion {
@@ -626,23 +846,35 @@ export interface DB {
   'grants.application_message': GrantsApplicationMessage;
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
+  'grants.application_partner': GrantsApplicationPartner;
   'grants.assignment': GrantsAssignment;
+  'grants.audit_sample': GrantsAuditSample;
+  'grants.audit_sample_grant': GrantsAuditSampleGrant;
   'grants.award_condition': GrantsAwardCondition;
   'grants.budget_line': GrantsBudgetLine;
   'grants.closeout': GrantsCloseout;
   'grants.conflict_declaration': GrantsConflictDeclaration;
   'grants.decision': GrantsDecision;
   'grants.decision_email': GrantsDecisionEmail;
+  'grants.document_host': GrantsDocumentHost;
+  'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
   'grants.form_version': GrantsFormVersion;
   'grants.grant_role': GrantsGrantRole;
   'grants.grant_status': GrantsGrantStatus;
+  'grants.historic_file': GrantsHistoricFile;
+  'grants.historic_import': GrantsHistoricImport;
+  'grants.history_form': GrantsHistoryForm;
+  'grants.history_import': GrantsHistoryImport;
+  'grants.history_payment': GrantsHistoryPayment;
+  'grants.history_row': GrantsHistoryRow;
   'grants.label': GrantsLabel;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
   'grants.payment': GrantsPayment;
   'grants.programme': GrantsProgramme;
+  'grants.programme_case': GrantsProgrammeCase;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;
@@ -651,7 +883,11 @@ export interface DB {
   'grants.review_kind': GrantsReviewKind;
   'grants.review_question': GrantsReviewQuestion;
   'grants.reviewer': GrantsReviewer;
+  'grants.risk': GrantsRisk;
+  'grants.risk_review': GrantsRiskReview;
   'grants.round': GrantsRound;
+  'grants.round_entry': GrantsRoundEntry;
+  'grants.round_invitation': GrantsRoundInvitation;
   'grants.rubric_criterion': GrantsRubricCriterion;
   'grants.saved_view': GrantsSavedView;
   'grants.score': GrantsScore;

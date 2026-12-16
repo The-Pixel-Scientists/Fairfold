@@ -527,6 +527,38 @@ export interface ModuleSettings {
    * no line for it.
    */
   readonly connect?: { readonly secret: VersionedSecrets } | undefined;
+  /**
+   * Warehouse feeds (ADR 0061). TPS_WAREHOUSE_SECRET, by key version, seals
+   * a feed's key or password; without it no feed can keep one.
+   * TPS_WAREHOUSE_HOSTING_IDENTITY=1 lets a BigQuery feed use the identity
+   * the server runs as on Google Cloud, from the metadata server.
+   * TPS_WAREHOUSE_PRIVATE_NETWORK=1 lets a PostgreSQL feed reach a private
+   * address, and go without TLS there. Optional in the type, as for connect.
+   */
+  readonly warehouse?:
+    | {
+        readonly secret: VersionedSecrets | undefined;
+        readonly hostingIdentity: boolean;
+        readonly privateNetwork: boolean;
+      }
+    | undefined;
+  /**
+   * Emails logged against records (ADR 0062), on only when all three are
+   * set. TPS_MAIL_LOG_SECRET is the bearer secret the mail relay posts
+   * with. TPS_MAIL_LOG_DOMAIN is the domain of the logging addresses,
+   * `log+<token>@<domain>` (TPS_MAIL_LOG_LOCAL_PART changes `log`).
+   * TPS_MAIL_LOG_AUTHSERV_ID names the relay in the Authentication-Results
+   * header it adds, which says whether the sender's domain signed the
+   * message. Optional in the type, as for connect.
+   */
+  readonly mailLog?:
+    | {
+        readonly secret: Secret;
+        readonly domain: string;
+        readonly localPart: string;
+        readonly authservId: string;
+      }
+    | undefined;
 }
 
 const MODULE_SECRET_BYTES = 32;
@@ -665,6 +697,40 @@ export function loadModuleSettings(
 
   const bankDetails = versionedSecrets('TPS_BANK_DETAILS_SECRET', secret, env, problems);
 
+  const warehouseSecret = versionedSecrets('TPS_WAREHOUSE_SECRET', secret, env, problems);
+  const flag = (name: string): boolean => {
+    const value = env[name] || '0';
+    if (value !== '1' && value !== '0') problems.push(`${name} must be 1 or 0.`);
+    return value === '1';
+  };
+  const hostingIdentity = flag('TPS_WAREHOUSE_HOSTING_IDENTITY');
+  const privateNetwork = flag('TPS_WAREHOUSE_PRIVATE_NETWORK');
+
+  const mailLogSecret = secret('TPS_MAIL_LOG_SECRET');
+  const mailLogDomain = (env['TPS_MAIL_LOG_DOMAIN'] ?? '').trim().toLowerCase();
+  const mailLogLocalPart = (env['TPS_MAIL_LOG_LOCAL_PART'] || 'log').trim().toLowerCase();
+  const authservId = (env['TPS_MAIL_LOG_AUTHSERV_ID'] ?? '').trim().toLowerCase();
+  const mailLogParts = [mailLogSecret !== undefined, mailLogDomain !== '', authservId !== ''];
+  if (mailLogParts.some(Boolean) && !mailLogParts.every(Boolean)) {
+    problems.push(
+      'Set TPS_MAIL_LOG_SECRET, TPS_MAIL_LOG_DOMAIN and TPS_MAIL_LOG_AUTHSERV_ID together, or none of them.',
+    );
+  }
+  if (
+    mailLogDomain !== '' &&
+    !/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(mailLogDomain)
+  ) {
+    problems.push('TPS_MAIL_LOG_DOMAIN must be a domain name, like log.example.org.');
+  }
+  if (!/^[a-z0-9]([a-z0-9._-]{0,30}[a-z0-9])?$/.test(mailLogLocalPart)) {
+    problems.push(
+      'TPS_MAIL_LOG_LOCAL_PART must be up to 32 letters, digits, dots, hyphens or underscores.',
+    );
+  }
+  if (authservId !== '' && !/^[a-z0-9.-]{1,253}$/.test(authservId)) {
+    problems.push('TPS_MAIL_LOG_AUTHSERV_ID must be the host name the relay names itself with.');
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
   return {
     finance: bankDetails === undefined ? undefined : { bankDetails },
@@ -679,5 +745,15 @@ export function loadModuleSettings(
         : { proofKey, hashKey, difficulty: Number(difficulty), noProof: noProof === '1' },
     assure: { registryKeys, sanctionsListUrl },
     connect: connectSecret === undefined ? undefined : { secret: connectSecret },
+    warehouse: { secret: warehouseSecret, hostingIdentity, privateNetwork },
+    mailLog:
+      mailLogSecret === undefined || mailLogDomain === '' || authservId === ''
+        ? undefined
+        : {
+            secret: mailLogSecret,
+            domain: mailLogDomain,
+            localPart: mailLogLocalPart,
+            authservId,
+          },
   };
 }

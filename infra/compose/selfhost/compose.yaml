@@ -187,6 +187,12 @@ services:
       TPS_FORMS_HASH_KEY_FILE: /run/secrets/forms_hash_key
       TPS_BANK_DETAILS_SECRET_FILE: /run/secrets/bank_details_secret
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
+      TPS_WAREHOUSE_SECRET_FILE: /run/secrets/warehouse_secret
+      # Emails logged against records (ADR 0062): off until all three are set
+      # in fairfold.env (docs/self-hosting/logged-email.md).
+      TPS_MAIL_LOG_SECRET: ${TPS_MAIL_LOG_SECRET:-}
+      TPS_MAIL_LOG_DOMAIN: ${TPS_MAIL_LOG_DOMAIN:-}
+      TPS_MAIL_LOG_AUTHSERV_ID: ${TPS_MAIL_LOG_AUTHSERV_ID:-}
     secrets:
       - { source: app_api_password, <<: *node-secret }
       - { source: app_auth_password, <<: *node-secret }
@@ -204,6 +210,7 @@ services:
       - { source: forms_hash_key, <<: *node-secret }
       - { source: bank_details_secret, <<: *node-secret }
       - { source: connect_secret, <<: *node-secret }
+      - { source: warehouse_secret, <<: *node-secret }
     networks: [database, web, files, scan, outbound]
     healthcheck:
       test:
@@ -245,6 +252,7 @@ services:
       TPS_SUPPRESSION_SECRET_FILE: /run/secrets/suppression_secret
       TPS_UNSUBSCRIBE_SECRET_FILE: /run/secrets/unsubscribe_secret
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
+      TPS_WAREHOUSE_SECRET_FILE: /run/secrets/warehouse_secret
     secrets:
       - { source: app_worker_password, <<: *node-secret }
       - { source: app_queue_password, <<: *node-secret }
@@ -257,6 +265,7 @@ services:
       - { source: suppression_secret, <<: *node-secret }
       - { source: unsubscribe_secret, <<: *node-secret }
       - { source: connect_secret, <<: *node-secret }
+      - { source: warehouse_secret, <<: *node-secret }
     networks: [database, files, scan, outbound]
     depends_on:
       migrate:
@@ -566,6 +575,7 @@ secrets:
   forms_hash_key: { environment: TPS_SECRET_FORMS_HASH_KEY }
   bank_details_secret: { environment: TPS_SECRET_BANK_DETAILS_SECRET }
   connect_secret: { environment: TPS_SECRET_CONNECT_SECRET }
+  warehouse_secret: { environment: TPS_SECRET_WAREHOUSE_SECRET }
   smtp_password: { environment: TPS_SECRET_SMTP_PASSWORD }
   proxy_certificate: { environment: TPS_SECRET_PROXY_CERTIFICATE }
   proxy_key: { environment: TPS_SECRET_PROXY_KEY }

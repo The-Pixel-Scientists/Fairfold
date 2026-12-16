@@ -14,6 +14,7 @@ import { Conditions } from './Conditions.tsx';
 import { withType } from './draft.ts';
 import { Eligibility } from './Eligibility.tsx';
 import { FileSettings } from './FileSettings.tsx';
+import { BankSettings } from './QuestionBank.tsx';
 import { Limit, Settings } from './Settings.tsx';
 import type { Errors } from './Settings.tsx';
 import { TableSettings } from './TableSettings.tsx';
@@ -37,6 +38,8 @@ export interface FieldEditorProps {
    * reviewers; a progress report form, which a grantee answers, does neither.
    */
   purpose?: FormPurpose;
+  /** Offers saving the question to the question bank, for a member who may manage it. */
+  questionBank?: boolean;
 }
 
 /** An application form, or a progress report form a grantee answers. */
@@ -206,6 +209,7 @@ export function FieldEditor({
   onMove,
   onRemove,
   purpose = 'application',
+  questionBank = false,
 }: FieldEditorProps) {
   const arrange = (name: string) => (
     <Arrange
@@ -302,6 +306,7 @@ export function FieldEditor({
       {purpose === 'application' && (field.type === 'yes_no' || field.type === 'single_choice') && (
         <Eligibility question={field} errors={errors} onChange={onChange} />
       )}
+      {questionBank && <BankSettings question={field} onChange={onChange} />}
       {arrange(field.label === '' ? 'this question' : field.label)}
     </Panel>
   );

@@ -9,6 +9,7 @@ import {
   FormField,
   Input,
   Link,
+  LongText,
   Select,
   Tag,
   Textarea,
@@ -450,7 +451,9 @@ export function DecisionsSection({
                   </p>
                 )}
                 {decision.text !== '' && (
-                  <p className="whitespace-pre-line text-body text-ink">{decision.text}</p>
+                  <LongText lines={6} label="the decision" className="text-body text-ink">
+                    {decision.text}
+                  </LongText>
                 )}
                 {decision.namedVotes.length > 0 && (
                   <ul className="text-sm text-muted">

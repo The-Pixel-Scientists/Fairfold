@@ -6,7 +6,7 @@
 // person. With no rule for an approval, the answer is the default.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { roles } from '@pixel-scientists/domain/platform';
+import { currencyOf, roles } from '@pixel-scientists/domain/platform';
 
 import {
   DEFAULT_APPROVERS,
@@ -42,6 +42,7 @@ const columns = [
   'duty',
   'action',
   'ceiling_minor',
+  'currency',
   'approvers',
   'holder_kind',
   'holder_role',
@@ -119,7 +120,7 @@ async function namer(
       duty: row.duty,
       action: row.action as DelegatedAction | null,
       ceilingMinor: row.ceiling_minor === null ? null : Number(row.ceiling_minor),
-      currency: 'GBP',
+      currency: currencyOf(row.currency),
       approvers: row.approvers,
       holderKind: row.holder_kind as HolderKind,
       holder,
@@ -225,11 +226,13 @@ export function delegationHandlers(deps: GovernanceDependencies) {
     const actor = context.membership.id;
     await checkHolder(tx, input.body);
     const values = written(input.body);
+    const base = await baseCurrency(tx);
     const row = await governanceDb(tx)
       .insertInto('governance.delegation_rule')
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
         ...values,
+        currency: base,
         created_by: actor,
         updated_by: actor,
       }))
@@ -256,7 +259,7 @@ export function delegationHandlers(deps: GovernanceDependencies) {
     await checkHolder(tx, input.body);
     const row = await governanceDb(tx)
       .updateTable('governance.delegation_rule')
-      .set({ ...values, updated_by: context.membership.id })
+      .set({ ...values, currency: await baseCurrency(tx), updated_by: context.membership.id })
       .where('id', '=', ruleId)
       .returning(columns)
       .executeTakeFirstOrThrow();
@@ -311,4 +314,15 @@ export function delegationHandlers(deps: GovernanceDependencies) {
     removeDelegationRule,
     checkDelegation,
   };
+}
+
+/** The funder's base currency (#144), which a rule's ceiling is set in. */
+async function baseCurrency(tx: Tx): Promise<string> {
+  const tenant = await tx
+    .$extendTables<{ 'app.tenant': { id: string; base_currency: string } }>()
+    .selectFrom('app.tenant')
+    .select('base_currency')
+    .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+    .executeTakeFirst();
+  return tenant?.base_currency ?? 'GBP';
 }

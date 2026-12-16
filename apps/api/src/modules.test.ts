@@ -52,8 +52,9 @@ import {
   teamRoleRoutes,
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
-import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
-import { recordListDownload } from '@pixel-scientists/domain/platform';
+import { getWarehouseSnapshot, warehouseFeedRoutes } from '@pixel-scientists/domain/warehouse';
+import { currencyRoutes, recordListDownload } from '@pixel-scientists/domain/platform';
+import { questionBankRoutes } from '@pixel-scientists/domain/platform/questions';
 import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
 import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
 import {
@@ -75,6 +76,13 @@ import {
   lifecycleRoutes,
   submissionFieldRoutes,
   noteRoutes,
+  riskRoutes,
+  auditSampleRoutes,
+  partnerRoutes,
+  programmeCaseRoutes,
+  roundEntryRoutes,
+  documentRoutes,
+  historyRoutes,
   reportRoutes,
   awardRoutes,
   programmeFileRoutes,
@@ -102,6 +110,7 @@ import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
   partyPreferenceRoutes,
+  partyChangeRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -201,7 +210,10 @@ describe('composeModules', () => {
       requestErasure,
       readErasureRequest,
       getWarehouseSnapshot,
+      ...Object.values(warehouseFeedRoutes),
       recordListDownload,
+      ...Object.values(questionBankRoutes),
+      ...Object.values(currencyRoutes),
       getPublicTenant,
       getThemeCss,
       getLogo,
@@ -210,6 +222,7 @@ describe('composeModules', () => {
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
+      ...Object.values(partyChangeRoutes),
       ...Object.values(programmeRoutes),
       ...Object.values(programmeFileRoutes),
       ...Object.values(formRoutes),
@@ -222,6 +235,13 @@ describe('composeModules', () => {
       ...Object.values(lifecycleRoutes),
       ...Object.values(submissionFieldRoutes),
       ...Object.values(noteRoutes),
+      ...Object.values(riskRoutes),
+      ...Object.values(auditSampleRoutes),
+      ...Object.values(partnerRoutes),
+      ...Object.values(programmeCaseRoutes),
+      ...Object.values(roundEntryRoutes),
+      ...Object.values(documentRoutes),
+      ...Object.values(historyRoutes),
       ...Object.values(messageRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
@@ -263,6 +283,7 @@ describe('composeModules', () => {
     const used = new Set(
       [
         ...Object.values(partyRoutes),
+        ...Object.values(partyChangeRoutes),
         ...Object.values(programmeRoutes),
         ...Object.values(formRoutes),
         ...Object.values(applicationRoutes),
@@ -424,7 +445,10 @@ describe('the module compositions', () => {
       'platform.erasure',
       'platform.subject_access_export',
       'platform.audit_log_export',
+      'crm.mail_log',
       'platform.view_csv_export',
+      'platform.warehouse_scan',
+      'platform.warehouse_feed',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',

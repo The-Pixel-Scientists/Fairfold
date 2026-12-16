@@ -31,9 +31,12 @@ export const draftOf = (decision: Decision | null): Draft => ({
   amount: decision?.amount ?? null,
 });
 
+/** "pounds" for GBP, the code for any other currency (#144). */
+export const unitWords = (currency: string): string => (currency === 'GBP' ? 'pounds' : currency);
+
 /** "Between £5,000 and £25,000, in pounds." */
 export const rangeHint = ({ awardMinimum, awardMaximum }: AwardRange): string =>
-  `Between ${formatMoney(awardMinimum)} and ${formatMoney(awardMaximum)}, in pounds.`;
+  `Between ${formatMoney(awardMinimum)} and ${formatMoney(awardMaximum)}, in ${unitWords(awardMinimum.currency)}.`;
 
 /** The same words the server uses, so a refusal and a check read alike. */
 const outOfRange = ({ awardMinimum, awardMaximum }: AwardRange) =>
@@ -47,11 +50,19 @@ export function checkDraft(
   if (outcome === '') return { problems: { outcome: 'Choose an outcome.' } };
   if (outcome !== 'accepted') return { input: { outcome } };
   if (amount === null || amount === '') {
-    return { problems: { amount: 'Enter the amount to award, in pounds.' } };
+    return {
+      problems: {
+        amount: `Enter the amount to award, in ${unitWords(range.awardMinimum.currency)}.`,
+      },
+    };
   }
   const money = moneySchema.safeParse(amount);
-  if (!money.success) {
-    return { problems: { amount: 'Enter the amount in pounds, such as 12,500.' } };
+  if (!money.success || money.data.currency !== range.awardMinimum.currency) {
+    return {
+      problems: {
+        amount: `Enter the amount in ${unitWords(range.awardMinimum.currency)}, such as 12,500.`,
+      },
+    };
   }
   const { amountMinor } = money.data;
   if (

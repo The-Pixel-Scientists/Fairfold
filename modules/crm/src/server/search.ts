@@ -11,6 +11,7 @@
 import { normaliseSearchTerm } from '@pixel-scientists/domain/platform/search';
 import type { PartyKind } from '@pixel-scientists/party/contracts';
 
+import { normaliseOrcid, ORCID } from '../contracts/index.ts';
 import type { PartySearchPage, PartyStatus, VerificationState } from '../contracts/index.ts';
 import { crmDb, nextCursor, readCursor, type Args, type CrmDependencies } from './context.ts';
 
@@ -59,11 +60,23 @@ export function searchHandlers(deps: CrmDependencies) {
         .execute();
       among = members.map((member) => member.party_id);
     }
+    // An ORCID iD finds the person who holds it (#216), whatever their name.
+    const orcid = normaliseOrcid(input.body.term);
+    if (ORCID.test(orcid)) {
+      const holders = await crmDb(tx)
+        .selectFrom('crm.external_reference')
+        .select('party_id')
+        .where('system', '=', 'orcid')
+        .where('external_id', '=', orcid)
+        .execute();
+      const ids = holders.map((holder) => holder.party_id);
+      among = among === undefined ? ids : among.filter((id) => ids.includes(id));
+    }
     const found =
       among?.length === 0
         ? []
         : await deps.parties.search(tx, {
-            term: normaliseSearchTerm(input.body.term),
+            term: ORCID.test(orcid) ? '' : normaliseSearchTerm(input.body.term),
             kinds: kinds ?? ['organisation', 'person'],
             statuses: statuses ?? ['active'],
             verification,

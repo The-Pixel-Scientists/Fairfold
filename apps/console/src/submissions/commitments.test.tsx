@@ -27,6 +27,7 @@ const schedule = {
   currency: 'GBP',
   months: [month('2027-04', 600_000, 0, 1, 250_000), month('2027-05', 0, 400_000, 1)],
   later: { liabilityMinor: 100_000, contingentMinor: 0, payments: 1 },
+  missingRates: [],
   thisMonth: '2027-04',
   carriedForward: {
     yearEnd: '2028-03-31',
@@ -97,5 +98,29 @@ describe('the commitment schedule', () => {
     expect(within(table).getByRole('link', { name: 'Larkspur Community Hall' })).toBeTruthy();
     expect(table.textContent).toContain('Year one report accepted');
     expect(table.textContent).toContain('Scheduled');
+  });
+
+  it('says how payments come to count when nothing is committed yet', async () => {
+    stubApi({
+      ...manager(),
+      'GET /console/commitments': ok({
+        currency: 'GBP',
+        months: [month('2027-04', 0, 0, 0), month('2027-05', 0, 0, 0)],
+        later: { liabilityMinor: 0, contingentMinor: 0, payments: 0 },
+        missingRates: [],
+        thisMonth: '2027-04',
+        carriedForward: {
+          yearEnd: '2028-03-31',
+          liabilityMinor: 0,
+          contingentMinor: 0,
+          payments: 0,
+        },
+      }),
+      'GET /console/programmes': ok({ programmes: [] }),
+    });
+    openConsole('/northfield/commitments');
+
+    expect(await screen.findByRole('heading', { name: 'Nothing is committed yet' })).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

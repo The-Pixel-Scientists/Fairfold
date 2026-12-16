@@ -30,6 +30,13 @@ import { dashboardHandlers } from './finance/dashboards.ts';
 import { registerHandlers } from './finance/register.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
+import { riskHandlers } from './risks/handlers.ts';
+import { auditHandlers } from './audits/handlers.ts';
+import { partnerHandlers } from './partners/handlers.ts';
+import { documentHandlers } from './documents/handlers.ts';
+import { historyHandlers } from './history/handlers.ts';
+import { programmeCaseHandlers, type CaseDependencies } from './programme/case.ts';
+import { entryHandlers } from './programme/entry.ts';
 import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
 import { reminderHandlers, type ReminderDependencies } from './reminders/handlers.ts';
@@ -48,6 +55,7 @@ export type { ReminderDependencies } from './reminders/handlers.ts';
 export type { TemplateDependencies } from './templates/test-send.ts';
 export type { ViewDependencies } from './views/context.ts';
 export type { FormDependencies } from './forms/context.ts';
+export type { BoardDecisions, CaseDependencies } from './programme/case.ts';
 export type {
   ConfigHistoryRow,
   GrantsContext,
@@ -67,7 +75,8 @@ export function grantsHandlers(
     MessageDependencies &
     ViewDependencies &
     TemplateDependencies &
-    ReminderDependencies,
+    ReminderDependencies &
+    CaseDependencies,
 ) {
   const finance = financeHandlers(deps);
   const handlers = {
@@ -96,6 +105,13 @@ export function grantsHandlers(
     ...decisionHandlers(deps),
     ...exportHandlers(deps),
     ...reminderHandlers(deps),
+    ...riskHandlers(deps),
+    ...auditHandlers(deps),
+    ...partnerHandlers(deps),
+    ...programmeCaseHandlers(deps),
+    ...entryHandlers(deps),
+    ...documentHandlers(deps),
+    ...historyHandlers(deps),
   };
   return { ...handlers, ...programmeFileHandlers(deps, handlers) };
 }

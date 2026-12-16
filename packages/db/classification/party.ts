@@ -160,6 +160,22 @@ export const party = {
     changed_by: internal,
     changed_at: internal,
   },
+  // An applicant's ask to change their organisation's details (0284). What
+  // they proposed holds an address, so it is personal, and erasure clears
+  // it; which fields it changes and what staff decided are not.
+  'party.organisation_change_request': {
+    tenant_id: internal,
+    id: internal,
+    organisation_id: internal,
+    proposed: personal,
+    changed_fields: internal,
+    state: internal,
+    reason: internal,
+    requested_by: internal,
+    decided_by: internal,
+    decided_at: internal,
+    created_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 /**
@@ -176,6 +192,7 @@ export const partySubjects: SubjectPathRegistry = {
   'party.consent': { kind: 'party', column: 'person_id' },
   'party.suppression': { kind: 'party', column: 'person_id' },
   'party.value_history': { kind: 'party', column: 'party_id' },
+  'party.organisation_change_request': { kind: 'party', column: 'organisation_id' },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -218,4 +235,5 @@ export const partyProcessing: ProcessingRegistry<typeof party> = {
     legalBasis: 'contract',
   },
   'party.value_history': record(people, ['identity', 'contact']),
+  'party.organisation_change_request': record(['applicant_contact'], ['contact']),
 };

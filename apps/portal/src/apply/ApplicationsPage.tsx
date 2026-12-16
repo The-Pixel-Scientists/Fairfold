@@ -162,15 +162,20 @@ type Fact = readonly [term: string, value: string];
 /** What to show about an application, by where it stands. An award shows its amount. */
 function factsOf(application: ApplicationSummary, status: ApplicantStatus): Fact[] {
   const { organisation, submittedAt, outcome } = application;
+  // An individual's application is in the applicant's own name (#209).
+  const applicant: Fact =
+    application.appliesAs === 'individual'
+      ? ['Applicant', 'You']
+      : ['Organisation', organisation.name];
   if (status === 'in_progress') {
     return [
-      ['Organisation', organisation.name],
+      applicant,
       ['Last saved', dateOf(application.updatedAt)],
       [hasMoreTime(application) ? 'Your deadline' : 'Closes', deadlineOf(application)],
     ];
   }
   return [
-    ['Organisation', organisation.name],
+    applicant,
     ...(submittedAt === null ? [] : [['Sent', dateOf(submittedAt)] satisfies Fact]),
     ...(outcome?.result === 'accepted'
       ? [['Amount awarded', formatMoney(outcome.amount)] satisfies Fact]

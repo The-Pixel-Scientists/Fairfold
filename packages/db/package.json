@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./classification": "./classification.ts",
     "./jobs": "./src/jobs/index.ts",
+    "./outside": "./src/outside.ts",
     "./generated/*": "./src/generated/*.ts"
   },
   "dependencies": {

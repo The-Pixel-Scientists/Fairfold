@@ -29,7 +29,7 @@ export type TableColumnDefinition =
     })
   | (ColumnBase & {
       readonly type: 'currency';
-      readonly currency: 'GBP';
+      readonly currency: string;
       readonly total?: boolean | undefined;
     })
   | (ColumnBase & { readonly type: 'dropdown'; readonly options: readonly ChoiceOption[] });
@@ -49,7 +49,7 @@ export type FormFieldDefinition =
       readonly maxCharacters?: number | undefined;
     })
   | (QuestionBase & { readonly type: 'number'; readonly wholeNumber: boolean })
-  | (QuestionBase & { readonly type: 'currency'; readonly currency: 'GBP' })
+  | (QuestionBase & { readonly type: 'currency'; readonly currency: string })
   | (QuestionBase & {
       readonly type: 'date' | 'email' | 'phone' | 'url' | 'yes_no' | 'uk_address';
     })
@@ -103,10 +103,10 @@ export type FormAnswers = Readonly<Record<string, unknown>>;
 /** The fields shown for these answers, as `visibleFields()` returns them. */
 export type VisibleFields = readonly { readonly id: string }[];
 
-/** An amount as every contract carries it: a whole number of pence. */
+/** An amount as every contract carries it: a whole number of the currency's minor unit, with its ISO 4217 code. */
 export interface FormMoney {
   readonly amountMinor: number;
-  readonly currency: 'GBP';
+  readonly currency: string;
 }
 
 /**

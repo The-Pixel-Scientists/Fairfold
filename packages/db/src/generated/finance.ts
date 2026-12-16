@@ -11,6 +11,8 @@ export type Generated<T> =
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface FinanceBankAccountVerification {
@@ -58,6 +60,8 @@ export interface FinanceBankAccountVersionApproval {
 
 export interface FinancePaymentRequest {
   amount_minor: Int8;
+  base_amount_minor: Int8;
+  base_currency: string;
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
   currency: Generated<string>;
@@ -65,6 +69,7 @@ export interface FinancePaymentRequest {
   id: Generated<string>;
   paid_on: Timestamp | null;
   payee_party_id: string;
+  rate: Numeric | null;
   requested_at: Generated<Timestamp>;
   requested_by: string;
   source_id: string;
@@ -79,6 +84,7 @@ export interface FinancePaymentRun {
   cancelled_by: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
+  currency: Generated<string>;
   file_sha256: Buffer | null;
   id: Generated<string>;
   paid_at: Timestamp | null;

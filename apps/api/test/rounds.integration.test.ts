@@ -379,7 +379,7 @@ describe('updating a round', () => {
         programmeMessages.amountTooLarge,
       ],
       [
-        { budget: { amountMinor: 5_000_000, currency: 'USD' } },
+        { budget: { amountMinor: 5_000_000, currency: 'XYZ' } },
         'body.budget.currency',
         messages.currency,
       ],

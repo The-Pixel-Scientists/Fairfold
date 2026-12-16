@@ -43,4 +43,41 @@ export const variationWorkflow = defineWorkflow({
   ],
 });
 
-export const grantsWorkflows = [variationWorkflow] as const;
+// The case for a programme (#208): whoever manages programmes puts it
+// forward, and someone else who may approve cases approves it.
+export const PROGRAMME_CASE_WORKFLOW = 'grants.programme_case';
+export const PROGRAMME_CASE_STEP = 'approve_programme_case';
+
+/** A programme's case, put forward by one member and approved by another. */
+export const programmeCaseWorkflow = defineWorkflow({
+  key: PROGRAMME_CASE_WORKFLOW,
+  version: 1,
+  sensitiveRead: false,
+  states: [
+    { id: 'requested', label: 'Waiting for approval' },
+    { id: 'approved', label: 'Approved', terminal: true },
+  ],
+  initial: 'requested',
+  transitions: [
+    {
+      from: 'requested',
+      to: 'approved',
+      label: 'Approve the case',
+      permission: 'grants.programmes.approve',
+      approval: PROGRAMME_CASE_STEP,
+    },
+  ],
+  approvalSteps: [
+    {
+      id: PROGRAMME_CASE_STEP,
+      label: 'Approve the case for a programme',
+      approveLabel: 'Approve case',
+      rejectLabel: 'Reject case',
+      permission: 'grants.programmes.approve',
+      approvers: 1,
+      movesMoney: false,
+    },
+  ],
+});
+
+export const grantsWorkflows = [variationWorkflow, programmeCaseWorkflow] as const;

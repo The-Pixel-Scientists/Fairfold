@@ -32,6 +32,11 @@ export const crmAuditActions = defineAuditActions('crm', [
   'crm.import.confirmed',
   'crm.external_reference.added',
   'crm.external_reference.removed',
+  'crm.mail_log.changed',
+  'crm.logged_email.logged',
+  'crm.logged_email.listed',
+  'crm.logged_email.viewed',
+  'crm.logged_email.grants_changed',
 ]);
 
 export type CrmAuditAction = (typeof crmAuditActions)[number];
@@ -56,4 +61,9 @@ export const crmReadAudits = {
   listPartyDuplicates: 'crm.duplicate.viewed',
   previewMerge: 'crm.merge.previewed',
   listImportRows: 'crm.import.previewed',
+  listPartyEmails: 'crm.logged_email.listed',
+  listGrantEmails: 'crm.logged_email.listed',
+  getLoggedEmail: 'crm.logged_email.viewed',
+  // Choosing an email's grants answers the email, as reading it does.
+  setLoggedEmailGrants: 'crm.logged_email.viewed',
 } as const satisfies Record<string, CrmAuditAction>;

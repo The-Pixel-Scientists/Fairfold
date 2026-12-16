@@ -8,12 +8,13 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { catalogueParams } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { crmMessages, says } from './messages.ts';
 import { choice, timestampSchema } from './schemas.ts';
 
-export const externalSystems = ['twenty', 'salesforce', 'other'] as const;
+export const externalSystems = ['twenty', 'salesforce', 'other', 'orcid'] as const;
 
 export type ExternalSystem = (typeof externalSystems)[number];
 
@@ -36,14 +37,61 @@ export function isExternalUrl(value: string): boolean {
   );
 }
 
-export const externalReferenceInputSchema = z.strictObject({
-  system: choice(externalSystems, crmMessages.externalSystem),
-  externalId: z
-    .string()
+/** An ORCID iD as ORCID writes it: four groups of four, the last character a digit or X. */
+export const ORCID = /^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$/;
+
+/** Whether an ORCID iD's last character is its ISO 7064 MOD 11-2 check digit. */
+export function isOrcidChecksum(value: string): boolean {
+  const digits = value.replaceAll('-', '');
+  let total = 0;
+  for (const digit of digits.slice(0, 15)) total = (total + Number(digit)) * 2;
+  const result = (12 - (total % 11)) % 11;
+  return digits.at(15) === (result === 10 ? 'X' : String(result));
+}
+
+/** An ORCID iD as typed, bare or as its orcid.org address, written as ORCID writes it. */
+export function normaliseOrcid(value: string): string {
+  const bare = value
     .trim()
-    .refine((value) => EXTERNAL_ID.test(value), says(crmMessages.externalId)),
-  url: z.string().trim().refine(isExternalUrl, says(crmMessages.externalUrl)).optional(),
-});
+    .replace(/^https?:\/\/(?:www\.)?orcid\.org\//i, '')
+    .replace(/\s+/g, '')
+    .toUpperCase();
+  return /^[0-9]{15}[0-9X]$/.test(bare) ? bare.replace(/(.{4})(?=.)/g, '$1-') : bare;
+}
+
+/** An ORCID iD's own address at orcid.org. */
+export const orcidUrl = (id: string) => `https://orcid.org/${id}`;
+
+export const externalReferenceInputSchema = z
+  .strictObject({
+    system: choice(externalSystems, crmMessages.externalSystem),
+    externalId: z.string().trim(),
+    url: z.string().trim().refine(isExternalUrl, says(crmMessages.externalUrl)).optional(),
+  })
+  .overwrite((input) =>
+    input.system === 'orcid'
+      ? { system: input.system, externalId: normaliseOrcid(input.externalId) }
+      : input,
+  )
+  .superRefine((input, ctx) => {
+    if (input.system === 'orcid') {
+      if (!ORCID.test(input.externalId) || !isOrcidChecksum(input.externalId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['externalId'],
+          message: crmMessages.orcid,
+          params: catalogueParams,
+        });
+      }
+    } else if (!EXTERNAL_ID.test(input.externalId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['externalId'],
+        message: crmMessages.externalId,
+        params: catalogueParams,
+      });
+    }
+  });
 
 export type ExternalReferenceInput = z.input<typeof externalReferenceInputSchema>;
 

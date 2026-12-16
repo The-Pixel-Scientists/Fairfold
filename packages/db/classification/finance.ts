@@ -85,6 +85,10 @@ export const finance = {
     paid_on: internal,
     cancelled_by: internal,
     cancelled_at: internal,
+    // The base currency, the rate used and the amount in it, fixed when asked for (#144).
+    base_currency: internal,
+    rate: internal,
+    base_amount_minor: internal,
   },
   'finance.payment_run': {
     ...key,
@@ -101,6 +105,8 @@ export const finance = {
     paid_at: internal,
     cancelled_by: internal,
     cancelled_at: internal,
+    // A run pays one currency (#144).
+    currency: internal,
   },
   'finance.payment_run_item': {
     ...key,

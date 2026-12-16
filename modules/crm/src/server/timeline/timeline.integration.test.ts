@@ -368,6 +368,7 @@ describe('timeline', () => {
         source: { module: 'grants', entityType: 'grants.application', entityId: entity },
         summary: null,
         recordedBy: null,
+        loggedEmailId: null,
       },
       {
         kind: 'call',
@@ -375,6 +376,7 @@ describe('timeline', () => {
         source: null,
         summary: SUMMARY,
         recordedBy: memberA,
+        loggedEmailId: null,
       },
     ]);
     expect(events).toEqual([
@@ -463,6 +465,7 @@ describe('manual interaction', () => {
       source: null,
       summary: 'Met Zephyrine Quillfeather about gardens',
       recordedBy: memberA,
+      loggedEmailId: null,
     });
     expect(events).toEqual([
       {

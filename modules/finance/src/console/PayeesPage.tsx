@@ -16,7 +16,7 @@ import { payeeStates } from '../contracts/index.ts';
 import type { Payee, PayeeState } from '../contracts/index.ts';
 import { loadPayees } from './loaders.ts';
 import { PAYMENTS_PATH, payeePath } from './paths.ts';
-import { ending, pounds } from './words.ts';
+import { ending, plainAmount, pounds } from './words.ts';
 
 const tones = {
   none: 'warning',
@@ -25,7 +25,7 @@ const tones = {
   active: 'success',
 } as const satisfies Record<PayeeState, TagTone>;
 
-const columns: readonly Column<Payee>[] = [
+const columnsIn = (currency: string): readonly Column<Payee>[] => [
   {
     key: 'name',
     header: 'Payee',
@@ -62,14 +62,11 @@ const columns: readonly Column<Payee>[] = [
     header: 'Amount waiting',
     align: 'end',
     sortable: true,
-    cell: (payee) => pounds(payee.waitingMinor),
+    cell: (payee) => pounds(payee.waitingMinor, currency),
   },
 ];
 
-/** Pounds and pence as a plain number, for a spreadsheet. */
-const inPounds = (minor: number) => (minor / 100).toFixed(2);
-
-function Payees({ payees }: { payees: readonly Payee[] }) {
+function Payees({ payees, currency }: { payees: readonly Payee[]; currency: string }) {
   const view = useListView({
     list: 'payees',
     noun: { one: 'payee', other: 'payees' },
@@ -107,7 +104,10 @@ function Payees({ payees }: { payees: readonly Payee[] }) {
       { header: 'Bank details', value: (payee) => payeeStates[payee.bankDetails] },
       { header: 'Change under way', value: (payee) => (payee.changePending ? 'Yes' : 'No') },
       { header: 'Payments waiting', value: (payee) => payee.waitingCount },
-      { header: 'Amount waiting (£)', value: (payee) => inPounds(payee.waitingMinor) },
+      {
+        header: `Amount waiting (${currency})`,
+        value: (payee) => plainAmount(payee.waitingMinor, currency),
+      },
     ],
   });
   return (
@@ -121,7 +121,7 @@ function Payees({ payees }: { payees: readonly Payee[] }) {
         <DataTable
           caption="Payees"
           captionHidden
-          columns={columns}
+          columns={columnsIn(currency)}
           rows={view.rows}
           rowKey={(payee) => payee.partyId}
           sort={view.sort}
@@ -144,13 +144,13 @@ export default function PayeesPage() {
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: 'Payees' }]}
       />
       <WhenLoaded state={state} label="Loading payees" retry={retry}>
-        {({ payees }) =>
+        {({ payees, currency }) =>
           payees.length === 0 ? (
             <EmptyState title="No payees yet">
               <p>A payee appears here when another tool asks for a payment to them.</p>
             </EmptyState>
           ) : (
-            <Payees payees={payees} />
+            <Payees payees={payees} currency={currency} />
           )
         }
       </WhenLoaded>

@@ -19,12 +19,14 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { PersonDetailsForm } from './ChangeDetails.tsx';
+import { ExternalReferences } from './ExternalReferences.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadPerson } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { usePersonExtensions } from './extensions.tsx';
+import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName } from './words.ts';
@@ -116,6 +118,12 @@ function Loaded({ personId }: { personId: string }) {
                   />
                 </Panel>
               )}
+              <ExternalReferences
+                partyId={person.id}
+                kind="person"
+                references={record.externalReferences}
+                onChanged={retry}
+              />
               <Panel title="Contact for">
                 <DataTable
                   caption="Organisations this person is a contact for"
@@ -149,6 +157,7 @@ function Loaded({ personId }: { personId: string }) {
                 }}
               />
               <ValueHistory kind="person" id={person.id} />
+              <EmailsPanel partyId={person.id} />
               <Timeline partyId={person.id} />
             </>
           );

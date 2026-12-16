@@ -112,6 +112,53 @@ export const cases: Record<string, Case> = {
   'GET /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId }, json: round })),
   'GET /console/rounds/:roundId/dashboard': record((f) => ({ params: { roundId: f.roundId } })),
+  'GET /console/programmes/:programmeId/case': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'PUT /console/programmes/:programmeId/case': record((f) => ({
+    params: { programmeId: f.programmeId },
+    json: {
+      activity: 'grant_making',
+      need: 'Probe.',
+      strategicFit: '',
+      outcomes: '',
+      indicators: '',
+      risks: '',
+      sponsorId: null,
+      budgetHolderId: null,
+      budgetMinor: null,
+      boardDecisionId: null,
+    },
+  })),
+  'POST /console/programmes/:programmeId/case/submit': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'POST /console/programmes/:programmeId/case/withdraw': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'POST /console/programmes/:programmeId/case/approve': record((f) => ({
+    params: { programmeId: f.programmeId },
+  })),
+  'POST /console/programmes/:programmeId/case/reject': record((f) => ({
+    params: { programmeId: f.programmeId },
+    json: { reasonCode: 'other' },
+  })),
+  'GET /console/programme-case-choices': list(() => ({})),
+  'GET /console/rounds/:roundId/entry': record((f) => ({ params: { roundId: f.roundId } })),
+  'PUT /console/rounds/:roundId/entry': record((f) => ({
+    params: { roundId: f.roundId },
+    json: { access: 'open', interestRoundId: null, reapplyAfterMonths: null },
+  })),
+  'POST /console/rounds/:roundId/invitations': record((f) => ({
+    params: { roundId: f.roundId },
+    json: { organisationId: f.organisationId },
+  })),
+  'POST /console/rounds/:roundId/invitations/:invitationId/revoke': record((f) => ({
+    params: { roundId: f.roundId, invitationId: f.roundId },
+  })),
+  'GET /console/submissions/:submissionId/entry-links': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
   'GET /console/rounds/:roundId/history': record((f) => ({ params: { roundId: f.roundId } })),
   'GET /console/rounds/:roundId/stages': record((f) => ({ params: { roundId: f.roundId } })),
   'PUT /console/rounds/:roundId/stages': record((f) => ({
@@ -199,6 +246,20 @@ export const cases: Record<string, Case> = {
     params: { organisationId: f.organisationId },
     json: organisation,
   })),
+  'GET /portal/organisations/:organisationId/change-request': record((f) => ({
+    params: { organisationId: f.organisationId },
+  })),
+  'POST /portal/organisations/:organisationId/change-request': record((f) => ({
+    params: { organisationId: f.organisationId },
+    json: {
+      name: organisation.name,
+      legalForm: organisation.legalForm,
+      registeredAddress: organisation.registeredAddress,
+    },
+  })),
+  'DELETE /portal/organisations/:organisationId/change-request': record((f) => ({
+    params: { organisationId: f.organisationId },
+  })),
 
   // Triage.
   'GET /console/grants': list((f) => ({ query: { programme: f.programmeId } })),
@@ -206,6 +267,136 @@ export const cases: Record<string, Case> = {
     query: { month: '2027-04', programme: f.programmeId },
   })),
   'GET /console/submissions': list((f) => ({ query: { roundId: f.roundId } })),
+  'GET /console/submissions/:submissionId/risks': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/risks': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: {
+      category: 'delivery',
+      title: 'Probe',
+      review: { likelihood: 1, impact: 1, status: 'open' },
+    },
+  })),
+  'PUT /console/submissions/:submissionId/risks/:riskId': record((f) => ({
+    params: { submissionId: f.applicationId, riskId: f.applicationId },
+    json: { category: 'delivery', title: 'Probe' },
+  })),
+  'POST /console/submissions/:submissionId/risks/:riskId/reviews': record((f) => ({
+    params: { submissionId: f.applicationId, riskId: f.applicationId },
+    json: { likelihood: 1, impact: 1, status: 'open' },
+  })),
+  'GET /console/risks': list((f) => ({ query: { organisation: f.organisationId, status: 'all' } })),
+  'GET /console/audit-samples': list(() => ({})),
+  'POST /console/audit-samples/pool': list((f) => ({ json: { programmeId: f.programmeId } })),
+  'POST /console/audit-samples': own('Draws only from the grants the caller’s own funder made.'),
+  'GET /console/audit-samples/:sampleId': record((f) => ({
+    params: { sampleId: f.applicationId },
+  })),
+  'PUT /console/audit-samples/:sampleId/grants/:submissionId': record((f) => ({
+    params: { sampleId: f.applicationId, submissionId: f.applicationId },
+    json: { outcome: 'no_issues' },
+  })),
+  'GET /console/submissions/:submissionId/audits': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'GET /console/submissions/:submissionId/partners': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/submissions/:submissionId/partners': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { role: 'adviser', organisationId: f.organisationId },
+  })),
+  'PUT /console/submissions/:submissionId/partners/:partnerId': record((f) => ({
+    params: { submissionId: f.applicationId, partnerId: f.applicationId },
+    json: { role: 'adviser' },
+  })),
+  'DELETE /console/submissions/:submissionId/partners/:partnerId': record((f) => ({
+    params: { submissionId: f.applicationId, partnerId: f.applicationId },
+  })),
+  'GET /console/partnerships': list((f) => ({ query: { organisation: f.organisationId } })),
+  'GET /console/documents': record((f) => ({ query: { submission: f.applicationId } })),
+  'POST /console/documents/links': record((f) => ({
+    json: {
+      record: { submission: f.applicationId },
+      url: 'https://files.example.org/probe',
+      label: 'Probe',
+    },
+  })),
+  'DELETE /console/documents/links/:linkId': record((f) => ({
+    params: { linkId: f.applicationId },
+  })),
+  'GET /console/documents/files/:documentId': record((f) => ({
+    params: { documentId: f.fileId },
+  })),
+  'GET /console/document-hosts': list(() => ({})),
+  'PUT /console/document-hosts': own(OWN_FUNDER),
+  'GET /console/historic-imports': list(() => ({})),
+  'POST /console/historic-imports': own(OWN_FUNDER),
+  'POST /console/historic-imports/:importId/rows': record((f) => ({
+    params: { importId: f.programmeId },
+    json: {
+      rows: [
+        {
+          row: 1,
+          fileName: 'probe.pdf',
+          reference: f.applicationId,
+          label: null,
+          documentOn: null,
+        },
+      ],
+    },
+  })),
+  'GET /console/historic-imports/:importId/rows': record((f) => ({
+    params: { importId: f.programmeId },
+  })),
+  'GET /console/history-imports': list(() => ({})),
+  'POST /console/history-imports': own(OWN_FUNDER),
+  'GET /console/history-imports/:importId': record((f) => ({
+    params: { importId: f.programmeId },
+  })),
+  'PUT /console/history-imports/:importId/mapping': record((f) => ({
+    params: { importId: f.programmeId },
+    json: {
+      mapping: {
+        kind: 'payments',
+        columns: { reference: 'P', application: 'A', paidOn: 'D', amount: 'M', currency: null },
+        dates: 'day_first',
+      },
+      rowCount: 1,
+    },
+  })),
+  'POST /console/history-imports/:importId/check': record((f) => ({
+    params: { importId: f.programmeId },
+    json: { headings: ['P'], rows: [{ row: 1, cells: ['PROBE-1'] }] },
+  })),
+  'POST /console/history-imports/:importId/load': record((f) => ({
+    params: { importId: f.programmeId },
+    json: { headings: ['P'], rows: [{ row: 1, cells: ['PROBE-1'] }] },
+  })),
+  'GET /console/history-imports/:importId/rows': record((f) => ({
+    params: { importId: f.programmeId },
+  })),
+  'GET /console/submissions/:submissionId/history-payments': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'POST /console/historic-files/:documentId': record((f) => ({
+    params: { documentId: f.fileId },
+    file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'GET /console/organisation-change-requests': list((f) => ({
+    query: { organisation: f.organisationId, state: 'all' },
+  })),
+  'GET /console/organisation-change-requests/:requestId': record((f) => ({
+    params: { requestId: f.organisationId },
+  })),
+  'POST /console/organisation-change-requests/:requestId/approve': record((f) => ({
+    params: { requestId: f.organisationId },
+  })),
+  'POST /console/organisation-change-requests/:requestId/decline': record((f) => ({
+    params: { requestId: f.organisationId },
+    json: { reason: 'Probe' },
+  })),
   'GET /console/submissions/:submissionId': record((f) => ({
     params: { submissionId: f.applicationId },
   })),
@@ -418,6 +609,11 @@ export const cases: Record<string, Case> = {
   'DELETE /console/settings/theme/logo': own(OWN_FUNDER),
   'GET /console/settings/modules': list(() => ({})),
   'PATCH /console/settings/modules': own(OWN_FUNDER),
+  'GET /console/settings/currencies': list(() => ({})),
+  'PUT /console/settings/currencies': own(OWN_FUNDER),
+  'GET /console/exchange-rates': list(() => ({})),
+  'POST /console/exchange-rates': own(OWN_FUNDER),
+  'GET /console/award-currencies': list(() => ({})),
   'GET /console/team': list(() => ({})),
   'POST /console/team/invitations': own(OWN_FUNDER),
   'DELETE /console/team/invitations/:invitationId': record((f) => ({

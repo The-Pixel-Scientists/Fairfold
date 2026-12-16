@@ -131,6 +131,7 @@ describe('profileEnvironment', () => {
       TPS_FORMS_HASH_KEY_FILE: join(secrets, 'forms_hash_key'),
       TPS_BANK_DETAILS_SECRET_FILE: join(secrets, 'bank_details_secret'),
       TPS_CONNECT_SECRET_FILE: join(secrets, 'connect_secret'),
+      TPS_WAREHOUSE_SECRET_FILE: join(secrets, 'warehouse_secret'),
       TPS_CONSOLE_ORIGIN: 'http://console.localhost:41231',
       TPS_PORTAL_ORIGIN: 'http://portal.localhost:41232',
       TPS_SMTP_HOST: '127.0.0.1',

@@ -50,6 +50,11 @@ spec:
             - name: TPS_CONNECT_SECRET_FILE
               value: /run/secrets/connect_secret
             {{- end }}
+            {{- if .Values.secrets.warehouseSecret }}
+            # Opens the warehouse feeds' credentials the API sealed (ADR 0061).
+            - name: TPS_WAREHOUSE_SECRET_FILE
+              value: /run/secrets/warehouse_secret
+            {{- end }}
           resources:
             {{- toYaml .Values.worker.resources | nindent 12 }}
           volumeMounts:
@@ -68,4 +73,5 @@ spec:
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
         {{- if .Values.secrets.suppressionSecret }}{{ $_ := set $files "suppression_secret" "suppressionSecret" }}{{ $_ := set $files "unsubscribe_secret" "unsubscribeSecret" }}{{ end }}
         {{- if .Values.secrets.connectSecret }}{{ $_ := set $files "connect_secret" "connectSecret" }}{{ end }}
+        {{- if .Values.secrets.warehouseSecret }}{{ $_ := set $files "warehouse_secret" "warehouseSecret" }}{{ end }}
         {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}

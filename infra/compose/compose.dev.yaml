@@ -40,6 +40,10 @@ services:
       additional_contexts:
         db-scripts: ../../packages/db/scripts
     image: tps-dev-postgres:16.16
+    # packages/db/test/migrations.test.ts runs every down and up in one
+    # transaction, which holds a lock on each object it touches. The default
+    # of 64 per transaction stopped being enough at migration 0292.
+    command: [postgres, -c, max_locks_per_transaction=256]
     environment:
       <<: *postgres-credentials
       POSTGRES_DB: postgres

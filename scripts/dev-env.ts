@@ -63,7 +63,7 @@ const OWN_DATABASES = 'TPS_DEV_DATABASES';
 /**
  * The modules' features, each on in development (apps/api/src/config.ts): crm
  * merge previews, marketing email with its unsubscribe link, public forms,
- * payee bank details and connect's signed webhooks.
+ * payee bank details, connect's signed webhooks and warehouse feeds.
  * The registry keys and the sanctions list stay unset until ADR 0031 is amended.
  */
 const MODULE_SECRET_FILES = [
@@ -74,6 +74,7 @@ const MODULE_SECRET_FILES = [
   'TPS_FORMS_HASH_KEY_FILE',
   'TPS_BANK_DETAILS_SECRET_FILE',
   'TPS_CONNECT_SECRET_FILE',
+  'TPS_WAREHOUSE_SECRET_FILE',
 ] as const;
 /** Random for each worktree; see secretsFolder(). */
 const SECRET_FILES = [
@@ -163,6 +164,8 @@ export const PROFILES = {
     'TPS_DB_APP_QUEUE_PASSWORD',
     // The worker signs webhooks with the secrets the API sealed.
     'TPS_CONNECT_SECRET_FILE',
+    // The worker opens the warehouse feeds' credentials the API sealed.
+    'TPS_WAREHOUSE_SECRET_FILE',
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
     ...FILES,
@@ -303,6 +306,7 @@ export function developmentValues(
     TPS_FORMS_HASH_KEY_FILE: join(secrets, 'forms_hash_key'),
     TPS_BANK_DETAILS_SECRET_FILE: join(secrets, 'bank_details_secret'),
     TPS_CONNECT_SECRET_FILE: join(secrets, 'connect_secret'),
+    TPS_WAREHOUSE_SECRET_FILE: join(secrets, 'warehouse_secret'),
     TPS_SMTP_HOST: smtpPort.host_ip ?? '127.0.0.1',
     TPS_SMTP_PORT: smtpPort.published ?? '',
     // Mailpit on this machine. The API accepts none only for a loopback host.

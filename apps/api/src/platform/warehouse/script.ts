@@ -1,33 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The warehouse load script (ADR 0016): a header comment, then in one
-// transaction a CREATE TABLE for each table and a COPY block for its rows,
-// for loading into any PostgreSQL 16 or later with
+// The warehouse load script (ADR 0016, #214): a header comment, then in one
+// transaction a CREATE TABLE for each table under its star-schema name and a
+// COPY block for its rows, then a view of the current rows of each table that
+// keeps history, for loading into any PostgreSQL 16 or later with
 // `psql -v ON_ERROR_STOP=1 -f`. The script sets client_encoding to UTF8, so
 // the loader's locale cannot change what a value loads as. Table and column
-// names come only from the model in packages/domain, and each column is
-// written only if warehouseColumns() allows it under the classification map,
-// whatever a row holds. Values are escaped by copyValue().
+// names come only from the model in packages/domain, and each column only
+// if the classification map allows it (publish.ts). Values are escaped by
+// copyValue().
 
 import { idSchema } from '@pixel-scientists/domain';
-import {
-  warehouseColumns,
-  warehouseModelVersion,
-  warehouseTables,
-  type ClassificationLookup,
-  type WarehouseTable,
-  type WarehouseTableName,
-} from '@pixel-scientists/domain/warehouse';
+import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
 
-import { copyDecimal, copyRow } from './escape.ts';
-
-type Value = string | number | boolean | null;
-
-/** A table's rows as a contribution yields them: every column but `source_module`. */
-export interface TableRows {
-  readonly name: WarehouseTableName;
-  readonly rows: readonly Readonly<Record<string, unknown>>[];
-}
+import { copyDecimal, copyValue } from './escape.ts';
+import type { PublishedTable } from './publish.ts';
 
 export class SnapshotTooLarge extends Error {
   constructor() {
@@ -43,28 +30,15 @@ function identifier(name: string): string {
   return `"${name}"`;
 }
 
-function valueOf(row: Readonly<Record<string, unknown>>, table: string, column: string): Value {
-  const value = Object.hasOwn(row, column) ? row[column] : undefined;
-  if (
-    value === null ||
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  ) {
-    return value;
-  }
-  throw new Error(`A ${table} row has no value for ${column}.`);
-}
-
 /**
- * The script and the number of rows in each table, in the order given.
- * Throws SnapshotTooLarge as soon as the script passes `maxBytes`.
+ * The script and the number of rows in each table, by the model's name for
+ * it, in the order given. Throws SnapshotTooLarge as soon as the script passes
+ * `maxBytes`.
  */
 export function writeScript(input: {
   readonly tenantId: string;
   readonly at: Date;
-  readonly tables: readonly TableRows[];
-  readonly classification: ClassificationLookup;
+  readonly tables: readonly PublishedTable[];
   readonly maxBytes: number;
 }): { script: string; counts: Record<string, number> } {
   const parts: string[] = [];
@@ -81,43 +55,48 @@ export function writeScript(input: {
       // The file is UTF-8, whatever locale the loading machine's psql runs in.
       "SET client_encoding = 'UTF8';\nBEGIN;\n\n",
   );
-  const written = input.tables.map(({ name, rows }) => {
-    const model: WarehouseTable = warehouseTables[name];
-    const allowed = new Set(warehouseColumns(name, input.classification));
-    const columns = Object.entries(model.columns).filter(([column]) => allowed.has(column));
+  for (const { name, key, columns } of input.tables) {
     add(
       `CREATE TABLE ${identifier(name)} (\n` +
         columns
           .map(
-            ([column, { type, nullable }]) =>
+            ({ name: column, type, nullable }) =>
               `  ${identifier(column)} ${type}${nullable ? '' : ' NOT NULL'},\n`,
           )
           .join('') +
-        `  PRIMARY KEY (${identifier(model.key)})\n);\n\n`,
+        `  PRIMARY KEY (${identifier(key)})\n);\n\n`,
     );
-    return { name, model, columns, rows };
-  });
+  }
 
   const counts: Record<string, number> = {};
-  for (const { name, model, columns, rows } of written) {
-    const list = columns.map(([column]) => identifier(column)).join(', ');
+  for (const { table, name, columns, rows } of input.tables) {
+    const list = columns.map(({ name: column }) => identifier(column)).join(', ');
     add(`COPY ${identifier(name)} (${list}) FROM stdin;\n`);
     for (const row of rows) {
       add(
-        copyRow(
-          columns.map(([column, { from, nullable, type }]) => {
-            if (from === 'module') return model.module;
-            const value = valueOf(row, name, column);
-            if (value === null && !nullable) throw new Error(`${name}.${column} must not be null.`);
+        `${row
+          .map((value, index) => {
+            const column = columns[index];
+            if (value === null && column?.nullable === false) {
+              throw new Error(`${name}.${column.name} must not be null.`);
+            }
             // Only a numeric column takes decimal places; any other number must be whole.
-            return type === 'numeric' && typeof value === 'number' ? copyDecimal(value) : value;
-          }),
-        ),
+            return column?.type === 'numeric' && typeof value === 'number'
+              ? copyDecimal(value)
+              : copyValue(value);
+          })
+          .join('\t')}\n`,
       );
     }
     add('\\.\n\n');
-    counts[name] = rows.length;
+    counts[table] = rows.length;
   }
-  add('COMMIT;\n');
+  for (const { name, view } of input.tables) {
+    if (view === undefined) continue;
+    add(
+      `CREATE VIEW ${identifier(view)} AS SELECT * FROM ${identifier(name)} WHERE "is_current";\n`,
+    );
+  }
+  add('\nCOMMIT;\n');
   return { script: parts.join(''), counts };
 }

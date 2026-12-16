@@ -35,6 +35,22 @@ const consent: SubjectRule = {
     )?.person_id ?? null,
 };
 
+const event: SubjectRule = {
+  none: 'An event as a whole; each person at it is an attendance row with its own events.',
+};
+
+/** The attendance row's person. A removal is recorded before the row goes. */
+const attendee: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await engageDb(tx)
+        .selectFrom('engage.event_attendee')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
 export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>> = {
   'engage.mailing.created': mailing,
   'engage.mailing.changed': mailing,
@@ -49,4 +65,11 @@ export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>
   'engage.story_consent.recorded': consent,
   'engage.story_consent.removed': consent,
   'engage.story_consent.withdrawn': consent,
+  'engage.event.created': event,
+  'engage.event.changed': event,
+  'engage.event.removed': event,
+  'engage.event.cancelled': event,
+  'engage.event_attendee.added': attendee,
+  'engage.event_attendee.changed': attendee,
+  'engage.event_attendee.removed': attendee,
 };

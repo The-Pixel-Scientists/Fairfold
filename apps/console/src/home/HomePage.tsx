@@ -12,7 +12,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
-import { moduleOn } from '@pixel-scientists/domain/platform';
+import { isCurrency, minorDigitsOf, moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 
 import { groupedItems } from '../shell/navigation.ts';
@@ -20,12 +20,13 @@ import type { NavigationSession } from '../shell/navigation.ts';
 import { loadHome } from './home.ts';
 import type { Home, Task } from './home.ts';
 
-const pounds = (minor: number) =>
+/** Whole units of the base currency, such as £187,500 (#144). */
+const pounds = (minor: number, currency: string) =>
   new Intl.NumberFormat('en-GB', {
     style: 'currency',
-    currency: 'GBP',
+    currency: isCurrency(currency) ? currency : 'GBP',
     maximumFractionDigits: 0,
-  }).format(minor / 100);
+  }).format(minor / 10 ** (isCurrency(currency) ? minorDigitsOf(currency) : 2));
 
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);
@@ -78,16 +79,16 @@ function Grants({ home }: { home: Home }) {
             value: totals.live.toLocaleString('en-GB'),
             detail: `${totals.grants.toLocaleString('en-GB')} awarded in all`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor) },
+          { label: 'Awarded', value: pounds(totals.awardedMinor, home.currency) },
           {
             label: 'Paid',
-            value: pounds(totals.paidMinor),
+            value: pounds(totals.paidMinor, home.currency),
             detail: `${String(percent(totals.paidMinor, totals.awardedMinor))}% of the total awarded`,
           },
           {
             label: 'Still to pay',
-            value: pounds(totals.remainingMinor),
-            detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
+            value: pounds(totals.remainingMinor, home.currency),
+            detail: `${pounds(totals.dueSoonMinor, home.currency)} due in the next 90 days`,
           },
           {
             label: 'Late reports',
@@ -101,7 +102,7 @@ function Grants({ home }: { home: Home }) {
           label="Paid so far"
           value={totals.paidMinor}
           max={totals.awardedMinor}
-          valueText={`${pounds(totals.paidMinor)} of ${pounds(totals.awardedMinor)}`}
+          valueText={`${pounds(totals.paidMinor, home.currency)} of ${pounds(totals.awardedMinor, home.currency)}`}
           tone="success"
         />
       )}

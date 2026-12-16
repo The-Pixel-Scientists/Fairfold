@@ -33,7 +33,7 @@ GENERATED=(
   app_auth_password app_queue_password backup_reader_password
   auth_secret request_limit_key subject_kek
   crm_preview_secret suppression_secret unsubscribe_secret forms_proof_key
-  forms_hash_key bank_details_secret connect_secret
+  forms_hash_key bank_details_secret connect_secret warehouse_secret
   storage_admin_secret_key storage_write_secret_key storage_read_secret_key
   storage_scanner_secret_key storage_removal_secret_key
   storage_jwt_write_key storage_jwt_read_key storage_jwt_filer_write_key

@@ -40,10 +40,14 @@ describe('engage routes', () => {
       .map(([name]) => name);
     expect(open.sort()).toEqual([
       'estimateAudience',
+      'getEvent',
       'getMailing',
       'getStory',
+      'listAttendance',
       'listAudienceOptions',
       'listDeliveries',
+      'listEventChoices',
+      'listEvents',
       'listMailings',
       'listPersonDeliveries',
       'listPublishedStories',
@@ -61,8 +65,8 @@ it('each engage audit action finds its subject or says why it has none, and no o
   expect(Object.keys(server.engageSubjectRules).sort()).toEqual([...engageAuditActions].sort());
   for (const [action, rule] of Object.entries(server.engageSubjectRules)) {
     if ('none' in rule) expect(rule.none.length, action).toBeGreaterThan(0);
-    // Only a consent's events are about a person.
-    else expect(action, action).toMatch(/^engage\.story_consent\./);
+    // Only a consent's and an attendance row's events are about a person.
+    else expect(action, action).toMatch(/^engage\.(?:story_consent|event_attendee)\./);
   }
 });
 
@@ -97,7 +101,7 @@ describe('engage subject tables', () => {
     expect(files).toContain('sending.ts');
     for (const name of files) {
       const source = readFileSync(`${import.meta.dirname}/${name}`, 'utf8');
-      expect(source, name).not.toMatch(/['"`](?:party|crm|grants)\.[a-z_]+/);
+      expect(source, name).not.toMatch(/['"`](?:party|crm|grants|forms)\.[a-z_]+/);
     }
   });
 });

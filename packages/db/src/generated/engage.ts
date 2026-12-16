@@ -23,6 +23,40 @@ export interface EngageDelivery {
   updated_at: Generated<Timestamp>;
 }
 
+export interface EngageEvent {
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  capacity: number | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  ends_on: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  place: Generated<string>;
+  programme_id: string | null;
+  registration_form_id: string | null;
+  starts_on: Timestamp;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface EngageEventAttendee {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  event_id: string;
+  id: Generated<string>;
+  organisation_id: string | null;
+  person_id: string;
+  source: Generated<string>;
+  status: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface EngageMailing {
   audience_id: string | null;
   audience_kind: string | null;
@@ -76,6 +110,8 @@ export interface EngageStoryConsent {
 
 export interface DB {
   'engage.delivery': EngageDelivery;
+  'engage.event': EngageEvent;
+  'engage.event_attendee': EngageEventAttendee;
   'engage.mailing': EngageMailing;
   'engage.story': EngageStory;
   'engage.story_consent': EngageStoryConsent;

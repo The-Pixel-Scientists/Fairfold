@@ -80,8 +80,8 @@ describe('grants.application', { timeout: 30_000 }, () => {
     ["refuses another tenant's round", { round_id: '<strangers round>' }, '23503'],
     ['refuses a creator from another tenant', { created_by: '<stranger>' }, '23503'],
     ['refuses a person as the organisation', { organisation_id: '<person>' }, '23503'],
-    ['refuses a new submitted application', { status: 'submitted' }, '42501'],
-    ['refuses answers on a new application', { answers: {} }, '42501'],
+    ['refuses a new submitted application', { status: 'submitted' }, '55000'],
+    ['refuses answers on a new application', { answers: { f_a: 'An answer' } }, '55000'],
   ])('%s', async (_, change: Row, expected) => {
     const ids: Readonly<Record<string, string>> = {
       '<other form>': otherRound.formVersion,

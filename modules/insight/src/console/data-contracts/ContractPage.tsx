@@ -2,6 +2,13 @@
 
 import { DataTable, EmptyState, PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  currentView,
+  keepsHistory,
+  starName,
+  starTables,
+  type WarehouseTableName,
+} from '@pixel-scientists/domain/warehouse';
 
 import type { DataContractList } from '../../contracts/index.ts';
 import { loadDataContracts } from '../api.ts';
@@ -10,6 +17,24 @@ import { insightPath } from '../paths.ts';
 import { Section } from '../parts.tsx';
 
 type ContractColumn = DataContractList['contracts'][number]['tables'][number]['columns'][number];
+
+/** Where a funder's warehouse holds the table (#214), in words. */
+function published(name: string) {
+  if (!Object.hasOwn(starTables, name)) return null;
+  const table = name as WarehouseTableName;
+  return keepsHistory(table) ? (
+    <>
+      {' '}
+      In the warehouse as <code>{starName(table)}</code>, one row for each version, with{' '}
+      <code>{currentView(table)}</code> holding the current rows.
+    </>
+  ) : (
+    <>
+      {' '}
+      In the warehouse as <code>{starName(table)}</code>.
+    </>
+  );
+}
 
 const columns: readonly Column<ContractColumn>[] = [
   { key: 'name', header: 'Column', rowHeader: true, cell: (row) => <code>{row.name}</code> },
@@ -52,7 +77,7 @@ export default function ContractPage({ module }: { module: string }) {
               {contract.tables.map((table) => (
                 <Section key={table.name} title={plainName(table.name)}>
                   <p className="text-body text-muted">
-                    One row for {table.rows}. Key: <code>{table.key}</code>.
+                    One row for {table.rows}. Key: <code>{table.key}</code>.{published(table.name)}
                   </p>
                   <DataTable
                     caption={`Columns of ${plainName(table.name)}`}

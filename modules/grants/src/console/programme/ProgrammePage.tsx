@@ -5,6 +5,7 @@ import {
   DataTable,
   EmptyState,
   Link,
+  LongText,
   PageHeader,
   SummaryList,
   useLoad,
@@ -22,6 +23,8 @@ import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatAwards, formatLocalDay } from './format.ts';
 import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
 import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
+import { ProgrammeCaseSection } from './ProgrammeCase.tsx';
+import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
 import { DownloadSetUp, FileProblem } from './ProgrammeFile.tsx';
 import {
   editProgrammePath,
@@ -209,7 +212,9 @@ function Programme({ programmeId }: { programmeId: string }) {
                         description === '' ? (
                           <span className="text-muted">No description yet.</span>
                         ) : (
-                          <span className="whitespace-pre-line">{description}</span>
+                          <LongText as="span" lines={6} label="the description">
+                            {description}
+                          </LongText>
                         ),
                     },
                   ]}
@@ -217,6 +222,8 @@ function Programme({ programmeId }: { programmeId: string }) {
               </Section>
             )}
           </WhenLoaded>
+          <ProgrammeCaseSection programmeId={programmeId} />
+          <LinkedDocumentsPanel recordKey={`programme:${programmeId}`} />
           <Rounds programmeId={programmeId} />
           <OutcomeEmails programmeId={programmeId} />
         </div>

@@ -4,12 +4,21 @@ import { randomUUID } from 'node:crypto';
 
 import { classification } from '@pixel-scientists/db/classification';
 import {
+  warehouseColumns,
   warehouseModelVersion,
   type ClassificationLookup,
+  type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it } from 'vitest';
 
-import { SnapshotTooLarge, writeScript, type TableRows } from './script.ts';
+import { publishedValues } from './history.ts';
+import { publishVersions } from './publish.ts';
+import { SnapshotTooLarge, writeScript } from './script.ts';
+
+interface TableRows {
+  readonly name: WarehouseTableName;
+  readonly rows: readonly Readonly<Record<string, unknown>>[];
+}
 
 const tenantId = randomUUID();
 const at = new Date('2026-10-23T09:30:00.000Z');
@@ -24,6 +33,12 @@ const organisation = (overrides: Record<string, unknown> = {}) => ({
   org_id: 'GB-CHC-1234567',
   org_id_verified: true,
   created_at: '2026-10-01T10:00:00.000Z',
+  identifier_gb_chc: '1234567',
+  identifier_gb_sc: null,
+  identifier_gb_nic: null,
+  identifier_gb_coh: null,
+  identifier_gb_mpr: null,
+  identifier_xi_ror: null,
   ...overrides,
 });
 
@@ -34,8 +49,20 @@ const script = (
   writeScript({
     tenantId,
     at,
-    tables,
-    classification: options.classification ?? classification,
+    // Each row as its first version, kept at `at`, as the snapshot publishes it.
+    tables: tables.map(({ name, rows }) => {
+      const map = options.classification ?? classification;
+      const allowed = warehouseColumns(name, map);
+      const versions = rows.map((row, index) => ({
+        sk: String(index + 1),
+        changeSeq: String(index + 1),
+        rowId: String(row['id']),
+        values: publishedValues(name, row, allowed),
+        validFrom: at,
+        validTo: null,
+      }));
+      return publishVersions(name, versions, new Map(), map);
+    }),
     maxBytes: options.maxBytes ?? MAX,
   });
 
@@ -58,6 +85,34 @@ describe('writeScript', () => {
     const { script: text, counts } = script([{ name: 'organisation', rows: [first, second] }]);
 
     expect(counts).toEqual({ organisation: 2 });
+    const values = (
+      row: ReturnType<typeof organisation>,
+      sk: string,
+      website: string,
+      orgId: string,
+      verified: string,
+      chc: string,
+    ) =>
+      [
+        sk,
+        row.id,
+        'active',
+        'Northfield Allotment Society',
+        'charity',
+        website,
+        orgId,
+        verified,
+        '2026-10-01T10:00:00.000Z',
+        chc,
+        '\\N',
+        '\\N',
+        '\\N',
+        '\\N',
+        '\\N',
+        '2026-10-23T09:30:00.000Z',
+        '\\N',
+        't',
+      ].join('\t');
     expect(text.split('\n')).toEqual([
       '-- Warehouse snapshot',
       `-- Tenant: ${tenantId}`,
@@ -67,40 +122,34 @@ describe('writeScript', () => {
       "SET client_encoding = 'UTF8';",
       'BEGIN;',
       '',
-      'CREATE TABLE "organisation" (',
-      '  "id" uuid NOT NULL,',
-      '  "status" text NOT NULL,',
-      '  "name" text NOT NULL,',
-      '  "legal_form" text NOT NULL,',
+      'CREATE TABLE "dim_organisation" (',
+      '  "organisation_sk" bigint NOT NULL,',
+      '  "organisation_id" uuid NOT NULL,',
+      '  "status" text,',
+      '  "name" text,',
+      '  "legal_form" text,',
       '  "website" text,',
       '  "org_id" text,',
       '  "org_id_verified" boolean,',
-      '  "created_at" timestamptz NOT NULL,',
-      '  PRIMARY KEY ("id")',
+      '  "created_at" timestamptz,',
+      '  "identifier_gb_chc" text,',
+      '  "identifier_gb_sc" text,',
+      '  "identifier_gb_nic" text,',
+      '  "identifier_gb_coh" text,',
+      '  "identifier_gb_mpr" text,',
+      '  "identifier_xi_ror" text,',
+      '  "valid_from" timestamptz NOT NULL,',
+      '  "valid_to" timestamptz,',
+      '  "is_current" boolean NOT NULL,',
+      '  PRIMARY KEY ("organisation_sk")',
       ');',
       '',
-      'COPY "organisation" ("id", "status", "name", "legal_form", "website", "org_id", "org_id_verified", "created_at") FROM stdin;',
-      [
-        first.id,
-        'active',
-        'Northfield Allotment Society',
-        'charity',
-        'https://example.org',
-        'GB-CHC-1234567',
-        't',
-        '2026-10-01T10:00:00.000Z',
-      ].join('\t'),
-      [
-        second.id,
-        'active',
-        'Northfield Allotment Society',
-        'charity',
-        '\\N',
-        '\\N',
-        '\\N',
-        '2026-10-01T10:00:00.000Z',
-      ].join('\t'),
+      'COPY "dim_organisation" ("organisation_sk", "organisation_id", "status", "name", "legal_form", "website", "org_id", "org_id_verified", "created_at", "identifier_gb_chc", "identifier_gb_sc", "identifier_gb_nic", "identifier_gb_coh", "identifier_gb_mpr", "identifier_xi_ror", "valid_from", "valid_to", "is_current") FROM stdin;',
+      values(first, '1', 'https://example.org', 'GB-CHC-1234567', 't', '1234567'),
+      values(second, '2', '\\N', '\\N', '\\N', '1234567'),
       '\\.',
+      '',
+      'CREATE VIEW "dim_organisation_current" AS SELECT * FROM "dim_organisation" WHERE "is_current";',
       '',
       'COMMIT;',
       '',
@@ -109,7 +158,7 @@ describe('writeScript', () => {
 
   it('fills source_module with the feeding module, and writes an empty table as an empty block', () => {
     const { script: text } = script([{ name: 'programme', rows: [] }]);
-    expect(text).toContain('  "source_module" text NOT NULL,');
+    expect(text).toContain('  "source_module" text,');
     expect(text).toContain('FROM stdin;\n\\.\n');
 
     const row = {
@@ -120,7 +169,7 @@ describe('writeScript', () => {
       created_at: '2026-10-01T10:00:00.000Z',
     };
     const { script: filled } = script([{ name: 'programme', rows: [row] }]);
-    expect(filled).toContain(`${row.id}\tgrants\tCommunity grants\t`);
+    expect(filled).toContain(`\t${row.id}\tgrants\tCommunity grants\t`);
   });
 
   it('drops a column whose source is classified personal, from the table and from every row', () => {
@@ -134,7 +183,7 @@ describe('writeScript', () => {
 
     expect(text).not.toContain('website');
     expect(text).not.toContain(website);
-    expect(text).toContain('"name" text NOT NULL');
+    expect(text).toContain('"name" text,');
   });
 
   it('drops a column that has any source classified special category, and a derived one with it', () => {
@@ -193,9 +242,16 @@ describe('writeScript', () => {
     const copy = lines.findIndex((line) => line.startsWith('COPY'));
     expect(lines.slice(copy + 1, copy + 1 + rows.length)).toHaveLength(rows.length);
     for (const line of lines.slice(copy + 1, copy + 1 + rows.length)) {
-      expect(line.split('\t')).toHaveLength(8);
+      expect(line.split('\t')).toHaveLength(18);
     }
-    expect(lines.slice(copy + 1 + rows.length)).toEqual(['\\.', '', 'COMMIT;', '']);
+    expect(lines.slice(copy + 1 + rows.length)).toEqual([
+      '\\.',
+      '',
+      'CREATE VIEW "dim_organisation_current" AS SELECT * FROM "dim_organisation" WHERE "is_current";',
+      '',
+      'COMMIT;',
+      '',
+    ]);
   });
 
   it('refuses a missing value, a null in a column that is not null, and a value of another kind', () => {
@@ -226,14 +282,16 @@ describe('writeScript', () => {
       ...overrides,
     });
     const { script: text } = script([{ name: 'impact_target', rows: [target()] }]);
-    expect(text).toContain('  "baseline" numeric,\n  "target" numeric NOT NULL,\n');
-    expect(text).toMatch(/\t2026-04-01\t2027-03-31\t\\N\t120\.5\n/);
+    expect(text).toContain('  "baseline" numeric,\n  "target" numeric,\n');
+    expect(text).toMatch(/\t2026-04-01\t2027-03-31\t\\N\t120\.5\t2026-10-23T09:30:00\.000Z\t/);
     expect(() =>
       script([{ name: 'impact_target', rows: [target({ target: Number.NaN })] }]),
-    ).toThrow(/not a number/);
+    ).toThrow(/impact_target\.target holds a number it cannot/);
 
     const outcome = { id: randomUUID(), framework_id: randomUUID(), name: 'Skills', position: 1.5 };
-    expect(() => script([{ name: 'impact_outcome', rows: [outcome] }])).toThrow(/whole number/);
+    expect(() => script([{ name: 'impact_outcome', rows: [outcome] }])).toThrow(
+      /impact_outcome\.position holds a number it cannot/,
+    );
   });
 
   it('refuses a tenant id that is not an id, so the header cannot carry SQL', () => {
@@ -242,7 +300,6 @@ describe('writeScript', () => {
         tenantId: 'x\nDROP TABLE person;',
         at,
         tables: [],
-        classification,
         maxBytes: MAX,
       }),
     ).toThrow();

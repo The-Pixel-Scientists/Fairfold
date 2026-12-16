@@ -147,12 +147,14 @@ describe('crm.erase_subject', { timeout: 60_000 }, () => {
       'crm.interaction': 1,
       'crm.import_row': 2,
       'crm.external_reference': 1,
+      'crm.logged_email': 0,
     });
     expect(await state()).toEqual(cleared());
     expect((await clearCrm()).row?.['counts']).toEqual({
       'crm.interaction': 0,
       'crm.import_row': 0,
       'crm.external_reference': 0,
+      'crm.logged_email': 0,
     });
   });
 
@@ -185,6 +187,7 @@ describe('crm.erase_subject', { timeout: 60_000 }, () => {
       'crm.interaction': 1,
       'crm.import_row': 2,
       'crm.external_reference': 1,
+      'crm.logged_email': 0,
     });
     expect(await state()).toEqual(cleared());
   });

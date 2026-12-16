@@ -44,6 +44,8 @@ const HANDLERS = [
   'modules/grants/src/server/award/handlers.ts',
   'modules/grants/src/server/award/approvals.ts',
   'modules/grants/src/server/award/tables.ts',
+  // And a programme's case (#208): put forward, approved, rejected or withdrawn.
+  'modules/grants/src/server/programme/case.ts',
 ];
 
 describe('who can change an approval', () => {

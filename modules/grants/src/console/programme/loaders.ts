@@ -4,18 +4,26 @@
 // useLoad reads again only when the page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 
 import {
+  approveProgrammeCase,
   getEmailTemplates,
   getProgramme,
+  getProgrammeCase,
   getProgrammeHistory,
   getReminderSetting,
   getRound,
   getRoundHistory,
   listProgrammes,
   listRounds,
+  listProgrammeCaseChoices,
   listStages,
+  rejectProgrammeCase,
+  submitProgrammeCase,
+  withdrawProgrammeCase,
 } from '../../contracts/index.ts';
+import type { ProgrammeCaseInput } from '../../contracts/index.ts';
 
 export const loadProgrammes = () => call(listProgrammes, {});
 
@@ -52,3 +60,31 @@ export async function loadEmailPage(programmeId: string) {
   ]);
   return { programme, templates };
 }
+
+export const loadProgrammeCase = (programmeId: string) =>
+  call(getProgrammeCase, { params: { programmeId } });
+
+/** A programme, its case and who and what the case can name, for the case's own page. */
+export async function loadCasePage(programmeId: string) {
+  const [programme, programmeCase, choices] = await Promise.all([
+    call(getProgramme, { params: { programmeId } }),
+    call(getProgrammeCase, { params: { programmeId } }),
+    call(listProgrammeCaseChoices, {}),
+  ]);
+  return { programme, programmeCase, choices };
+}
+
+/** Moves a case on: put it forward, withdraw it, or approve it. */
+export function actOnCase(programmeId: string, action: 'submit' | 'withdraw' | 'approve') {
+  const route = {
+    submit: submitProgrammeCase,
+    withdraw: withdrawProgrammeCase,
+    approve: approveProgrammeCase,
+  }[action];
+  return call(route, { params: { programmeId } });
+}
+
+export const rejectCase = (programmeId: string, reasonCode: (typeof rejectionReasons)[number]) =>
+  call(rejectProgrammeCase, { params: { programmeId }, body: { reasonCode } });
+
+export type { ProgrammeCaseInput };

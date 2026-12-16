@@ -54,7 +54,8 @@ export type SubmissionTables = {
     round_id: string;
     form_version_id: string;
     applicant_person_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    host_organisation_id: string | null;
     status: ApplicationStatus;
     answers: unknown;
     /** Set for every submitted or withdrawn application, which are the only ones read here. */

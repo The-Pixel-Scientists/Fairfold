@@ -57,12 +57,12 @@ describe('grants.decision', { timeout: 30_000 }, () => {
     ['refuses a waiting list place with an amount', { outcome: 'waitlisted' }, '23514'],
     ['refuses an amount of nothing', { amount_minor: 0 }, '23514'],
     ['refuses an amount over the bound', { amount_minor: 100_000_000_001 }, '23514'],
-    ['refuses another currency', { currency: 'EUR' }, '23514'],
+    ["refuses a currency other than its round's", { currency: 'EUR' }, '23514'],
     ['refuses an unknown outcome', { outcome: 'deferred', ...NO_AMOUNT }, '23514'],
     ["refuses another tenant's application", { application_id: '<strangers app>' }, '23503'],
     ['refuses a recorder from another tenant', { recorded_by: '<stranger>' }, '23503'],
-    ['refuses a release from the caller', { released_by: '<manager>' }, '42501'],
-    ['refuses a recording time from the caller', { recorded_at: '2000-01-01' }, '42501'],
+    ['refuses a release from the caller', { released_by: '<manager>' }, '55000'],
+    ['refuses a recording time from the caller', { recorded_at: '2000-01-01' }, '55000'],
   ])('%s', async (_, change: Row, expected) => {
     const ids: Readonly<Record<string, string>> = {
       '<strangers app>': strangers.application,

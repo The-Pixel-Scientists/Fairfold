@@ -239,6 +239,7 @@ describe('organisation', () => {
         source: { module: 'grants', entityType: 'grants.application', entityId: id(11) },
         summary: null,
         recordedBy: null,
+        loggedEmailId: null,
       },
     ],
     nextCursor: null,

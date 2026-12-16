@@ -132,6 +132,46 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.email_template.test_sent',
   'grants.programme_config.exported',
   'grants.programme_config.imported',
+  // The risk register (#198). Ids, keys, scores and dates only, never a
+  // title, description or mitigation.
+  'grants.application.risk_added',
+  'grants.application.risk_changed',
+  'grants.application.risk_reviewed',
+  // Audit samples (#210). The seed and rules are configuration; an outcome's
+  // note is never kept in the log.
+  'grants.audit_sample.drawn',
+  'grants.application.audit_recorded',
+  // Partners (#195). Ids, roles and shares only, never the note.
+  'grants.application.partner_added',
+  'grants.application.partner_changed',
+  'grants.application.partner_removed',
+  // A programme's case (#208). Ids, the activity, budget and who sponsors
+  // and holds it, never the words of the case.
+  'grants.programme.case_saved',
+  'grants.programme.case_submitted',
+  'grants.programme.case_approved',
+  'grants.programme.case_rejected',
+  'grants.programme.case_withdrawn',
+  // Who may enter a round (#194). Ids, the access, the feeding round and the
+  // months, never an invitation's note.
+  'grants.round.entry_changed',
+  'grants.round.organisation_invited',
+  'grants.round.invitation_revoked',
+  // Linked documents and historic files (#213). Ids, hosts, states and row
+  // numbers, never an address's path, a label or a file's name.
+  'grants.document.linked',
+  'grants.document.unlinked',
+  'grants.document.hosts_set',
+  'grants.historic_import.started',
+  'grants.historic_import.rows_added',
+  'grants.historic_file.stored',
+  'grants.historic_file.refused',
+  // Grants history from another system (#215). Ids, kinds, row numbers and
+  // counts, never a cell of the file.
+  'grants.history_import.started',
+  'grants.history_import.mapping_changed',
+  'grants.history_import.checked',
+  'grants.history_import.loaded',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

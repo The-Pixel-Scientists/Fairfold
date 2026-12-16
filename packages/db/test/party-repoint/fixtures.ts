@@ -36,6 +36,7 @@ export interface RepointRows {
 export const REPOINT_COLUMNS = [
   'grants.application.applicant_person_id',
   'grants.application.organisation_id',
+  'grants.application.host_organisation_id',
   'grants.decision_email.recipient_person_id',
   'grants.adjustment.organisation_id',
   'grants.message_notification.recipient_person_id',
@@ -44,6 +45,11 @@ export const REPOINT_COLUMNS = [
   'privacy.rights_request.subject_person_id',
   'assure.monitoring_visit.organisation_id',
   'assure.visit_attendee.person_id',
+  'grants.application_partner.organisation_id',
+  'grants.application_partner.person_id',
+  'grants.round_invitation.organisation_id',
+  'grants.document_link.organisation_id',
+  'grants.historic_file.organisation_id',
 ] as const;
 
 /**
@@ -54,6 +60,15 @@ export const SET_ONCE_COLUMNS = [
   'assure.lookup_officer.person_id',
   'assure.screening_match.subject_party_id',
 ] as const;
+
+/** A partner on `application`, without its party keys. */
+const partnerRow = (tenant: TestTenant, application: string, member: string): Row => ({
+  tenant_id: tenant.id,
+  application_id: application,
+  role: 'delivery_partner',
+  created_by: member,
+  updated_by: member,
+});
 
 /** A row for each of REPOINT_COLUMNS in `tenant`, and a survivor of each kind. */
 export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
@@ -72,7 +87,7 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
     const key = (table: string, column: string, id: string, loser = person): PartyKey => ({
       table,
       column,
-      kind: column === 'organisation_id' ? 'organisation' : 'person',
+      kind: column.endsWith('organisation_id') ? 'organisation' : 'person',
       id,
       loser,
     });
@@ -80,6 +95,23 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
       keys: [
         key('grants.application', 'applicant_person_id', released.application),
         key('grants.application', 'organisation_id', released.application, organisation),
+        // An individual's application the organisation hosts (#209).
+        key(
+          'grants.application',
+          'host_organisation_id',
+          await insert('grants.application', {
+            tenant_id: tenant.id,
+            round_id: released.parts.round,
+            form_version_id: released.parts.formVersion,
+            applicant_person_id: await addPerson(client, tenant),
+            organisation_id: null,
+            applicant_kind: 'individual',
+            host_organisation_id: organisation,
+            created_by: released.parts.member,
+            updated_by: released.parts.member,
+          }),
+          organisation,
+        ),
         key(
           'grants.decision_email',
           'recipient_person_id',
@@ -129,6 +161,66 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             visit_id: visit,
             person_id: person,
           }),
+        ),
+        key(
+          'grants.application_partner',
+          'organisation_id',
+          await insert('grants.application_partner', {
+            ...partnerRow(tenant, released.application, released.manager),
+            organisation_id: organisation,
+          }),
+          organisation,
+        ),
+        key(
+          'grants.application_partner',
+          'person_id',
+          await insert('grants.application_partner', {
+            ...partnerRow(tenant, released.application, released.manager),
+            person_id: person,
+          }),
+        ),
+        key(
+          'grants.round_invitation',
+          'organisation_id',
+          await insert('grants.round_invitation', {
+            tenant_id: tenant.id,
+            round_id: released.parts.round,
+            organisation_id: organisation,
+            invited_by: released.manager,
+          }),
+          organisation,
+        ),
+        key(
+          'grants.document_link',
+          'organisation_id',
+          await insert('grants.document_link', {
+            tenant_id: tenant.id,
+            organisation_id: organisation,
+            url: 'https://files.example.org/agreements/1',
+            host: 'files.example.org',
+            label: 'Signed agreement',
+            created_by: released.manager,
+          }),
+          organisation,
+        ),
+        key(
+          'grants.historic_file',
+          'organisation_id',
+          await insert('grants.historic_file', {
+            tenant_id: tenant.id,
+            import_id: await insert('grants.historic_import', {
+              tenant_id: tenant.id,
+              title: 'Earlier system',
+              match_on: 'organisation',
+              created_by: released.manager,
+            }),
+            row_number: 1,
+            file_name: 'report.pdf',
+            reference: 'ORG-1',
+            organisation_id: organisation,
+            state: 'waiting',
+          }),
+          organisation,
         ),
       ],
       survivor: {

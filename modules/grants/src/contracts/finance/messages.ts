@@ -6,14 +6,18 @@
 
 import { catalogueParams } from '@pixel-scientists/domain/platform';
 
+/** Payments has no rate for the award's currency yet (#144). */
+export const noRateMessage = (currency: string): string =>
+  `Record an exchange rate for ${currency} in Settings before sending this payment, so Payments can total it with the rest.`;
+
 export const financeMessages = {
   category: 'Enter a category, such as Staff or Equipment.',
   hiddenCharacters: 'Remove line breaks and hidden characters.',
   year: 'Enter a year from 2000 to 2100.',
   quarter: 'Choose a quarter from 1 to 4, or the whole year.',
   amount: 'Enter an amount in pounds, such as 2500 or 2500.50.',
-  amountTooLarge: 'Enter an amount of £1,000,000,000 or less.',
-  paymentAmount: 'Enter an amount of more than £0.',
+  amountTooLarge: 'Enter an amount of 1,000,000,000 or less.',
+  paymentAmount: 'Enter an amount of more than 0.',
   lineOnce: 'Each category appears once for each year or quarter. Add the amounts together.',
   condition: 'Say what this payment depends on, such as an accepted progress report.',
   noCondition: 'Leave the condition empty for a payment the funder is bound to make.',

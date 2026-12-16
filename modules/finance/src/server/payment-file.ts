@@ -7,6 +7,8 @@
 // A cell that a spreadsheet would read as a formula is given a leading
 // apostrophe, since the name on an account is whatever a payee typed.
 
+import { minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
+
 export interface PaymentLine {
   readonly accountName: string;
   readonly sortCode: string;
@@ -37,24 +39,32 @@ function cell(value: string): string {
 
 /** Pence as pounds with two decimal places, with no rounding to go wrong. */
 export function pounds(amountMinor: number): string {
-  const whole = Math.trunc(amountMinor / 100);
-  return `${String(whole)}.${String(amountMinor % 100).padStart(2, '0')}`;
+  return majorText(amountMinor, 'GBP');
+}
+
+/** Minor units as major units with the currency's decimal places (#144): none for yen. */
+export function majorText(amountMinor: number, currency: Currency): string {
+  const digits = minorDigitsOf(currency);
+  if (digits === 0) return String(amountMinor);
+  const scale = 10 ** digits;
+  const whole = Math.trunc(amountMinor / scale);
+  return `${String(whole)}.${String(amountMinor % scale).padStart(digits, '0')}`;
 }
 
 /** A reference a bank statement can carry: 12 characters from the request's id. */
 export const referenceOf = (requestId: string): string =>
   `FF${requestId.replaceAll('-', '').slice(0, 10).toUpperCase()}`;
 
-/** The file's text, which the platform hashes. */
-export function paymentFile(lines: readonly PaymentLine[]): string {
+/** The file's text, which the platform hashes. A run pays one currency. */
+export function paymentFile(lines: readonly PaymentLine[], currency: Currency = 'GBP'): string {
   const rows = lines.map((line) =>
     [
       line.accountName,
       line.sortCode,
       line.accountNumber,
       line.rollNumber,
-      pounds(line.amountMinor),
-      'GBP',
+      majorText(line.amountMinor, currency),
+      currency,
       line.reference,
       line.dueOn,
     ]

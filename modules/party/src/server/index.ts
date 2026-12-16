@@ -19,6 +19,8 @@ export {
   contactDetails,
   ensurePersonForUser,
   isCurrentContact,
+  firstContacts,
+  peopleByEmail,
   peopleByIds,
   peopleByUserIds,
   personIdForUser,
@@ -29,6 +31,10 @@ export {
   organisationName,
   organisationNames,
   organisationSummaries,
+  organisationsByName,
+  organisationsByReference,
+  organisationsOfContact,
+  partiesGone,
   type OrganisationDetails,
 } from './organisations.ts';
 export {
@@ -73,3 +79,8 @@ export {
   takeOrganisationSnapshot,
   type SnapshotContext,
 } from './snapshot.ts';
+export {
+  changeRequestHandlers,
+  changesNeedApproval,
+  type ChangeRequestDependencies,
+} from './change-requests.ts';

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
 import { DataTable, Panel, RunningTotalChart, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -25,14 +24,19 @@ interface Row extends SpendReport {
   change: number | null;
 }
 
-const columns: readonly Column<Row>[] = [
+const columnsIn = (currency: string): readonly Column<Row>[] => [
   {
     key: 'periodEnd',
     header: 'Spending up to',
     rowHeader: true,
     cell: (row) => dateOf(row.periodEnd),
   },
-  { key: 'actual', header: 'Spent so far', align: 'end', cell: (row) => pounds(row.actualMinor) },
+  {
+    key: 'actual',
+    header: 'Spent so far',
+    align: 'end',
+    cell: (row) => pounds(row.actualMinor, currency),
+  },
   {
     key: 'share',
     header: 'Of committed',
@@ -46,7 +50,7 @@ const columns: readonly Column<Row>[] = [
     cell: (row) =>
       row.change === null
         ? '–'
-        : `${row.change >= 0 ? '+' : '−'}${formatMoney({ amountMinor: Math.abs(row.change), currency: 'GBP' })}`,
+        : `${row.change >= 0 ? '+' : '−'}${pounds(Math.abs(row.change), currency)}`,
   },
   { key: 'reportedAt', header: 'Sent', align: 'end', cell: (row) => dateOf(row.reportedAt) },
 ];
@@ -88,13 +92,13 @@ function History({ budget, reports }: { budget: Budget; reports: SpendReport[] }
         )}
         planLabel="Planned"
         ceiling={{ value: committed, label: 'Committed' }}
-        format={(value) => pounds(value)}
+        format={(value) => pounds(value, budget.currency)}
         formatDate={dateOf}
       />
       <DataTable
         caption="Spending reports, latest first"
         captionHidden
-        columns={columns}
+        columns={columnsIn(budget.currency)}
         rows={rows}
         rowKey={(row) => row.periodEnd}
       />

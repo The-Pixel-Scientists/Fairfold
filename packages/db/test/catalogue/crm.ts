@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the crm schema (migration 0063), and
+// The catalogue test's allowlists for the crm schema (migrations 0063 and 0295), and
 // app_worker's rights in it (test/subject-export/worker-reads.test.ts).
 
 import type { SchemaCatalogue } from './index.ts';
@@ -12,6 +12,8 @@ export const crm: SchemaCatalogue = {
   executableBy: [
     // The erasure job clears a subject's crm data (ADR 0027).
     ['crm.erase_subject(uuid)', ['app_worker']],
+    // The public route a mail relay posts a logged email to (ADR 0062).
+    ['crm.receive_logged_email(text, bytea, uuid)', ['app_api']],
   ],
   definerFunctions: [
     [
@@ -42,8 +44,57 @@ export const crm: SchemaCatalogue = {
             'url',
           ]),
           ...columns('UPDATE', 'crm.external_reference', ['external_id', 'url']),
+          // Migration 0295: an email about the party loses what was written in it.
+          ...columns('SELECT', 'crm.logged_email', [
+            'tenant_id',
+            'id',
+            'subject',
+            'body',
+            'from_name',
+            'from_address',
+            'to_addresses',
+            'cc_addresses',
+            'message_id',
+            'erased_at',
+          ]),
+          ...columns('UPDATE', 'crm.logged_email', [
+            'subject',
+            'body',
+            'from_name',
+            'from_address',
+            'to_addresses',
+            'cc_addresses',
+            'message_id',
+            'erased_at',
+          ]),
+          ...columns('SELECT', 'crm.logged_email_party', ['tenant_id', 'email_id', 'party_id']),
         ],
         policies: [],
+      },
+    ],
+    [
+      'crm.receive_logged_email(text, bytea, uuid)',
+      {
+        owner: 'owner_crm_receive_logged_email',
+        // No tenant is set, so its policies are what admit it. It reads no
+        // message and no personal value, and inserts only a waiting one.
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema crm',
+          'EXECUTE on function app.current_tenant_id()',
+          ...columns('SELECT', 'app.tenant', ['id', 'status']),
+          ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
+          ...columns('SELECT', 'crm.mail_log_address', ['tenant_id', 'token', 'enabled']),
+          ...columns('SELECT', 'crm.mail_inbox', ['tenant_id', 'status']),
+          ...columns('INSERT', 'crm.mail_inbox', ['tenant_id', 'message', 'request_id']),
+        ],
+        policies: [
+          'app.tenant policy receive_logged_email_select',
+          'app.tenant_module policy receive_logged_email_select',
+          'crm.mail_log_address policy receive_logged_email_select',
+          'crm.mail_inbox policy receive_logged_email_select',
+          'crm.mail_inbox policy receive_logged_email_insert',
+        ],
       },
     ],
   ],
@@ -96,6 +147,7 @@ export const CRM_WORKER_RIGHTS: readonly string[] = [
     'source_entity_type',
     'source_entity_id',
     'recorded_by',
+    'logged_email_id',
     'created_at',
     'updated_at',
     'summary',
@@ -137,4 +189,8 @@ export const CRM_WORKER_RIGHTS: readonly string[] = [
     'external_id',
     'url',
   ]),
+  // Migration 0295: subject access reads logged emails, and erasure their attachments.
+  'SELECT on crm.logged_email',
+  'SELECT on crm.logged_email_party',
+  'SELECT on crm.logged_email_file',
 ];

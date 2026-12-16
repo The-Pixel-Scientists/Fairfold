@@ -6,6 +6,7 @@ import { classification } from '@pixel-scientists/db/classification';
 import { warehouseTableNames } from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it, vi } from 'vitest';
 
+import { offlineSnapshot } from '../../../test/offline-snapshot.ts';
 import { ApiError } from '../../problems.ts';
 import { countField, warehouseSnapshotHandler } from './handler.ts';
 import type { Contribution } from './snapshot.ts';
@@ -58,11 +59,21 @@ describe('warehouseSnapshotHandler', () => {
     org_id: null,
     org_id_verified: null,
     created_at: '2026-10-01T10:00:00.000Z',
+    identifier_gb_chc: null,
+    identifier_gb_sc: null,
+    identifier_gb_nic: null,
+    identifier_gb_coh: null,
+    identifier_gb_mpr: null,
+    identifier_xi_ror: null,
   }));
   const feeds = (list: readonly Record<string, unknown>[]): Contribution[] => [
     {
       module: 'party',
-      tables: { organisation: () => Promise.resolve(list), person: () => Promise.resolve([]) },
+      tables: {
+        organisation: () => Promise.resolve(list),
+        organisation_identifier: () => Promise.resolve([]),
+        person: () => Promise.resolve([]),
+      },
     },
     {
       module: 'grants',
@@ -117,7 +128,11 @@ describe('warehouseSnapshotHandler', () => {
 
   it('refuses a snapshot past the limit in plain words, and records nothing', async () => {
     record.mockClear();
-    const handler = warehouseSnapshotHandler({ contributions: feeds(rows), maxBytes: 2_000 });
+    const handler = warehouseSnapshotHandler({
+      contributions: feeds(rows),
+      maxBytes: 2_000,
+      build: offlineSnapshot,
+    });
 
     const refused = await call(handler).catch((error: unknown) => error);
 
@@ -132,6 +147,7 @@ describe('warehouseSnapshotHandler', () => {
     const handler = warehouseSnapshotHandler({
       contributions: feeds(rows),
       now: () => new Date('2026-10-23T09:30:00.000Z'),
+      build: offlineSnapshot,
     });
 
     const reply = await call(handler);
@@ -154,12 +170,15 @@ describe('warehouseSnapshotHandler', () => {
   });
 
   it("reads a switched-off tool's tables as empty, and keeps them in the script", async () => {
-    const handler = warehouseSnapshotHandler({ contributions: feeds([]) });
+    const handler = warehouseSnapshotHandler({
+      contributions: feeds([]),
+      build: offlineSnapshot,
+    });
 
     formsRead.mockClear();
     const off = (await call(handler, [])) as { body: string };
     expect(formsRead).not.toHaveBeenCalled();
-    expect(off.body).toContain('CREATE TABLE "forms_form"');
+    expect(off.body).toContain('CREATE TABLE "dim_form"');
 
     await call(handler, ['forms']);
     expect(formsRead).toHaveBeenCalledOnce();

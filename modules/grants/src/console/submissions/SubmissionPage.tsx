@@ -32,6 +32,9 @@ import { StagePath } from './detail/StagePath.tsx';
 import { loadSubmission, loadSubmissionFields, saveSubmissionFields } from './loaders.ts';
 import { MessagesPanel } from './messages/MessagesPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
+import { PartnersPanel } from '../partners/PartnersPanel.tsx';
+import { EntryLinksPanel } from './EntryLinksPanel.tsx';
+import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
@@ -40,7 +43,17 @@ import { EligibilityTag, StatusTag } from './words.tsx';
 const NO_QUERY: SubmissionQuery = {};
 
 /** The tabs a link can open by name, as `#finance` on the address. */
-const TABS = ['application', 'eligibility', 'finance', 'reports', 'notes', 'messages', 'history'];
+const TABS = [
+  'application',
+  'eligibility',
+  'partners',
+  'finance',
+  'reports',
+  'risks',
+  'notes',
+  'messages',
+  'history',
+];
 
 function About({ submission }: { submission: Submission }) {
   return (
@@ -103,6 +116,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   content: <EligibilityTab submission={submission} />,
                 },
                 {
+                  id: 'partners',
+                  label: 'Partners',
+                  content: <PartnersPanel submissionId={submission.id} />,
+                },
+                {
                   id: 'finance',
                   label: 'Budget, countries and payments',
                   content: <FinanceTab submissionId={submission.id} />,
@@ -111,6 +129,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   id: 'reports',
                   label: 'Progress reports',
                   content: <ReportsTab submissionId={submission.id} />,
+                },
+                {
+                  id: 'risks',
+                  label: 'Risks',
+                  content: <RisksPanel submissionId={submission.id} />,
                 },
                 {
                   id: 'notes',
@@ -137,6 +160,7 @@ function Detail({ submissionId }: { submissionId: string }) {
             <div className="flex flex-col gap-5">
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
+              <EntryLinksPanel submissionId={submission.id} />
               <AdjustmentsPanel submission={submission} />
               <SubmissionFields submissionId={submission.id} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />

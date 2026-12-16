@@ -23,6 +23,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface AppApprovalDecision {
@@ -155,6 +157,17 @@ export interface AppEventOutbox {
 export interface AppEventSequence {
   id: Generated<string>;
   last_sequence: Int8;
+  tenant_id: string;
+}
+
+export interface AppExchangeRate {
+  base_currency: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  effective_on: Timestamp;
+  id: Generated<string>;
+  rate: Numeric;
   tenant_id: string;
 }
 
@@ -291,6 +304,22 @@ export interface AppNoteMention {
   tenant_id: string;
 }
 
+export interface AppQuestionBank {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  label: string;
+  question: Json;
+  question_type: string;
+  retired_at: Timestamp | null;
+  retired_by: string | null;
+  tenant_id: string;
+  topic: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  version: Generated<number>;
+}
+
 export interface AppRequestLimit {
   bucket: string;
   count: Int8;
@@ -414,6 +443,8 @@ export interface AppTeamMember {
 }
 
 export interface AppTenant {
+  award_currencies: Generated<string[]>;
+  base_currency: Generated<string>;
   created_at: Generated<Timestamp>;
   custom_fields: Generated<Json>;
   default_stages: Generated<Json>;
@@ -463,6 +494,56 @@ export interface AppTenantTheme {
   updated_by: string;
 }
 
+export interface AppWarehouseFeed {
+  archived_at: Timestamp | null;
+  archived_by: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  credential: string;
+  generation: Generated<number>;
+  id: Generated<string>;
+  key_version: number | null;
+  kind: string;
+  name: string;
+  schedule: string;
+  sealed_credential: Buffer | null;
+  target: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface AppWarehouseRun {
+  feed_id: string;
+  finished_at: Timestamp | null;
+  generation: number | null;
+  id: Generated<string>;
+  model_version: number | null;
+  problem: string | null;
+  reason: string;
+  requested_at: Generated<Timestamp>;
+  requested_by: string | null;
+  row_count: number | null;
+  sent_from: Int8 | null;
+  sent_through: Int8 | null;
+  status: Generated<string>;
+  tenant_id: string;
+  whole: boolean | null;
+}
+
+export interface AppWarehouseVersion {
+  change_seq: Generated<Int8>;
+  id: Generated<string>;
+  row_hash: Buffer;
+  row_id: string;
+  row_values: Json;
+  sk: Generated<Int8>;
+  table_name: string;
+  tenant_id: string;
+  valid_from: Timestamp;
+  valid_to: Timestamp | null;
+}
+
 export interface AppWorkflowDefinition {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -493,6 +574,7 @@ export interface DB {
   'app.event_cursor': AppEventCursor;
   'app.event_outbox': AppEventOutbox;
   'app.event_sequence': AppEventSequence;
+  'app.exchange_rate': AppExchangeRate;
   'app.file': AppFile;
   'app.idempotency_key': AppIdempotencyKey;
   'app.invitation': AppInvitation;
@@ -504,6 +586,7 @@ export interface DB {
   'app.message_thread': AppMessageThread;
   'app.note': AppNote;
   'app.note_mention': AppNoteMention;
+  'app.question_bank': AppQuestionBank;
   'app.request_limit': AppRequestLimit;
   'app.restore_mode': AppRestoreMode;
   'app.retention_policy': AppRetentionPolicy;
@@ -519,6 +602,9 @@ export interface DB {
   'app.tenant_module': AppTenantModule;
   'app.tenant_role': AppTenantRole;
   'app.tenant_theme': AppTenantTheme;
+  'app.warehouse_feed': AppWarehouseFeed;
+  'app.warehouse_run': AppWarehouseRun;
+  'app.warehouse_version': AppWarehouseVersion;
   'app.workflow_definition': AppWorkflowDefinition;
   'app.workflow_definition_version': AppWorkflowDefinitionVersion;
 }

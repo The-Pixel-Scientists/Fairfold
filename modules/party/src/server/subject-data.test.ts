@@ -39,6 +39,7 @@ describe('party subject tables', () => {
     );
     expect(left.map(([table]) => table).sort()).toEqual([
       'party.organisation',
+      'party.organisation_change_request',
       'party.organisation_identifier',
       'party.organisation_snapshot',
     ]);

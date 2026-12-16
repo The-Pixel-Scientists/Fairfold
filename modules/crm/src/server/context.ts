@@ -68,6 +68,14 @@ type Tables = {
     source_module: string;
     source_entity_type: string | null;
     source_entity_id: string | null;
+    logged_email_id: Generated<string | null>;
+  };
+  'crm.logged_email_party': {
+    tenant_id: string;
+    id: Generated<string>;
+    email_id: string;
+    party_id: string;
+    role: string;
   };
   'crm.external_reference': {
     tenant_id: string;

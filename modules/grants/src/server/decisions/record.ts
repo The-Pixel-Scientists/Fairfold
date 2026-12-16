@@ -93,6 +93,15 @@ export function recordHandlers(deps: DecisionDependencies) {
         unfit.push({ field, message });
       } else if (
         decision.outcome === 'accepted' &&
+        decision.amount.currency !== round.awardMinimum.currency
+      ) {
+        // An award is in its round's currency (#144).
+        outOfRange.push({
+          field: `${field}.amount`,
+          message: `Enter the amount in ${round.awardMinimum.currency}, the currency of this round.`,
+        });
+      } else if (
+        decision.outcome === 'accepted' &&
         (decision.amount.amountMinor < round.awardMinimum.amountMinor ||
           decision.amount.amountMinor > round.awardMaximum.amountMinor)
       ) {
@@ -187,7 +196,7 @@ export function recordHandlers(deps: DecisionDependencies) {
     ]);
     const row = await decisionsDb(tx)
       .selectFrom('grants.decision')
-      .select(['outcome', 'amount_minor', 'recorded_at', 'released_at'])
+      .select(['outcome', 'amount_minor', 'currency', 'recorded_at', 'released_at'])
       .where('application_id', '=', submissionId)
       .executeTakeFirstOrThrow();
     return toDecision(row);

@@ -15,8 +15,10 @@ import { money } from './read.ts';
 export interface DecisionFacts {
   readonly outcome: Outcome;
   readonly amount_minor: string | null;
+  readonly currency: string | null;
   readonly recipient_person_id: string;
-  readonly organisation_id: string;
+  /** Null for an individual's application (#209), whose emails name no organisation. */
+  readonly organisation_id: string | null;
   readonly programme_title: string;
   readonly round_title: string;
 }
@@ -28,7 +30,8 @@ export async function mergeValuesFor(
   facts: DecisionFacts,
 ): Promise<{ values: MergeValues; address: string | null }> {
   const contact = await contactDetails(tx, facts.recipient_person_id);
-  const organisation = await organisationName(tx, facts.organisation_id);
+  const organisation =
+    facts.organisation_id === null ? null : await organisationName(tx, facts.organisation_id);
   return {
     address: contact?.email === undefined || contact.email === '' ? null : contact.email,
     values: {
@@ -37,7 +40,7 @@ export async function mergeValuesFor(
       programmeTitle: facts.programme_title,
       roundTitle: facts.round_title,
       portalLink: await applicationsLink(tx, portalOrigin),
-      amount: facts.amount_minor === null ? null : money(facts.amount_minor),
+      amount: facts.amount_minor === null ? null : money(facts.amount_minor, facts.currency),
     },
   };
 }

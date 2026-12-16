@@ -61,7 +61,8 @@ type ReportTables = {
   };
   'grants.application': {
     id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
     round_id: string;
     status: string;
   };

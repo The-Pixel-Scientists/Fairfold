@@ -28,8 +28,8 @@ import {
   type FormDefinition,
   type Question,
 } from '@pixel-scientists/domain/forms';
-import { organisationNames } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import {
   eligibilityOutcomes,
   submissionStatuses,
@@ -104,7 +104,8 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
       'a.status',
       'a.submitted_at',
       'a.submitted_late',
-      'a.organisation_id',
+      // The applicant: the organisation, or the person for an individual's application (#209).
+      eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       'a.answers',
       'f.definition',
       'p.title as programme',
@@ -291,9 +292,10 @@ export async function exportCells(
   const wants = (id: ViewColumnId) =>
     view.columns.some((column) => column.kind === 'column' && column.id === id) ||
     view.sort.by === id;
-  const organisations = await organisationNames(tx, [
-    ...new Set(rows.map(({ organisationId }) => organisationId)),
-  ]);
+  const organisations = await applicantNames(
+    tx,
+    rows.map(({ organisationId }) => organisationId),
+  );
   const { owners, labels } =
     wants('owner') || wants('labels')
       ? await triageOf(tx, ids)

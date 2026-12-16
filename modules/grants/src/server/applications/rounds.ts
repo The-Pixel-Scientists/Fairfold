@@ -7,6 +7,7 @@
 // can still start in the round until its extension ends (closing.ts).
 
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
+import { currencyOf } from '@pixel-scientists/domain/platform';
 import { isCurrentContact, personIdForUser } from '@pixel-scientists/party/server';
 
 import type { OpenRound, OpenRoundDetail } from '../../contracts/index.ts';
@@ -21,6 +22,7 @@ const takingRounds = (db: ApplicationsDb) =>
   db
     .selectFrom('grants.round as r')
     .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+    .leftJoin('grants.round_entry as e', 'e.round_id', 'r.id')
     .where('p.status', '=', 'open')
     .where((eb) =>
       eb.and([
@@ -80,11 +82,11 @@ export async function isOpenRound(tx: Tx, userId: string, roundId: string): Prom
   return false;
 }
 
-/** Whether an organisation can start an application in the round now, by its closing time. */
+/** Whether an organisation, or with null an individual (#209), can start an application in the round now, by its closing time. */
 export async function acceptsApplication(
   tx: Tx,
   roundId: string,
-  organisationId: string,
+  organisationId: string | null,
 ): Promise<boolean> {
   const taking = await takingRounds(applicationsDb(tx))
     .select('r.id')
@@ -103,9 +105,12 @@ const roundColumns = [
   'r.timezone',
   'r.award_min_minor',
   'r.award_max_minor',
+  'r.currency',
   'p.id as programme_id',
   'p.title as programme_title',
   'p.summary as programme_summary',
+  'e.applicants',
+  'e.host',
 ] as const;
 
 type Row = {
@@ -115,13 +120,18 @@ type Row = {
   timezone: string;
   award_min_minor: string;
   award_max_minor: string;
+  currency: string;
   programme_id: string;
   programme_title: string;
   programme_summary: string;
+  applicants: 'organisations' | 'individuals' | null;
+  host: 'none' | 'optional' | 'required' | null;
 };
 
-const money = (amountMinor: string) =>
-  ({ amountMinor: Number(amountMinor), currency: 'GBP' }) as const;
+const money = (amountMinor: string, currency: string) => ({
+  amountMinor: Number(amountMinor),
+  currency: currencyOf(currency),
+});
 
 const toOpenRound = (row: Row): OpenRound => ({
   id: row.id,
@@ -129,8 +139,10 @@ const toOpenRound = (row: Row): OpenRound => ({
   programme: { id: row.programme_id, title: row.programme_title, summary: row.programme_summary },
   closesAt: localAt(row.timezone, row.closes_at),
   timeZone: row.timezone,
-  awardMinimum: money(row.award_min_minor),
-  awardMaximum: money(row.award_max_minor),
+  awardMinimum: money(row.award_min_minor, row.currency),
+  awardMaximum: money(row.award_max_minor, row.currency),
+  applicants: row.applicants ?? 'organisations',
+  host: row.host ?? 'none',
 });
 
 /** The open rounds, closing soonest first. */

@@ -4,9 +4,10 @@ This page is for a data person. It shows how to take a funder's data out of
 Fairfold Grants as one SQL file, load it into your own PostgreSQL, and join
 awards to organisations and dates. You need `psql` and PostgreSQL 16 or later.
 
-The snapshot is a copy of the data as it stands when you download it. It is
-not a live feed, and it does not update. Download a new one when you want
-fresh numbers.
+The snapshot is a copy of the data, with every version Fairfold has kept, as it
+stands when you download it. It does not update. Download a new one when you
+want fresh numbers, or set up a [feed](#keep-a-warehouse-up-to-date) that
+sends the same tables to BigQuery or PostgreSQL on a schedule.
 
 ## Get the snapshot
 
@@ -27,40 +28,94 @@ load it.
 
 ## What the snapshot holds
 
-Twenty-six tables, for the one funder whose administrator downloaded it:
+The tables of one funder, the one whose administrator downloaded it, laid out
+as a star schema. Each name says what kind of table it is:
 
-| Table                        | One row for                                                                        | Useful columns                                                                                                                               |
-| ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `organisation`               | Every organisation                                                                 | `id`, `name`, `legal_form`, `org_id` (such as `GB-CHC-1187654`), `org_id_verified`, `website`, `status`                                      |
-| `person`                     | Every person, applicants and staff alike, with no names or contact details         | `id`, `status`, `created_at`                                                                                                                 |
-| `programme`                  | Every grants programme, whatever its status                                        | `id`, `title`, `summary`, `status`, `source_module`                                                                                          |
-| `commitment`                 | Every released award                                                               | `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`, `source_module`                                               |
-| `date`                       | Every day from the first commitment's day to the last                              | `date`, `year`, `quarter`, `month`, `fiscal_year`, `fiscal_quarter`                                                                          |
-| `grants_round`               | Every round                                                                        | `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`                           |
-| `grants_application`         | Every submitted or withdrawn application, without its answers                      | `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
-| `grants_score`               | Each criterion's score in a submitted review                                       | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at`                                                                 |
-| `grants_application_country` | Each country recorded on a submitted application                                   | `application_id`, `role` (`work` or `benefit`), `country_code` (ISO 3166-1, such as `KE`), `position`                                        |
-| `grants_budget_line`         | Each line of a submitted application's project budget                              | `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`                                         |
-| `grants_payment`             | Each instalment in a released award's payment schedule                             | `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`                                      |
-| `grants_agreement`           | Each released award's agreement once offered, without its terms                    | `application_id`, `state` (`offered` or `accepted`), `offered_at`, `accepted_at`                                                             |
-| `grants_award_condition`     | Each condition on a released award                                                 | `application_id`, `title`, `payment_id` (empty for every instalment), `state` (`open`, `met` or `waived`), `decided_at`                      |
-| `grants_variation`           | Each variation asked for on a released award, without its reason                   | `application_id`, `award_before_minor`, `award_after_minor`, `status` (`requested`, `applied` or `cancelled`), `settled_at`                  |
-| `grants_closeout`            | Each closed award, without its note                                                | `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                             |
-| `forms_form`                 | Every form in Fairfold Forms                                                       | `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                               |
-| `forms_response`             | Every submitted response not marked as spam                                        | `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                   |
-| `forms_answer`               | Each answer in a response to a question classified public or internal              | `response_id`, `form_id`, `field_id`, `question`, `classification`, `value`                                                                  |
-| `impact_framework`           | Every outcomes framework, archived ones included                                   | `id`, `name`, `version`, `archived_at`                                                                                                       |
-| `impact_outcome`             | Every outcome of a framework                                                       | `framework_id`, `name`, `position`                                                                                                           |
-| `impact_indicator`           | Every indicator of a framework                                                     | `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`                                                       |
-| `impact_target`              | Every target set for an indicator over a period                                    | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                           |
-| `impact_result`              | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                            |
+- `dim_` tables are things: organisations, people, programmes, rounds, forms
+  and outcomes frameworks;
+- `fct_` tables are events and amounts: applications, awards, scores,
+  instalments, payments and results;
+- `brg_` tables join two things many to many, such as an application and its
+  countries;
+- `agg_` tables are totals worked out in advance.
 
-| `finance_payment` | Each payment asked of Fairfold Payments, without bank details | `source_module`, `source_id` (a `grants_payment` id for an instalment), `payee_party_id`, `amount_minor`, `due_on`, `status`, `paid_on` |
-| `finance_payment_run` | Each payment run | `status`, `created_at`, `submitted_at`, `released_at`, `paid_on`, `cancelled_at` |
-| `finance_payment_run_item` | Each payment in a payment run | `run_id`, `payment_id`, `amount_minor`, `currency` |
+These names, and the columns below, are fixed. A change to them comes with a
+new model version (the file's header says which) and a line in the release
+notes, so your own queries and dashboards keep working.
 
-The five `impact_` tables are empty unless the funder uses Fairfold Impact,
-and the three `finance_` tables unless it uses Fairfold Payments.
+### Every row is a version
+
+Fairfold keeps a version of a row each time it changes. Every table but
+`dim_date` and the `agg_` tables holds every version, not just the current
+one, so you can see how any grant, organisation or payment stood on any day.
+Each such table has:
+
+| Column           | What it holds                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `<thing>_sk`     | The version's own key, such as `organisation_sk`. The table's primary key                   |
+| `<thing>_id`     | Fairfold's id for the thing, the same in every version, such as `organisation_id`           |
+| `valid_from`     | When this version was kept                                                                  |
+| `valid_to`       | When the next version replaced it, or empty for the current version                         |
+| `is_current`     | `true` for the version in force now                                                         |
+| `<dimension>_sk` | Beside each id of a `dim_` table, the version of that thing in force when this row happened |
+
+A view named after each such table with `_current` on the end, such as
+`dim_organisation_current`, holds only the current versions. Start with the
+views unless you want history.
+
+Fairfold starts keeping versions the first time a snapshot or a feed is made,
+so everything before that is in each row's first version. A column added to
+the model later is empty in versions kept before it existed.
+
+### The tables
+
+| Table                         | One row for                                                                        | Useful columns                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dim_organisation`            | Every organisation                                                                 | `organisation_id`, `name`, `legal_form`, `org_id` (such as `GB-CHC-1187654`), `org_id_verified`, `website`, `status`, and a column for each verified register number (below)     |
+| `brg_organisation_identifier` | Every identifier of every organisation, on any register                            | `organisation_id`, `scheme` (an org-id.guide code, such as `GB-COH` or `US-EIN`), `identifier`, `verified`, `verified_at`                                                        |
+| `dim_person`                  | Every person, applicants and staff alike, with no names or contact details         | `person_id`, `status`, `created_at`                                                                                                                                              |
+| `dim_programme`               | Every grants programme, whatever its status                                        | `programme_id`, `title`, `summary`, `status`, `source_module`                                                                                                                    |
+| `fct_commitment`              | Every released award                                                               | `commitment_id`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`, `source_module`                                                                  |
+| `dim_date`                    | Every day from the first commitment's day to the last                              | `date`, `year`, `quarter`, `month`, `fiscal_year`, `fiscal_quarter`                                                                                                              |
+| `agg_commitment_month`        | Released awards added up by programme, month and currency, from current awards     | `month`, `programme_id`, `currency`, `awards`, `amount_minor`                                                                                                                    |
+| `dim_round`                   | Every round                                                                        | `round_id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`                                                   |
+| `fct_application`             | Every submitted or withdrawn application, without its answers                      | `application_id`, `round_id`, `organisation_id`, `applicant_person_id`, `applicant_kind`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id` |
+| `fct_score`                   | Each criterion's score in a submitted review                                       | `application_id`, `round_id`, `criterion`, `weight`, `score`, `submitted_at`                                                                                                     |
+| `brg_application_country`     | Each country recorded on a submitted application                                   | `application_id`, `role` (`work` or `benefit`), `country_code` (ISO 3166-1, such as `KE`), `position`                                                                            |
+| `fct_budget_line`             | Each line of a submitted application's project budget                              | `application_id`, `category`, `year`, `quarter`, `planned_minor`, `contracted_minor`, `actual_minor`                                                                             |
+| `fct_instalment`              | Each instalment in a released award's payment schedule                             | `instalment_id`, `application_id`, `commitment_id`, `due_on`, `amount_minor`, `basis`, `condition`, `paid_on`, `sent_at`                                                         |
+| `fct_agreement`               | Each released award's agreement once offered, without its terms                    | `application_id`, `state` (`offered` or `accepted`), `offered_at`, `accepted_at`                                                                                                 |
+| `fct_award_condition`         | Each condition on a released award                                                 | `application_id`, `title`, `payment_id` (empty for every instalment), `state` (`open`, `met` or `waived`), `decided_at`                                                          |
+| `fct_variation`               | Each variation asked for on a released award, without its reason                   | `application_id`, `award_before_minor`, `award_after_minor`, `status` (`requested`, `applied` or `cancelled`), `settled_at`                                                      |
+| `fct_closeout`                | Each closed award, without its note                                                | `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                                                 |
+| `dim_form`                    | Every form in Fairfold Forms                                                       | `form_id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                                                        |
+| `fct_form_response`           | Every submitted response not marked as spam                                        | `form_response_id`, `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                                   |
+| `fct_form_answer`             | Each answer in a response to a question classified public or internal              | `response_id`, `form_id`, `field_id`, `question`, `classification`, `value`                                                                                                      |
+| `dim_framework`               | Every outcomes framework, archived ones included                                   | `framework_id`, `name`, `version`, `archived_at`                                                                                                                                 |
+| `dim_outcome`                 | Every outcome of a framework                                                       | `outcome_id`, `framework_id`, `name`, `position`                                                                                                                                 |
+| `dim_indicator`               | Every indicator of a framework                                                     | `indicator_id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`                                                                           |
+| `fct_target`                  | Every target set for an indicator over a period                                    | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                                                               |
+| `fct_result`                  | Every result recorded for an indicator over a period, without its note or evidence | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                                                                |
+| `fct_payment`                 | Each payment asked of Fairfold Payments, without bank details                      | `payment_id`, `source_module`, `source_id` (an `instalment_id` for an instalment), `payee_party_id`, `amount_minor`, `due_on`, `status`, `paid_on`                               |
+| `fct_payment_run`             | Each payment run                                                                   | `payment_run_id`, `status`, `created_at`, `submitted_at`, `released_at`, `paid_on`, `cancelled_at`                                                                               |
+| `brg_payment_run_item`        | Each payment in a payment run                                                      | `run_id`, `payment_id`, `amount_minor`, `currency`                                                                                                                               |
+
+The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
+`fct_target`, `fct_result`) are empty unless the funder uses Fairfold Impact,
+and the payment tables (`fct_payment`, `fct_payment_run`,
+`brg_payment_run_item`) unless it uses Fairfold Payments.
+
+### Joining your own data
+
+`dim_organisation` has a column for each register Fairfold checks numbers
+against, holding the organisation's number there once staff have verified it:
+`identifier_gb_chc` (Charity Commission for England and Wales),
+`identifier_gb_sc` (Scottish charities), `identifier_gb_nic` (Northern Irish
+charities), `identifier_gb_coh` (Companies House), `identifier_gb_mpr` (the
+FCA Mutuals Public Register) and `identifier_xi_ror` (ROR, for research
+organisations). Join your finance system or other data on these rather than
+on names. Every other register, overseas ones included, is in
+`brg_organisation_identifier`, with whether the number was verified.
 
 Things to know when you query it:
 
@@ -75,38 +130,39 @@ Things to know when you query it:
   `source` is `manual` for the funder's own measurement and
   `monitoring_report` for a figure from a grantee's report, which also names
   the application in `application_id`.
-- **`commitment` holds released awards only.** An award that has been decided
-  but not released is not in the file, in any table. In `grants_application`,
+- **`fct_commitment` holds released awards only.** An award that has been decided
+  but not released is not in the file, in any table. In `fct_application`,
   `outcome` and `commitment_id` are empty until the decision is released.
 - **A budget shows the plan to everyone and the award only once released.**
-  In `grants_budget_line`, `planned_minor` is what the application asked for,
+  In `fct_budget_line`, `planned_minor` is what the application asked for,
   by category and year or quarter. `contracted_minor` and `actual_minor` are
-  empty until the award is released. `grants_payment` has an award's
+  empty until the award is released. `fct_instalment` has an award's
   instalments only once it is released: `basis` is `liability` or
   `contingent`, and `paid_on` is the day staff recorded the payment. An
   instalment sent to Fairfold Payments has `sent_at` and an empty `paid_on`:
-  the day the bank paid is `paid_on` in `finance_payment`, whose `source_id`
-  is the instalment's `id`.
+  the day the bank paid is `paid_on` in `fct_payment`, whose `source_id`
+  is the instalment's `instalment_id`.
 - **An award can change after it is made.** Its amount now is the
   `award_after_minor` of its last `applied` variation, or the commitment's
   `amount_minor` if it has none. A closed award released `released_minor` of
   that. The starter dashboard **Paid and committed by programme** does this
   sum for you.
-- **`date` follows the funder's financial year.** The funder sets the month
+- **`dim_date` follows the funder's financial year.** The funder sets the month
   its year starts in **Settings**, **General**; it starts as April. So an award
   made in October is in `fiscal_year` 2026, `fiscal_quarter` 3.
 - **The forms tables are empty if Forms is switched off** for the funder.
 - **A form answer is there only if its question allows it.** Whoever builds a
-  form classifies each question. `forms_answer` holds answers to questions
+  form classifies each question. `fct_form_answer` holds answers to questions
   classified public or internal, one row each; answers to personal and
   special category questions, and to questions counted only in reports, are
   never in the file. `value` is text: a number or yes/no as written, and
   choices, amounts, addresses and tables as JSON.
-- **Countries are codes.** `grants_application_country` holds two-letter ISO
+- **Countries are codes.** `brg_application_country` holds two-letter ISO
   3166-1 codes, `work` for where the funded work happens and `benefit` for
   whose people benefit, each in the order staff listed them.
 - **`source_module`** says which part of the platform fed a row. Grants is
-  `grants`. It lets later modules add rows to `programme` and `commitment`.
+  `grants`. It lets later modules add rows to `dim_programme` and
+  `fct_commitment`.
 - **The top of the file says what it is.** The header holds the
   funder's id, the time of the download and `Model version`, which goes up
   whenever a table or column changes.
@@ -133,7 +189,7 @@ leaves out:
 
 Two things for the operator to judge. An organisation's name is in the file, so
 a sole trader or small group named after a person puts that name in. And
-`applicant_person_id` and `person.id` are ids that stand for people. They give
+`applicant_person_id` and `dim_person.person_id` are ids that stand for people. They give
 no name, but they link one person's applications together.
 
 ## Load it into PostgreSQL
@@ -161,24 +217,18 @@ docker exec -i warehouse-db psql -U postgres -d warehouse -v ON_ERROR_STOP=1 -f 
   < northfield-warehouse-snapshot.sql
 ```
 
-You should see `BEGIN`, a `CREATE TABLE` for each of the fifteen tables, a `COPY`
-with a row count for each, and `COMMIT`:
+You should see `BEGIN`, a `CREATE TABLE` for each table, a `COPY` with a row
+count for each, a `CREATE VIEW` for each table's current rows, and `COMMIT`:
 
 ```
 SET
 BEGIN
-CREATE TABLE   (fifteen times)
+CREATE TABLE   (once a table)
 COPY 8
+COPY 3
 COPY 13
-COPY 2
-COPY 2
-COPY 1
-COPY 4
-COPY 8
-COPY 27
-COPY 0
-COPY 0
-COPY 0   (five times, for the outcome tables)
+...
+CREATE VIEW    (once a table that keeps history)
 COMMIT
 ```
 
@@ -202,18 +252,18 @@ rows the audit event recorded.
 
 ### If the load fails
 
-| What you see                                          | What it means                                                                                                                                                                     |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ERROR:  relation "organisation" already exists`      | You loaded into a database that already has the tables, perhaps from an earlier snapshot. Load into a new database. Nothing was changed, because the file runs in one transaction |
-| `psql: error: ... No such file or directory`          | `psql` could not find the file. Check the folder you are in, or give the whole path                                                                                               |
-| A `COPY 0` for `commitment` and an empty `date` table | No decision has been released yet, so there are no commitments. Release a round's decisions in the console, then download again                                                   |
-| The page says the snapshot is larger than 50 MB       | Ask the operator for a copy                                                                                                                                                       |
+| What you see                                            | What it means                                                                                                                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ERROR:  relation "dim_organisation" already exists`    | You loaded into a database that already has the tables, perhaps from an earlier snapshot. Load into a new database. Nothing was changed, because the file runs in one transaction |
+| `psql: error: ... No such file or directory`            | `psql` could not find the file. Check the folder you are in, or give the whole path                                                                                               |
+| A `COPY 0` for `fct_commitment` and an empty `dim_date` | No decision has been released yet, so there are no commitments. Release a round's decisions in the console, then download again                                                   |
+| The page says the snapshot is larger than 50 MB         | Ask the operator for a copy                                                                                                                                                       |
 
 ## Join awards to organisations and dates
 
-Each award is a row in `commitment`. It points to its programme and its
-organisation, and its `committed_on` day is a row in `date`. This query lists
-every award with all three:
+Each award is a row in `fct_commitment`. It points to its programme and its
+organisation, and its `committed_on` day is a row in `dim_date`. This query
+lists every award as it stands now, with all three:
 
 ```sql
 SELECT o.name AS organisation,
@@ -224,10 +274,10 @@ SELECT o.name AS organisation,
        c.committed_on,
        d.fiscal_year,
        d.fiscal_quarter
-FROM commitment c
-JOIN organisation o ON o.id = c.organisation_id
-JOIN programme p ON p.id = c.programme_id
-JOIN date d ON d.date = c.committed_on
+FROM fct_commitment_current c
+JOIN dim_organisation_current o ON o.organisation_id = c.organisation_id
+JOIN dim_programme_current p ON p.programme_id = c.programme_id
+JOIN dim_date d ON d.date = c.committed_on
 ORDER BY c.committed_on, o.name;
 ```
 
@@ -247,6 +297,15 @@ On the demo journey's data, it gives the two awards:
 (2 rows)
 ```
 
+To see each award with the organisation as it was when the award was made,
+join on the version instead of the id:
+
+```sql
+SELECT o.name AS organisation_then, c.committed_on, c.amount_minor
+FROM fct_commitment_current c
+JOIN dim_organisation o ON o.organisation_sk = c.organisation_sk;
+```
+
 Two more questions to start with. The total awarded in each quarter of the
 financial year, by programme:
 
@@ -256,9 +315,9 @@ SELECT d.fiscal_year,
        p.title AS programme,
        count(*) AS awards,
        (sum(c.amount_minor) / 100.0)::numeric(14,2) AS total
-FROM commitment c
-JOIN programme p ON p.id = c.programme_id
-JOIN date d ON d.date = c.committed_on
+FROM fct_commitment_current c
+JOIN dim_programme_current p ON p.programme_id = c.programme_id
+JOIN dim_date d ON d.date = c.committed_on
 GROUP BY d.fiscal_year, d.fiscal_quarter, p.title
 ORDER BY d.fiscal_year, d.fiscal_quarter, p.title;
 ```
@@ -268,18 +327,25 @@ And, for each round, how much of its budget has been committed:
 ```sql
 SELECT r.title AS round,
        (r.budget_minor / 100.0)::numeric(14,2) AS budget,
-       count(a.id) AS applications,
-       count(c.id) AS awards,
+       count(a.application_id) AS applications,
+       count(c.commitment_id) AS awards,
        (coalesce(sum(c.amount_minor), 0) / 100.0)::numeric(14,2) AS committed
-FROM grants_round r
-LEFT JOIN grants_application a ON a.round_id = r.id
-LEFT JOIN commitment c ON c.id = a.commitment_id
-GROUP BY r.id, r.title, r.budget_minor
+FROM dim_round_current r
+LEFT JOIN fct_application_current a ON a.round_id = r.round_id
+LEFT JOIN fct_commitment_current c ON c.commitment_id = a.commitment_id
+GROUP BY r.round_id, r.title, r.budget_minor
 ORDER BY r.title;
 ```
 
-`date` is also the name of a PostgreSQL type, but it is a valid table name, and
-the queries above work as written.
+And how a round's applications stood on the last day of March 2026:
+
+```sql
+SELECT a.status, a.outcome, count(*)
+FROM fct_application a
+WHERE a.valid_from <= '2026-03-31 23:59:59+00'
+  AND (a.valid_to IS NULL OR a.valid_to > '2026-03-31 23:59:59+00')
+GROUP BY a.status, a.outcome;
+```
 
 ## Clean up
 
@@ -295,6 +361,66 @@ funder's data, and nothing in it expires.
 ## What the snapshot is not
 
 It is not a backup: it holds the warehouse tables only, and nothing in it can
-restore the platform. It is not a scheduled or incremental feed, and it does
-not connect to BigQuery or any other service. Personal data in the warehouse
-is not available yet, and will be off by default when it is.
+restore the platform. It is not a scheduled feed: each download is the whole
+history at that moment. For one that keeps itself current, see below. Personal data in the warehouse is not available yet,
+and will be off by default when it is.
+
+## Keep a warehouse up to date
+
+A feed sends the same tables to your own BigQuery dataset or PostgreSQL schema
+every hour or every day, so nobody has to download anything. A tenant admin
+sets feeds up on the Data page, under Warehouse feeds, up to five per funder.
+The design is in [ADR 0061](../adr/0061-warehouse-feeds.md).
+
+The first run sends every table whole. Later runs send only the rows that
+changed since the last good run, and a run with nothing to send does not
+connect at all. Changing a feed's destination, or a Fairfold release that
+changes the model, makes the next run send everything again.
+
+Each destination gets the tables above, the `_current` views, and a
+`fairfold_feed` table with one row per load: when it ran, the change window it
+covered and how many rows it sent. Point your own jobs at `fairfold_feed` to
+tell when the copy was last refreshed.
+
+### Before you start: the operator
+
+Feeds stay off until whoever hosts Fairfold sets `TPS_WAREHOUSE_SECRET` (as a
+file, `TPS_WAREHOUSE_SECRET_FILE`) in both the API and the worker. It seals
+each feed's key or password. Keep a copy in escrow with the other secrets: a
+feed sealed under a lost key has to be set up again. The self-host kit's
+`./fairfold install` makes it; in the Helm chart it is `secrets.warehouseSecret`.
+
+Two settings are off by default:
+
+- `TPS_WAREHOUSE_HOSTING_IDENTITY=1` lets a BigQuery feed sign in as the
+  machine Fairfold runs on, with no key. Only turn it on where that identity
+  belongs to the funder, never on a host shared between funders.
+- `TPS_WAREHOUSE_PRIVATE_NETWORK=1` lets a PostgreSQL feed reach a private
+  address, and lets it connect without TLS. Without it, a feed reaches public
+  addresses only, over TLS, with the server's name checked.
+
+### BigQuery
+
+1. Create a dataset. Fairfold reads its location and loads into it.
+2. Create a service account and give it **BigQuery Data Editor** on the dataset
+   and **BigQuery Job User** on the project.
+3. Make a JSON key for it, and paste the key into the feed. Fairfold seals it
+   at once; nobody can read it back, not even a tenant admin.
+
+### PostgreSQL
+
+1. Create a user that may create a schema in the database, or create the
+   schema yourself and let the user create tables in it.
+2. Make sure the server accepts TLS with a certificate for the host name you
+   give the feed.
+3. Give the feed the host, port, database, schema, user and password.
+
+Each run happens in one transaction, so a failed run leaves the last good copy
+as it was.
+
+### When a run fails
+
+The Data page shows the last run of each feed, and its history. A failed run
+says why in plain words, for example that the key was refused, the account is
+not allowed to write, or the server could not be reached. Fix the cause and
+press **Send now**, or wait for the next scheduled run.

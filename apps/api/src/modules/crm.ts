@@ -28,6 +28,7 @@ import {
 import {
   crmErasure,
   crmHandlers,
+  crmMailLogHandlers,
   crmImportHandlers,
   crmImportParser,
   crmRepoint,
@@ -51,7 +52,7 @@ import {
   type FileView,
 } from '@pixel-scientists/domain/files';
 import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/contracts';
-import { grantsTimelineReads } from '@pixel-scientists/grants/server';
+import { grantLabels, grantsTimelineReads } from '@pixel-scientists/grants/server';
 import {
   createPartyMerges,
   partyNewRecords,
@@ -60,11 +61,31 @@ import {
 } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
+import { inboundMailRoutes } from '../email/inbound/receive.ts';
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
 
 type Column<S> = { readonly __select__: S; readonly __insert__: never; readonly __update__: never };
+
+/** party.person and app.membership as a logged email's member name reads them. */
+type MemberTables = {
+  'app.membership': { id: string; user_id: string };
+  'party.person': { user_id: string | null; given_name: string | null; family_name: string | null };
+};
+
+/** A member's name, as the team page shows it, or null when their record has none. */
+async function memberName(tx: Transaction<unknown>, membershipId: string): Promise<string | null> {
+  const row = await tx
+    .$extendTables<MemberTables>()
+    .selectFrom('app.membership as m')
+    .innerJoin('party.person as p', 'p.user_id', 'm.user_id')
+    .select(['p.given_name', 'p.family_name'])
+    .where('m.id', '=', membershipId)
+    .executeTakeFirst();
+  const name = [row?.given_name, row?.family_name].filter(Boolean).join(' ');
+  return name === '' ? null : name;
+}
 
 /** app.file as an upload's replay reads it. */
 type UploadTables = {
@@ -131,6 +152,7 @@ export const crmComposition: ModuleFactory = ({
   repoints,
   jobs,
   jobFiles,
+  database,
 }: ModuleDependencies): ModuleComposition => {
   const { previewSecret } = settings.crm ?? {};
   // Built on first use, once every composition has given its re-point.
@@ -166,6 +188,13 @@ export const crmComposition: ModuleFactory = ({
     digest: (text) => createHash('sha256').update(text).digest('hex'),
   };
   const handlers = crmHandlers(handlerDeps);
+  const { mailLog } = settings;
+  const mailing = crmMailLogHandlers(handlerDeps, {
+    address:
+      mailLog === undefined ? undefined : { domain: mailLog.domain, localPart: mailLog.localPart },
+    grantLabels,
+    memberName,
+  });
 
   const imports: ImportDependencies = {
     files: jobFiles,
@@ -232,7 +261,30 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.updateSegment, handlers.updateSegment),
     route(crmRoutes.archiveSegment, handlers.archiveSegment),
     route(crmRoutes.segmentMembers, handlers.segmentMembers),
+    route(crmRoutes.getMailLog, mailing.getMailLog),
+    route(crmRoutes.changeMailLog, mailing.changeMailLog),
+    route(crmRoutes.listPartyEmails, mailing.listPartyEmails),
+    route(crmRoutes.listGrantEmails, mailing.listGrantEmails),
+    route(crmRoutes.getLoggedEmail, mailing.getLoggedEmail),
+    route(crmRoutes.setLoggedEmailGrants, mailing.setLoggedEmailGrants),
+    route(crmRoutes.downloadLoggedEmailFile, async ({ tx, context, input }) => {
+      const { emailId, fileId } = input.params;
+      if (!(await mailing.loggedEmailFile(tx, emailId, fileId))) throw platform.notFound();
+      return context.files.send(fileId, { audit: true });
+    }),
   ];
+
+  // The mail relay's route, on a server set up to take logged email (ADR 0062).
+  if (mailLog !== undefined) {
+    routes.push(
+      ...inboundMailRoutes({
+        settings: mailLog,
+        pool: database.pool,
+        inTenant: database.inTenant,
+        jobs,
+      }),
+    );
+  }
 
   routes.push(
     route(

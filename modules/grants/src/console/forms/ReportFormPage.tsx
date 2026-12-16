@@ -17,6 +17,7 @@ import {
   useLeaveGuard,
   useLoad,
   WhenLoaded,
+  useCan,
 } from '@pixel-scientists/ui';
 import {
   firstSelection,
@@ -68,6 +69,7 @@ function reportProblems(definition: FormDefinition): Problem[] {
 }
 
 function Editor({ round, programme, form }: Page) {
+  const questionBank = useCan('platform.questions.manage');
   useHeadingFocus();
   const start = form.definition ?? form.defaultDefinition;
   const [definition, setDefinition] = useState<FormDefinition>(start);
@@ -206,6 +208,7 @@ function Editor({ round, programme, form }: Page) {
             label: 'Edit form',
             content: (
               <FormEditor
+                questionBank={questionBank}
                 definition={definition}
                 onChange={edit}
                 selection={selection}

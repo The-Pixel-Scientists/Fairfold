@@ -7,6 +7,7 @@
 // writer.
 
 import type { EngageDependencies } from './context.ts';
+import { eventHandlers } from './events.ts';
 import { mailingHandlers } from './mailings.ts';
 import { sendingHandlers } from './sending.ts';
 import { storyHandlers } from './stories.ts';
@@ -18,5 +19,10 @@ export { engageRepoint } from './repoint.ts';
 export { engageSubjectData } from './subject-data.ts';
 
 export function engageHandlers(deps: EngageDependencies) {
-  return { ...mailingHandlers(deps), ...sendingHandlers(deps), ...storyHandlers(deps) };
+  return {
+    ...mailingHandlers(deps),
+    ...sendingHandlers(deps),
+    ...storyHandlers(deps),
+    ...eventHandlers(deps),
+  };
 }

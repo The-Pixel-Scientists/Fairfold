@@ -21,7 +21,8 @@ export const party: SchemaCatalogue = {
     // Erasure runs as a job (ADR 0027).
     ['party.erase_party(uuid, uuid)', ['app_worker']],
     // The guards on an erased party's data call it as the writing role.
-    ['party.is_erased(uuid, uuid)', ['app_api', 'app_worker']],
+    // So does the mail log job, as app_mail_log (ADR 0062).
+    ['party.is_erased(uuid, uuid)', ['app_api', 'app_mail_log', 'app_worker']],
     // The public unsubscribe route alone calls it (ADR 0033).
     ['party.record_unsubscribe(uuid, uuid, text, text, bytea, integer, uuid)', ['app_api']],
   ],
@@ -54,6 +55,13 @@ export const party: SchemaCatalogue = {
             'new_value',
           ]),
           ...columns('UPDATE', 'party.value_history', ['old_value', 'new_value']),
+          // Clearing what was proposed for an erased organisation (migration 0284).
+          ...columns('SELECT', 'party.organisation_change_request', [
+            'tenant_id',
+            'organisation_id',
+            'proposed',
+          ]),
+          'UPDATE on column party.organisation_change_request.proposed',
           ...columns('SELECT', 'app.job_request', [
             'tenant_id',
             'id',

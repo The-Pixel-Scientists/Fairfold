@@ -33,7 +33,8 @@ export const applicationSubmitted = defineEvent('grants.application_submitted.v1
     applicationId: idSchema,
     roundId: idSchema,
     programmeId: idSchema,
-    organisationId: idSchema,
+    /** Null for an individual's application (#209): the applicant is the person. */
+    organisationId: idSchema.nullable(),
     applicantPersonId: idSchema,
     route: submissionRouteSchema,
     timing: z.enum(Object.keys(submissionTimings) as [SubmissionTiming, ...SubmissionTiming[]]),
@@ -53,7 +54,8 @@ export const decisionReleased = defineEvent('grants.decision_released.v1', {
     decisionId: idSchema,
     applicationId: idSchema,
     roundId: idSchema,
-    organisationId: idSchema,
+    /** Null for an individual's application (#209). */
+    organisationId: idSchema.nullable(),
     recipientPersonId: idSchema,
     releasedAt: timestamp,
   }),

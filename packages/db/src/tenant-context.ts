@@ -19,8 +19,9 @@ declare const trusted: unique symbol;
  * session, the tenant of a job that the database checked when it was sent,
  * an entry from the app.tenant_ids() fan-out, or the tenant an API client's
  * secret or token names (ADR 0055), which opens a transaction only to look
- * that credential's own hash up there. Never a bare uuid from a request
- * body, a URL or a caller's argument.
+ * that credential's own hash up there, or the tenant whose logging address
+ * crm.receive_logged_email() found for the mail relay (ADR 0062). Never a
+ * bare uuid from a request body, a URL or a caller's argument.
  */
 export type TenantId = string & { readonly [trusted]: true };
 

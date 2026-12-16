@@ -11,6 +11,7 @@
 // The run's stored status has no "approved": a submitted run whose approval
 // request is approved reads as approved here.
 
+import { currencyOf } from '@pixel-scientists/domain/platform';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 
 import {
@@ -62,6 +63,7 @@ interface RunRow {
   readonly release_count: number;
   readonly paid_on: string | null;
   readonly file_sha256: Buffer | null;
+  readonly currency: string;
 }
 
 /** The database's refusals, by constraint, as the refusal each reads as. */
@@ -111,6 +113,7 @@ export function runHandlers(deps: FinanceDependencies) {
         'release_count',
         eb.cast<string | null>('paid_on', 'text').as('paid_on'),
         'file_sha256',
+        'currency',
       ]);
 
   const requestsOf = async (tx: Tx, runIds: readonly string[]): Promise<Map<string, string>> =>
@@ -163,7 +166,7 @@ export function runHandlers(deps: FinanceDependencies) {
           createdAt: iso(row.created_at),
           itemCount: Number(total?.count ?? 0),
           totalMinor: Number(total?.total ?? 0),
-          currency: 'GBP',
+          currency: currencyOf(row.currency),
           releasedAt: row.released_at === null ? null : iso(row.released_at),
           releaseCount: row.release_count,
           paidOn: row.paid_on,
@@ -286,7 +289,7 @@ export function runHandlers(deps: FinanceDependencies) {
     let waiting = db
       .selectFrom('finance.payment_request as r')
       .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
-      .select(['r.id', 'r.payee_party_id'])
+      .select(['r.id', 'r.payee_party_id', 'r.currency'])
       .select((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'))
       .where('r.status', '=', 'requested')
       .where('i.run_id', 'is', null);
@@ -300,8 +303,12 @@ export function runHandlers(deps: FinanceDependencies) {
       .limit(MAX_RUN_ITEMS)
       .forUpdate('r')
       .execute();
-    const take = found.filter((request) => request.payable);
+    // A run pays one currency (#144): the one asked for, else that of the soonest payment.
+    const currency =
+      input.body.currency ?? found.find((request) => request.payable)?.currency ?? 'GBP';
+    const take = found.filter((request) => request.payable && request.currency === currency);
     if (take.length === 0) throw refuse('nothingToPay');
+    const elsewhere = found.filter((request) => request.payable && request.currency !== currency);
 
     const held = found.filter((request) => !request.payable);
     const approved =
@@ -322,7 +329,7 @@ export function runHandlers(deps: FinanceDependencies) {
     const tenantId = await tenantOf(tx);
     const { id } = await db
       .insertInto('finance.payment_run')
-      .values({ tenant_id: tenantId, created_by: context.membership.id })
+      .values({ tenant_id: tenantId, created_by: context.membership.id, currency })
       .returning('id')
       .executeTakeFirstOrThrow();
     await db
@@ -336,10 +343,18 @@ export function runHandlers(deps: FinanceDependencies) {
     });
     return {
       ...(await view(tx, context, id)),
-      skipped: held.map((request) => ({
-        requestId: request.id,
-        reason: cooling.has(request.payee_party_id) ? 'cooling_off' : 'no_bank_details',
-      })),
+      skipped: [
+        ...held.map((request) => ({
+          requestId: request.id,
+          reason: cooling.has(request.payee_party_id)
+            ? ('cooling_off' as const)
+            : ('no_bank_details' as const),
+        })),
+        ...elsewhere.map((request) => ({
+          requestId: request.id,
+          reason: 'other_currency' as const,
+        })),
+      ],
     };
   }
 
@@ -442,7 +457,7 @@ export function runHandlers(deps: FinanceDependencies) {
         dueOn: item.due_on,
       };
     });
-    const csv = paymentFile(lines);
+    const csv = paymentFile(lines, currencyOf(row.currency));
     const sha256 = deps.sha256(csv);
     const released = await checked(() =>
       db

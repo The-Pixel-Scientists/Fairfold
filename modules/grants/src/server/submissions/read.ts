@@ -14,11 +14,18 @@ import type { PersonName } from '@pixel-scientists/party/contracts';
 import {
   contactDetails,
   organisationDetails,
+  organisationNames,
   organisationSummaries,
   peopleByUserIds,
   readOrganisationSnapshot,
 } from '@pixel-scientists/party/server';
 
+import {
+  applicantKind,
+  applicantNames,
+  applicantParty,
+  individualAsApplicant,
+} from '../applicants.ts';
 import {
   submissionStatuses,
   type ApplicationStatus,
@@ -102,6 +109,7 @@ const summaryColumns = [
   'a.submitted_at',
   'a.submitted_late',
   'a.organisation_id',
+  'a.applicant_person_id',
   'a.submission_route',
   'r.id as round_id',
   'r.title as round_title',
@@ -116,7 +124,8 @@ interface SummaryRow {
   readonly status: ApplicationStatus;
   readonly submitted_at: Date;
   readonly submitted_late: boolean;
-  readonly organisation_id: string;
+  readonly organisation_id: string | null;
+  readonly applicant_person_id: string;
   readonly submission_route: SubmissionRoute;
   readonly round_id: string;
   readonly round_title: string;
@@ -135,7 +144,8 @@ function toSummary(row: SummaryRow, organisationName: string): SubmissionSummary
     programme: { id: row.programme_id, title: row.programme_title },
     round: { id: row.round_id, title: row.round_title },
     stage: { id: row.stage_id, name: row.stage_name },
-    organisation: { id: row.organisation_id, name: organisationName },
+    organisation: { id: applicantParty(row), name: organisationName },
+    applicantKind: applicantKind(row),
     // The query admits only submitted and withdrawn applications.
     status: row.status as SubmissionSummary['status'],
     submittedAt: row.submitted_at.toISOString(),
@@ -147,14 +157,6 @@ function toSummary(row: SummaryRow, organisationName: string): SubmissionSummary
         ? null
         : { outcome: row.decision_outcome, released: row.decision_released_at !== null },
   };
-}
-
-async function organisationNames(
-  tx: Tx,
-  ids: readonly string[],
-): Promise<ReadonlyMap<string, string>> {
-  const summaries = await organisationSummaries(tx, ids);
-  return new Map(summaries.map(({ id, name }) => [id, name]));
 }
 
 /**
@@ -204,9 +206,9 @@ export async function readSubmissions(
     .executeTakeFirstOrThrow();
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
-  const names = await organisationNames(tx, [...new Set(page.map((row) => row.organisation_id))]);
+  const names = await applicantNames(tx, page.map(applicantParty));
   return {
-    submissions: page.map((row) => toSummary(row, names.get(row.organisation_id) ?? '')),
+    submissions: page.map((row) => toSummary(row, names.get(applicantParty(row)) ?? '')),
     total: Number(total),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };
@@ -254,7 +256,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
     .select([
       ...summaryColumns,
       'a.answers',
-      'a.applicant_person_id',
+      'a.host_organisation_id',
       'a.created_by',
       'a.updated_by',
       'a.submitted_by',
@@ -272,7 +274,10 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
   const definition = definitionOf(row?.definition ?? null);
   if (row === undefined || definition === null) return undefined;
 
-  const [organisation] = await organisationSummaries(tx, [row.organisation_id]);
+  const organisation =
+    row.organisation_id === null
+      ? await individualAsApplicant(tx, row.applicant_person_id)
+      : (await organisationSummaries(tx, [row.organisation_id]))[0];
   if (organisation === undefined) return undefined;
 
   const checks = await db
@@ -311,8 +316,20 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
   const applicant = row.created_by === null ? undefined : people.get(row.created_by);
   const details = await contactDetails(tx, row.applicant_person_id);
   if (details === null) return undefined;
-  const current = await organisationDetails(tx, row.organisation_id);
-  if (current === null) return undefined;
+  const current =
+    row.organisation_id === null ? null : await organisationDetails(tx, row.organisation_id);
+  if (row.organisation_id !== null && current === null) return undefined;
+  const host =
+    row.host_organisation_id === null
+      ? null
+      : {
+          id: row.host_organisation_id,
+          name:
+            (await organisationNames(tx, [row.host_organisation_id])).get(
+              row.host_organisation_id,
+            ) ?? '',
+          href: await organisationHref(tx, row.host_organisation_id),
+        };
   // A snapshot is evidence: it is shown as it was taken, never merged with the record.
   const snapshot =
     row.organisation_snapshot_id === null
@@ -346,7 +363,15 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
     answers: projectedAnswers(definition, await answersWithFiles(tx, id, row.answers), 'staff'),
     organisation,
     organisationSnapshot: snapshot,
-    currentOrganisation: { ...current, href: await organisationHref(tx, row.organisation_id) },
+    ...(current === null || row.organisation_id === null
+      ? {}
+      : {
+          currentOrganisation: {
+            ...current,
+            href: await organisationHref(tx, row.organisation_id),
+          },
+        }),
+    host,
     contact: {
       personId: row.applicant_person_id,
       givenName: details.givenName,

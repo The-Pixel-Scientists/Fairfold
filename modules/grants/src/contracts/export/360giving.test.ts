@@ -46,7 +46,7 @@ describe('the 360Giving schemas', () => {
       { ...grant, beneficiaryLocation: [{ name: 'Leeds' }] },
       {
         ...grant,
-        recipientOrganization: [{ ...grant.recipientOrganization[0], postalCode: 'LS1 1AA' }],
+        recipientOrganization: [{ ...grant.recipientOrganization?.[0], postalCode: 'LS1 1AA' }],
       },
       { ...grant, fundingOrganization: [{ ...grant.fundingOrganization[0], email: 'a@b.test' }] },
       { ...grant, grantProgramme: [{ title: 'Community grants', code: 'x' }] },
@@ -73,7 +73,7 @@ describe('the 360Giving schemas', () => {
       { fundingOrganization: [...grant.fundingOrganization, ...grant.fundingOrganization] },
       { grantProgramme: [] },
       { amountAwarded: 0 },
-      { currency: 'EUR' },
+      { currency: 'XYZ' },
       { awardDate: '14/05/2027' },
       { dateModified: '2027-05-14' },
       { id: '360G-northfield x' },
@@ -154,6 +154,16 @@ describe('recipientOrganization', () => {
       recipientOrganization(prefix, { ...organisation, identifiers: [...identifiers] }),
     ).toEqual({
       recipient: { id: 'GB-MPR-RS001234', name: 'Riverside Food Bank' },
+      verified: true,
+    });
+  });
+
+  it('publishes a research organisation under its ROR id, in lower case', () => {
+    const identifiers = [{ scheme: 'XI-ROR', identifier: '03H2BXQ36', verified: true }] as const;
+    expect(
+      recipientOrganization(prefix, { ...organisation, identifiers: [...identifiers] }),
+    ).toEqual({
+      recipient: { id: 'XI-ROR-03h2bxq36', name: 'Riverside Food Bank' },
       verified: true,
     });
   });

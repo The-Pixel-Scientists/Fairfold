@@ -130,7 +130,10 @@ async function draftValues(
   if (closes <= now) return { skip: 'closed' };
   return {
     values: {
-      organisation_name: (await organisationName(tx, app.organisation_id)) ?? '',
+      organisation_name:
+        app.organisation_id === null
+          ? ''
+          : ((await organisationName(tx, app.organisation_id)) ?? ''),
       programme_title: app.programme_title,
       round_title: app.round_title,
       portal_link: await applicationsLink(tx, portalOrigin),
@@ -274,7 +277,10 @@ async function reportValues(
       DAY_MS,
   );
   const shared = {
-    organisation_name: (await organisationName(tx, found.organisation_id)) ?? '',
+    organisation_name:
+      found.organisation_id === null
+        ? ''
+        : ((await organisationName(tx, found.organisation_id)) ?? ''),
     programme_title: found.programme_title,
     round_title: found.round_title,
     report_title: found.title,

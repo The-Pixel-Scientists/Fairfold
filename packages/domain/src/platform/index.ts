@@ -71,7 +71,23 @@ export {
   type ModuleId,
   type SwitchableModuleId,
 } from './modules.ts';
-export { currencies, formatMoney, moneySchema, type Currency, type Money } from './money.ts';
+export {
+  convert,
+  currencies,
+  currencyName,
+  currencyOf,
+  currencySchema,
+  formatMoney,
+  isCurrency,
+  majorUnits,
+  minorDigitsOf,
+  moneySchema,
+  RATE_PLACES,
+  rateSchema,
+  totalsByCurrency,
+  type Currency,
+  type Money,
+} from './money.ts';
 export {
   changeableRoles,
   CUSTOM_ROLE_PREFIX,
@@ -200,3 +216,23 @@ export {
   type TokenDefinition,
   type TokenSet,
 } from './theme-tokens.ts';
+export {
+  currencyMessages,
+  currencyRoutes,
+  currencySettingsInputSchema,
+  currencySettingsSchema,
+  exchangeRateInputSchema,
+  exchangeRateListSchema,
+  exchangeRateSchema,
+  getCurrencySettings,
+  listExchangeRates,
+  MAX_AWARD_CURRENCIES,
+  MAX_LISTED_RATES,
+  recordExchangeRate,
+  updateCurrencySettings,
+  type CurrencySettings,
+  type CurrencySettingsInput,
+  type ExchangeRate,
+  type ExchangeRateInput,
+  type ExchangeRateList,
+} from './currency-settings.ts';

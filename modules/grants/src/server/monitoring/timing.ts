@@ -21,7 +21,11 @@ export interface MonitoringTiming {
 
 export async function monitoringTiming(
   tx: Tx,
-  application: { readonly id: string; readonly roundId: string; readonly organisationId: string },
+  application: {
+    readonly id: string;
+    readonly roundId: string;
+    readonly organisationId: string | null;
+  },
   round: { readonly closesAt: Date },
 ): Promise<MonitoringTiming> {
   const db = monitoringDb(tx);

@@ -91,6 +91,33 @@ export interface EngageDependencies {
     tx: Tx,
     personIds: readonly string[],
   ) => Promise<ReadonlyMap<string, PersonLabel>>;
+  /**
+   * Organisation names by id from the shared record, with whether each is
+   * still current, through the party module. An id the tenant has no
+   * organisation for is left out.
+   */
+  readonly organisations: (
+    tx: Tx,
+    ids: readonly string[],
+  ) => Promise<ReadonlyMap<string, { readonly name: string; readonly current: boolean }>>;
+  /** The funder's programmes, through the grants module, for an event to belong to. */
+  readonly programmes: (tx: Tx) => Promise<readonly { id: string; title: string }[]>;
+  /**
+   * The funder's registration forms, through the forms module, for an
+   * event to take sign-ups with. An archived form is still named, so an
+   * event linked to one shows it.
+   */
+  readonly registrationForms: (
+    tx: Tx,
+  ) => Promise<readonly { id: string; title: string; archived: boolean }[]>;
+  /**
+   * Who sent a registration form: the people who signed in and submitted a
+   * response, each once, and how many submitted without signing in.
+   */
+  readonly registrants: (
+    tx: Tx,
+    formId: string,
+  ) => Promise<{ readonly people: readonly string[]; readonly anonymous: number }>;
   /** Whether this server is set up to send marketing email: both secrets are set. */
   readonly canSend: boolean;
   /** Queues the worker's send job for the mailing, in the request's transaction. */
@@ -113,6 +140,14 @@ export interface StoryParams {
 
 export interface ConsentParams {
   readonly params: { readonly storyId: string; readonly consentId: string };
+}
+
+export interface EventParams {
+  readonly params: { readonly eventId: string };
+}
+
+export interface AttendeeParams {
+  readonly params: { readonly eventId: string; readonly attendeeId: string };
 }
 
 export interface MailingParams {

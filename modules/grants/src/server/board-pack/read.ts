@@ -47,6 +47,8 @@ export interface SelectedApplication {
   readonly decision: {
     readonly outcome: Outcome;
     readonly amountMinor: string | null;
+    /** The award's currency, its round's (#144). */
+    readonly currency?: string;
     readonly released: boolean;
   } | null;
 }
@@ -58,7 +60,11 @@ const FACTS = [
   'grants.application.submitted_at',
 ] as const;
 const ORGANISATION = 'party.organisation_snapshot.name';
-const DECISION = ['grants.decision.outcome', 'grants.decision.amount_minor'] as const;
+const DECISION = [
+  'grants.decision.outcome',
+  'grants.decision.amount_minor',
+  'grants.decision.currency',
+] as const;
 
 /**
  * The submitted applications of the tenant, in the order asked, or undefined
@@ -87,6 +93,7 @@ export async function selectApplications(
       'r.title as round_title',
       'd.outcome',
       'd.amount_minor',
+      'd.currency',
       'd.released_at',
     ])
     .where('a.id', 'in', ids)
@@ -115,6 +122,7 @@ export async function selectApplications(
           : {
               outcome: row.outcome,
               amountMinor: row.amount_minor,
+              currency: row.currency ?? 'GBP',
               released: row.released_at !== null,
             },
     });

@@ -14,24 +14,24 @@ sql: |-
          (COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0)) / 100.0 AS committed,
          COALESCE(paid.amount_minor, 0) / 100.0 AS paid,
          (COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0) - COALESCE(paid.amount_minor, 0)) / 100.0 AS to_pay,
-         x.id IS NOT NULL AS closed
-    FROM warehouse.commitment AS c
-    JOIN warehouse.programme AS p ON p.id = c.programme_id
-    JOIN warehouse.grants_application AS a ON a.commitment_id = c.id
-    LEFT JOIN warehouse.grants_closeout AS x ON x.application_id = a.id
+         x.closeout_id IS NOT NULL AS closed
+    FROM warehouse.fct_commitment_current AS c
+    JOIN warehouse.dim_programme_current AS p ON p.programme_id = c.programme_id
+    JOIN warehouse.fct_application_current AS a ON a.commitment_id = c.commitment_id
+    LEFT JOIN warehouse.fct_closeout_current AS x ON x.application_id = a.application_id
     LEFT JOIN LATERAL (
       SELECT g.award_after_minor
-        FROM warehouse.grants_variation AS g
-       WHERE g.application_id = a.id AND g.status = 'applied'
-       ORDER BY g.settled_at DESC, g.id DESC
+        FROM warehouse.fct_variation_current AS g
+       WHERE g.application_id = a.application_id AND g.status = 'applied'
+       ORDER BY g.settled_at DESC, g.variation_id DESC
        LIMIT 1
     ) AS v ON true
     LEFT JOIN LATERAL (
       SELECT SUM(i.amount_minor) AS amount_minor
-        FROM warehouse.grants_payment AS i
-        LEFT JOIN warehouse.finance_payment AS f
-          ON f.source_module = 'grants' AND f.source_id = i.id AND f.paid_on IS NOT NULL
-       WHERE i.application_id = a.id AND (i.paid_on IS NOT NULL OR f.id IS NOT NULL)
+        FROM warehouse.fct_instalment_current AS i
+        LEFT JOIN warehouse.fct_payment_current AS f
+          ON f.source_module = 'grants' AND f.source_id = i.instalment_id AND f.paid_on IS NOT NULL
+       WHERE i.application_id = a.application_id AND (i.paid_on IS NOT NULL OR f.payment_id IS NOT NULL)
     ) AS paid ON true
 main_dttm_col: null
 filter_select_enabled: true

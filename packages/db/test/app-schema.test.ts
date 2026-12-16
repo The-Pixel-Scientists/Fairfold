@@ -47,7 +47,7 @@ async function sqlState(work: Promise<unknown>): Promise<string | undefined> {
 }
 
 describe('the app schema', () => {
-  it('is owned by migrator, and the app roles, app_operator, function owners and backup_reader may only use it', async () => {
+  it('is owned by migrator, and the app roles, app_operator, app_warehouse, function owners and backup_reader may only use it', async () => {
     const acl = await withClient('app_api', (client) => ownerAndGrants(client, SCHEMA_ACL));
     expect(acl).toEqual({
       owner: 'migrator',
@@ -105,6 +105,12 @@ describe('the app schema', () => {
         // The signature callback lookup and document erasure, migrations 0105 and 0106.
         'owner_app_resolve_signature_callback USAGE',
         'owner_app_erase_documents USAGE',
+        // The warehouse feed reads the model's source tables as app_warehouse, migration 0294.
+        'app_warehouse USAGE',
+        // The mail log job reads and writes app's tables as app_mail_log, and
+        // the relay's function reads the tenant and its switches, migration 0295.
+        'app_mail_log USAGE',
+        'owner_crm_receive_logged_email USAGE',
       ].sort(),
     });
   });
@@ -123,7 +129,7 @@ describe('app.current_tenant_id()', () => {
     ]);
   });
 
-  it('can be executed by the app roles, app_operator, migrator and the retention, erasure, file and unsubscribe function owners only', async () => {
+  it('can be executed by the app roles, app_operator, app_warehouse, migrator and the retention, erasure, file and unsubscribe function owners only', async () => {
     const acl = await withClient('app_api', (client) =>
       ownerAndGrants(client, FUNCTION_ACL, ['app.current_tenant_id()']),
     );
@@ -166,6 +172,12 @@ describe('app.current_tenant_id()', () => {
         'owner_privacy_erase_subject',
         // Erasing a subject's signature documents, migration 0106.
         'owner_app_erase_documents',
+        // The tenant policies on the tables it reads call it, migration 0294.
+        'app_warehouse',
+        // The tenant policies on the tables the mail log job uses call it, and
+        // those the relay's function reads, migration 0295.
+        'app_mail_log',
+        'owner_crm_receive_logged_email',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),

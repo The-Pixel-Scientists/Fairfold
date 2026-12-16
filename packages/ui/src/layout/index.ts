@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Page structure: headers, breadcrumbs, panels, summaries, stats and status tags.
+// Page structure: headers, breadcrumbs, panels, summaries, stats, status tags
+// and long free text.
 
 export { Breadcrumbs } from './Breadcrumbs.tsx';
 export type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.tsx';
+export { isLongText, LongText } from './LongText.tsx';
+export type { LongTextLines, LongTextProps } from './LongText.tsx';
 export { Meter } from './Meter.tsx';
 export type { MeterProps, MeterTone } from './Meter.tsx';
 export { Notice } from './Notice.tsx';

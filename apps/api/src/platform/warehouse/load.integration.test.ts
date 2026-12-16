@@ -10,11 +10,17 @@ import { randomUUID } from 'node:crypto';
 
 import { offlineTransaction } from '@pixel-scientists/db';
 import { classification } from '@pixel-scientists/db/classification';
-import type { WarehouseTenant } from '@pixel-scientists/domain/warehouse';
+import {
+  keepsHistory,
+  starName,
+  warehouseTableNames,
+  type WarehouseTenant,
+} from '@pixel-scientists/domain/warehouse';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { offlineSnapshot } from '../../../test/offline-snapshot.ts';
 import { startFreshPostgres, type FreshPostgres } from '../../../test/psql.ts';
-import { buildSnapshot, type Contribution } from './snapshot.ts';
+import type { Contribution } from './snapshot.ts';
 
 // The container takes a few seconds to start on a busy machine.
 vi.setConfig({ testTimeout: 60_000 });
@@ -59,6 +65,12 @@ const organisations = HOSTILE.map((name, index) => ({
   org_id: index % 3 === 0 ? 'GB-CHC-1234567' : null,
   org_id_verified: index % 3 === 0 ? index % 2 === 0 : null,
   created_at: at,
+  identifier_gb_chc: index % 3 === 0 && index % 2 === 0 ? '1234567' : null,
+  identifier_gb_sc: null,
+  identifier_gb_nic: null,
+  identifier_gb_coh: null,
+  identifier_gb_mpr: null,
+  identifier_xi_ror: null,
 }));
 
 const people = [randomUUID(), randomUUID()].map((id) => ({
@@ -151,7 +163,10 @@ const fed = (rows: Record<string, readonly Record<string, unknown>[]>) =>
   );
 
 const contributions: Contribution[] = [
-  { module: 'party', tables: fed({ organisation: organisations, person: people }) },
+  {
+    module: 'party',
+    tables: fed({ organisation: organisations, organisation_identifier: [], person: people }),
+  },
   {
     module: 'grants',
     tables: fed({
@@ -190,7 +205,7 @@ const contributions: Contribution[] = [
 ];
 
 async function snapshot() {
-  const { script } = await buildSnapshot(await offlineTransaction(), {
+  const { script } = await offlineSnapshot(await offlineTransaction(), {
     tenantId: randomUUID(),
     tenant,
     contributions,
@@ -210,12 +225,12 @@ describe('a snapshot loaded with psql', () => {
     const counts = await postgres.json<Record<string, number>>(
       loaded.database,
       `SELECT json_build_object(
-         'organisation', (SELECT count(*) FROM organisation),
-         'person', (SELECT count(*) FROM person),
-         'programme', (SELECT count(*) FROM programme),
-         'commitment', (SELECT count(*) FROM commitment),
-         'date', (SELECT count(*) FROM date),
-         'grants_round', (SELECT count(*) FROM grants_round))`,
+         'organisation', (SELECT count(*) FROM dim_organisation),
+         'person', (SELECT count(*) FROM dim_person),
+         'programme', (SELECT count(*) FROM dim_programme),
+         'commitment', (SELECT count(*) FROM fct_commitment_current),
+         'date', (SELECT count(*) FROM dim_date),
+         'grants_round', (SELECT count(*) FROM dim_round))`,
     );
     expect(counts).toEqual({
       organisation: organisations.length,
@@ -233,9 +248,11 @@ describe('a snapshot loaded with psql', () => {
     const found = await postgres.json<(typeof organisations)[number][]>(
       database,
       `SELECT coalesce(json_agg(o), '[]') FROM (
-         SELECT id, status, name, legal_form, website, org_id, org_id_verified,
-                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
-           FROM organisation) o`,
+         SELECT organisation_id AS id, status, name, legal_form, website, org_id, org_id_verified,
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+                identifier_gb_chc, identifier_gb_sc, identifier_gb_nic, identifier_gb_coh,
+                identifier_gb_mpr, identifier_xi_ror
+           FROM dim_organisation) o`,
     );
 
     const key = (row: { id: string }) => row.id;
@@ -258,12 +275,12 @@ describe('a snapshot loaded with psql', () => {
       expect(loaded.code).toBe(0);
       const names = await postgres.json<string[]>(
         loaded.database,
-        'SELECT json_agg(name) FROM organisation',
+        'SELECT json_agg(name) FROM dim_organisation',
       );
       expect([...names].sort()).toEqual([...HOSTILE].sort());
       const titles = await postgres.json<string[]>(
         loaded.database,
-        'SELECT json_agg(title) FROM programme',
+        'SELECT json_agg(title) FROM dim_programme',
       );
       expect([...titles].sort()).toEqual([...HOSTILE.slice(0, 5)].sort());
     },
@@ -274,39 +291,17 @@ describe('a snapshot loaded with psql', () => {
 
     const tables = await postgres.json<string[]>(
       database,
-      `SELECT json_agg(table_name ORDER BY table_name) FROM information_schema.tables
+      `SELECT json_agg(table_name ORDER BY table_name COLLATE "C") FROM information_schema.tables
         WHERE table_schema = 'public'`,
     );
 
-    expect(tables).toEqual([
-      'commitment',
-      'date',
-      'finance_payment',
-      'finance_payment_run',
-      'finance_payment_run_item',
-      'forms_answer',
-      'forms_form',
-      'forms_response',
-      'grants_agreement',
-      'grants_application',
-      'grants_application_country',
-      'grants_award_condition',
-      'grants_budget_line',
-      'grants_closeout',
-      'grants_payment',
-      'grants_round',
-      'grants_score',
-      'grants_variation',
-      'impact_framework',
-      'impact_indicator',
-      'impact_outcome',
-      'impact_result',
-      'impact_target',
-      'organisation',
-      'person',
-      'programme',
-    ]);
-    expect(await postgres.json<number>(database, 'SELECT count(*) FROM person')).toBe(2);
+    expect(tables).toEqual(
+      [
+        ...warehouseTableNames.map(starName),
+        ...warehouseTableNames.filter(keepsHistory).map((name) => `${starName(name)}_current`),
+      ].sort(),
+    );
+    expect(await postgres.json<number>(database, 'SELECT count(*) FROM dim_person')).toBe(2);
   });
 
   it('fills source_module and joins commitments to organisations and dates', async () => {
@@ -317,10 +312,10 @@ describe('a snapshot loaded with psql', () => {
       `SELECT json_agg(j ORDER BY j.committed_on) FROM (
          SELECT c.committed_on, c.amount_minor, c.source_module, o.name AS organisation,
                 p.title AS programme, d.fiscal_year, d.fiscal_quarter
-           FROM commitment c
-           JOIN organisation o ON o.id = c.organisation_id
-           JOIN programme p ON p.id = c.programme_id
-           JOIN date d ON d.date = c.committed_on) j`,
+           FROM fct_commitment c
+           JOIN dim_organisation o ON o.organisation_sk = c.organisation_sk
+           JOIN dim_programme p ON p.programme_sk = c.programme_sk
+           JOIN dim_date d ON d.date = c.committed_on) j`,
     );
 
     expect(joined).toEqual([
@@ -352,14 +347,15 @@ describe('a snapshot loaded with psql', () => {
       database,
       `SELECT json_agg(j) FROM (
          SELECT f.name AS framework, o.name AS outcome, i.name AS indicator, t.target, t.baseline,
-                (SELECT sum(r.value)::text FROM impact_result r WHERE r.indicator_id = i.id) AS total,
-                (SELECT count(*) FROM impact_result r
-                   JOIN programme p ON p.id = r.programme_id
-                  WHERE r.indicator_id = i.id) AS for_a_programme
-           FROM impact_indicator i
-           JOIN impact_outcome o ON o.id = i.outcome_id
-           JOIN impact_framework f ON f.id = i.framework_id
-           JOIN impact_target t ON t.indicator_id = i.id) j`,
+                (SELECT sum(r.value)::text FROM fct_result r
+                  WHERE r.indicator_id = i.indicator_id) AS total,
+                (SELECT count(*) FROM fct_result r
+                   JOIN dim_programme p ON p.programme_sk = r.programme_sk
+                  WHERE r.indicator_sk = i.indicator_sk) AS for_a_programme
+           FROM dim_indicator i
+           JOIN dim_outcome o ON o.outcome_sk = i.outcome_sk
+           JOIN dim_framework f ON f.framework_sk = i.framework_sk
+           JOIN fct_target t ON t.indicator_sk = i.indicator_sk) j`,
     );
 
     expect(row).toEqual({
@@ -374,10 +370,7 @@ describe('a snapshot loaded with psql', () => {
   });
 
   it('rolls back whole when a row is refused, leaving no table behind', async () => {
-    const script = (await snapshot()).replace(
-      organisations[0]?.id ?? '',
-      organisations[1]?.id ?? '',
-    );
+    const script = (await snapshot()).replace(organisations[0]?.id ?? '', 'not-an-id');
 
     const loaded = await postgres.load(script);
 

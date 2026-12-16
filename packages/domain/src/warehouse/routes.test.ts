@@ -7,11 +7,16 @@ import { checkRoute } from '../api/route.ts';
 import * as warehouse from './index.ts';
 
 describe('warehouse routes', () => {
-  it('keep every route rule, and are all listed in warehouseRoutes', () => {
+  it('keep every route rule, and are all listed in warehouseRoutes or warehouseFeedRoutes', () => {
     const exported = Object.values(warehouse).filter(
       (value) => typeof value === 'object' && 'audience' in value,
     );
-    expect(exported).toEqual(Object.values(warehouse.warehouseRoutes));
+    expect(new Set(exported)).toEqual(
+      new Set([
+        ...Object.values(warehouse.warehouseRoutes),
+        ...Object.values(warehouse.warehouseFeedRoutes),
+      ]),
+    );
     for (const route of exported) expect(checkRoute(route), route.path).toEqual([]);
   });
 

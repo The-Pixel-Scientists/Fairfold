@@ -127,9 +127,10 @@ describe('migrations', { timeout: 300_000 }, () => {
       // from migrator, so TRUNCATE them too. And 0079's down refuses while
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
-      // TRUNCATE.
+      // TRUNCATE, with the events (0285) that name a form for sign-ups.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
-                         forms.response, forms.respondent_token`.execute(trx);
+                         forms.response, forms.respondent_token, engage.event,
+                         engage.event_attendee`.execute(trx);
       // And 0021's while a membership holds a wave 1 role, which the wave 1
       // seed's tests leave behind. Empty the memberships and every table
       // that refers to them.
@@ -150,6 +151,9 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name IN ('platform.outbox_relay', 'platform.outbox_relay.dead',
                                 'platform.outbox_tenant', 'platform.outbox_tenant.dead',
                                 'outbox.probe', 'outbox.probe.dead')`.execute(trx);
+      // And 0294's down refuses while a warehouse feed job waits, which the
+      // feed tests leave behind with no worker to run them.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'platform.warehouse_%'`.execute(trx);
       // And 0064's down refuses while a tenant has set an import period,
       // which the crm retention tests leave behind; row-level security hides
       // the settings from migrator.
@@ -166,11 +170,13 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
-      // a row, which the governance tests leave behind.
+      // a row, which the governance tests leave behind; programme cases
+      // (0286) name board decisions.
       await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
-                         governance.vote, governance.decision_subject`.execute(trx);
+                         governance.vote, governance.decision_subject,
+                         grants.programme_case`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(

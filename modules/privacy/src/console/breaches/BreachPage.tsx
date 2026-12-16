@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, Notice, PageHeader, Panel, SummaryList } from '@pixel-scientists/ui';
+import { Button, LongText, Notice, PageHeader, Panel, SummaryList } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
 import { getBreach } from '../../contracts/index.ts';
@@ -92,7 +92,11 @@ function BreachDetail({
             { term: 'Found', value: formatMoment(breach.discoveredAt, zone) },
             {
               term: 'Description',
-              value: <span className="whitespace-pre-wrap">{breach.description}</span>,
+              value: (
+                <LongText as="span" lines={6} label="the description">
+                  {breach.description}
+                </LongText>
+              ),
             },
             {
               term: 'Data involved',

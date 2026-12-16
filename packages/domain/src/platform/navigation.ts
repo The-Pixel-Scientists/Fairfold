@@ -39,6 +39,9 @@ export const navigationPages = {
   progress_reports: 'grant_making',
   payments: 'grant_making',
   commitments: 'grant_making',
+  risks: 'grant_making',
+  audits: 'grant_making',
+  question_bank: 'grant_making',
   crm: 'relationships',
   assure: 'relationships',
   engage: 'relationships',
@@ -52,6 +55,8 @@ export const navigationPages = {
   settings: 'admin',
   connect: 'admin',
   data: 'admin',
+  documents: 'admin',
+  history: 'admin',
   audit_log: 'admin',
 } as const satisfies Record<string, DefaultSection>;
 

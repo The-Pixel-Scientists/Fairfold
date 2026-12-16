@@ -1,21 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { legalForms } from '@pixel-scientists/party/contracts';
-import { Panel, SummaryList, Tag } from '@pixel-scientists/ui';
+import { Link, Panel, SummaryList, Tag } from '@pixel-scientists/ui';
 
 import type { Submission } from '../../../contracts/index.ts';
 
 /** A legal form in words; one this list does not know shows as it was stored. */
 const legalFormWords = (form: string): string =>
-  (legalForms as Record<string, string>)[form] ?? form;
+  form === 'individual'
+    ? 'Individual, applying in their own name'
+    : ((legalForms as Record<string, string>)[form] ?? form);
 
-/** The organisation and the person who applied, beside the answers. */
+/** The organisation (or the individual, #209) and the person who applied, beside the answers. */
 export function Aside({ submission }: { submission: Submission }) {
-  const { organisation, contact } = submission;
+  const { organisation, contact, host } = submission;
   const name = [contact.givenName, contact.familyName].filter(Boolean).join(' ');
+  const individual = submission.applicantKind === 'individual';
   return (
     <div className="flex flex-col gap-5">
-      <Panel title="Organisation">
+      {individual && (host ?? null) !== null && (
+        <Panel title="Host organisation">
+          <SummaryList
+            items={[
+              {
+                term: 'Name',
+                value:
+                  host?.href === null || host?.href === undefined ? (
+                    (host?.name ?? '')
+                  ) : (
+                    <Link to={host.href}>{host.name}</Link>
+                  ),
+              },
+            ]}
+          />
+        </Panel>
+      )}
+      <Panel title={individual ? 'Applicant' : 'Organisation'}>
         <SummaryList
           items={[
             { term: 'Name', value: organisation.name },
