@@ -31,7 +31,12 @@ export function RiskMatrix({
   const count = (likelihood: number, impact: number) =>
     risks.filter((risk) => risk.likelihood === likelihood && risk.impact === impact).length;
   return (
-    <div className="overflow-x-auto">
+    <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
       <table className="border-separate border-spacing-1 text-sm">
         <caption className="mb-2 text-left text-sm font-medium text-muted">{caption}</caption>
         <thead>

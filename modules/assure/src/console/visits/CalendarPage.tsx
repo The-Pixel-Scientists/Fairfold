@@ -75,7 +75,12 @@ function Month({
     visits.filter(({ visitedOn }) => visitedOn === dayOf(year, month, day));
 
   return (
-    <div className="overflow-x-auto">
+    <div
+      role="region"
+      aria-label={`Visits in ${MONTH_NAMES.format(first)}`}
+      tabIndex={0}
+      className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
       <table className="w-full min-w-[42rem] table-fixed border-collapse text-sm">
         <caption className="sr-only">{`Visits in ${MONTH_NAMES.format(first)}`}</caption>
         <thead>

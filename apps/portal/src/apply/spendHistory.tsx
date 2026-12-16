@@ -70,7 +70,12 @@ export function SpendHistory({
         format={(amountMinor) => pounds(amountMinor, currency)}
         formatDate={dateWords}
       />
-      <div className="overflow-x-auto">
+      <div
+        role="region"
+        aria-label="Spending reports, latest first"
+        tabIndex={0}
+        className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
         <table className="w-full border-collapse text-body text-ink">
           <caption className="sr-only">Spending reports, latest first</caption>
           <thead>

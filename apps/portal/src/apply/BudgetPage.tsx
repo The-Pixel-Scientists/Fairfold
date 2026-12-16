@@ -77,7 +77,12 @@ function ReadBack({ application, budget }: Loaded) {
       {budget.lines.length === 0 ? (
         <p className="max-w-prose text-body text-ink">No budget was given with this application.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          role="region"
+          aria-label="Your project budget"
+          tabIndex={0}
+          className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
           <table className="w-full max-w-2xl border-collapse text-body text-ink">
             <caption className="sr-only">Your project budget</caption>
             <thead>

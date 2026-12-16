@@ -225,7 +225,12 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
           value: String(overview.channels[channel]),
         }))}
       />
-      <div className="overflow-x-auto">
+      <div
+        role="region"
+        aria-label="Consent to future funding contact, month by month"
+        tabIndex={0}
+        className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
         <table className="w-full text-body">
           <caption className="sr-only">Consent to future funding contact, month by month</caption>
           <thead>
