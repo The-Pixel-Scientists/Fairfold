@@ -235,7 +235,26 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
   }
 
   async function listHistoryImports({ tx }: Args<unknown>) {
-    return { imports: await summaries(tx) };
+    const [imports, programmes, rounds] = await Promise.all([
+      summaries(tx),
+      db(tx).selectFrom('grants.programme').select(['id', 'title']).orderBy('title').execute(),
+      db(tx)
+        .selectFrom('grants.round')
+        .select(['id', 'title', 'programme_id'])
+        .orderBy('opens_at', 'desc')
+        .orderBy('title')
+        .execute(),
+    ]);
+    return {
+      imports,
+      programmes: programmes.map((programme) => ({
+        id: programme.id,
+        title: programme.title,
+        rounds: rounds
+          .filter((round) => round.programme_id === programme.id)
+          .map(({ id, title }) => ({ id, title })),
+      })),
+    };
   }
 
   async function startHistoryImport({ tx, context, input }: Args<{ body: HistoryImportInput }>) {

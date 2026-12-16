@@ -64,8 +64,17 @@ describe('grants history', () => {
   it('reads a file, matches its columns and starts the import', async () => {
     const sent = stubApi({
       ...admin(),
-      'GET /console/history-imports': ok({ imports: [] }),
-      'GET /console/programmes': ok({ programmes: [{ ...programme, rounds: [round] }] }),
+      // The page's own read names the programmes and rounds: no programme permission needed.
+      'GET /console/history-imports': ok({
+        imports: [],
+        programmes: [
+          {
+            id: ids.programme,
+            title: programme.title,
+            rounds: [{ id: ids.round, title: round.title }],
+          },
+        ],
+      }),
       'POST /console/history-imports': { status: 201, body: summary() },
       [`GET /console/history-imports/${IMPORT}`]: ok(summary()),
       [`POST /console/history-imports/${IMPORT}/check`]: ok({

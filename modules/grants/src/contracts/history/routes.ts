@@ -250,7 +250,22 @@ export const historyImportSchema = z.object({
 
 export type HistoryImport = z.infer<typeof historyImportSchema>;
 
-export const historyImportsSchema = z.object({ imports: z.array(historyImportSchema) });
+/**
+ * The programmes and rounds a file of applications can be loaded into. The
+ * history page reads them with its imports, so the member who loads history
+ * needs no permission to manage programmes as well.
+ */
+export const historyProgrammeSchema = z.object({
+  id: idSchema,
+  title: z.string(),
+  rounds: z.array(z.object({ id: idSchema, title: z.string() })),
+});
+export type HistoryProgramme = z.infer<typeof historyProgrammeSchema>;
+
+export const historyImportsSchema = z.object({
+  imports: z.array(historyImportSchema),
+  programmes: z.array(historyProgrammeSchema),
+});
 export type HistoryImports = z.infer<typeof historyImportsSchema>;
 
 const rowCount = z.int().min(1).max(10_000_000);
@@ -379,7 +394,8 @@ export const listHistoryImports = defineRoute({
   ...manage,
   method: 'GET',
   path: '/console/history-imports',
-  summary: 'List the imports of grants history, with how far each has got',
+  summary:
+    'List the imports of grants history, with how far each has got, and the programmes and rounds a file can go into',
   responses: { 200: historyImportsSchema },
 });
 

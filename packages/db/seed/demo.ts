@@ -32,6 +32,7 @@ import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeOwnFields } from './scenarios/demo/fields.ts';
 import { writeDemoFlow } from './scenarios/demo/flow.ts';
+import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
@@ -89,6 +90,7 @@ export async function writeDemo(
     await writeArchive(writer);
     await writeOwnFields(writer);
     await writeDemoFlow(writer);
+    await writeDepth(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

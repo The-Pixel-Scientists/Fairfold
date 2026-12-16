@@ -39,7 +39,6 @@ import {
   historyKindLabels,
   historyOutcomeLabels,
   historyOutcomes,
-  listProgrammes,
   readHistoryFile,
   startHistoryImport,
   withOutcomes,
@@ -51,7 +50,7 @@ import type {
   HistoryMapping,
   HistoryOutcome,
   PaymentMapping,
-  ProgrammeList,
+  HistoryProgramme,
 } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { HistoryGuard } from './Guard.tsx';
@@ -397,7 +396,7 @@ function StartImport({
   onCancel,
 }: {
   earlier: readonly HistoryImport[];
-  programmes: ProgrammeList['programmes'];
+  programmes: readonly HistoryProgramme[];
   onCancel: () => void;
 }) {
   const navigate = useNavigate();
@@ -648,11 +647,7 @@ function ImportsTable({ imports }: { imports: readonly HistoryImport[] }) {
   );
 }
 
-const loadEverything = () =>
-  Promise.all([loadHistoryImports(), call(listProgrammes, {})]).then(([imports, programmes]) => ({
-    imports: imports.imports,
-    programmes: programmes.programmes,
-  }));
+const loadEverything = () => loadHistoryImports();
 
 function History() {
   const { state, retry } = useLoad(loadEverything, 'history');

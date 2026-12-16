@@ -371,10 +371,18 @@ describe('grants history: applications', () => {
       ),
       404,
     );
-    const elsewhere = await answer<{ imports: HistoryImport[] }>(
-      t.send(adminB, 'GET', '/console/history-imports'),
-    );
+    const elsewhere = await answer<{
+      imports: HistoryImport[];
+      programmes: { id: string }[];
+    }>(t.send(adminB, 'GET', '/console/history-imports'));
     expect(elsewhere.imports.map((item) => item.id)).not.toContain(started.id);
+    expect(elsewhere.programmes.map((item) => item.id)).not.toContain(h.programmeId);
+    // The admin who loads history sees where a file can go without managing programmes.
+    const here = await answer<{
+      programmes: { id: string; rounds: { id: string }[] }[];
+    }>(t.send(t.adminA, 'GET', '/console/history-imports'));
+    const programme = here.programmes.find((item) => item.id === h.programmeId);
+    expect(programme?.rounds.map((item) => item.id)).toContain(h.round.id);
     await answer(start(h.programmeId, mappingFor(h.round.id), 1, adminB), 404);
     await answer(t.send(t.managerA, 'GET', '/console/history-imports'), 403);
     await answer(t.send(t.ann, 'GET', '/console/history-imports'), 403);
