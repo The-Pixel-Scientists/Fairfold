@@ -10,7 +10,7 @@
 // - a past grantee convening with who came, an upcoming workshop and a
 //   site visit (0285);
 // - mailing templates the team reuses (0309);
-// - the grant manager's and due diligence officer's tasks, on grants and
+// - the grant manager's tasks, on grants and
 //   organisations, some overdue and one done (0305);
 // - links between people and organisations: trustees, staff, partners and a
 //   parent body (0301);
@@ -414,16 +414,18 @@ const TASKS = [
     grantee: 'Brantmoor Women’s Network',
     on: 'organisation',
     due: 10,
-    who: 'due_diligence_officer',
+    // Organisation tasks go to someone who can open the organisation: a task
+    // on a record its holder cannot read never shows in My tasks.
+    who: 'programme_manager',
     done: false,
   },
   {
     title: 'Confirm the new treasurer’s identity',
-    detail: 'The network changed treasurer in October.',
+    detail: 'The Den changed treasurer in October.',
     grantee: 'Brantmoor Digital Den',
     on: 'organisation',
     due: -1,
-    who: 'due_diligence_officer',
+    who: 'programme_manager',
     done: false,
   },
 ] as const;
