@@ -8,11 +8,15 @@
 //   draft (engage stories);
 // - a grantee's waiting request to change its organisation's details (0284);
 // - a business case for the Young Makers Fund, still being written (0286);
-// - due diligence risk settings, and a rating on four organisations (0306).
+// - due diligence risk settings, and a rating on four organisations (0306);
+// - a register number for each incorporated group that applied in a current
+//   programme, so its Identifiers panel is not empty.
 //
 // Like depth.ts, it hangs off records the seed already made, found by name,
 // and skips what is missing rather than failing the seed.
 
+import { inventedIdentifier } from '../../synthetic.ts';
+import type { InventedScheme } from '../../synthetic.ts';
 import type { PartWriter } from '../wave1/write.ts';
 
 /** `days` from today as an ISO date: negative is in the past. */
@@ -226,6 +230,60 @@ async function writeRiskRatings(writer: PartWriter, organisations: ReadonlyMap<s
   }
 }
 
+/** The register that numbers each legal form, as volume.ts has it for the archive. */
+const registerOf: Readonly<Record<string, InventedScheme>> = {
+  registered_charity: 'GB-CHC',
+  charitable_incorporated_organisation: 'GB-CHC',
+  company_limited_by_guarantee: 'GB-COH',
+  community_interest_company: 'GB-COH',
+  community_benefit_society: 'GB-MPR',
+};
+
+/** Size of each invented range, so numbers can be taken from its top, clear of the archive's. */
+const TOP: Readonly<Record<InventedScheme, number>> = {
+  'GB-CHC': 99_999,
+  'GB-SC': 9_999,
+  'GB-NIC': 9_999,
+  'GB-COH': 999_999,
+  'GB-MPR': 9_999,
+};
+
+async function writeIdentifiers(writer: PartWriter): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  // The archive's groups have their own numbers, counted up from the bottom of each range.
+  const groups = await client.query<{ id: string; legal_form: string }>(
+    `SELECT DISTINCT o.id, o.legal_form, o.name
+       FROM party.organisation o
+       JOIN grants.application a ON a.organisation_id = o.id
+       JOIN grants.round r ON r.id = a.round_id
+       JOIN grants.programme p ON p.id = r.programme_id
+      WHERE o.tenant_id = $1 AND p.title <> 'Neighbourhood Fund'
+        AND NOT EXISTS (SELECT FROM party.organisation_identifier i WHERE i.organisation_id = o.id)
+      ORDER BY o.name`,
+    [tenantId],
+  );
+  const officer = writer.member('due_diligence_officer');
+  const taken = new Map<InventedScheme, number>();
+  let nth = 0;
+  for (const group of groups.rows) {
+    const scheme = registerOf[group.legal_form];
+    if (scheme === undefined) continue;
+    const k = taken.get(scheme) ?? 0;
+    taken.set(scheme, k + 1);
+    nth += 1;
+    // The due diligence officer has checked most against the register; a few wait.
+    const checked = nth % 4 !== 0;
+    await insert('party.organisation_identifier', {
+      tenant_id: tenantId,
+      organisation_id: group.id,
+      scheme,
+      identifier: inventedIdentifier(scheme, TOP[scheme] - k),
+      verified_at: checked ? new Date(Date.now() - (20 + nth) * 86_400_000) : null,
+      verified_by: checked ? officer : null,
+    });
+  }
+}
+
 export async function writeWorking(
   writer: PartWriter,
   ids: {
@@ -239,4 +297,5 @@ export async function writeWorking(
   await writeChangeRequest(writer);
   await writeProgrammeCase(writer, ids.programme);
   await writeRiskRatings(writer, ids.organisation);
+  await writeIdentifiers(writer);
 }

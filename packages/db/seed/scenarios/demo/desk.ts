@@ -62,6 +62,14 @@ const owners: Readonly<Record<string, 'manager' | 'officer'>> = {
   'Hollinsea Sea Cadets': 'manager',
   'Brantmoor Enterprise Hub': 'manager',
   'Hollinsea Makerspace': 'officer',
+  // Funded groups, so the grants register and each grant name a grants officer.
+  'Brantmoor Digital Den': 'manager',
+  'Hollinsea Men’s Shed': 'officer',
+  'Coldwell Staithes Mission Hall Trust': 'manager',
+  'Brantmoor Women’s Network': 'officer',
+  'Low Fellgate Young Carers': 'officer',
+  'Coldwell Coders': 'manager',
+  'Staithes Tidal Energy Club': 'officer',
 };
 
 /** Notes staff left, by group: who, days from seeding, and what. */

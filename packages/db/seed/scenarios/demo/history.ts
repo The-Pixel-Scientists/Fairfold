@@ -18,6 +18,12 @@ import type { PartWriter } from '../wave1/write.ts';
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
 const dateFromNow = (days: number) => daysFromNow(days).toISOString().slice(0, 10);
+/** A day counted from seeding, at a time in office hours, so logged calls do not all share the seed's time of day. */
+const officeHoursFromNow = (days: number, nth: number) => {
+  const at = daysFromNow(days);
+  at.setUTCHours(9 + ((nth * 3) % 7), (nth * 17) % 60, 0, 0);
+  return at;
+};
 
 /** What the programme manager logged, by group: kind, days from seeding, summary. */
 const logged: Readonly<Record<string, readonly (readonly [string, number, string])[]>> = {
@@ -170,13 +176,15 @@ export async function writeHistory(writer: PartWriter): Promise<void> {
     if (found === undefined) throw new Error(`The demo funder has no application from ${name}.`);
     return found;
   };
+  let nth = 0;
   for (const [name, entries] of Object.entries(logged)) {
     for (const [kind, days, summary] of entries) {
+      nth += 1;
       await insert('crm.interaction', {
         tenant_id: tenantId,
         party_id: group(name).organisation,
         kind,
-        occurred_at: daysFromNow(days),
+        occurred_at: officeHoursFromNow(days, nth),
         source_module: 'crm',
         summary,
         recorded_by: manager,
