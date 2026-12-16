@@ -188,7 +188,7 @@ async function writeBoards(writer: PartWriter, decided: readonly Decided[], bulk
       held_on: dateOf(decidedAt),
       location: 'Hollinsea Town Hall, committee room 2',
       status: 'held',
-      minutes: `${String(present)} trustees were present. No new interests were declared.\n\nThe minutes of the last meeting were agreed.\n\nThe programme manager presented the panel’s recommendations for the Neighbourhood Fund, ${round.title}: ${String(awards)} awards from ${String(sent)} applications, totalling ${money(awardedMinor)}. Trustees approved them as recommended.\n\nThere was no other business.`,
+      minutes: `${present === 1 ? 'One trustee was' : `${String(present)} trustees were`} present. No new interests were declared.\n\nThe minutes of the last meeting were agreed.\n\nThe programme manager presented the panel’s recommendations for the Neighbourhood Fund, ${round.title}: ${String(awards)} awards from ${String(sent)} applications, totalling ${money(awardedMinor)}. Trustees approved them as recommended.\n\nThere was no other business.`,
       created_at: called,
       updated_at: new Date(decidedAt.getTime() + 2 * DAY),
       ...by,

@@ -23,6 +23,7 @@ import { fieldSchema } from '@pixel-scientists/domain/forms';
 
 import type { PartWriter } from '../wave1/write.ts';
 import { BANK } from './questions.ts';
+import { writeWorking } from './working.ts';
 
 /** `days` from today as an ISO date: negative is in the past. */
 function day(days: number): string {
@@ -526,4 +527,5 @@ export async function writeDepth(writer: PartWriter): Promise<void> {
   await writeTasks(writer, ids);
   await writeRelationships(writer, ids);
   await writeQuestionBank(writer);
+  await writeWorking(writer, ids);
 }
