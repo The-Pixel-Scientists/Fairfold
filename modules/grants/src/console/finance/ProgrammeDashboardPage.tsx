@@ -187,7 +187,7 @@ function YearsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
             <>
               <span className="font-medium">{String(row.year)}</span>
               <span className="block text-sm text-muted tabular-nums">
-                {`${String(row.awarded)} grants`}
+                {`${String(row.awarded)} ${row.awarded === 1 ? 'grant' : 'grants'}`}
               </span>
             </>
           ),
