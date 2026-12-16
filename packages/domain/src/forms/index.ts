@@ -33,6 +33,8 @@ export {
   LONG_TEXT_MAX_CHARACTERS,
   optionValueSchema,
   questionsOf,
+  savedRecords,
+  savesToSchema,
   sectionIdSchema,
   sectionSchema,
   SHORT_TEXT_MAX_CHARACTERS,
@@ -43,6 +45,8 @@ export {
   type FileField,
   type FormField,
   type Question,
+  type SavedRecord,
+  type SavesTo,
   type TableColumn,
   type TableField,
 } from './definition.ts';
@@ -57,6 +61,7 @@ export {
   parseDefinition,
   type FormDefinition,
 } from './rules.ts';
+export { askableFields, questionFromField, savedValues, savesToOf } from './saves.ts';
 export { tableTotals, type TableTotal } from './table.ts';
 export { validateAnswers, type ValidationMode } from './validate.ts';
 export { visibleFields, type Answers } from './visibility.ts';

@@ -3,6 +3,7 @@
 import type { ConsolePerson } from '@pixel-scientists/party/contracts';
 import {
   Button,
+  CustomFieldsPanel,
   DataTable,
   Link,
   NotFoundPage,
@@ -22,7 +23,7 @@ import { useState } from 'react';
 import { PersonDetailsForm } from './ChangeDetails.tsx';
 import { ExternalReferences } from './ExternalReferences.tsx';
 import { Gate, useParam } from './Gate.tsx';
-import { loadPerson } from './loaders.ts';
+import { loadPerson, loadPersonFields, savePersonFields } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
@@ -127,6 +128,12 @@ function Loaded({ personId }: { personId: string }) {
                 kind="person"
                 references={record.externalReferences}
                 onChanged={retry}
+              />
+              <CustomFieldsPanel
+                id={person.id}
+                load={loadPersonFields}
+                save={savePersonFields}
+                canEdit={may && record.status === 'active'}
               />
               <Panel title="Contact for">
                 <DataTable

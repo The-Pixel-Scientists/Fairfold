@@ -5,12 +5,14 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
+import type { CustomValues } from '@pixel-scientists/domain/platform';
 
 import {
   approveProgrammeCase,
   getEmailTemplates,
   getProgramme,
   getProgrammeCase,
+  getProgrammeFields,
   getProgrammeHistory,
   getReminderSetting,
   getRound,
@@ -22,6 +24,7 @@ import {
   rejectProgrammeCase,
   submitProgrammeCase,
   withdrawProgrammeCase,
+  updateProgrammeFields,
 } from '../../contracts/index.ts';
 import type { ProgrammeCaseInput } from '../../contracts/index.ts';
 
@@ -29,6 +32,12 @@ export const loadProgrammes = () => call(listProgrammes, {});
 
 export const loadProgramme = (programmeId: string) =>
   call(getProgramme, { params: { programmeId } });
+
+export const loadProgrammeFields = (programmeId: string) =>
+  call(getProgrammeFields, { params: { programmeId } });
+
+export const saveProgrammeFields = (programmeId: string, values: CustomValues) =>
+  call(updateProgrammeFields, { params: { programmeId }, body: { values } });
 
 export const loadRounds = (programmeId: string) => call(listRounds, { params: { programmeId } });
 

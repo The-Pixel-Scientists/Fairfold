@@ -23,6 +23,7 @@ import {
   getFormDraft,
   getFormRetention,
   getFormVersion,
+  getFieldLibrary,
   listFeedbackTemplates,
   listFormRetention,
   listForms,
@@ -41,9 +42,10 @@ import {
   formsResponseHandlers,
   formsStaffHandlers,
 } from '@pixel-scientists/forms/server';
-import { ensurePersonForUser } from '@pixel-scientists/party/server';
+import { ensurePersonForUser, savePartyAnswers } from '@pixel-scientists/party/server';
 
 import type { MemberContext } from '../context.ts';
+import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
 import { formsPublicDependencies, publicProblems } from './forms-public.ts';
@@ -82,6 +84,8 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
     store: formsResponseStore,
     hashKey: keys === undefined ? undefined : Buffer.from(keys.hashKey.reveal(), 'utf8'),
     ensurePerson: ensurePersonForUser,
+    saveAnswers: (tx, audit, personId, definition, answers) =>
+      savePartyAnswers({ tx, audit }, { personId }, definition, answers),
   });
   const responseRoutes: Route[] = [
     route(consoleResponseRoutes.listResponses, responses.listResponses),
@@ -140,6 +144,9 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
             },
           }),
       }),
+      route(getFieldLibrary, async ({ tx, context }) => ({
+        fields: await readTenantFields(tx, context.session.tenant),
+      })),
       route(listFeedbackTemplates, staff.listFeedbackTemplates),
       route(getFeedbackTemplate, staff.getFeedbackTemplate),
       route(createFormFromTemplate, staff.createFormFromTemplate, { replay: readForm }),

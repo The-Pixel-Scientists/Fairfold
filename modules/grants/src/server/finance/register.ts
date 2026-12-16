@@ -125,6 +125,7 @@ function fieldFilter(
   if (field === undefined || wanted === undefined) return () => true;
   switch (field.type) {
     case 'choice':
+    case 'select':
       return (values) => values[field.key] === wanted;
     case 'multi_choice':
       return (values) => {

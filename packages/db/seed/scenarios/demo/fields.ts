@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The demo funder's own fields (issue 180): a region and an income band on
-// each organisation, and a region, themes and whether it is match funded on
-// each application and grant. Values are spread by a hash of each record's
+// each organisation, a region, themes, whether it is match funded and by how
+// much on each application and grant, and access needs on each person. Values are spread by a hash of each record's
 // id, so every seed gives the same records the same values, and about one
 // record in eight is left without, as real records are.
 
@@ -43,7 +43,7 @@ export const demoFields = [
     key: 'income_band',
     label: 'Annual income',
     help: 'From the latest accounts',
-    type: 'choice',
+    type: 'select',
     records: ['organisation'],
     classification: 'internal',
     options: INCOMES,
@@ -64,6 +64,24 @@ export const demoFields = [
     type: 'yes_no',
     records: ['grant'],
     classification: 'internal',
+    options: [],
+  },
+  {
+    key: 'match_amount',
+    label: 'Match funding',
+    help: 'How much the other funder gives',
+    type: 'money',
+    records: ['grant'],
+    classification: 'internal',
+    options: [],
+  },
+  {
+    key: 'access_needs',
+    label: 'Access needs',
+    help: 'Anything that helps them take part in meetings and visits',
+    type: 'long_text',
+    records: ['person'],
+    classification: 'personal',
     options: [],
   },
 ] as const;
@@ -98,7 +116,9 @@ export async function writeOwnFields(writer: PartWriter): Promise<void> {
                  WHERE (${hash('themes')} >> (n::int - 1)) % 3 = 0 OR n = 1 + ${hash('theme')} % ${String(THEMES.length)}
                  ORDER BY n)),
               'match_funded', ${hash('match')} % 3 = 0
-            ) END
+            ) || CASE WHEN ${hash('none')} % 8 <> 0 AND ${hash('match')} % 3 = 0
+                 THEN jsonb_build_object('match_amount', 50000 * (1 + ${hash('amount')} % 20))
+                 ELSE '{}'::jsonb END END
       WHERE tenant_id = $1 AND status = 'submitted'`,
     [tenantId],
   );

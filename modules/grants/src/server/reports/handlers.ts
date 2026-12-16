@@ -55,6 +55,7 @@ import {
   reportReturnSchema,
   storedReturnNotesSchema,
 } from '../../contracts/index.ts';
+import { saveFormAnswers } from '../award/fields.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { queueNotification } from '../messages/send.ts';
 import { ensureThread, threadOf } from '../messages/thread.ts';
@@ -681,6 +682,13 @@ export function reportHandlers(
       }))
       .where('id', '=', row.id)
       .execute();
+    // Answers to questions that are the funder's own fields go to the grant and its holders.
+    await saveFormAnswers(tx, context, {
+      definition: definitionOf(row),
+      answers,
+      applicationId: application.id,
+      personId,
+    });
     await context.audit.record({
       action: 'grants.application.progress_report_submitted',
       entityId: application.id,

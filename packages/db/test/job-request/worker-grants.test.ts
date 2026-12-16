@@ -52,7 +52,8 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'starts_on',
     'ends_on',
   ],
-  'party.person': ['kind', 'family_name', 'phone', 'user_id', ...ACTORS],
+  // Added by migration 0320: the person's own field values.
+  'party.person': ['kind', 'family_name', 'phone', 'user_id', ...ACTORS, 'custom'],
   'party.consent': [
     'tenant_id',
     'id',

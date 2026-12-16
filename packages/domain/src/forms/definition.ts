@@ -9,6 +9,7 @@
 import { z } from 'zod';
 
 import { fileTypes, MAX_FILE_BYTES, MAX_FILES_PER_FIELD } from '../files/types.ts';
+import { customFieldKeySchema } from '../platform/fields.ts';
 import { catalogueParams } from '../platform/messages.ts';
 import { currencies } from '../platform/money.ts';
 import { formMessages } from './messages.ts';
@@ -61,6 +62,19 @@ export const conditionSchema = z.union([
 /** Every condition must hold. */
 const conditions = z.array(conditionSchema).max(10).default([]);
 
+/** The records a form's answers can be saved to (saves.ts). Programmes are set up by staff, never by a form. */
+export const savedRecords = ['organisation', 'person', 'grant'] as const;
+
+export type SavedRecord = (typeof savedRecords)[number];
+
+/** Marks a question as one of the funder's own fields, whose answer is saved to the record. */
+export const savesToSchema = z.strictObject({
+  record: z.enum(savedRecords),
+  key: customFieldKeySchema,
+});
+
+export type SavesTo = z.output<typeof savesToSchema>;
+
 const question = {
   id: fieldIdSchema,
   label: z.string().min(1).max(500),
@@ -82,6 +96,8 @@ const question = {
    * form keeps its own wording, and changing the type drops the link.
    */
   bankQuestion: z.uuid().optional(),
+  /** One of the funder's own fields: the answer is saved to the record when the form is sent. */
+  savesTo: savesToSchema.optional(),
 };
 
 const option = z.strictObject({ value: optionValueSchema, label: z.string().min(1).max(200) });

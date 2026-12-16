@@ -527,6 +527,7 @@ export interface GrantsPayment {
 export interface GrantsProgramme {
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  custom: Generated<Json>;
   description: Generated<string>;
   id: Generated<string>;
   kind: Generated<string>;
@@ -743,6 +744,7 @@ export interface GrantsRound {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   currency: Generated<string>;
+  flow: Json | null;
   id: Generated<string>;
   late_policy: string;
   monitoring_form_version_id: string | null;
@@ -855,6 +857,24 @@ export interface GrantsStage {
   updated_by: string | null;
 }
 
+export interface GrantsStageMove {
+  application_id: string;
+  approval_request_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  definition_key: Generated<string>;
+  from_stage_id: string;
+  id: Generated<string>;
+  path_id: string;
+  round_id: string;
+  settled_at: Timestamp | null;
+  settled_by: string | null;
+  status: Generated<string>;
+  step_id: Generated<string>;
+  tenant_id: string;
+  to_stage_id: string;
+}
+
 export interface GrantsStageTransition {
   application_id: string;
   from_stage_id: string | null;
@@ -963,6 +983,7 @@ export interface DB {
   'grants.score': GrantsScore;
   'grants.spend_report': GrantsSpendReport;
   'grants.stage': GrantsStage;
+  'grants.stage_move': GrantsStageMove;
   'grants.stage_transition': GrantsStageTransition;
   'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The funder's own fields (issue 180): the themes, regions, sizes and flags
-// it records on organisations and on applications and grants, beyond what
-// Fairfold ships. The admin names each field, picks its kind of value, the
-// records it is on and who may see it beyond staff. The page sends the
+// it records on organisations, people, applications and grants, and
+// programmes, beyond what Fairfold ships. The admin names each field, picks
+// its kind of value (short or long text, radio buttons, a drop-down, tick
+// boxes, a number, money, a date, yes or no, an email or web address or a
+// phone number), the records it is on and who may see it beyond staff. A
+// form builder can then ask any of them as a question. The page sends the
 // definitions whole. A field's key is made from its first name and never
 // changes, so renaming a field or a choice keeps the values already recorded.
 // Removing a field keeps its values, unread, for when it is added back.
@@ -12,9 +15,11 @@ import {
   customFieldClassifications,
   customFieldRecords,
   customFieldTypes,
+  isListed,
   MAX_CUSTOM_FIELDS,
   MAX_CUSTOM_OPTIONS,
   type CustomField,
+  type CustomFieldClassification,
   type CustomFieldRecord,
   type CustomFieldType,
 } from '@pixel-scientists/domain/platform';
@@ -49,13 +54,31 @@ interface Draft {
   readonly help: string;
   readonly type: CustomFieldType;
   readonly records: readonly CustomFieldRecord[];
-  readonly classification: 'internal' | 'public';
+  readonly classification: CustomFieldClassification;
   readonly options: readonly Choice[];
 }
 
 const typeKeys = Object.keys(customFieldTypes) as CustomFieldType[];
 const recordKeys = Object.keys(customFieldRecords) as CustomFieldRecord[];
-const listed = (type: CustomFieldType) => type === 'choice' || type === 'multi_choice';
+const listed = isListed;
+
+/** A field on people holds their personal data, so it is on people alone. */
+const onPeople = (records: readonly CustomFieldRecord[]) => records.includes('person');
+
+/** The records and classification after the admin ticks or unticks records. */
+function withRecords(draft: Draft, records: CustomFieldRecord[]): Partial<Draft> {
+  const people = onPeople(records) && !onPeople(draft.records);
+  if (people) return { records: ['person'], classification: 'personal' };
+  if (onPeople(draft.records) && records.length > 1) {
+    const others = records.filter((record) => record !== 'person');
+    return { records: others, classification: 'internal' };
+  }
+  if (records.length === 0 || onPeople(records)) return { records };
+  return {
+    records,
+    classification: draft.classification === 'personal' ? 'internal' : draft.classification,
+  };
+}
 
 /** Names the session owns; a key may not start with one. */
 const OWNED = /^(?:tenant|actor|user|created_by|updated_by)/;
@@ -247,10 +270,11 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
       <p className="text-body text-muted">
-        Record what matters to your funder that Fairfold does not ask for already, such as a region,
-        a theme or whether a grant is match funded. Staff fill these in on each organisation and on
-        each application or grant, and they show in the grants register and its download. They are
-        for facts about organisations and grants, never about a person.
+        Record what matters to you that Fairfold does not ask for already, such as a region, a
+        theme, whether a grant is match funded or how a contact prefers to be reached. Staff fill
+        these in on each record, application forms and report forms can ask them as questions, and
+        the round flow can route applications by them. Fields on organisations, grants and
+        programmes are facts about them; a field on people is that person&rsquo;s personal data.
       </p>
       {drafts.length === 0 && (
         <p className="rounded-md border border-divider bg-surface p-4 text-body text-muted">
@@ -325,8 +349,9 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
               legend="On"
               name={box(index, 'records')}
               values={draft.records}
+              hint="A field on people holds their personal data, so it goes on people alone."
               onValuesChange={(values) => {
-                edit(index, { records: values as CustomFieldRecord[] });
+                edit(index, withRecords(draft, values as CustomFieldRecord[]));
               }}
               options={recordKeys.map((record) => ({
                 value: record,
@@ -342,10 +367,15 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
               <Select
                 value={draft.classification}
                 onChange={(event) => {
-                  edit(index, { classification: event.target.value as 'internal' | 'public' });
+                  edit(index, {
+                    classification: event.target.value as CustomFieldClassification,
+                  });
                 }}
               >
-                {(['internal', 'public'] as const).map((key) => (
+                {(onPeople(draft.records)
+                  ? (['personal'] as const)
+                  : (['internal', 'public'] as const)
+                ).map((key) => (
                   <option key={key} value={key}>
                     {customFieldClassifications[key]}
                   </option>

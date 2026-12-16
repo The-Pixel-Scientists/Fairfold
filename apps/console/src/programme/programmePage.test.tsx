@@ -110,6 +110,7 @@ describe('a programme page', () => {
         api.rounds,
         api.emails,
         api.programmeHistory,
+        `GET /console/programmes/${programme.id}/fields`,
       ]),
     );
   });

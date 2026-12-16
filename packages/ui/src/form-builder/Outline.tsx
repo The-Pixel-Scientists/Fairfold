@@ -105,6 +105,7 @@ function notesOf(field: FormField): string {
     hidden,
     field.identity ? 'Hidden from blind reviewers' : '',
     'eligibility' in field && field.eligibility !== undefined ? 'Stops some applicants' : '',
+    field.savesTo === undefined ? '' : 'One of your fields',
   ]
     .filter(Boolean)
     .join(' · ');

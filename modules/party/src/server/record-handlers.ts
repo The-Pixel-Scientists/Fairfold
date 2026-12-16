@@ -27,7 +27,7 @@ import {
   type RelationshipInput,
   type ValueHistoryPage,
 } from '../contracts/index.ts';
-import { changeOrganisationFields, organisationFields } from './fields.ts';
+import { changePartyFields, partyFields } from './fields.ts';
 import type { PartyContext } from './handlers.ts';
 import { readHistory } from './history.ts';
 import {
@@ -106,7 +106,51 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     tx,
     input,
   }: Args<{ params: { organisationId: string } }>): Promise<CustomFieldValues> {
-    const { fields, values } = found(await organisationFields(tx, input.params.organisationId));
+    const { fields, values } = found(
+      await partyFields(tx, 'organisation', input.params.organisationId),
+    );
+    return { fields, values };
+  }
+
+  async function getPersonFields({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { personId: string } }>): Promise<CustomFieldValues> {
+    const { personId } = input.params;
+    const { fields, values } = found(await partyFields(tx, 'person', personId));
+    // The values are the person's personal data, so reading them is a read of the person.
+    if (fields.length > 0) {
+      await context.audit.read({ action: 'party.person.viewed', entityId: personId });
+    }
+    return { fields, values };
+  }
+
+  async function updatePersonFields({
+    tx,
+    context,
+    input,
+  }: Args<{
+    params: { personId: string };
+    body: { values: CustomValues };
+  }>): Promise<CustomFieldValues> {
+    const { personId } = input.params;
+    await writable(tx, personId, 'person');
+    let outcome: { changed: boolean } | null;
+    try {
+      outcome = await changePartyFields(tx, 'person', personId, input.body.values);
+    } catch (error) {
+      if (error instanceof CustomValueError) throw refuse(400, error.message);
+      throw error;
+    }
+    if (found(outcome).changed) {
+      await context.audit.record({
+        action: 'party.person.updated',
+        entityId: personId,
+        changes: { 'party.person.custom': {} },
+      });
+    }
+    const { fields, values } = found(await partyFields(tx, 'person', personId));
     return { fields, values };
   }
 
@@ -122,7 +166,7 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     await writable(tx, organisationId, 'organisation');
     let outcome: { changed: boolean } | null;
     try {
-      outcome = await changeOrganisationFields(tx, organisationId, input.body.values);
+      outcome = await changePartyFields(tx, 'organisation', organisationId, input.body.values);
     } catch (error) {
       if (error instanceof CustomValueError) throw refuse(400, error.message);
       throw error;
@@ -293,6 +337,8 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     updatePerson,
     getOrganisationFields,
     updateOrganisationFields,
+    getPersonFields,
+    updatePersonFields,
     addIdentifier: addOrganisationIdentifier,
     verifyIdentifier: verifyOrganisationIdentifier,
     removeIdentifier: removeOrganisationIdentifier,

@@ -144,6 +144,7 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
   const problems: Problem[] = [];
   const ids = new Set<string>();
   const earlier = new Map<string, FormField>();
+  const saved = new Set<string>();
   const useId = (id: string, path: Path) => {
     if (ids.has(id)) problems.push({ path: [...path, 'id'], message: m.idUsedTwice });
     ids.add(id);
@@ -179,6 +180,12 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
         }
       }
       problems.push(...fieldProblems(field, here));
+      if (field.type !== 'content' && field.savesTo !== undefined) {
+        const target = `${field.savesTo.record}.${field.savesTo.key}`;
+        if (saved.has(target))
+          problems.push({ path: [...here, 'savesTo'], message: m.savesToTwice });
+        saved.add(target);
+      }
       earlier.set(field.id, field);
     });
   });

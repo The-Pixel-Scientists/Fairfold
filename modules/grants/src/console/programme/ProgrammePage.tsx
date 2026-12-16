@@ -2,6 +2,7 @@
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
+  CustomFieldsPanel,
   DataTable,
   EmptyState,
   Link,
@@ -21,7 +22,14 @@ import { useState } from 'react';
 import { programmeDashboardPath } from '../finance/paths.ts';
 import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatAwards, formatLocalDay } from './format.ts';
-import { loadEmails, loadProgramme, loadProgrammeHistory, loadRounds } from './loaders.ts';
+import {
+  loadEmails,
+  loadProgramme,
+  loadProgrammeFields,
+  loadProgrammeHistory,
+  loadRounds,
+  saveProgrammeFields,
+} from './loaders.ts';
 import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
 import { ProgrammeCaseSection } from './ProgrammeCase.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
@@ -224,6 +232,12 @@ function Programme({ programmeId }: { programmeId: string }) {
           </WhenLoaded>
           <ProgrammeCaseSection programmeId={programmeId} />
           <LinkedDocumentsPanel recordKey={`programme:${programmeId}`} />
+          <CustomFieldsPanel
+            id={programmeId}
+            load={loadProgrammeFields}
+            save={saveProgrammeFields}
+            canEdit
+          />
           <Rounds programmeId={programmeId} />
           <OutcomeEmails programmeId={programmeId} />
         </div>

@@ -106,10 +106,11 @@ function Results({
     if (notice !== '') status.current?.focus();
   }, [notice]);
 
-  function moved({ moved: count, count: total, stageName }: Moved) {
-    const already = total - count;
+  function moved({ moved: count, waiting, count: total, stageName }: Moved) {
+    const already = total - count - waiting;
     setNotice(
       `${countOf(count)} moved to ${stageName}.` +
+        (waiting > 0 ? ` ${countOf(waiting)} now wait for sign-off before they move.` : '') +
         (already > 0 ? ` ${countOf(already)} already in ${stageName} stayed there.` : ''),
     );
     setSelected(new Set());

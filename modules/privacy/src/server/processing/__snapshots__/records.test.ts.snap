@@ -135,6 +135,7 @@ grants.eligibility_result | grants | assessment | contract | internal | tenant_l
 grants.review_answer | grants | assessment | legitimate_interests | personal | tenant_lifetime - | other | grants.review_answer.assignment_id
 grants.reviewer | grants | assessment | contract | internal | tenant_lifetime - | - | -
 grants.score | grants | assessment | legitimate_interests | personal | tenant_lifetime - | other | grants.score.assignment_id
+grants.stage_move | grants | assessment | contract | internal | tenant_lifetime - | other | grants.stage_move.application_id
 grants.stage_transition | grants | assessment | contract | internal | tenant_lifetime - | other | grants.stage_transition.application_id
 app.signature_request | platform | decisions | contract | internal | tenant_lifetime - | - | -
 app.signature_request_file | platform | decisions | contract | internal | tenant_lifetime - | - | -

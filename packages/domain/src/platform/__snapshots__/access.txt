@@ -36,6 +36,7 @@ grants.variations.approve (console; tenant)
 grants.documents.manage (console; tenant)
 grants.history.load (console; tenant)
 grants.programmes.approve (console; tenant)
+grants.stage_moves.approve (console; tenant)
 grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
@@ -159,6 +160,7 @@ programme_manager (console, "Programme manager"):
   grants.payments.request
   grants.variations.approve
   grants.programmes.approve
+  grants.stage_moves.approve
   platform.search.use
   platform.tasks.use
   platform.lists.download

@@ -17,6 +17,7 @@ import {
 import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
+import { FlowPanel } from '../flow/FlowPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
 import { FinanceTab } from '../finance/FinanceTab.tsx';
 import { ReportsTab } from '../reports/ReportsTab.tsx';
@@ -165,6 +166,9 @@ function Detail({ submissionId }: { submissionId: string }) {
               ]}
             />
             <div className="flex flex-col gap-5">
+              {submission.status === 'submitted' && (
+                <FlowPanel key={submission.stage.id} submissionId={submission.id} onMoved={retry} />
+              )}
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
               <EntryLinksPanel submissionId={submission.id} />

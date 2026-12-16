@@ -535,8 +535,11 @@ export {
   type StatusInput,
 } from './award/lifecycle.ts';
 export {
+  getFormFieldLibrary,
+  getProgrammeFields,
   getSubmissionFields,
   submissionFieldRoutes,
+  updateProgrammeFields,
   updateSubmissionFields,
 } from './award/fields.ts';
 export {
@@ -1046,3 +1049,49 @@ export * from './documents/manifest.ts';
 export * from './history/routes.ts';
 export * from './history/values.ts';
 export * from './history/file.ts';
+export {
+  actionKinds,
+  arrivalRuleSchema,
+  conditionSources,
+  conditionTests,
+  flowActionSchema,
+  flowConditionSchema,
+  flowItemIdSchema,
+  flowOptionsSchema,
+  flowPathSchema,
+  flowSchema,
+  MAX_ACTIONS,
+  MAX_ARRIVAL_RULES,
+  MAX_CONDITIONS,
+  MAX_PATHS,
+  roundFlowSchema,
+  signOffs,
+  stageMoveSchema,
+  submissionFlowSchema,
+  type ArrivalRule,
+  type ConditionSource,
+  type ConditionTest,
+  type Flow,
+  type FlowAction,
+  type FlowCondition,
+  type FlowInput,
+  type FlowOptions,
+  type FlowPath,
+  type RoundFlow,
+  type StageMove,
+  type SubmissionFlow,
+} from './flow/flow.ts';
+export {
+  approveStageMove,
+  completeStageMove,
+  flowRoutes,
+  getFlowOptions,
+  getRoundFlow,
+  getSubmissionFlow,
+  rejectStageMove,
+  setRoundFlow,
+  STAGE_MOVE_STEP,
+  STAGE_MOVE_WORKFLOW,
+  stageMoveWorkflow,
+  withdrawStageMove,
+} from './flow/routes.ts';

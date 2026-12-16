@@ -33,6 +33,7 @@ import {
   Preview,
   refusedProblems,
   summaryOf,
+  useFieldLibrary,
 } from '@pixel-scientists/ui/form-builder';
 import type { Problem, Selection } from '@pixel-scientists/ui/form-builder';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -44,7 +45,7 @@ import { LinkButton, ManagePage, useParam } from '../programme/Page.tsx';
 import { formCrumbs } from './breadcrumbs.ts';
 import { checkDefinition } from './check.ts';
 import { readFormFile } from './formFile.ts';
-import { loadVersion } from './loaders.ts';
+import { grantFormRecords, loadFieldLibrary, loadVersion } from './loaders.ts';
 import { MonitoringEditor, checkboxId, listId } from './MonitoringEditor.tsx';
 import { monitoringIssues, monitoringStart } from './monitoring.ts';
 import { formPath } from './paths.ts';
@@ -91,6 +92,7 @@ function DraftEditor({
   const questionBank = useCan('platform.questions.manage');
   const navigate = useNavigate();
   useHeadingFocus();
+  const library = useFieldLibrary(loadFieldLibrary, grantFormRecords);
   const start: FormDefinition = monitoring
     ? monitoringStart(version.definition)
     : (version.definition ?? { sections: [] });
@@ -319,6 +321,7 @@ function DraftEditor({
                 problems={problems}
                 showAll={attempt > 0}
                 onImport={(file) => void importFile(file)}
+                library={library}
               />
             ),
           },

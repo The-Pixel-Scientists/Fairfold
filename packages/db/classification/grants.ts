@@ -71,6 +71,8 @@ export const grants = {
     description: internal,
     status: internal,
     kind: internal,
+    // Values of the funder's own fields on the programme (migration 0320): set-up facts, never a person.
+    custom: internal,
   },
   'grants.round': {
     ...keyAndActors,
@@ -88,6 +90,8 @@ export const grants = {
     report_due_soon_days: internal,
     report_escalate_after_days: internal,
     report_form: internal,
+    // The round's flow (migration 0321): arrival rules, paths, actions and layout. Set-up, never a person.
+    flow: internal,
     budget_request: internal,
     countries_request: internal,
   },
@@ -527,6 +531,24 @@ export const grants = {
     created_by: internal,
     kind: internal,
   },
+  // A move along a flow path that needs sign-off (migration 0321): ids, stages and states.
+  'grants.stage_move': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    round_id: internal,
+    from_stage_id: internal,
+    to_stage_id: internal,
+    path_id: internal,
+    status: internal,
+    approval_request_id: internal,
+    definition_key: internal,
+    step_id: internal,
+    settled_at: internal,
+    settled_by: internal,
+    created_at: internal,
+    created_by: internal,
+  },
   'grants.closeout': {
     tenant_id: internal,
     id: internal,
@@ -894,6 +916,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.agreement': throughApplication,
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
+  'grants.stage_move': throughApplication,
   'grants.closeout': throughApplication,
   'grants.spend_report': throughApplication,
   'grants.grant_status': throughApplication,
@@ -1026,6 +1049,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.agreement': application('decisions', 'contract'),
   'grants.award_condition': application('decisions', 'contract'),
   'grants.variation': application('decisions', 'contract'),
+  'grants.stage_move': application('assessment', 'contract'),
   'grants.closeout': application('grant_monitoring', 'contract'),
   'grants.spend_report': application('grant_monitoring', 'contract'),
   'grants.grant_status': application('grant_monitoring', 'contract'),
