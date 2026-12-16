@@ -43,36 +43,40 @@ function StepRow({
     <li className="py-3">
       <form
         noValidate
-        className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           save(chosen);
         }}
       >
+        {/* The hint runs the card's width; the choice of 1 to 5 needs no more than a short box. */}
         <FormField
           id={id}
           label={step.label}
           hint={`Needs ${people(step.approvers)} now. It came set to ${String(step.shippedApprovers)}, and the fewest allowed is ${String(step.minApprovers)}.`}
-          className="min-w-64 flex-1"
         >
-          <Select
-            name={id}
-            value={String(chosen)}
-            onChange={(event) => {
-              setChosen(Number(event.currentTarget.value));
-            }}
-          >
-            {choices(step).map((count) => (
-              <option key={count} value={count}>
-                {people(count)}
-              </option>
-            ))}
-          </Select>
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              name={id}
+              value={String(chosen)}
+              className="max-w-48"
+              onChange={(event) => {
+                setChosen(Number(event.currentTarget.value));
+              }}
+            >
+              {choices(step).map((count) => (
+                <option key={count} value={count}>
+                  {people(count)}
+                </option>
+              ))}
+            </Select>
+            <Button type="submit" aria-disabled={pending || undefined}>
+              Save{' '}
+              <span className="sr-only">
+                how many people must approve: {step.label.toLowerCase()}
+              </span>
+            </Button>
+          </div>
         </FormField>
-        <Button type="submit" aria-disabled={pending || undefined}>
-          Save{' '}
-          <span className="sr-only">how many people must approve: {step.label.toLowerCase()}</span>
-        </Button>
       </form>
     </li>
   );
