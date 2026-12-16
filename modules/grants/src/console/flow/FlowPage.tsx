@@ -234,113 +234,124 @@ function Designer({
           </>
         )}
       </p>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-2">
-          <FlowCanvas
-            flow={flow}
-            stages={stages}
-            options={options}
-            readables={readables}
-            selection={selection}
-            onSelect={setSelection}
-            onPlace={(stageId, x, y) => {
-              change({ ...flow, layout: { ...flow.layout, [stageId]: { x, y } } });
-            }}
-            drawing={drawing}
-            onDraw={setDrawing}
-            onDrawTo={(to) => {
-              const from = drawing;
-              setDrawing(null);
-              if (from === null || from === to) return;
-              const existing = flow.paths.find((path) => path.from === from && path.to === to);
-              if (existing !== undefined) {
-                setSelection({ kind: 'path', id: existing.id });
-                return;
-              }
-              const id = newItemId('path', takenIds(flow));
-              change({
-                ...flow,
-                paths: [
-                  ...flow.paths,
-                  { id, from, to, label: '', when: [], signOff: 'never', signOffWhen: [] },
-                ],
-              });
-              setSelection({ kind: 'path', id });
-            }}
-          />
-          <ul aria-label="Key" className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-            <li className="flex items-center gap-2">
-              <svg aria-hidden="true" width="28" height="6">
-                <line x1="0" y1="3" x2="28" y2="3" stroke="var(--color-edge)" strokeWidth="2" />
-              </svg>
-              A path staff can take
-            </li>
-            <li className="flex items-center gap-2">
-              <svg aria-hidden="true" width="28" height="6">
-                <line
-                  x1="0"
-                  y1="3"
-                  x2="28"
-                  y2="3"
-                  stroke="var(--color-edge)"
-                  strokeWidth="2"
-                  strokeDasharray="6 5"
-                />
-              </svg>
-              Only when its conditions hold
-            </li>
-            <li className="flex items-center gap-2">
-              <svg aria-hidden="true" width="28" height="6">
-                <line x1="0" y1="3" x2="28" y2="3" stroke="var(--color-warning)" strokeWidth="2" />
-              </svg>
-              Needs sign-off, marked ✓
-            </li>
-            <li className="flex items-center gap-2">
-              <svg aria-hidden="true" width="28" height="6">
-                <line
-                  x1="0"
-                  y1="3"
-                  x2="28"
-                  y2="3"
-                  stroke="var(--color-info)"
-                  strokeWidth="2"
-                  strokeDasharray="6 5"
-                />
-              </svg>
-              Where sent applications start
-            </li>
-          </ul>
+      {/* The settings sit beside the drawing only when the drawing keeps room
+          for three stages (about 48rem); on a laptop they sit below it. */}
+      <div className="@container">
+        <div className="grid items-start gap-6 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="flex min-w-0 flex-col gap-2">
+            <FlowCanvas
+              flow={flow}
+              stages={stages}
+              options={options}
+              readables={readables}
+              selection={selection}
+              onSelect={setSelection}
+              onPlace={(stageId, x, y) => {
+                change({ ...flow, layout: { ...flow.layout, [stageId]: { x, y } } });
+              }}
+              drawing={drawing}
+              onDraw={setDrawing}
+              onDrawTo={(to) => {
+                const from = drawing;
+                setDrawing(null);
+                if (from === null || from === to) return;
+                const existing = flow.paths.find((path) => path.from === from && path.to === to);
+                if (existing !== undefined) {
+                  setSelection({ kind: 'path', id: existing.id });
+                  return;
+                }
+                const id = newItemId('path', takenIds(flow));
+                change({
+                  ...flow,
+                  paths: [
+                    ...flow.paths,
+                    { id, from, to, label: '', when: [], signOff: 'never', signOffWhen: [] },
+                  ],
+                });
+                setSelection({ kind: 'path', id });
+              }}
+            />
+            <ul aria-label="Key" className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+              <li className="flex items-center gap-2">
+                <svg aria-hidden="true" width="28" height="6">
+                  <line x1="0" y1="3" x2="28" y2="3" stroke="var(--color-edge)" strokeWidth="2" />
+                </svg>
+                A path staff can take
+              </li>
+              <li className="flex items-center gap-2">
+                <svg aria-hidden="true" width="28" height="6">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="28"
+                    y2="3"
+                    stroke="var(--color-edge)"
+                    strokeWidth="2"
+                    strokeDasharray="6 5"
+                  />
+                </svg>
+                Only when its conditions hold
+              </li>
+              <li className="flex items-center gap-2">
+                <svg aria-hidden="true" width="28" height="6">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="28"
+                    y2="3"
+                    stroke="var(--color-warning)"
+                    strokeWidth="2"
+                  />
+                </svg>
+                Needs sign-off, marked ✓
+              </li>
+              <li className="flex items-center gap-2">
+                <svg aria-hidden="true" width="28" height="6">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="28"
+                    y2="3"
+                    stroke="var(--color-info)"
+                    strokeWidth="2"
+                    strokeDasharray="6 5"
+                  />
+                </svg>
+                Where sent applications start
+              </li>
+            </ul>
+          </div>
+          <aside
+            aria-label="Settings for what is chosen"
+            className="flex max-h-[80vh] flex-col gap-4 overflow-auto rounded-lg border border-divider bg-surface p-4 shadow-(--shadow-raised) @6xl:sticky @6xl:top-4"
+          >
+            {selection !== null && (
+              <div>
+                <Button
+                  variant="quiet"
+                  className="min-h-0 px-2 py-0.5 text-sm"
+                  onClick={() => {
+                    setSelection(null);
+                  }}
+                >
+                  <span aria-hidden="true">← </span>Back to the overview
+                </Button>
+              </div>
+            )}
+            <FlowInspector
+              flow={flow}
+              stages={stages}
+              options={options}
+              readables={readables}
+              selection={selection}
+              onSelect={setSelection}
+              onChange={change}
+              onDraw={(from) => {
+                setDrawing(from);
+              }}
+            />
+          </aside>
         </div>
-        <aside
-          aria-label="Settings for what is chosen"
-          className="flex max-h-[80vh] flex-col gap-4 overflow-auto rounded-lg border border-divider bg-surface p-4 shadow-(--shadow-raised) lg:sticky lg:top-4"
-        >
-          {selection !== null && (
-            <div>
-              <Button
-                variant="quiet"
-                className="min-h-0 px-2 py-0.5 text-sm"
-                onClick={() => {
-                  setSelection(null);
-                }}
-              >
-                <span aria-hidden="true">← </span>Back to the overview
-              </Button>
-            </div>
-          )}
-          <FlowInspector
-            flow={flow}
-            stages={stages}
-            options={options}
-            readables={readables}
-            selection={selection}
-            onSelect={setSelection}
-            onChange={change}
-            onDraw={(from) => {
-              setDrawing(from);
-            }}
-          />
-        </aside>
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
         <Button
