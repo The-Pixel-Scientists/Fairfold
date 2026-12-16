@@ -337,7 +337,7 @@ const TEMPLATES = [
   },
   {
     name: 'Grantee newsletter',
-    subject: 'News from the Foundation',
+    subject: 'News from Hollinsea',
     body: 'Dear friends,\n\nHere is what has happened across the projects we fund this season, and what is coming up.\n\nWith best wishes,\nThe grants team',
   },
   {

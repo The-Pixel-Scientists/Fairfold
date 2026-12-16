@@ -103,7 +103,9 @@ export function MonthColumns({
           ))}
         </span>
       </figcaption>
-      <div className="relative">
+      {/* The top grid label sits 1.25rem above the chart: leave room so it never
+          runs into the title or the key. */}
+      <div className="relative mt-3">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56">
           {[1, 0.5].map((share) => (
             <div
@@ -117,7 +119,7 @@ export function MonthColumns({
             </div>
           ))}
         </div>
-        <ol className="relative flex h-56 items-end gap-1 border-b border-edge pt-6 sm:gap-2">
+        <ol className="relative flex h-56 items-end gap-1 border-b border-edge sm:gap-2">
           {columns.map((column, index) => {
             const sum = total(column);
             const label = `${selectLabel} ${nameMonth(column.month)}: ${format(sum)}`;
