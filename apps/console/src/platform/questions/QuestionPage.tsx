@@ -55,11 +55,15 @@ const formPath = (use: QuestionUse) =>
 const percent = (count: number, of: number) =>
   of === 0 ? '0%' : `${String(Math.round((count / of) * 100))}%`;
 
-function amount(question: BankQuestion['question'], value: number): string {
+function amount(question: BankQuestion['question'], value: number, average = false): string {
   if (question.type === 'currency') {
     return formatMoney({ amountMinor: Math.round(value), currency: question.currency });
   }
-  return value.toLocaleString('en-GB', { maximumFractionDigits: 2 });
+  // Averages to one place, so a column of them lines up (15.6, 15.8, not 15.56, 15.8).
+  return value.toLocaleString(
+    'en-GB',
+    average ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 2 },
+  );
 }
 
 /** One option's share of a form's answers, as a figure and a bar. */
@@ -109,6 +113,7 @@ function Compared({ detail }: { detail: BankQuestionDetail }) {
     {
       key: 'answered',
       header: 'Answered',
+      align: 'end',
       cell: (use) => hidden(use) ?? use.answered.toLocaleString('en-GB'),
     },
     ...(options ?? []).map((option): Column<QuestionUse> => ({
@@ -125,15 +130,17 @@ function Compared({ detail }: { detail: BankQuestionDetail }) {
           {
             key: 'total',
             header: 'Total',
+            align: 'end' as const,
             cell: (use: QuestionUse) =>
               use.figures && use.total !== null ? amount(question, use.total) : '',
           },
           {
             key: 'average',
             header: 'Average',
+            align: 'end' as const,
             cell: (use: QuestionUse) =>
               use.figures && use.total !== null && use.answered > 0
-                ? amount(question, use.total / use.answered)
+                ? amount(question, use.total / use.answered, true)
                 : '',
           },
         ]
@@ -315,11 +322,17 @@ function QuestionView({ loaded }: { loaded: BankQuestionDetail }) {
     <>
       <PageHeader
         title={question.question.label}
-        breadcrumbs={[{ label: 'Question bank', to: QUESTION_BANK_PATH }]}
+        breadcrumbs={[{ label: 'Question bank', to: QUESTION_BANK_PATH }, { label: 'Question' }]}
         eyebrow={
           <>
             <span>{typeLabel(question.question.type)}</span>
-            {question.topic !== null && <span>{question.topic}</span>}
+            {question.topic !== null && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{question.topic}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
             <span>Version {question.version}</span>
             {question.retired && <Tag tone="neutral">Retired</Tag>}
           </>
@@ -361,7 +374,9 @@ function QuestionView({ loaded }: { loaded: BankQuestionDetail }) {
           },
         ]}
       />
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      {/* The comparison has a column per choice: give it the full width until
+          the screen is wide enough to keep the wording beside it. */}
+      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Compared detail={loaded} />
         <Wording question={question} onSaved={setQuestion} />
       </div>

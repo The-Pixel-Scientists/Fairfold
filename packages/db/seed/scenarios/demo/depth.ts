@@ -22,6 +22,7 @@
 import { fieldSchema } from '@pixel-scientists/domain/forms';
 
 import type { PartWriter } from '../wave1/write.ts';
+import { BANK } from './questions.ts';
 
 /** `days` from today as an ISO date: negative is in the past. */
 function day(days: number): string {
@@ -497,82 +498,14 @@ async function writeRelationships(writer: PartWriter, ids: Ids): Promise<void> {
   }
 }
 
-const options = (pairs: readonly (readonly [string, string])[]) =>
-  pairs.map(([value, label]) => ({ value, label }));
-
-const BANK = [
-  {
-    topic: 'About your organisation',
-    question: {
-      id: 'f_bankincome',
-      type: 'number',
-      label: 'What was your organisation’s total income in its last financial year, in pounds?',
-      required: true,
-      classification: 'internal',
-      wholeNumber: true,
-      min: 0,
-      max: 100_000_000,
-    },
-  },
-  {
-    topic: 'About your organisation',
-    question: {
-      id: 'f_bankvolunteers',
-      type: 'number',
-      label: 'How many volunteers give their time to your organisation each month?',
-      required: false,
-      classification: 'internal',
-      wholeNumber: true,
-      min: 0,
-      max: 100_000,
-    },
-  },
-  {
-    topic: 'Who benefits',
-    question: {
-      id: 'f_bankarea',
-      type: 'single_choice',
-      label: 'Where do most of the people you work with live?',
-      required: true,
-      classification: 'internal',
-      options: options([
-        ['hollinsea', 'Hollinsea town'],
-        ['coast', 'The coastal villages'],
-        ['fells', 'The fell villages'],
-        ['across', 'Across the whole area'],
-      ]),
-    },
-  },
-  {
-    topic: 'Safeguarding',
-    question: {
-      id: 'f_banksafeguarding',
-      type: 'yes_no',
-      label: 'Do you have a safeguarding policy your trustees have reviewed in the last year?',
-      required: true,
-      classification: 'internal',
-    },
-  },
-  {
-    topic: 'Learning',
-    question: {
-      id: 'f_banklearning',
-      type: 'long_text',
-      label: 'What is one thing that did not go to plan, and what did you change because of it?',
-      required: true,
-      classification: 'internal',
-      maxWords: 250,
-    },
-  },
-] as const;
-
 async function writeQuestionBank(writer: PartWriter): Promise<void> {
   const { insert, tenantId } = writer;
   const admin = writer.member('tenant_admin');
-  for (const { topic, question } of BANK) {
+  for (const { id, topic, question } of BANK) {
     // The API reads a banked question back as a form question: fail here, not there.
     fieldSchema.parse(question);
     await insert('app.question_bank', {
+      id,
       tenant_id: tenantId,
       question: JSON.stringify(question),
       question_type: question.type,

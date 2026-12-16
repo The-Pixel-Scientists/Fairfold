@@ -27,6 +27,7 @@ import { costItems, projects } from '../../names.ts';
 import { generator, organisationsOf, peopleOf, templates, volumeForm } from '../../volume.ts';
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
+import { bankedField } from './questions.ts';
 
 const SEED = 20_261_215;
 const DAY = 86_400_000;
@@ -110,6 +111,23 @@ function answersFor(random: Random) {
       f_amount: pounds(total),
       f_budget: items.map((item, index) => ({ c_item: item, c_cost: pounds(costs[index] ?? 0) })),
     },
+  };
+}
+
+const AREAS = ['hollinsea', 'coast', 'fells', 'across'] as const;
+
+/**
+ * Answers to the banked questions. Over five years more groups work right
+ * across the area, volunteers grow, and safeguarding policies become the
+ * norm, so comparing rounds shows a change worth seeing.
+ */
+function aboutYourGroup(random: Random, roundIndex: number) {
+  const later = roundIndex / (ARCHIVE_ROUNDS - 1);
+  const across = random() < 0.1 + 0.25 * later;
+  return {
+    f_bankarea: across ? 'across' : pick(random, AREAS.slice(0, 3)),
+    f_bankvolunteers: between(random, 2, 12 + Math.round(18 * later)),
+    f_banksafeguarding: random() < 0.6 + 0.35 * later,
   };
 }
 
@@ -425,7 +443,22 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       purpose: 'transactional',
     });
   }
-  const definition = parseDefinition(volumeForm(AWARD_MIN, AWARD_MAX));
+  // The archive form also asks three questions from the funder's question
+  // bank, so the bank can compare their answers across the twenty rounds.
+  const form = volumeForm(AWARD_MIN, AWARD_MAX);
+  const definition = parseDefinition({
+    ...form,
+    sections: [
+      ...form.sections,
+      {
+        id: 's_about',
+        title: 'About your group',
+        fields: ['f_bankarea', 'f_bankvolunteers', 'f_banksafeguarding'].map(bankedField),
+      },
+    ],
+  });
+  // Its own stream, so the rest of the archive comes out as it always has.
+  const bankRandom = generator(SEED + 2);
   if (!definition.success) throw new Error('The archive form is not a valid form.');
 
   const applications: Row[] = [];
@@ -441,7 +474,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   const threadLinks: Row[] = [];
   const messages: Row[] = [];
 
-  for (const round of archiveRounds(new Date(now))) {
+  for (const [roundIndex, round] of archiveRounds(new Date(now)).entries()) {
     const roundId = await insert('grants.round', {
       tenant_id: tenantId,
       programme_id: programmeId,
@@ -488,7 +521,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       const organisation = organisations[index];
       const applicant = contactOf.get(index);
       if (organisation === undefined || applicant === undefined) continue;
-      const { total, answers, lines } = answersFor(random);
+      const { total, answers: projectAnswers, lines } = answersFor(random);
+      const answers = { ...projectAnswers, ...aboutYourGroup(bankRandom, roundIndex) };
       const startedAt = new Date(round.opensAt.getTime() + random() * span * 0.6);
       const submittedAt = new Date(
         startedAt.getTime() + random() * (round.closesAt.getTime() - startedAt.getTime()),
