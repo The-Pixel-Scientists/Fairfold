@@ -121,7 +121,9 @@ export function AppShell({
             )}
           </p>
           {(actions || hasNavigation) && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+            // min-w-0 and max-w-full let long account text shrink inside the
+            // header rather than push the controls past the edge of a phone.
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-2">
               {actions}
               {hasNavigation && (
                 <button

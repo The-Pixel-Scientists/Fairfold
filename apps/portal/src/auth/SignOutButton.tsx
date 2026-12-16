@@ -12,7 +12,7 @@ export function SignOutButton({ primary = false }: { primary?: boolean }) {
     <>
       <Button
         variant={primary ? 'primary' : 'secondary'}
-        className={primary ? 'w-full sm:w-auto' : undefined}
+        className={primary ? 'w-full sm:w-auto' : 'shrink-0'}
         onClick={() => {
           setFailed(false);
           signOut().catch(() => {
@@ -23,7 +23,7 @@ export function SignOutButton({ primary = false }: { primary?: boolean }) {
         Sign out
       </Button>
       {failed && (
-        <p role="alert" className="text-body font-medium text-danger">
+        <p role="alert" className="basis-full text-body font-medium text-danger">
           We could not sign you out. Check your connection and try again.
         </p>
       )}
