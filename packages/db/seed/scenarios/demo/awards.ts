@@ -239,6 +239,26 @@ const peopleIn = (name: string, title: string) => 8 + ((name.length * 7 + title.
 const costLabel = new Map<string, string>(costTypes.map(([value, label]) => [value, label]));
 
 /** Split `total` pence in the given shares, in whole pounds, the last taking what rounding leaves. */
+interface Period {
+  year: number;
+  quarter: number | null;
+}
+
+interface BudgetPart extends Period {
+  category: string;
+  plannedMinor: number;
+  contractedMinor: number | null;
+}
+
+/** `count` calendar quarters, starting with the one `from` falls in. */
+function quartersFrom(from: Date, count: number): Period[] {
+  const first = from.getUTCFullYear() * 4 + Math.floor(from.getUTCMonth() / 3);
+  return Array.from({ length: count }, (_, k) => ({
+    year: Math.floor((first + k) / 4),
+    quarter: ((first + k) % 4) + 1,
+  }));
+}
+
 function split(total: number, shares: readonly number[]): number[] {
   const parts = shares.map((share) => Math.round((total * share) / 100) * 100);
   const rest = total - parts.reduce((sum, part) => sum + part, 0);
@@ -291,19 +311,63 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
             award,
             planned.map((value) => value / asked),
           );
-    for (const [index, [category, plannedMinor]] of [...lines.entries()].entries()) {
+    // A funded group plans its spending over the three quarters the grant runs,
+    // from the quarter it applied in; an unfunded one by the year it applied.
+    const periods: readonly Period[] =
+      contracted === null
+        ? [{ year: row.submitted_at.getUTCFullYear(), quarter: null }]
+        : quartersFrom(row.submitted_at, 3);
+    const shares = periods.map(() => 1 / periods.length);
+    const byCategory = [...lines.entries()].map(([category, plannedMinor], index) => {
       const contractedMinor = contracted?.[index] ?? null;
+      return {
+        category,
+        planned: split(plannedMinor, shares),
+        contracted: contractedMinor === null ? null : split(contractedMinor, shares),
+      };
+    });
+    // Quarter by quarter, so each quarter's lines sit together.
+    const budget: BudgetPart[] = periods.flatMap((period, at) =>
+      byCategory.map(({ category, planned, contracted: parts }) => ({
+        category,
+        ...period,
+        plannedMinor: planned[at] ?? 0,
+        contractedMinor: parts?.[at] ?? null,
+      })),
+    );
+    // Spending fills each category's earliest quarters first.
+    const spentBy = (share: number): (number | null)[] => {
+      const left = new Map<string, number>();
+      for (const part of budget) {
+        left.set(part.category, (left.get(part.category) ?? 0) + (part.contractedMinor ?? 0));
+      }
+      for (const [category, total] of left) {
+        left.set(category, Math.round((total * (plan?.spent ?? 0) * share) / 100) * 100);
+      }
+      return budget.map((part) => {
+        if (part.contractedMinor === null || plan?.spent === undefined) return null;
+        const here = Math.min(part.contractedMinor, left.get(part.category) ?? 0);
+        left.set(part.category, (left.get(part.category) ?? 0) - here);
+        return here;
+      });
+    };
+    // A quarter not yet started has nothing reported against it.
+    const started = (part: Period) =>
+      part.quarter === null ||
+      new Date(Date.UTC(part.year, (part.quarter - 1) * 3, 1)).getTime() <= Date.now();
+    const actual = spentBy(1).map((value, index) =>
+      started(budget[index] ?? { year: 0, quarter: null }) ? value : null,
+    );
+    for (const [index, part] of budget.entries()) {
       await insert('grants.budget_line', {
         tenant_id: tenantId,
         application_id: row.id,
-        category,
-        year: row.submitted_at.getUTCFullYear(),
-        planned_minor: plannedMinor,
-        contracted_minor: contractedMinor,
-        actual_minor:
-          contractedMinor === null || plan?.spent === undefined
-            ? null
-            : Math.round((contractedMinor * plan.spent) / 100) * 100,
+        category: part.category,
+        year: part.year,
+        quarter: part.quarter,
+        planned_minor: part.plannedMinor,
+        contracted_minor: part.contractedMinor,
+        actual_minor: actual[index] ?? null,
         position: index + 1,
         created_by: manager,
       });
@@ -321,8 +385,6 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
       );
       const reporter = grantee[0]?.membership;
       if (reporter !== undefined) {
-        const year = row.submitted_at.getUTCFullYear();
-        const categories = [...lines.keys()];
         await backdated(
           client,
           [
@@ -335,16 +397,14 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
               [-28, 0.7],
               [-8, 1],
             ] as const) {
-              const reported = categories.map((category, index) => {
-                const committedMinor = contracted[index] ?? 0;
-                return {
-                  category,
-                  year,
-                  quarter: null,
-                  committedMinor,
-                  actualMinor: Math.round((committedMinor * (plan.spent ?? 0) * share) / 100) * 100,
-                };
-              });
+              const spent = spentBy(share);
+              const reported = budget.map((part, index) => ({
+                category: part.category,
+                year: part.year,
+                quarter: part.quarter,
+                committedMinor: part.contractedMinor ?? 0,
+                actualMinor: spent[index] ?? 0,
+              }));
               const sentAt = daysFromNow(days + 1);
               await insert('grants.spend_report', {
                 tenant_id: tenantId,

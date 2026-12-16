@@ -309,7 +309,7 @@ function Payments({
             <Row
               key={`${payment.dueOn}-${String(index)}`}
               title={pounds(payment.amountMinor, agreement.currency)}
-              detail={`Planned for ${dateWords(payment.dueOn)}`}
+              detail={`${payment.paid ? 'Was due' : 'Due'} ${dateWords(payment.dueOn)}`}
               tag={
                 payment.paid ? <Tag tone="success">Paid</Tag> : <Tag tone="neutral">To come</Tag>
               }
