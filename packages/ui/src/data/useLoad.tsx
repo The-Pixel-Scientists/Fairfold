@@ -24,6 +24,8 @@ const UNEXPECTED = 'Something went wrong. Try again.';
  * or the words for why it did not come. A failed API call carries its own
  * words. Define `load` once, outside any component, and give it the `key`
  * (such as an id) it reads by; the value is read again only when either changes.
+ * The key is compared by identity, so an object key must be memoised (useMemo):
+ * a new object on each render reads again on each render, without end.
  */
 export function useLoad<T>(load: () => Promise<T>): UseLoad<T>;
 export function useLoad<T, K>(load: (key: K) => Promise<T>, key: K): UseLoad<T>;

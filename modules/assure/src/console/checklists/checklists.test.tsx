@@ -198,6 +198,9 @@ describe('checklist answers', () => {
     open(`/assure/applications/${APPLICATION}`, session(['assure.checklists.complete']));
 
     expect(await screen.findByText(/Answering version 1 of Governance checks/)).toBeTruthy();
+    // Read once, not once per render (an unmemoised key looped without end).
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent.filter(({ key }) => key === `GET ${RESPONSE}`)).toHaveLength(1);
     expect(screen.getByText(/0 of 500 characters/)).toBeTruthy();
     await user.click(screen.getByLabelText('Yes'));
     await user.click(screen.getByRole('button', { name: 'Save answers' }));
