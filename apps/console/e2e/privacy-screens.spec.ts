@@ -29,6 +29,8 @@ import {
 import { confirmItsYou, h1 } from './team-steps.ts';
 
 const HOME = '/northfield/privacy';
+/** The request list; the overview is the landing page. */
+const REQUESTS = `${HOME}?view=requests`;
 const screen = (view: string, id: string) => `${HOME}?view=${view}&id=${id}`;
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
 const ok = (body: unknown): Handler => ({ status: 200, body });
@@ -44,7 +46,7 @@ test.describe('rights requests and the clock', () => {
   test('lists requests with each clock status in words, and filters them', async ({ page }) => {
     await fixClock(page);
     await stubPrivacy(page);
-    await page.goto(HOME);
+    await page.goto(REQUESTS);
 
     await expect(h1(page, 'Data protection requests')).toBeVisible(slow);
     await expect(page.getByText('Due 12 January 2027 (8 days left)')).toBeVisible();
@@ -68,7 +70,7 @@ test.describe('rights requests and the clock', () => {
       {},
       { 'GET /console/rights-requests': ok({ requests: [], nextCursor: null }) },
     );
-    await page.goto(HOME);
+    await page.goto(REQUESTS);
 
     await expect(page.getByRole('heading', { name: 'No requests yet' })).toBeVisible(slow);
     await expect(page.getByText(/record it here to start the clock/)).toBeVisible();
@@ -80,7 +82,7 @@ test.describe('rights requests and the clock', () => {
       {},
       { 'POST /console/rights-requests': { status: 201, body: rightsRequest(10) } },
     );
-    await page.goto(HOME);
+    await page.goto(REQUESTS);
     await page.getByRole('button', { name: 'Record request' }).first().click();
 
     const form = dialog(page, 'Record request');
@@ -650,10 +652,21 @@ function consentAnswers(): Record<string, Handler> {
 }
 
 test.describe('accessibility', () => {
-  test('@a11y the request list has no axe violations', async ({ page }) => {
+  test('@a11y the overview has no axe violations', async ({ page }) => {
     await fixClock(page);
     await stubPrivacy(page);
     await page.goto(HOME);
+    await expect(h1(page, 'Data protection overview')).toBeVisible(slow);
+    await expect(
+      page.getByRole('heading', { name: 'Consent to future funding contact' }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test('@a11y the request list has no axe violations', async ({ page }) => {
+    await fixClock(page);
+    await stubPrivacy(page);
+    await page.goto(REQUESTS);
     await expect(page.getByText('Overdue by 3 days')).toBeVisible(slow);
     await expectNoViolations(page);
   });

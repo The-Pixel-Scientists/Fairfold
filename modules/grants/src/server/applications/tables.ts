@@ -114,6 +114,20 @@ type ApplicationTables = {
     to_stage_id: string;
     moved_by: string;
   };
+  'grants.application_revision': {
+    tenant_id: string;
+    id: Generated<string>;
+    application_id: string;
+    message_id: string;
+    answers_version_before: number;
+    requested_at: Generated<Date>;
+    requested_by: string;
+    changed_fields: Generated<string[]>;
+    closing: Generated<'resubmitted' | 'cancelled' | null>;
+    closed_at: Generated<Date | null>;
+    closed_by: Generated<string | null>;
+    answers_version_after: Generated<number | null>;
+  };
 };
 
 /** The transaction typed to the tables the application routes use. */

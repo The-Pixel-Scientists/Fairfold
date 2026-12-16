@@ -7,6 +7,7 @@
 // page. Every count links to the list behind it, already filtered.
 
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { getLadder, listGrants, listReviews } from '@pixel-scientists/grants/contracts';
@@ -54,20 +55,22 @@ const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info:
 export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
-  const [reviews, approvals, ladder, unsent, all, mine, mineLate, payments] = await Promise.all([
-    grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
-    can('platform.approvals.decide')
-      ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
-      : null,
-    readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: { officer: 'me' } })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: { officer: 'me', late: 'yes' } })) : null,
-    on('finance') && can('finance.payments.read')
-      ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
-      : null,
-  ]);
+  const [reviews, approvals, ladder, unsent, all, mine, mineLate, payments, myTasks] =
+    await Promise.all([
+      grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
+      can('platform.approvals.decide')
+        ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
+        : null,
+      readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
+      readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
+      readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
+      readsGrants ? settle(callApi(listGrants, { query: { officer: 'me' } })) : null,
+      readsGrants ? settle(callApi(listGrants, { query: { officer: 'me', late: 'yes' } })) : null,
+      on('finance') && can('finance.payments.read')
+        ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
+        : null,
+      can('platform.tasks.use') ? settle(callApi(getMyTasks, {})) : null,
+    ]);
 
   const tasks: Task[] = [];
   const add = (task: Task) => {
@@ -89,6 +92,28 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       detail: due === undefined ? 'Assigned to you.' : `The first is due on ${words(due)}.`,
       to: '/reviews',
       action: 'Score them',
+    });
+  }
+  if (myTasks !== null) {
+    add({
+      key: 'late_tasks',
+      tone: 'danger',
+      count: myTasks.counts.overdue,
+      one: 'of your tasks is late',
+      other: 'of your tasks are late',
+      detail: 'Given to you on a record, and past the date it was due.',
+      to: '/tasks?when=late',
+      action: 'See them',
+    });
+    add({
+      key: 'week_tasks',
+      tone: 'info',
+      count: myTasks.counts.dueThisWeek,
+      one: 'of your tasks is due this week',
+      other: 'of your tasks are due this week',
+      detail: 'Given to you on a record, and due within seven days.',
+      to: '/tasks?when=week',
+      action: 'Plan them',
     });
   }
   if (approvals !== null) {

@@ -80,12 +80,34 @@ type AwardTables = {
     award_before_minor: Int8;
     award_after_minor: Int8;
     payments: Json<StoredPayment[]>;
+    kind: Generated<'change' | 'move' | 'writeback'>;
     status: Generated<'requested' | 'applied' | 'cancelled'>;
     approval_request_id: string;
     settled_at: Date | null;
     settled_by: string | null;
     created_at: Generated<Date>;
     created_by: string;
+  };
+  'grants.repayment': {
+    id: Generated<string>;
+    tenant_id: string;
+    application_id: string;
+    amount_minor: Int8;
+    received_on: string;
+    reference: string | null;
+    note: string;
+    status: Generated<'recorded' | 'voided'>;
+    voided_at: Date | null;
+    voided_by: string | null;
+    created_at: Generated<Date>;
+    created_by: string;
+  };
+  'grants.finance_reference': {
+    id: Generated<string>;
+    tenant_id: string;
+    application_id: string;
+    reference: string;
+    updated_by: string;
   };
   'grants.closeout': {
     id: Generated<string>;

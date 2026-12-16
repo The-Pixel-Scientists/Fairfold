@@ -47,7 +47,7 @@ export interface Query extends TotalsQuery {
 const time = (value: string | undefined): Date | undefined =>
   value === undefined ? undefined : new Date(value);
 
-const filtersOf = (query: TotalsQuery): Filters => ({
+export const filtersOf = (query: TotalsQuery): Filters => ({
   formVersionId: query.formVersionId,
   submittedFrom: time(query.submittedFrom),
   submittedTo: time(query.submittedTo),

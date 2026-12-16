@@ -108,6 +108,7 @@ describe('listing submissions', () => {
       eligibility: null,
       decision: null,
       submissionRoute: 'portal',
+      withApplicant: false,
     });
 
     for (const status of ['draft', 'incomplete']) {

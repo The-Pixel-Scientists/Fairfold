@@ -13,6 +13,8 @@ import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { roundApplicants, roundHosts } from '../programme/entry.ts';
+import { applicantRevisionSchema } from '../submissions/revisions.ts';
+
 import { budgetRequestSchema, countriesRequestSchema } from '../programme/lists.ts';
 import { submissionRouteSchema } from './lists.ts';
 import { applicantOutcomeSchema, applicantStatusSchema } from './status.ts';
@@ -137,6 +139,12 @@ export const applicationSchema = applicationSummarySchema.extend({
    * application is sent. Absent from an older server, which means ask.
    */
   optionalQuestions: z.boolean().optional(),
+  /**
+   * The open request for changes, when staff have sent it back (migration
+   * 0300): its answers change as a draft's do until the applicant sends
+   * them. Absent from an older server, which sends none back.
+   */
+  revision: applicantRevisionSchema.nullable().optional(),
 });
 
 export type Application = z.infer<typeof applicationSchema>;

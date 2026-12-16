@@ -20,13 +20,16 @@ import {
   financeHandlers,
   financeSubjectRules,
   financeWarehouse,
+  paymentTasks,
 } from '@pixel-scientists/finance/server';
 import { organisationNames, partyNames } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
 import type { TenantTransaction } from '../database.ts';
+import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { financeRepoint } from './finance-repoint.ts';
+import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -57,6 +60,7 @@ async function payeeNames(
 
 export const financeComposition: ModuleFactory = ({ platform, settings }) => {
   const keys = keysOf(settings.finance);
+  const payments = paymentTasks(payeeNames);
   const handlers = financeHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -64,6 +68,7 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
     sha256,
     newId: randomUUID,
     payeeNames,
+    ledger: grantsLedgerSources,
   });
 
   return {
@@ -105,8 +110,21 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
       route(financeRoutes.releasePaymentRun, handlers.releasePaymentRun),
       route(financeRoutes.markPaymentRunPaid, handlers.markPaymentRunPaid),
       route(financeRoutes.cancelPaymentRun, handlers.cancelPaymentRun),
+      route(financeRoutes.getPayeeReference, handlers.getPayeeReference),
+      route(financeRoutes.setPayeeReference, handlers.setPayeeReference),
+      route(financeRoutes.getPaymentReference, handlers.getPaymentReference),
+      route(financeRoutes.setPaymentReference, handlers.setPaymentReference),
+      route(financeRoutes.getLedgerLayout, handlers.getLedgerLayout),
+      route(financeRoutes.setLedgerLayout, handlers.setLedgerLayout),
+      route(financeRoutes.exportLedger, handlers.exportLedger),
+      ...recordTaskRouteList(
+        { list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask },
+        'requestId',
+        payments,
+      ),
     ],
     subjectRules: financeSubjectRules,
+    taskOwners: [payments],
     repoints: [financeRepoint],
     warehouse: [financeWarehouse],
   };

@@ -249,6 +249,17 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
       };
     },
 
+    async received(formId, filters, limit) {
+      const rows = await summaries(matching(d, formId, filters))
+        .select(['v.definition as definition', 'forms.response.answers as answers'])
+        .where('forms.response.spam_reason', 'is', null)
+        .orderBy((eb) => submitted(eb), 'desc')
+        .orderBy('forms.response.id', 'desc')
+        .limit(limit)
+        .execute();
+      return rows.map(toDetail);
+    },
+
     async find(responseId, lock = false) {
       if (lock) {
         await d

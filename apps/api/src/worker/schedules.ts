@@ -10,6 +10,8 @@
 // hour's other jobs; a daily feed runs at the first look a day after its last.
 // Logged email is sent its job as it arrives; every 15 minutes each tenant is
 // sent another, which logs any message a failed run left waiting.
+// Scheduled reports are scanned at ten past each hour, so a report due at
+// the hour goes out within a few minutes of it.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -19,6 +21,7 @@ import {
   fileFanOutQueue,
   mailLogFanOutQueue,
   warehouseFanOutQueue,
+  reportFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
@@ -35,4 +38,5 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
   defineSchedule(warehouseFanOutQueue, '40 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
+  defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
 ];

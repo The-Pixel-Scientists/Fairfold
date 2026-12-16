@@ -41,6 +41,7 @@ const detailReads = (assignments: readonly object[] = [], extra = {}) => ({
   [submissionApi.list()]: okReply(page([one])),
   [submissionApi.assignments(one.id)]: ok({ assignments }),
   [submissionApi.adjustments(one.id)]: okReply(adjustmentsFor([])),
+  [submissionApi.revisions(one.id)]: ok({ open: null, revisions: [] }),
   [api.pool]: ok({ reviewers: pool }),
   [decisionApi.list]: ok(decisionList([])),
   ...extra,

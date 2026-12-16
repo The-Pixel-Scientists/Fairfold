@@ -52,6 +52,13 @@ export const assureConsoleRoutes: readonly RouteDefinition[] = [
   },
   { path: '/assure/visits', title: 'Visits', load: () => import('./visits/VisitsPage.tsx') },
   {
+    path: '/assure/visits/calendar',
+    title: 'Visit calendar',
+    load: () => import('./visits/CalendarPage.tsx'),
+  },
+  { path: '/assure/checks', title: 'Checks', load: () => import('./risk/ChecksPage.tsx') },
+  { path: '/assure/risk', title: 'Risk rules', load: () => import('./risk/RiskSettingsPage.tsx') },
+  {
     path: '/assure/visits/new',
     title: 'Record a visit',
     load: () => import('./visits/VisitFormPage.tsx'),

@@ -22,6 +22,7 @@
 
 import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/api';
 import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
+import { currencies } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { formsMessages as m, says } from './messages.ts';
@@ -129,6 +130,115 @@ export const responseTotalsSchema = classified(
   },
 );
 
+/** The most responses one answer summary or one download reads, the newest first. */
+export const MAX_SUMMARY_RESPONSES = 5000;
+
+/** The question types whose answers are counted or summed. */
+export const chartedFieldTypes = [
+  'single_choice',
+  'dropdown',
+  'multiple_choice',
+  'yes_no',
+  'number',
+  'currency',
+] as const;
+
+export type ChartedFieldType = (typeof chartedFieldTypes)[number];
+
+const optionCountSchema = classified(
+  z.strictObject({ value: z.string(), label: z.string(), count: z.int() }),
+  { value: 'internal', label: 'internal', count: 'internal' },
+);
+
+const numberStatsSchema = classified(
+  z.strictObject({
+    min: z.number(),
+    max: z.number(),
+    mean: z.number(),
+    median: z.number(),
+    total: z.number(),
+  }),
+  { min: 'internal', max: 'internal', mean: 'internal', median: 'internal', total: 'internal' },
+);
+
+/** One question's answers, counted: by option for a choice, or summed for a number or an amount. */
+export const questionSummarySchema = classified(
+  z.strictObject({
+    fieldId: z.string(),
+    /** As the newest version asking it words it. */
+    label: z.string(),
+    type: z.enum(chartedFieldTypes),
+    /** Responses that answered it. */
+    answered: z.int(),
+    /** For a choice or yes or no: each option with how many chose it, in the form's order. */
+    options: z.array(optionCountSchema),
+    /** For a number or an amount (in minor units): null when nobody answered it. */
+    numbers: numberStatsSchema.nullable(),
+    /** For an amount: the currency counted. Answers in another currency are left out. */
+    currency: z.enum(currencies).nullable(),
+  }),
+  {
+    fieldId: 'internal',
+    label: 'internal',
+    type: 'internal',
+    answered: 'internal',
+    options: 'internal',
+    numbers: 'internal',
+    currency: 'internal',
+  },
+);
+
+export type QuestionSummary = z.infer<typeof questionSummarySchema>;
+
+/**
+ * The answers staff may read, counted per question over the responses that
+ * match the filters and are not marked as spam. Aggregate-only questions are
+ * never here: their counts go through the disclosure control in reports.
+ */
+export const answerSummarySchema = classified(
+  z.strictObject({
+    responses: z.int(),
+    /** True when more responses matched than one summary reads. */
+    more: z.boolean(),
+    questions: z.array(questionSummarySchema),
+  }),
+  { responses: 'internal', more: 'internal', questions: 'internal' },
+);
+
+export type AnswerSummary = z.infer<typeof answerSummarySchema>;
+
+/** A column of the download: a question staff may read, as the newest version asking it words it. */
+const exportFieldSchema = classified(
+  z.strictObject({
+    fieldId: z.string(),
+    label: z.string(),
+    type: z.string(),
+    /** A choice's options, so a download shows each answer's words. */
+    options: z.array(z.strictObject({ value: z.string(), label: z.string() })),
+  }),
+  { fieldId: 'internal', label: 'internal', type: 'internal', options: 'internal' },
+);
+
+const exportRowSchema = classified(
+  z.strictObject({
+    ...summaryShape,
+    answers: projectedAnswersSchemas.staff,
+  }),
+  { ...summaryClasses, answers: 'answers' },
+);
+
+/** Responses with the answers staff may read, for a spreadsheet. */
+export const responseExportSchema = classified(
+  z.strictObject({
+    fields: z.array(exportFieldSchema),
+    responses: z.array(exportRowSchema),
+    more: z.boolean(),
+  }),
+  { fields: 'internal', responses: 'personal', more: 'internal' },
+);
+
+export type ResponseExport = z.infer<typeof responseExportSchema>;
+
 export const spamInputSchema = z.strictObject({
   reason: choice(spamReasons, m.spamReason),
 });
@@ -176,6 +286,28 @@ export const getResponseTotals = defineRoute({
   responses: { 200: responseTotalsSchema },
 });
 
+export const getAnswerSummary = defineRoute({
+  ...read,
+  ...form,
+  method: 'GET',
+  path: '/console/forms/:formId/answer-summary',
+  outside: { carries: 'internal', tool: 'read_answer_summary' },
+  summary: "Count the answers to a form's choice and number questions that staff may read",
+  query: responseTotalsQuerySchema,
+  responses: { 200: answerSummarySchema },
+});
+
+export const exportResponses = defineRoute({
+  ...read,
+  ...form,
+  method: 'GET',
+  path: '/console/forms/:formId/response-export',
+  summary:
+    "Read a form's responses with the answers staff may see, for a download, recorded as a sensitive read",
+  query: responseTotalsQuerySchema,
+  responses: { 200: responseExportSchema },
+});
+
 export const getResponse = defineRoute({
   ...read,
   ...response,
@@ -216,6 +348,8 @@ export const unmarkResponseSpam = defineRoute({
 export const consoleResponseRoutes = {
   listResponses,
   getResponseTotals,
+  getAnswerSummary,
+  exportResponses,
   getResponse,
   findResponseByReference,
   markResponseSpam,

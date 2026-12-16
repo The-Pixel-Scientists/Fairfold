@@ -8,10 +8,12 @@
 
 import { dataContractList } from '../contracts/index.ts';
 import type { InsightDependencies } from './context.ts';
+import { dashboardHandlers } from './dashboards.ts';
 import { definitionHandlers } from './definitions.ts';
 import { disclosureHandlers } from './disclosure.ts';
 import { monitoringHandlers } from './monitoring.ts';
 import { reportHandlers } from './reports.ts';
+import { scheduleHandlers } from './schedules.ts';
 
 export type {
   InsightContext,
@@ -20,6 +22,15 @@ export type {
   WarehouseRead,
   WarehouseRow,
 } from './context.ts';
+export {
+  reportEmail,
+  scanReportSchedules,
+  sendReportEmail,
+  type ReportEmailDependencies,
+  type ReportEmailOutcome,
+  type ScheduleParams,
+} from './schedules.ts';
+export { nextSendAt } from './schedule-time.ts';
 export {
   preparePublication,
   PUBLICATION_PREPARE_QUEUE,
@@ -37,6 +48,8 @@ export function insightHandlers(deps: InsightDependencies) {
     ...disclosureHandlers(deps),
     ...monitoringHandlers(deps),
     ...reportHandlers(deps),
+    ...dashboardHandlers(deps),
+    ...scheduleHandlers(deps),
     // The registry holds no tenant data.
     listDataContracts: () => Promise.resolve(dataContractList()),
   };

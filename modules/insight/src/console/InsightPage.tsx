@@ -5,6 +5,9 @@ import type { ReactNode } from 'react';
 
 import ContractPage from './data-contracts/ContractPage.tsx';
 import ContractsPage from './data-contracts/ContractsPage.tsx';
+import DashboardFormPage from './dashboards/DashboardFormPage.tsx';
+import DashboardListPage from './dashboards/DashboardListPage.tsx';
+import DashboardPage from './dashboards/DashboardPage.tsx';
 import DisclosurePage from './disclosure/DisclosurePage.tsx';
 import { addressSchema, insightPath } from './paths.ts';
 import type { View } from './paths.ts';
@@ -15,13 +18,17 @@ import ReportFormPage from './reports/ReportFormPage.tsx';
 import ReportListPage from './reports/ReportListPage.tsx';
 import ReportPage from './reports/ReportPage.tsx';
 
-type Section = 'reports' | 'publication' | 'disclosure' | 'contracts';
+type Section = 'reports' | 'dashboards' | 'publication' | 'disclosure' | 'contracts';
 
 const sections: Record<View, Section> = {
   reports: 'reports',
   report: 'reports',
   'report-new': 'reports',
   'report-edit': 'reports',
+  dashboards: 'dashboards',
+  dashboard: 'dashboards',
+  'dashboard-new': 'dashboards',
+  'dashboard-edit': 'dashboards',
   publication: 'publication',
   'publication-new': 'publication',
   'publication-run': 'publication',
@@ -33,6 +40,7 @@ const sections: Record<View, Section> = {
 /** The screen each section opens on. */
 const landings: Record<Section, View> = {
   reports: 'reports',
+  dashboards: 'dashboards',
   publication: 'publication',
   disclosure: 'disclosure',
   contracts: 'contracts',
@@ -40,6 +48,7 @@ const landings: Record<Section, View> = {
 
 const links: readonly { section: Section; label: string; to: string }[] = [
   { section: 'reports', label: 'Reports', to: insightPath('reports') },
+  { section: 'dashboards', label: 'Dashboards', to: insightPath('dashboards') },
   { section: 'publication', label: 'Publication runs', to: insightPath('publication') },
   { section: 'disclosure', label: 'Disclosure rule', to: insightPath('disclosure') },
   { section: 'contracts', label: 'Data contracts', to: insightPath('contracts') },
@@ -55,6 +64,14 @@ function Screen({ view, id, module }: { view: View; id?: string; module?: string
       return <ReportFormPage />;
     case 'report-edit':
       return id === undefined ? <ReportListPage /> : <ReportFormPage reportId={id} />;
+    case 'dashboards':
+      return <DashboardListPage />;
+    case 'dashboard':
+      return id === undefined ? <DashboardListPage /> : <DashboardPage dashboardId={id} />;
+    case 'dashboard-new':
+      return <DashboardFormPage />;
+    case 'dashboard-edit':
+      return id === undefined ? <DashboardListPage /> : <DashboardFormPage dashboardId={id} />;
     case 'publication':
       return <RunListPage />;
     case 'publication-new':
@@ -76,6 +93,7 @@ export default function InsightPage() {
   const { view, id, module } = address.success ? address.data : { view: 'reports' as const };
   const allowed: Record<Section, boolean> = {
     reports: useCan('insight.reports.read'),
+    dashboards: useCan('insight.reports.read'),
     publication: useCan('insight.publications.manage'),
     disclosure: useCan('insight.disclosure_rules.manage'),
     contracts: useCan('insight.reports.read'),

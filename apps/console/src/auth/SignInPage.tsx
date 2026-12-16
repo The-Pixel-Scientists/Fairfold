@@ -4,6 +4,7 @@ import { signIn } from '@pixel-scientists/domain/auth';
 import {
   Button,
   DemoSignInNote,
+  isDemoTab,
   ErrorSummary,
   FormField,
   Input,
@@ -80,10 +81,15 @@ function SignIn() {
       <p className="text-body">
         <Link to="/forgot-password">Forgot your password?</Link>
       </p>
-      <p className="text-body">
-        Do not have an account yet? <Link to="/sign-up">Create an account</Link>
-      </p>
-      <SsoEntry />
+      {/* In a demo nobody signs up or uses single sign-on: the personas are the way in. */}
+      {!isDemoTab() && (
+        <>
+          <p className="text-body">
+            Do not have an account yet? <Link to="/sign-up">Create an account</Link>
+          </p>
+          <SsoEntry />
+        </>
+      )}
     </>
   );
 }

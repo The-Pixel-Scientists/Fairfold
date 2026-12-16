@@ -138,7 +138,13 @@ test.describe('the people in governance', () => {
 
     expect(
       governance.sent.find(({ key }) => key === `POST /console/boards/${boardId}/members`)?.body,
-    ).toEqual({ personId, role: 'Convenor', startedOn: '2026-01-01', endedOn: null });
+    ).toEqual({
+      personId,
+      role: 'Convenor',
+      startedOn: '2026-01-01',
+      endedOn: null,
+      termEndsOn: null,
+    });
     expect(
       governance.sent.find(({ key }) => key === 'POST /console/board-decisions')?.body,
     ).toMatchObject({ votes: null, namedVotes: [{ personId, choice: 'recused' }] });

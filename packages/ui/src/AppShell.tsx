@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { cx } from './cx.ts';
@@ -43,8 +44,10 @@ const productNameClassName =
  * The frame around every page: a skip link, a header, navigation, the main
  * landmark and a footer with the colour scheme switch. With navigation, wide
  * screens put it in a side column and the page on a sheet beside it; narrow
- * ones stack it under the header, so nothing scrolls sideways at 320px.
- * Nothing is sticky, so a focused element is never hidden behind the header.
+ * ones fold it away behind a Menu button at the end of the header, so the
+ * first screen on a phone shows the page and not the list of links, and
+ * nothing scrolls sideways at 320px. Following a link in the menu folds it
+ * again. Nothing is sticky, so a focused element is never hidden behind the header.
  */
 export function AppShell({
   productName,
@@ -57,6 +60,21 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const hasNavigation = navigation !== undefined && navigation !== null && navigation !== false;
+  const navigationId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navigationRef = useRef<HTMLElement>(null);
+  // Following a link in the menu, by pointer or by Enter, folds it again.
+  useEffect(() => {
+    const element = navigationRef.current;
+    if (element === null) return;
+    const fold = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('a') !== null) setMenuOpen(false);
+    };
+    element.addEventListener('click', fold);
+    return () => {
+      element.removeEventListener('click', fold);
+    };
+  }, [hasNavigation]);
   const product = (
     <>
       <ProductMark />
@@ -71,7 +89,10 @@ export function AppShell({
         className={cx(
           'grid min-h-dvh grid-cols-1 print:block',
           hasNavigation
-            ? 'grid-rows-[auto_auto_1fr] md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[auto_1fr]'
+            ? cx(
+                menuOpen ? 'grid-rows-[auto_auto_1fr]' : 'grid-rows-[auto_1fr]',
+                'md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[auto_1fr]',
+              )
             : 'grid-rows-[auto_1fr]',
         )}
       >
@@ -99,12 +120,51 @@ export function AppShell({
               </>
             )}
           </p>
-          {actions && <div className="flex flex-wrap items-center gap-x-2 gap-y-2">{actions}</div>}
+          {(actions || hasNavigation) && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+              {actions}
+              {hasNavigation && (
+                <button
+                  type="button"
+                  aria-expanded={menuOpen}
+                  aria-controls={navigationId}
+                  onClick={() => {
+                    setMenuOpen((open) => !open);
+                  }}
+                  className="inline-flex min-h-control items-center gap-2 rounded-md border border-edge bg-surface px-3 text-body font-medium text-ink shadow-(--shadow-raised) hover:border-ink hover:bg-sunken md:hidden"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
+                    {menuOpen ? (
+                      <path
+                        d="M4 4l8 8M12 4l-8 8"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <path
+                        d="M2.5 4h11M2.5 8h11M2.5 12h11"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    )}
+                  </svg>
+                  Menu
+                </button>
+              )}
+            </div>
+          )}
         </header>
         {hasNavigation && (
           <nav
+            id={navigationId}
             aria-label={navigationLabel}
-            className="border-b border-divider px-gutter py-3 md:border-b-0 md:px-3 md:py-2 print:hidden"
+            ref={navigationRef}
+            className={cx(
+              'border-b border-divider px-gutter py-3 md:block md:border-b-0 md:px-3 md:py-2 print:hidden',
+              !menuOpen && 'hidden',
+            )}
           >
             {navigation}
           </nav>

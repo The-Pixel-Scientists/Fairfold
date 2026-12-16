@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What happens to an award after it is made (v0.5.0): its agreement, the
-// conditions that hold its instalments back, variations of it, and closing
-// it. Each panel is named in the funder's own words.
+// conditions that hold its instalments back, variations of it (a change of
+// the award, money moved between instalments, or a writeback), money paid
+// back, and closing it. Each panel is named in the funder's own words.
 
 import { rejectionReasons } from '@pixel-scientists/domain/workflow';
 import {
@@ -15,6 +16,7 @@ import {
   Input,
   LongText,
   Panel,
+  RadioGroup,
   rejectionReasonLabels,
   Select,
   Stats,
@@ -34,9 +36,16 @@ import {
   closeBlockers,
   conditionStates,
   MAX_CONDITIONS,
+  variationKinds,
   variationStatuses,
 } from '../../contracts/index.ts';
-import type { Award, Condition, PaymentSchedule, Variation } from '../../contracts/index.ts';
+import type {
+  Award,
+  Condition,
+  PaymentSchedule,
+  Variation,
+  VariationKind,
+} from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { useStepUp } from '../decisions/useStepUp.tsx';
 import { naming, topField } from '../programme/problems.ts';
@@ -55,6 +64,8 @@ import {
   saveConditions,
   takeBackTheAgreement,
 } from './loaders.ts';
+import { FinanceReferencePanel } from './FinanceReferencePanel.tsx';
+import { RepaymentsPanel } from './RepaymentsPanel.tsx';
 import { ScheduleEditor } from './PaymentsSection.tsx';
 
 type RejectionReason = (typeof rejectionReasons)[number];
@@ -595,6 +606,7 @@ function VariationRow({
   setAward: (award: Award) => void;
   outcome: ReturnType<typeof useOutcome>;
 }) {
+  const words = useWording();
   const canApprove = useCan('grants.variations.approve');
   const canChange = useCan('grants.decisions.record');
   const stepUp = useStepUp();
@@ -609,8 +621,12 @@ function VariationRow({
   return (
     <li className="flex flex-col gap-3 py-4">
       <h3 className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
-        {pounds(variation.awardBeforeMinor, currency)} to{' '}
-        {pounds(variation.awardAfterMinor, currency)}
+        {words(variationKinds[variation.kind].word)}:{' '}
+        {variation.kind === 'move'
+          ? `the award stays ${pounds(variation.awardAfterMinor, currency)}`
+          : variation.kind === 'writeback'
+            ? `${pounds(variation.awardBeforeMinor - variation.awardAfterMinor, currency)} written back, leaving ${pounds(variation.awardAfterMinor, currency)}`
+            : `${pounds(variation.awardBeforeMinor, currency)} to ${pounds(variation.awardAfterMinor, currency)}`}
         <Tag
           tone={
             variation.status === 'applied'
@@ -725,6 +741,7 @@ function VariationsPanel({
   const words = useWording();
   const canChange = useCan('grants.decisions.record');
   const [asking, setAsking] = useState(false);
+  const [kind, setKind] = useState<VariationKind>('change');
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState<unknown>(moneyOf(award.awardMinor, award.currency));
   const outcome = useOutcome();
@@ -749,9 +766,25 @@ function VariationsPanel({
           rename={variationBoxFor}
           lead={(errorFor) => (
             <>
+              <RadioGroup
+                legend="What the variation does"
+                name="variation-kind"
+                value={kind}
+                onValueChange={(value) => {
+                  const next = Object.keys(variationKinds).find((key) => key === value);
+                  if (next === undefined) return;
+                  setKind(next as VariationKind);
+                  if (next === 'move') setAmount(moneyOf(award.awardMinor));
+                }}
+                options={(Object.keys(variationKinds) as VariationKind[]).map((key) => ({
+                  value: key,
+                  label: words(variationKinds[key].word),
+                  hint: variationKinds[key].about,
+                }))}
+              />
               <FormField
                 id="variation-reason"
-                label="Why the award is changing"
+                label={kind === 'change' ? 'Why the award is changing' : 'Why'}
                 hint="Approvers read this. Say what changed and what the grantee asked for."
                 error={errorFor('variation-reason')}
               >
@@ -763,20 +796,42 @@ function VariationsPanel({
                   }}
                 />
               </FormField>
-              <FormField
-                id="variation-award"
-                label="The award after the change"
-                hint={`It is ${pounds(award.awardMinor, award.currency)} now.`}
-                error={errorFor('variation-award')}
-                className="w-56"
-              >
-                <CurrencyInput currency={award.currency} value={amount} onChange={setAmount} />
-              </FormField>
+              {kind === 'move' ? (
+                <p className="text-body text-ink">
+                  The award stays {pounds(award.awardMinor, award.currency)}.
+                </p>
+              ) : (
+                <FormField
+                  id="variation-award"
+                  label={
+                    kind === 'writeback'
+                      ? 'The award after the writeback'
+                      : 'The award after the change'
+                  }
+                  hint={
+                    kind === 'writeback'
+                      ? `It is ${pounds(award.awardMinor, award.currency)} now. Lower the payments not yet sent to match.`
+                      : `It is ${pounds(award.awardMinor, award.currency)} now.`
+                  }
+                  error={errorFor('variation-award')}
+                  className="w-56"
+                >
+                  <CurrencyInput currency={award.currency} value={amount} onChange={setAmount} />
+                </FormField>
+              )}
               <p className="text-body text-ink">The payments after the change:</p>
             </>
           )}
           save={async (drafts) => {
-            const next = await askForVariation(submissionId, variationBody(reason, amount, drafts));
+            const next = await askForVariation(
+              submissionId,
+              variationBody(
+                reason,
+                kind === 'move' ? moneyOf(award.awardMinor) : amount,
+                drafts,
+                kind,
+              ),
+            );
             setAsking(false);
             settle(next);
           }}
@@ -793,7 +848,8 @@ function VariationsPanel({
       <div className="flex flex-col gap-4">
         <p className="-mt-2 text-sm text-muted">
           Once the grantee has accepted the agreement, the award and its payments change only
-          through a variation, which someone else approves.
+          through a variation, which someone else approves: a change of the award, money moved
+          between payments, or a writeback of money the grantee will not need.
         </p>
         {outcome.messages}
         {award.variations.length === 0 ? (
@@ -817,6 +873,7 @@ function VariationsPanel({
             <Button
               onClick={() => {
                 outcome.clear();
+                setKind('change');
                 setReason('');
                 setAmount(moneyOf(award.awardMinor, award.currency));
                 setAsking(true);
@@ -1021,7 +1078,9 @@ function AwardPanels({
       <AgreementPanel {...props} />
       <ConditionsPanel {...props} />
       <VariationsPanel {...props} onSchedule={onSchedule} />
+      <RepaymentsPanel submissionId={submissionId} award={award} setAward={setAward} />
       <CloseoutPanel {...props} onSchedule={onSchedule} />
+      <FinanceReferencePanel submissionId={submissionId} award={award} setAward={setAward} />
     </>
   );
 }

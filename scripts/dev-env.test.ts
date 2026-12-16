@@ -189,6 +189,7 @@ describe('profileEnvironment', () => {
     expect(env['TPS_DB_APP_WORKER_PASSWORD']).toBeDefined();
     expect(env['TPS_DB_APP_QUEUE_PASSWORD']).toBeDefined();
     expect(env['TPS_PORTAL_ORIGIN']).toBeDefined();
+    expect(env['TPS_CONSOLE_ORIGIN']).toBeDefined();
     expect(env['TPS_SMTP_HOST']).toBeDefined();
     expect(env['TPS_STORAGE_REMOVAL_ACCESS_KEY_ID']).toBe('dev-removal');
     expect(env['TPS_DB_APP_API_PASSWORD']).toBeUndefined();

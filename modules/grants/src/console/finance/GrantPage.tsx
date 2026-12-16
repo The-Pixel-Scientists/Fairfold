@@ -18,8 +18,10 @@ import {
   buttonClassName,
   useCan,
   useLoad,
+  useRecordTitle,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -31,6 +33,7 @@ import {
   paymentBases,
   variationStatuses,
 } from '../../contracts/index.ts';
+import { applicationTaskRoutes } from '../../contracts/index.ts';
 import type { Payment, Report, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
@@ -137,7 +140,10 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
           {
             label: 'Paid',
             value: pounds(paidMinor, grant.award.currency),
-            detail: `${String(percent(paidMinor, awardMinor))}% of the award`,
+            detail:
+              award.repaidMinor > 0
+                ? `${String(percent(paidMinor, awardMinor))}% of the award; ${pounds(award.repaidMinor, grant.award.currency)} paid back`
+                : `${String(percent(paidMinor, awardMinor))}% of the award`,
           },
           {
             label: 'Still to pay',
@@ -145,7 +151,9 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
             detail:
               award.closeout !== null
                 ? `${pounds(award.closeout.releasedMinor, grant.award.currency)} released at closeout`
-                : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
+                : award.writtenBackMinor > 0
+                  ? `${instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length)}; ${pounds(award.writtenBackMinor, grant.award.currency)} written back`
+                  : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
           },
           {
             label: 'Spent by the grantee',
@@ -449,6 +457,11 @@ function GrantView({ grant }: { grant: Grant }) {
         <div className="flex flex-col gap-6">
           <LifecyclePanel submissionId={grant.submission.id} />
           <GrantFields submissionId={grant.submission.id} />
+          <RecordTasksPanel
+            routes={applicationTaskRoutes}
+            params={{ submissionId: grant.submission.id }}
+            record="this grant"
+          />
           <AgreementPanel grant={grant} />
           <BudgetPanel grant={grant} />
           <PartnersPanel submissionId={grant.submission.id} />
@@ -467,6 +480,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadGrant, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Grant';
+  useRecordTitle(loaded?.submission.organisation.name);
   const status = loaded === null ? null : statusOf(loaded);
   return (
     <>

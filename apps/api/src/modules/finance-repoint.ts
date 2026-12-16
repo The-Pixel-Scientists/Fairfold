@@ -19,6 +19,7 @@ const payeeTables = [
   'finance.bank_account_version',
   'finance.payment_request',
   'finance.payment_run_item',
+  'finance.reference',
 ] as const;
 
 export const financeRepoint: RepointParty<Tx> = {

@@ -11,6 +11,9 @@ export const grants: SchemaCatalogue = {
     ['grants.erase_reminders(uuid)', ['app_worker']],
     // Public fields of a tenant's open rounds by slug, with no tenant set (ADR 0035).
     ['grants.public_open_rounds(text)', ['app_api']],
+    // Whether an application is open for changes (migration 0300), read by the triggers on
+    // applications and their files, as the role that changes them.
+    ['grants.application_in_revision(uuid, uuid)', ['app_api', 'app_worker']],
   ],
   definerFunctions: [
     [

@@ -27,6 +27,8 @@ export const engageMessages = {
   capacity: 'Enter the number of places as a whole number from 1, or leave it empty.',
   attendance: 'Choose invited, registered, attended, spoke or did not attend.',
   attendanceFor: 'Ask for the events of one person or one organisation.',
+  templateName: 'Enter a name for the template.',
+  sendAt: 'Enter the date and time to send it.',
 } as const;
 
 export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages];
@@ -78,4 +80,15 @@ export const engageRefusals = {
   noProgramme: 'Choose a programme from the list, or leave it empty.',
   notRegistrationForm: 'Choose a registration form from the list, or leave it empty.',
   noRegistrationForm: 'Link a registration form to this event first.',
+  templateTaken: 'Another template has this name. Choose a different name.',
+  sendAtPast: 'Choose a time at least 5 minutes from now, or send it now.',
+  sendAtFar: 'Choose a time within the next 90 days.',
+  formNotOpen:
+    'This form is not published for people to answer when signed in. Choose another form, or none.',
+  noForm: "This mailing doesn't ask anyone to answer a form.",
 } as const;
+
+/** How far ahead a mailing may be set to send. */
+export const MAX_SEND_AHEAD_DAYS = 90;
+/** How soon a mailing sent later may start, so there is time to stop it. */
+export const MIN_SEND_AHEAD_MINUTES = 5;

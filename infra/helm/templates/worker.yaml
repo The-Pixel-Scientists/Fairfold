@@ -29,6 +29,9 @@ spec:
           env:
             {{- include "tps.databaseEnv" . | nindent 12 }}
             {{- include "tps.servicesEnv" . | nindent 12 }}
+            # A scheduled report's email links to the report in the console.
+            - name: TPS_CONSOLE_ORIGIN
+              value: {{ include "tps.origin" (dict "root" . "host" .Values.hosts.console) | quote }}
             - name: TPS_DB_APP_WORKER_PASSWORD_FILE
               value: /run/secrets/app_worker_password
             - name: TPS_DB_APP_QUEUE_PASSWORD_FILE

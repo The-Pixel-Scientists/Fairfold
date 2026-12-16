@@ -22,6 +22,7 @@ import type {
   PaymentBasis,
   PaymentsInput,
   VariationInput,
+  VariationKind,
 } from '../../contracts/index.ts';
 import { refuseUnless } from '../programme/problems.ts';
 
@@ -204,6 +205,7 @@ export function variationBody(
   reason: string,
   award: unknown,
   drafts: readonly PaymentDraft[],
+  kind: VariationKind = 'change',
 ): VariationInput {
   const problems: FieldProblem[] = [];
   let payments: PaymentsInput['payments'] = [];
@@ -214,7 +216,7 @@ export function variationBody(
     problems.push(...error.errors);
   }
   const awardMinor = amountOf(award, 'body.awardMinor', false, problems) ?? 0;
-  const body = { reason, awardMinor, payments };
+  const body = { kind, reason, awardMinor, payments };
   refuseUnless(variationInputSchema, body, problems, rankVariation, [
     ...problems.map(({ field }) => field),
     ...(problems.some(({ field }) => field.startsWith('body.payments')) ? ['body.payments'] : []),

@@ -22,6 +22,7 @@ app.question_bank | platform | tenant_administration | contract | internal | ten
 app.retention_policy | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.signature_connection | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.tag | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.task | platform | tenant_administration | legitimate_interests | internal | tenant_lifetime - | other | app.task.assignee_id
 app.team | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.team_member | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.tenant | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
@@ -54,6 +55,8 @@ governance.decision_subject | governance | tenant_administration | legitimate_in
 governance.declared_interest | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | governance.declared_interest.person_id
 governance.delegation_rule | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.meeting | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
+governance.meeting_attendance | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.meeting_attendance.person_id
+governance.meeting_task | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 governance.vote | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.vote.person_id
 crm.duplicate_dismissal | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.duplicate_dismissal.party_id,crm.duplicate_dismissal.other_party_id
 crm.external_reference | crm | party_records | legitimate_interests | personal | tenant_lifetime - | online_identifiers | crm.external_reference.party_id
@@ -70,6 +73,9 @@ crm.mail_inbox | crm | party_records | legitimate_interests | personal | tenant_
 crm.mail_log_address | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.merge_record | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record.loser_id,crm.merge_record.survivor_id
 crm.merge_record_row | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.merge_record_row.merge_record_id
+crm.organisation_task | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.organisation_task.organisation_id
+crm.relationship | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.relationship.from_party_id,crm.relationship.to_party_id
+crm.relationship_kind | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.segment | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 party.consent | party | party_records | legal_obligation | personal | tenant_lifetime - | other | party.consent.person_id
 party.organisation | party | party_records | legitimate_interests | personal | tenant_lifetime - | contact | party.organisation.id
@@ -103,6 +109,7 @@ grants.round_invitation | grants | programme_administration | contract | interna
 grants.rubric_criterion | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.saved_view | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.stage | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.task_template | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 app.message | platform | grant_applications | contract | personal | tenant_lifetime - | other | app.message.author_person_id
 app.message_thread | platform | grant_applications | contract | internal | tenant_lifetime - | - | -
 app.note | platform | grant_applications | contract | personal | tenant_lifetime - | other | app.note.author_id
@@ -114,6 +121,8 @@ grants.application_file | grants | grant_applications | contract | internal | te
 grants.application_message | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_message.application_id
 grants.application_note | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_note.application_id
 grants.application_partner | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.application_partner.person_id
+grants.application_revision | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_revision.application_id
+grants.application_task | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_task.application_id
 grants.message_notification | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.message_notification.recipient_person_id
 grants.monitoring_response | grants | grant_applications | consent | special_category | tenant_lifetime - | other | grants.monitoring_response.application_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id
@@ -168,9 +177,13 @@ assure.checklist | assure | due_diligence | legitimate_interests | internal | te
 assure.checklist_response | assure | due_diligence | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.checklist_response.application_id
 assure.checklist_response_file | assure | due_diligence | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.checklist_response_file.response_id
 assure.checklist_version | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
+assure.country_risk | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
 assure.duplicate_flag | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | identity,other | assure.duplicate_flag.party_id,assure.duplicate_flag.other_party_id
 assure.lookup_officer | assure | due_diligence | legitimate_interests | personal | fixed 365 | identity,other | assure.lookup_officer.person_id
 assure.lookup_snapshot | assure | due_diligence | legitimate_interests | personal | fixed 2190 | identity,other | assure.lookup_snapshot.organisation_id
+assure.organisation_income | assure | due_diligence | legitimate_interests | internal | fixed 2190 | identity,other | assure.organisation_income.organisation_id
+assure.organisation_rating | assure | due_diligence | legitimate_interests | internal | fixed 2190 | identity,other | assure.organisation_rating.organisation_id
+assure.risk_setting | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
 assure.match_decision | assure | sanctions_screening | legal_obligation | internal | fixed 2190 | identity | assure.match_decision.match_id
 assure.reference_list | assure | sanctions_screening | legal_obligation | internal | tenant_lifetime - | - | -
 assure.sanctions_entry | assure | sanctions_screening | legal_obligation | personal | fixed 90 | identity | -
@@ -183,9 +196,11 @@ grants.application_country | grants | grant_monitoring | contract | internal | t
 grants.audit_sample_grant | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.audit_sample_grant.application_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
 grants.closeout | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.closeout.application_id
+grants.finance_reference | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.finance_reference.application_id
 grants.grant_role | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_role.application_id
 grants.grant_status | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_status.application_id
 grants.progress_report | grants | grant_monitoring | contract | special_category | tenant_lifetime - | other | grants.progress_report.application_id
+grants.repayment | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.repayment.application_id
 grants.risk | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk.application_id
 grants.risk_review | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk_review.risk_id
 grants.spend_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.spend_report.application_id
@@ -198,10 +213,14 @@ impact.reported_figure_evidence | impact | grant_monitoring | legitimate_interes
 impact.result | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.result_evidence | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.target | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.dashboard | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.dashboard_tile | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 insight.disclosure_rule | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 insight.publication_run | insight | grant_monitoring | legal_obligation | internal | tenant_lifetime - | - | -
 insight.report_definition | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.report_email | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 insight.report_run | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
+insight.report_schedule | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.form | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.form_version | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.respondent_token | forms | form_responses | legitimate_interests | personal | fixed 1 | online_identifiers | forms.respondent_token.response_id
@@ -219,14 +238,18 @@ privacy.rights_request | privacy | data_protection | legal_obligation | special_
 finance.bank_account_verification | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_verification.version_id
 finance.bank_account_version | finance | payments | contract | personal | tenant_lifetime - | identity,financial | finance.bank_account_version.payee_party_id
 finance.bank_account_version_approval | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_version_approval.version_id
+finance.ledger_layout | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.payment_request | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_request.payee_party_id
 finance.payment_run | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.payment_run_approval | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id
+finance.payment_task | finance | payments | contract | internal | tenant_lifetime - | - | finance.payment_task.payment_request_id
+finance.reference | finance | payments | contract | internal | tenant_lifetime - | - | finance.reference.payee_party_id
 engage.delivery | engage | communications | consent | internal | tenant_lifetime - | other | engage.delivery.person_id
 engage.event | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.event_attendee | engage | communications | legitimate_interests | internal | tenant_lifetime - | other | engage.event_attendee.person_id
 engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
+engage.mailing_template | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id"
 `;

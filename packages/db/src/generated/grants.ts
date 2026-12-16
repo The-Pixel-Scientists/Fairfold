@@ -153,6 +153,28 @@ export interface GrantsApplicationPartner {
   updated_by: string;
 }
 
+export interface GrantsApplicationRevision {
+  answers_version_after: number | null;
+  answers_version_before: number;
+  application_id: string;
+  changed_fields: Generated<string[]>;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  closing: string | null;
+  id: Generated<string>;
+  message_id: string;
+  requested_at: Generated<Timestamp>;
+  requested_by: string;
+  tenant_id: string;
+}
+
+export interface GrantsApplicationTask {
+  application_id: string;
+  id: Generated<string>;
+  task_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsAssignment {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -321,6 +343,16 @@ export interface GrantsEmailTemplateVersion {
   subject: string;
   tenant_id: string;
   version: number;
+}
+
+export interface GrantsFinanceReference {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  reference: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface GrantsFormVersion {
@@ -540,6 +572,7 @@ export interface GrantsProgressReport {
   id: Generated<string>;
   reminded_at: Timestamp | null;
   reminders: Generated<number>;
+  return_notes: Generated<Json>;
   reviewed_at: Timestamp | null;
   reviewed_by: string | null;
   state: Generated<string>;
@@ -609,6 +642,21 @@ export interface GrantsReminderSetting {
   updated_at: Generated<Timestamp>;
   updated_by: string;
   version: Generated<number>;
+}
+
+export interface GrantsRepayment {
+  amount_minor: Int8;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  note: Generated<string>;
+  received_on: Timestamp;
+  reference: string | null;
+  status: Generated<string>;
+  tenant_id: string;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
 }
 
 export interface GrantsReviewAnswer {
@@ -818,6 +866,23 @@ export interface GrantsStageTransition {
   to_stage_id: string;
 }
 
+export interface GrantsTaskTemplate {
+  assign_to: Generated<string>;
+  assignee_id: string | null;
+  created_by: string;
+  detail: Generated<string>;
+  due_days: Generated<number>;
+  id: Generated<string>;
+  position: number;
+  round_id: string;
+  stage_id: string | null;
+  tenant_id: string;
+  title: string;
+  trigger: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsVariation {
   application_id: string;
   approval_request_id: string;
@@ -827,6 +892,7 @@ export interface GrantsVariation {
   created_by: string;
   definition_key: Generated<string>;
   id: Generated<string>;
+  kind: Generated<string>;
   payments: Json;
   reason: string;
   settled_at: Timestamp | null;
@@ -847,6 +913,8 @@ export interface DB {
   'grants.application_note': GrantsApplicationNote;
   'grants.application_owner': GrantsApplicationOwner;
   'grants.application_partner': GrantsApplicationPartner;
+  'grants.application_revision': GrantsApplicationRevision;
+  'grants.application_task': GrantsApplicationTask;
   'grants.assignment': GrantsAssignment;
   'grants.audit_sample': GrantsAuditSample;
   'grants.audit_sample_grant': GrantsAuditSampleGrant;
@@ -860,6 +928,7 @@ export interface DB {
   'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
+  'grants.finance_reference': GrantsFinanceReference;
   'grants.form_version': GrantsFormVersion;
   'grants.grant_role': GrantsGrantRole;
   'grants.grant_status': GrantsGrantStatus;
@@ -879,6 +948,7 @@ export interface DB {
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.reminder_email': GrantsReminderEmail;
   'grants.reminder_setting': GrantsReminderSetting;
+  'grants.repayment': GrantsRepayment;
   'grants.review_answer': GrantsReviewAnswer;
   'grants.review_kind': GrantsReviewKind;
   'grants.review_question': GrantsReviewQuestion;
@@ -894,5 +964,6 @@ export interface DB {
   'grants.spend_report': GrantsSpendReport;
   'grants.stage': GrantsStage;
   'grants.stage_transition': GrantsStageTransition;
+  'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;
 }

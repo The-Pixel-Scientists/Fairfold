@@ -64,6 +64,12 @@ export const mailingInputSchema = z.strictObject({
   body: paragraphs(MAX_BODY),
   audience: audienceSchema.nullable(),
   purpose: consentPurposeSchema.nullable(),
+  /**
+   * A form that takes signed-in answers, for the mailing to ask people to
+   * answer: each email ends with a link to it, and a send leaves out anyone
+   * who has already answered it.
+   */
+  formId: idSchema.nullable().default(null),
 });
 
 export type MailingInput = z.infer<typeof mailingInputSchema>;
@@ -94,9 +100,13 @@ const mailingShape = {
   subject: z.string(),
   audience: audienceSchema.nullable(),
   purpose: consentPurposeSchema.nullable(),
+  /** The form the mailing asks people to answer, if it asks them to answer one. */
+  formId: idSchema.nullable(),
   state: z.enum(mailingStates),
   deliveries: deliveryCountsSchema,
   queuedAt: timestampSchema.nullable(),
+  /** When a mailing sent later starts; null for one sent at once, or a draft. */
+  sendAfter: timestampSchema.nullable(),
   completedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
@@ -120,12 +130,37 @@ export const deliveryOutcomeSchema = z.object({
 
 export type DeliveryOutcome = z.infer<typeof deliveryOutcomeSchema>;
 
+/**
+ * What people did after it was sent to them, from party's suppressions:
+ * unsubscribed from its purpose within 30 days, or their address bounced
+ * within 7. Counts only.
+ */
+export const mailingReactionsSchema = z.object({
+  unsubscribed: countSchema,
+  bounced: countSchema,
+});
+
+export type MailingReactions = z.infer<typeof mailingReactionsSchema>;
+
+/** Days after a send in which an unsubscribe counts against the mailing. */
+export const UNSUBSCRIBE_WINDOW_DAYS = 30;
+/** Days after a send in which a bounce counts against the mailing. */
+export const BOUNCE_WINDOW_DAYS = 7;
+
 export const mailingSchema = z.object({
   ...mailingShape,
   body: z.string(),
   /** Most people first. */
   outcomes: z.array(deliveryOutcomeSchema),
+  reactions: mailingReactionsSchema,
 });
+
+/** Send now, or at a time in the next 90 days. */
+export const sendInputSchema = z.strictObject({
+  sendAt: timestampSchema.nullable().default(null),
+});
+
+export type SendInput = z.infer<typeof sendInputSchema>;
 
 export type Mailing = z.infer<typeof mailingSchema>;
 
@@ -136,10 +171,15 @@ export type MailingList = z.infer<typeof mailingListSchema>;
 
 const namedSchema = z.object({ id: idSchema, name: z.string() });
 
-/** The crm lists and segments a mailing can go to, by name; neither has archived ones. */
+/**
+ * The crm lists and segments a mailing can go to, by name; neither has
+ * archived ones. With them, the published forms that take signed-in answers,
+ * which a mailing may ask people to answer: none while forms is off.
+ */
 export const audienceOptionsSchema = z.object({
   lists: z.array(namedSchema),
   segments: z.array(namedSchema),
+  forms: z.array(namedSchema),
 });
 
 export type AudienceOptions = z.infer<typeof audienceOptionsSchema>;
@@ -155,6 +195,22 @@ export const audienceEstimateSchema = z.object({
 });
 
 export type AudienceEstimate = z.infer<typeof audienceEstimateSchema>;
+
+/**
+ * How many of the people a mailing reached have answered the form it asked
+ * them to answer. Counts only: who answered is the form's to show.
+ */
+export const formRepliesSchema = z.object({
+  formId: idSchema,
+  /** Null when the form can no longer be read, as when forms is off. */
+  title: z.string().nullable(),
+  /** People the mailing was sent to. */
+  sent: countSchema,
+  /** Of them, those who have sent the form a signed-in response. */
+  answered: countSchema,
+});
+
+export type FormReplies = z.infer<typeof formRepliesSchema>;
 
 export const deliverySchema = z.object({
   id: idSchema,

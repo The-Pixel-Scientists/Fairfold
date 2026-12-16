@@ -21,6 +21,7 @@ const summary = (db: AssureDb) =>
       'v.organisation_id',
       'v.application_id',
       eb.cast<string>('v.visited_on', 'text').as('visited_on'),
+      'v.planned',
       'v.visit_type',
       'v.follow_ups',
     ]);
@@ -28,7 +29,12 @@ const summary = (db: AssureDb) =>
 /** A page of visits, newest first, after the cursor's date and id, with a count of follow-ups still open. */
 export async function visitPage(
   tx: Tx,
-  filter: { organisationId?: string | undefined; applicationId?: string | undefined },
+  filter: {
+    organisationId?: string | undefined;
+    applicationId?: string | undefined;
+    from?: string | undefined;
+    to?: string | undefined;
+  },
   after: { readonly visitedOn: string; readonly id: string } | null,
 ) {
   let select = summary(assureDb(tx))
@@ -40,6 +46,14 @@ export async function visitPage(
   }
   if (filter.applicationId !== undefined) {
     select = select.where('v.application_id', '=', filter.applicationId);
+  }
+  if (filter.from !== undefined) {
+    const from = filter.from;
+    select = select.where((eb) => eb('v.visited_on', '>=', eb.cast<string>(eb.val(from), 'date')));
+  }
+  if (filter.to !== undefined) {
+    const to = filter.to;
+    select = select.where((eb) => eb('v.visited_on', '<=', eb.cast<string>(eb.val(to), 'date')));
   }
   if (after !== null) {
     const { visitedOn, id } = after;
@@ -60,6 +74,7 @@ export async function visitPage(
       organisationId: row.organisation_id,
       applicationId: row.application_id,
       visitedOn: row.visited_on,
+      planned: row.planned,
       type: row.visit_type as Visit['type'],
       openFollowUps: (row.follow_ups as FollowUps).filter(({ done }) => !done).length,
     })),
@@ -83,6 +98,7 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
       'v.organisation_id',
       'v.application_id',
       eb.cast<string>('v.visited_on', 'text').as('visited_on'),
+      'v.planned',
       'v.visit_type',
       'v.findings',
       'v.follow_ups',
@@ -111,6 +127,7 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
     organisationId: row.organisation_id,
     applicationId: row.application_id,
     visitedOn: row.visited_on,
+    planned: row.planned,
     type: row.visit_type as Visit['type'],
     attendeePersonIds: attendees.map(({ person_id: id }) => id),
     findings: row.findings,

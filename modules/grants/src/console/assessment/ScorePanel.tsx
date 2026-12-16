@@ -225,7 +225,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
             className="flex gap-2 text-body text-ink"
           >
             <span className="font-semibold">
-              Your review is submitted
+              You submitted your review
               {submittedAt === null ? '.' : ` on ${formatMoment(submittedAt)}.`}
             </span>
           </p>

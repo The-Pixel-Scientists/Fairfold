@@ -15,6 +15,7 @@ import {
   Tag,
   useLoad,
   useNavigate,
+  useRecordTitle,
 } from '@pixel-scientists/ui';
 import type { AnswerHelpers, ShortcutGroup } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
@@ -54,6 +55,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 function Workspace({ review }: { review: Review }) {
+  useRecordTitle(applicationName(review.applicationId));
   useHeadingFocus();
   const navigate = useNavigate();
   const [help, setHelp] = useState(false);

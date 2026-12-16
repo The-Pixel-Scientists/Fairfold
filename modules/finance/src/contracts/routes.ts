@@ -19,6 +19,7 @@
 // member to have signed in again in the last few minutes, and so does every
 // approval.
 
+import { paymentTaskRoutes } from './tasks.ts';
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
@@ -45,6 +46,7 @@ import {
   rejectBankDetailsSchema,
   rejectRunSchema,
 } from './schemas.ts';
+import { ledgerRoutes } from './ledger.ts';
 
 const base = { audience: 'console', module: 'finance', scope: 'tenant' } as const;
 const readPayees = { ...base, permission: 'finance.payees.read' } as const;
@@ -283,4 +285,6 @@ export const financeRoutes = {
   releasePaymentRun,
   markPaymentRunPaid,
   cancelPaymentRun,
+  ...ledgerRoutes,
+  ...paymentTaskRoutes,
 } as const;

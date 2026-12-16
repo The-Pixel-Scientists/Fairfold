@@ -149,6 +149,7 @@ describe('crmSubjectData', () => {
       'crm.logged_email',
       'crm.logged_email_party',
       'crm.merge_record',
+      'crm.relationship',
     ]);
     expect(data['crm.interaction']).toHaveLength(1);
     expect(data['crm.logged_email']?.[0]?.['crm.logged_email.id']?.value).toBe(a.email);

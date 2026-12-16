@@ -15,9 +15,10 @@
 // job makes the file, with privacy's own subject data among the rows. The
 // consent history is party's read, which checks its own permission again.
 
-import { partyConsentHistory } from '@pixel-scientists/party/server';
+import { partyConsentCounts, partyConsentHistory } from '@pixel-scientists/party/server';
 import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
 import {
+  overviewHandlers,
   privacyErasure,
   privacyHandlers,
   privacyRepoint,
@@ -42,13 +43,15 @@ import type { ModuleFactory } from './types.ts';
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
   ({ platform, jobs }) => {
-    const handlers = privacyHandlers({
+    const deps = {
       notFound: platform.notFound,
       refuse: platform.refuse,
       tenantTimeZone: platform.tenantTimeZone,
       now,
-      nonWorkingDates: () => Promise.resolve(new Set()),
-    });
+      nonWorkingDates: () => Promise.resolve(new Set<string>()),
+    };
+    const handlers = privacyHandlers(deps);
+    const overview = overviewHandlers({ ...deps, consent: partyConsentCounts });
     const startErasure = requestErasureHandler(jobs);
     const startExport = startSubjectExport(jobs);
     const consent = partyConsentHistory({ forbidden: platform.forbidden });
@@ -161,6 +164,10 @@ export const privacyCompositionAt =
           replay: handlers.replayProcessor,
         }),
         route(routes.updateProcessor, handlers.updateProcessor),
+        route(routes.getRequestOverview, overview.getRequestOverview),
+        route(routes.getBreachOverview, overview.getBreachOverview),
+        route(routes.getDpiaOverview, overview.getDpiaOverview),
+        route(routes.getConsentOverview, overview.getConsentOverview),
       ],
       erasure: [privacyErasure],
       subjectData: [privacySubjectData],

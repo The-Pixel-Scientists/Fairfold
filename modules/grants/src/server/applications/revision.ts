@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Sending a submitted application back to its applicant for changes (issue
+// 181, migration 0300), matched with its contracts in apps/api/src/modules.ts.
+// Staff send it back with a reason, which goes to the applicant as a message
+// on the application's thread and queues the email that tells them one is
+// waiting (ADR 0033). The application stays submitted and in its stage; while
+// the request is open its answers and files change as a draft's do (draft.ts
+// collects the ids of the questions that changed). The applicant sends their
+// changes, checked as a submission is, or staff take the request back. Every
+// change locks the application's row first. The audit records the request's
+// id and the changed field ids, never the reason or an answer.
+
+import { checkEligibility, questionsOf, validateAnswers } from '@pixel-scientists/domain/forms';
+import { messages } from '@pixel-scientists/domain/platform';
+
+import type {
+  Application,
+  Revision,
+  RevisionList,
+  RevisionRequest,
+  SubmitApplicationInput,
+} from '../../contracts/index.ts';
+import { revisionMessages, revisionRequestSchema } from '../../contracts/index.ts';
+import { definitionOf } from '../forms/read.ts';
+import type { MessageDependencies } from '../messages/context.ts';
+import { queueNotification } from '../messages/send.ts';
+import { ensureThread, threadOf } from '../messages/thread.ts';
+import type { NoteArgs } from '../notes/context.ts';
+import type { Tx } from '../programme/tables.ts';
+import { fullName, peopleByMembership } from '../submissions/read.ts';
+import type { ApplicationArgs, ApplicationDependencies, ApplicationParams } from './context.ts';
+import { lockOwn, refusals } from './lock.ts';
+import { answersWithFiles, ownApplication } from './read.ts';
+import { applicationsDb } from './tables.ts';
+
+type Submission = { params: { submissionId: string } };
+type SubmissionRevision = { params: { submissionId: string; revisionId: string } };
+
+/** What the applicant reads first, before the funder's own reason. */
+const SENT_BACK =
+  'We have sent your application back for you to change and send again. Your answers are open to you until you send your changes.';
+const TAKEN_BACK =
+  'We no longer need changes to your application. It is with us again, with the answers it has now.';
+
+export function revisionHandlers(deps: MessageDependencies & ApplicationDependencies) {
+  /** The submitted or withdrawn application, staff side, locked when asked; drafts are not there. */
+  async function staffApplication(tx: Tx, id: string, lock = false) {
+    const db = applicationsDb(tx);
+    const query = db
+      .selectFrom('grants.application')
+      .select(['id', 'status', 'applicant_person_id', 'answers_version', 'form_version_id'])
+      .where('id', '=', id)
+      .where('status', '<>', 'draft');
+    const row = await (lock ? query.forNoKeyUpdate() : query).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const form = await db
+      .selectFrom('grants.form_version')
+      .select('definition')
+      .where('id', '=', row.form_version_id)
+      .executeTakeFirstOrThrow();
+    return { ...row, definition: form.definition };
+  }
+
+  async function readList(
+    tx: Tx,
+    context: NoteArgs<unknown>['context'],
+    applicationId: string,
+    definition: unknown,
+  ): Promise<RevisionList> {
+    const rows = await applicationsDb(tx)
+      .selectFrom('grants.application_revision')
+      .selectAll()
+      .where('application_id', '=', applicationId)
+      .orderBy('requested_at', 'desc')
+      .orderBy('id')
+      .execute();
+    if (rows.length === 0) return { open: null, revisions: [] };
+    // The reason is a message on the thread, so reading it is a read of the messages.
+    await context.audit.read({
+      action: 'grants.application.messages_viewed',
+      entityId: applicationId,
+    });
+    const threadId = await threadOf(tx, applicationId);
+    const thread = threadId === undefined ? undefined : await deps.notes.readThread(tx, threadId);
+    const bodies = new Map((thread?.messages ?? []).map((message) => [message.id, message.body]));
+    const people = await peopleByMembership(tx, [
+      ...rows.map((row) => row.requested_by),
+      ...rows.flatMap((row) => (row.closed_by === null ? [] : [row.closed_by])),
+    ]);
+    const form = definitionOf(definition);
+    const labels = new Map(
+      form === null ? [] : questionsOf(form).map((field) => [field.id, field.label] as const),
+    );
+    const member = (id: string) => ({ membershipId: id, name: fullName(people.get(id)) });
+    const revisions: Revision[] = rows.map((row) => ({
+      id: row.id,
+      requestedAt: row.requested_at.toISOString(),
+      requestedBy: member(row.requested_by),
+      message: bodies.get(row.message_id) ?? '',
+      answersVersionBefore: row.answers_version_before,
+      changedFields: row.changed_fields.map((id) => ({ id, label: labels.get(id) ?? null })),
+      closing: row.closing,
+      closedAt: row.closed_at?.toISOString() ?? null,
+      closedBy: row.closed_by === null ? null : member(row.closed_by),
+      answersVersionAfter: row.answers_version_after,
+    }));
+    return { open: revisions.find((revision) => revision.closing === null) ?? null, revisions };
+  }
+
+  /** Writes a staff message on the application's thread and queues its email. */
+  async function tellApplicant(
+    args: NoteArgs<unknown>,
+    application: { id: string; applicant_person_id: string },
+    body: string,
+  ): Promise<string> {
+    const { tx, context } = args;
+    const threadId = await ensureThread(tx, deps.notes, application.id);
+    const messageId = await deps.notes.addMessage(tx, {
+      threadId,
+      side: 'staff',
+      body,
+      authorId: context.membership.id,
+    });
+    await context.audit.record({
+      action: 'grants.application.message_sent',
+      entityId: application.id,
+      changes: { 'app.message.id': { after: messageId }, 'app.message.side': { after: 'staff' } },
+    });
+    await queueNotification(tx, deps, context, {
+      messageId,
+      applicationId: application.id,
+      recipientPersonId: application.applicant_person_id,
+    });
+    return messageId;
+  }
+
+  async function listRevisions(args: NoteArgs<Submission>): Promise<RevisionList> {
+    const { tx, context, input } = args;
+    const application = await staffApplication(tx, input.params.submissionId);
+    return readList(tx, context, application.id, application.definition);
+  }
+
+  async function requestRevision(
+    args: NoteArgs<Submission & { body: RevisionRequest }>,
+  ): Promise<RevisionList> {
+    const { tx, context, input } = args;
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    if (application.status !== 'submitted') {
+      throw deps.refuse(409, revisionMessages.notSubmitted);
+    }
+    const db = applicationsDb(tx);
+    const released = await db
+      .selectFrom('grants.decision')
+      .select('application_id')
+      .where('application_id', '=', application.id)
+      .where('released_at', 'is not', null)
+      .executeTakeFirst();
+    if (released !== undefined) throw deps.refuse(409, revisionMessages.decided);
+    const open = await db
+      .selectFrom('grants.application_revision')
+      .select('id')
+      .where('application_id', '=', application.id)
+      .where('closing', 'is', null)
+      .executeTakeFirst();
+    if (open !== undefined) throw deps.refuse(409, revisionMessages.alreadyOpen);
+
+    const { reason } = revisionRequestSchema.parse(input.body);
+    const messageId = await tellApplicant(args, application, `${SENT_BACK}\n\n${reason}`);
+    const revision = await db
+      .insertInto('grants.application_revision')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: application.id,
+        message_id: messageId,
+        answers_version_before: application.answers_version,
+        requested_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'grants.application.sent_back',
+      entityId: application.id,
+      changes: { 'grants.application_revision.id': { after: revision.id } },
+    });
+    return readList(tx, context, application.id, application.definition);
+  }
+
+  async function cancelRevision(args: NoteArgs<SubmissionRevision>): Promise<RevisionList> {
+    const { tx, context, input } = args;
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    const db = applicationsDb(tx);
+    const open = await db
+      .selectFrom('grants.application_revision')
+      .select('id')
+      .where('id', '=', input.params.revisionId)
+      .where('application_id', '=', application.id)
+      .where('closing', 'is', null)
+      .executeTakeFirst();
+    if (open === undefined) throw deps.refuse(409, revisionMessages.notOpen);
+    await db
+      .updateTable('grants.application_revision')
+      .set({
+        closing: 'cancelled',
+        closed_by: context.membership.id,
+        answers_version_after: application.answers_version,
+      })
+      .where('id', '=', open.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.changes_request_withdrawn',
+      entityId: application.id,
+      changes: {
+        'grants.application_revision.id': { after: open.id },
+        'grants.application_revision.closing': { before: null, after: 'cancelled' },
+      },
+    });
+    await tellApplicant(args, application, TAKEN_BACK);
+    return readList(tx, context, application.id, application.definition);
+  }
+
+  /**
+   * Sends the changes: the saved answers are checked as a submission's are, the request closes
+   * and the application stays where it was, its submission time and lateness as they were.
+   */
+  async function resubmitApplication({
+    tx,
+    context,
+    input,
+  }: ApplicationArgs<ApplicationParams & { body: SubmitApplicationInput }>): Promise<Application> {
+    const { userId } = context.session;
+    const { applicationId } = input.params;
+    const application = await lockOwn(tx, deps, userId, applicationId);
+    if (!application.inRevision) throw deps.refuse(409, revisionMessages.applicantNotOpen);
+    if (application.answersVersion !== input.body.basedOn) {
+      throw deps.refuse(409, refusals.stale);
+    }
+    const { definition } = application;
+    const answers = await answersWithFiles(tx, applicationId, application.answers);
+    const problems = validateAnswers(definition, answers, 'submit');
+    if (problems.length > 0) throw deps.refuse(400, messages.fixFields, problems);
+    const eligibility = checkEligibility(definition, answers);
+    if (eligibility.status === 'stopped') {
+      const { fieldId, explanation } = eligibility;
+      throw deps.refuse(400, explanation, [{ field: fieldId, message: explanation }]);
+    }
+    if (eligibility.status === 'incomplete') throw deps.refuse(400, refusals.notEligible);
+
+    const closed = await applicationsDb(tx)
+      .updateTable('grants.application_revision')
+      .set({
+        closing: 'resubmitted',
+        closed_by: context.membership.id,
+        answers_version_after: application.answersVersion,
+      })
+      .where('application_id', '=', applicationId)
+      .where('closing', 'is', null)
+      .returning(['id', 'changed_fields'])
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'grants.application.resubmitted',
+      entityId: applicationId,
+      changes: {
+        'grants.application_revision.id': { after: closed.id },
+        'grants.application_revision.closing': { before: null, after: 'resubmitted' },
+        'grants.application_revision.changed_fields': { after: closed.changed_fields },
+      },
+    });
+    return ownApplication(tx, deps, userId, applicationId);
+  }
+
+  return { listRevisions, requestRevision, cancelRevision, resubmitApplication };
+}

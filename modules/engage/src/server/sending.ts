@@ -17,6 +17,8 @@ import type { ConsentPurpose } from '@pixel-scientists/party/contracts';
 import {
   MAX_PERSON_DELIVERIES,
   MAX_RECIPIENTS,
+  MAX_SEND_AHEAD_DAYS,
+  MIN_SEND_AHEAD_MINUTES,
   engageRefusals,
   type AudienceEstimate,
   type Delivery,
@@ -24,6 +26,7 @@ import {
   type DeliveryState,
   type PersonDeliveryList,
   type Mailing,
+  type SendInput,
 } from '../contracts/index.ts';
 import {
   engageDb,
@@ -53,7 +56,10 @@ export function sendingHandlers(deps: EngageDependencies) {
     const people = await deps.audiences.people(tx, audience, purpose, MAX_RECIPIENTS + 1);
     if (people === null) throw deps.refuse(409, engageRefusals.audienceGone);
     if (people.length > MAX_RECIPIENTS) throw deps.refuse(409, engageRefusals.tooMany);
-    return { people, purpose };
+    if (row.form_id === null) return { people, purpose };
+    // A mailing that asks people to answer a form leaves out those who already have, so a reminder reaches only the rest.
+    const answered = await deps.forms.answered(tx, row.form_id, people);
+    return { people: people.filter((personId) => !answered.has(personId)), purpose };
   }
 
   async function estimateAudience({ tx, input }: Args<MailingParams>): Promise<AudienceEstimate> {
@@ -84,8 +90,30 @@ export function sendingHandlers(deps: EngageDependencies) {
     };
   }
 
-  async function sendMailing({ tx, context, input }: Args<MailingParams>): Promise<Mailing> {
+  /** The time a mailing sent later starts, checked against the window it may start in. */
+  function startTime(sendAt: string | null): Date | null {
+    if (sendAt === null) return null;
+    const at = new Date(sendAt);
+    const now = (deps.now ?? (() => new Date()))().getTime();
+    const problem =
+      at.getTime() < now + MIN_SEND_AHEAD_MINUTES * 60_000
+        ? engageRefusals.sendAtPast
+        : at.getTime() > now + MAX_SEND_AHEAD_DAYS * 86_400_000
+          ? engageRefusals.sendAtFar
+          : null;
+    if (problem !== null) {
+      throw deps.refuse(400, problem, [{ field: 'body.sendAt', message: problem }]);
+    }
+    return at;
+  }
+
+  async function sendMailing({
+    tx,
+    context,
+    input,
+  }: Args<MailingParams & { body: SendInput }>): Promise<Mailing> {
     const { mailingId } = input.params;
+    const sendAfter = startTime(input.body.sendAt);
     const row = await readMailingRow(tx, mailingId, true);
     if (row === undefined) throw deps.notFound();
     if (row.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
@@ -110,6 +138,7 @@ export function sendingHandlers(deps: EngageDependencies) {
       .set({
         state: 'queued',
         queued_by: context.membership.id,
+        send_after: sendAfter,
         updated_by: context.membership.id,
       })
       .where('id', '=', mailingId)
@@ -129,11 +158,17 @@ export function sendingHandlers(deps: EngageDependencies) {
     await deps.queueSend(tx, mailingId, {
       membershipId: context.membership.id,
       requestId: context.requestId,
+      ...(sendAfter === null ? {} : { startAfter: sendAfter }),
     });
     await context.audit.record({
       action: 'engage.mailing.queued',
       entityId: mailingId,
-      changes: { 'engage.mailing.state': { before: 'draft', after: 'queued' } },
+      changes: {
+        'engage.mailing.state': { before: 'draft', after: 'queued' },
+        ...(sendAfter === null
+          ? {}
+          : { 'engage.mailing.send_after': { after: sendAfter.toISOString() } }),
+      },
     });
     const queued = await readMailingRow(tx, mailingId);
     if (queued === undefined) throw deps.notFound();

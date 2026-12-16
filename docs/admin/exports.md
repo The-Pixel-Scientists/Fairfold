@@ -2,7 +2,8 @@
 
 Choose **Data** in the main navigation to download your data in open formats.
 The page offers two downloads. Neither holds personal details, and only awards
-you have released are included.
+you have released are included. Lists and board packs download from their
+own pages: see [Lists as CSV](#lists-as-csv) and [Board packs](#board-packs).
 
 ## Who can download
 
@@ -102,7 +103,29 @@ the operator for a copy.
 How to load the file is in
 [Load the warehouse snapshot into PostgreSQL](../self-hosting/warehouse-snapshot.md).
 
-## Not yet available
+## Lists as CSV
 
-- CSV export of a saved view of applications: not yet available.
-- Board packs: not yet available.
+Most lists in the console, such as submissions, grants, payments and team
+members, have **Download CSV** above the table. The file holds the rows the
+list shows with your filters and search applied, in the columns the list
+offers for download. You need the **Download lists as CSV** permission.
+
+Every download is recorded in the [audit log](audit-log.md), with the list
+and how many rows it held.
+
+## Board packs
+
+There are two kinds.
+
+**From submissions.** On **Submissions**, tick the applications the board will
+discuss and choose **Create board pack**. One pack holds up to 50
+applications. The pack is made in the background: the page shows its progress
+and a download when it is ready. You need the **Export grants data for
+360Giving** permission.
+
+**From a meeting.** On a board meeting's page, choose **Download board pack
+(PDF)**. It is built from what Fairfold holds at that moment: the meeting
+and who sits on the group, the agenda with its notes, each decision with the
+organisations it is about and how the vote fell, and the minutes once they are
+approved. It says that a member declared an interest, but not what the
+interest is.

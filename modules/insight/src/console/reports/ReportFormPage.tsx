@@ -24,7 +24,7 @@ import { useEffect, useState } from 'react';
 import { monitoringBreakdowns, reportKinds } from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
 import { createReport, loadReport, updateReport } from '../api.ts';
-import { breakdownLabels, plainName, reportKindLabels } from '../format.ts';
+import { breakdownLabels, measureWords, plainName, reportKindLabels } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
@@ -130,12 +130,12 @@ function Form({ before }: { before: ReportDefinition | null }) {
               set({ measures });
             }}
             options={[
-              { value: 'count', label: 'Number of rows' },
+              { value: 'count', label: measureWords('count') },
               ...columns
                 .filter(([, { type }]) => ['integer', 'bigint', 'numeric'].includes(type))
                 .map(([name]) => ({
                   value: `sum.${name}`,
-                  label: `Sum of ${name.replaceAll('_', ' ')}`,
+                  label: measureWords(`sum.${name}`),
                 })),
             ]}
           />

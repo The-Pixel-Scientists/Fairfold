@@ -39,6 +39,8 @@ export const excludedTables: Readonly<Record<string, string>> = {
   'app.note':
     'A note is about an applicant, not its author, so a staff member does not receive it. The grants module reads it through the application.',
   'app.request_limit': 'A hashed client key with no account or tenant.',
+  'app.task':
+    "A task is staff's own work on a record, written about that record and not about the member it is given to. Who holds it and who changed it shows in the audit events.",
   'app.signature_signer':
     'A signer is a person asked to sign, not a member, so the documents contribution reads it with its request.',
   'app.subject_key': 'Wrapped key material: a secret, not data about the person.',

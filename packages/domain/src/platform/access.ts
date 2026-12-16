@@ -124,6 +124,8 @@ export const permissions = {
     label: 'Manage the question bank',
     scopes: ['tenant'],
   },
+  /** Their own tasks, and a task on a record they can see (issue 179). */
+  'platform.tasks.use': { app: 'console', label: 'Work on tasks', scopes: ['tenant'] },
   'platform.lists.download': {
     app: 'console',
     label: 'Download lists as CSV',

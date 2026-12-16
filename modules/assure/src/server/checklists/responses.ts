@@ -266,6 +266,21 @@ export function responseHandlers(deps: ChecklistDependencies) {
           .execute();
       }
 
+      // A save that leaves every required item answered finishes the check, or renews it.
+      const done = isComplete(
+        toVersion(version).items,
+        new Set(
+          given
+            .filter(([, answer]) => answer.kind !== 'file' || answer.fileIds.length > 0)
+            .map(([itemId]) => itemId),
+        ),
+      );
+      await db
+        .updateTable('assure.checklist_response')
+        .set((eb) => ({ completed_at: done ? eb.fn<Date>('now', []) : null }))
+        .where('id', '=', responseId)
+        .execute();
+
       await context.audit.record({
         action: 'assure.checklist_response.saved',
         entityId: responseId,

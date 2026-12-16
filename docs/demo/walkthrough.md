@@ -1,0 +1,185 @@
+# A walk through the demo, persona by persona
+
+This is the script for showing Fairfold to a funder. It follows the six people
+on the demo's sign-in page through a normal week at Hollinsea Community
+Foundation, an invented funder. Everything in it, people, groups and money,
+is invented.
+
+Each section says who the persona is, which pages to open and what to point
+out. The screenshots are from the v0.9.0 release candidate at 1280 pixels
+wide for staff and 390 for applicants. Allow about 25 minutes for the lot, or
+pick the personas that match the audience.
+
+To run it on your own machine rather than the hosted demo, see
+[Before you start](mvp1-demo.md#before-you-start), then seed the demo with
+`TPS_DEMO=1 pnpm db:seed demo` and start the apps with `TPS_DEMO=1 pnpm dev`.
+
+## The shape of the story
+
+1. **Callum** runs the grants. He starts on Home, which tells him what is
+   waiting, then works through submissions, a live grant and the reports.
+2. **Grace** reviews applications blind.
+3. **Hannah** checks the groups behind the applications, visits grantees and
+   approves payments.
+4. **Maeve** runs the account: the team, the menu, data protection.
+5. **Jordan** is an applicant with a grant and a new application on the go.
+6. **Mark** was turned down, and finds out why and what to do next.
+
+Sign in by choosing **Sign in as** under a persona. No password is needed. To
+switch persona, sign out and choose **Choose another persona**.
+
+## Callum Armstrong, grant manager
+
+Callum runs three funds: one at panel, one closing in five days and one still
+being planned.
+
+### Home: what is waiting for him
+
+![Callum's Home page, with late reports, a report to review, an unreleased decision and payments waiting](walkthrough/callum-home.webp)
+
+- **Waiting for you** lists what needs him, most urgent first, each with the
+  one link that does it: chase late reports, review a report, release a
+  decision, make a payment run.
+- **Your grants** gives the headline figures: live grants, awarded, paid,
+  still to pay and late reports.
+- Point out that every figure is a link to the list behind it.
+
+### Submissions and one submission
+
+![The submissions list with filters, saved views and actions for chosen submissions](walkthrough/callum-submissions.webp)
+
+- Filter by programme, round, stage, status, eligibility or lateness, and
+  save the filters as a view.
+- Choose several submissions to move them on, give them an owner or labels,
+  assign reviewers or **Create board pack**, a PDF of the chosen applications
+  for a panel.
+
+![A submission with its stage, eligibility, reviewers, decision and tasks](walkthrough/callum-submission.webp)
+
+- The stage line across the top shows where it stands and the next step.
+- Tabs keep the application, eligibility, budget, progress reports, notes,
+  messages and history one click away.
+- The panels beside it are the jobs to do: reviewers, the decision, tasks.
+
+### A live grant
+
+![A grant with its figures, what needs doing, payments and tasks](walkthrough/callum-grant.webp)
+
+- Awarded, paid, still to pay, spent by the grantee and the next payment.
+- **What needs doing** says, in words, what is late and what is blocked: a
+  late report, a payment waiting on a condition, an agreement not yet written.
+- Payments, tasks and the grant's history sit below.
+
+### Progress reports
+
+![Progress reports to chase, by step, with reminders](walkthrough/callum-progress-reports.webp)
+
+- Every report not yet accepted, by how late it is. Send a reminder from the
+  row. **By month due** shows the year ahead.
+
+### Reviewer workload
+
+![Each reviewer's reviews across rounds, with how their scores sit against others](walkthrough/callum-reviewer-workload.webp)
+
+- Who has what, who is late, and whether anyone scores out of line with the
+  others who read the same applications.
+
+### Reporting
+
+![A dashboard with two bar charts and a table](walkthrough/callum-dashboard.webp)
+
+- Open **Reporting**, then **Dashboards**, then **Grant-making at a glance**.
+- Each tile is a saved report, as a chart or a table, and opens the report.
+- Any report can be emailed weekly or monthly to yourself or a team: open a
+  report and choose **Email this report**.
+
+## Grace Milburn, assessor
+
+Grace scores Digital Inclusion Fund applications. One review is half done.
+
+![Grace's reviews: assigned, submitted and to do](walkthrough/grace-reviews.webp)
+
+![A blind review: the application's answers beside the scoring panel](walkthrough/grace-review.webp)
+
+- Reviews are blind: each application is a reference, and anything that
+  could identify the applicant is left out.
+- The scoring panel stays beside the answers, with the rubric's guidance for
+  each criterion and a weighted total.
+- If Grace knows the applicant she declares a conflict, and the review leaves
+  her list.
+
+## Hannah Bell, due diligence officer
+
+Hannah checks the groups behind applications, visits grantees and follows up
+what they still owe. She also approves and releases payments.
+
+![Monitoring visits with their open follow-ups](walkthrough/hannah-visits.webp)
+
+![Checks in progress, complete, running out and run out](walkthrough/hannah-checks.webp)
+
+- **Checks** shows every checklist started on an application, with those that
+  have run out or soon will first. Funders set how long a check lasts.
+- **Visit calendar** shows planned and past visits month by month.
+
+![Payments waiting to be paid, with payment runs](walkthrough/hannah-payments.webp)
+
+- One person makes a payment run, someone else approves it, and only then can
+  the payment file be released for the bank.
+- **Export for your ledger** gives the finance system its file, in the layout
+  it imports.
+
+## Maeve Robson, funder administrator
+
+Maeve looks after the team, the tools, the look and the settings.
+
+![The team, with each person's roles and status](walkthrough/maeve-team.webp)
+
+- Invite people, change roles, suspend or remove them. Roles are the funder's
+  own; the shipped ones are only a start.
+
+![Menu settings: rename, reorder and add sections](walkthrough/maeve-menu.webp)
+
+- The menu's sections and their names are the funder's to change, so the
+  console reads in the funder's own words. **Wording** does the same for
+  terms used across the screens.
+
+![The data protection overview: rights requests, breaches, assessments and consent](walkthrough/maeve-privacy.webp)
+
+- Rights requests by days left, breaches by the step they wait for, impact
+  assessments due for review, and consent over time.
+
+![The audit log](walkthrough/maeve-audit-log.webp)
+
+- Who did what, and when, for everything that changes data or settings.
+
+## Jordan Heslop, applicant
+
+Jordan runs a laptop refurbishing charity. Their award has come through and a
+new application is half written. Show these on a phone, or at phone width.
+
+![Jordan's applications: one to finish, one funded](walkthrough/jordan-applications.webp)
+
+![Your grant: awarded, paid, spent and reports](walkthrough/jordan-grant.webp)
+
+- **Your grant** shows the award, what has been paid, what they have spent and
+  the reports due, with what to do next.
+
+![An application in progress, section by section](walkthrough/jordan-draft.webp)
+
+- Answers save as they type. The page says when the round closes and how many
+  sections are done.
+
+## Mark Hedley, applicant who was turned down
+
+![The outcome: not funded, with feedback and what to do next](walkthrough/mark-outcome.webp)
+
+- The outcome page says it plainly, gives the funder's feedback and points to
+  a fund that is still open.
+
+## Questions funders ask
+
+- **Can we change the words?** Yes: menu sections, roles, stages, statuses and
+  many terms are the funder's to rename in **Settings**.
+- **Can we host it ourselves?** Yes: see [Self-hosting Fairfold](../self-hosting/README.md).
+- **Can we get our data out?** Yes: CSV downloads from lists, the 360Giving
+  file, the warehouse snapshot and the ledger export.

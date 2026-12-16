@@ -7,6 +7,13 @@ import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 
 import {
+  addOrganisationIncome,
+  getApplicationRisk,
+  getOrganisationRisk,
+  getRiskSettings,
+  listChecks,
+  rateOrganisation,
+  setRiskSettings,
   createChecklist,
   createVisit,
   decideScreeningMatch,
@@ -27,6 +34,10 @@ import {
   refreshOrganisationLookup,
 } from '../contracts/index.ts';
 import type {
+  CheckStatus,
+  IncomeInput,
+  RiskRating,
+  RiskSettingsInput,
   ChecklistInput,
   ChecklistResponseInput,
   MatchQuery,
@@ -103,8 +114,12 @@ export const saveResponse = (
   body: ChecklistResponseInput,
 ) => call(saveChecklistResponse, { params, body });
 
-export const loadVisits = (query: { cursor?: string; organisationId?: string }) =>
-  call(listVisits, { query });
+export const loadVisits = (query: {
+  cursor?: string;
+  organisationId?: string;
+  from?: string;
+  to?: string;
+}) => call(listVisits, { query });
 
 export async function loadVisit(visitId: string) {
   try {
@@ -129,3 +144,23 @@ export async function findRecords(term: string, module: 'crm' | 'grants', kind: 
   if (found.audience !== 'staff') return [];
   return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }
+
+/** The funder's risk rules and country list. */
+export const loadRiskSettings = () => call(getRiskSettings, {});
+
+export const saveRiskSettings = (body: RiskSettingsInput) => call(setRiskSettings, { body });
+
+export const loadApplicationRisk = (applicationId: string) =>
+  call(getApplicationRisk, { params: { applicationId } });
+
+export const loadOrganisationRisk = (organisationId: string) =>
+  call(getOrganisationRisk, { params: { organisationId } });
+
+export const enterIncome = (organisationId: string, body: IncomeInput) =>
+  call(addOrganisationIncome, { params: { organisationId }, body });
+
+export const rate = (organisationId: string, rating: RiskRating) =>
+  call(rateOrganisation, { params: { organisationId }, body: { rating } });
+
+export const loadCheckQueue = (status?: CheckStatus) =>
+  call(listChecks, { query: status === undefined ? {} : { status } });

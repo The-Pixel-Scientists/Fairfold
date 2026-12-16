@@ -23,6 +23,28 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface InsightDashboard {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: string | null;
+  id: Generated<string>;
+  name: string;
+  shared_with: Generated<string>;
+  team_id: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface InsightDashboardTile {
+  chart: string;
+  dashboard_id: string;
+  id: Generated<string>;
+  position: number;
+  report_id: string;
+  tenant_id: string;
+}
+
 export interface InsightDisclosureRule {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -65,6 +87,18 @@ export interface InsightReportDefinition {
   version: Generated<number>;
 }
 
+export interface InsightReportEmail {
+  created_at: Generated<Timestamp>;
+  due_at: Timestamp;
+  id: Generated<string>;
+  outcome_code: string | null;
+  recipient_membership_id: string;
+  schedule_id: string;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface InsightReportRun {
   breakdown: string | null;
   created_at: Generated<Timestamp>;
@@ -87,9 +121,31 @@ export interface InsightReportRun {
   updated_by: string;
 }
 
+export interface InsightReportSchedule {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  day: number;
+  frequency: string;
+  hour: number;
+  id: Generated<string>;
+  last_sent_at: Timestamp | null;
+  next_send_at: Timestamp;
+  paused_at: Timestamp | null;
+  recipients: string;
+  report_id: string;
+  team_id: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface DB {
+  'insight.dashboard': InsightDashboard;
+  'insight.dashboard_tile': InsightDashboardTile;
   'insight.disclosure_rule': InsightDisclosureRule;
   'insight.publication_run': InsightPublicationRun;
   'insight.report_definition': InsightReportDefinition;
+  'insight.report_email': InsightReportEmail;
   'insight.report_run': InsightReportRun;
+  'insight.report_schedule': InsightReportSchedule;
 }

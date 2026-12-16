@@ -31,9 +31,11 @@ import {
   deliveryQuerySchema,
   personDeliveryListSchema,
   personDeliveryQuerySchema,
+  formRepliesSchema,
   mailingInputSchema,
   mailingListSchema,
   mailingSchema,
+  sendInputSchema,
 } from './mailings.ts';
 import {
   attendanceListSchema,
@@ -54,6 +56,7 @@ import {
   storyListSchema,
   storySchema,
 } from './stories.ts';
+import { templateInputSchema, templateListSchema, templateSchema } from './templates.ts';
 
 const base = { audience: 'console', module: 'engage', scope: 'tenant' } as const;
 const read = { ...base, permission: 'engage.mailings.read' } as const;
@@ -105,6 +108,15 @@ export const estimateAudience = defineRoute({
   path: '/console/mailings/:mailingId/audience',
   summary: 'Estimate who a mailing would reach now and who the consent check would leave out',
   responses: { 200: audienceEstimateSchema },
+});
+
+export const getFormReplies = defineRoute({
+  ...read,
+  ...mailing,
+  method: 'GET',
+  path: '/console/mailings/:mailingId/form-replies',
+  summary: 'Count how many of the people a mailing reached have answered the form it asked about',
+  responses: { 200: formRepliesSchema },
 });
 
 export const listDeliveries = defineRoute({
@@ -160,7 +172,9 @@ export const sendMailing = defineRoute({
   ...mailing,
   method: 'POST',
   path: '/console/mailings/:mailingId/send',
-  summary: 'Queue a mailing for everyone in its audience who agreed to its purpose',
+  summary:
+    'Queue a mailing for everyone in its audience who agreed to its purpose, now or at a later time',
+  body: sendInputSchema,
   responses: { 200: mailingSchema },
 });
 
@@ -389,11 +403,51 @@ export const takeRegistrations = defineRoute({
   responses: { 200: registrationsTakenSchema },
 });
 
+const template = { params: z.strictObject({ templateId: idSchema }) } as const;
+
+export const listTemplates = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/mailing-templates',
+  summary: 'List mailing templates, by name',
+  responses: { 200: templateListSchema },
+});
+
+export const createTemplate = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/mailing-templates',
+  summary: 'Make a mailing template',
+  body: templateInputSchema,
+  responses: { 201: templateSchema },
+});
+
+export const updateTemplate = defineRoute({
+  ...manage,
+  ...template,
+  method: 'PUT',
+  path: '/console/mailing-templates/:templateId',
+  summary: "Change a mailing template's name or words; mailings made from it keep theirs",
+  body: templateInputSchema,
+  responses: { 200: templateSchema },
+});
+
+export const removeTemplate = defineRoute({
+  ...manage,
+  ...template,
+  method: 'DELETE',
+  path: '/console/mailing-templates/:templateId',
+  summary: 'Remove a mailing template; mailings made from it keep their words',
+  responses: { 204: null },
+});
+
 export const engageRoutes = {
   listMailings,
   listAudienceOptions,
   getMailing,
   estimateAudience,
+  getFormReplies,
   listDeliveries,
   listPersonDeliveries,
   createMailing,
@@ -401,6 +455,10 @@ export const engageRoutes = {
   removeMailing,
   sendMailing,
   cancelMailing,
+  listTemplates,
+  createTemplate,
+  updateTemplate,
+  removeTemplate,
   listStories,
   listPublishedStories,
   getStory,

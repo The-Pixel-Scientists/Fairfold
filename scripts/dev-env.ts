@@ -166,6 +166,8 @@ export const PROFILES = {
     'TPS_CONNECT_SECRET_FILE',
     // The worker opens the warehouse feeds' credentials the API sealed.
     'TPS_WAREHOUSE_SECRET_FILE',
+    // A scheduled report's email links to the report in the console.
+    CONSOLE_ORIGIN,
     'TPS_PORTAL_ORIGIN',
     ...SMTP,
     ...FILES,

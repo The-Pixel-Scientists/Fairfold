@@ -230,7 +230,16 @@ export function Router({
   const showPending = useAfterDelay(isPending, SLOW_LOAD_MS);
 
   const resolved = useMemo(() => resolvePage(routes, notFound, state), [routes, notFound, state]);
-  const title = state.failed ? errorPage.title : resolved.title;
+  // A record's name counts only on the address that named it, so it never
+  // outlives its page, even for a moment.
+  const [record, setRecord] = useState<{ at: string; name: string } | null>(null);
+  const here = `${state.location.pathname}${state.location.search}`;
+  const recordName = record !== null && record.at === here ? record.name : null;
+  const title = state.failed
+    ? errorPage.title
+    : recordName === null
+      ? resolved.title
+      : `${recordName} – ${resolved.title}`;
 
   const outlet = useRef<HTMLDivElement>(null);
   const guards = useRef(new Set<LeaveGuard>());
@@ -407,6 +416,17 @@ export function Router({
     focusElement(container.querySelector('h1') ?? container, options);
   }, [announcementId]);
 
+  const nameRecord = useCallback((name: string | null, at: string) => {
+    setRecord((current) =>
+      name !== null && name.trim() !== ''
+        ? { at, name }
+        : // Only the page that named a record takes its name away.
+          current?.at === at
+          ? null
+          : current,
+    );
+  }, []);
+
   const context = useMemo<RouterContextValue>(
     () => ({
       basePath: base,
@@ -414,8 +434,9 @@ export function Router({
       params: resolved.params,
       navigate,
       registerGuard,
+      nameRecord,
     }),
-    [base, state.location, resolved.params, navigate, registerGuard],
+    [base, state.location, resolved.params, navigate, registerGuard, nameRecord],
   );
 
   const loadingMessage = `Loading ${pendingTitle}…`;

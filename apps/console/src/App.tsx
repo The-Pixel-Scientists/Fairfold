@@ -35,6 +35,7 @@ import {
 } from './auth/sign-in/SsoLandingPages.tsx';
 import SignUpPage from './auth/SignUpPage.tsx';
 import { APPROVALS_PATH } from './platform/approvals/paths.ts';
+import { MY_TASKS_PATH } from './platform/tasks/paths.ts';
 import { AUDIT_LOG_PATH } from './platform/audit-log/paths.ts';
 import { DATA_PATH } from './platform/data/paths.ts';
 import { QUESTION_BANK_PATH } from './platform/questions/paths.ts';
@@ -90,6 +91,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',
       load: () => import('./account/security/SecurityPage.tsx'),
+    },
+    {
+      path: MY_TASKS_PATH,
+      title: 'My tasks',
+      load: () => import('./platform/tasks/MyTasksPage.tsx'),
     },
     {
       path: APPROVALS_PATH,

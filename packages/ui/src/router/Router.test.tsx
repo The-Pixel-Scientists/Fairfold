@@ -6,7 +6,7 @@ import { StrictMode } from 'react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { InvalidAppPathError, Link, Router, useLocation } from './index.ts';
+import { InvalidAppPathError, Link, Router, useLocation, useRecordTitle } from './index.ts';
 import type { PageModule, RouteDefinition, SearchSchema } from './index.ts';
 import {
   Application,
@@ -788,5 +788,34 @@ describe('hooks outside a Router', () => {
   it('say so, rather than failing quietly', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<Link to="/">Home</Link>)).toThrow('Link must be used inside a Router.');
+  });
+});
+
+describe('Router: the record a page shows', () => {
+  function Riverside() {
+    useRecordTitle('Riverside Trust');
+    return (
+      <>
+        <h1>Riverside Trust</h1>
+        <Link to="/">Programmes</Link>
+      </>
+    );
+  }
+  const recordRoutes: RouteDefinition[] = [
+    { path: '/', title: 'Programmes', component: Home },
+    { path: '/organisations/riverside', title: 'Organisation', component: Riverside },
+  ];
+
+  it('goes before the page title in the document title, and goes with the page', async () => {
+    window.history.replaceState(null, '', '/organisations/riverside');
+    render(<Router routes={recordRoutes} titleSuffix="Fairfold Grants console" />);
+    await waitFor(() => {
+      expect(document.title).toBe('Riverside Trust – Organisation – Fairfold Grants console');
+    });
+
+    await userEvent.click(screen.getByRole('link', { name: 'Programmes' }));
+    await waitFor(() => {
+      expect(document.title).toBe('Programmes – Fairfold Grants console');
+    });
   });
 });

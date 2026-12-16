@@ -417,6 +417,23 @@ export interface AppTag {
   tenant_id: string;
 }
 
+export interface AppTask {
+  assignee_id: string | null;
+  automatic: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  detail: Generated<string>;
+  done_at: Timestamp | null;
+  done_by: string | null;
+  due_on: Timestamp | null;
+  id: Generated<string>;
+  status: Generated<string>;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface AppTeam {
   archived_at: Timestamp | null;
   archived_by: string | null;
@@ -596,6 +613,7 @@ export interface DB {
   'app.signature_signer': AppSignatureSigner;
   'app.subject_key': AppSubjectKey;
   'app.tag': AppTag;
+  'app.task': AppTask;
   'app.team': AppTeam;
   'app.team_member': AppTeamMember;
   'app.tenant': AppTenant;

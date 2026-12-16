@@ -124,6 +124,16 @@ export const submitApplication = defineRoute({
   responses: { 200: applicationSchema },
 });
 
+export const resubmitApplication = defineRoute({
+  ...application,
+  method: 'POST',
+  path: '/portal/applications/:applicationId/resubmit',
+  summary:
+    'Send the changes asked for on a submitted application, based on its latest answers version',
+  body: submitApplicationInputSchema,
+  responses: { 200: applicationSchema },
+});
+
 export const withdrawApplication = defineRoute({
   ...application,
   method: 'POST',
@@ -141,5 +151,6 @@ export const applicationRoutes = {
   saveApplicationAnswers,
   checkApplicationEligibility,
   submitApplication,
+  resubmitApplication,
   withdrawApplication,
 } as const;

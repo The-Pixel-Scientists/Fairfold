@@ -57,8 +57,10 @@ describe('engage routes', () => {
         'GET /console/mailing-audiences',
         'GET /console/mailings/:mailingId',
         'GET /console/mailings/:mailingId/audience',
+        'GET /console/mailings/:mailingId/form-replies',
         'GET /console/mailings/:mailingId/deliveries',
         'GET /console/mailing-deliveries',
+        'GET /console/mailing-templates',
         'GET /console/stories',
         'GET /console/published-stories',
         'GET /console/stories/:storyId',
@@ -71,6 +73,9 @@ describe('engage routes', () => {
         'POST /console/mailings',
         'PUT /console/mailings/:mailingId',
         'DELETE /console/mailings/:mailingId',
+        'POST /console/mailing-templates',
+        'PUT /console/mailing-templates/:templateId',
+        'DELETE /console/mailing-templates/:templateId',
       ],
       'engage.mailings.send': [
         'POST /console/mailings/:mailingId/send',
@@ -107,7 +112,12 @@ describe('engage routes', () => {
 
   it('make the create idempotent', () => {
     const creates = engageRoutes.filter((route) => Object.hasOwn(route.responses, 201));
-    expect(creates).toEqual([routes.createMailing, routes.createStory, routes.createEvent]);
+    expect(creates).toEqual([
+      routes.createMailing,
+      routes.createTemplate,
+      routes.createStory,
+      routes.createEvent,
+    ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
 
@@ -235,7 +245,7 @@ describe('a mailing', () => {
   const draft = { name: 'Spring news', subject: '', body: '', audience: null, purpose: null };
 
   it('may be a draft with only a name', () => {
-    expect(mailingInputSchema.parse(draft)).toEqual(draft);
+    expect(mailingInputSchema.parse(draft)).toEqual({ ...draft, formId: null });
     const unnamed = mailingInputSchema.safeParse({ ...draft, name: '  ' });
     expect(unnamed.error?.issues[0]?.message).toBe(engageMessages.mailingName);
   });

@@ -137,7 +137,16 @@ export async function stubEngage(
     }
     return { deliveries: { pending: 0, sent: 0, skipped: 0, failed: 0 }, outcomes: [] };
   };
-  const full = () => (mailing === null ? null : { ...mailing, ...counted() });
+  const full = () =>
+    mailing === null
+      ? null
+      : {
+          formId: null,
+          ...mailing,
+          sendAfter: null,
+          reactions: { unsubscribed: 0, bounced: 0 },
+          ...counted(),
+        };
 
   const sent = await stubApi(page, {
     'GET /auth/session': ok(consoleSession({ permissions, modules: ['grants', 'engage'] })),
@@ -145,14 +154,18 @@ export async function stubEngage(
       const found = full();
       if (found === null) return ok({ mailings: [] });
       const summary = Object.fromEntries(
-        Object.entries(found).filter(([key]) => key !== 'body' && key !== 'outcomes'),
+        Object.entries(found).filter(
+          ([key]) => key !== 'body' && key !== 'outcomes' && key !== 'reactions',
+        ),
       );
       return ok({ mailings: [summary] });
     },
     'GET /console/mailing-audiences': ok({
       lists: [{ id: listId, name: 'Newsletter readers' }],
       segments: [{ id: uuid(3), name: 'Past applicants' }],
+      forms: [],
     }),
+    'GET /console/mailing-templates': ok({ templates: [] }),
     'POST /console/mailings': (body) => {
       mailing = {
         ...(body as Words),

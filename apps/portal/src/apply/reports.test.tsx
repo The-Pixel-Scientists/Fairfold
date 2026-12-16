@@ -35,6 +35,7 @@ const report = (n: number, change: object = {}) => ({
   submittedAt: null,
   opensOn: '2027-06-16',
   writable: true,
+  returnNotes: [],
   ...change,
 });
 
@@ -140,6 +141,24 @@ describe('a progress report page', () => {
     expect(await screen.findByRole('alert', { name: 'There is a problem' })).toBeTruthy();
     expect(screen.getAllByText('Enter an answer to this question.').length).toBeGreaterThan(0);
     expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
+  });
+
+  it('shows what the funder asked to change beside the section it is about', async () => {
+    open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(
+        detail(1, {
+          state: 'returned',
+          step: 'overdue',
+          answers: { f_report: 'The roof is done.' },
+          returnNotes: [
+            { sectionId: 's_report', section: 'Your progress report', note: 'Say what it cost.' },
+          ],
+        }),
+      ),
+    });
+    expect(await screen.findByText('Say what it cost.')).toBeTruthy();
+    expect(screen.getByText('What the funder asked you to change here')).toBeTruthy();
+    expect(screen.getByText(/in the notes beside each section below/)).toBeTruthy();
   });
 
   it('says when a report not yet open opens, and shows what was sent once it is', async () => {

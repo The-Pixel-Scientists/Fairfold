@@ -10,16 +10,19 @@ import {
   NotFoundPage,
   PageHeader,
   Panel,
+  RecordTasksPanel,
   SummaryList,
   Tag,
-  WhenLoaded,
   useCan,
   useLoad,
+  useRecordTitle,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import { PendingChange } from './changes/PendingChange.tsx';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { crmRoutes } from '../contracts/index.ts';
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
 import { ExternalReferences } from './ExternalReferences.tsx';
 import { useOrganisationExtensions } from './extensions.tsx';
@@ -30,6 +33,7 @@ import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
+import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName, schemeWords } from './words.ts';
@@ -152,6 +156,8 @@ function Loaded({ organisationId }: { organisationId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState<Editing>(null);
   const [said, setSaid] = useState('');
+  const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
+  useRecordTitle(found?.organisation.name);
   const changing: Changing = {
     editing,
     may,
@@ -201,6 +207,14 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 load={loadOrganisationFields}
                 save={saveOrganisationFields}
                 canEdit={may && record.status === 'active'}
+              />
+              <RecordTasksPanel
+                routes={{
+                  list: crmRoutes.listOrganisationTasks,
+                  add: crmRoutes.addOrganisationTask,
+                }}
+                params={{ organisationId: organisation.id }}
+                record="this organisation"
               />
               <Panel
                 title="Identifiers"
@@ -270,6 +284,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 references={record.externalReferences}
                 onChanged={retry}
               />
+              <RelationshipsPanel partyId={organisation.id} partyKind="organisation" />
               {extensions.map(
                 ({ key, Panels }) =>
                   Panels !== undefined && <Panels key={key} organisationId={organisation.id} />,

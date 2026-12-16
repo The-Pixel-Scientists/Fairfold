@@ -24,9 +24,13 @@ type GovernanceTables = Omit<
   | 'governance.board_member'
   | 'governance.declared_interest'
 > & {
-  'governance.board_member': Omit<DB['governance.board_member'], 'started_on' | 'ended_on'> & {
+  'governance.board_member': Omit<
+    DB['governance.board_member'],
+    'started_on' | 'ended_on' | 'term_ends_on'
+  > & {
     started_on: string | null;
     ended_on: string | null;
+    term_ends_on: string | null;
   };
   'governance.declared_interest': Omit<
     DB['governance.declared_interest'],
@@ -101,6 +105,8 @@ export interface GovernanceDependencies {
     tx: Tx,
     organisationIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string>>;
+  /** Today's date, `YYYY-MM-DD`, in the tenant's time zone; UTC's when left out. */
+  readonly today?: (tx: Tx) => Promise<string>;
 }
 
 export interface Args<I> {

@@ -19,6 +19,7 @@ import type { SubmissionArgs, SubmissionDependencies } from './context.ts';
 import { readSubmission, readSubmissions } from './read.ts';
 import { mayMove, stageWorkflow } from './stage-workflow.ts';
 import { submissionsDb } from './tables.ts';
+import { makeTemplateTasks } from '../tasks/make.ts';
 
 const refusals = {
   page: 'This page is no longer available. Go back to the first page of submissions.',
@@ -131,6 +132,14 @@ export function submissionHandlers(deps: SubmissionDependencies) {
         changes: { 'grants.application.stage_id': { before: row.stage_id, after: stageId } },
       });
     }
+    await makeTemplateTasks(
+      tx,
+      deps.tasks,
+      context.audit,
+      'stage_entered',
+      moving.map((row) => row.id),
+      stageId,
+    );
     return { moved: moving.length };
   }
 

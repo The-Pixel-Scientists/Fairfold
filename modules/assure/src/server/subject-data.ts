@@ -151,6 +151,7 @@ export const subjectTables: Readonly<
         'checklist_id',
         'checklist_version_id',
         'saved_by',
+        'completed_at',
         'created_at',
         'updated_at',
       ),
@@ -175,6 +176,7 @@ export const subjectTables: Readonly<
         'application_id',
         'visited_on',
         'visit_type',
+        'planned',
         'recorded_by',
         'updated_by',
         'created_at',
@@ -194,6 +196,32 @@ export const subjectTables: Readonly<
       ...internal('tenant_id', 'id', 'visit_id', 'added_by', 'created_at'),
       ...personal('file_id', 'caption'),
     ],
+  },
+  'assure.organisation_income': {
+    column: 'organisation_id',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'organisation_id',
+      'income_minor',
+      'currency',
+      'year_end',
+      'source',
+      'entered_by',
+      'created_at',
+    ),
+  },
+  'assure.organisation_rating': {
+    column: 'organisation_id',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'organisation_id',
+      'rating',
+      'signals',
+      'rated_by',
+      'created_at',
+    ),
   },
   'assure.duplicate_flag': {
     column: ['party_id', 'other_party_id'],
@@ -221,6 +249,7 @@ const dateColumns: ReadonlySet<string> = new Set([
   'assure.lookup_snapshot.accounts_period_end',
   'assure.screening_match.designated_on',
   'assure.monitoring_visit.visited_on',
+  'assure.organisation_income.year_end',
 ]);
 
 type Tables = Record<string, Record<string, unknown>>;

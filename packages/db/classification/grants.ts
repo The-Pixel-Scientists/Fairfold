@@ -457,6 +457,8 @@ export const grants = {
   // The reason a report was sent back is a message (app.message), as a report's
   // text was before report forms (migration 0231). Its answers are the
   // grantee's, classified as the most any answer can be, as an application's are.
+  // Its notes on each section when sent back (0307) are staff's account of what
+  // to change, written as a variation's reason is.
   'grants.progress_report': {
     tenant_id: internal,
     id: internal,
@@ -475,6 +477,7 @@ export const grants = {
     definition: internal,
     answers: special,
     answers_saved_at: internal,
+    return_notes: internal,
   },
   // The funder's own terms; the grantee who accepted is the application's applicant.
   'grants.agreement': {
@@ -522,6 +525,7 @@ export const grants = {
     settled_by: internal,
     created_at: internal,
     created_by: internal,
+    kind: internal,
   },
   'grants.closeout': {
     tenant_id: internal,
@@ -534,6 +538,67 @@ export const grants = {
     note: internal,
     closed_at: internal,
     closed_by: internal,
+  },
+  // A repayment's note is staff's account of money the organisation returned.
+  'grants.repayment': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    amount_minor: internal,
+    received_on: internal,
+    reference: internal,
+    note: internal,
+    status: internal,
+    voided_at: internal,
+    voided_by: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'grants.application_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    application_id: internal,
+  },
+  // A template's title and detail are configuration, about no one.
+  'grants.task_template': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    trigger: internal,
+    stage_id: internal,
+    title: internal,
+    detail: internal,
+    due_days: internal,
+    assign_to: internal,
+    assignee_id: internal,
+    position: internal,
+    created_by: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.finance_reference': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    reference: internal,
+    created_at: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.application_revision': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    message_id: internal,
+    answers_version_before: internal,
+    requested_at: internal,
+    requested_by: internal,
+    changed_fields: internal,
+    closing: internal,
+    closed_at: internal,
+    closed_by: internal,
+    answers_version_after: internal,
   },
   'grants.spend_report': {
     tenant_id: internal,
@@ -833,7 +898,6 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.spend_report': throughApplication,
   'grants.grant_status': throughApplication,
   'grants.grant_role': throughApplication,
-  // grants.label, grants.saved_view and grants.reminder_setting are
   'grants.risk': throughApplication,
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   'grants.audit_sample_grant': throughApplication,
@@ -845,9 +909,13 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.history_payment': throughApplication,
   // grants.history_import and grants.history_form are configuration.
   // grants.document_host and grants.historic_import are configuration too.
+  'grants.application_revision': throughApplication,
+  'grants.finance_reference': throughApplication,
+  'grants.repayment': throughApplication,
+  'grants.application_task': throughApplication,
   // grants.label, grants.saved_view, grants.reminder_setting,
-  // grants.audit_sample, grants.programme_case and grants.round_entry are
-  // configuration, about no subject.
+  // grants.audit_sample, grants.programme_case, grants.round_entry and
+  // grants.task_template are configuration, about no subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -970,6 +1038,11 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     'applicant',
     'applicant_contact',
   ]),
+  'grants.application_revision': application('grant_applications', 'contract'),
+  'grants.finance_reference': application('grant_monitoring', 'contract'),
+  'grants.repayment': application('grant_monitoring', 'contract'),
+  'grants.application_task': application('grant_applications', 'contract'),
+  'grants.task_template': setUp,
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
     ...application('grant_applications', 'legitimate_interests', ['applicant', 'reviewer']),

@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Money a grantee paid back on an award (issue 207, migration 0304): what
+// came back and when, with the funder's own reference for it, and the
+// grant's figures net of it. A repayment recorded in error is voided, never
+// deleted, so the figures can always be traced. Named in the funder's own
+// words.
+
+import {
+  asProblem,
+  Button,
+  CurrencyInput,
+  DataTable,
+  DateInput,
+  ErrorSummary,
+  FormField,
+  Input,
+  Panel,
+  Stats,
+  Tag,
+  Textarea,
+  useCan,
+  useSubmit,
+  useWording,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+import { useState } from 'react';
+
+import { repaymentStatuses } from '../../contracts/index.ts';
+import type { Award, Repayment } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
+import { naming, topField } from '../programme/problems.ts';
+import { pounds } from './drafts.ts';
+import { recordTheRepayment, voidTheRepayment } from './loaders.ts';
+
+const BOXES = ['repayment-amount', 'repayment-received', 'repayment-reference', 'repayment-note'];
+
+const boxFor = (field: string) => {
+  switch (topField(field)) {
+    case 'receivedOn':
+      return 'repayment-received';
+    case 'reference':
+      return 'repayment-reference';
+    case 'note':
+      return 'repayment-note';
+    default:
+      return 'repayment-amount';
+  }
+};
+
+/** The amount a CurrencyInput holds, or NaN for the server to name. */
+function minorOf(value: unknown): number {
+  if (typeof value === 'object' && value !== null && 'amountMinor' in value) {
+    return Number(value.amountMinor);
+  }
+  return Number.NaN;
+}
+
+export function RepaymentsPanel({
+  submissionId,
+  award,
+  setAward,
+}: {
+  submissionId: string;
+  award: Award;
+  setAward: (award: Award) => void;
+}) {
+  const words = useWording();
+  const canChange = useCan('grants.decisions.record');
+  const [recording, setRecording] = useState(false);
+  const [amount, setAmount] = useState<unknown>(null);
+  const [receivedOn, setReceivedOn] = useState<string | null>(null);
+  const [reference, setReference] = useState('');
+  const [note, setNote] = useState('');
+  const [said, setSaid] = useState('');
+  const [problem, setProblem] = useState('');
+  const form = useSubmit(
+    BOXES,
+    naming(boxFor, async () => {
+      const trimmed = reference.trim();
+      setAward(
+        await recordTheRepayment(submissionId, {
+          amountMinor: minorOf(amount),
+          receivedOn: receivedOn ?? '',
+          reference: trimmed === '' ? null : trimmed,
+          note,
+        }),
+      );
+      setRecording(false);
+      setSaid('Repayment recorded. The grant figures now count it.');
+    }),
+  );
+
+  if (award.awardMinor === null || !award.released) return null;
+  if (award.paidMinor === 0 && award.repayments.length === 0) return null;
+
+  async function voidOne(repayment: Repayment) {
+    setSaid('');
+    setProblem('');
+    try {
+      setAward(await voidTheRepayment(submissionId, repayment.id));
+      setSaid(`Repayment of ${pounds(repayment.amountMinor)} voided.`);
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+    }
+  }
+
+  const columns: readonly Column<Repayment>[] = [
+    {
+      key: 'received',
+      header: 'Received',
+      rowHeader: true,
+      cell: (row) => formatDate(row.receivedOn),
+    },
+    { key: 'amount', header: 'Amount', align: 'end', cell: (row) => pounds(row.amountMinor) },
+    {
+      key: 'reference',
+      header: 'Reference',
+      cell: (row) => row.reference ?? <span className="text-muted">None</span>,
+    },
+    {
+      key: 'note',
+      header: 'Note',
+      cell: (row) =>
+        row.note === '' ? (
+          <span className="text-muted">None</span>
+        ) : (
+          <span className="whitespace-pre-line">{row.note}</span>
+        ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (row) => (
+        <Tag tone={row.status === 'recorded' ? 'success' : 'neutral'}>
+          {repaymentStatuses[row.status]}
+        </Tag>
+      ),
+    },
+    ...(canChange
+      ? [
+          {
+            key: 'void',
+            header: <span className="sr-only">Actions</span>,
+            cell: (row: Repayment) =>
+              row.status === 'recorded' ? (
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    void voidOne(row);
+                  }}
+                >
+                  Void
+                  <span className="sr-only">
+                    {' '}
+                    the repayment of {pounds(row.amountMinor)} received {formatDate(row.receivedOn)}
+                  </span>
+                </Button>
+              ) : null,
+          },
+        ]
+      : []),
+  ];
+
+  const canTakeMore = award.repaidMinor < award.paidMinor;
+
+  return (
+    <Panel title={words('award.repayment')}>
+      <div className="flex flex-col gap-4">
+        <p className="-mt-2 text-sm text-muted">
+          Money the grantee paid back, on the day it arrived. Void one recorded in error and record
+          it again.
+        </p>
+        <Stats
+          label="Money paid and paid back"
+          items={[
+            { label: 'Paid', value: pounds(award.paidMinor) },
+            { label: 'Paid back', value: pounds(award.repaidMinor) },
+            { label: 'Paid, less paid back', value: pounds(award.paidMinor - award.repaidMinor) },
+          ]}
+        />
+        <p role="status" className="text-body text-ink empty:hidden">
+          {said}
+        </p>
+        {problem !== '' && (
+          <p role="alert" className="text-body text-danger">
+            {problem}
+          </p>
+        )}
+        <DataTable
+          caption="Repayments, the latest first"
+          columns={columns}
+          rows={award.repayments}
+          rowKey={(row) => row.id}
+          empty={<p className="text-body text-muted">Nothing has been paid back.</p>}
+        />
+        {recording ? (
+          <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+            <ErrorSummary key={form.attempt} errors={form.errors} />
+            <FormField
+              id="repayment-amount"
+              label="Amount paid back"
+              hint={`Up to ${pounds(award.paidMinor - award.repaidMinor)}, what was paid less what has come back.`}
+              error={form.errorFor('repayment-amount')}
+              className="w-56"
+            >
+              <CurrencyInput value={amount} onChange={setAmount} />
+            </FormField>
+            <DateInput
+              legend="Date the money arrived"
+              id="repayment-received"
+              error={form.errorFor('repayment-received')}
+              value={receivedOn}
+              onChange={setReceivedOn}
+            />
+            <FormField
+              id="repayment-reference"
+              label="Reference (optional)"
+              hint="Your bank or finance system's reference for the money. The ledger export shows it."
+              error={form.errorFor('repayment-reference')}
+              className="w-full max-w-sm"
+            >
+              <Input
+                value={reference}
+                onChange={(event) => {
+                  setReference(event.currentTarget.value);
+                }}
+              />
+            </FormField>
+            <FormField
+              id="repayment-note"
+              label="Note (optional)"
+              hint="Why the money came back, such as unspent funds returned at the end."
+              error={form.errorFor('repayment-note')}
+            >
+              <Textarea
+                rows={3}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.currentTarget.value);
+                }}
+              />
+            </FormField>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                onClick={() => {
+                  setRecording(false);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+                Record the repayment
+              </Button>
+            </div>
+          </form>
+        ) : (
+          canChange &&
+          canTakeMore && (
+            <div>
+              <Button
+                onClick={() => {
+                  setSaid('');
+                  setProblem('');
+                  setAmount(null);
+                  setReceivedOn(null);
+                  setReference('');
+                  setNote('');
+                  setRecording(true);
+                }}
+              >
+                Record a repayment
+              </Button>
+            </div>
+          )
+        )}
+      </div>
+    </Panel>
+  );
+}

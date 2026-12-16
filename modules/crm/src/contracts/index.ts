@@ -198,6 +198,35 @@ export {
   type MailLogProblem,
   type MailLogSettings,
 } from './mail-log.ts';
+export {
+  addRelationship,
+  addRelationshipKind,
+  archiveRelationshipKind,
+  changeRelationshipDates,
+  listRelationshipKinds,
+  listRelationships,
+  relationshipDatesSchema,
+  relationshipFromKinds,
+  relationshipInputSchema,
+  relationshipKindInputSchema,
+  relationshipKindListSchema,
+  relationshipKinds,
+  relationshipKindSchema,
+  relationshipListSchema,
+  relationshipMessages,
+  relationshipRoutes,
+  relationshipSchema,
+  shippedRelationshipKinds,
+  type Relationship,
+  type RelationshipDates,
+  type RelationshipFromKind,
+  type RelationshipInput,
+  type RelationshipKind,
+  type RelationshipKindInput,
+  type RelationshipKindList,
+  type RelationshipList,
+  type ShippedRelationshipKind,
+} from './relationships.ts';
 export { crmRoutes } from './routes.ts';
 export { cursorSchema, isPersonal, PAGE_SIZE, pageQuerySchema } from './schemas.ts';
 export {
@@ -241,3 +270,4 @@ export {
   type SegmentInput,
   type SegmentOperator,
 } from './segments.ts';
+export { addOrganisationTask, listOrganisationTasks, organisationTaskRoutes } from './tasks.ts';

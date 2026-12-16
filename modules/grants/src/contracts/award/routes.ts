@@ -19,6 +19,13 @@
 //   reason, approved under the organisation's approval rules (ADR 0038). It
 //   is applied as soon as its last approval is given through these routes;
 //   one approved from the approvals inbox is applied here by whoever asked.
+// - A variation is one of three kinds (issue 207): a change of the award, a
+//   move of money between the instalments not yet sent, keeping the award,
+//   or a writeback, which lowers the award by money the grantee will not
+//   need, so the funder's commitment falls with it.
+// - A repayment is money the grantee paid back, recorded on the day it
+//   arrived, before or after the award closes. One recorded in error is
+//   voided, never deleted. No more can come back than was paid.
 // - An award is closed once every progress report is accepted and no
 //   payment is still with Payments. Instalments not sent are removed and
 //   their amount released; the underspend the grantee reported is kept.
@@ -97,6 +104,34 @@ export const variationStatusSchema = z.enum(
   Object.keys(variationStatuses) as [VariationStatus, ...VariationStatus[]],
 );
 
+/**
+ * What a variation does, with the wording key that names each in the
+ * funder's own words and what the console says it does.
+ */
+export const variationKinds = {
+  change: { word: 'award.variation', about: 'Change the award and its payments.' },
+  move: {
+    word: 'award.move',
+    about: 'Move money between the payments not yet sent. The award stays as it is.',
+  },
+  writeback: {
+    word: 'award.writeback',
+    about:
+      'Lower the award by money the grantee will not need, taken off payments not yet sent. Your commitments fall with it.',
+  },
+} as const;
+
+export type VariationKind = keyof typeof variationKinds;
+
+export const variationKindSchema = z.enum(
+  Object.keys(variationKinds) as [VariationKind, ...VariationKind[]],
+);
+
+/** Where a repayment stands, with the words the console shows. */
+export const repaymentStatuses = { recorded: 'Received', voided: 'Voided' } as const;
+
+export type RepaymentStatus = keyof typeof repaymentStatuses;
+
 export const agreementInputSchema = z.strictObject({
   terms: writing(20000, awardMessages.terms, awardMessages.termsTooLong),
 });
@@ -140,6 +175,8 @@ const awardAmount = z
 
 /** A variation: why, the award it leaves, and the whole schedule it leaves, as the payments route takes one. */
 export const variationInputSchema = z.strictObject({
+  /** Left out, a change of the award, as before there were kinds. */
+  kind: variationKindSchema.default('change'),
   reason: writing(2000, awardMessages.reason, awardMessages.reasonTooLong),
   awardMinor: awardAmount,
   payments: paymentsInputSchema.shape.payments,
@@ -155,6 +192,42 @@ export const closeInputSchema = z.strictObject({
 });
 
 export type CloseInput = z.input<typeof closeInputSchema>;
+
+/** Money the grantee paid back, on the day it arrived. */
+export const repaymentInputSchema = z.strictObject({
+  amountMinor: z
+    .int(says(awardMessages.repaymentAmount))
+    .refine(
+      (value) => value >= 1 && value <= MAX_AMOUNT_MINOR,
+      says(awardMessages.repaymentAmount),
+    ),
+  receivedOn: z.iso.date(says(awardMessages.receivedOn)),
+  /** The funder's own reference for the money, such as a bank or ledger reference. */
+  reference: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$/, says(awardMessages.repaymentReference))
+    .nullable()
+    .default(null),
+  note: writing(2000, null, awardMessages.noteTooLong).default(''),
+});
+
+export type RepaymentInput = z.input<typeof repaymentInputSchema>;
+
+/**
+ * The code the funder's finance system knows the grant by (issue 206). It
+ * starts with a letter or digit, so no spreadsheet reads it as a formula.
+ */
+export const grantFinanceReferenceSchema = z.strictObject({
+  /** Null takes the reference away. */
+  reference: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$/, says(awardMessages.financeReference))
+    .nullable(),
+});
+
+export type GrantFinanceReference = z.input<typeof grantFinanceReferenceSchema>;
 
 /** Where a variation's approval request stands, and whether the member reading may decide it now. */
 export const approvalSummarySchema = z.object({
@@ -201,6 +274,7 @@ const variationPaymentSchema = z.object({
 
 export const variationSchema = z.object({
   id: idSchema,
+  kind: variationKindSchema,
   reason: z.string(),
   awardBeforeMinor: z.int(),
   awardAfterMinor: z.int(),
@@ -213,6 +287,19 @@ export const variationSchema = z.object({
 });
 
 export type Variation = z.infer<typeof variationSchema>;
+
+export const repaymentSchema = z.object({
+  id: idSchema,
+  amountMinor: z.int(),
+  receivedOn: z.iso.date(),
+  reference: z.string().nullable(),
+  note: z.string(),
+  status: z.enum(Object.keys(repaymentStatuses) as [RepaymentStatus, ...RepaymentStatus[]]),
+  createdAt: z.iso.datetime(),
+  voidedAt: z.iso.datetime().nullable(),
+});
+
+export type Repayment = z.infer<typeof repaymentSchema>;
 
 export const closeoutSchema = z.object({
   closedAt: z.iso.datetime(),
@@ -241,9 +328,17 @@ export const awardSchema = z.object({
   awardMinor: z.int().nullable(),
   /** The amount the decision recorded. */
   decidedMinor: z.int().nullable(),
+  /** The code the funder's finance system knows the grant by, if set. */
+  financeReference: z.string().nullable(),
   /** Whether the decision has been released to the applicant. */
   released: z.boolean(),
   paidMinor: z.int(),
+  /** What the grantee has paid back, voided repayments left out. */
+  repaidMinor: z.int(),
+  /** What the funder no longer owes: applied writebacks, and what closing released. */
+  writtenBackMinor: z.int(),
+  /** What is still to pay: the award less what was paid, or nothing once closed. */
+  stillToPayMinor: z.int(),
   /** The underspend the budget shows, to start a closeout from. */
   budgetUnderspendMinor: z.int(),
   agreement: agreementSchema.nullable(),
@@ -253,6 +348,8 @@ export const awardSchema = z.object({
     z.object({ id: idSchema, title: z.string(), dueOn: z.iso.date(), state: reportStateSchema }),
   ),
   variations: z.array(variationSchema),
+  /** Money paid back, the latest first. */
+  repayments: z.array(repaymentSchema),
   closeout: closeoutSchema.nullable(),
   /** What stands in the way of closing it now; empty when it can be closed. */
   closeBlockers: z.array(z.enum(Object.keys(closeBlockers) as [CloseBlocker, ...CloseBlocker[]])),
@@ -368,6 +465,7 @@ const approve = { ...read, permission: 'grants.variations.approve', stepUp: true
 const submission = z.strictObject({ submissionId: idSchema });
 const condition = z.strictObject({ submissionId: idSchema, conditionId: idSchema });
 const variation = z.strictObject({ submissionId: idSchema, variationId: idSchema });
+const repayment = z.strictObject({ submissionId: idSchema, repaymentId: idSchema });
 
 const responses = { 200: awardSchema } as const;
 
@@ -495,6 +593,36 @@ export const closeAward = defineRoute({
   responses,
 });
 
+export const recordRepayment = defineRoute({
+  ...change,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/submissions/:submissionId/repayments',
+  summary: 'Record money a grantee paid back on an award',
+  params: submission,
+  body: repaymentInputSchema,
+  responses,
+});
+
+export const voidRepayment = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/repayments/:repaymentId/void',
+  summary: 'Void a repayment recorded in error',
+  params: repayment,
+  responses,
+});
+
+export const setGrantFinanceReference = defineRoute({
+  ...change,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/finance-reference',
+  summary: "Set or take away the code the funder's finance system knows a grant by",
+  params: submission,
+  body: grantFinanceReferenceSchema,
+  responses,
+});
+
 const own = {
   audience: 'portal',
   module: 'grants',
@@ -560,6 +688,9 @@ export const awardRoutes = {
   withdrawVariation,
   applyVariation,
   closeAward,
+  recordRepayment,
+  voidRepayment,
+  setGrantFinanceReference,
   getSpendHistory,
   getApplicantAgreement,
   acceptApplicantAgreement,

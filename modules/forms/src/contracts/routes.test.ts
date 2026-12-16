@@ -101,6 +101,8 @@ describe('forms routes', () => {
         "POST /console/feedback-templates/:templateId/forms forms.forms.manage tenant",
         "GET /console/forms/:formId/responses forms.responses.read tenant",
         "GET /console/forms/:formId/response-totals forms.responses.read tenant",
+        "GET /console/forms/:formId/answer-summary forms.responses.read tenant",
+        "GET /console/forms/:formId/response-export forms.responses.read tenant",
         "GET /console/form-responses/:responseId forms.responses.read tenant",
         "POST /console/form-responses/lookup forms.responses.read tenant",
         "POST /console/form-responses/:responseId/spam forms.responses.manage tenant",
@@ -169,10 +171,24 @@ describe('forms routes', () => {
         expect(projectedPaths(schema), route.path).toEqual([]);
       for (const schema of schemasOf(route)) {
         const classes = contracts.fieldClassesOf(schema) ?? {};
+        const shape = (schema as z.ZodObject).shape as Record<string, z.ZodType>;
         const answerKeys = Object.keys(classes).filter((key) => classes[key] === 'answers');
-        expect(projectedPaths(schema), route.path).toEqual(answerKeys);
+        // A list's items may carry answers too, each at a field of the item classed as answers.
+        const itemPaths = Object.entries(shape).flatMap(([key, value]) => {
+          if (!(value instanceof z.ZodArray) || !(value.element instanceof z.ZodObject)) return [];
+          const element = value.element;
+          const itemClasses = contracts.fieldClassesOf(element) ?? {};
+          return Object.keys(itemClasses)
+            .filter((item) => itemClasses[item] === 'answers')
+            .map((item) => {
+              expect(element.shape[item], route.path).toBe(
+                projection[route.audience as 'console' | 'portal'],
+              );
+              return `${key}.${item}`;
+            });
+        });
+        expect(projectedPaths(schema), route.path).toEqual([...answerKeys, ...itemPaths]);
         for (const key of answerKeys) {
-          const shape = (schema as z.ZodObject).shape as Record<string, z.ZodType>;
           expect(shape[key], route.path).toBe(projection[route.audience as 'console' | 'portal']);
         }
       }

@@ -49,6 +49,12 @@ type Instalment = { params: { submissionId: string; paymentId: string } };
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
+/** The countries in one pair of lists and not the other, each named with its list. */
+function countriesOnlyIn(these: SubmissionCountries, those: SubmissionCountries): string[] {
+  return (['work', 'benefit'] as const).flatMap((role) =>
+    these[role].filter((code) => !those[role].includes(code)).map((code) => `${role} ${code}`),
+  );
+}
 export function financeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
 ) {
@@ -486,7 +492,12 @@ export function financeHandlers(
     return readCountries(tx, submissionId);
   }
 
-  /** Replaces both lists whole, and audits a change by how many countries each holds. */
+  /**
+   * Replaces both lists whole. The audit keeps what changed, not both lists
+   * whole: each country taken off under before and each one added under
+   * after, named with its list ("work GB", "benefit KE"), so the event says
+   * which list changed and stays short when the lists are long.
+   */
   async function setSubmissionCountries({
     tx,
     context,
@@ -505,8 +516,8 @@ export function financeHandlers(
         entityId: submissionId,
         changes: {
           'grants.application_country.country_code': {
-            before: [...before.work, ...before.benefit],
-            after: [...after.work, ...after.benefit],
+            before: countriesOnlyIn(before, after),
+            after: countriesOnlyIn(after, before),
           },
         },
       });

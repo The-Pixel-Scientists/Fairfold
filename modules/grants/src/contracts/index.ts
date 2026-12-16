@@ -113,6 +113,7 @@ export {
   listOpenRounds,
   saveApplicationAnswers,
   startApplication,
+  resubmitApplication,
   submitApplication,
   withdrawApplication,
 } from './applications/routes.ts';
@@ -200,12 +201,17 @@ export {
   type ScoresInput,
 } from './assessment/scores.ts';
 export {
+  getReviewerWorkload,
   getScoreSpread,
   getSubmissionScores,
+  reviewerLoadSchema,
+  reviewerWorkloadSchema,
   scoreSpreadSchema,
   spreadRoutes,
   spreadRowSchema,
   submissionScoresSchema,
+  type ReviewerLoad,
+  type ReviewerWorkload,
   type ScoreSpread,
   type SpreadRow,
   type SubmissionScores,
@@ -555,6 +561,9 @@ export {
   reportInputSchema,
   reportListSchema,
   reportReturnSchema,
+  returnNoteSchema,
+  storedReturnNotesSchema,
+  MAX_SECTION_NOTES,
   reportRoutes,
   reportSchema,
   reportStateSchema,
@@ -575,6 +584,7 @@ export {
   scheduleReport,
   submitReport,
   type ApplicantReport,
+  type ReturnNote,
   type ApplicantReportDetail,
   type ApplicantReportList,
   type Ladder,
@@ -593,6 +603,7 @@ export {
 } from './reports/routes.ts';
 export { reportMessages, type ReportMessage } from './reports/messages.ts';
 export * from './award/routes.ts';
+export * from './tasks.ts';
 export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
 export {
@@ -819,6 +830,25 @@ export {
   moveSubmissionsToStage,
   submissionRoutes,
 } from './submissions/routes.ts';
+export {
+  applicantRevisionSchema,
+  cancelRevision,
+  listRevisions,
+  requestRevision,
+  revisionClosings,
+  revisionClosingSchema,
+  revisionListSchema,
+  revisionMessages,
+  revisionRequestSchema,
+  revisionRoutes,
+  revisionSchema,
+  type ApplicantRevision,
+  type Revision,
+  type RevisionClosing,
+  type RevisionList,
+  type RevisionMessage,
+  type RevisionRequest,
+} from './submissions/revisions.ts';
 export {
   allowedPurposes,
   defaultEmailTemplates,

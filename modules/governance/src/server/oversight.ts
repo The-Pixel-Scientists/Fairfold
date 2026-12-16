@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Governance across every group (#188): the decision register, who came to
+// each meeting, how often each member comes, and terms of office that end
+// soon. Names come through the party module and are never stored here.
+// Saving a meeting's attendance replaces it whole, as a decision's votes are.
+
+import {
+  governanceMessages,
+  MAX_REGISTER,
+  TERM_WARNING_DAYS,
+  type AttendanceInput,
+  type AttendanceStatus,
+  type BoardAttendance,
+  type DecisionRegister,
+  type MeetingAttendance,
+  type RegisterQuery,
+  type TermsEnding,
+} from '../contracts/index.ts';
+import { openBoard, readBoardRow } from './boards.ts';
+import {
+  fieldProblem,
+  governanceDb,
+  type Args,
+  type BoardParams,
+  type GovernanceDependencies,
+  type Tx,
+} from './context.ts';
+import { lockMeeting, type MeetingParams } from './meetings.ts';
+import { selectMembers, toMember } from './members.ts';
+
+const DAY = 86_400_000;
+
+/** How many decisions the register reads before its search narrows them. */
+const SCAN = 5000;
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
+const addDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+/** The same date a year earlier; 29 February becomes 28 February. */
+const yearBefore = (date: string) => {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  const earlier = new Date(Date.UTC(year - 1, month - 1, day));
+  if (earlier.getUTCMonth() !== month - 1) earlier.setUTCDate(0);
+  return earlier.toISOString().slice(0, 10);
+};
+
+export function oversightHandlers(deps: GovernanceDependencies) {
+  const field = fieldProblem(deps);
+  const today = (tx: Tx) =>
+    deps.today === undefined
+      ? Promise.resolve(new Date().toISOString().slice(0, 10))
+      : deps.today(tx);
+
+  async function getDecisionRegister({
+    tx,
+    input,
+  }: Args<{ query: RegisterQuery }>): Promise<DecisionRegister> {
+    const { q, boardId, from, to } = input.query;
+    let query = governanceDb(tx)
+      .selectFrom('governance.decision_record as d')
+      .innerJoin('governance.board as b', 'b.id', 'd.board_id')
+      .select((eb) => [
+        'd.id',
+        'd.board_id',
+        'b.name as board_name',
+        'd.meeting_id',
+        'd.title',
+        'd.outcome',
+        eb.cast<string>('d.decided_on', 'text').as('decided_on'),
+        'd.votes_for',
+        'd.votes_against',
+        'd.votes_abstained',
+      ]);
+    if (boardId !== undefined) query = query.where('d.board_id', '=', boardId);
+    if (from !== undefined) query = query.where('d.decided_on', '>=', from);
+    if (to !== undefined) query = query.where('d.decided_on', '<=', to);
+    const rows = await query
+      .orderBy('d.decided_on', 'desc')
+      .orderBy('d.created_at', 'desc')
+      .orderBy('d.id')
+      .limit(SCAN)
+      .execute();
+    const subjects =
+      rows.length === 0
+        ? []
+        : await governanceDb(tx)
+            .selectFrom('governance.decision_subject')
+            .select(['decision_id', 'organisation_id'])
+            .where(
+              'decision_id',
+              'in',
+              rows.map((row) => row.id),
+            )
+            .orderBy('created_at')
+            .orderBy('id')
+            .execute();
+    const names = await deps.organisations(tx, [
+      ...new Set(subjects.map((subject) => subject.organisation_id)),
+    ]);
+    const needle = (q ?? '').toLocaleLowerCase('en-GB');
+    const entries = rows
+      .map((row) => ({
+        id: row.id,
+        boardId: row.board_id,
+        boardName: row.board_name,
+        meetingId: row.meeting_id,
+        title: row.title,
+        outcome: row.outcome,
+        decidedOn: row.decided_on,
+        votes:
+          row.votes_for === null || row.votes_against === null || row.votes_abstained === null
+            ? null
+            : { for: row.votes_for, against: row.votes_against, abstained: row.votes_abstained },
+        subjects: subjects
+          .filter((subject) => subject.decision_id === row.id)
+          .map((subject) => ({
+            id: subject.organisation_id,
+            name: names.get(subject.organisation_id) ?? null,
+          })),
+      }))
+      .filter(
+        (entry) =>
+          needle === '' ||
+          [entry.title, entry.outcome, entry.boardName, ...entry.subjects.map((s) => s.name ?? '')]
+            .join('\n')
+            .toLocaleLowerCase('en-GB')
+            .includes(needle),
+      );
+    return {
+      decisions: entries.slice(0, MAX_REGISTER),
+      truncated: entries.length > MAX_REGISTER || rows.length === SCAN,
+    };
+  }
+
+  async function meetingRow(tx: Tx, meetingId: string) {
+    const row = await governanceDb(tx)
+      .selectFrom('governance.meeting')
+      .select((eb) => ['id', 'board_id', eb.cast<string>('held_on', 'text').as('held_on')])
+      .where('id', '=', meetingId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return row;
+  }
+
+  async function readAttendance(tx: Tx, meetingId: string): Promise<MeetingAttendance> {
+    const meeting = await meetingRow(tx, meetingId);
+    const seats = await selectMembers(governanceDb(tx))
+      .where('board_id', '=', meeting.board_id)
+      .where((eb) =>
+        eb.and([
+          eb.or([eb('started_on', 'is', null), eb('started_on', '<=', meeting.held_on)]),
+          eb.or([eb('ended_on', 'is', null), eb('ended_on', '>=', meeting.held_on)]),
+        ]),
+      )
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    const recorded = await governanceDb(tx)
+      .selectFrom('governance.meeting_attendance')
+      .select(['person_id', 'status'])
+      .where('meeting_id', '=', meetingId)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    const status = new Map(recorded.map((row) => [row.person_id, row.status as AttendanceStatus]));
+    const roles = new Map<string, string>();
+    for (const seat of seats) if (!roles.has(seat.person_id)) roles.set(seat.person_id, seat.role);
+    const ids = [...new Set([...roles.keys(), ...status.keys()])];
+    const people = await deps.people(tx, ids);
+    return {
+      people: ids.map((personId) => ({
+        personId,
+        personName: people.get(personId)?.name ?? null,
+        role: roles.get(personId) ?? null,
+        status: status.get(personId) ?? null,
+      })),
+    };
+  }
+
+  const getMeetingAttendance = ({ tx, input }: Args<MeetingParams>) =>
+    readAttendance(tx, input.params.meetingId);
+
+  async function setMeetingAttendance({
+    tx,
+    context,
+    input,
+  }: Args<MeetingParams & { body: AttendanceInput }>): Promise<MeetingAttendance> {
+    const { meetingId } = input.params;
+    const locked = await lockMeeting(tx, meetingId, 'update');
+    if (locked === undefined) throw deps.notFound();
+    await openBoard(deps, tx, locked.board_id);
+    const { attendance } = input.body;
+    const people = await deps.people(
+      tx,
+      attendance.map(({ personId }) => personId),
+    );
+    if (attendance.some(({ personId }) => !people.has(personId))) {
+      throw field('attendance', governanceMessages.person);
+    }
+    const db = governanceDb(tx);
+    await db
+      .deleteFrom('governance.meeting_attendance')
+      .where('meeting_id', '=', meetingId)
+      .execute();
+    if (attendance.length > 0) {
+      await db
+        .insertInto('governance.meeting_attendance')
+        .values((eb) =>
+          attendance.map(({ personId, status }) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            meeting_id: meetingId,
+            person_id: personId,
+            status,
+            recorded_by: context.membership.id,
+          })),
+        )
+        .execute();
+    }
+    await context.audit.record({
+      action: 'governance.meeting.attendance_recorded',
+      entityId: meetingId,
+    });
+    return readAttendance(tx, meetingId);
+  }
+
+  async function getBoardAttendance({ tx, input }: Args<BoardParams>): Promise<BoardAttendance> {
+    const { boardId } = input.params;
+    if ((await readBoardRow(tx, boardId)) === undefined) throw deps.notFound();
+    const since = yearBefore(await today(tx));
+    const held = await governanceDb(tx)
+      .selectFrom('governance.meeting')
+      .select('id')
+      .where('board_id', '=', boardId)
+      .where('status', '=', 'held')
+      .where('held_on', '>=', since)
+      .execute();
+    const rows =
+      held.length === 0
+        ? []
+        : await governanceDb(tx)
+            .selectFrom('governance.meeting_attendance')
+            .select((eb) => ['person_id', 'status', eb.fn.countAll<string>().as('count')])
+            .where(
+              'meeting_id',
+              'in',
+              held.map((meeting) => meeting.id),
+            )
+            .groupBy(['person_id', 'status'])
+            .execute();
+    const people = new Map<string, { present: number; apologies: number; absent: number }>();
+    for (const row of rows) {
+      const counts = people.get(row.person_id) ?? { present: 0, apologies: 0, absent: 0 };
+      counts[row.status as AttendanceStatus] += Number(row.count);
+      people.set(row.person_id, counts);
+    }
+    return {
+      since,
+      held: held.length,
+      people: [...people.entries()].map(([personId, counts]) => ({ personId, ...counts })),
+    };
+  }
+
+  async function listTermsEnding({ tx }: Args<unknown>): Promise<TermsEnding> {
+    const day = await today(tx);
+    const rows = await selectMembers(governanceDb(tx))
+      .where('ended_on', 'is', null)
+      .where('term_ends_on', 'is not', null)
+      .where('term_ends_on', '<=', addDays(day, TERM_WARNING_DAYS))
+      .orderBy('term_ends_on')
+      .orderBy('id')
+      .execute();
+    const boards = new Map(
+      (rows.length === 0
+        ? []
+        : await governanceDb(tx)
+            .selectFrom('governance.board')
+            .select(['id', 'name'])
+            .where('id', 'in', [...new Set(rows.map((row) => row.board_id))])
+            .execute()
+      ).map((board) => [board.id, board.name]),
+    );
+    const people = await deps.people(
+      tx,
+      rows.map((row) => row.person_id),
+    );
+    return {
+      seats: rows.flatMap((row) =>
+        row.term_ends_on === null
+          ? []
+          : [
+              {
+                ...toMember(row, people),
+                boardName: boards.get(row.board_id) ?? '',
+                termEndsOn: row.term_ends_on,
+                daysLeft: daysBetween(day, row.term_ends_on),
+              },
+            ],
+      ),
+    };
+  }
+
+  return {
+    getDecisionRegister,
+    getMeetingAttendance,
+    setMeetingAttendance,
+    getBoardAttendance,
+    listTermsEnding,
+  };
+}

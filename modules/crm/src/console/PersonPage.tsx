@@ -11,9 +11,10 @@ import {
   Panel,
   SummaryList,
   Tag,
-  WhenLoaded,
   useCan,
   useLoad,
+  useRecordTitle,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -27,6 +28,7 @@ import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { usePersonExtensions } from './extensions.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
+import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName } from './words.ts';
@@ -48,6 +50,8 @@ function Loaded({ personId }: { personId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState(false);
   const [said, setSaid] = useState('');
+  const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
+  useRecordTitle(found === null ? null : personName(found.person));
   return (
     <>
       <p role="status" className="text-body font-medium text-success empty:hidden">
@@ -136,6 +140,7 @@ function Loaded({ personId }: { personId: string }) {
                   }
                 />
               </Panel>
+              <RelationshipsPanel partyId={person.id} partyKind="person" />
               {record.lists.length > 0 && (
                 <Panel title="Lists">
                   <ul className="flex flex-col gap-1">

@@ -24,6 +24,8 @@ export interface ScoreScaleProps {
  * A criterion's scale as side-by-side choices. They are the browser's own
  * radio buttons, so Tab enters the group and the arrow keys move along it.
  * The chosen score is filled and carries a tick, so it never rests on colour.
+ * They sit in a grid of equal columns, so a five-point scale stays on one row
+ * at 320 pixels wide and a longer one wraps into even rows, not a lone score.
  */
 export function ScoreScale({
   criterion,
@@ -37,10 +39,10 @@ export function ScoreScale({
       role="radiogroup"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className="flex flex-wrap gap-1.5"
+      className="grid grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))] gap-1.5"
     >
       {optionsOf(criterion).map((score) => (
-        <label key={score} className="relative min-w-12 flex-1 cursor-pointer">
+        <label key={score} className="relative cursor-pointer">
           <input
             id={scoreId(criterion, score)}
             type="radio"

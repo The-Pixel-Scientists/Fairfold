@@ -736,6 +736,99 @@ describe('an instalment of an award', () => {
     expect(await events(tenantA, 'grants.application.payment_taken_back')).toHaveLength(2);
   });
 
+  it('exports the payments made and the commitments due with the funder’s own references', async () => {
+    interface Export {
+      filename: string;
+      csv: string;
+      totalMinor: number;
+      rows: { kind: string; grantReference: string | null; status: string; basis: string | null }[];
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const grantReference = (reference: string | null, actor = lead) =>
+      call<{ financeReference: string | null }>(
+        actor,
+        'PUT',
+        `/submissions/${submission}/finance-reference`,
+        { reference },
+        false,
+        '/api/console',
+      );
+    expect((await grantReference('=HYPERLINK("x")')).status).toBe(400);
+    expect((await grantReference('PRJ/7', clerk)).status).toBe(403);
+    expect((await ok(grantReference('PRJ/7'))).financeReference).toBe('PRJ/7');
+    expect(await events(tenantA, 'grants.application.finance_reference_changed')).toHaveLength(1);
+
+    expect(
+      (await call(reviewer, 'PUT', `/payees/${trust}/reference`, { reference: 'X' })).status,
+    ).toBe(403);
+    expect(
+      (await call(clerkB, 'PUT', `/payees/${trust}/reference`, { reference: 'X' })).status,
+    ).toBe(404);
+    await ok(call(clerk, 'PUT', `/payees/${trust}/reference`, { reference: 'SUP-0042' }));
+    expect(await ok(call(checkerA, 'GET', `/payees/${trust}/reference`))).toEqual({
+      reference: 'SUP-0042',
+    });
+    const [paid] = await requested('paid');
+    await ok(call(clerk, 'PUT', `/requests/${paid?.id ?? ''}/reference`, { reference: 'TXN 9' }));
+    expect(await events(tenantA, 'finance.reference.changed')).toHaveLength(2);
+
+    const payments = await ok<Export>(
+      call(clerk, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
+    );
+    expect(payments.filename).toBe(`ledger-payments-${today}-to-${today}.csv`);
+    // Earlier tests paid other payments today: this grant's is one line of the file.
+    expect(payments.csv.startsWith('Date,Type,Amount,Currency,Payee,Payee reference,')).toBe(true);
+    expect(payments.csv).toContain(
+      `\r\n${today},Payment,5000.00,GBP,Riverside Community Trust,SUP-0042,PRJ/7,TXN 9,${paid?.id ?? ''}\r\n`,
+    );
+    const commitments = await ok<Export>(
+      call(clerk, 'GET', '/ledger-export?what=commitments&from=2027-12-01&to=2027-12-31'),
+    );
+    expect(commitments.rows).toMatchObject([
+      { kind: 'commitment', grantReference: 'PRJ/7', status: 'not_sent', basis: 'contingent' },
+    ]);
+    expect(
+      (await call(clerk, 'GET', '/ledger-export?what=payments&from=2027-02-01&to=2027-01-01'))
+        .status,
+    ).toBe(400);
+    expect(await events(tenantA, 'finance.ledger.exported')).toHaveLength(2);
+
+    // Money paid back on the grant is a negative line on the day it arrived.
+    await ok(
+      call(
+        lead,
+        'POST',
+        `/submissions/${submission}/repayments`,
+        { amountMinor: 1_000, receivedOn: today, reference: 'RTN 1' },
+        false,
+        '/api/console',
+      ),
+    );
+    const withRepayment = await ok<Export>(
+      call(clerk, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
+    );
+    expect(withRepayment.csv).toContain(
+      `\r\n${today},Repayment,-10.00,GBP,Riverside Community Trust,SUP-0042,PRJ/7,RTN 1,\r\n`,
+    );
+
+    await ok(
+      call(clerk, 'PUT', '/ledger-layout', {
+        columns: ['grant_reference', 'amount', 'date'],
+        dateFormat: 'uk',
+        amountFormat: 'pence',
+        header: false,
+      }),
+    );
+    const laidOut = await ok<Export>(
+      call(checkerA, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
+    );
+    const [year, month, day] = today.split('-');
+    expect(laidOut.csv.split('\r\n')).toContain(
+      `PRJ/7,500000,${day ?? ''}/${month ?? ''}/${year ?? ''}`,
+    );
+    expect((await call(clerkB, 'GET', '/ledger-layout')).body).toMatchObject({ saved: false });
+  });
+
   it('stays with grants where Payments is switched off', async () => {
     const saved = await ok(
       schedule(leadOff, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, submissionOff),
@@ -851,6 +944,89 @@ describe('an instalment of an award', () => {
     const closed = await ok(award('POST', '/close', { underspendMinor: 0 }));
     expect(closed.closeout?.releasedMinor).toBe(applied.awardMinor);
     await held(schedule(lead, 'POST', `/${a.id}/send`, undefined, id), awardMessages.closed);
+  });
+
+  it('moves money keeping the award, and writes back money not yet sent once approved', async () => {
+    interface Award {
+      awardMinor: number;
+      writtenBackMinor: number;
+      stillToPayMinor: number;
+      variations: { id: string; kind: string; status: string }[];
+    }
+    const id = await awarded(tenantA, trust);
+    const award = (method: 'GET' | 'POST', path = '', payload?: object, actor = lead) =>
+      call<Award & { detail?: string }>(
+        actor,
+        method,
+        `/submissions/${id}${path}`,
+        payload,
+        false,
+        '/api/console',
+      );
+    const made = await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [fresh('2027-05-01', 500_000), fresh('2027-11-01', 250_000)] },
+        id,
+      ),
+    );
+    const [a, b] = made.payments;
+    if (a === undefined || b === undefined) throw new Error('The schedule was not saved.');
+    const before = await ok(award('GET', '/award'));
+    const ask = (kind: string, awardMinor: number, laterMinor: number) =>
+      award('POST', '/variations', {
+        kind,
+        reason: 'Synthetic: the grantee asked.',
+        awardMinor,
+        payments: [row(a), { ...row(b), amountMinor: laterMinor }],
+      });
+    const refusedWith = async (answer: ReturnType<typeof ask>, message: string) => {
+      const { status, body } = await answer;
+      expect(status, JSON.stringify(body)).toBe(409);
+      expect(body.detail).toBe(message);
+    };
+    await refusedWith(ask('move', before.awardMinor - 1, 249_999), awardMessages.moveKeepsAward);
+    await refusedWith(ask('writeback', before.awardMinor, 250_000), awardMessages.writebackLowers);
+
+    const second = await addActor(tenantA, ['programme_manager']);
+    const asked = await ok(ask('writeback', before.awardMinor - 100_000, 150_000));
+    expect(asked.variations[0]).toMatchObject({ kind: 'writeback', status: 'waiting' });
+    expect(asked.writtenBackMinor).toBe(0);
+    const applied = await ok(
+      award('POST', `/variations/${asked.variations[0]?.id ?? ''}/approve`, undefined, second),
+    );
+    expect(applied).toMatchObject({
+      awardMinor: before.awardMinor - 100_000,
+      writtenBackMinor: 100_000,
+    });
+    // The commitment falls with it: the later instalment is lower.
+    const after = await ok(schedule(lead, 'GET', '', undefined, id));
+    expect(after.payments.map((payment) => payment.amountMinor)).toEqual([500_000, 150_000]);
+
+    const [first, later] = after.payments;
+    if (first === undefined || later === undefined) throw new Error('The schedule changed.');
+    const moved = await ok(
+      award('POST', '/variations', {
+        kind: 'move',
+        reason: 'Synthetic: the timing changed.',
+        awardMinor: applied.awardMinor,
+        payments: [
+          { ...row(first), amountMinor: 400_000 },
+          { ...row(later), amountMinor: 250_000 },
+        ],
+      }),
+    );
+    expect(moved.variations[0]).toMatchObject({ kind: 'move', status: 'waiting' });
+    const done = await ok(
+      award('POST', `/variations/${moved.variations[0]?.id ?? ''}/approve`, undefined, second),
+    );
+    expect(done).toMatchObject({ awardMinor: applied.awardMinor, writtenBackMinor: 100_000 });
+    const requested = (await events(tenantA, 'grants.application.variation_requested')).filter(
+      (event) => event.entity_id === id,
+    );
+    expect(JSON.stringify(requested)).toContain('writeback');
   });
 });
 

@@ -49,6 +49,7 @@ import {
   documentRoutes,
   historyRoutes,
   HISTORY_PAGE_BYTES,
+  grantsTaskRoutes,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileRoutes,
   programmeRoutes,
@@ -57,10 +58,12 @@ import {
   savedViewRoutes,
   spreadRoutes,
   submissionRoutes,
+  revisionRoutes,
   templateRoutes,
   triageRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  applicationTasksAbout,
   csvExportHandlers,
   grantsErasure,
   grantsHandlers,
@@ -80,6 +83,7 @@ import {
   governanceHandlers,
   governanceRepoint,
   governanceSubjectData,
+  meetingTasks,
 } from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
@@ -135,6 +139,7 @@ import {
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
+import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
@@ -237,6 +242,21 @@ const slowDown = (retryAfterSeconds: number): Error =>
     headers: { 'Retry-After': String(retryAfterSeconds) },
   });
 
+/** Today's date, `YYYY-MM-DD`, in the time zone of the transaction's tenant. */
+const tenantToday = async (tx: TenantTransaction): Promise<string> => {
+  const { timezone } = await settingsTables(tx)
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .where((eb) => eb('id', '=', eb.fn<string>('app.current_tenant_id', [])))
+    .executeTakeFirstOrThrow();
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+};
+
 /** A tenant's time zone, for the jobs and handlers that write times in it. */
 export const tenantTimeZone = async (tx: TenantTransaction, tenant: string): Promise<string> =>
   (
@@ -328,6 +348,7 @@ const platform: PlatformHelpers = {
   configHistory: readConfigHistory,
   membersWith,
   notes: notesPlatform,
+  tasks: tasksPlatform,
 };
 
 /** What a process has to give the modules; what it leaves out fails when a module uses it. */
@@ -386,6 +407,10 @@ const builtIn: ModuleComposition = {
   warehouse: [partyWarehouse, grantsWarehouse, impactWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
   repoints: [partyRepoint, grantsRepoint, governanceRepoint],
+  taskOwners: [
+    { kind: 'application', permission: 'grants.applications.read', about: applicationTasksAbout },
+    meetingTasks,
+  ],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -444,6 +469,11 @@ export function mergeCompositions(
       uniqueBy(rules, ([action]) => action, 'audit subject rule for'),
     ),
     agents: all.find(({ agents }) => agents !== undefined)?.agents,
+    taskOwners: uniqueBy(
+      all.flatMap(({ taskOwners = [] }) => taskOwners),
+      ({ kind }) => kind,
+      'task owner',
+    ),
   };
 }
 
@@ -499,6 +529,7 @@ export function composeModules(
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
     notes: notesPlatform,
+    tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
     payments: grantsPayments,
     ...deps.mail,
@@ -518,6 +549,7 @@ export function composeModules(
     teams: listTeamNames,
     people: peopleByIds,
     organisations: organisationNames,
+    today: tenantToday,
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -543,6 +575,7 @@ export function composeModules(
       ...teamRoutes(inputs.auth ?? noAuth),
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
       ...teamsRoutes(),
+      ...taskRoutes(composed.taskOwners),
       ...settingsRoutes,
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
@@ -669,6 +702,7 @@ export function composeModules(
       route(applicationRoutes.saveApplicationAnswers, grants.saveApplicationAnswers),
       route(applicationRoutes.checkApplicationEligibility, grants.checkApplicationEligibility),
       route(applicationRoutes.submitApplication, grants.submitApplication),
+      route(applicationRoutes.resubmitApplication, grants.resubmitApplication),
       route(applicationRoutes.withdrawApplication, grants.withdrawApplication),
       route(attachmentRoutes.uploadAttachment, grants.uploadAttachment, {
         replay: async ({ tx, context, input, id }) =>
@@ -684,6 +718,11 @@ export function composeModules(
       route(submissionRoutes.listSubmissions, grants.listSubmissions),
       route(submissionRoutes.getSubmission, grants.getSubmission),
       route(submissionRoutes.moveSubmissionsToStage, grants.moveSubmissionsToStage),
+      route(revisionRoutes.listRevisions, grants.listRevisions),
+      route(revisionRoutes.requestRevision, grants.requestRevision, {
+        replay: async ({ tx, context, input }) => grants.listRevisions({ tx, context, input }),
+      }),
+      route(revisionRoutes.cancelRevision, grants.cancelRevision),
       route(adjustmentRoutes.listRoundAdjustments, grants.listRoundAdjustments),
       route(adjustmentRoutes.listSubmissionAdjustments, grants.listSubmissionAdjustments),
       route(adjustmentRoutes.grantAdjustment, grants.grantAdjustment, {
@@ -795,6 +834,13 @@ export function composeModules(
       }),
       route(historyRoutes.listHistoryRows, grants.listHistoryRows),
       route(historyRoutes.listHistoryPayments, grants.listHistoryPayments),
+      route(grantsTaskRoutes.listApplicationTasks, grants.listApplicationTasks),
+      // A task has no replay of its own: the list answers again, with the task in it.
+      route(grantsTaskRoutes.addApplicationTask, grants.addApplicationTask, {
+        replay: ({ tx, context, input }) => grants.listApplicationTasks({ tx, context, input }),
+      }),
+      route(grantsTaskRoutes.getTaskTemplates, grants.getTaskTemplates),
+      route(grantsTaskRoutes.setTaskTemplates, grants.setTaskTemplates),
       route(messageRoutes.getApplicantThread, grants.getApplicantThread),
       route(messageRoutes.sendApplicantMessage, grants.sendApplicantMessage, {
         replay: async ({ tx, context, input, id }) =>
@@ -855,6 +901,11 @@ export function composeModules(
       route(awardRoutes.withdrawVariation, grants.withdrawVariation),
       route(awardRoutes.applyVariation, grants.applyVariation),
       route(awardRoutes.closeAward, grants.closeAward),
+      route(awardRoutes.recordRepayment, grants.recordRepayment, {
+        replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
+      }),
+      route(awardRoutes.voidRepayment, grants.voidRepayment),
+      route(awardRoutes.setGrantFinanceReference, grants.setGrantFinanceReference),
       route(awardRoutes.getSpendHistory, grants.getSpendHistory),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
@@ -904,6 +955,7 @@ export function composeModules(
       route(assignReviewersAutomatically, grants.assignReviewersAutomatically),
       route(spreadRoutes.getScoreSpread, grants.getScoreSpread),
       route(spreadRoutes.getSubmissionScores, grants.getSubmissionScores),
+      route(spreadRoutes.getReviewerWorkload, grants.getReviewerWorkload),
       route(reviewRoutes.listReviews, grants.listReviews),
       route(reviewRoutes.getReview, grants.getReview),
       route(reviewRoutes.declareConflict, grants.declareConflict),
@@ -934,6 +986,8 @@ export function composeModules(
       // Archiving twice answers the archived framework, so the route needs no key.
       route(impactRoutes.archiveFramework, impact.archiveFramework),
       route(impactRoutes.getFrameworkSummary, impact.getFrameworkSummary),
+      route(impactRoutes.getFrameworkRollup, impact.getFrameworkRollup),
+      route(impactRoutes.listIndicatorGrants, impact.listIndicatorGrants),
       route(impactRoutes.listProgrammeChoices, impact.listProgrammeChoices),
       route(impactRoutes.listTargets, impact.listTargets),
       route(impactRoutes.createTarget, impact.createTarget, {
@@ -1024,6 +1078,16 @@ export function composeModules(
       }),
       route(governanceRoutes.updateInterest, governance.updateInterest),
       route(governanceRoutes.removeInterest, governance.removeInterest),
+      route(governanceRoutes.getDecisionRegister, governance.getDecisionRegister),
+      route(governanceRoutes.getMeetingAttendance, governance.getMeetingAttendance),
+      route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance),
+      route(governanceRoutes.getBoardAttendance, governance.getBoardAttendance),
+      route(governanceRoutes.listTermsEnding, governance.listTermsEnding),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listMeetingTasks, add: governanceRoutes.addMeetingTask },
+        'meetingId',
+        meetingTasks,
+      ),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

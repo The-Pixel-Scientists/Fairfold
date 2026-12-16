@@ -86,6 +86,8 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
   const responseRoutes: Route[] = [
     route(consoleResponseRoutes.listResponses, responses.listResponses),
     route(consoleResponseRoutes.getResponseTotals, responses.getResponseTotals),
+    route(consoleResponseRoutes.getAnswerSummary, responses.getAnswerSummary),
+    route(consoleResponseRoutes.exportResponses, responses.exportResponses),
     route(consoleResponseRoutes.getResponse, responses.getResponse),
     route(consoleResponseRoutes.markResponseSpam, responses.markResponseSpam),
     route(consoleResponseRoutes.unmarkResponseSpam, responses.unmarkResponseSpam),

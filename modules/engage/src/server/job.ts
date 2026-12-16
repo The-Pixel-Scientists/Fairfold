@@ -27,6 +27,8 @@ export type SendChecked = (
     readonly subject: string;
     readonly text: string;
     readonly portalSlug?: string;
+    /** The form the mailing asks people to answer: the email ends with a link to it. */
+    readonly formId?: string;
     readonly requestId?: string;
   },
 ) => Promise<
@@ -90,6 +92,7 @@ export function mailingSender(sendChecked: SendChecked) {
         subject: mailing.subject,
         text: mailing.body,
         portalSlug,
+        ...(mailing.form_id === null ? {} : { formId: mailing.form_id }),
         requestId: job.requestId,
       });
       await db

@@ -25,10 +25,15 @@ export const deleteReport = (submissionId: string, reportId: string) =>
 export const accept = (submissionId: string, reportId: string) =>
   call(acceptReport, { params: { submissionId, reportId } });
 
-export const sendBack = (submissionId: string, reportId: string, reason: string) =>
+export const sendBack = (
+  submissionId: string,
+  reportId: string,
+  reason: string,
+  sections: readonly { sectionId: string; note: string }[] = [],
+) =>
   call(
     returnReport,
-    { params: { submissionId, reportId }, body: { reason } },
+    { params: { submissionId, reportId }, body: { reason, sections: [...sections] } },
     { idempotencyKey: crypto.randomUUID() },
   );
 

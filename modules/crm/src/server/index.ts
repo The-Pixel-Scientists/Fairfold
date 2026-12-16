@@ -20,6 +20,7 @@ import { mailLogHandlers, type MailLogDependencies } from './mail-log.ts';
 import { mergeHandlers } from './merge.ts';
 import { recordHandlers } from './records.ts';
 import { referenceHandlers } from './references.ts';
+import { relationshipHandlers } from './relationships.ts';
 import { searchHandlers } from './search.ts';
 import { segmentHandlers } from './segments.ts';
 import { timelineHandlers } from './timeline/read.ts';
@@ -57,6 +58,7 @@ export function crmHandlers(deps: CrmDependencies) {
     ...duplicateHandlers(deps),
     ...mergeHandlers(deps),
     ...referenceHandlers(deps),
+    ...relationshipHandlers(deps),
     ...listHandlers(deps),
     ...segmentHandlers(deps),
     ...timelineHandlers(deps),
@@ -67,3 +69,4 @@ export function crmHandlers(deps: CrmDependencies) {
 export function crmMailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies) {
   return mailLogHandlers(deps, mail);
 }
+export { organisationTasks } from './tasks.ts';

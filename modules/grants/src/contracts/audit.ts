@@ -15,6 +15,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.updated',
   'grants.round.stages_changed',
   'grants.round.report_form_changed',
+  'grants.round.task_templates_changed',
   'grants.stage.rubric_changed',
   'grants.review_kind.named',
   // Form versions (S05-06).
@@ -36,6 +37,11 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // answers version and changed field ids, never a value.
   'grants.application.answers_saved_on_behalf',
   'grants.application.withdrawn',
+  // Sent back to the applicant for changes (migration 0300): the revision id
+  // and the changed field ids, never the reason or an answer.
+  'grants.application.sent_back',
+  'grants.application.changes_request_withdrawn',
+  'grants.application.resubmitted',
   'grants.application.stage_changed',
   'grants.application.viewed',
   // Assessment (S08-04). Saving draft scores is not audited, being the
@@ -109,6 +115,13 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.variation_withdrawn',
   'grants.application.variation_rejected',
   'grants.application.closed',
+  // The grant's finance system reference set, changed or taken away (migration 0303).
+  'grants.application.finance_reference_changed',
+  // Money paid back on an award recorded, or voided as recorded in error (migration 0304).
+  'grants.application.repayment_recorded',
+  'grants.application.repayment_voided',
+  // A task added to an application, by staff or by a round's template (migration 0305).
+  'grants.application.task_added',
   'grants.application.spend_reported',
   'grants.application.status_changed',
   'grants.application.role_changed',

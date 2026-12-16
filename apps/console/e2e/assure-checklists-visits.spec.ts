@@ -82,6 +82,7 @@ const summary = {
   organisationName: 'Riverside Lunch Club',
   applicationId: null,
   visitedOn: '2026-11-30',
+  planned: false,
   type: 'in_person',
   openFollowUps: 2,
 };
@@ -283,6 +284,7 @@ test.describe('visits', () => {
             organisationName: summary.organisationName,
             applicationId: null,
             visitedOn: summary.visitedOn,
+            planned: false,
             type: summary.type,
             attendeePersonIds: [person],
             findings: 'Records in order.',

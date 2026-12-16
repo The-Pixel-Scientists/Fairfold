@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { ComponentType } from 'react';
 
 import { searchToRecord } from './paths.ts';
@@ -69,6 +69,8 @@ export interface RouterContextValue {
   params: Params;
   navigate: NavigateFunction;
   registerGuard: (guard: LeaveGuard) => () => void;
+  /** Names the record the page at `at` (path and search) shows, or null for none; see useRecordTitle. */
+  nameRecord: (name: string | null, at: string) => void;
 }
 
 export const RouterContext = createContext<RouterContextValue | null>(null);
@@ -77,6 +79,23 @@ export function useRouterContext(hookName: string): RouterContextValue {
   const value = useContext(RouterContext);
   if (!value) throw new Error(`${hookName} must be used inside a Router.`);
   return value;
+}
+
+/**
+ * Puts the name of the record a page shows before the page's title in the
+ * document title, such as "Riverside Trust – Organisation", so browser tabs
+ * and history tell records apart. Pass null while it loads. The name goes
+ * when the page does.
+ */
+export function useRecordTitle(name: string | null | undefined): void {
+  const { nameRecord, location } = useRouterContext('useRecordTitle');
+  const at = `${location.pathname}${location.search}`;
+  useEffect(() => {
+    nameRecord(name ?? null, at);
+    return () => {
+      nameRecord(null, at);
+    };
+  }, [name, at, nameRecord]);
 }
 
 /** Returns a function that goes to a path inside the app. */

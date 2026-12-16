@@ -9,6 +9,7 @@ import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms'
 import {
   countryMessages,
   financeMessages,
+  resubmitApplication,
   submitApplication,
 } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
@@ -49,7 +50,7 @@ import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
 
 const screenPath = (application: Application, screen: QuestionScreen): string =>
   screen.id === ELIGIBILITY_SCREEN
@@ -123,13 +124,15 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
     });
   }
   const complete = fixes.length === 0 && eligibility.status === 'eligible';
+  /** Sent back for changes: the budget and countries stay as sent, and sending sends the changes. */
+  const revising = application.status === 'changes_requested';
 
   async function submit() {
     if (pending) return;
     setPending(true);
     setRefusal(null);
     try {
-      await callApi(submitApplication, {
+      await callApi(revising ? resubmitApplication : submitApplication, {
         params: { applicationId: application.id },
         body: { basedOn: application.answersVersion },
       });
@@ -189,7 +192,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
           ))}
       </div>
 
-      {budget.request !== 'none' && (
+      {budget.request !== 'none' && !revising && (
         <div className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold tracking-tight text-ink">Project budget</h2>
           <p className="max-w-prose text-body text-ink">
@@ -206,7 +209,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
         </div>
       )}
 
-      {countries.request !== 'none' && (
+      {countries.request !== 'none' && !revising && (
         <div className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold tracking-tight text-ink">Countries</h2>
           <p className="max-w-prose text-body text-ink">
@@ -259,7 +262,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
                   void submit();
                 }}
               >
-                {pending ? 'Submitting…' : 'Submit application'}
+                {pending ? 'Sending…' : revising ? 'Send your changes' : 'Submit application'}
               </Button>
               <Link
                 to={applicationPath(application.id)}
@@ -290,7 +293,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
 }
 
 function checkView({ application, files }: ApplicationWithFiles, reload: () => void): View {
-  if (application.status !== 'in_progress') return notDraft(application);
+  if (!canChange(application)) return notDraft(application);
   return {
     heading: {
       title: 'Check your answers',

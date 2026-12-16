@@ -60,6 +60,8 @@ export {
   portalFormSchema,
   portalReceiptSchema,
   saveMyFormDraft,
+  SIGNED_IN_FORM_PATH,
+  signedInFormPath,
   submitMyResponse,
   type PortalAnswersInput,
 } from './portal.ts';
@@ -89,8 +91,15 @@ export {
   type PublicResponseInput,
 } from './public.ts';
 export {
+  answerSummarySchema,
+  chartedFieldTypes,
   consoleResponseRoutes,
+  exportResponses,
   findResponseByReference,
+  getAnswerSummary,
+  MAX_SUMMARY_RESPONSES,
+  questionSummarySchema,
+  responseExportSchema,
   getResponse,
   getResponseTotals,
   listResponses,
@@ -106,7 +115,11 @@ export {
   spamInputSchema,
   spamReasons,
   unmarkResponseSpam,
+  type AnswerSummary,
+  type ChartedFieldType,
   type FormResponse,
+  type QuestionSummary,
+  type ResponseExport,
   type ResponseSummary,
   type SpamReason,
 } from './responses.ts';

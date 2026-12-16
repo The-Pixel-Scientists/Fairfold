@@ -470,7 +470,7 @@ const states: State[] = [
       await reviewRows(page).nth(0).getByRole('rowheader').getByRole('link').click();
       await scoreFromTheKeyboard(page, [5, 4, 3]);
       await page.getByRole('button', { name: 'Submit review' }).click();
-      await expect(page.getByText(/Your review is submitted/)).toBeVisible();
+      await expect(page.getByText(/You submitted your review/)).toBeVisible();
     },
   },
   {

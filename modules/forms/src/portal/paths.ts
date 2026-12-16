@@ -5,7 +5,7 @@
 // the public page never reads a session and never tells the two apart.
 
 export const PUBLIC_FORM_PATH = '/forms/:formId';
-export const SIGNED_IN_FORM_PATH = '/your-forms/:formId';
+export { SIGNED_IN_FORM_PATH } from '../contracts/index.ts';
 export const RESPONSES_PATH = '/form-responses';
 export const RESPONSE_PATH = '/form-responses/:responseId';
 

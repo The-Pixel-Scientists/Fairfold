@@ -148,3 +148,40 @@ export const visitTypeWords = {
   video_call: 'Video call',
   phone_call: 'Phone call',
 } as const satisfies Record<(typeof visitTypes)[number], string>;
+
+/** A sum in its currency's main unit, as the content style guide writes it: "£25,000". */
+export function money(minor: number, currency: string): string {
+  try {
+    const whole = minor % 100 === 0;
+    return new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2,
+    }).format(minor / 100);
+  } catch {
+    return `${(minor / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+export const incomeSourceWords = {
+  registry: 'From the register',
+  annual_accounts: 'Annual accounts',
+  management_accounts: 'Management accounts',
+  applicant_stated: 'Stated by the applicant',
+} as const;
+
+export const signalTitles = {
+  country: 'Country risk',
+  size: 'Grant size against income',
+  reports: 'Earlier reports outstanding',
+} as const;
+
+export const checkStatusWords = {
+  in_progress: { text: 'In progress', tone: 'info' },
+  complete: { text: 'Complete', tone: 'success' },
+  expiring: { text: 'Runs out soon', tone: 'warning' },
+  expired: { text: 'Run out, renew it', tone: 'danger' },
+} as const;
+
+export const ratingTones = { low: 'success', medium: 'warning', high: 'danger' } as const;

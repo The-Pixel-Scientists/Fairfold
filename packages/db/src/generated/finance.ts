@@ -58,6 +58,17 @@ export interface FinanceBankAccountVersionApproval {
   version_id: string;
 }
 
+export interface FinanceLedgerLayout {
+  amount_format: string;
+  columns: string[];
+  date_format: string;
+  header: boolean;
+  id: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface FinancePaymentRequest {
   amount_minor: Int8;
   base_amount_minor: Int8;
@@ -119,12 +130,33 @@ export interface FinancePaymentRunItem {
   tenant_id: string;
 }
 
+export interface FinancePaymentTask {
+  id: Generated<string>;
+  payment_request_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
+export interface FinanceReference {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  payee_party_id: string | null;
+  payment_request_id: string | null;
+  reference: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface DB {
   'finance.bank_account_verification': FinanceBankAccountVerification;
   'finance.bank_account_version': FinanceBankAccountVersion;
   'finance.bank_account_version_approval': FinanceBankAccountVersionApproval;
+  'finance.ledger_layout': FinanceLedgerLayout;
   'finance.payment_request': FinancePaymentRequest;
   'finance.payment_run': FinancePaymentRun;
   'finance.payment_run_approval': FinancePaymentRunApproval;
   'finance.payment_run_item': FinancePaymentRunItem;
+  'finance.payment_task': FinancePaymentTask;
+  'finance.reference': FinanceReference;
 }

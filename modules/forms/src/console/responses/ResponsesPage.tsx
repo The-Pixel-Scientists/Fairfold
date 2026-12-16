@@ -35,6 +35,8 @@ import { FORMS_PATH, formPath, responsePath } from '../paths.ts';
 import { routeWords, spamWords } from '../words.ts';
 import { noFilters, queryOf } from './filters.ts';
 import type { Filters } from './filters.ts';
+import { Answers } from './Answers.tsx';
+import { DownloadResponses } from './Download.tsx';
 import { Totals } from './Totals.tsx';
 
 const viewWords: Record<Filters['view'], string> = {
@@ -159,6 +161,7 @@ function Responses({ formId }: { formId: string }) {
                 ]}
                 title="Responses"
                 description="Staff see only the answers the form allows them to read. Marking a response as spam keeps it but leaves it out of lists, exports and reports."
+                actions={<DownloadResponses formId={formId} filters={filters} />}
               />
               <Totals formId={formId} filters={filters} />
               <form
@@ -238,6 +241,8 @@ function Responses({ formId }: { formId: string }) {
                   Clear filters
                 </Button>
               </form>
+              <Answers formId={formId} filters={filters} />
+              <h2 className="text-lg font-semibold text-ink">Each response</h2>
               <ResponseTable key={JSON.stringify(filters)} formId={formId} filters={filters} />
             </>
           )

@@ -2,9 +2,14 @@
 
 @import '@pixel-scientists/ui/styles.css';
 
-/* Tell Tailwind to read the portal's own components as well. */
+/*
+ * Tell Tailwind to read the portal's own components, and every module's
+ * screens, as well. A glob such as modules/x/src/portal reads nothing, so
+ * name the folder whole.
+ */
 @source '.';
-@source '../../../modules/forms/src/portal';
+@source '../../../modules';
+@source not '../../../modules/**/*.test.{ts,tsx}';
 
 /*
  * The page shown when JavaScript is off (see index.html). Preflight resets

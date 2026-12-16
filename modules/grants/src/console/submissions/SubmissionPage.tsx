@@ -3,16 +3,18 @@
 import {
   CustomFieldsPanel,
   PageHeader,
+  RecordTasksPanel,
   Tabs,
   Tag,
   useCan,
   useLoad,
   useLocation,
+  useRecordTitle,
   useSearch,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 
-import { submissionQuerySchema } from '../../contracts/index.ts';
+import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
@@ -38,6 +40,7 @@ import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
+import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
 import { EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
@@ -61,6 +64,9 @@ function About({ submission }: { submission: Submission }) {
       <Tag tone="info">{submission.stage.name}</Tag>
       <StatusTag status={submission.status} />
       {submission.late && <Tag tone="warning">Late</Tag>}
+      {submission.withApplicant === true && (
+        <Tag tone="warning">With the applicant for changes</Tag>
+      )}
       {submission.submissionRoute === 'assisted' && (
         <Tag tone="info">
           Submitted by staff{submission.submittedBy?.name ? `: ${submission.submittedBy.name}` : ''}
@@ -83,6 +89,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadSubmission, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Submission';
+  useRecordTitle(loaded?.submission.organisation.name);
   const asked = useLocation().hash.slice(1);
 
   return (
@@ -161,6 +168,12 @@ function Detail({ submissionId }: { submissionId: string }) {
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
               <EntryLinksPanel submissionId={submission.id} />
+              <RecordTasksPanel
+                routes={applicationTaskRoutes}
+                params={{ submissionId: submission.id }}
+                record="this application"
+              />
+              <RevisionsPanel submission={submission} />
               <AdjustmentsPanel submission={submission} />
               <SubmissionFields submissionId={submission.id} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />

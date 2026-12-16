@@ -34,6 +34,7 @@ import {
   crmRepoint,
   crmSubjectData,
   crmTimelineEvents,
+  organisationTasks,
   type CrmDependencies,
   type ImportDependencies,
 } from '@pixel-scientists/crm/server';
@@ -62,6 +63,7 @@ import {
 import { z } from 'zod';
 
 import { inboundMailRoutes } from '../email/inbound/receive.ts';
+import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
@@ -217,6 +219,11 @@ export const crmComposition: ModuleFactory = ({
   const routes: Route[] = [
     route(crmRoutes.searchParties, handlers.searchParties),
     route(crmRoutes.getOrganisationRecord, handlers.getOrganisationRecord),
+    ...recordTaskRouteList(
+      { list: crmRoutes.listOrganisationTasks, add: crmRoutes.addOrganisationTask },
+      'organisationId',
+      organisationTasks,
+    ),
     route(crmRoutes.getPersonRecord, handlers.getPersonRecord),
     route(crmRoutes.getTimeline, handlers.getTimeline),
     route(crmRoutes.recordInteraction, handlers.recordInteraction, {
@@ -234,6 +241,21 @@ export const crmComposition: ModuleFactory = ({
       replay: ({ tx, id }) => handlers.replayReference({ tx, id: platform.created(id) }),
     }),
     route(crmRoutes.removeExternalReference, handlers.removeExternalReference),
+    route(crmRoutes.listRelationshipKinds, handlers.listRelationshipKinds),
+    route(crmRoutes.addRelationshipKind, handlers.addRelationshipKind, {
+      replay: ({ tx, id }) => handlers.replayRelationshipKind({ tx, id: platform.created(id) }),
+    }),
+    route(crmRoutes.archiveRelationshipKind, handlers.archiveRelationshipKind),
+    route(crmRoutes.listRelationships, handlers.listRelationships),
+    route(crmRoutes.addRelationship, handlers.addRelationship, {
+      replay: ({ tx, id, input }) =>
+        handlers.replayRelationship({
+          tx,
+          id: platform.created(id),
+          partyId: input.params.partyId,
+        }),
+    }),
+    route(crmRoutes.changeRelationshipDates, handlers.changeRelationshipDates),
     route(crmRoutes.listLists, handlers.listLists),
     route(crmRoutes.createList, handlers.createList, {
       replay: ({ tx, id }) => handlers.replayList({ tx, id: platform.created(id) }),
@@ -395,5 +417,6 @@ export const crmComposition: ModuleFactory = ({
     erasure: [crmErasure],
     subjectData: [crmSubjectData],
     repoints: [crmRepoint],
+    taskOwners: [organisationTasks],
   };
 };

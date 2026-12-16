@@ -13,15 +13,17 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
+import type { Column, ListView } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { ladderSteps, reportStates } from '../../contracts/index.ts';
 import type { Ladder, LadderEntry, LadderStep } from '../../contracts/index.ts';
+import { FilterTabs } from '../assessment/FilterTabs.tsx';
 import { formatDate } from '../assessment/words.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { submissionPath } from '../submissions/paths.ts';
 import { loadLadder, remind } from './loaders.ts';
+import { MonthSchedule, scheduleByMonth } from './MonthSchedule.tsx';
 import { lateness, remindersWords, stepTones } from './words.ts';
 
 /** The steps the ladder shows, most urgent first; accepted reports are off it. */
@@ -102,6 +104,7 @@ const named = (entry: LadderEntry) =>
 function LadderView({ ladder }: { ladder: Ladder }) {
   const [reports, setReports] = useState(ladder.reports);
   const [notice, setNotice] = useState('');
+  const [shape, setShape] = useState<'list' | 'month'>('list');
   const view = useListView({
     list: 'progress_reports',
     noun: { one: 'report', other: 'reports' },
@@ -165,6 +168,33 @@ function LadderView({ ladder }: { ladder: Ladder }) {
           value: String(ladder.counts[shown]),
         }))}
       />
+      <FilterTabs
+        label="Show the reports"
+        value={shape}
+        onChange={setShape}
+        options={[
+          { value: 'list', label: 'To chase', count: reports.length },
+          { value: 'month', label: 'By month due', count: scheduleByMonth(reports).length },
+        ]}
+      />
+      {shape === 'month' ? (
+        <MonthSchedule reports={reports} />
+      ) : (
+        <ChaseList view={view} onRemind={onRemind} />
+      )}
+    </div>
+  );
+}
+
+function ChaseList({
+  view,
+  onRemind,
+}: {
+  view: ListView<LadderEntry>;
+  onRemind: (entry: LadderEntry) => void;
+}) {
+  return (
+    <>
       {view.toolbar}
       {view.rows.length === 0 ? (
         <EmptyState
@@ -189,7 +219,7 @@ function LadderView({ ladder }: { ladder: Ladder }) {
         />
       )}
       {view.pager}
-    </div>
+    </>
   );
 }
 
@@ -199,7 +229,7 @@ function ProgressReports() {
     <>
       <PageHeader
         title="Progress reports"
-        description="Every progress report not yet accepted, by how late it is. A report is due soon in the 14 days before its due date, overdue once it is late, and to escalate once it is 28 days late. A report the applicant has sent waits for your review."
+        description="Every progress report not yet accepted, by how late it is or month by month. A report is due soon in the 14 days before its due date, overdue once it is late, and to escalate once it is 28 days late. A report the applicant has sent waits for your review."
       />
       <WhenLoaded state={state} label="Loading the progress reports" retry={retry}>
         {(ladder) => <LadderView ladder={ladder} />}

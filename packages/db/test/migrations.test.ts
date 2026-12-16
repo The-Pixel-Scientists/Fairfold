@@ -176,7 +176,8 @@ describe('migrations', { timeout: 300_000 }, () => {
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
                          governance.vote, governance.decision_subject,
-                         grants.programme_case`.execute(trx);
+                         grants.programme_case,
+                         governance.meeting_task, governance.meeting_attendance`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(
@@ -189,7 +190,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          connect.webhook_attempt`.execute(trx);
       // And 0080's and 0111's downs refuse while an insight table holds a
       // row, which the insight tests leave behind.
-      await sql`TRUNCATE insight.report_definition, insight.disclosure_rule,
+      await sql`TRUNCATE insight.report_email, insight.report_schedule, insight.dashboard_tile, insight.dashboard, insight.report_definition, insight.disclosure_rule,
                          insight.publication_run, insight.report_run`.execute(trx);
       // And 0089 to 0091's downs refuse while any privacy table holds a row,
       // which the privacy tests leave behind. Requests went with party.

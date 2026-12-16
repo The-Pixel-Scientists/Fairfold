@@ -8,15 +8,15 @@
 // says a match is a sanction: a member decides on the match's own page.
 
 import { call } from '@pixel-scientists/domain/api';
-import { DataTable, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
+import { DataTable, Link, Panel, Tag, useCan, useLoad, useWording } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { listScreeningRuns } from '../contracts/index.ts';
-import type { ScreeningRun } from '../contracts/index.ts';
-import { loadLookups, loadMatches, loadVisits } from './loaders.ts';
+import type { RiskRating, ScreeningRun } from '../contracts/index.ts';
+import { loadLookups, loadMatches, loadOrganisationRisk, loadVisits } from './loaders.ts';
 import { ASSURE_PATH, organisationLookupsPath, visitPath } from './paths.ts';
-import { age, isStale, registryWords, statusWords, visitTypeWords } from './words.ts';
+import { age, isStale, ratingTones, registryWords, statusWords, visitTypeWords } from './words.ts';
 
 export interface OrganisationChecksProps {
   organisationId: string;
@@ -28,6 +28,7 @@ interface Reads {
   lookups: boolean;
   screening: boolean;
   visits: boolean;
+  risk: boolean;
 }
 
 interface Row {
@@ -53,7 +54,9 @@ const runWords: Readonly<Record<ScreeningRun['status'], { text: string; tone: Ta
 const unfavourable = new Set(['removed', 'dissolved', 'in_liquidation']);
 
 async function loadChecks(key: string): Promise<readonly Row[]> {
-  const reads = JSON.parse(key) as Reads;
+  const { names: ratingNames, ...reads } = JSON.parse(key) as Reads & {
+    names: Record<RiskRating, string>;
+  };
   const { organisationId } = reads;
   const [lookups, runs, matches, visits] = await Promise.all([
     optional(reads.lookups, () => loadLookups(organisationId)),
@@ -63,7 +66,35 @@ async function loadChecks(key: string): Promise<readonly Row[]> {
     optional(reads.screening, () => loadMatches({ status: 'open', partyId: organisationId })),
     optional(reads.visits, () => loadVisits({ organisationId })),
   ]);
+  const risk = await optional(reads.risk, () => loadOrganisationRisk(organisationId));
   const rows: Row[] = [];
+
+  if (risk !== null) {
+    const flagged = new Set([
+      ...risk.signals.filter(({ raised }) => raised).map(({ kind }) => kind),
+      ...risk.applications.flatMap(({ raised }) => raised),
+    ]).size;
+    rows.push({
+      key: 'risk',
+      check: 'Risk rating',
+      result: (
+        <span className="flex flex-wrap items-center gap-2">
+          {risk.rating === null ? (
+            <Tag tone="warning">Not rated</Tag>
+          ) : (
+            <Tag tone={ratingTones[risk.rating.rating]}>{ratingNames[risk.rating.rating]}</Tag>
+          )}
+          <span className="text-sm text-muted">
+            {flagged === 0
+              ? 'No signals flagged'
+              : `${String(flagged)} ${flagged === 1 ? 'signal' : 'signals'} flagged`}
+          </span>
+        </span>
+      ),
+      age: risk.rating === null ? null : age(risk.rating.ratedAt),
+      to: organisationLookupsPath(organisationId),
+    });
+  }
 
   for (const snapshot of lookups?.snapshots ?? []) {
     const status = snapshot.details?.status;
@@ -208,8 +239,11 @@ export function OrganisationChecksPanel({ organisationId }: OrganisationChecksPr
     lookups: useCan('assure.lookup.read'),
     screening: useCan('assure.screening.read'),
     visits: useCan('assure.visits.manage'),
+    risk: useCan('assure.checklists.complete'),
   };
-  const { state } = useLoad(loadChecks, JSON.stringify(reads));
+  const words = useWording();
+  const names = { low: words('risk.low'), medium: words('risk.medium'), high: words('risk.high') };
+  const { state } = useLoad(loadChecks, JSON.stringify({ ...reads, names }));
   if (state.status !== 'ready' || state.value.length === 0) return null;
   return (
     <Panel

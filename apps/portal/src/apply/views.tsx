@@ -72,6 +72,10 @@ function ReadOutcome({
 }
 
 /** The page for someone who opens a draft's page after the application is sent or withdrawn. */
+/** Whether the applicant may change its answers: a draft, or one sent back for changes. */
+export const canChange = (application: Pick<Application, 'status'>): boolean =>
+  application.status === 'in_progress' || application.status === 'changes_requested';
+
 export function notDraft(application: Application): View {
   return {
     heading: {

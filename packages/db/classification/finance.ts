@@ -118,6 +118,31 @@ export const finance = {
     new_account: internal,
   },
   'finance.payment_run_approval': { ...link, payment_run_id: internal },
+  // Migration 0302: codes the funder's finance system uses, and the export's layout.
+  'finance.payment_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    payment_request_id: internal,
+  },
+  'finance.reference': {
+    ...key,
+    payee_party_id: internal,
+    payment_request_id: internal,
+    reference: internal,
+    created_at: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'finance.ledger_layout': {
+    ...key,
+    columns: internal,
+    date_format: internal,
+    amount_format: internal,
+    header: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
 } as const satisfies ClassificationRegistry;
 
 /** A payee is a party; a run is about no one person, and its items name their payees. */
@@ -143,6 +168,16 @@ export const financeSubjects: SubjectPathRegistry = {
     kind: 'none',
     reason: 'A link between a run and its approval request, with ids alone.',
   },
+  'finance.reference': { kind: 'party', column: 'payee_party_id' },
+  'finance.payment_task': {
+    kind: 'join',
+    column: 'payment_request_id',
+    table: 'finance.payment_request',
+  },
+  'finance.ledger_layout': {
+    kind: 'none',
+    reason: "The columns of the tenant's ledger export, about no one.",
+  },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -167,4 +202,7 @@ export const financeProcessing: ProcessingRegistry<typeof finance> = {
   'finance.payment_run': payments([], []),
   'finance.payment_run_item': payments(['applicant'], ['financial']),
   'finance.payment_run_approval': payments([], []),
+  'finance.reference': payments(['applicant'], []),
+  'finance.payment_task': payments(['applicant'], []),
+  'finance.ledger_layout': payments([], []),
 };

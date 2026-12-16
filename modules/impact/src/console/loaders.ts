@@ -9,9 +9,11 @@ import type { SubmissionPage } from '@pixel-scientists/grants/contracts';
 
 import {
   getFramework,
+  getFrameworkRollup,
   getFrameworkSummary,
   getResult,
   listFrameworks,
+  listIndicatorGrants,
   listLearningNotes,
   listProgrammeChoices,
   listResults,
@@ -95,3 +97,35 @@ export async function loadFrameworkPage(frameworkId: string, programmeId = '') {
 }
 
 export type FrameworkPageData = Awaited<ReturnType<typeof loadFrameworkPage>>;
+
+/** Each indicator rolled up by programme and by period, for one programme's results or all. */
+export const loadRollup = (frameworkId: string, programmeId = '') =>
+  call(getFrameworkRollup, {
+    params: { frameworkId },
+    query: programmeId === '' ? {} : { programmeId },
+  });
+
+/** The roll-up page: the framework, the programmes to choose from and the roll-up for all. */
+export async function loadRollupPage(frameworkId: string) {
+  const [framework, rollup, { programmes }] = await Promise.all([
+    loadFramework(frameworkId),
+    loadRollup(frameworkId),
+    call(listProgrammeChoices, {}),
+  ]);
+  return { framework, rollup, programmes };
+}
+
+export type RollupPageData = Awaited<ReturnType<typeof loadRollupPage>>;
+
+/**
+ * The grants behind one indicator. The key is the framework, the indicator
+ * and the programme (or nothing) joined by spaces, so useLoad reads again
+ * only when one of them changes.
+ */
+export const loadIndicatorGrants = (key: string) => {
+  const [frameworkId = '', indicatorId = '', programmeId = ''] = key.split(' ');
+  return call(listIndicatorGrants, {
+    params: { frameworkId },
+    query: { indicatorId, ...(programmeId === '' ? {} : { programmeId }) },
+  });
+};

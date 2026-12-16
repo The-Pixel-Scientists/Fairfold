@@ -23,6 +23,7 @@ import { MonitoringTable } from '../monitoring/MonitoringTable.tsx';
 import { insightPath } from '../paths.ts';
 import { LinkButton, Section } from '../parts.tsx';
 import { WarehouseResult } from './ReportResult.tsx';
+import { ReportScheduleSection } from './ReportSchedule.tsx';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
 const RUN_BUTTON = 'run-report';
@@ -166,6 +167,7 @@ function Content({ initial }: { initial: ReportDefinition }) {
           <MonitoringTable report={outcome.report} title={report.name} />
         </Section>
       )}
+      {report.kind === 'warehouse' && !archived && <ReportScheduleSection reportId={report.id} />}
       <Dialog
         open={archiving}
         onOpenChange={setArchiving}

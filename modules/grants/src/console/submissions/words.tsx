@@ -49,11 +49,13 @@ export function nextStep(
     status,
     eligibility,
     decision,
+    withApplicant,
   }: Pick<SubmissionSummary, 'status' | 'eligibility'> &
-    Partial<Pick<SubmissionSummary, 'decision'>>,
+    Partial<Pick<SubmissionSummary, 'decision' | 'withApplicant'>>,
   outcomeWord: (outcome: Outcome) => string = shippedOutcome,
 ): string {
   if (status === 'withdrawn') return 'Nothing: the applicant withdrew it';
+  if (withApplicant === true) return 'Wait for the applicant to send their changes';
   if (decision !== undefined && decision !== null) {
     const word = outcomeWord(decision.outcome);
     return decision.released

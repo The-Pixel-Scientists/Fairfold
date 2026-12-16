@@ -7,6 +7,7 @@
 import { breachRoutes } from './breaches.ts';
 import { consentRoutes } from './consent.ts';
 import { dpiaRoutes } from './dpias.ts';
+import { overviewRoutes } from './overview.ts';
 import { processingRoutes } from './processing.ts';
 import { rightsRequestRoutes } from './requests.ts';
 import { subjectActionRoutes } from './subject-actions.ts';
@@ -20,4 +21,5 @@ export const privacyRoutes = {
   ...dpiaRoutes,
   ...processingRoutes,
   ...consentRoutes,
+  ...overviewRoutes,
 } as const;

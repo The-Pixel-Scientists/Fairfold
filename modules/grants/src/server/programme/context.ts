@@ -13,6 +13,7 @@ import type {
   GrantsAuditAction,
   GrantsConfigEntityType,
 } from '../../contracts/index.ts';
+import type { GrantsTasks } from '../tasks/context.ts';
 import type { Tx } from './tables.ts';
 
 /** What a handler reads from the request context. */
@@ -84,6 +85,8 @@ export interface GrantsPayments {
 export interface GrantsDependencies {
   /** Payments' contract, where the server has Payments. */
   readonly payments?: GrantsPayments | undefined;
+  /** The platform's tasks (issue 179). Left out, rounds make no tasks. */
+  readonly tasks?: GrantsTasks | undefined;
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
   /** A failure the caller can fix, in plain words, with the fields at fault. */

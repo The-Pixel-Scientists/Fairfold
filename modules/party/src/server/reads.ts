@@ -11,6 +11,7 @@
 // worker may read and return a name only to the caller, never to a payload,
 // log line, audit value or error.
 
+import type { DB as PartyDB } from '@pixel-scientists/db/generated/party';
 import type { Permission } from '@pixel-scientists/domain/platform';
 
 import {
@@ -122,3 +123,112 @@ export const partyNames: PartyNames<Tx> = {
     return found;
   },
 };
+
+const CONSENT_CHANNELS = ['email', 'sms', 'phone', 'post'] as const;
+
+/**
+ * Counts of consent for privacy's overview (#191): no person leaves here.
+ * `recorded` counts choices made in a span; `holding` counts the people whose
+ * latest choice on a channel before an instant is given, on any channel and
+ * on each.
+ */
+export const partyConsentCounts = {
+  async recorded(tx: Tx, from: Date, to: Date) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.consent')
+      .select((eb) => ['state', eb.fn.countAll<string>().as('count')])
+      .where('recorded_at', '>=', from)
+      .where('recorded_at', '<', to)
+      .groupBy('state')
+      .execute();
+    const of = (state: string) => Number(rows.find((row) => row.state === state)?.count ?? 0);
+    return { given: of('given'), withdrawn: of('withdrawn') };
+  },
+
+  async holding(tx: Tx, at: Date) {
+    const db = partyDb(tx);
+    const latest = db
+      .selectFrom('party.consent')
+      .select(['person_id', 'channel', 'state'])
+      .distinctOn(['person_id', 'purpose', 'channel'])
+      .where('recorded_at', '<', at)
+      .orderBy('person_id')
+      .orderBy('purpose')
+      .orderBy('channel')
+      .orderBy('recorded_at', 'desc')
+      .orderBy('id', 'desc')
+      .as('latest');
+    const rows = await db
+      .selectFrom(latest)
+      .select((eb) => [
+        'latest.channel',
+        eb.fn.count<string>('latest.person_id').distinct().as('people'),
+      ])
+      .where('latest.state', '=', 'given')
+      .groupBy('latest.channel')
+      .execute();
+    const any = await db
+      .selectFrom(latest)
+      .select((eb) => eb.fn.count<string>('latest.person_id').distinct().as('people'))
+      .where('latest.state', '=', 'given')
+      .executeTakeFirstOrThrow();
+    const channels = Object.fromEntries(
+      CONSENT_CHANNELS.map((channel) => [
+        channel,
+        Number(rows.find((row) => row.channel === channel)?.people ?? 0),
+      ]),
+    ) as Record<(typeof CONSENT_CHANNELS)[number], number>;
+    return { any: Number(any.people), channels };
+  },
+};
+
+const DAY_MS = 86_400_000;
+
+/**
+ * What people did after a mailing was sent to them (#189), counted for the
+ * engage module: no person leaves here. Each send is a person and the time
+ * the email went. A person counts as unsubscribed when an unsubscribe from
+ * the purpose by email was recorded within `unsubscribeDays` of their send,
+ * and as bounced when a bounce of their email address was recorded within
+ * `bounceDays`.
+ */
+export async function partyMailingReactions(
+  tx: Tx,
+  input: {
+    readonly purpose: string;
+    readonly sends: readonly { readonly personId: string; readonly at: Date }[];
+    readonly unsubscribeDays: number;
+    readonly bounceDays: number;
+  },
+): Promise<{ unsubscribed: number; bounced: number }> {
+  if (input.sends.length === 0) return { unsubscribed: 0, bounced: 0 };
+  const sentAt = new Map(input.sends.map(({ personId, at }) => [personId, at.getTime()]));
+  const earliest = Math.min(...sentAt.values());
+  const rows = await tx
+    .$extendTables<Pick<PartyDB, 'party.suppression'>>()
+    .selectFrom('party.suppression')
+    .select(['person_id', 'reason', 'purpose', 'recorded_at'])
+    .where('channel', '=', 'email')
+    .where('person_id', 'in', [...sentAt.keys()])
+    .where('recorded_at', '>=', new Date(earliest))
+    .where((eb) =>
+      eb.or([
+        eb.and([eb('reason', '=', 'unsubscribed'), eb('purpose', '=', input.purpose)]),
+        eb('reason', '=', 'bounced'),
+      ]),
+    )
+    .execute();
+  const unsubscribed = new Set<string>();
+  const bounced = new Set<string>();
+  for (const row of rows) {
+    const at = sentAt.get(row.person_id);
+    if (at === undefined) continue;
+    const after = new Date(row.recorded_at).getTime() - at;
+    if (after < 0) continue;
+    if (row.reason === 'unsubscribed' && after <= input.unsubscribeDays * DAY_MS) {
+      unsubscribed.add(row.person_id);
+    }
+    if (row.reason === 'bounced' && after <= input.bounceDays * DAY_MS) bounced.add(row.person_id);
+  }
+  return { unsubscribed: unsubscribed.size, bounced: bounced.size };
+}

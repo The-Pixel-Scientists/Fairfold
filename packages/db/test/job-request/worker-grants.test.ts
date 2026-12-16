@@ -15,6 +15,8 @@
 // reads the tenant's time zone, the publisher details and a released
 // award's round and programme, and erasure deletes monitoring answers by
 // application (migration 0120, test/job-request/worker-publication-erasure.test.ts).
+// The export reads a revision request, and its check runs as the worker
+// when the worker changes an application (migration 0300).
 // The cross-tenant tests of grants.decision, grants.decision_email,
 // grants.email_template_version, party.person, party.relationship and
 // app.audit_event run as every role with a grant, app_worker now included.
@@ -179,12 +181,17 @@ const RELEASE_EMAIL_RIGHTS = [
     columns.map((column) => `SELECT on column ${table}.${column}`),
   ),
   // The erasure job's functions (migration 0033), its only other rights there.
+  'EXECUTE on function grants.application_in_revision(uuid,uuid)',
   'EXECUTE on function grants.clear_answer_fields(uuid,text[])',
   'EXECUTE on function party.erase_party(uuid,uuid)',
   // The erased-party guards call it on the worker's writes (migration 0033).
   'EXECUTE on function party.is_erased(uuid,uuid)',
   // The message notification job (migration 0052).
   'SELECT on grants.application_message',
+  // The subject access export reads a revision request (migration 0300)
+  // and a grant's finance reference (migration 0303).
+  'SELECT on grants.application_revision',
+  'SELECT on grants.finance_reference',
   'SELECT on grants.message_notification',
   ...['status', 'error_code', 'sent_at'].map(
     (column) => `UPDATE on column grants.message_notification.${column}`,
@@ -243,6 +250,8 @@ const RELEASE_EMAIL_RIGHTS = [
     'created_at',
   ].map((column) => `SELECT on column grants.progress_report.${column}`),
   'UPDATE on column grants.progress_report.answers',
+  // The notes on each section of a report sent back, for the export (0307).
+  'SELECT on column grants.progress_report.return_notes',
   // A funder's own name for a kind of review, in a decision email (0195).
   ...['tenant_id', 'id', 'key', 'name'].map(
     (column) => `SELECT on column grants.review_kind.${column}`,

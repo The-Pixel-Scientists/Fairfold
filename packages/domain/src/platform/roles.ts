@@ -22,6 +22,7 @@ export const roles = {
       'platform.warehouse_feeds.manage',
       'platform.audit.export',
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'platform.questions.manage',
       'grants.documents.manage',
@@ -72,6 +73,7 @@ export const roles = {
       'grants.variations.approve',
       'grants.programmes.approve',
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'platform.questions.manage',
       'grants.documents.manage',
@@ -120,6 +122,7 @@ export const roles = {
     permissions: [
       'platform.files.download',
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'party.records.read',
       'assure.lookup.read',
@@ -147,6 +150,7 @@ export const roles = {
     permissions: [
       'platform.files.download',
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'insight.reports.read',
       'insight.reports.manage',
@@ -166,6 +170,7 @@ export const roles = {
     app: 'console',
     permissions: [
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'party.records.read',
       'platform.approvals.read',
@@ -181,6 +186,7 @@ export const roles = {
     app: 'console',
     permissions: [
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'party.records.read',
       'platform.approvals.read',
@@ -198,6 +204,7 @@ export const roles = {
     app: 'console',
     permissions: [
       'platform.search.use',
+      'platform.tasks.use',
       'platform.lists.download',
       'party.records.read',
       'finance.payees.read',

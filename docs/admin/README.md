@@ -45,7 +45,15 @@ looks after your servers.
 9. [Account security](account-security.md): your own password, authenticator
    app, backup codes and passkeys.
 10. [Single sign-on](single-sign-on.md): let staff sign in through your
-    organisation. Not yet available.
+    organisation's OIDC provider.
+11. [Ledger export](ledger-export.md): finance system references and the
+    CSV file your finance system imports.
+12. [Tasks](tasks.md): work for one person on one record, My tasks, and the
+    tasks a round makes for itself.
+13. [Due diligence risk](due-diligence-risk.md): risk signals, ratings, the
+    check queue and the visit calendar.
+14. [Reporting](reporting.md): saved reports, dashboards and reports emailed
+    on a schedule.
 
 ## What is not available yet
 
@@ -57,10 +65,9 @@ These are coming. The guide is updated when each one is released:
 | Page | Changes when this arrives |
 | --- | --- |
 | [Team and roles](team-and-roles.md) | Teams with access to chosen records |
-| [Single sign-on](single-sign-on.md) | Single sign-on itself, then enforced single sign-on, so staff at a domain cannot use a password |
+| [Single sign-on](single-sign-on.md) | SAML providers, and enforced single sign-on, so staff at a domain cannot use a password |
 | [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one |
-| [Audit log](audit-log.md) | Search by person and text, and export of the log |
-| [Exports](exports.md) | CSV export of a saved view, and board packs |
+| [Audit log](audit-log.md) | Search by person's name and by text |
 
 ## How the guide is written
 

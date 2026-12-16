@@ -16,6 +16,7 @@ import { grantsNavigation } from '@pixel-scientists/grants/console';
 import { consoleModules } from '../modules.ts';
 import type { ConsoleModule } from '../modules.ts';
 import { APPROVALS_PATH } from '../platform/approvals/paths.ts';
+import { MY_TASKS_PATH } from '../platform/tasks/paths.ts';
 import { AUDIT_LOG_PATH } from '../platform/audit-log/paths.ts';
 import { DATA_PATH } from '../platform/data/paths.ts';
 import { QUESTION_BANK_PATH } from '../platform/questions/paths.ts';
@@ -94,6 +95,7 @@ function sectionItems(entry: ConsoleModule): NavigationItem[] {
 
 export const navigationItems: readonly NavigationItem[] = [
   ...consoleModules.flatMap(sectionItems),
+  { page: 'my_tasks', to: MY_TASKS_PATH, label: 'My tasks', permission: 'platform.tasks.use' },
   {
     page: 'approvals',
     to: APPROVALS_PATH,

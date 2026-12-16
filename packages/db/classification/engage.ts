@@ -11,7 +11,9 @@
 // published only with the consent of the people in it; each consent row
 // names its person and holds dates and codes. An event is the funder's own
 // gathering; each attendance row names its person, the organisation they
-// came for, and a status. Nothing is special category.
+// came for, and a status. A mailing template (migration 0309) is staff's
+// reusable words, under the same rule as a mailing's. Nothing is special
+// category.
 //
 // Every row is kept for the tenant's lifetime: a mailing and its deliveries
 // are the funder's record of what it sent to whom, and of the consent check
@@ -47,6 +49,17 @@ export const engage = {
     queued_at: internal,
     queued_by: internal,
     completed_at: internal,
+    send_after: internal,
+    form_id: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.mailing_template': {
+    ...key,
+    name: internal,
+    subject: internal,
+    body: internal,
     ...times,
     created_by: internal,
     updated_by: internal,
@@ -142,6 +155,12 @@ const communications = (
 
 export const engageProcessing: ProcessingRegistry<typeof engage> = {
   'engage.mailing': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // Reusable words for a mailing, about no person (#189).
+  'engage.mailing_template': communications({
     legalBasis: 'legitimate_interests',
     dataSubjects: [],
     dataCategories: [],

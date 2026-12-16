@@ -24,6 +24,7 @@ import {
 } from '../words.ts';
 import { ActivityDialog } from './ActivityDialog.tsx';
 import { ProcessorDialog } from './ProcessorDialog.tsx';
+import { downloadRegister } from './register.ts';
 
 const loadRecord = () => call(getProcessingRecord, {});
 
@@ -51,6 +52,8 @@ export function ProcessingPage() {
   const [activity, setActivity] = useState<ProcessingActivity | 'new' | null>(null);
   const [processor, setProcessor] = useState<Processor | 'new' | null>(null);
   const [saved, setSaved] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [problem, setProblem] = useState('');
 
   const processorList = processors.state.status === 'ready' ? processors.state.value.items : [];
   const processorName = (id: string) =>
@@ -65,12 +68,38 @@ export function ProcessingPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Records of processing"
-        description="What personal data you hold, why, on what lawful basis, for how long, and who processes it. The record below is generated from how every field is classified. Add the activities and processors it cannot know."
+        description="What personal data you hold, why, on what lawful basis, for how long, and who processes it. The record below is generated from how every field is classified. Add the activities and processors it cannot know, and download the whole register to share with your trustees or the ICO."
       />
       <p role="status" className="font-medium text-success empty:hidden">
         {saved}
       </p>
-      <Panel title="Generated record">
+      {problem !== '' && (
+        <p role="alert" className="text-body text-danger">
+          {problem}
+        </p>
+      )}
+      <Panel
+        title="Generated record"
+        actions={
+          <Button
+            aria-disabled={downloading || undefined}
+            onClick={() => {
+              if (downloading) return;
+              setDownloading(true);
+              setProblem('');
+              downloadRegister(todayIn(new Date().toISOString(), zone))
+                .catch(() => {
+                  setProblem('The register was not downloaded. Try again.');
+                })
+                .finally(() => {
+                  setDownloading(false);
+                });
+            }}
+          >
+            Download the register (CSV)
+          </Button>
+        }
+      >
         <Reading state={record.state} label="Loading the record" retry={record.reload} inline>
           {({ generatedAt, tables }) => (
             <div className="flex flex-col gap-2">

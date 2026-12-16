@@ -129,8 +129,9 @@ function ReadBack({ application, countries }: Loaded) {
         </section>
       ))}
       <p className="max-w-prose text-body text-muted">
-        Your application has been sent, so its countries can no longer change here. Send the funder
-        a message if they need to change.
+        {application.status === 'in_progress'
+          ? 'This round no longer asks for countries, so they cannot change here. Send the funder a message if they need to change.'
+          : 'Your application has been sent, so its countries can no longer change here. Send the funder a message if they need to change.'}
       </p>
       <div>
         <Back applicationId={application.id} />

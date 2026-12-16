@@ -9,6 +9,7 @@ import {
   ErrorSummary,
   Link,
   PageHeader,
+  RecordTasksPanel,
   Panel,
   Tag,
   useCan,
@@ -22,10 +23,10 @@ import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { paymentRunStatuses } from '../contracts/index.ts';
+import { financeRoutes, paymentRunStatuses } from '../contracts/index.ts';
 import type { PaymentRequest, PaymentRunStatus, PaymentRunSummary } from '../contracts/index.ts';
 import { cancelRequest, loadPayments, makeRun } from './loaders.ts';
-import { LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
+import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
@@ -108,6 +109,7 @@ function Payments({
   loaded: { runs: PaymentRunSummary[]; requests: PaymentRequest[] };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
+  const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
   const canPrepare = useCan('finance.payment_runs.prepare');
   const stepUp = useStepUp();
   const action = useAction(stepUp);
@@ -148,6 +150,21 @@ function Payments({
         ) : (
           <Tag tone="warning">None in use</Tag>
         ),
+    },
+    {
+      key: 'tasks',
+      header: 'Tasks',
+      cell: (request) => (
+        <Button
+          variant="quiet"
+          aria-pressed={tasksOn?.id === request.id}
+          onClick={() => {
+            setTasksOn((now) => (now?.id === request.id ? null : request));
+          }}
+        >
+          Tasks<span className="sr-only"> on the payment to {request.payeeName}</span>
+        </Button>
+      ),
     },
     ...(canPrepare
       ? [
@@ -258,6 +275,15 @@ function Payments({
         )}
         {view.pager}
       </Panel>
+      {tasksOn !== null && (
+        <RecordTasksPanel
+          key={tasksOn.id}
+          routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
+          params={{ requestId: tasksOn.id }}
+          record="this payment"
+          title={`Tasks on the payment of ${pounds(tasksOn.amountMinor)} to ${tasksOn.payeeName}`}
+        />
+      )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
       <Panel title="Payment runs">
         {loaded.runs.length === 0 ? (
@@ -290,9 +316,14 @@ export default function PaymentsPage() {
         actions={
           <>
             {canSeePayments && (
-              <Link to={LEDGER_PATH} className={buttonClassName('secondary')}>
-                Payments ledger
-              </Link>
+              <>
+                <Link to={LEDGER_PATH} className={buttonClassName('secondary')}>
+                  Payments ledger
+                </Link>
+                <Link to={LEDGER_EXPORT_PATH} className={buttonClassName('secondary')}>
+                  Export for your ledger
+                </Link>
+              </>
             )}
             {canSeePayees && (
               <Link to={PAYEES_PATH} className={buttonClassName('secondary')}>

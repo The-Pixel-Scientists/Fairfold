@@ -4,14 +4,18 @@
 // and only on submissions still submitted: a withdrawn one has no spread.
 // A conflicted assignment is no reviewer, so it counts toward nothing.
 
-import { applicantNames } from '../applicants.ts';
+import { getReviewerWorkload as workloadRoute } from '../../contracts/index.ts';
 import type { ScoreSpread, SpreadRow, SubmissionScores } from '../../contracts/index.ts';
+import { applicantNames } from '../applicants.ts';
 import { readCriteria, readQuestions } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
 import { assessmentDb } from './tables.ts';
 import { spreadOf, weightedTotal } from './totals.ts';
+import { reviewerWorkload } from './workload.ts';
+
+const getReviewerWorkloadQuery = workloadRoute.query;
 
 /** The weighted total, in hundredths, of each given assignment's scores. */
 async function totalsOf(tx: Tx, assignmentIds: readonly string[]): Promise<Map<string, number>> {
@@ -198,5 +202,11 @@ export function spreadHandlers(deps: AssessmentDependencies) {
     };
   }
 
-  return { getScoreSpread, getSubmissionScores };
+  async function getReviewerWorkload({ tx, input }: AssessmentArgs<{ query: unknown }>) {
+    const query = getReviewerWorkloadQuery.safeParse(input.query);
+    if (!query.success) throw deps.notFound();
+    return reviewerWorkload(tx, query.data);
+  }
+
+  return { getScoreSpread, getSubmissionScores, getReviewerWorkload };
 }

@@ -78,6 +78,22 @@ async function crmMatches(
         ? new Set(ids.filter((id) => !held.has(id)))
         : held;
     }
+    case 'relationship': {
+      const custom = /^[0-9a-f]{8}-/.test(value);
+      const day = new Date().toISOString().slice(0, 10);
+      const rows = await db
+        .selectFrom('crm.relationship')
+        .select(['from_party_id', 'to_party_id'])
+        .where((eb) => eb.or([eb('from_party_id', 'in', ids), eb('to_party_id', 'in', ids)]))
+        .where(custom ? 'custom_kind_id' : 'kind', '=', value)
+        .where((eb) => eb.or([eb('starts_on', 'is', null), eb('starts_on', '<=', day)]))
+        .where((eb) => eb.or([eb('ends_on', 'is', null), eb('ends_on', '>=', day)]))
+        .execute();
+      const held = new Set(rows.flatMap((row) => [row.from_party_id, row.to_party_id]));
+      return operator === 'lacks'
+        ? new Set(ids.filter((id) => !held.has(id)))
+        : new Set(ids.filter((id) => held.has(id)));
+    }
     case 'last_interaction': {
       const [bound, test] =
         operator === 'before' ? ([value, '<'] as const) : ([nextDay(value), '>='] as const);

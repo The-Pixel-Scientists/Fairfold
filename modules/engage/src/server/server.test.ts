@@ -41,6 +41,7 @@ describe('engage routes', () => {
     expect(open.sort()).toEqual([
       'estimateAudience',
       'getEvent',
+      'getFormReplies',
       'getMailing',
       'getStory',
       'listAttendance',
@@ -52,6 +53,7 @@ describe('engage routes', () => {
       'listPersonDeliveries',
       'listPublishedStories',
       'listStories',
+      'listTemplates',
     ]);
   });
 

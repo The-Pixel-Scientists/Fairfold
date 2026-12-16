@@ -54,6 +54,12 @@ describe('crm routes', () => {
           "GET /console/crm/parties/:partyId/external-references crm.records.read",
           "POST /console/crm/parties/:partyId/external-references crm.records.manage",
           "DELETE /console/crm/parties/:partyId/external-references/:referenceId crm.records.manage",
+          "GET /console/crm/relationship-kinds crm.records.read",
+          "POST /console/crm/relationship-kinds crm.records.manage",
+          "POST /console/crm/relationship-kinds/:kindId/archive crm.records.manage",
+          "GET /console/crm/parties/:partyId/relationships crm.records.read",
+          "POST /console/crm/parties/:partyId/relationships crm.records.manage",
+          "PUT /console/crm/parties/:partyId/relationships/:relationshipId/dates crm.records.manage",
           "POST /console/crm/duplicates/query crm.duplicates.review",
           "GET /console/crm/parties/:partyId/duplicates crm.duplicates.review",
           "POST /console/crm/duplicate-dismissals crm.duplicates.review",
@@ -87,6 +93,8 @@ describe('crm routes', () => {
           "GET /console/crm/emails/:emailId crm.records.read",
           "GET /console/crm/emails/:emailId/files/:fileId crm.records.read",
           "PUT /console/crm/emails/:emailId/grants crm.records.manage",
+          "GET /console/crm/organisations/:organisationId/tasks crm.records.read",
+          "POST /console/crm/organisations/:organisationId/tasks crm.records.read",
         ]
       `);
     for (const route of routes) {
@@ -98,7 +106,7 @@ describe('crm routes', () => {
 
   it('make every create and every queued job idempotent', () => {
     const creates = routes.filter((route) => 201 in route.responses || 202 in route.responses);
-    expect(creates.map((route) => route.path)).toHaveLength(9);
+    expect(creates.map((route) => route.path)).toHaveLength(11);
     for (const route of creates) expect(route.idempotent, route.path).toBe(true);
   });
 

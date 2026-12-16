@@ -9,6 +9,7 @@ import {
   searchAuditEvents,
 } from '@pixel-scientists/domain/platform/audit-log';
 import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
+import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
   readErasureRequest,
@@ -83,6 +84,7 @@ import {
   roundEntryRoutes,
   documentRoutes,
   historyRoutes,
+  grantsTaskRoutes,
   reportRoutes,
   awardRoutes,
   programmeFileRoutes,
@@ -91,6 +93,7 @@ import {
   reviewRoutes,
   savedViewRoutes,
   spreadRoutes,
+  revisionRoutes,
   submissionRoutes,
   templateRoutes,
   triageRoutes,
@@ -187,6 +190,7 @@ describe('composeModules', () => {
       archiveTeam,
       addTeamMember,
       removeTeamMember,
+      ...Object.values(platformTaskRoutes),
       getSettings,
       updateSettings,
       getWording,
@@ -229,6 +233,7 @@ describe('composeModules', () => {
       ...Object.values(applicationRoutes),
       ...Object.values(attachmentRoutes),
       ...Object.values(submissionRoutes),
+      ...Object.values(revisionRoutes),
       ...Object.values(adjustmentRoutes),
       ...Object.values(assistedRoutes),
       ...Object.values(financeRoutes),
@@ -242,6 +247,7 @@ describe('composeModules', () => {
       ...Object.values(roundEntryRoutes),
       ...Object.values(documentRoutes),
       ...Object.values(historyRoutes),
+      ...Object.values(grantsTaskRoutes),
       ...Object.values(messageRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
@@ -289,6 +295,7 @@ describe('composeModules', () => {
         ...Object.values(applicationRoutes),
         ...Object.values(attachmentRoutes),
         ...Object.values(submissionRoutes),
+        ...Object.values(revisionRoutes),
         ...Object.values(adjustmentRoutes),
         ...Object.values(assistedRoutes),
         ...Object.values(financeRoutes),
@@ -455,6 +462,8 @@ describe('the module compositions', () => {
       'assure.screening',
       'events.assure',
       'insight.publication_prepare',
+      'insight.report_schedule_scan',
+      'insight.report_email_send',
       'engage.mailing_send',
       'outbox.webhooks',
       'connect.webhook_send',

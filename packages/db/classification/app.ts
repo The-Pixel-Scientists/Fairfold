@@ -385,6 +385,23 @@ export const app = {
   // S11-106's erasure functions clear the bodies. A tag label is tenant
   // configuration, kept with the tenant; its check keeps it to a short word,
   // and a label must not name a person.
+  // A task's title and detail are staff's account of work to do, written as configuration is.
+  'app.task': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    detail: internal,
+    status: internal,
+    assignee_id: internal,
+    due_on: internal,
+    automatic: internal,
+    done_at: internal,
+    done_by: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   'app.note': {
     tenant_id: internal,
     id: internal,
@@ -698,6 +715,9 @@ export const appSubjects: SubjectPathRegistry = {
   'app.break_glass': { kind: 'join', column: 'membership_id', table: 'app.membership' },
   // A list download is about the member who took it.
   'app.list_download': { kind: 'join', column: 'created_by', table: 'app.membership' },
+  // A task is about the member who does it; the record it is for is reached
+  // through the tool's own link table.
+  'app.task': { kind: 'join', column: 'assignee_id', table: 'app.membership' },
   'app.signature_signer': { kind: 'party', column: 'person_id' },
 };
 
@@ -799,6 +819,13 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.audit_event': auditRow,
   // Who downloaded which list, kept as evidence beside the audit event.
   'app.list_download': auditRow,
+  'app.task': {
+    purpose: 'tenant_administration',
+    legalBasis: 'legitimate_interests',
+    processors: stored,
+    dataSubjects: ['staff_member'],
+    dataCategories: ['other'],
+  },
   'app.job_queue': jobRecord,
   // Ids and codes only, with no subject path: they state none.
   'app.event_outbox': jobRecord,

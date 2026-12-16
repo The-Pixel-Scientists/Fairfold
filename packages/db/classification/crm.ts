@@ -227,6 +227,33 @@ export const crm = {
     file_id: internal,
     refusal: internal,
   },
+  'crm.relationship_kind': {
+    ...key,
+    label: internal,
+    from_kind: internal,
+    archived_at: internal,
+    ...times,
+    ...actors,
+  },
+  'crm.organisation_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    organisation_id: internal,
+  },
+  'crm.relationship': {
+    ...key,
+    kind: internal,
+    custom_kind_id: internal,
+    from_party_id: internal,
+    from_kind: internal,
+    to_party_id: internal,
+    to_kind: internal,
+    starts_on: internal,
+    ends_on: internal,
+    ...times,
+    ...actors,
+  },
 } satisfies ClassificationRegistry;
 
 /**
@@ -262,6 +289,8 @@ export const crmSubjects: SubjectPathRegistry = {
     reason:
       'An attachment of a logged email, which subject access and erasure reach through crm.logged_email_party.',
   },
+  'crm.relationship': { kind: 'parties', columns: ['from_party_id', 'to_party_id'] },
+  'crm.organisation_task': { kind: 'party', column: 'organisation_id' },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -295,4 +324,7 @@ export const crmProcessing: ProcessingRegistry<typeof crm> = {
   'crm.logged_email_party': records(parties, ['other']),
   'crm.logged_email_record': records([], []),
   'crm.logged_email_file': records(parties, ['other']),
+  'crm.relationship_kind': records([], []),
+  'crm.relationship': records(parties, ['other']),
+  'crm.organisation_task': records(parties, ['other']),
 };
