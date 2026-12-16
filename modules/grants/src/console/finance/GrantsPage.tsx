@@ -221,13 +221,13 @@ function Filters({ query, register }: { query: GrantQuery; register: GrantRegist
     <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <form
         role="search"
-        className="flex items-end gap-2"
+        className="flex max-w-full min-w-0 items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           go({ q: words.trim() === '' ? undefined : words.trim() });
         }}
       >
-        <FormField id="grants-q" label="Grantee" className="w-60">
+        <FormField id="grants-q" label="Grantee" className="w-60 min-w-0">
           <Input
             type="search"
             value={words}

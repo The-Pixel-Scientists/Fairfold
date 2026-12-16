@@ -99,7 +99,7 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
           ? 'No round has had applications yet.'
           : `${busiest.title} drew the most applications (${String(busiest.submitted)}), with ${busiest.awardRate} awarded.`
       }
-      summary={`Paired bars for ${String(rows.length)} rounds, oldest first. ${rows
+      summary={`Paired bars for ${rows.length === 1 ? 'one round' : `${String(rows.length)} rounds, oldest first`}. ${rows
         .map(
           (row) =>
             `${row.title}: ${pounds(row.askedMinor)} asked for, ${pounds(row.awardedMinor)} awarded`,
@@ -124,11 +124,11 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
         noteHeading="Award rate"
         rows={rows.map((row) => ({
           key: row.id,
+          // Plain text: the chart is one image to a screen reader, so a link
+          // inside it could not be reached. The numbers table links each round.
           label: (
             <>
-              <Link to={dashboardPath(row.id)} className="font-medium">
-                {row.title}
-              </Link>
+              <span className="font-medium">{row.title}</span>
               <span className="block text-sm text-muted tabular-nums">
                 {`${String(row.submitted)} sent, budget ${pounds(row.budgetMinor)}`}
               </span>
