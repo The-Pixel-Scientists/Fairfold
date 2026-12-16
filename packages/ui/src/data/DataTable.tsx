@@ -251,7 +251,10 @@ export function DataTable<Row>({
           >
             {caption}
           </caption>
-          <thead>
+          {/* An empty table keeps its headings for screen readers but shows only
+              what is empty and what to do next: a row of headings over nothing
+              is noise, and a record page can hold several. */}
+          <thead className={cx(rows.length === 0 && empty !== undefined && 'sr-only')}>
             <tr className="border-b border-edge/40">
               {selection && (
                 <th scope="col" className={cx(cell, 'w-0')}>
@@ -365,7 +368,7 @@ export function DataTable<Row>({
             ))}
             {rows.length === 0 && empty !== undefined && (
               <tr>
-                <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-8">
+                <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-4">
                   {empty}
                 </td>
               </tr>
