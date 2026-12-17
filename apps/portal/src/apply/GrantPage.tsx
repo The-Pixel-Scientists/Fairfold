@@ -290,7 +290,7 @@ function Payments({
     const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
     return report === undefined
       ? 'Must be met before the payment it is for is made'
-      : `Met when the funder accepts ${report.title}`;
+      : `Met when the funder accepts your “${report.title}”`;
   };
   return (
     <Block title="Payments">
