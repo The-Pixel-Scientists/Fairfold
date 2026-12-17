@@ -6,13 +6,13 @@ import { Button } from '../Button.tsx';
 import { Dialog } from '../dialog/index.ts';
 import { ErrorSummary } from '../ErrorSummary.tsx';
 import { FormField, Input } from '../FormField.tsx';
-import { formText } from './problems.ts';
+import { useSignedInEmail } from '../session/SessionProvider.tsx';
+import { demoPersonaFor } from './demoStepUp.ts';
+import type { DemoStepUpPersona, StepUpAnswer } from './demoStepUp.ts';
+import { asProblem, formText } from './problems.ts';
 import { useSubmit } from './useSubmit.ts';
 
-export interface StepUpCredentials {
-  password: string;
-  code: string;
-}
+export type { StepUpAnswer, StepUpCredentials } from './demoStepUp.ts';
 
 export interface StepUpDialogProps {
   open: boolean;
@@ -21,9 +21,10 @@ export interface StepUpDialogProps {
   /**
    * Confirms the person with the step-up route, then carries on with what
    * needed it. Throw the API's problem (a `ProblemError`) to show what went
-   * wrong in the dialog.
+   * wrong in the dialog. In a demo tab the answer is the persona to sign in
+   * as again, as no persona has a password: pass it to `confirmedSession`.
    */
-  onConfirm: (credentials: StepUpCredentials) => Promise<void>;
+  onConfirm: (answer: StepUpAnswer) => Promise<void>;
   /**
    * False for an account with no authenticator app, such as an applicant's
    * that has not set one up: the dialog asks for the password alone, and
@@ -138,6 +139,60 @@ function StepUpForm({
   );
 }
 
+/** A demo persona has no password, so the dialog offers to sign in as them again. */
+function DemoStepUpForm({
+  persona,
+  onOpenChange,
+  onConfirm,
+}: Pick<StepUpDialogProps, 'onOpenChange' | 'onConfirm'> & { persona: DemoStepUpPersona }) {
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function confirm() {
+    if (pending) return;
+    setPending(true);
+    setProblem(null);
+    try {
+      await onConfirm({ persona: persona.id });
+      onOpenChange(false);
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? 'That did not work. Try again.');
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="rounded-md border border-divider bg-accent-soft p-3 text-body text-ink">
+        This is a demo, so nobody here has a password. Confirm as {persona.name} to carry on.
+      </p>
+      {problem !== null && (
+        <p role="alert" className="text-body text-danger">
+          {problem}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          onClick={() => {
+            onOpenChange(false);
+          }}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          aria-disabled={pending || undefined}
+          onClick={() => {
+            void confirm();
+          }}
+        >
+          Confirm as {persona.name}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Asks for the password and, unless `withCode` is false, a code from the
  * authenticator app, for an action
@@ -151,23 +206,30 @@ export function StepUpDialog({
   withCode = true,
   onSingleSignOn,
 }: StepUpDialogProps) {
+  const persona = demoPersonaFor(useSignedInEmail());
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title="Confirm it is you"
       description={
-        withCode
-          ? 'This action needs a recent check. Enter your password and the current code from your authenticator app.'
-          : 'This action needs a recent check. Enter your password.'
+        persona !== null
+          ? 'This action needs a recent check.'
+          : withCode
+            ? 'This action needs a recent check. Enter your password and the current code from your authenticator app.'
+            : 'This action needs a recent check. Enter your password.'
       }
     >
-      <StepUpForm
-        onOpenChange={onOpenChange}
-        onConfirm={onConfirm}
-        withCode={withCode}
-        {...(onSingleSignOn === undefined ? {} : { onSingleSignOn })}
-      />
+      {persona !== null ? (
+        <DemoStepUpForm persona={persona} onOpenChange={onOpenChange} onConfirm={onConfirm} />
+      ) : (
+        <StepUpForm
+          onOpenChange={onOpenChange}
+          onConfirm={onConfirm}
+          withCode={withCode}
+          {...(onSingleSignOn === undefined ? {} : { onSingleSignOn })}
+        />
+      )}
     </Dialog>
   );
 }

@@ -8,6 +8,7 @@ import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { stepUp } from '@pixel-scientists/domain/auth';
 import {
   asProblem,
+  confirmedSession,
   Button,
   Dialog,
   ErrorSummary,
@@ -65,15 +66,19 @@ export function useStepUp(): StepUp {
         answer?.(confirmed.current);
         setAnswer(null);
       }}
-      onConfirm={async (credentials) => {
-        try {
-          setSession(await call(stepUp, { body: credentials }));
-        } catch (error) {
-          if (error instanceof ProblemError && (error.status === 401 || error.status === 403)) {
-            throw new ProblemError(error.status, STEP_UP_FAILED);
-          }
-          throw error;
-        }
+      onConfirm={async (reply) => {
+        setSession(
+          await confirmedSession(reply, async (credentials) => {
+            try {
+              return await call(stepUp, { body: credentials });
+            } catch (error) {
+              if (error instanceof ProblemError && (error.status === 401 || error.status === 403)) {
+                throw new ProblemError(error.status, STEP_UP_FAILED);
+              }
+              throw error;
+            }
+          }),
+        );
         confirmed.current = true;
       }}
     />

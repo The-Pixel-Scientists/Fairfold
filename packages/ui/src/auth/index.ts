@@ -26,6 +26,8 @@ export type {
 export { asProblem, formText } from './problems.ts';
 export type { FieldProblemLike, ProblemLike } from './problems.ts';
 export { StepUpDialog } from './StepUpDialog.tsx';
-export type { StepUpCredentials, StepUpDialogProps } from './StepUpDialog.tsx';
+export type { StepUpAnswer, StepUpCredentials, StepUpDialogProps } from './StepUpDialog.tsx';
+export { confirmedSession, demoPersonaFor } from './demoStepUp.ts';
+export type { DemoStepUp, DemoStepUpPersona } from './demoStepUp.ts';
 export { useSubmit } from './useSubmit.ts';
 export type { UseSubmit } from './useSubmit.ts';

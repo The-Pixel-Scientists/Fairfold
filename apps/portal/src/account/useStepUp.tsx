@@ -2,7 +2,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { stepUp, stepUpWithPassword } from '@pixel-scientists/domain/auth';
-import { StepUpDialog, useSession } from '@pixel-scientists/ui';
+import { confirmedSession, StepUpDialog, useSession } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -63,16 +63,18 @@ export function useStepUp(): StepUp {
         answer?.(confirmed.current);
         setAnswer(null);
       }}
-      onConfirm={async ({ password, code }) => {
-        try {
-          setSession(
-            withCode
-              ? await callApi(stepUp, { body: { password, code } })
-              : await callApi(stepUpWithPassword, { body: { password } }),
-          );
-        } catch (error) {
-          throw refused(error, withCode ? stepUpFailed : passwordNotRight);
-        }
+      onConfirm={async (reply) => {
+        setSession(
+          await confirmedSession(reply, async ({ password, code }) => {
+            try {
+              return withCode
+                ? await callApi(stepUp, { body: { password, code } })
+                : await callApi(stepUpWithPassword, { body: { password } });
+            } catch (error) {
+              throw refused(error, withCode ? stepUpFailed : passwordNotRight);
+            }
+          }),
+        );
         confirmed.current = true;
       }}
     />

@@ -172,6 +172,12 @@ export function useSession(): SessionContextValue {
   return value;
 }
 
+/** The signed-in person's address, or null outside a session or before one is read. */
+export function useSignedInEmail(): string | null {
+  const value = useContext(SessionContext);
+  return value?.state.status === 'ready' ? value.state.session.user.email : null;
+}
+
 /** True when the signed-in person holds the permission in the active funder. */
 export function useCan(permission: string): boolean {
   const { state } = useSession();
