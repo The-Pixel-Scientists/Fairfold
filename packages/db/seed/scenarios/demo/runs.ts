@@ -208,6 +208,8 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
       ['finance.payment_run_item', 'check_payment_run_item_insert'],
       ['finance.payment_run_approval', 'check_approval_link'],
       ['finance.payment_run_approval', 'check_payment_run_approval'],
+      // Else the instalment reads as sent to Payments when the seed ran.
+      ['grants.payment', 'check_payment_change'],
     ],
     async () => {
       const first = paid[0]?.paid_on ?? from;
