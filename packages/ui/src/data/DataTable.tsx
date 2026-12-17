@@ -231,13 +231,16 @@ export function DataTable<Row>({
 
   return (
     // min-w-0, so the table scrolls inside a flex or grid item rather than widening it.
-    <div className="relative min-w-0">
+    // The size container is this box and not the scrolling region: in Safari, a
+    // size container that scrolls, inside another box, can jump the page as a
+    // button elsewhere is pressed, so the press lands beside the button.
+    <div className="@container relative min-w-0">
       <div
         ref={region}
         role="region"
         aria-labelledby={captionId}
         tabIndex={0}
-        className="@container relative overflow-x-auto"
+        className="relative overflow-x-auto"
       >
         <table className="min-w-full border-collapse text-body">
           <caption
