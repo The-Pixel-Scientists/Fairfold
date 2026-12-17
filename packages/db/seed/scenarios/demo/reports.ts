@@ -10,6 +10,9 @@ import { randomUUID } from 'node:crypto';
 import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 
 import type { PartWriter } from '../wave1/write.ts';
+import { backdated } from './desk.ts';
+
+const DAY = 86_400_000;
 
 interface DemoReport {
   readonly key: string;
@@ -63,12 +66,28 @@ const tiles: readonly { report: string; chart: 'bar' | 'table' }[] = [
 ];
 
 export async function writeReports(writer: PartWriter): Promise<void> {
+  await backdated(
+    writer.client,
+    // Saved months ago, a week apart, not on the day the demo was seeded.
+    [
+      ['insight.report_definition', 'set_created_at'],
+      ['insight.report_definition', 'set_updated_at'],
+      ['insight.dashboard', 'set_created_at'],
+      ['insight.dashboard', 'set_updated_at'],
+    ],
+    () => writeSaved(writer),
+  );
+}
+
+async function writeSaved(writer: PartWriter): Promise<void> {
   const { insert, tenantId } = writer;
   const manager = writer.member('programme_manager');
   const by = { created_by: manager, updated_by: manager };
+  const savedAt = (index: number) => new Date(Date.now() - (120 - index * 7) * DAY);
 
   const ids = new Map<string, string>();
-  for (const report of reports) {
+  for (const [index, report] of reports.entries()) {
+    const saved = savedAt(index);
     const measures = Object.fromEntries(report.measures.map((measure) => [randomUUID(), measure]));
     const groupBy = Object.fromEntries(report.groupBy.map((column) => [randomUUID(), column]));
     const id = await insert('insight.report_definition', {
@@ -83,6 +102,8 @@ export async function writeReports(writer: PartWriter): Promise<void> {
         filters: {},
       }),
       ...by,
+      created_at: saved,
+      updated_at: saved,
     });
     ids.set(report.key, id);
     const changes = [
@@ -106,6 +127,7 @@ export async function writeReports(writer: PartWriter): Promise<void> {
       entity_id: id,
       version: 1,
       author_id: manager,
+      created_at: saved,
       diff: JSON.stringify({
         changes: configDiffSchemas['insight.report_definition'].parse(changes),
       }),
@@ -118,6 +140,8 @@ export async function writeReports(writer: PartWriter): Promise<void> {
     description: 'Where applications stand, what has been paid, and who we fund.',
     shared_with: 'everyone',
     ...by,
+    created_at: savedAt(reports.length),
+    updated_at: savedAt(reports.length),
   });
   for (const [position, tile] of tiles.entries()) {
     const report = ids.get(tile.report);

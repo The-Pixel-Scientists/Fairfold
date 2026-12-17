@@ -95,6 +95,7 @@ export function AttendanceSection({
       cell: (row) =>
         canChange ? (
           <Select
+            className="max-w-56"
             aria-label={`Attendance of ${personWords(row.personName)}`}
             value={row.status ?? ''}
             onChange={(event) => {
