@@ -40,6 +40,8 @@ interface LabelFormProps {
 }
 
 function LabelForm({ initial, save, onSave }: LabelFormProps) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [colour, setColour] = useState<LabelColour>(initial?.colour ?? 'neutral');
   const form = useSubmit(FIELDS, async (data) => {
     const name = data.get('name');
     await onSave(typeof name === 'string' ? name : '', labelColourSchema.parse(data.get('colour')));
@@ -48,16 +50,38 @@ function LabelForm({ initial, save, onSave }: LabelFormProps) {
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
       <ErrorSummary key={form.attempt} errors={form.errors} />
       <FormField id="name" label="Name" error={form.errorFor('name')}>
-        <Input name="name" defaultValue={initial?.name ?? ''} autoComplete="off" />
+        <Input
+          name="name"
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+          autoComplete="off"
+        />
       </FormField>
       <FormField id="colour" label="Colour" hint="The name always shows; the colour only helps.">
-        <Select name="colour" defaultValue={initial?.colour ?? 'neutral'}>
-          {labelColours.map((colour) => (
-            <option key={colour} value={colour}>
-              {colourWords[colour]}
-            </option>
-          ))}
-        </Select>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select
+            name="colour"
+            className="max-w-48"
+            value={colour}
+            onChange={(event) => {
+              setColour(labelColourSchema.parse(event.target.value));
+            }}
+          >
+            {labelColours.map((each) => (
+              <option key={each} value={each}>
+                {colourWords[each]}
+              </option>
+            ))}
+          </Select>
+          {/* A picture of the label as it will show; the select already says the colour in words. */}
+          <span aria-hidden="true">
+            <LabelChip
+              label={{ name: name.trim() === '' ? 'Label' : name.trim(), colour, archived: false }}
+            />
+          </span>
+        </div>
       </FormField>
       <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>

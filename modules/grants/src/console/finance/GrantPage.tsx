@@ -449,10 +449,13 @@ function GrantView({ grant }: { grant: Grant }) {
       <Steps grant={grant} steps={stepsFor(grant, today)} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
+          {/* The wide column holds what needs width: the tables, the budget bars and the risk grid. */}
           <PaymentsPanel grant={grant} today={today} />
           <EarlierPaymentsPanel submissionId={grant.submission.id} />
+          <BudgetPanel grant={grant} />
           <ReportsPanel grant={grant} today={today} />
           <VariationsPanel grant={grant} />
+          <RisksPanel submissionId={grant.submission.id} />
         </div>
         <div className="flex flex-col gap-6">
           <LifecyclePanel submissionId={grant.submission.id} />
@@ -463,9 +466,7 @@ function GrantView({ grant }: { grant: Grant }) {
             record="this grant"
           />
           <AgreementPanel grant={grant} />
-          <BudgetPanel grant={grant} />
           <PartnersPanel submissionId={grant.submission.id} />
-          <RisksPanel submissionId={grant.submission.id} />
           <GrantAuditsPanel submissionId={grant.submission.id} />
           <LinkedDocumentsPanel recordKey={`submission:${grant.submission.id}`} />
           <CloseoutPanel grant={grant} />
