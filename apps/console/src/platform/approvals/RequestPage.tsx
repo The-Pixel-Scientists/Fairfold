@@ -71,6 +71,9 @@ function Request({ requestId }: { requestId: string }) {
               <ApprovalPanel
                 request={shown}
                 {...withStep(shippedStep(shown))}
+                {...(subject?.decidedThere === undefined
+                  ? {}
+                  : { decidedElsewhere: subject.decidedThere })}
                 memberId={memberId}
                 zone={zone}
                 paused={stepUp.asking}

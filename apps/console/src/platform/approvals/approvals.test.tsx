@@ -139,6 +139,19 @@ describe('an approval request', () => {
     );
   });
 
+  it('sends a bank details change to Payments, where each approver records their check', async () => {
+    await openRequest({
+      [READ]: ok(detail({ definitionKey: 'finance.bank_details', stepId: 'approve_change' })),
+    });
+    expect(screen.getByText(/approve or reject this on the payee’s page in Payments/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Approve/ })).toBeNull();
+    expect(
+      screen
+        .getByRole('link', { name: 'Open payees with a change under way' })
+        .getAttribute('href'),
+    ).toBe('/northfield/payments/payees?change=yes');
+  });
+
   it('approves after the person confirms it is them, and says so once', async () => {
     const user = userEvent.setup();
     let calls = 0;

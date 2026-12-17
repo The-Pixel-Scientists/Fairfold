@@ -38,6 +38,11 @@ export interface ApprovalPanelProps {
   paused?: boolean;
   /** The subject's own summary, from its module. */
   children?: ReactNode;
+  /**
+   * Where a module decides this request on its own page, because deciding
+   * also does the module's part: what to say in place of the buttons.
+   */
+  decidedElsewhere?: ReactNode;
 }
 
 const tones: Record<ApprovalRequestDetail['status'], TagTone> = {
@@ -86,6 +91,7 @@ export function ApprovalPanel({
   onDecide,
   paused = false,
   children,
+  decidedElsewhere,
 }: ApprovalPanelProps) {
   const [open, setOpen] = useState<DecisionKind | null>(null);
   const [said, setSaid] = useState('');
@@ -143,7 +149,9 @@ export function ApprovalPanel({
       {children}
       <SummaryList items={items} />
       <div className="flex flex-col items-start gap-3">
-        {pending && request.canDecide ? (
+        {pending && request.canDecide && decidedElsewhere !== undefined ? (
+          <p className="max-w-prose text-body text-muted">{decidedElsewhere}</p>
+        ) : pending && request.canDecide ? (
           <div className="flex flex-wrap gap-2">
             <Button
               variant="primary"

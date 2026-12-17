@@ -84,6 +84,16 @@ function Payees({ payees, currency }: { payees: readonly Payee[]; currency: stri
         matches: (payee, value) => payee.bankDetails === value,
       },
       {
+        key: 'change',
+        label: 'Change under way',
+        all: 'With or without a change',
+        options: [
+          { value: 'yes', label: 'Change under way' },
+          { value: 'no', label: 'No change under way' },
+        ],
+        matches: (payee, value) => payee.changePending === (value === 'yes'),
+      },
+      {
         key: 'waiting',
         label: 'Payments waiting',
         all: 'With or without',

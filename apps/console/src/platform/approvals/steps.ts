@@ -48,13 +48,21 @@ export function requestLabel(request: Pick<ApprovalRequest, 'definitionKey' | 's
 export interface SubjectPage {
   readonly to: string;
   readonly label: string;
+  /**
+   * Why the request is decided there and not here, where deciding also does
+   * the tool's part. Deciding here would record the decision alone.
+   */
+  readonly decidedThere?: string;
 }
 
 const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>> = {
-  // A bank details request names the version, not the payee, so it opens the list of payees.
+  // A bank details request names the version, not the payee, so it opens
+  // the payees with a change under way.
   [bankDetailsWorkflow.key]: () => ({
-    to: '/payments/payees',
-    label: 'Open payees and bank details',
+    to: '/payments/payees?change=yes',
+    label: 'Open payees with a change under way',
+    decidedThere:
+      'Each approver records how they checked new bank details, so approve or reject this on the payee’s page in Payments.',
   }),
   [paymentRunWorkflow.key]: (id) => ({ to: `/payments/runs/${id}`, label: 'Open the payment run' }),
   [programmeCaseWorkflow.key]: (id) => ({
