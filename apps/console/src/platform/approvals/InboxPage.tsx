@@ -11,7 +11,6 @@ import {
   PageHeader,
   WhenLoaded,
   formatTime,
-  stepLabel,
   useCan,
   useLoad,
   useNavigate,
@@ -23,6 +22,7 @@ import { useState } from 'react';
 
 import { loadInbox, loadMore } from './calls.ts';
 import { approvalPath } from './paths.ts';
+import { requestLabel } from './steps.ts';
 
 const moduleLabel = ({ definitionKey }: ApprovalRequest): string => {
   const id = definitionKey.split('.')[0] ?? '';
@@ -59,7 +59,7 @@ function Inbox() {
               key: 'step',
               header: 'Request',
               rowHeader: true,
-              cell: (request) => <Link to={approvalPath(request.id)}>{stepLabel(request)}</Link>,
+              cell: (request) => <Link to={approvalPath(request.id)}>{requestLabel(request)}</Link>,
             },
             { key: 'module', header: 'Tool', cell: moduleLabel },
             {

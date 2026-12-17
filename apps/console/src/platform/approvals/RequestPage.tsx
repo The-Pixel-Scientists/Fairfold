@@ -5,10 +5,10 @@ import { idSchema } from '@pixel-scientists/domain';
 import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
 import {
   ApprovalPanel,
+  Link,
   NotFoundPage,
   PageHeader,
   WhenLoaded,
-  stepLabel,
   useCan,
   useLoad,
   useParams,
@@ -21,6 +21,10 @@ import { useState } from 'react';
 import { useStepUp } from '../team/useStepUp.tsx';
 import { NO_LONGER_AVAILABLE, isGone, readRequest, send } from './calls.ts';
 import { APPROVALS_PATH } from './paths.ts';
+import { requestLabel, shippedStep, subjectPage } from './steps.ts';
+
+/** The panel's words for the step, where a tool ships it. */
+const withStep = (step: ReturnType<typeof shippedStep>) => (step === undefined ? {} : { step });
 
 function Request({ requestId }: { requestId: string }) {
   const { state, retry } = useLoad(readRequest, requestId);
@@ -53,11 +57,20 @@ function Request({ requestId }: { requestId: string }) {
       <WhenLoaded state={state} label="Loading the request" retry={retry}>
         {(request) => {
           const shown = current ?? request;
+          const subject = subjectPage(shown);
           return (
             <>
-              <h2 className="text-lg font-semibold tracking-tight text-ink">{stepLabel(shown)}</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-ink">
+                {requestLabel(shown)}
+              </h2>
+              {subject !== undefined && (
+                <p className="text-sm text-muted">
+                  <Link to={subject.to}>{subject.label}</Link> to see what you are approving.
+                </p>
+              )}
               <ApprovalPanel
                 request={shown}
+                {...withStep(shippedStep(shown))}
                 memberId={memberId}
                 zone={zone}
                 paused={stepUp.asking}
