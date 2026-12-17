@@ -17,6 +17,10 @@ import {
   type CustomValues,
 } from '@pixel-scientists/domain/platform';
 
+import { savedValues, type Answers, type FormDefinition } from '@pixel-scientists/domain/forms';
+import { saveAnsweredFields } from '@pixel-scientists/party/server';
+
+import type { ActingContext } from '../applications/context.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
@@ -27,6 +31,11 @@ type FieldTables = {
   'grants.application': {
     id: string;
     status: string;
+    organisation_id: string | null;
+    custom: { __select__: unknown; __insert__: never; __update__: string };
+  };
+  'grants.programme': {
+    id: string;
     custom: { __select__: unknown; __insert__: never; __update__: string };
   };
 };
@@ -34,6 +43,7 @@ type FieldTables = {
 const fieldsDb = (tx: Tx) => tx.$extendTables<FieldTables>();
 
 type Submission = { params: { submissionId: string } };
+type Programme = { params: { programmeId: string } };
 
 /** The database keeps a withdrawn application exactly as it was. */
 const WITHDRAWN = "This application was withdrawn, so its fields can't change.";
@@ -102,5 +112,137 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
     return view(tx, next);
   }
 
-  return { getSubmissionFields, updateSubmissionFields };
+  async function programmeView(tx: Tx, programmeId: string, lock = false) {
+    const query = fieldsDb(tx)
+      .selectFrom('grants.programme')
+      .select('custom')
+      .where('id', '=', programmeId);
+    const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const all = await tenantFields(tx);
+    return {
+      stored: row.custom,
+      fields: fieldsFor(all, 'programme'),
+      values: shownCustomValues(all, 'programme', row.custom),
+    };
+  }
+
+  async function getProgrammeFields({
+    tx,
+    input,
+  }: NoteArgs<Programme>): Promise<CustomFieldValues> {
+    const { fields, values } = await programmeView(tx, input.params.programmeId);
+    return { fields, values };
+  }
+
+  async function updateProgrammeFields({
+    tx,
+    context,
+    input,
+  }: NoteArgs<Programme & { body: { values: CustomValues } }>): Promise<CustomFieldValues> {
+    const { programmeId } = input.params;
+    const current = await programmeView(tx, programmeId, true);
+    let next: CustomValues;
+    try {
+      next = mergeCustomValues(current.fields, 'programme', current.stored, input.body.values);
+    } catch (error) {
+      if (error instanceof CustomValueError) throw deps.refuse(400, error.message);
+      throw error;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(current.stored ?? {})) {
+      await fieldsDb(tx)
+        .updateTable('grants.programme')
+        .set({ custom: JSON.stringify(next) })
+        .where('id', '=', programmeId)
+        .execute();
+      await context.audit.record({
+        action: 'grants.programme.updated',
+        entityId: programmeId,
+        changes: { 'grants.programme.custom': {} },
+      });
+    }
+    const { fields, values } = await programmeView(tx, programmeId);
+    return { fields, values };
+  }
+
+  async function getFormFieldLibrary({ tx }: NoteArgs<object>) {
+    return { fields: await tenantFields(tx) };
+  }
+
+  return {
+    getSubmissionFields,
+    updateSubmissionFields,
+    getProgrammeFields,
+    updateProgrammeFields,
+    getFormFieldLibrary,
+  };
+}
+
+/** What saving a sent form's answers needs of the request. */
+type SavingContext = Pick<ActingContext, 'audit'>;
+
+/**
+ * Saves the answers of a sent application or report form that are the
+ * funder's own fields (forms/saves.ts) to the records they belong to: the
+ * application or grant itself, the applicant organisation and, for an
+ * application, the person who applied. Called in the transaction that sends
+ * the form, so the record changes with it.
+ */
+export async function saveFormAnswers(
+  tx: Tx,
+  context: SavingContext,
+  sent: {
+    readonly definition: FormDefinition;
+    readonly answers: Answers;
+    readonly applicationId: string;
+    /** The applicant organisation; read from the application when left out. */
+    readonly organisationId?: string | null;
+    readonly personId: string | null;
+  },
+): Promise<void> {
+  const fields = await tenantFields(tx);
+  if (fields.length === 0) return;
+  const saved = savedValues(sent.definition, sent.answers, fields);
+  const organisationId =
+    sent.organisationId !== undefined
+      ? sent.organisationId
+      : ((
+          await fieldsDb(tx)
+            .selectFrom('grants.application')
+            .select('organisation_id')
+            .where('id', '=', sent.applicationId)
+            .executeTakeFirst()
+        )?.organisation_id ?? null);
+  if (Object.keys(saved.grant).length > 0) {
+    const row = await fieldsDb(tx)
+      .selectFrom('grants.application')
+      .select('custom')
+      .where('id', '=', sent.applicationId)
+      .forUpdate()
+      .executeTakeFirstOrThrow();
+    const next = mergeCustomValues(fields, 'grant', row.custom, saved.grant);
+    if (JSON.stringify(next) !== JSON.stringify(row.custom ?? {})) {
+      await fieldsDb(tx)
+        .updateTable('grants.application')
+        .set({ custom: JSON.stringify(next) })
+        .where('id', '=', sent.applicationId)
+        .execute();
+      await context.audit.record({
+        action: 'grants.application.fields_changed',
+        entityId: sent.applicationId,
+        changes: { 'grants.application.custom': {} },
+      });
+    }
+  }
+  if (organisationId !== null) {
+    await saveAnsweredFields(
+      { tx, audit: context.audit },
+      'organisation',
+      organisationId,
+      saved.organisation,
+    );
+  }
+  if (sent.personId !== null) {
+    await saveAnsweredFields({ tx, audit: context.audit }, 'person', sent.personId, saved.person);
+  }
 }

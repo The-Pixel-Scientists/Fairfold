@@ -2,8 +2,11 @@
 //
 // crm's part of a merge (ADR 0025), run in the merge's own transaction like
 // every module's, whether or not crm is switched on for the tenant. The
-// loser's list memberships, interactions and external references move to
-// the survivor. A list the survivor is already on keeps only the survivor's
+// loser's list memberships, interactions, external references, relationships,
+// the tasks on it and the emails logged against it (ADR 0062) move to the
+// survivor. An email the survivor is already on keeps the loser's link and
+// timeline item where they are, as an event-fed interaction does. A list the
+// survivor is already on keeps only the survivor's
 // membership, and an event-fed interaction the survivor already has stays on
 // the loser, since no app role may delete an interaction and the unique key
 // refuses a second one. Merge records are never touched: they keep the ids
@@ -66,6 +69,35 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
         ),
       ),
     )
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('crm.interaction as kept')
+            .select('kept.id')
+            .where('kept.party_id', '=', survivorId)
+            .whereRef('kept.logged_email_id', '=', 'crm.interaction.logged_email_id'),
+        ),
+      ),
+    )
+    .returning('id')
+    .execute();
+
+  const emails = await db
+    .updateTable('crm.logged_email_party')
+    .set({ party_id: survivorId })
+    .where('party_id', '=', loserId)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('crm.logged_email_party as kept')
+            .select('kept.id')
+            .where('kept.party_id', '=', survivorId)
+            .whereRef('kept.email_id', '=', 'crm.logged_email_party.email_id'),
+        ),
+      ),
+    )
     .returning('id')
     .execute();
 
@@ -76,12 +108,64 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
     .returning('id')
     .execute();
 
+  // A relationship moves to the survivor unless it would then join the survivor to itself, or
+  // the survivor already holds the same open link: those stay on the loser, as no app role may
+  // delete a relationship.
+  const relationships = [];
+  for (const end of ['from_party_id', 'to_party_id'] as const) {
+    const other = end === 'from_party_id' ? 'to_party_id' : 'from_party_id';
+    const rows = await db
+      .updateTable('crm.relationship')
+      .set({ [end]: survivorId })
+      .where(end, '=', loserId)
+      .where(other, '<>', survivorId)
+      .where((eb) =>
+        eb.or([
+          eb('crm.relationship.ends_on', 'is not', null),
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom('crm.relationship as kept')
+                .select('kept.id')
+                .where(`kept.${end}`, '=', survivorId)
+                .whereRef(`kept.${other}`, '=', `crm.relationship.${other}`)
+                .whereRef('kept.kind', '=', 'crm.relationship.kind')
+                .where((inner) =>
+                  inner.or([
+                    inner.and([
+                      inner('kept.custom_kind_id', 'is', null),
+                      inner('crm.relationship.custom_kind_id', 'is', null),
+                    ]),
+                    inner('kept.custom_kind_id', '=', inner.ref('crm.relationship.custom_kind_id')),
+                  ]),
+                )
+                .where('kept.ends_on', 'is', null),
+            ),
+          ),
+        ]),
+      )
+      .returning('id')
+      .execute();
+    relationships.push(...rows);
+  }
+
+  // Tasks on the organisation go with it (issue 179).
+  const tasks = await db
+    .updateTable('crm.organisation_task')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+
   return {
     ok: true,
     rows: [
       ...moved('crm.list_member', members),
       ...moved('crm.interaction', interactions),
       ...moved('crm.external_reference', references),
+      ...moved('crm.logged_email_party', emails),
+      ...moved('crm.relationship', relationships),
+      ...moved('crm.organisation_task', tasks),
     ],
   };
 }
@@ -95,7 +179,14 @@ async function restore(
   tx: Tx,
   { loserId, survivorId, rows }: RestoreInput,
 ): Promise<RepointResult> {
-  const ids = restoreIds(rows, ['crm.list_member', 'crm.interaction', 'crm.external_reference']);
+  const ids = restoreIds(rows, [
+    'crm.list_member',
+    'crm.interaction',
+    'crm.external_reference',
+    'crm.logged_email_party',
+    'crm.relationship',
+    'crm.organisation_task',
+  ]);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = crmDb(tx);
   let moved = 0;
@@ -125,6 +216,38 @@ async function restore(
       .set({ party_id: loserId })
       .where('id', 'in', ids['crm.external_reference'])
       .where('party_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    moved += back.length;
+  }
+  if (ids['crm.logged_email_party'].length > 0) {
+    const back = await db
+      .updateTable('crm.logged_email_party')
+      .set({ party_id: loserId })
+      .where('id', 'in', ids['crm.logged_email_party'])
+      .where('party_id', '=', survivorId)
+      .returning('id')
+      .execute();
+    moved += back.length;
+  }
+  if (ids['crm.relationship'].length > 0) {
+    for (const end of ['from_party_id', 'to_party_id'] as const) {
+      const back = await db
+        .updateTable('crm.relationship')
+        .set({ [end]: loserId })
+        .where('id', 'in', ids['crm.relationship'])
+        .where(end, '=', survivorId)
+        .returning('id')
+        .execute();
+      moved += back.length;
+    }
+  }
+  if (ids['crm.organisation_task'].length > 0) {
+    const back = await db
+      .updateTable('crm.organisation_task')
+      .set({ organisation_id: loserId })
+      .where('id', 'in', ids['crm.organisation_task'])
+      .where('organisation_id', '=', survivorId)
       .returning('id')
       .execute();
     moved += back.length;

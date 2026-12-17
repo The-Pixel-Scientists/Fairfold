@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The governance module's contribution to subject access (ADR 0016, ADR
-// 0027): the person's seats on boards, the interests they declared and how
-// they voted, each classified column keyed by its field id with its
+// 0027): the person's seats on boards, the interests they declared, how
+// they voted and which meetings they attended, each classified column keyed by its field id with its
 // sensitivity. Minutes, agenda notes and a decision's wording link to no
 // party, so none is included: the module's README says to search those by
 // hand. The column lists copy the classification map, which a module may
@@ -27,7 +27,16 @@ const stamps = internal('created_at', 'created_by', 'updated_at', 'updated_by');
 /** Each table and its classified columns. Every one names the person in `person_id`. */
 export const subjectTables: Readonly<Record<string, Columns>> = {
   'governance.board_member': [
-    ...internal('tenant_id', 'id', 'board_id', 'person_id', 'role', 'started_on', 'ended_on'),
+    ...internal(
+      'tenant_id',
+      'id',
+      'board_id',
+      'person_id',
+      'role',
+      'started_on',
+      'ended_on',
+      'term_ends_on',
+    ),
     ...stamps,
   ],
   'governance.declared_interest': [
@@ -45,6 +54,15 @@ export const subjectTables: Readonly<Record<string, Columns>> = {
     'choice',
     'created_at',
     'conflict_interest_id',
+  ),
+  'governance.meeting_attendance': internal(
+    'tenant_id',
+    'id',
+    'meeting_id',
+    'person_id',
+    'status',
+    'recorded_by',
+    'created_at',
   ),
 };
 

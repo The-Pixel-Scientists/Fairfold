@@ -9,10 +9,10 @@ import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { QuestionsScreen } from './QuestionsScreen.tsx';
 import { useApplicationRead } from './reads.ts';
-import { crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
 
 function eligibilityView(application: Application, reload: () => void): View {
-  if (application.status !== 'in_progress') return notDraft(application);
+  if (!canChange(application)) return notDraft(application);
   const screen = screensOf(application.form.definition).find(({ id }) => id === ELIGIBILITY_SCREEN);
   if (screen === undefined) {
     return {

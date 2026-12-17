@@ -108,7 +108,10 @@ describe('a table question', () => {
       ['a long label', (field: Field) => (field.columns[0] = { ...text, label: 'x'.repeat(101) })],
       ['long text', (field: Field) => (field.columns[0] = { ...text, maxCharacters: 201 })],
       ['a long text column', (field: Field) => (field.columns[0] = { ...text, type: 'long_text' })],
-      ['dollars', (field: Field) => (field.columns[1] = { ...field.columns[1], currency: 'USD' })],
+      [
+        'a currency Fairfold does not take',
+        (field: Field) => (field.columns[1] = { ...field.columns[1], currency: 'XYZ' }),
+      ],
       ['an eligibility rule', (field: Field) => (field['eligibility'] = { stopWhen: true })],
       [
         'one option',

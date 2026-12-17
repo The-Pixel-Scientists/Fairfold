@@ -37,33 +37,40 @@ describe('assure routes', () => {
   it('are console routes of the assure module, under its permissions', () => {
     expect(routes.map((route) => `${route.method} ${route.path} ${String(route.permission)}`))
       .toMatchInlineSnapshot(`
-      [
-        "GET /console/organisations/:organisationId/lookups assure.lookup.read",
-        "POST /console/organisations/:organisationId/lookups assure.lookup.run",
-        "GET /console/lookups/:snapshotId/officers assure.lookup.read",
-        "POST /console/lookup-officers/:officerId/link assure.lookup.link",
-        "POST /console/parties/:partyId/screening-runs assure.screening.run",
-        "GET /console/parties/:partyId/screening-runs assure.screening.read",
-        "GET /console/screening-runs/:runId assure.screening.read",
-        "GET /console/screening-matches assure.screening.read",
-        "GET /console/screening-matches/:matchId assure.screening.read",
-        "POST /console/screening-matches/:matchId/decisions assure.screening.decide",
-        "GET /console/applications/:applicationId/duplicate-flags assure.duplicates.review",
-        "GET /console/parties/:partyId/duplicate-flags assure.duplicates.review",
-        "POST /console/duplicate-flags/:flagId/dismissal assure.duplicates.review",
-        "GET /console/checklists assure.checklists.manage",
-        "GET /console/checklists/:checklistId assure.checklists.manage",
-        "POST /console/checklists assure.checklists.manage",
-        "POST /console/checklists/:checklistId/versions assure.checklists.manage",
-        "GET /console/applications/:applicationId/checklists assure.checklists.complete",
-        "GET /console/applications/:applicationId/checklists/:checklistId assure.checklists.complete",
-        "PUT /console/applications/:applicationId/checklists/:checklistId assure.checklists.complete",
-        "GET /console/visits assure.visits.manage",
-        "POST /console/visits assure.visits.manage",
-        "GET /console/visits/:visitId assure.visits.manage",
-        "PUT /console/visits/:visitId assure.visits.manage",
-      ]
-    `);
+        [
+          "GET /console/organisations/:organisationId/lookups assure.lookup.read",
+          "POST /console/organisations/:organisationId/lookups assure.lookup.run",
+          "GET /console/lookups/:snapshotId/officers assure.lookup.read",
+          "POST /console/lookup-officers/:officerId/link assure.lookup.link",
+          "POST /console/parties/:partyId/screening-runs assure.screening.run",
+          "GET /console/parties/:partyId/screening-runs assure.screening.read",
+          "GET /console/screening-runs/:runId assure.screening.read",
+          "GET /console/screening-matches assure.screening.read",
+          "GET /console/screening-matches/:matchId assure.screening.read",
+          "POST /console/screening-matches/:matchId/decisions assure.screening.decide",
+          "GET /console/applications/:applicationId/duplicate-flags assure.duplicates.review",
+          "GET /console/parties/:partyId/duplicate-flags assure.duplicates.review",
+          "POST /console/duplicate-flags/:flagId/dismissal assure.duplicates.review",
+          "GET /console/checklists assure.checklists.manage",
+          "GET /console/checklists/:checklistId assure.checklists.manage",
+          "POST /console/checklists assure.checklists.manage",
+          "POST /console/checklists/:checklistId/versions assure.checklists.manage",
+          "GET /console/applications/:applicationId/checklists assure.checklists.complete",
+          "GET /console/applications/:applicationId/checklists/:checklistId assure.checklists.complete",
+          "PUT /console/applications/:applicationId/checklists/:checklistId assure.checklists.complete",
+          "GET /console/visits assure.visits.manage",
+          "POST /console/visits assure.visits.manage",
+          "GET /console/visits/:visitId assure.visits.manage",
+          "PUT /console/visits/:visitId assure.visits.manage",
+          "GET /console/risk-settings assure.checklists.manage",
+          "PUT /console/risk-settings assure.checklists.manage",
+          "GET /console/applications/:applicationId/risk assure.checklists.complete",
+          "GET /console/organisations/:organisationId/risk assure.checklists.complete",
+          "POST /console/organisations/:organisationId/incomes assure.checklists.complete",
+          "POST /console/organisations/:organisationId/ratings assure.checklists.complete",
+          "GET /console/checks assure.checklists.complete",
+        ]
+      `);
     for (const route of routes) {
       expect(route).toMatchObject({ audience: 'console', module: 'assure', scope: 'tenant' });
     }
@@ -71,7 +78,7 @@ describe('assure routes', () => {
 
   it('make every create and every queued job idempotent', () => {
     const queued = routes.filter((route) => 201 in route.responses || 202 in route.responses);
-    expect(queued.map((route) => route.path)).toHaveLength(6);
+    expect(queued.map((route) => route.path)).toHaveLength(8);
     for (const route of queued) expect(route.idempotent, route.path).toBe(true);
   });
 

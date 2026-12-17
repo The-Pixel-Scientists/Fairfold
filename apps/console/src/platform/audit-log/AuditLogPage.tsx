@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { AuditTable } from './AuditTable.tsx';
 import { EventDialog } from './EventDialog.tsx';
+import { ExportButton, ExportProgress } from './ExportLog.tsx';
 import { Filters } from './Filters.tsx';
 import { auditLogPath } from './paths.ts';
 import { filtersSchema, isFiltered, searchOf } from './query.ts';
@@ -116,7 +117,10 @@ function Results({ rows, loadMore, onShortcuts }: ResultsProps) {
 function AuditLog({ filters }: { filters: AuditFilters }) {
   const navigate = useNavigate();
   const { state, reload, loadMore } = useAuditEvents(filters);
+  const canExport = useCan('platform.audit.export');
   const [help, setHelp] = useState(false);
+  const [exportId, setExportId] = useState<string | null>(null);
+  const [exportProblem, setExportProblem] = useState<string | null>(null);
   const search = searchOf(filters);
   const filtered = isFiltered(filters);
   const clear = () => {
@@ -129,15 +133,25 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
         title="Audit log"
         description="Who did what, and when, in your funder's account. Nobody can change or delete an entry."
         actions={
-          <Button
-            onClick={() => {
-              setHelp(true);
-            }}
-          >
-            Keyboard shortcuts
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {canExport && (
+              <ExportButton
+                filters={filters}
+                onStarted={setExportId}
+                onProblem={setExportProblem}
+              />
+            )}
+            <Button
+              onClick={() => {
+                setHelp(true);
+              }}
+            >
+              Keyboard shortcuts
+            </Button>
+          </div>
         }
       />
+      <ExportProgress requestId={exportId} problem={exportProblem} />
       <Filters
         key={`filters${search}`}
         filters={filters}

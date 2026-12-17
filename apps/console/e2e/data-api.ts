@@ -184,7 +184,7 @@ export async function stubData(page: Page, options: DataOptions = {}): Promise<D
               grants: grants.length,
               unverifiedRecipients: grants.slice(0, 1).map((item) => ({
                 id: ids.riverside,
-                name: item.recipientOrganization[0]?.name ?? '',
+                name: item.recipientOrganization?.[0]?.name ?? '',
               })),
             },
           }),

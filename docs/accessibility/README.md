@@ -1,12 +1,15 @@
 # Accessibility documents
 
-This folder holds two documents that help you publish an accessibility
+This folder holds the documents that help you publish an accessibility
 statement for your deployment and keep track of known accessibility problems.
 
 - [statement-template.md](statement-template.md) is the statement. You fill in
   the marked fields and delete the tool sections you do not run.
 - [known-issues.md](known-issues.md) is the register of every known problem,
   every check still to do, and the evidence behind them.
+- [screen-reader-script.md](screen-reader-script.md) is the script for the
+  check by hand with a screen reader, persona by persona, with a sheet to
+  record each pass.
 
 The statement follows the wording and structure of the model statement for the
 Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility

@@ -4,6 +4,7 @@
 // security keeps every query inside the caller's tenant, so a row of another
 // tenant is simply not there.
 
+import { currencyOf } from '@pixel-scientists/domain/platform';
 import {
   defaultEmailTemplates,
   type Criterion,
@@ -39,9 +40,9 @@ const selectRounds = (db: GrantsDb) =>
 
 type RoundRow = Awaited<ReturnType<ReturnType<typeof selectRounds>['execute']>>[number];
 
-const money = (amountMinor: string, currency: 'GBP') => ({
+const money = (amountMinor: string, currency: string) => ({
   amountMinor: Number(amountMinor),
-  currency,
+  currency: currencyOf(currency),
 });
 
 /** The round with its times as the wall clock of the zone it was saved in. */

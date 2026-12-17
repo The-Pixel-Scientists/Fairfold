@@ -87,7 +87,7 @@ type ReminderTables = {
   'grants.application': {
     id: string;
     round_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
     applicant_person_id: string;
     status: string;
   };

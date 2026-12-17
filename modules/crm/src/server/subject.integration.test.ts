@@ -40,6 +40,7 @@ interface Fixture {
   readonly person: string;
   readonly other: string;
   readonly note: string;
+  readonly email: string;
 }
 
 const CELLS = { given_name: 'Ada', family_name: 'Example', email: 'ada@example.test' };
@@ -81,7 +82,22 @@ async function addFixture(): Promise<Fixture> {
       'crm.import_row',
       importRowRow(tenant, job, { created_party_id: person }),
     );
-    return { tenant, member, person, other, note };
+    const email = await insertRow(client, 'crm.logged_email', {
+      tenant_id: tenant.id,
+      logged_by: member,
+      direction: 'sent',
+      subject: 'A synthetic email',
+      sent_at: '2026-12-15T09:00:00Z',
+      from_address: 'officer@funder.test',
+      body: 'Synthetic.',
+    });
+    await insertRow(client, 'crm.logged_email_party', {
+      tenant_id: tenant.id,
+      email_id: email,
+      party_id: person,
+      role: 'to',
+    });
+    return { tenant, member, person, other, note, email };
   });
 }
 
@@ -130,9 +146,14 @@ describe('crmSubjectData', () => {
       'crm.import_row',
       'crm.interaction',
       'crm.list_member',
+      'crm.logged_email',
+      'crm.logged_email_party',
       'crm.merge_record',
+      'crm.relationship',
     ]);
     expect(data['crm.interaction']).toHaveLength(1);
+    expect(data['crm.logged_email']?.[0]?.['crm.logged_email.id']?.value).toBe(a.email);
+    expect(data['crm.logged_email_party']).toHaveLength(1);
     expect(data['crm.interaction']?.[0]?.['crm.interaction.summary']).toEqual({
       value: SUMMARY,
       sensitivity: 'personal',
@@ -178,7 +199,15 @@ describe('crmErasure', () => {
       'crm.interaction': 1,
       'crm.import_row': 1,
       'crm.external_reference': 1,
+      'crm.logged_email': 1,
     });
+    expect(
+      await rows<{ subject: string; body: string; erased: boolean }>(
+        a,
+        'SELECT subject, body, erased_at IS NOT NULL AS erased FROM crm.logged_email',
+        [],
+      ),
+    ).toEqual([{ subject: 'erased', body: 'erased', erased: true }]);
     expect(await summaries(a)).toEqual(
       expect.arrayContaining([
         { id: a.note, summary: 'erased' },
@@ -196,6 +225,7 @@ describe('crmErasure', () => {
       'crm.interaction': 0,
       'crm.import_row': 0,
       'crm.external_reference': 0,
+      'crm.logged_email': 0,
     });
   });
 
@@ -206,6 +236,7 @@ describe('crmErasure', () => {
       'crm.interaction': 0,
       'crm.import_row': 0,
       'crm.external_reference': 0,
+      'crm.logged_email': 0,
     });
     expect((await summaries(b)).map((row) => row['summary'])).toEqual([SUMMARY, SUMMARY]);
   });

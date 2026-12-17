@@ -11,6 +11,7 @@ import {
   EmptyState,
   FormField,
   LoadingState,
+  LongText,
   Tag,
   Textarea,
   useSubmit,
@@ -179,7 +180,9 @@ export function ReportedSection({
                     : formatFigure(indicator, figure.value)}
                 </p>
                 {figure.note !== '' && (
-                  <p className="whitespace-pre-line text-body text-ink">{figure.note}</p>
+                  <LongText lines={4} label="the grantee's note" className="text-body text-ink">
+                    {figure.note}
+                  </LongText>
                 )}
                 {figure.question !== '' && (
                   <p className="whitespace-pre-line text-sm text-muted">

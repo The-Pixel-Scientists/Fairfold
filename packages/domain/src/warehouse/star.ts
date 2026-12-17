@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The warehouse as a funder sees it (#214): a star schema. Every table the
+// model defines is published under a fixed name that says what it is:
+// `dim_` for things, `fct_` for events and amounts, `brg_` for many-to-many
+// bridges and `agg_` for prebuilt rollups. These names, and the columns
+// starColumns() gives each table, are what a funder's own queries and
+// dashboards are built on, so they change only with the model version and a
+// line in the release notes.
+//
+// Every table but `dim_date` and the `agg_` rollups keeps history: Fairfold
+// keeps a version of a row each time it changes, so each row of a published
+// table is one version, with a surrogate key `<entity>_sk`, the Fairfold id
+// as `<entity>_id`, and `valid_from`, `valid_to` and `is_current`. A fact
+// points at the version of each dimension in force when it happened, as
+// `<dimension>_sk` beside the dimension's id. A view, `<table>_current`,
+// holds each table's current rows alone.
+//
+// The model's own table names (`organisation`, `grants_application`) stay
+// the internal ids that saved reports and data contracts use.
+
+import type { WarehouseColumn, WarehouseType } from './model.ts';
+import {
+  warehouseColumns,
+  warehouseTables,
+  type ClassificationLookup,
+  type WarehouseTableName,
+} from './tables.ts';
+
+export const starKinds = ['dim', 'fct', 'brg', 'agg'] as const;
+export type StarKind = (typeof starKinds)[number];
+
+export interface StarTable {
+  readonly kind: StarKind;
+  /** The thing one row is: `organisation` names `organisation_sk` and `organisation_id`. */
+  readonly entity: string;
+  /**
+   * Columns holding the id of a dimension, by the model's table name of that
+   * dimension: each gains a `_sk` column beside it, the dimension version in
+   * force when the row happened.
+   */
+  readonly refs?: Readonly<Partial<Record<string, WarehouseTableName>>>;
+  /** The column that says when a fact happened; the version's own start otherwise. */
+  readonly at?: string;
+}
+
+/** Each model table's published shape. Its name is `<kind>_<entity>`. */
+export const starTables = {
+  organisation: { kind: 'dim', entity: 'organisation' },
+  organisation_identifier: {
+    kind: 'brg',
+    entity: 'organisation_identifier',
+    refs: { organisation_id: 'organisation' },
+  },
+  person: { kind: 'dim', entity: 'person' },
+  programme: { kind: 'dim', entity: 'programme' },
+  commitment: {
+    kind: 'fct',
+    entity: 'commitment',
+    refs: { programme_id: 'programme', organisation_id: 'organisation' },
+    at: 'committed_on',
+  },
+  date: { kind: 'dim', entity: 'date' },
+  commitment_month: { kind: 'agg', entity: 'commitment_month' },
+  grants_round: { kind: 'dim', entity: 'round', refs: { programme_id: 'programme' } },
+  grants_application: {
+    kind: 'fct',
+    entity: 'application',
+    refs: {
+      round_id: 'grants_round',
+      organisation_id: 'organisation',
+      applicant_person_id: 'person',
+      host_organisation_id: 'organisation',
+    },
+    at: 'submitted_at',
+  },
+  grants_score: {
+    kind: 'fct',
+    entity: 'score',
+    refs: { round_id: 'grants_round' },
+    at: 'submitted_at',
+  },
+  grants_application_country: { kind: 'brg', entity: 'application_country' },
+  grants_budget_line: { kind: 'fct', entity: 'budget_line' },
+  grants_payment: { kind: 'fct', entity: 'instalment', at: 'due_on' },
+  grants_agreement: { kind: 'fct', entity: 'agreement', at: 'offered_at' },
+  grants_award_condition: { kind: 'fct', entity: 'award_condition' },
+  grants_variation: { kind: 'fct', entity: 'variation', at: 'created_at' },
+  grants_closeout: { kind: 'fct', entity: 'closeout', at: 'closed_at' },
+  forms_form: { kind: 'dim', entity: 'form' },
+  forms_response: {
+    kind: 'fct',
+    entity: 'form_response',
+    refs: { form_id: 'forms_form', respondent_person_id: 'person' },
+    at: 'submitted_at',
+  },
+  forms_answer: { kind: 'fct', entity: 'form_answer', refs: { form_id: 'forms_form' } },
+  impact_framework: { kind: 'dim', entity: 'framework' },
+  impact_outcome: {
+    kind: 'dim',
+    entity: 'outcome',
+    refs: { framework_id: 'impact_framework' },
+  },
+  impact_indicator: {
+    kind: 'dim',
+    entity: 'indicator',
+    refs: { framework_id: 'impact_framework', outcome_id: 'impact_outcome' },
+  },
+  impact_target: {
+    kind: 'fct',
+    entity: 'target',
+    refs: {
+      framework_id: 'impact_framework',
+      indicator_id: 'impact_indicator',
+      programme_id: 'programme',
+    },
+    at: 'period_start',
+  },
+  impact_result: {
+    kind: 'fct',
+    entity: 'result',
+    refs: {
+      framework_id: 'impact_framework',
+      indicator_id: 'impact_indicator',
+      programme_id: 'programme',
+    },
+    at: 'recorded_at',
+  },
+  finance_payment: { kind: 'fct', entity: 'payment', at: 'requested_at' },
+  finance_payment_run: { kind: 'fct', entity: 'payment_run', at: 'created_at' },
+  finance_payment_run_item: { kind: 'brg', entity: 'payment_run_item' },
+} as const satisfies Record<WarehouseTableName, StarTable>;
+
+/** The published name of a model table: `dim_organisation` for `organisation`. */
+export function starName(table: WarehouseTableName): string {
+  const { kind, entity } = starTables[table] as StarTable;
+  return `${kind}_${entity}`;
+}
+
+/** The view of a table's current rows. */
+export const currentView = (table: WarehouseTableName): string => `${starName(table)}_current`;
+
+/**
+ * Whether Fairfold keeps each version of the table's rows. The calendar and
+ * the rollups are rebuilt whole from current rows each time instead.
+ */
+export function keepsHistory(table: WarehouseTableName): boolean {
+  const { kind } = starTables[table] as StarTable;
+  return kind !== 'agg' && table !== 'date';
+}
+
+/** Where a published column's value comes from. */
+export type StarSource =
+  /** The version's surrogate key. */
+  | { readonly kind: 'sk' }
+  /** A model column, under its own name or, for the key, `<entity>_id`. */
+  | { readonly kind: 'column'; readonly column: string }
+  /** The surrogate key of the dimension version a ref column names. */
+  | { readonly kind: 'ref'; readonly column: string; readonly dimension: WarehouseTableName }
+  | { readonly kind: 'valid_from' }
+  | { readonly kind: 'valid_to' }
+  | { readonly kind: 'is_current' };
+
+export interface StarColumn {
+  readonly name: string;
+  readonly type: WarehouseType;
+  readonly nullable: boolean;
+  readonly source: StarSource;
+}
+
+/** A ref column's surrogate key column: `applicant_person_id` gains `applicant_person_sk`. */
+export const refColumn = (column: string): string => column.replace(/_id$/, '_sk');
+
+/**
+ * A table's published columns, in order, under the classification map: the
+ * surrogate key, the Fairfold id, each column warehouseColumns() allows with
+ * the surrogate key of any dimension it names after it, then the history.
+ * In a table with history every column but the keys and the period may be
+ * null, since an older version may predate a column. The calendar and
+ * rollups have their own columns and no history.
+ */
+export function starColumns(
+  table: WarehouseTableName,
+  classification: ClassificationLookup,
+): StarColumn[] {
+  const model = warehouseTables[table];
+  const star = starTables[table] as StarTable;
+  const allowed = new Set(warehouseColumns(table, classification));
+  const modelColumns = Object.entries(model.columns as Record<string, WarehouseColumn>).filter(
+    ([name]) => allowed.has(name),
+  );
+  const history = keepsHistory(table);
+  const columns: StarColumn[] = [];
+  if (history) {
+    columns.push({
+      name: `${star.entity}_sk`,
+      type: 'bigint',
+      nullable: false,
+      source: { kind: 'sk' },
+    });
+  }
+  for (const [name, { type, nullable }] of modelColumns) {
+    const key = name === model.key;
+    const published = history && key ? `${star.entity}_id` : name;
+    columns.push({
+      name: published,
+      type,
+      // A version kept before a column was added to the model, or while the
+      // classification map withheld it, has no value for it.
+      nullable: history && !key ? true : nullable,
+      source: { kind: 'column', column: name },
+    });
+    const dimension = star.refs?.[name];
+    if (dimension !== undefined) {
+      columns.push({
+        name: refColumn(name),
+        type: 'bigint',
+        nullable: true,
+        source: { kind: 'ref', column: name, dimension },
+      });
+    }
+  }
+  if (history) {
+    columns.push(
+      { name: 'valid_from', type: 'timestamptz', nullable: false, source: { kind: 'valid_from' } },
+      { name: 'valid_to', type: 'timestamptz', nullable: true, source: { kind: 'valid_to' } },
+      { name: 'is_current', type: 'boolean', nullable: false, source: { kind: 'is_current' } },
+    );
+  }
+  return columns;
+}
+
+/** A published table's primary key column. */
+export function starKey(table: WarehouseTableName): string {
+  const model = warehouseTables[table];
+  return keepsHistory(table) ? `${(starTables[table] as StarTable).entity}_sk` : model.key;
+}

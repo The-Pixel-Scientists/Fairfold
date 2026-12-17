@@ -31,6 +31,12 @@ export const impactConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./FrameworkPage.tsx'),
   },
   {
+    path: '/impact/:frameworkId/roll-up',
+    title: 'Results across the portfolio',
+    params: ids,
+    load: () => import('./RollupPage.tsx'),
+  },
+  {
     path: '/impact/:frameworkId/edit',
     title: 'Edit framework',
     params: ids,

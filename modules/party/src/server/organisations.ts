@@ -222,6 +222,63 @@ export async function organisationNames(
   return new Map(rows.map(({ id, name }) => [id, name]));
 }
 
+/** A Fairfold id: a UUID. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Organisations by a reference another system holds: a Fairfold id, or a
+ * registered identifier as its scheme, a hyphen and the identifier, as
+ * 360Giving writes one (GB-CHC-1234567), in any case. A reference that
+ * names no organisation is left out; one that names two takes the first.
+ */
+export async function organisationsByReference(
+  tx: Tx,
+  references: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const found = new Map<string, string>();
+  const ids = [...new Set(references.filter((reference) => UUID.test(reference)))];
+  if (ids.length > 0) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.organisation')
+      .select('id')
+      .where(
+        'id',
+        'in',
+        ids.map((id) => id.toLowerCase()),
+      )
+      .execute();
+    const known = new Set(rows.map((row) => row.id));
+    for (const id of ids) if (known.has(id.toLowerCase())) found.set(id, id.toLowerCase());
+  }
+  const others = [...new Set(references.filter((reference) => !UUID.test(reference)))];
+  if (others.length > 0) {
+    const rows = await partyDb(tx)
+      .selectFrom('party.organisation_identifier')
+      .select((eb) => [
+        'organisation_id',
+        eb
+          .fn<string>('upper', [eb.fn('concat_ws', [eb.val('-'), 'scheme', 'identifier'])])
+          .as('reference'),
+      ])
+      .where(
+        (eb) => eb.fn('upper', [eb.fn('concat_ws', [eb.val('-'), 'scheme', 'identifier'])]),
+        'in',
+        others.map((reference) => reference.toUpperCase()),
+      )
+      .orderBy('id')
+      .execute();
+    const byReference = new Map<string, string>();
+    for (const row of rows) {
+      if (!byReference.has(row.reference)) byReference.set(row.reference, row.organisation_id);
+    }
+    for (const reference of others) {
+      const id = byReference.get(reference.toUpperCase());
+      if (id !== undefined) found.set(reference, id);
+    }
+  }
+  return found;
+}
+
 /** An organisation's name alone, for callers that fill a message with it; null if there is no such organisation. */
 export async function organisationName(tx: Tx, id: string): Promise<string | null> {
   const row = await partyDb(tx)
@@ -469,4 +526,44 @@ export async function listOrganisations(
     organisations: await withIdentifiers(db, page),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };
+}
+
+/**
+ * Which of these parties are merged into another record or erased, for
+ * another module that shows a link to a party it no longer leads to; an
+ * unknown id is left out.
+ */
+export async function partiesGone(tx: Tx, ids: readonly string[]): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await partyDb(tx)
+    .selectFrom('party.party')
+    .select('id')
+    .where('id', 'in', [...new Set(ids)])
+    .where('status', 'in', ['merged', 'erased'])
+    .execute();
+  return new Set(rows.map(({ id }) => id));
+}
+
+/**
+ * Organisations by exact name, matched without regard to case or spacing at
+ * either end: each name to every live organisation that has it, so a caller
+ * can tell one from many. For grants' history import (#215).
+ */
+export async function organisationsByName(
+  tx: Tx,
+  names: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  const wanted = [...new Set(names.map((name) => name.trim().toLowerCase()))].filter(Boolean);
+  if (wanted.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.organisation as o')
+    .innerJoin('party.party as p', 'p.id', 'o.id')
+    .select((eb) => ['o.id', eb.fn<string>('lower', [eb.fn('btrim', ['o.name'])]).as('name')])
+    .where((eb) => eb.fn('lower', [eb.fn('btrim', ['o.name'])]), 'in', wanted)
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .orderBy('o.id')
+    .execute();
+  const found = new Map<string, string[]>();
+  for (const { id, name } of rows) found.set(name, [...(found.get(name) ?? []), id]);
+  return found;
 }

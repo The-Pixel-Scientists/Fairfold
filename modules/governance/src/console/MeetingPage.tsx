@@ -6,8 +6,10 @@ import {
   buttonClassName,
   EmptyState,
   FormField,
+  LongText,
   Notice,
   PageHeader,
+  RecordTasksPanel,
   Tag,
   Textarea,
   useCan,
@@ -17,8 +19,15 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { approveMinutes, downloadMeetingPack, updateMeeting } from '../contracts/index.ts';
+import {
+  addMeetingTask,
+  approveMinutes,
+  downloadMeetingPack,
+  listMeetingTasks,
+  updateMeeting,
+} from '../contracts/index.ts';
 import type { Meeting } from '../contracts/index.ts';
+import { AttendanceSection } from './AttendanceSection.tsx';
 import { DecisionsSection } from './DecisionsSection.tsx';
 import { loadMeetingPage } from './loaders.ts';
 import type { MeetingPageData } from './loaders.ts';
@@ -159,7 +168,9 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
               <li key={item.id}>
                 <span className="font-semibold">{item.title}</span>
                 {item.notes !== '' && (
-                  <p className="whitespace-pre-line text-muted">{item.notes}</p>
+                  <LongText lines={3} label={`the notes on ${item.title}`} className="text-muted">
+                    {item.notes}
+                  </LongText>
                 )}
               </li>
             ))}
@@ -206,6 +217,12 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
           </p>
         )}
       </Section>
+      <AttendanceSection
+        meetingId={meeting.id}
+        initial={data.attendance}
+        quorum={board.quorum}
+        canChange={canRun && !approved}
+      />
       <DecisionsSection
         boardId={board.id}
         decisions={decisions}
@@ -219,6 +236,12 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
         }}
         canChange={canRun}
         reload={reload}
+      />
+      <RecordTasksPanel
+        routes={{ list: listMeetingTasks, add: addMeetingTask }}
+        params={{ meetingId: meeting.id }}
+        record="this meeting"
+        title="Actions from this meeting"
       />
       {open === 'edit' && (
         <MeetingDialog boardId={board.id} meeting={meeting} onClose={close} onSaved={saved} />

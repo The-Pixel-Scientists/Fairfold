@@ -18,6 +18,7 @@ const row = (n: number, change: Record<string, unknown> = {}) => ({
   programme: { id: ids.programme, title: 'Community Fund' },
   round: { id: ids.round, title: 'Autumn 2026' },
   status: 'live',
+  currency: 'GBP',
   awardMinor: 1_000_000,
   paidMinor: 400_000,
   remainingMinor: 600_000,
@@ -32,6 +33,7 @@ const row = (n: number, change: Record<string, unknown> = {}) => ({
 
 const register = (grants: ReturnType<typeof row>[]) => ({
   currency: 'GBP',
+  missingRates: [],
   totals: {
     grants: grants.length,
     live: grants.length,
@@ -127,6 +129,11 @@ describe('a grant’s page', () => {
         currency: 'GBP',
         awardMinor: 1_200_000,
         decidedMinor: 1_000_000,
+        financeReference: null,
+        repaidMinor: 0,
+        writtenBackMinor: 0,
+        stillToPayMinor: 0,
+        repayments: [],
         released: true,
         paidMinor: 600_000,
         budgetUnderspendMinor: 0,
@@ -190,6 +197,7 @@ describe('a grant’s page', () => {
             submittedAt: '2027-01-30T10:00:00.000Z',
             opensOn: '2027-01-17',
             writable: false,
+            returnNotes: [],
             daysLate: 0,
             reminders: 0,
             remindedAt: null,

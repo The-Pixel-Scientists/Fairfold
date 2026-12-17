@@ -2,7 +2,7 @@
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { stepUp } from '@pixel-scientists/domain/auth';
-import { StepUpDialog, useSession } from '@pixel-scientists/ui';
+import { confirmedSession, StepUpDialog, useSession } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -47,12 +47,16 @@ export function useStepUp(): {
         answer?.(confirmed.current);
         setAnswer(null);
       }}
-      onConfirm={async (credentials) => {
-        try {
-          setSession(await call(stepUp, { body: credentials }));
-        } catch {
-          throw new ProblemError(403, STEP_UP_FAILED);
-        }
+      onConfirm={async (reply) => {
+        setSession(
+          await confirmedSession(reply, async (credentials) => {
+            try {
+              return await call(stepUp, { body: credentials });
+            } catch {
+              throw new ProblemError(403, STEP_UP_FAILED);
+            }
+          }),
+        );
         confirmed.current = true;
       }}
     />

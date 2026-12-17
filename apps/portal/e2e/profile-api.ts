@@ -128,6 +128,9 @@ export async function stubApplicant(
       const changed = applicant.organisations.find(({ id }) => id === organisation.id);
       return ok(Object.assign(changed ?? {}, fromInput(body)));
     };
+    // None of these organisations has applied, so changes save straight away.
+    handlers[`GET /portal/organisations/${organisation.id}/change-request`] = () =>
+      ok({ needsApproval: false, latest: null });
   }
   applicant.organisations.forEach(addOrganisation);
 

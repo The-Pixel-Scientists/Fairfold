@@ -75,6 +75,8 @@ export {
   getApplicantFigures,
   getFramework,
   getFrameworkSummary,
+  getFrameworkRollup,
+  listIndicatorGrants,
   getResult,
   impactRoutes,
   listFrameworks,
@@ -115,6 +117,19 @@ export {
   type ReportedFigureUpdate,
   type ReportedState,
 } from './reported.ts';
+export {
+  frameworkRollupSchema,
+  indicatorGrantsQuerySchema,
+  indicatorGrantsSchema,
+  indicatorRollupSchema,
+  MAX_ROLLUP_GRANTS,
+  periodRollupSchema,
+  programmeRollupSchema,
+  type FrameworkRollup,
+  type IndicatorGrants,
+  type IndicatorGrantsQuery,
+  type IndicatorRollup,
+} from './rollup.ts';
 export {
   frameworkSummarySchema,
   indicatorSummarySchema,

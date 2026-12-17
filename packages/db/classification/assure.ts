@@ -53,6 +53,7 @@ const looked = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'fetched
 const officer = kept('internal', { kind: 'fixed', days: 365, from: 'created_at' });
 const screened = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'created_at' });
 const decided = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'decided_at' });
+const rated = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'created_at' });
 
 export const assure = {
   'assure.reference_list': {
@@ -195,6 +196,7 @@ export const assure = {
     checklist_version_id: internal,
     answers: personal,
     saved_by: internal,
+    completed_at: internal,
     created_at: internal,
     updated_at: internal,
   },
@@ -215,6 +217,7 @@ export const assure = {
     application_id: internal,
     visited_on: internal,
     visit_type: internal,
+    planned: internal,
     findings: personal,
     follow_ups: personal,
     recorded_by: internal,
@@ -238,6 +241,51 @@ export const assure = {
     caption: personal,
     added_by: internal,
     created_at: internal,
+  },
+  // The rules a tenant's risk signals use, and its country list: configuration.
+  'assure.risk_setting': {
+    tenant_id: internal,
+    id: internal,
+    country_threshold: internal,
+    country_action: internal,
+    country_source: internal,
+    size_percent: internal,
+    size_action: internal,
+    reports_shown: internal,
+    check_valid_months: internal,
+    check_warning_days: internal,
+    updated_by: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
+  'assure.country_risk': {
+    tenant_id: internal,
+    id: internal,
+    country_code: internal,
+    score: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  // An organisation's figures and the rating a member gave it: no free text.
+  'assure.organisation_income': {
+    tenant_id: rated,
+    id: rated,
+    organisation_id: rated,
+    income_minor: rated,
+    currency: rated,
+    year_end: rated,
+    source: rated,
+    entered_by: rated,
+    created_at: rated,
+  },
+  'assure.organisation_rating': {
+    tenant_id: rated,
+    id: rated,
+    organisation_id: rated,
+    rating: rated,
+    signals: rated,
+    rated_by: rated,
+    created_at: rated,
   },
   'assure.duplicate_flag': {
     tenant_id: internal,
@@ -285,6 +333,8 @@ export const assureSubjects: SubjectPathRegistry = {
   'assure.visit_attendee': { kind: 'party', column: 'person_id' },
   'assure.visit_evidence': { kind: 'join', column: 'visit_id', table: 'assure.monitoring_visit' },
   'assure.duplicate_flag': { kind: 'parties', columns: ['party_id', 'other_party_id'] },
+  'assure.organisation_income': { kind: 'party', column: 'organisation_id' },
+  'assure.organisation_rating': { kind: 'party', column: 'organisation_id' },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -330,4 +380,8 @@ export const assureProcessing: ProcessingRegistry<typeof assure> = {
   'assure.visit_attendee': monitoring,
   'assure.visit_evidence': monitoring,
   'assure.duplicate_flag': dueDiligence(['applicant', 'applicant_contact']),
+  'assure.risk_setting': dueDiligence([]),
+  'assure.country_risk': dueDiligence([]),
+  'assure.organisation_income': dueDiligence(['applicant']),
+  'assure.organisation_rating': dueDiligence(['applicant']),
 };

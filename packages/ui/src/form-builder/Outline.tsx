@@ -105,6 +105,7 @@ function notesOf(field: FormField): string {
     hidden,
     field.identity ? 'Hidden from blind reviewers' : '',
     'eligibility' in field && field.eligibility !== undefined ? 'Stops some applicants' : '',
+    field.savesTo === undefined ? '' : 'One of your fields',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -133,8 +134,11 @@ export function FieldList({
   flagged,
   onSelect,
   onAdd,
+  onAddFromBank,
 }: {
   section: Section;
+  /** Opens the question bank, for a member who may use it. */
+  onAddFromBank?: () => void;
   /** The selected question, or null when the section is selected. */
   currentId: string | null;
   flagged: ReadonlySet<string>;
@@ -186,10 +190,17 @@ export function FieldList({
           </li>
         ))}
       </ol>
-      <Button id="add-question" className="self-start" onClick={onAdd}>
-        <PlusIcon />
-        Add question
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button id="add-question" onClick={onAdd}>
+          <PlusIcon />
+          Add question
+        </Button>
+        {onAddFromBank !== undefined && (
+          <Button id="add-from-bank" onClick={onAddFromBank}>
+            Add from question bank
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

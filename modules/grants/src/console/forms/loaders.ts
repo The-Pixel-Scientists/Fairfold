@@ -5,7 +5,19 @@
 
 import { call } from '@pixel-scientists/domain/api';
 
-import { getFormVersion, getProgramme, getRound, listFormVersions } from '../../contracts/index.ts';
+import {
+  getFormFieldLibrary,
+  getFormVersion,
+  getProgramme,
+  getRound,
+  listFormVersions,
+} from '../../contracts/index.ts';
+
+/** The funder's own fields, for the builder to ask as questions. */
+export const loadFieldLibrary = () => call(getFormFieldLibrary, {});
+
+/** Application and report forms save answers to the grant, the organisation and the person who answers. */
+export const grantFormRecords = ['grant', 'organisation', 'person'] as const;
 
 /** A round and the programme it belongs to, for the page's breadcrumbs and dates. */
 async function loadRoundAndProgramme(roundId: string) {

@@ -20,6 +20,15 @@ export const engageMessages = {
   consentWay: 'Choose how consent was given.',
   withdrawnOn: 'Enter the date consent was withdrawn.',
   consentEnding: 'Choose why consent ended.',
+  eventTitle: 'Enter a title for the event.',
+  eventKind: 'Choose what kind of event it is.',
+  startsOn: 'Enter the day the event starts.',
+  endsOn: 'Enter a last day on or after the day the event starts.',
+  capacity: 'Enter the number of places as a whole number from 1, or leave it empty.',
+  attendance: 'Choose invited, registered, attended, spoke or did not attend.',
+  attendanceFor: 'Ask for the events of one person or one organisation.',
+  templateName: 'Enter a name for the template.',
+  sendAt: 'Enter the date and time to send it.',
 } as const;
 
 export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages];
@@ -61,4 +70,25 @@ export const engageRefusals = {
   consentEnded: 'This consent has already been withdrawn.',
   consentBefore: 'Enter a date on or after the day consent was given.',
   notPublished: "This story isn't published, so there is nothing to take down.",
+  eventCancelled:
+    "This event has been cancelled, so who came can't be changed. Make a new event if it is rearranged.",
+  eventHasPeople:
+    "People are recorded against this event, so it can't be removed. Cancel it instead.",
+  alreadyAtEvent: 'This person is already recorded against this event.',
+  tooManyAtEvent: 'An event records up to 5,000 people.',
+  noOrganisation: 'Choose an organisation from the shared record, or leave it empty.',
+  noProgramme: 'Choose a programme from the list, or leave it empty.',
+  notRegistrationForm: 'Choose a registration form from the list, or leave it empty.',
+  noRegistrationForm: 'Link a registration form to this event first.',
+  templateTaken: 'Another template has this name. Choose a different name.',
+  sendAtPast: 'Choose a time at least 5 minutes from now, or send it now.',
+  sendAtFar: 'Choose a time within the next 90 days.',
+  formNotOpen:
+    'This form is not published for people to answer when signed in. Choose another form, or none.',
+  noForm: "This mailing doesn't ask anyone to answer a form.",
 } as const;
+
+/** How far ahead a mailing may be set to send. */
+export const MAX_SEND_AHEAD_DAYS = 90;
+/** How soon a mailing sent later may start, so there is time to stop it. */
+export const MIN_SEND_AHEAD_MINUTES = 5;

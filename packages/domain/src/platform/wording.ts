@@ -60,6 +60,26 @@ export const wordingGroups = {
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
   },
+  risks: {
+    title: 'Kinds of risk',
+    hint: 'How your team sorts the risks it records on applications and grants.',
+  },
+  partners: {
+    title: 'Partner roles',
+    hint: 'What your team calls the part each partner organisation or person plays on an application or grant.',
+  },
+  events: {
+    title: 'Events',
+    hint: 'What your team calls each kind of event and each step from invitation to the day itself.',
+  },
+  risk: {
+    title: 'Risk ratings',
+    hint: 'What your team calls each risk rating it gives an organisation in due diligence.',
+  },
+  relationships: {
+    title: 'Kinds of relationship',
+    hint: 'What your team calls each kind of link between a person or an organisation and an organisation. Add kinds of your own on any organisation or person record.',
+  },
 } as const;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -111,6 +131,11 @@ export const wordingCatalogue = {
     label: 'Past the first stage, no decision released',
     default: 'Under review',
   },
+  'status.changes_requested': {
+    group: 'statuses',
+    label: 'Sent back to the applicant to change and send again',
+    default: 'Changes requested',
+  },
   'status.awarded': { group: 'statuses', label: 'Funded', default: 'Awarded' },
   'status.closed': { group: 'statuses', label: 'Funded, and the grant closed', default: 'Closed' },
   'status.waitlisted': {
@@ -138,6 +163,21 @@ export const wordingCatalogue = {
     group: 'awards',
     label: 'A change to an agreed award',
     default: 'Variation',
+  },
+  'award.move': {
+    group: 'awards',
+    label: 'Moving money between payments, keeping the award',
+    default: 'Money moved between payments',
+  },
+  'award.writeback': {
+    group: 'awards',
+    label: 'Lowering an award by money the grantee will not need',
+    default: 'Writeback',
+  },
+  'award.repayment': {
+    group: 'awards',
+    label: 'Money a grantee pays back',
+    default: 'Repayments',
   },
   'award.closeout': {
     group: 'awards',
@@ -179,6 +219,41 @@ export const wordingCatalogue = {
     label: 'A programme that moves entrants on or out through its stages',
     default: 'Staged challenge',
   },
+  'relationship.parent_organisation': {
+    group: 'relationships',
+    label: 'Owns or runs another organisation',
+    default: 'Parent organisation',
+  },
+  'relationship.partner': {
+    group: 'relationships',
+    label: 'Works in partnership with an organisation',
+    default: 'Partner',
+  },
+  'relationship.alumni': {
+    group: 'relationships',
+    label: 'Was once part of or funded by an organisation',
+    default: 'Alumni',
+  },
+  'relationship.staff_member': {
+    group: 'relationships',
+    label: 'Works for an organisation',
+    default: 'Staff member',
+  },
+  'relationship.trustee': {
+    group: 'relationships',
+    label: "Sits on an organisation's board",
+    default: 'Trustee',
+  },
+  'relationship.ambassador': {
+    group: 'relationships',
+    label: 'Speaks for an organisation',
+    default: 'Ambassador',
+  },
+  'relationship.network_member': {
+    group: 'relationships',
+    label: 'Belongs to a network or membership body',
+    default: 'Network member',
+  },
   'kind.winner': {
     group: 'kinds',
     label: 'What a prize or a challenge tells an entrant it awards',
@@ -208,6 +283,21 @@ export const wordingCatalogue = {
     group: 'kinds',
     label: "A challenge round's third stage",
     default: 'Final judging',
+  },
+  'programme.case': {
+    group: 'kinds',
+    label: 'The case a programme is approved on, before any round opens',
+    default: 'Business case',
+  },
+  'programme_activity.grant_making': {
+    group: 'kinds',
+    label: 'A programme that gives grants to others',
+    default: 'Grant-making',
+  },
+  'programme_activity.direct_charitable': {
+    group: 'kinds',
+    label: "A programme that is your organisation's own charitable work",
+    default: 'Direct charitable activity',
   },
   'review.assessment': {
     group: 'reviews',
@@ -310,6 +400,119 @@ export const wordingCatalogue = {
     label: 'Answers questions about payments',
     default: 'Finance contact',
   },
+  'risk_category.delivery': {
+    group: 'risks',
+    label: 'The work may not happen as planned',
+    default: 'Delivery',
+  },
+  'risk_category.financial': {
+    group: 'risks',
+    label: 'Money may be lost, wasted or run short',
+    default: 'Financial',
+  },
+  'risk_category.fraud': {
+    group: 'risks',
+    label: 'Money may be taken or claimed dishonestly',
+    default: 'Fraud',
+  },
+  'risk_category.safeguarding': {
+    group: 'risks',
+    label: 'People the work reaches may come to harm',
+    default: 'Safeguarding',
+  },
+  'risk_category.reputation': {
+    group: 'risks',
+    label: 'Trust in your organisation may suffer',
+    default: 'Reputation',
+  },
+  'risk_category.compliance': {
+    group: 'risks',
+    label: 'A law, regulation or condition may be broken',
+    default: 'Legal and compliance',
+  },
+  'partner_role.joint_applicant': {
+    group: 'partners',
+    label: 'Applies jointly with the lead organisation',
+    default: 'Joint applicant',
+  },
+  'partner_role.delivery_partner': {
+    group: 'partners',
+    label: 'Does part of the work',
+    default: 'Delivery partner',
+  },
+  'partner_role.co_funder': {
+    group: 'partners',
+    label: 'Puts money into the work as well',
+    default: 'Co-funder',
+  },
+  'partner_role.adviser': {
+    group: 'partners',
+    label: 'Gives advice or expertise',
+    default: 'Adviser',
+  },
+  'partner_role.collaborator': {
+    group: 'partners',
+    label: 'Works alongside in another way',
+    default: 'Collaborator',
+  },
+  'event_kind.convening': {
+    group: 'events',
+    label: 'A gathering of grantees, partners or experts',
+    default: 'Convening',
+  },
+  'event_kind.workshop': {
+    group: 'events',
+    label: 'A hands-on session',
+    default: 'Workshop',
+  },
+  'event_kind.briefing': {
+    group: 'events',
+    label: 'A talk to share news or plans',
+    default: 'Briefing',
+  },
+  'event_kind.webinar': {
+    group: 'events',
+    label: 'A session held online',
+    default: 'Webinar',
+  },
+  'event_kind.visit': {
+    group: 'events',
+    label: 'A visit to funded work',
+    default: 'Visit',
+  },
+  'event_kind.other': {
+    group: 'events',
+    label: 'Anything else',
+    default: 'Other event',
+  },
+  'attendance.invited': {
+    group: 'events',
+    label: 'Asked to come, with no answer yet',
+    default: 'Invited',
+  },
+  'attendance.registered': {
+    group: 'events',
+    label: 'Said they will come',
+    default: 'Registered',
+  },
+  'attendance.attended': {
+    group: 'events',
+    label: 'Came',
+    default: 'Attended',
+  },
+  'attendance.spoke': {
+    group: 'events',
+    label: 'Came and spoke or led a session',
+    default: 'Spoke',
+  },
+  'attendance.did_not_attend': {
+    group: 'events',
+    label: 'Registered but did not come',
+    default: 'Did not attend',
+  },
+  'risk.low': { group: 'risk', label: 'The lowest rating', default: 'Low risk' },
+  'risk.medium': { group: 'risk', label: 'The middle rating', default: 'Medium risk' },
+  'risk.high': { group: 'risk', label: 'The highest rating', default: 'High risk' },
 } as const satisfies Record<string, Word>;
 
 /** The kinds of programme a funder runs. Every kind uses the same rounds, stages, reviews, decisions and payments. */

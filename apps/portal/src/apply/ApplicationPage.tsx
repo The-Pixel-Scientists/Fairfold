@@ -16,7 +16,14 @@ import {
 import type { Application } from '@pixel-scientists/grants/contracts';
 import type { TaskItem } from '@pixel-scientists/ui';
 
-import { budgetPath, checkPath, countriesPath, eligibilityPath, sectionPath } from '../paths.ts';
+import {
+  budgetPath,
+  checkPath,
+  countriesPath,
+  eligibilityPath,
+  messagesPath,
+  sectionPath,
+} from '../paths.ts';
 import { deadlineOf, hasMoreTime } from './format.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -31,7 +38,7 @@ import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
 
 const questionsWord = (count: number) =>
   `${String(count)} ${count === 1 ? 'question' : 'questions'}`;
@@ -143,7 +150,7 @@ function countriesTask(application: Application, canStart: boolean): TaskItem[] 
 
 function overviewView(loaded: ApplicationWithFiles): View {
   const { application } = loaded;
-  if (application.status !== 'in_progress') return notDraft(application);
+  if (!canChange(application)) return notDraft(application);
   const items = tasksOf(loaded);
   const completed = items.filter(({ status }) => status === 'completed').length;
   const next = items.find(({ to, status }) => to !== undefined && status !== 'completed');
@@ -155,8 +162,19 @@ function overviewView(loaded: ApplicationWithFiles): View {
       intro: (
         <>
           <p className="[overflow-wrap:anywhere]">
-            This application is for {application.organisation.name}.
+            {application.appliesAs === 'individual'
+              ? 'This application is in your own name.'
+              : `This application is for ${application.organisation.name}.`}
           </p>
+          {application.status === 'changes_requested' && (
+            <p className="rounded-md border-2 border-warning bg-warning-soft p-4 text-body text-ink">
+              We have sent this application back for you to change. Read our message to see what to
+              change, change your answers, then check them and send your changes.{' '}
+              <Link to={messagesPath(application.id)} className="font-medium">
+                Read our message
+              </Link>
+            </p>
+          )}
           {hasMoreTime(application) && (
             <p>You have more time to apply. Your deadline is {deadlineOf(application)}.</p>
           )}

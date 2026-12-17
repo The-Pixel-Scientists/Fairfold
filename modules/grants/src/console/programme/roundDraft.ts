@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A round as the form holds it, and the request it becomes. People type a
-// date in three boxes, a time, and amounts in pounds; the contract takes
-// `2027-02-02T09:00` and pence. Text that cannot become either is refused
+// date in three boxes, a time, and amounts in the round's currency; the
+// contract takes `2027-02-02T09:00` and minor units (pence, cents). Text that cannot become either is refused
 // here, in words about the box it was typed in. The contract's own checks
 // (a closing time after the opening time, an award range inside the budget)
 // run when the request is made.
 
-import type { FieldProblem, Money } from '@pixel-scientists/domain/platform';
+import {
+  formatMoney,
+  minorDigitsOf,
+  type Currency,
+  type FieldProblem,
+  type Money,
+} from '@pixel-scientists/domain/platform';
 
 import { defaultLadderDays, roundInputSchema } from '../../contracts/index.ts';
 import type { BudgetRequest, CountriesRequest, LatePolicy, Round } from '../../contracts/index.ts';
@@ -24,6 +30,8 @@ export interface RoundDraft {
   title: string;
   opens: Moment;
   closes: Moment;
+  /** The round's one currency (#144): the budget and award limits are all in it. */
+  currency: Currency;
   /** Each amount is what the amount box gave: an amount in pence, or what was typed. */
   budget: unknown;
   awardMinimum: unknown;
@@ -43,9 +51,10 @@ function momentOf(local: string): Moment {
   return parts === null ? emptyMoment : parts;
 }
 
-export function roundDraft(round?: Round): RoundDraft {
+export function roundDraft(round?: Round, base: Currency = 'GBP'): RoundDraft {
   return {
     title: round?.title ?? '',
+    currency: round?.budget.currency ?? base,
     opens: round === undefined ? emptyMoment : momentOf(round.opensAt),
     closes: round === undefined ? emptyMoment : momentOf(round.closesAt),
     budget: round?.budget ?? null,
@@ -82,17 +91,19 @@ function at(
 function amount(
   field: 'budget' | 'awardMinimum' | 'awardMaximum',
   what: string,
-  example: string,
+  example: number,
   value: unknown,
+  currency: Currency,
   problems: FieldProblem[],
 ): Money {
-  const pence = (value as { amountMinor?: unknown } | null)?.amountMinor;
-  if (typeof pence === 'number') return { amountMinor: pence, currency: 'GBP' };
+  const minor = (value as { amountMinor?: unknown } | null)?.amountMinor;
+  if (typeof minor === 'number') return { amountMinor: minor, currency };
+  const like = formatMoney({ amountMinor: example * 10 ** minorDigitsOf(currency), currency });
   problems.push({
     field: `body.${field}`,
-    message: `Enter the ${what} in pounds, like ${example}.`,
+    message: `Enter the ${what} in ${currency === 'GBP' ? 'pounds' : currency}, like ${like.replace(/\.0+$/, '')}.`,
   });
-  return { amountMinor: 0, currency: 'GBP' };
+  return { amountMinor: 0, currency };
 }
 
 /** A number of days as typed, or a problem for its box. */
@@ -114,6 +125,7 @@ const ORDER = [
   'opensAtTime',
   'closesAt',
   'closesAtTime',
+  'currency',
   'budget',
   'awardMinimum',
   'awardMaximum',
@@ -135,9 +147,23 @@ export function roundBody(draft: RoundDraft) {
     title: draft.title,
     opensAt: at('opensAt', 'opening', draft.opens, problems),
     closesAt: at('closesAt', 'closing', draft.closes, problems),
-    budget: amount('budget', 'budget', '£150,000', draft.budget, problems),
-    awardMinimum: amount('awardMinimum', 'smallest award', '£5,000', draft.awardMinimum, problems),
-    awardMaximum: amount('awardMaximum', 'largest award', '£25,000', draft.awardMaximum, problems),
+    budget: amount('budget', 'budget', 150_000, draft.budget, draft.currency, problems),
+    awardMinimum: amount(
+      'awardMinimum',
+      'smallest award',
+      5_000,
+      draft.awardMinimum,
+      draft.currency,
+      problems,
+    ),
+    awardMaximum: amount(
+      'awardMaximum',
+      'largest award',
+      25_000,
+      draft.awardMaximum,
+      draft.currency,
+      problems,
+    ),
     latePolicy: draft.latePolicy,
     budgetRequest: draft.budgetRequest,
     countriesRequest: draft.countriesRequest,

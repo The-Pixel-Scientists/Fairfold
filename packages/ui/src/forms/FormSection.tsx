@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import type { FieldProblemLike } from '../auth/problems.ts';
 import { ErrorSummary } from '../ErrorSummary.tsx';
@@ -44,6 +45,8 @@ export interface FormSectionProps {
   files?: FormFiles;
   /** The section's heading level. An h1 is the page's heading and takes focus from the router. Defaults to h2. */
   headingLevel?: 'h1' | 'h2' | 'h3';
+  /** Something to say about the section under its introduction, such as what a funder asked to change in it. */
+  notice?: ReactNode;
 }
 
 /**
@@ -71,6 +74,7 @@ export function FormSection({
   attempt = 0,
   files,
   headingLevel: Heading = 'h2',
+  notice,
 }: FormSectionProps) {
   const [refusals, setRefusals] = useState<readonly FieldProblemLike[]>([]);
   const [refused, setRefused] = useState(0);
@@ -110,6 +114,7 @@ export function FormSection({
         {section.introduction !== undefined && (
           <p className="text-body text-muted">{section.introduction}</p>
         )}
+        {notice}
       </div>
       {(attempt > 0 || refusals.length > 0) && (
         <ErrorSummary key={`${String(attempt)}:${String(refused)}`} errors={summary} />

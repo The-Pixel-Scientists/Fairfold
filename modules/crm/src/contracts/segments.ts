@@ -66,6 +66,17 @@ export const segmentFields = {
     sensitivity: 'internal',
   },
   last_interaction: { operators: ['before', 'after'], value: dateSchema, sensitivity: 'internal' },
+  /**
+   * Has, or lacks, a current relationship of a kind (migration 0301), at either end: a shipped
+   * kind's key or the id of one of the funder's own.
+   */
+  relationship: {
+    operators: ['has', 'lacks'],
+    value: z
+      .string()
+      .regex(/^([a-z][a-z_]{1,39}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/),
+    sensitivity: 'internal',
+  },
   created: { operators: ['before', 'after'], value: dateSchema, sensitivity: 'internal' },
 } as const satisfies Record<
   string,

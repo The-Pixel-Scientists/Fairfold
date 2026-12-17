@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { SubmissionPage, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignActions } from '../assessment/AssignActions.tsx';
+import { CreateBoardPack } from '../export/CreateBoardPack.tsx';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { PROGRAMMES_PATH } from '../programme/paths.ts';
 import { Filters } from './Filters.tsx';
@@ -81,7 +82,8 @@ function Results({
   const navigate = useNavigate();
   const canMove = useCan('grants.applications.triage');
   const canAssign = useCan('grants.reviews.assign');
-  const canChoose = canMove || canAssign;
+  const canExport = useCan('grants.data.export');
+  const canChoose = canMove || canAssign || canExport;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [moving, setMoving] = useState(false);
   const [labelling, setLabelling] = useState<LabelMode | null>(null);
@@ -104,10 +106,11 @@ function Results({
     if (notice !== '') status.current?.focus();
   }, [notice]);
 
-  function moved({ moved: count, count: total, stageName }: Moved) {
-    const already = total - count;
+  function moved({ moved: count, waiting, count: total, stageName }: Moved) {
+    const already = total - count - waiting;
     setNotice(
       `${countOf(count)} moved to ${stageName}.` +
+        (waiting > 0 ? ` ${countOf(waiting)} now wait for sign-off before they move.` : '') +
         (already > 0 ? ` ${countOf(already)} already in ${stageName} stayed there.` : ''),
     );
     setSelected(new Set());
@@ -171,6 +174,7 @@ function Results({
               setSelected(new Set());
             }}
           />
+          <CreateBoardPack selectedIds={chosen.map(({ id }) => id)} />
         </BulkActionBar>
       )}
       <p

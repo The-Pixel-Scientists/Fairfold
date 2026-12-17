@@ -11,7 +11,10 @@ import type { GrantsAuditAction } from '../../contracts/index.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
-export type SubmissionDependencies = Pick<GrantsDependencies, 'notFound' | 'refuse' | 'publish'>;
+export type SubmissionDependencies = Pick<
+  GrantsDependencies,
+  'notFound' | 'refuse' | 'publish' | 'tasks'
+>;
 
 /** What a handler reads from the request context. */
 export interface SubmissionContext {

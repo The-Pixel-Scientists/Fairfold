@@ -45,6 +45,7 @@ export interface AssureChecklistResponse {
   application_id: string;
   checklist_id: string;
   checklist_version_id: string;
+  completed_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   saved_by: string;
@@ -72,6 +73,15 @@ export interface AssureChecklistVersion {
   published_by: string;
   tenant_id: string;
   version: number;
+}
+
+export interface AssureCountryRisk {
+  country_code: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  score: number;
+  tenant_id: string;
 }
 
 export interface AssureDuplicateFlag {
@@ -145,12 +155,35 @@ export interface AssureMonitoringVisit {
   follow_ups: Generated<Json>;
   id: Generated<string>;
   organisation_id: string;
+  planned: Generated<boolean>;
   recorded_by: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
   visit_type: string;
   visited_on: Timestamp;
+}
+
+export interface AssureOrganisationIncome {
+  created_at: Generated<Timestamp>;
+  currency: string;
+  entered_by: string;
+  id: Generated<string>;
+  income_minor: Int8;
+  organisation_id: string;
+  source: string;
+  tenant_id: string;
+  year_end: Timestamp;
+}
+
+export interface AssureOrganisationRating {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  organisation_id: string;
+  rated_by: string;
+  rating: string;
+  signals: Generated<string[]>;
+  tenant_id: string;
 }
 
 export interface AssureReferenceList {
@@ -162,6 +195,22 @@ export interface AssureReferenceList {
   sha256: Buffer;
   source: string;
   superseded_at: Timestamp | null;
+}
+
+export interface AssureRiskSetting {
+  check_valid_months: number | null;
+  check_warning_days: Generated<number>;
+  country_action: Generated<string>;
+  country_source: Generated<string>;
+  country_threshold: number | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  reports_shown: Generated<boolean>;
+  size_action: Generated<string>;
+  size_percent: number | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface AssureSanctionsEntry {
@@ -243,12 +292,16 @@ export interface DB {
   'assure.checklist_response': AssureChecklistResponse;
   'assure.checklist_response_file': AssureChecklistResponseFile;
   'assure.checklist_version': AssureChecklistVersion;
+  'assure.country_risk': AssureCountryRisk;
   'assure.duplicate_flag': AssureDuplicateFlag;
   'assure.lookup_officer': AssureLookupOfficer;
   'assure.lookup_snapshot': AssureLookupSnapshot;
   'assure.match_decision': AssureMatchDecision;
   'assure.monitoring_visit': AssureMonitoringVisit;
+  'assure.organisation_income': AssureOrganisationIncome;
+  'assure.organisation_rating': AssureOrganisationRating;
   'assure.reference_list': AssureReferenceList;
+  'assure.risk_setting': AssureRiskSetting;
   'assure.sanctions_entry': AssureSanctionsEntry;
   'assure.screening_match': AssureScreeningMatch;
   'assure.screening_run': AssureScreeningRun;

@@ -67,8 +67,8 @@ export function useStepUp(): StepUp {
         answer?.(confirmed.current);
         setAnswer(null);
       }}
-      onConfirm={async (credentials) => {
-        await confirmItsYou(credentials, setSession);
+      onConfirm={async (reply) => {
+        await confirmItsYou(reply, setSession);
         confirmed.current = true;
       }}
       {...(SSO_SERVED && {

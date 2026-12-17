@@ -148,6 +148,16 @@ export const getOrganisationFields = defineRoute({
   responses: { 200: customFieldValuesSchema },
 });
 
+/** A person's values for the funder's own fields on people (migration 0320): their personal data. */
+export const getPersonFields = defineRoute({
+  ...staff,
+  method: 'GET',
+  path: '/console/people/:personId/fields',
+  summary: "Read a person's values for the funder's own fields",
+  params: z.strictObject({ personId: idSchema }),
+  responses: { 200: customFieldValuesSchema },
+});
+
 export const partyRoutes = {
   getProfile,
   updateProfile,
@@ -160,4 +170,5 @@ export const partyRoutes = {
   getOrganisation,
   getPerson,
   getOrganisationFields,
+  getPersonFields,
 } as const;

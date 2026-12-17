@@ -182,7 +182,7 @@ describe('the export', () => {
       ],
       fundingOrganization: [{ id: PUBLISHER.funderIdentifier, name: PUBLISHER.funderName }],
     });
-    expect(grant?.recipientOrganization[0]).not.toHaveProperty('charityNumber');
+    expect(grant?.recipientOrganization?.[0]).not.toHaveProperty('charityNumber');
     expect(grant?.awardDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(threeSixtyGivingFileSchema.safeParse(byRound.file).success).toBe(true);
 
@@ -208,7 +208,7 @@ describe('the export', () => {
       const { file, summary } = await answer<ThreeSixtyGivingExport>(
         exported(`roundId=${roundId}`),
       );
-      return { recipient: file.grants[0]?.recipientOrganization[0], summary };
+      return { recipient: file.grants[0]?.recipientOrganization?.[0], summary };
     };
     const change = (sql: string, values: unknown[]) =>
       asMigratorIn(t.tenantA.id, (client) => client.query(sql, values));
@@ -264,7 +264,7 @@ describe('the export', () => {
     expect(response.body).toContain(JSON.stringify(name));
     const parsed = response.json<ThreeSixtyGivingExport>();
     expect(parsed.file.grants).toHaveLength(1);
-    expect(parsed.file.grants[0]?.recipientOrganization[0]?.name).toBe(name);
+    expect(parsed.file.grants[0]?.recipientOrganization?.[0]?.name).toBe(name);
   });
 
   it('records each download with the programme or round and the number of grants', async () => {

@@ -7,6 +7,7 @@ import {
   FormField,
   Link,
   MonthColumns,
+  Notice,
   PageHeader,
   Panel,
   Select,
@@ -101,23 +102,28 @@ const stateWords: Record<Instalment['state'], { label: string; tone: TagTone }> 
 
 const due = (row: Omit<Row, 'month'>) => row.liabilityMinor + row.contingentMinor;
 
-function monthColumns(open: (month: string) => void): readonly Column<Row>[] {
+function monthColumns(currency: string, open: (month: string) => void): readonly Column<Row>[] {
   return [
     { key: 'month', header: 'Month', rowHeader: true, cell: (row) => monthName(row.month) },
-    { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
+    { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor, currency) },
     {
       key: 'liability',
       header: 'Liabilities',
       align: 'end',
-      cell: (row) => pounds(row.liabilityMinor),
+      cell: (row) => pounds(row.liabilityMinor, currency),
     },
     {
       key: 'contingent',
       header: 'Contingent',
       align: 'end',
-      cell: (row) => pounds(row.contingentMinor),
+      cell: (row) => pounds(row.contingentMinor, currency),
     },
-    { key: 'total', header: 'Still to pay', align: 'end', cell: (row) => pounds(due(row)) },
+    {
+      key: 'total',
+      header: 'Still to pay',
+      align: 'end',
+      cell: (row) => pounds(due(row), currency),
+    },
     { key: 'payments', header: 'Payments', align: 'end', cell: (row) => row.payments },
     {
       key: 'open',
@@ -139,7 +145,7 @@ function monthColumns(open: (month: string) => void): readonly Column<Row>[] {
   ];
 }
 
-const instalmentColumns: readonly Column<Instalment>[] = [
+const instalmentColumnsIn = (currency: string): readonly Column<Instalment>[] => [
   {
     key: 'grantee',
     header: 'Grantee',
@@ -156,7 +162,12 @@ const instalmentColumns: readonly Column<Instalment>[] = [
     ),
   },
   { key: 'due', header: 'Due', cell: (row) => formatDate(row.dueOn) },
-  { key: 'amount', header: 'Amount', align: 'end', cell: (row) => pounds(row.amountMinor) },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'end',
+    cell: (row) => pounds(row.amountMinor, currency),
+  },
   {
     key: 'basis',
     header: 'Basis',
@@ -215,12 +226,16 @@ function MonthDetail({
                 {detail.instalments.length === 1
                   ? '1 instalment'
                   : `${String(detail.instalments.length)} instalments`}{' '}
-                worth {pounds(detail.instalments.reduce((sum, row) => sum + row.amountMinor, 0))}.
-                Unpaid instalments that fell due earlier count in the first month shown.
+                worth{' '}
+                {pounds(
+                  detail.instalments.reduce((sum, row) => sum + row.amountMinor, 0),
+                  detail.currency,
+                )}
+                . Unpaid instalments that fell due earlier count in the first month shown.
               </p>
               <DataTable
                 caption={`Instalments in ${monthName(month)}`}
-                columns={instalmentColumns}
+                columns={instalmentColumnsIn(detail.currency)}
                 rows={detail.instalments}
                 rowKey={(row) => row.id}
               />
@@ -248,23 +263,50 @@ function Schedule({
   const paid = schedule.months.reduce((sum, row) => sum + row.paidMinor, 0);
   const carried = schedule.carriedForward;
   const showsHistory = periods[period].back > 0;
+  if (total((row) => row.payments) === 0 && paid === 0 && schedule.missingRates.length === 0) {
+    return (
+      <EmptyState title="Nothing is committed yet">
+        <p>
+          A payment counts here from the moment it is scheduled on an awarded grant until it is
+          paid. Open a grant and add its payments to see what you owe, month by month.
+        </p>
+      </EmptyState>
+    );
+  }
 
   return (
     <>
       <Stats
         label="Payments not yet made"
         items={[
-          { label: 'Liabilities', value: pounds(total((row) => row.liabilityMinor)) },
-          { label: 'Contingent', value: pounds(total((row) => row.contingentMinor)) },
+          {
+            label: 'Liabilities',
+            value: pounds(
+              total((row) => row.liabilityMinor),
+              schedule.currency,
+            ),
+          },
+          {
+            label: 'Contingent',
+            value: pounds(
+              total((row) => row.contingentMinor),
+              schedule.currency,
+            ),
+          },
           {
             label: 'Due after these months',
-            value: pounds(schedule.later.liabilityMinor + schedule.later.contingentMinor),
+            value: pounds(
+              schedule.later.liabilityMinor + schedule.later.contingentMinor,
+              schedule.currency,
+            ),
           },
           {
             label: `Carried past ${formatDate(carried.yearEnd)}`,
-            value: pounds(carried.liabilityMinor + carried.contingentMinor),
+            value: pounds(carried.liabilityMinor + carried.contingentMinor, schedule.currency),
           },
-          ...(showsHistory ? [{ label: 'Paid in these months', value: pounds(paid) }] : []),
+          ...(showsHistory
+            ? [{ label: 'Paid in these months', value: pounds(paid, schedule.currency) }]
+            : []),
         ]}
       />
       <Panel>
@@ -283,7 +325,7 @@ function Schedule({
               contingent: row.contingentMinor,
             },
           }))}
-          format={pounds}
+          format={(amountMinor) => pounds(amountMinor, schedule.currency)}
           formatMonth={tickName}
           nameMonth={monthName}
           now={showsHistory ? schedule.thisMonth : undefined}
@@ -305,9 +347,16 @@ function Schedule({
           }}
         />
       )}
+      {schedule.missingRates.length > 0 && (
+        <Notice tone="warning" title="Some payments are left out">
+          No exchange rate is recorded yet for {schedule.missingRates.join(', ')}, so payments in{' '}
+          {schedule.missingRates.length === 1 ? 'it' : 'them'} are not counted in these{' '}
+          {schedule.currency} figures. Record a rate in Settings, Currencies.
+        </Notice>
+      )}
       <DataTable
         caption="Commitments by month"
-        columns={monthColumns(setOpen)}
+        columns={monthColumns(schedule.currency, setOpen)}
         rows={schedule.months}
         rowKey={(row) => row.month}
       />

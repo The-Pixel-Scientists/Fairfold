@@ -3,8 +3,12 @@ platform.settings.manage (console; tenant)
 platform.members.manage (console; tenant, step-up for changes)
 platform.audit.read (console; tenant)
 platform.warehouse.export (console; tenant)
+platform.warehouse_feeds.manage (console; tenant)
 platform.audit.export (console; tenant, step-up for changes)
 platform.search.use (console; tenant)
+platform.rates.manage (console; tenant)
+platform.questions.manage (console; tenant)
+platform.tasks.use (console; tenant)
 platform.lists.download (console; tenant)
 platform.files.download (console; tenant)
 platform.retention.manage (console; tenant, step-up for changes)
@@ -29,6 +33,10 @@ grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
 grants.payments.request (console; tenant)
 grants.variations.approve (console; tenant)
+grants.documents.manage (console; tenant)
+grants.history.load (console; tenant)
+grants.programmes.approve (console; tenant)
+grants.stage_moves.approve (console; tenant)
 grants.data.export (console; tenant, an API client may hold it)
 grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
@@ -41,6 +49,7 @@ crm.parties.merge (console; tenant, step-up for changes)
 crm.lists.manage (console; tenant)
 crm.segments.manage (console; tenant)
 crm.imports.run (console; tenant, step-up for changes)
+crm.mail_log.manage (console; tenant, step-up for changes)
 assure.lookup.read (console; tenant)
 assure.lookup.run (console; tenant)
 assure.lookup.link (console; tenant)
@@ -91,6 +100,7 @@ engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
+engage.events.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
@@ -101,9 +111,15 @@ tenant_admin (console, "Administrator"):
   platform.members.manage
   platform.audit.read
   platform.warehouse.export
+  platform.warehouse_feeds.manage
   platform.audit.export
   platform.search.use
+  platform.tasks.use
   platform.lists.download
+  platform.questions.manage
+  grants.documents.manage
+  grants.history.load
+  platform.rates.manage
   platform.retention.manage
   platform.subject_access.request
   platform.erasure.request
@@ -112,6 +128,7 @@ tenant_admin (console, "Administrator"):
   platform.break_glass.review
   grants.data.export
   crm.records.export
+  crm.mail_log.manage
   forms.responses.export
   forms.retention.manage
   privacy.requests.manage
@@ -142,8 +159,13 @@ programme_manager (console, "Programme manager"):
   grants.decisions.release
   grants.payments.request
   grants.variations.approve
+  grants.programmes.approve
+  grants.stage_moves.approve
   platform.search.use
+  platform.tasks.use
   platform.lists.download
+  platform.questions.manage
+  grants.documents.manage
   platform.approvals.read
   platform.approvals.decide
   party.records.manage
@@ -174,6 +196,7 @@ programme_manager (console, "Programme manager"):
   engage.mailings.manage
   engage.mailings.send
   engage.stories.manage
+  engage.events.manage
   connect.agents.authorise
 
 reviewer (console, "Reviewer"):
@@ -184,6 +207,7 @@ reviewer (console, "Reviewer"):
 due_diligence_officer (console, "Due diligence officer"):
   platform.files.download
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   assure.lookup.read
@@ -204,6 +228,7 @@ data_protection_lead (console, "Data protection lead"):
 analyst (console, "Analyst"):
   platform.files.download
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   insight.reports.read
   insight.reports.manage
@@ -216,6 +241,7 @@ analyst (console, "Analyst"):
 
 payments_preparer (console, "Prepare payments"):
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   platform.approvals.read
@@ -223,9 +249,11 @@ payments_preparer (console, "Prepare payments"):
   finance.bank_details.propose
   finance.payments.read
   finance.payment_runs.prepare
+  platform.rates.manage
 
 payments_approver (console, "Approve payments"):
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   platform.approvals.read
@@ -235,9 +263,11 @@ payments_approver (console, "Approve payments"):
   finance.bank_details.reveal
   finance.payments.read
   finance.payment_runs.approve
+  platform.rates.manage
 
 payments_releaser (console, "Release payments"):
   platform.search.use
+  platform.tasks.use
   platform.lists.download
   party.records.read
   finance.payees.read

@@ -12,6 +12,9 @@ it('defines engage’s audit actions, every one engage.*', () => {
     'engage.mailing.removed',
     'engage.mailing.queued',
     'engage.mailing.cancelled',
+    'engage.mailing_template.created',
+    'engage.mailing_template.changed',
+    'engage.mailing_template.removed',
     'engage.story.created',
     'engage.story.changed',
     'engage.story.removed',
@@ -20,6 +23,13 @@ it('defines engage’s audit actions, every one engage.*', () => {
     'engage.story_consent.recorded',
     'engage.story_consent.removed',
     'engage.story_consent.withdrawn',
+    'engage.event.created',
+    'engage.event.changed',
+    'engage.event.removed',
+    'engage.event.cancelled',
+    'engage.event_attendee.added',
+    'engage.event_attendee.changed',
+    'engage.event_attendee.removed',
   ]);
   for (const action of engageAuditActions) expect(isAuditAction(action)).toBe(true);
 });

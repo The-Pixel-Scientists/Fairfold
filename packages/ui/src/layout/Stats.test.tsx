@@ -47,7 +47,9 @@ describe('Stats', () => {
     render(<Stats label="Spring 2027 round" items={items} />);
 
     const classes = screen.getByText('48').className.split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['text-2xl', 'font-semibold', 'tabular-nums']));
+    expect(classes).toEqual(
+      expect.arrayContaining(['sm:text-2xl', 'font-semibold', 'tabular-nums']),
+    );
   });
 
   it('lays the tiles out in a grid that wraps to fit', () => {

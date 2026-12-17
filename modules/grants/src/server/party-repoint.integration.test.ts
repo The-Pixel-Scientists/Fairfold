@@ -130,6 +130,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
     expect(result.rows.every(({ change }) => change === 'repointed')).toBe(true);
     expect(result.rows.map(({ table }) => table).sort()).toEqual([
       'grants.application',
+      'grants.application_partner',
       'grants.decision_email',
       'grants.message_notification',
       'grants.reminder_email',
@@ -141,6 +142,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
       email,
       key(fixture, 'grants.message_notification', 'recipient_person_id'),
       key(fixture, 'grants.reminder_email', 'recipient_person_id'),
+      key(fixture, 'grants.application_partner', 'person_id'),
     ]) {
       expect(await partyOf(fixture.tenant, moved), moved.table).toBe(fixture.rows.survivor.person);
     }
@@ -184,9 +186,15 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
     // The released application and the draft with the extension are in different rounds.
     expect(first.ok && second.ok).toBe(true);
     if (!first.ok || !second.ok) return;
+    // The organisation's own application, and an individual's it hosts (#209).
     expect(first.rows.map(({ table }) => table).sort()).toEqual([
       'grants.adjustment',
       'grants.application',
+      'grants.application',
+      'grants.application_partner',
+      'grants.document_link',
+      'grants.historic_file',
+      'grants.round_invitation',
     ]);
     expect(second.rows).toEqual([
       { table: 'grants.application', rowId: extension.application, change: 'repointed' },
@@ -194,6 +202,12 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
     ]);
     expect(await partyOf(fixture.tenant, application)).toBe(survivor.organisation);
     expect(await partyOf(fixture.tenant, adjustment)).toBe(survivor.organisation);
+    expect(
+      await partyOf(fixture.tenant, key(fixture, 'grants.application_partner', 'organisation_id')),
+    ).toBe(survivor.organisation);
+    expect(
+      await partyOf(fixture.tenant, key(fixture, 'grants.round_invitation', 'organisation_id')),
+    ).toBe(survivor.organisation);
     expect(
       await partyOf(fixture.tenant, key(fixture, 'grants.application', 'applicant_person_id')),
     ).toBe(key(fixture, 'grants.application', 'applicant_person_id').loser);

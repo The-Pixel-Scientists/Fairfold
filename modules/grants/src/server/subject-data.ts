@@ -66,6 +66,9 @@ export const subjectTables: Readonly<
         'withdrawn_at',
         'organisation_snapshot_id',
         'submission_route',
+        'external_reference',
+        'applicant_kind',
+        'host_organisation_id',
       ),
     ],
   },
@@ -147,6 +150,37 @@ export const subjectTables: Readonly<
       'moved_by',
     ),
   },
+  'grants.application_revision': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'message_id',
+      'answers_version_before',
+      'requested_at',
+      'requested_by',
+      'changed_fields',
+      'closing',
+      'closed_at',
+      'closed_by',
+      'answers_version_after',
+    ),
+  },
+  'grants.finance_reference': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'reference',
+      'created_at',
+      'updated_at',
+      'updated_by',
+    ),
+  },
   'grants.application_file': {
     column: 'application_id',
     parent: 'grants.application',
@@ -178,7 +212,15 @@ export const subjectTables: Readonly<
         'created_at',
       ),
       ['answers', 'special_category'],
-      ...internal('answers_saved_at'),
+      ...internal('answers_saved_at', 'return_notes'),
+    ],
+  },
+  // Where the person is a partner on an application (migration 0283).
+  'grants.application_partner': {
+    column: 'person_id',
+    columns: [
+      ...keyAndActors,
+      ...internal('application_id', 'organisation_id', 'person_id', 'role', 'share_minor', 'note'),
     ],
   },
   'grants.decision': {
@@ -236,6 +278,8 @@ export const withheld = {
     'grants.application_note':
       'Staff notes about an application are not yet read for export: the export job cannot read them until the database grants it.',
     'grants.application_owner': 'Who owns an application is staff triage and names a staff member.',
+    'grants.application_task':
+      "Tasks on an application are staff's own work, not shown to applicants, and name a staff member.",
     'grants.application_label':
       'Labels on an application are staff triage, not shown to applicants.',
     'grants.adjustment':
@@ -254,6 +298,8 @@ export const withheld = {
       "The conditions of a grant are the funder's terms for the organisation, not about the person.",
     'grants.variation':
       "A variation is the funder's own change to the organisation's grant, not about the person.",
+    'grants.stage_move':
+      'A move waiting for sign-off shows how far the application has gone, which applicants are not told, and names staff.',
     'grants.closeout':
       "Closing a grant is the funder's own record of the organisation's grant, not about the person.",
     'grants.spend_report':
@@ -261,6 +307,24 @@ export const withheld = {
     'grants.grant_status':
       "A grant's lifecycle status is the funder's own record of the organisation's grant, not about the person.",
     'grants.grant_role': 'Roles on a grant are staff assignments and name staff members.',
+    'grants.risk':
+      "The risk register is the funder's own assessment of the work, not about the person.",
+    'grants.risk_review':
+      "Reviews of a risk are the funder's own assessment of the work, not about the person.",
+    'grants.audit_sample_grant':
+      "An audit of a grant is the funder's own check of the organisation's grant, not about the person.",
+    'grants.round_invitation':
+      'An invitation to a round is made to the organisation, not to the person.',
+    'grants.document_link':
+      "A link to a document in the funder's own store, held against a programme, grant or organisation.",
+    'grants.history_row':
+      'A row of a history import is its number, source reference and problem codes, not about the person.',
+    'grants.history_payment':
+      "A payment another system made is the funder's record of paying the organisation's grant, not about the person.",
+    'grants.historic_file':
+      "A file loaded from the funder's earlier system against a grant or organisation, not about the person.",
+    'grants.repayment':
+      "A repayment is money the organisation returned on its grant, the funder's own record and not about the person.",
   },
   columns: {
     'grants.reminder_email.assignment_id':

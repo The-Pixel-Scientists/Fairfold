@@ -25,8 +25,11 @@ import {
   warehouseModelVersion,
   type WarehouseRow,
 } from '../../packages/domain/src/warehouse/index.ts';
+import { readTables } from '../../apps/api/src/platform/warehouse/history.ts';
+import { writeScript } from '../../apps/api/src/platform/warehouse/script.ts';
 import {
-  buildSnapshot,
+  firstVersions,
+  publishTables,
   type Contribution,
 } from '../../apps/api/src/platform/warehouse/snapshot.ts';
 
@@ -64,6 +67,12 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
     org_id: null,
     org_id_verified: null,
     created_at: at,
+    identifier_gb_chc: null,
+    identifier_gb_sc: null,
+    identifier_gb_nic: null,
+    identifier_gb_coh: null,
+    identifier_gb_mpr: null,
+    identifier_xi_ror: null,
   }));
   const people: WarehouseRow<'person'>[] = organisations.map((_, n) => ({
     id: id(tenantId, 'person', n),
@@ -108,6 +117,8 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       round_id: round.id,
       organisation_id: organisation.id,
       applicant_person_id: id(tenantId, 'person', n),
+      applicant_kind: 'organisation',
+      host_organisation_id: null,
       status: withdrawn ? 'withdrawn' : 'submitted',
       submitted_at: '2026-02-20T12:00:00.000Z',
       submitted_late: n % 5 === 4,
@@ -133,7 +144,10 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       Object.entries(rows).map(([name, list]) => [name, () => Promise.resolve(list)]),
     );
   const contributions: Contribution[] = [
-    { module: 'party', tables: fed({ organisation: organisations, person: people }) },
+    {
+      module: 'party',
+      tables: fed({ organisation: organisations, organisation_identifier: [], person: people }),
+    },
     {
       module: 'grants',
       tables: fed({
@@ -170,13 +184,19 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),
     },
   ];
-  const { script } = await buildSnapshot(await offlineTransaction(), {
+  const tenant = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
+  // Recent, so load.sh accepts it as at most 30 days old.
+  const created = new Date(Date.now() - 3_600_000);
+  // The contributions above read nothing, so a transaction with no database will do.
+  const tables = await readTables(await offlineTransaction(), contributions, tenant);
+  const { script } = writeScript({
     tenantId,
-    tenant: { timezone: 'Europe/London', fiscalYearStartMonth: 4 },
-    contributions,
-    classification,
-    // Recent, so load.sh accepts it as at most 30 days old.
-    at: new Date(Date.now() - 3_600_000),
+    at: created,
+    tables: publishTables({
+      all: firstVersions(tables, classification, created),
+      tenant,
+      classification,
+    }),
     maxBytes: 5 * 1024 * 1024,
   });
   return script;

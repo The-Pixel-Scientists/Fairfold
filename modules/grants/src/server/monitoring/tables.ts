@@ -30,7 +30,12 @@ type MonitoringTables = {
     status: 'draft' | 'published';
     definition: unknown;
   };
-  'grants.application': { id: string; round_id: string; organisation_id: string; status: string };
+  'grants.application': {
+    id: string;
+    round_id: string;
+    organisation_id: string | null;
+    status: string;
+  };
   'grants.round': {
     id: string;
     closes_at: Date;

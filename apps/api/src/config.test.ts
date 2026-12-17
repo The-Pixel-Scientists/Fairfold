@@ -547,6 +547,38 @@ describe('loadModuleSettings', () => {
       marketing: undefined,
       forms: undefined,
       assure: { registryKeys: {}, sanctionsListUrl: undefined },
+      warehouse: { secret: undefined, hostingIdentity: false, privateNetwork: false },
+    });
+  });
+
+  describe('warehouse feeds', () => {
+    it('reads the secret by key version and the two switches', () => {
+      const { warehouse } = loadModuleSettings(
+        {
+          TPS_WAREHOUSE_SECRET: A,
+          TPS_WAREHOUSE_SECRET_2: B,
+          TPS_WAREHOUSE_SECRET_CURRENT: '2',
+          TPS_WAREHOUSE_HOSTING_IDENTITY: '1',
+          TPS_WAREHOUSE_PRIVATE_NETWORK: '0',
+        },
+        readFile,
+      );
+      expect(warehouse?.secret?.current).toBe(2);
+      expect(warehouse?.secret?.versions.get(1)?.reveal()).toBe(A);
+      expect(warehouse?.hostingIdentity).toBe(true);
+      expect(warehouse?.privateNetwork).toBe(false);
+    });
+
+    it('refuses a switch that is not 1 or 0, and a short secret', () => {
+      expect(
+        problemsOfModules({
+          TPS_WAREHOUSE_SECRET: 'short',
+          TPS_WAREHOUSE_HOSTING_IDENTITY: 'yes',
+        }),
+      ).toEqual([
+        'TPS_WAREHOUSE_SECRET must be at least 32 bytes.',
+        'TPS_WAREHOUSE_HOSTING_IDENTITY must be 1 or 0.',
+      ]);
     });
   });
 

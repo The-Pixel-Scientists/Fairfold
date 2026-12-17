@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The party module's contribution to the shared warehouse (ADR 0016): every
-// organisation and every person, read in the caller's transaction. A person
+// organisation with its verified identifiers as columns (#214), every
+// identifier, and every person, read in the caller's transaction. A person
 // has no name or contact detail here, and the platform's classification
 // filter drops any column whose source is not public or internal.
 
-import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
+import {
+  identifierColumnSchemes,
+  type WarehouseContribution,
+} from '@pixel-scientists/domain/warehouse';
 
 import { identifierSchemeIds } from '../contracts/index.ts';
 import type { Tx } from './tables.ts';
@@ -21,6 +25,7 @@ type WarehouseSources = {
     created_at: Date;
   };
   'party.organisation_identifier': {
+    id: string;
     organisation_id: string;
     scheme: string;
     identifier: string;
@@ -50,14 +55,22 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
         .select(['organisation_id', 'scheme', 'identifier', 'verified_at'])
         .execute();
       const first = new Map<string, (typeof identifiers)[number]>();
+      const verified = new Map<string, Map<string, string>>();
       for (const item of identifiers) {
         const held = first.get(item.organisation_id);
         if (held === undefined || schemeRank(item.scheme) < schemeRank(held.scheme)) {
           first.set(item.organisation_id, item);
         }
+        if (item.verified_at !== null) {
+          const schemes = verified.get(item.organisation_id) ?? new Map<string, string>();
+          schemes.set(item.scheme, item.identifier);
+          verified.set(item.organisation_id, schemes);
+        }
       }
       return organisations.map((row) => {
         const item = first.get(row.id);
+        const schemes = verified.get(row.id);
+        const column = (scheme: string): string | null => schemes?.get(scheme) ?? null;
         return {
           id: row.id,
           status: row.status,
@@ -67,8 +80,31 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
           org_id: item === undefined ? null : `${item.scheme}-${item.identifier}`,
           org_id_verified: item === undefined ? null : item.verified_at !== null,
           created_at: row.created_at.toISOString(),
+          identifier_gb_chc: column(identifierColumnSchemes.identifier_gb_chc),
+          identifier_gb_sc: column(identifierColumnSchemes.identifier_gb_sc),
+          identifier_gb_nic: column(identifierColumnSchemes.identifier_gb_nic),
+          identifier_gb_coh: column(identifierColumnSchemes.identifier_gb_coh),
+          identifier_gb_mpr: column(identifierColumnSchemes.identifier_gb_mpr),
+          identifier_xi_ror: column(identifierColumnSchemes.identifier_xi_ror),
         };
       });
+    },
+    async organisation_identifier(tx) {
+      const rows = await tx
+        .$extendTables<WarehouseSources>()
+        .selectFrom('party.organisation_identifier')
+        .select(['id', 'organisation_id', 'scheme', 'identifier', 'verified_at'])
+        .orderBy('organisation_id')
+        .orderBy('id')
+        .execute();
+      return rows.map((row) => ({
+        id: row.id,
+        organisation_id: row.organisation_id,
+        scheme: row.scheme,
+        identifier: row.identifier,
+        verified: row.verified_at !== null,
+        verified_at: row.verified_at?.toISOString() ?? null,
+      }));
     },
     async person(tx) {
       const people = await tx

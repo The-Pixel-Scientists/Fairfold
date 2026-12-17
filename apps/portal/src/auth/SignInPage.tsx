@@ -5,6 +5,7 @@ import {
   DemoSignInNote,
   ErrorSummary,
   formText,
+  isDemoTab,
   useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
@@ -66,9 +67,12 @@ function SignIn() {
       </form>
       <div className="flex flex-col items-start">
         <Prompt to={FORGOT_PASSWORD_PATH} link="Forgot your password?" />
-        <Prompt to={SIGN_UP_PATH} link="Create an account">
-          New here?
-        </Prompt>
+        {/* In a demo nobody signs up: the personas are the way in. */}
+        {!isDemoTab() && (
+          <Prompt to={SIGN_UP_PATH} link="Create an account">
+            New here?
+          </Prompt>
+        )}
       </div>
     </PageColumn>
   );

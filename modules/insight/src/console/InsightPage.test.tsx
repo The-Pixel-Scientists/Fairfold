@@ -488,3 +488,220 @@ describe('insight data contracts', () => {
     expect(await screen.findByText('Public')).toBeTruthy();
   });
 });
+
+describe('insight dashboards', () => {
+  const DASHBOARD = '66666666-6666-4666-8666-666666666666';
+  const OTHER = '77777777-7777-4777-8777-777777777777';
+  const OLD = '88888888-8888-4888-8888-888888888888';
+  const item = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+  const warehouseDefinition = (id: string, name: string) => ({
+    id,
+    kind: 'warehouse',
+    name,
+    description: null,
+    source: 'grants_application',
+    measures: { [item(2)]: 'count' },
+    groupBy: { [item(3)]: 'programme_title' },
+    filters: {},
+    version: 1,
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const ran = (reportId: string) => ({
+    status: 200,
+    body: {
+      run: {
+        id: RUN,
+        reportId,
+        reportVersion: 1,
+        kind: 'warehouse',
+        outcome: 'shown',
+        disclosureRuleVersion: null,
+        ranAt: now,
+        ranByMembershipId: ME,
+      },
+      columns: [
+        { itemId: item(3), role: 'group' },
+        { itemId: item(2), role: 'measure' },
+      ],
+      rows: [
+        ['Arts', 12],
+        ['Safety', 30],
+      ],
+      truncated: false,
+    },
+  });
+
+  const dashboard = {
+    id: DASHBOARD,
+    name: 'Board pack figures',
+    description: 'What the board sees each quarter.',
+    sharedWith: 'everyone',
+    teamId: null,
+    teamName: null,
+    mine: true,
+    updatedAt: now,
+    tiles: [
+      { reportId: REPORT, reportName: 'Awards by programme', chart: 'bar', archived: false },
+      { reportId: OTHER, reportName: 'Applications by programme', chart: 'table', archived: false },
+      { reportId: OLD, reportName: 'Last year', chart: 'bar', archived: true },
+    ],
+  };
+
+  it('runs each report as it opens, as a chart or a table, and says which no longer run', async () => {
+    const sent = stubApi({
+      [`GET /api/console/dashboards/${DASHBOARD}`]: { status: 200, body: dashboard },
+      [`GET /api/console/reports/${REPORT}`]: {
+        status: 200,
+        body: warehouseDefinition(REPORT, 'Awards by programme'),
+      },
+      [`POST /api/console/reports/${REPORT}/runs`]: ran(REPORT),
+      [`GET /api/console/reports/${OTHER}`]: {
+        status: 200,
+        body: warehouseDefinition(OTHER, 'Applications by programme'),
+      },
+      [`POST /api/console/reports/${OTHER}/runs`]: ran(OTHER),
+    });
+    openInsight(`?view=dashboard&id=${DASHBOARD}`);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Board pack figures' }),
+    ).toBeTruthy();
+    const chart = await screen.findByRole('list', {
+      name: 'Awards by programme: How many by group',
+    });
+    expect(within(chart).getByText('30')).toBeTruthy();
+    expect(
+      await screen.findByRole('table', { name: 'Applications by programme: figures' }),
+    ).toBeTruthy();
+    expect(screen.getByText('This report is archived')).toBeTruthy();
+    expect(screen.getByText('Everyone who reads reports')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Change dashboard' })).toBeTruthy();
+    expect(sent.some(({ key }) => key.includes(OLD))).toBe(false);
+  });
+
+  it('makes a dashboard of warehouse reports in the order chosen', async () => {
+    const created = { ...dashboard, tiles: [] };
+    const sent = stubApi({
+      'GET /api/console/reports': {
+        status: 200,
+        body: {
+          reports: [
+            ...reportList.body.reports,
+            { ...warehouseDefinition(OTHER, 'Applications by programme') },
+          ],
+        },
+      },
+      'GET /api/console/dashboard-teams': { status: 200, body: { teams: [] } },
+      'POST /api/console/dashboards': { status: 201, body: created },
+      [`GET /api/console/dashboards/${DASHBOARD}`]: { status: 200, body: created },
+    });
+    openInsight('?view=dashboard-new');
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Name'), 'Board pack figures');
+    const add = screen.getByLabelText('Add a report');
+    // A monitoring report cannot be a tile.
+    expect(within(add).queryByRole('option', { name: 'Disability monitoring' })).toBeNull();
+    // Sharing with a team is offered only to a member in one.
+    expect(screen.queryByLabelText('A team I am in')).toBeNull();
+    await user.selectOptions(add, OTHER);
+    await user.click(screen.getByRole('button', { name: 'Add report' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Show Applications by programme as' }),
+      'table',
+    );
+    await user.click(screen.getByLabelText('Everyone who reads reports'));
+    await user.click(screen.getByRole('button', { name: 'Create dashboard' }));
+
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key === 'POST /api/console/dashboards')).toBe(true);
+    });
+    expect(sent.find(({ key }) => key === 'POST /api/console/dashboards')?.body).toEqual({
+      name: 'Board pack figures',
+      description: null,
+      sharedWith: 'everyone',
+      teamId: null,
+      tiles: [{ reportId: OTHER, chart: 'table' }],
+    });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Board pack figures' }),
+    ).toBeTruthy();
+  });
+});
+
+describe('emailing a report', () => {
+  const warehouse = {
+    ...monitoringDefinition,
+    kind: 'warehouse',
+    name: 'Awards by programme',
+    source: 'grants_application',
+    measures: { '00000000-0000-4000-8000-000000000002': 'count' },
+    groupBy: { '00000000-0000-4000-8000-000000000003': 'programme_title' },
+    version: 1,
+  };
+  const saved = {
+    timezone: 'Europe/London',
+    schedule: {
+      id: RUN,
+      reportId: REPORT,
+      frequency: 'weekly',
+      day: 3,
+      hour: 8,
+      recipients: 'me',
+      teamId: null,
+      teamName: null,
+      paused: false,
+      nextSendAt: '2027-04-07T07:00:00.000Z',
+      lastSentAt: null,
+    },
+  };
+
+  it('sets up a weekly email to the member, then says when it next goes', async () => {
+    const sent = stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: warehouse },
+      [`GET /api/console/reports/${REPORT}/schedule`]: {
+        status: 200,
+        body: { timezone: 'Europe/London', schedule: null },
+      },
+      'GET /api/console/dashboard-teams': { status: 200, body: { teams: [] } },
+      [`PUT /api/console/reports/${REPORT}/schedule`]: { status: 200, body: saved },
+    });
+    openInsight(`?view=report&id=${REPORT}`);
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Email this report' }));
+    await user.selectOptions(screen.getByLabelText('Day of the week'), '3');
+    await user.selectOptions(screen.getByLabelText('Time'), '8');
+    expect(screen.getByText('In London time.')).toBeTruthy();
+    // With no team, the member can only send it to themselves.
+    expect(screen.queryByLabelText('A team I am in')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Start emailing' }));
+
+    expect(
+      await screen.findByText(
+        /Emailed to you every Wednesday at 08:00, London time\. Next on 7 April 2027\./,
+      ),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({
+      frequency: 'weekly',
+      day: 3,
+      hour: 8,
+      recipients: 'me',
+      teamId: null,
+      paused: false,
+    });
+  });
+
+  it('is not offered for an equality monitoring report', async () => {
+    stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: monitoringDefinition },
+    });
+    openInsight(`?view=report&id=${REPORT}`);
+    expect(await screen.findByRole('button', { name: 'Run report' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Email this report' })).toBeNull();
+  });
+});

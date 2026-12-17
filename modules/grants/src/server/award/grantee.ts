@@ -4,8 +4,9 @@
 // portal routes, for the grant a grantee reports figures for, and its
 // console list, for each grant's name.
 
-import { organisationSummaries, personIdForUser } from '@pixel-scientists/party/server';
+import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Tx } from '../programme/tables.ts';
 import { submissionsDb } from '../submissions/tables.ts';
@@ -61,13 +62,16 @@ export async function grantLabels(
   const rows = await submissionsDb(tx)
     .selectFrom('grants.application as a')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
-    .select(['a.id', 'a.organisation_id', 'r.title'])
+    .select((eb) => [
+      'a.id',
+      eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
+      'r.title',
+    ])
     .where('a.id', 'in', applicationIds)
     .execute();
-  const organisations = new Map(
-    (await organisationSummaries(tx, [...new Set(rows.map((row) => row.organisation_id))])).map(
-      ({ id, name }) => [id, name],
-    ),
+  const organisations = await applicantNames(
+    tx,
+    rows.map((row) => row.organisation_id),
   );
   return new Map(
     rows.map((row) => [row.id, `${organisations.get(row.organisation_id) ?? ''}, ${row.title}`]),

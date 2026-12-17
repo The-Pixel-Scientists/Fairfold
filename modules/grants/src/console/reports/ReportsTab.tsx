@@ -56,6 +56,24 @@ function ReportAnswers({ report }: { report: Report }) {
   );
 }
 
+/** The notes on each section it was last sent back with, while the applicant changes it. */
+function ReturnNotes({ report }: { report: Report }) {
+  if (report.state !== 'returned' || report.returnNotes.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h4 className="text-body font-semibold text-ink">Notes sent back on each section</h4>
+      <dl className="flex flex-col gap-2">
+        {report.returnNotes.map((note) => (
+          <div key={note.sectionId}>
+            <dt className="text-body font-semibold text-ink">{note.section}</dt>
+            <dd className="whitespace-pre-line text-body text-ink">{note.note}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 /** The text of a report sent as a message before report forms, without the title line it starts with. */
 const reportText = (body: string) => body.replace(/^Progress report: [^\n]*\n\n/, '');
 
@@ -121,18 +139,29 @@ function ReturnForm({
   onDone: Change;
 }) {
   const [reason, setReason] = useState('');
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const id = `reason-${report.id}`;
+  const sections = report.definition?.sections ?? [];
+  const noteId = (sectionId: string) => `note-${report.id}-${sectionId}`;
   const form = useSubmit(
-    [id],
+    [id, ...sections.map((section) => noteId(section.id))],
     naming(
       () => id,
       async () => {
-        if (reason.trim() === '') {
-          throw new ProblemError(400, 'Check the reason.', {
-            errors: [{ field: id, message: reportMessages.reason }],
-          });
-        }
-        onDone(await sendBack(submissionId, report.id, reason));
+        const errors = [
+          ...(reason.trim() === '' ? [{ field: id, message: reportMessages.reason }] : []),
+          ...sections
+            .filter((section) => (notes[section.id] ?? '').trim().length > 1000)
+            .map((section) => ({
+              field: noteId(section.id),
+              message: reportMessages.sectionNoteTooLong,
+            })),
+        ];
+        if (errors.length > 0) throw new ProblemError(400, 'Check the reason.', { errors });
+        const given = sections
+          .map((section) => ({ sectionId: section.id, note: (notes[section.id] ?? '').trim() }))
+          .filter((note) => note.note !== '');
+        onDone(await sendBack(submissionId, report.id, reason, given));
       },
     ),
   );
@@ -158,6 +187,40 @@ function ReturnForm({
           }}
         />
       </FormField>
+      {sections.length > 0 && (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-body font-semibold text-ink">
+            What to change in each section
+          </legend>
+          <p className="text-body text-muted">
+            Optional. The applicant sees each note beside its section when they open the report.
+            Leave a box empty where nothing needs to change.
+          </p>
+          {sections.map((section) => (
+            <FormField
+              key={section.id}
+              id={noteId(section.id)}
+              label={
+                <>
+                  {section.title}
+                  <span className="sr-only"> in {report.title}</span>
+                </>
+              }
+              error={form.errorFor(noteId(section.id))}
+            >
+              <Textarea
+                name={noteId(section.id)}
+                rows={2}
+                value={notes[section.id] ?? ''}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setNotes((current) => ({ ...current, [section.id]: value }));
+                }}
+              />
+            </FormField>
+          ))}
+        </fieldset>
+      )}
       <div>
         <Button type="submit" aria-disabled={form.pending || undefined}>
           Send it back<span className="sr-only"> {report.title}</span>
@@ -208,6 +271,7 @@ function ReportItem({
         </blockquote>
       )}
       <ReportAnswers report={report} />
+      <ReturnNotes report={report} />
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

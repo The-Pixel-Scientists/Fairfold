@@ -2,14 +2,15 @@
 
 Choose **Data** in the main navigation to download your data in open formats.
 The page offers two downloads. Neither holds personal details, and only awards
-you have released are included.
+you have released are included. Lists and board packs download from their
+own pages: see [Lists as CSV](#lists-as-csv) and [Board packs](#board-packs).
 
 ## Who can download
 
-| Download | Permission | Roles that have it |
-| --- | --- | --- |
-| 360Giving file | Export grants data | Administrator |
-| Warehouse snapshot | Export the warehouse | Administrator |
+| Download           | Permission           | Roles that have it |
+| ------------------ | -------------------- | ------------------ |
+| 360Giving file     | Export grants data   | Administrator      |
+| Warehouse snapshot | Export the warehouse | Administrator      |
 
 To choose which programme or round goes in the 360Giving file, you also need
 the **Programme manager** role. Without it the page says "You cannot choose a
@@ -65,9 +66,10 @@ all rounds has no released awards yet". Release decisions first. See [Releasing 
 
 ## The warehouse snapshot
 
-One SQL file with a copy of your data as it stands now. Load it into
-PostgreSQL 16 or later to ask your own questions. It does not update. Download
-a new one when you want fresh numbers.
+One SQL file with a copy of your data as it stands now, and every earlier
+version of each row that Fairfold has kept since the first snapshot. Load it
+into PostgreSQL 16 or later to ask your own questions. It does not update.
+Download a new one when you want fresh numbers.
 
 1. Under **Warehouse snapshot**, choose **Download warehouse snapshot**.
 2. The page says "Saved" with the file's name.
@@ -79,7 +81,13 @@ a new one when you want fresh numbers.
   answers;
 - scores, without reviewers' comments;
 - the awards you have released, as commitments;
-- a date table that follows your financial year.
+- a date table that follows your financial year;
+- each organisation's verified charity, company and other register numbers,
+  so you can join your own data to it.
+
+Tables are named for what they hold: `dim_` for things such as organisations,
+`fct_` for events and amounts such as awards, `brg_` for links between two
+things and `agg_` for totals worked out in advance.
 
 **Show the tables** lists each table and what it holds.
 
@@ -95,7 +103,29 @@ the operator for a copy.
 How to load the file is in
 [Load the warehouse snapshot into PostgreSQL](../self-hosting/warehouse-snapshot.md).
 
-## Not yet available
+## Lists as CSV
 
-- CSV export of a saved view of applications: not yet available.
-- Board packs: not yet available.
+Most lists in the console, such as submissions, grants, payments and team
+members, have **Download CSV** above the table. The file holds the rows the
+list shows with your filters and search applied, in the columns the list
+offers for download. You need the **Download lists as CSV** permission.
+
+Every download is recorded in the [audit log](audit-log.md), with the list
+and how many rows it held.
+
+## Board packs
+
+There are two kinds.
+
+**From submissions.** On **Submissions**, tick the applications the board will
+discuss and choose **Create board pack**. One pack holds up to 50
+applications. The pack is made in the background: the page shows its progress
+and a download when it is ready. You need the **Export grants data for
+360Giving** permission.
+
+**From a meeting.** On a board meeting's page, choose **Download board pack
+(PDF)**. It is built from what Fairfold holds at that moment: the meeting
+and who sits on the group, the agenda with its notes, each decision with the
+organisations it is about and how the vote fell, and the minutes once they are
+approved. It says that a member declared an interest, but not what the
+interest is.

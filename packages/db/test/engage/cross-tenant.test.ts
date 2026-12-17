@@ -39,6 +39,16 @@ const addStory = async (client: pg.ClientBase, tenant: TestTenant) => {
   return { member, story: await insertRow(client, 'engage.story', storyRow(tenant, member)) };
 };
 
+/** An event on one day, made and last changed by the member. */
+const eventRow = (tenant: TestTenant, member: string): Row => ({
+  tenant_id: tenant.id,
+  title: 'Synthetic convening',
+  kind: 'convening',
+  starts_on: '2027-03-01',
+  created_by: member,
+  updated_by: member,
+});
+
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'engage.mailing': async (client, tenant) => mailingRow(tenant, await addMember(client, tenant)),
   'engage.delivery': async (client, tenant) => {
@@ -46,6 +56,17 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     return deliveryRow(tenant, parts.mailing, parts.person);
   },
   'engage.story': async (client, tenant) => storyRow(tenant, await addMember(client, tenant)),
+  'engage.mailing_template': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      name: 'Synthetic template',
+      subject: 'Synthetic subject',
+      body: 'A plainly synthetic body.',
+      created_by: member,
+      updated_by: member,
+    };
+  },
   'engage.story_consent': async (client, tenant) => {
     const { member, story } = await addStory(client, tenant);
     return {
@@ -54,6 +75,19 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       person_id: await addPerson(client, tenant),
       given_on: '2026-12-01',
       given_how: 'in_writing',
+      created_by: member,
+      updated_by: member,
+    };
+  },
+  'engage.event': async (client, tenant) => eventRow(tenant, await addMember(client, tenant)),
+  'engage.event_attendee': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    const event = await insertRow(client, 'engage.event', eventRow(tenant, member));
+    return {
+      tenant_id: tenant.id,
+      event_id: event,
+      person_id: await addPerson(client, tenant),
+      status: 'registered',
       created_by: member,
       updated_by: member,
     };

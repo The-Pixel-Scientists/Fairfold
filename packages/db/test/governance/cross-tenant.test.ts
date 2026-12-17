@@ -19,6 +19,7 @@ import {
 import {
   addGovernanceParts,
   agendaItemRow,
+  attendanceRow,
   boardRow,
   decisionRow,
   insertOutcome,
@@ -43,6 +44,12 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     decisionRow(tenant, await addGovernanceParts(client, tenant)),
   'governance.delegation_rule': async (client, tenant) =>
     ruleRow(tenant, await addMember(client, tenant)),
+  'governance.meeting_attendance': async (client, tenant) =>
+    attendanceRow(
+      tenant,
+      await addGovernanceParts(client, tenant),
+      await addPerson(client, tenant),
+    ),
   'governance.board_member': async (client, tenant) =>
     seatRow(tenant, await addGovernanceParts(client, tenant), await addPerson(client, tenant)),
   'governance.declared_interest': async (client, tenant) =>

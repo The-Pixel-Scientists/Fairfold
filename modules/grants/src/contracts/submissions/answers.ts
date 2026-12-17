@@ -39,7 +39,10 @@ export const submissionSummarySchema = z.object({
   programme: z.object({ id: idSchema, title: z.string() }),
   round: z.object({ id: idSchema, title: z.string() }),
   stage: stageRefSchema,
+  /** The applicant: the organisation, or the person for an individual's application (#209). */
   organisation: z.object({ id: idSchema, name: z.string() }),
+  /** Whether an organisation or an individual applies. Absent from an older server: an organisation. */
+  applicantKind: z.enum(['organisation', 'individual']).optional(),
   status: submissionStatusSchema,
   submittedAt: z.iso.datetime(),
   late: z.boolean(),
@@ -50,6 +53,11 @@ export const submissionSummarySchema = z.object({
    * applicant. Absent from an older server, which reads as none.
    */
   decision: z.object({ outcome: outcomeSchema, released: z.boolean() }).nullable().optional(),
+  /**
+   * Whether it has been sent back to its applicant for changes they have not
+   * yet sent (migration 0300). Absent from an older server, which sends none back.
+   */
+  withApplicant: z.boolean().optional(),
 });
 
 export type SubmissionSummary = z.infer<typeof submissionSummarySchema>;
@@ -148,6 +156,11 @@ export const submissionSchema = submissionSummarySchema.extend({
     email: z.string(),
   }),
   submittedBy: memberRefSchema.nullable().optional(),
+  /** The organisation hosting an individual's work, where the round asks for one. */
+  host: z
+    .object({ id: idSchema, name: z.string(), href: z.string().nullable() })
+    .nullable()
+    .optional(),
   organisationSnapshot: organisationSnapshotSchema.nullable().optional(),
   currentOrganisation: currentOrganisationSchema.optional(),
   withdrawnAt: z.iso.datetime().nullable(),
@@ -158,6 +171,10 @@ export const submissionSchema = submissionSummarySchema.extend({
 export type Submission = z.infer<typeof submissionSchema>;
 
 /** How many submissions moved; those already in the stage are left as they are. */
-export const stageMoveResultSchema = z.object({ moved: z.int() });
+/**
+ * What a move did: how many moved, and how many now wait for sign-off
+ * because their path needs it (flow/flow.ts). An older server leaves out `waiting`.
+ */
+export const stageMoveResultSchema = z.object({ moved: z.int(), waiting: z.int().optional() });
 
 export type StageMoveResult = z.infer<typeof stageMoveResultSchema>;

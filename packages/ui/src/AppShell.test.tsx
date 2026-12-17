@@ -193,7 +193,45 @@ describe('AppShell', () => {
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open account menu' }));
     await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menu' }));
+    await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Programmes' }));
+  });
+
+  it('folds the navigation behind a Menu button on narrow screens, and again after a link', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell productName="Fairfold Grants" navigation={navigation}>
+        <h1>Programmes</h1>
+      </AppShell>,
+    );
+
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(menu.getAttribute('aria-controls')).toBe(nav.id);
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.className).toMatch(/(^| )hidden( |$)/);
+    expect(nav.className).toContain('md:block');
+
+    await user.click(menu);
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.className).not.toMatch(/(^| )hidden( |$)/);
+
+    const link = screen.getByRole('link', { name: 'Reviews' });
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+    });
+    await user.click(link);
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('has no Menu button without navigation', () => {
+    render(
+      <AppShell productName="Fairfold Grants">
+        <h1>Programmes</h1>
+      </AppShell>,
+    );
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
   });
 
   it('sets the density for everything inside it', () => {

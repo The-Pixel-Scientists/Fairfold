@@ -522,3 +522,45 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     removeDecision,
   };
 }
+
+/** A decision as another module names it: its title, outcome, date and group. */
+export interface DecisionLabel {
+  readonly id: string;
+  readonly title: string;
+  readonly outcome: string;
+  readonly decidedOn: string;
+  readonly board: string;
+}
+
+/**
+ * Decisions as other modules pick and show them (#208): the named ones, or
+ * with none named the most recent, newest first, for a picker.
+ */
+export async function decisionLabels(
+  tx: Tx,
+  ids?: readonly string[],
+  limit = 200,
+): Promise<readonly DecisionLabel[]> {
+  if (ids?.length === 0) return [];
+  let query = governanceDb(tx)
+    .selectFrom('governance.decision_record as d')
+    .innerJoin('governance.board as b', 'b.id', 'd.board_id')
+    .select((eb) => [
+      'd.id',
+      'd.title',
+      'd.outcome',
+      eb.cast<string>('d.decided_on', 'text').as('decided_on'),
+      'b.name as board',
+    ])
+    .orderBy('d.decided_on', 'desc')
+    .orderBy('d.id');
+  query = ids === undefined ? query.limit(limit) : query.where('d.id', 'in', [...ids]);
+  const rows = await query.execute();
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    outcome: row.outcome,
+    decidedOn: row.decided_on,
+    board: row.board,
+  }));
+}

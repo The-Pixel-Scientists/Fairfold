@@ -115,8 +115,8 @@ type AmountRule = Pick<
 
 function amountProblem(field: AmountRule, value: unknown, say = questionWords) {
   const parsed = moneySchema.safeParse(value);
-  // GBP is the only currency, so the money check also checks the field's currency.
-  if (!parsed.success) return say.amountInPounds;
+  // An amount in another currency than the question's is refused like one that is not an amount.
+  if (!parsed.success || parsed.data.currency !== field.currency) return say.amountInPounds;
   const amount = parsed.data.amountMinor;
   const min = { amountMinor: field.minMinor, currency: field.currency };
   if (field.maxMinor === undefined)

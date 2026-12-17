@@ -54,8 +54,18 @@ export interface CheckedMessage {
    * unsubscribe page at `/<slug>/unsubscribe`. A marketing message without one fails.
    */
   readonly portalSlug?: string;
+  /**
+   * A page of the funder's portal the message asks the person to open, such
+   * as a form to answer: a path after the slug, starting with `/`. It goes
+   * on a line of its own after the message, with the words before it. A
+   * message with one and no slug fails.
+   */
+  readonly link?: { readonly words: string; readonly path: string };
   readonly requestId?: string;
 }
+
+/** A path inside the portal: segments of letters, digits, `-` and `_`. */
+const PORTAL_PATH = /^(?:\/[A-Za-z0-9_-]+)+$/;
 
 /** A funder's slug as the portal's paths hold it. */
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -104,6 +114,11 @@ export function createCheckedSender(deps: CheckedDependencies) {
 
     let unsubscribe;
     let text = input.text;
+    if (input.link !== undefined) {
+      if (input.portalSlug === undefined || !SLUG.test(input.portalSlug)) return failed();
+      if (!PORTAL_PATH.test(input.link.path)) return failed();
+      text += `\n\n${input.link.words}: ${deps.portalOrigin}/${input.portalSlug}${input.link.path}`;
+    }
     if (input.message.kind === 'marketing') {
       if (input.portalSlug === undefined || !SLUG.test(input.portalSlug)) return failed();
       try {

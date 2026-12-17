@@ -8,6 +8,7 @@
 // is found through lockOwn(), which names the applicant, so anyone else's is
 // not there. Saving is not audited, as saving a draft's answers is not.
 
+import { applicationCurrency } from '../currency.ts';
 import type {
   ApplicantBudget,
   ApplicantBudgetInput,
@@ -68,7 +69,7 @@ export function applicantBudgetHandlers(deps: ApplicationDependencies) {
     return {
       request,
       canChange: request !== 'none' && application.status === 'draft',
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, application.id),
       lines,
       totalMinor: lines.reduce((total, line) => total + line.plannedMinor, 0),
     };

@@ -8,6 +8,7 @@
 // for a member who may read applications. Each download is recorded as a
 // read of the meeting.
 
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 import { organisationFigures } from '@pixel-scientists/grants/server';
 import type { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import type { MeetingPack, PackSection } from '@pixel-scientists/governance/server';
@@ -19,8 +20,7 @@ import type { Handler } from '../routes/register.ts';
 
 type PackRoute = typeof governanceRoutes.downloadMeetingPack;
 
-const pounds = (minor: number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(minor / 100);
+const pounds = (amountMinor: number, currency: Currency) => formatMoney({ amountMinor, currency });
 
 /** The funding figures behind the decisions, where grants holds any. */
 async function figuresSection(
@@ -44,8 +44,8 @@ async function figuresSection(
           names.get(row.organisationId) ?? 'Organisation not on record',
           String(row.applications),
           String(row.funded),
-          pounds(row.awardedMinor),
-          pounds(row.paidMinor),
+          pounds(row.awardedMinor, row.currency),
+          pounds(row.paidMinor, row.currency),
         ]),
       },
     ],

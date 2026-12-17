@@ -5,8 +5,8 @@
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { stepUp } from '@pixel-scientists/domain/auth';
-import { StepUpDialog, useSession } from '@pixel-scientists/ui';
-import type { SessionData, StepUpCredentials } from '@pixel-scientists/ui';
+import { confirmedSession, StepUpDialog, useSession } from '@pixel-scientists/ui';
+import type { SessionData, StepUpAnswer } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -20,17 +20,21 @@ export const needsStepUp = (error: unknown): boolean =>
 
 /** A refused password or code gets one message, so nothing says which part was wrong. */
 export async function confirmItsYou(
-  credentials: StepUpCredentials,
+  answer: StepUpAnswer,
   setSession: (session: SessionData) => void,
 ): Promise<void> {
-  try {
-    setSession(await call(stepUp, { body: credentials }));
-  } catch (error) {
-    if (error instanceof ProblemError && (error.status === 401 || error.status === 403)) {
-      throw new ProblemError(error.status, STEP_UP_FAILED);
-    }
-    throw error;
-  }
+  setSession(
+    await confirmedSession(answer, async (credentials) => {
+      try {
+        return await call(stepUp, { body: credentials });
+      } catch (error) {
+        if (error instanceof ProblemError && (error.status === 401 || error.status === 403)) {
+          throw new ProblemError(error.status, STEP_UP_FAILED);
+        }
+        throw error;
+      }
+    }),
+  );
 }
 
 export interface StepUp {
@@ -74,8 +78,8 @@ export function useStepUp(): StepUp {
         answer?.(confirmed.current);
         setAnswer(null);
       }}
-      onConfirm={async (credentials) => {
-        await confirmItsYou(credentials, setSession);
+      onConfirm={async (reply) => {
+        await confirmItsYou(reply, setSession);
         confirmed.current = true;
       }}
     />

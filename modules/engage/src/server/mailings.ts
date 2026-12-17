@@ -4,9 +4,21 @@
 // removed. Audit events name the mailing and the fields changed, never a
 // subject line or the message's words.
 
-import type { AudienceOptions, Mailing, MailingInput, MailingList } from '../contracts/index.ts';
+import type {
+  AudienceOptions,
+  FormReplies,
+  Mailing,
+  MailingInput,
+  MailingList,
+} from '../contracts/index.ts';
 import { engageRefusals } from '../contracts/index.ts';
-import { engageDb, type Args, type EngageDependencies, type MailingParams } from './context.ts';
+import {
+  engageDb,
+  type Args,
+  type EngageDependencies,
+  type MailingParams,
+  type Tx,
+} from './context.ts';
 import {
   audienceOf,
   countDeliveries,
@@ -42,6 +54,7 @@ function changedFields(row: MailingRow, input: MailingInput) {
     row.body === input.body ? [] : ['body'],
     sameAudience(row, input.audience) ? [] : ['audience_kind', 'audience_id'],
     row.purpose === input.purpose ? [] : ['purpose'],
+    row.form_id === input.formId ? [] : ['form_id'],
   ].flat();
   return Object.fromEntries(changed.map((field) => [`engage.mailing.${field}`, {}]));
 }
@@ -62,8 +75,40 @@ export function mailingHandlers(deps: EngageDependencies) {
     return { mailings: rows.map((row) => toSummary(row, counts.get(row.id))) };
   }
 
-  function listAudienceOptions({ tx }: Args<unknown>): Promise<AudienceOptions> {
-    return deps.audiences.options(tx);
+  async function listAudienceOptions({ tx }: Args<unknown>): Promise<AudienceOptions> {
+    const [audiences, forms] = await Promise.all([
+      deps.audiences.options(tx),
+      deps.forms.options(tx),
+    ]);
+    return { ...audiences, forms: [...forms] };
+  }
+
+  /** Refuses a form a mailing may not ask people to answer. */
+  async function checkForm(tx: Tx, formId: string | null): Promise<void> {
+    if (formId === null || (await deps.forms.takes(tx, formId))) return;
+    throw deps.refuse(400, engageRefusals.formNotOpen, [
+      { field: 'body.formId', message: engageRefusals.formNotOpen },
+    ]);
+  }
+
+  async function getFormReplies({ tx, input }: Args<MailingParams>): Promise<FormReplies> {
+    const row = await readMailingRow(tx, input.params.mailingId);
+    if (row === undefined) throw deps.notFound();
+    if (row.form_id === null) throw deps.refuse(409, engageRefusals.noForm);
+    const sent = await engageDb(tx)
+      .selectFrom('engage.delivery')
+      .select('person_id')
+      .where('mailing_id', '=', row.id)
+      .where('state', '=', 'sent')
+      .execute();
+    const people = sent.map((delivery) => delivery.person_id);
+    const answered = await deps.forms.answered(tx, row.form_id, people);
+    return {
+      formId: row.form_id,
+      title: await deps.forms.title(tx, row.form_id),
+      sent: people.length,
+      answered: answered.size,
+    };
   }
 
   async function getMailing({ tx, input }: Args<MailingParams>): Promise<Mailing> {
@@ -77,7 +122,8 @@ export function mailingHandlers(deps: EngageDependencies) {
     context,
     input,
   }: Args<{ body: MailingInput }>): Promise<Mailing> {
-    const { name, subject, body, audience, purpose } = input.body;
+    const { name, subject, body, audience, purpose, formId } = input.body;
+    await checkForm(tx, formId);
     const row = await engageDb(tx)
       .insertInto('engage.mailing')
       .values((eb) => ({
@@ -87,6 +133,7 @@ export function mailingHandlers(deps: EngageDependencies) {
         body,
         ...audienceColumns(audience),
         purpose,
+        form_id: formId,
         created_by: context.membership.id,
         updated_by: context.membership.id,
       }))
@@ -107,7 +154,8 @@ export function mailingHandlers(deps: EngageDependencies) {
     if (before.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
     const changes = changedFields(before, input.body);
     if (Object.keys(changes).length === 0) return toMailing(tx, before);
-    const { name, subject, body, audience, purpose } = input.body;
+    const { name, subject, body, audience, purpose, formId } = input.body;
+    if (formId !== before.form_id) await checkForm(tx, formId);
     const row = await engageDb(tx)
       .updateTable('engage.mailing')
       .set({
@@ -116,6 +164,7 @@ export function mailingHandlers(deps: EngageDependencies) {
         body,
         ...audienceColumns(audience),
         purpose,
+        form_id: formId,
         updated_by: context.membership.id,
       })
       .where('id', '=', mailingId)
@@ -139,6 +188,7 @@ export function mailingHandlers(deps: EngageDependencies) {
     listMailings,
     listAudienceOptions,
     getMailing,
+    getFormReplies,
     createMailing,
     updateMailing,
     removeMailing,

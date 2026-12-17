@@ -153,7 +153,7 @@ describe('public round schemas', () => {
     ).toBe(false);
     expect(refused({ ...round, awardMinimum: pounds(30_000) })).toBe(true);
     expect(refused({ ...round, awardMinimum: round.awardMaximum })).toBe(false);
-    expect(refused({ ...round, awardMinimum: { ...pounds(1), currency: 'EUR' } })).toBe(true);
+    expect(refused({ ...round, awardMinimum: { ...pounds(1), currency: 'XYZ' } })).toBe(true);
     expect(refused({ ...round, awardMinimum: { ...pounds(1), formatted: '£1' } })).toBe(true);
   });
 
@@ -163,7 +163,8 @@ describe('public round schemas', () => {
     const signedIn = keys(openRoundSchema);
     const published = keys(publicRoundSchema);
     expect(published.filter((key) => !signedIn.includes(key))).toEqual(['eligibility', 'opensAt']);
-    expect(signedIn.filter((key) => !published.includes(key))).toEqual([]);
+    // Who applies (#209) shows to a signed-in applicant, who starts on it; the public list leaves it out.
+    expect(signedIn.filter((key) => !published.includes(key))).toEqual(['applicants', 'host']);
     const signedInProgramme = keys(openRoundSchema.shape.programme);
     const publishedProgramme = keys(publicRoundSchema.shape.programme);
     expect(publishedProgramme.every((key) => signedInProgramme.includes(key))).toBe(true);

@@ -7,6 +7,7 @@ import { checklistRoutes } from './checklists.ts';
 import { duplicateRoutes } from './duplicates.ts';
 import { lookupRoutes } from './lookups.ts';
 import { matchRoutes } from './matches.ts';
+import { riskRoutes } from './risk.ts';
 import { screeningRoutes } from './screening.ts';
 import { visitRoutes } from './visits.ts';
 
@@ -17,4 +18,5 @@ export const assureRoutes = {
   ...duplicateRoutes,
   ...checklistRoutes,
   ...visitRoutes,
+  ...riskRoutes,
 } as const;

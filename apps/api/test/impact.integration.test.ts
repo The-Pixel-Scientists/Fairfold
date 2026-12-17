@@ -190,6 +190,8 @@ function everyRoute(made: {
     ['POST', FRAMEWORKS, frameworkBody().body, 'manage'],
     ['PUT', `${FRAMEWORKS}/${f}`, frameworkBody().body, 'manage'],
     ['GET', `${FRAMEWORKS}/${f}/summary`, undefined, 'read'],
+    ['GET', `${FRAMEWORKS}/${f}/roll-up`, undefined, 'read'],
+    ['GET', `${FRAMEWORKS}/${f}/indicator-grants?indicatorId=${indicator}`, undefined, 'read'],
     ['GET', PROGRAMMES, undefined, 'read'],
     ['GET', `${FRAMEWORKS}/${f}/targets`, undefined, 'read'],
     ['POST', TARGETS, targetBody(f, indicator, period(2030)), 'manage'],
@@ -242,7 +244,7 @@ describe('who may use the impact routes', () => {
     const { made } = await aFrameworkInUse();
     const before = await counts();
     const routes = everyRoute(made);
-    expect(routes).toHaveLength(19);
+    expect(routes).toHaveLength(21);
     for (const [method, url, body] of routes) {
       const reviewer = await send(method, url, body, t.reviewerA);
       expect(reviewer.statusCode, `${method} ${url}`).toBe(403);
@@ -316,7 +318,7 @@ describe('another tenant’s records', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(16);
+    expect(withId).toBe(18);
     expect(await counts()).toEqual(before);
     const listed = await answer<{ frameworks: unknown[] }>(
       send('GET', FRAMEWORKS, undefined, t.managerB),
@@ -1020,6 +1022,164 @@ describe('a framework’s summary', () => {
   });
 });
 
+interface Figures {
+  value: number | null;
+  resultCount: number;
+}
+
+interface Rollup {
+  programmes: { id: string | null; title: string | null }[];
+  grantCount: number;
+  indicators: (Figures & {
+    indicatorId: string;
+    target: number | null;
+    baseline: number | null;
+    grantCount: number;
+    byProgramme: (Figures & {
+      programmeId: string | null;
+      target: number | null;
+      baseline: number | null;
+      grantCount: number;
+    })[];
+    byPeriod: (Figures & { periodEnd: string; target: number | null })[];
+  })[];
+}
+
+interface Grants {
+  grants: (Figures & {
+    applicationId: string;
+    label: string | null;
+    programmeId: string | null;
+    latestPeriodEnd: string;
+  })[];
+  more: number;
+  own: Figures;
+}
+
+describe('a framework’s roll-up across the portfolio', () => {
+  it('combines each indicator by programme, by period and by grant, by its own rule', async () => {
+    const { id, ids } = await aFramework();
+    const [first, second] = await asMigratorIn(t.tenantA.id, async (client) => [
+      await addSubmission(client, t.tenantA),
+      await addSubmission(client, t.tenantA),
+    ]);
+    const from = (submission: typeof first) => ({
+      programmeId: submission.programme,
+      applicationId: submission.application,
+    });
+    for (const [indicator, change] of [
+      [ids.people, { value: 40, ...from(first) }],
+      [ids.people, { value: 10, ...from(first), ...period(2025) }],
+      [ids.people, { value: 25, ...from(second) }],
+      [ids.people, { value: 5 }],
+      [ids.hours, { value: 7.5, ...from(first) }],
+      [ids.hours, { value: 10, ...from(second) }],
+    ] as const) {
+      await aResult(id, indicator, change);
+    }
+    for (const body of [
+      targetBody(id, ids.people, { baseline: 20, target: 100, programmeId: first.programme }),
+      targetBody(id, ids.people, { target: 50, ...period(2025) }),
+    ]) {
+      await answer<Target>(send('POST', TARGETS, body), 201);
+    }
+
+    const all = await answer<Rollup>(
+      send('GET', `${FRAMEWORKS}/${id}/roll-up`, undefined, analyst),
+    );
+    expect(all.grantCount).toBe(2);
+    // Programmes by title, then the funder's own figures, with no programme.
+    expect(
+      all.programmes
+        .slice(0, 2)
+        .map((programme) => programme.id)
+        .sort(),
+    ).toEqual([first.programme, second.programme].sort());
+    expect(all.programmes[2]).toEqual({ id: null, title: null });
+    const [people, hours, rate] = all.indicators;
+    expect(people).toMatchObject({
+      indicatorId: ids.people,
+      value: 80,
+      resultCount: 4,
+      target: 150,
+      baseline: 20,
+      grantCount: 2,
+      byPeriod: [
+        { periodEnd: '2026-03-31', value: 10, resultCount: 1, target: 50 },
+        { periodEnd: '2027-03-31', value: 70, resultCount: 3, target: 100 },
+      ],
+    });
+    expect(
+      new Map(people?.byProgramme.map(({ programmeId, ...rest }) => [programmeId, rest])),
+    ).toEqual(
+      new Map([
+        [first.programme, { value: 50, resultCount: 2, target: 100, baseline: 20, grantCount: 1 }],
+        [
+          second.programme,
+          { value: 25, resultCount: 1, target: null, baseline: null, grantCount: 1 },
+        ],
+        [null, { value: 5, resultCount: 1, target: 50, baseline: null, grantCount: 0 }],
+      ]),
+    );
+    expect(hours).toMatchObject({ value: 8.75, resultCount: 2, target: null, grantCount: 2 });
+    expect(rate).toMatchObject({ value: null, resultCount: 0, byProgramme: [], byPeriod: [] });
+
+    const one = await answer<Rollup>(
+      send('GET', `${FRAMEWORKS}/${id}/roll-up?programmeId=${first.programme}`),
+    );
+    expect(one.programmes.map((programme) => programme.id)).toEqual([first.programme]);
+    expect(one.indicators[0]).toMatchObject({
+      value: 50,
+      grantCount: 1,
+      byPeriod: [
+        { periodEnd: '2026-03-31', value: 10, target: null },
+        { periodEnd: '2027-03-31', value: 40, target: 100 },
+      ],
+    });
+
+    const grants = (query: string) =>
+      answer<Grants>(
+        send('GET', `${FRAMEWORKS}/${id}/indicator-grants?${query}`, undefined, analyst),
+      );
+    const behind = await grants(`indicatorId=${ids.people}`);
+    expect(behind.grants.map(({ label, ...rest }) => [label === null, rest])).toEqual([
+      [
+        false,
+        {
+          applicationId: first.application,
+          programmeId: first.programme,
+          value: 50,
+          resultCount: 2,
+          latestPeriodEnd: '2027-03-31',
+        },
+      ],
+      [
+        false,
+        {
+          applicationId: second.application,
+          programmeId: second.programme,
+          value: 25,
+          resultCount: 1,
+          latestPeriodEnd: '2027-03-31',
+        },
+      ],
+    ]);
+    expect(behind).toMatchObject({ more: 0, own: { value: 5, resultCount: 1 } });
+    const narrowed = await grants(`indicatorId=${ids.people}&programmeId=${second.programme}`);
+    expect(narrowed.grants.map(({ applicationId }) => applicationId)).toEqual([second.application]);
+    expect(narrowed.own).toEqual({ value: null, resultCount: 0 });
+
+    expectLooksMissing(
+      await send('GET', `${FRAMEWORKS}/${id}/indicator-grants?indicatorId=${randomUUID()}`),
+      await send('GET', `${FRAMEWORKS}/${randomUUID()}/indicator-grants?indicatorId=${ids.people}`),
+    );
+    expectLooksMissing(
+      await t.send(t.managerB, 'GET', `${FRAMEWORKS}/${id}/roll-up`),
+      await t.send(t.managerB, 'GET', `${FRAMEWORKS}/${randomUUID()}/roll-up`),
+    );
+  });
+});
+
 describe('the warehouse snapshot', () => {
   /** The rows of one table's COPY block, by column name. */
   function table(text: string, name: string): Record<string, string>[] {
@@ -1090,29 +1250,30 @@ describe('the warehouse snapshot', () => {
     expect(response.statusCode, response.body).toBe(200);
     const text = response.body;
 
-    const row = <T extends { id?: string }>(rows: T[], wanted: string) =>
-      rows.find((candidate) => candidate.id === wanted);
-    expect(row(table(text, 'impact_framework'), id)).toMatchObject({
+    // Each row is one version: the Fairfold id is `<entity>_id` (#214).
+    const row = (rows: Record<string, string>[], key: string, wanted: string) =>
+      rows.find((candidate) => candidate[key] === wanted);
+    expect(row(table(text, 'dim_framework'), 'framework_id', id)).toMatchObject({
       name: framework.name,
       version: '1',
       archived_at: '\\N',
     });
-    expect(row(table(text, 'impact_outcome'), outcome)).toMatchObject({
+    expect(row(table(text, 'dim_outcome'), 'outcome_id', outcome)).toMatchObject({
       framework_id: id,
       name: 'Stronger neighbourhoods',
       position: '0',
     });
-    expect(row(table(text, 'impact_indicator'), people)).toMatchObject({
+    expect(row(table(text, 'dim_indicator'), 'indicator_id', people)).toMatchObject({
       outcome_id: outcome,
       unit: 'people',
       unit_label: '\\N',
       aggregation: 'sum',
     });
-    expect(row(table(text, 'impact_indicator'), visits)).toMatchObject({
+    expect(row(table(text, 'dim_indicator'), 'indicator_id', visits)).toMatchObject({
       unit: 'number',
       unit_label: 'home visits',
     });
-    expect(table(text, 'impact_target').filter((target) => target['framework_id'] === id)).toEqual([
+    expect(table(text, 'fct_target').filter((target) => target['framework_id'] === id)).toEqual([
       expect.objectContaining({
         indicator_id: visits,
         programme_id: '\\N',
@@ -1123,14 +1284,14 @@ describe('the warehouse snapshot', () => {
       }),
     ]);
     // A small figure goes as recorded: it is the funder's own total, not a count made from people's answers.
-    expect(row(table(text, 'impact_result'), measured.id)).toMatchObject({
+    expect(row(table(text, 'fct_result'), 'result_id', measured.id)).toMatchObject({
       indicator_id: people,
       programme_id: '\\N',
       application_id: '\\N',
       value: '3',
       source: 'manual',
     });
-    expect(row(table(text, 'impact_result'), reported.id)).toMatchObject({
+    expect(row(table(text, 'fct_result'), 'result_id', reported.id)).toMatchObject({
       indicator_id: visits,
       programme_id: programme,
       application_id: application,

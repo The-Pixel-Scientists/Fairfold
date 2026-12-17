@@ -62,6 +62,14 @@ const owners: Readonly<Record<string, 'manager' | 'officer'>> = {
   'Hollinsea Sea Cadets': 'manager',
   'Brantmoor Enterprise Hub': 'manager',
   'Hollinsea Makerspace': 'officer',
+  // Funded groups, so the grants register and each grant name a grants officer.
+  'Brantmoor Digital Den': 'manager',
+  'Hollinsea Men’s Shed': 'officer',
+  'Coldwell Staithes Mission Hall Trust': 'manager',
+  'Brantmoor Women’s Network': 'officer',
+  'Low Fellgate Young Carers': 'officer',
+  'Coldwell Coders': 'manager',
+  'Staithes Tidal Energy Club': 'officer',
 };
 
 /** Notes staff left, by group: who, days from seeding, and what. */
@@ -213,6 +221,29 @@ const threads: Readonly<
       ],
     ],
     staffRead: false,
+  },
+  'Coldwell Staithes Gaming Collective': {
+    messages: [
+      [
+        'staff',
+        -30,
+        10,
+        'I am sorry we could not fund the gaming nights this time. The panel liked the idea, but wanted more evidence that local young people would come, such as numbers from your taster sessions or a letter from the youth club. They also felt most of the budget went on equipment for your own premises rather than on sessions. Happy to talk it through on a call if that helps.',
+      ],
+      [
+        'applicant',
+        -29,
+        18,
+        'Thanks for the honest feedback. A call would be great. We are thinking about the Young Makers Fund next: would a smaller ask with more sessions suit that better?',
+      ],
+      [
+        'staff',
+        -28,
+        11,
+        'It could well do. Young Makers funds sessions run by young people themselves, so show who will lead them. I have put a call in for Thursday at 2pm.',
+      ],
+    ],
+    staffRead: true,
   },
   'Low Fellgate Youth Project': {
     messages: [
@@ -384,11 +415,19 @@ export async function writeDesk(writer: PartWriter): Promise<void> {
         const last = times.at(-1) ?? first;
         const lastSide = messages.at(-1)?.[0];
         const lastStaff = times.filter((_, index) => messages[index]?.[0] === 'staff').at(-1);
+        const lastApplicant = times
+          .filter((_, index) => messages[index]?.[0] === 'applicant')
+          .at(-1);
         const threadId = await insert('app.message_thread', {
           tenant_id: tenantId,
           // Each side has read everything up to its own last message, staff
           // the applicant's too where staffRead says so.
-          applicant_read_at: lastSide === 'staff' ? null : new Date(last.getTime() + HOUR),
+          applicant_read_at:
+            lastSide !== 'staff'
+              ? new Date(last.getTime() + HOUR)
+              : lastApplicant === undefined
+                ? null
+                : new Date(lastApplicant.getTime() + HOUR),
           staff_read_at:
             lastSide === 'staff' || staffRead
               ? new Date(last.getTime() + HOUR)

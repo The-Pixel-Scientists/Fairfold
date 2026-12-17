@@ -169,6 +169,7 @@ export function visitHandlers(deps: ChecklistDependencies) {
 
   const shape = (body: VisitUpdate) => ({
     visited_on: body.visitedOn,
+    planned: body.planned,
     visit_type: body.type,
     findings: body.findings,
     follow_ups: JSON.stringify(body.followUps),

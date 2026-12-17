@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The words for each approval step the tools ship, so the inbox and a
+// request's page say "Approve a change to bank details" rather than the
+// step's id. A request names its step by id alone; a step no tool here
+// ships reads as its id in words.
+
+import type {
+  ApprovalRequest,
+  ApprovalStep,
+  WorkflowDefinition,
+} from '@pixel-scientists/domain/workflow';
+import { bankDetailsWorkflow, paymentRunWorkflow } from '@pixel-scientists/finance/contracts';
+import {
+  programmeCaseWorkflow,
+  stageMoveWorkflow,
+  variationWorkflow,
+} from '@pixel-scientists/grants/contracts';
+import { stepLabel } from '@pixel-scientists/ui';
+
+const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
+  bankDetailsWorkflow,
+  paymentRunWorkflow,
+  programmeCaseWorkflow,
+  stageMoveWorkflow,
+  variationWorkflow,
+];
+
+const steps = new Map(
+  shipped.flatMap(({ key, approvalSteps }) =>
+    approvalSteps.map((step) => [`${key}/${step.id}`, step] as const),
+  ),
+);
+
+/** The shipped step a request is for, where a tool here ships it. */
+export function shippedStep(
+  request: Pick<ApprovalRequest, 'definitionKey' | 'stepId'>,
+): ApprovalStep | undefined {
+  return steps.get(`${request.definitionKey}/${request.stepId}`);
+}
+
+/** What the request asks for, in the step's own words where they are known. */
+export function requestLabel(request: Pick<ApprovalRequest, 'definitionKey' | 'stepId'>): string {
+  return shippedStep(request)?.label ?? stepLabel(request);
+}
+
+/** Where a request's subject lives, for the link that shows what is being approved. */
+export interface SubjectPage {
+  readonly to: string;
+  readonly label: string;
+  /**
+   * Why the request is decided there and not here, where deciding also does
+   * the tool's part. Deciding here would record the decision alone.
+   */
+  readonly decidedThere?: string;
+}
+
+const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>> = {
+  // A bank details request names the version, not the payee, so it opens
+  // the payees with a change under way.
+  [bankDetailsWorkflow.key]: () => ({
+    to: '/payments/payees?change=yes',
+    label: 'Open payees with a change under way',
+    decidedThere:
+      'Each approver records how they checked new bank details, so approve or reject this on the payee’s page in Payments.',
+  }),
+  [paymentRunWorkflow.key]: (id) => ({ to: `/payments/runs/${id}`, label: 'Open the payment run' }),
+  [programmeCaseWorkflow.key]: (id) => ({
+    to: `/programmes/${id}/case`,
+    label: 'Open the business case',
+  }),
+  [stageMoveWorkflow.key]: (id) => ({ to: `/submissions/${id}`, label: 'Open the application' }),
+};
+
+/** The page that shows a request's subject, where a tool here has one. */
+export function subjectPage(
+  request: Pick<ApprovalRequest, 'definitionKey' | 'subjectId'>,
+): SubjectPage | undefined {
+  return subjectPages[request.definitionKey]?.(request.subjectId);
+}

@@ -239,6 +239,7 @@ describe('organisation', () => {
         source: { module: 'grants', entityType: 'grants.application', entityId: id(11) },
         summary: null,
         recordedBy: null,
+        loggedEmailId: null,
       },
     ],
     nextCursor: null,
@@ -262,6 +263,69 @@ describe('organisation', () => {
     expect(within(timelineTable).getByText('Application submitted')).toBeTruthy();
     expect(within(timelineTable).queryByRole('link')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Value history' })).toBeNull();
+  });
+
+  it('shows relationships both ways, with dates and whether each is current', async () => {
+    stubFetch({
+      [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
+      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/crm/parties/${id(1)}/relationships`]: {
+        status: 200,
+        body: {
+          relationships: [
+            {
+              id: id(80),
+              kind: 'trustee',
+              kindLabel: 'Trustee',
+              side: 'to',
+              other: { id: id(2), kind: 'person', name: 'Sam Patel' },
+              startsOn: '2022-04-01',
+              endsOn: null,
+              current: true,
+              updatedAt: '2026-11-02T10:00:00.000Z',
+            },
+            {
+              id: id(81),
+              kind: 'partner',
+              kindLabel: 'Partner',
+              side: 'from',
+              other: { id: id(3), kind: 'organisation', name: 'Hillside Network' },
+              startsOn: '2019-01-01',
+              endsOn: '2021-12-31',
+              current: false,
+              updatedAt: '2026-11-02T10:00:00.000Z',
+            },
+          ],
+        },
+      },
+      'GET /console/crm/relationship-kinds': {
+        status: 200,
+        body: {
+          kinds: [
+            { id: 'trustee', label: 'Trustee', from: 'person', shipped: true, archived: false },
+            {
+              id: 'partner',
+              label: 'Partner',
+              from: 'organisation',
+              shipped: true,
+              archived: false,
+            },
+          ],
+        },
+      },
+    });
+    open(`/crm/organisations/${id(1)}`);
+
+    const table = await screen.findByRole('table', { name: 'Relationships of this record' });
+    expect(within(table).getByRole('link', { name: 'Hillside Network' }).getAttribute('href')).toBe(
+      `/crm/organisations/${id(3)}`,
+    );
+    expect(within(table).getByText('Since 1 April 2022')).toBeTruthy();
+    expect(within(table).getByText('Current')).toBeTruthy();
+    expect(within(table).getByText('Ended')).toBeTruthy();
+    expect(within(table).getByText('Partner of')).toBeTruthy();
+    // Changing relationships needs crm.records.manage.
+    expect(screen.queryByRole('button', { name: 'Add relationship' })).toBeNull();
   });
 
   it('links a timeline item to the application for a member who may open it', async () => {

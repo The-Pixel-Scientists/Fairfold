@@ -33,11 +33,18 @@ describe('the insight composition', () => {
 
     expect(jobs.map(({ queue }) => [queue.name, queue.kind])).toEqual([
       ['insight.publication_prepare', 'tenant'],
+      ['insight.report_schedule_scan', 'tenant'],
+      ['insight.report_email_send', 'tenant'],
     ]);
     const { data } = jobs[0]?.queue ?? { data: undefined };
     const runId = randomUUID();
     expect(data?.safeParse({ runId }).success).toBe(true);
     expect(data?.safeParse({ runId, kind: 'three_sixty_giving' }).success).toBe(false);
     expect(data?.safeParse({ runId: 'not an id' }).success).toBe(false);
+    // The scheduled report jobs hold a slot, and one email row's id.
+    const id = randomUUID();
+    expect(jobs[1]?.queue.data.safeParse({ slot: id }).success).toBe(true);
+    expect(jobs[2]?.queue.data.safeParse({ reportEmailId: id }).success).toBe(true);
+    expect(jobs[2]?.queue.data.safeParse({ reportEmailId: id, to: 'a@b.c' }).success).toBe(false);
   });
 });

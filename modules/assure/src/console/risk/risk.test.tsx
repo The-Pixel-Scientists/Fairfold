@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { id, open, stubFetch } from '../harness.test.tsx';
+import { parseCountries } from './RiskSettingsPage.tsx';
+
+const APPLICATION = id(3);
+const ORGANISATION = id(1);
+const stamp = '2026-12-01T10:00:00.000Z';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const rules = {
+  countryFlagAt: 60,
+  countryAction: 'Add the enhanced controls checklist',
+  countrySource: 'Synthetic index 2026',
+  countries: [{ countryCode: 'NG', score: 72 }],
+  sizePercent: 50,
+  sizeAction: 'Legal entity review',
+  reportsShown: true,
+  checkValidMonths: 12,
+  checkWarningDays: 30,
+  updatedAt: stamp,
+};
+
+describe('parsing a pasted country list', () => {
+  it('reads names or codes, and turns round an index where higher is safer', () => {
+    expect(parseCountries('Nigeria, 25\nGB,80\n\n', true)).toEqual({
+      countries: [
+        { countryCode: 'NG', score: 75 },
+        { countryCode: 'GB', score: 20 },
+      ],
+    });
+  });
+
+  it('names the first line that is wrong', () => {
+    expect(parseCountries('GB, 10\nAtlantis, 4', false)).toEqual({
+      problem: 'Line 2: name a country, or give its two-letter code.',
+    });
+    expect(parseCountries('GB, 101', false)).toEqual({
+      problem: 'Line 1: give a whole number score from 0 to 100 after a comma.',
+    });
+    expect(parseCountries('GB, 1\nUnited Kingdom, 2', false)).toEqual({
+      problem: 'Line 2: United Kingdom is listed twice.',
+    });
+  });
+});
+
+describe('risk on an application', () => {
+  it('shows the rating, the suggestion and each signal with what to ask for next', async () => {
+    const user = userEvent.setup();
+    const sent = stubFetch({
+      'GET /console/applications/00000000-0000-4000-8000-000000000003/risk': {
+        status: 200,
+        body: {
+          applicationId: APPLICATION,
+          organisationId: ORGANISATION,
+          rating: null,
+          suggested: 'high',
+          signals: [
+            {
+              kind: 'reports',
+              raised: false,
+              overdue: [],
+            },
+            {
+              kind: 'country',
+              raised: true,
+              threshold: 60,
+              action: 'Add the enhanced controls checklist',
+              countries: [
+                { countryCode: 'NG', score: 72 },
+                { countryCode: 'GB', score: null },
+              ],
+            },
+            {
+              kind: 'size',
+              raised: true,
+              threshold: 50,
+              action: 'Legal entity review',
+              asked: { minor: 6_000_000, currency: 'GBP' },
+              income: {
+                incomeMinor: 10_000_000,
+                currency: 'GBP',
+                yearEnd: '2026-03-31',
+                source: 'annual_accounts',
+                recordedAt: stamp,
+              },
+              percent: 60,
+            },
+          ],
+        },
+      },
+      'GET /console/applications/00000000-0000-4000-8000-000000000003/duplicate-flags': {
+        status: 200,
+        body: { flags: [] },
+      },
+      'GET /console/applications/00000000-0000-4000-8000-000000000003/checklists': {
+        status: 200,
+        body: { checklists: [] },
+      },
+      'POST /console/organisations/00000000-0000-4000-8000-000000000001/ratings': {
+        status: 201,
+        body: {
+          organisationId: ORGANISATION,
+          signals: [],
+          applications: [],
+          incomes: [],
+          rating: { id: id(9), rating: 'high', signals: ['country', 'size'], ratedAt: stamp },
+          history: [],
+          suggested: 'high',
+        },
+      },
+    });
+    open(`/assure/applications/${APPLICATION}`);
+
+    const panel = (await screen.findByRole('heading', { name: 'Risk' })).closest('section');
+    if (panel === null) throw new Error('No risk panel.');
+    const risk = within(panel);
+    expect(risk.getByText('Not rated yet.')).toBeTruthy();
+    expect(risk.getByText(/Nigeria \(72\), United Kingdom \(not scored\)/)).toBeTruthy();
+    expect(risk.getByText(/: 60% of income\. Flagged over 50%\./)).toBeTruthy();
+    expect(risk.getByText('Legal entity review')).toBeTruthy();
+    expect(risk.getAllByText('Flagged')).toHaveLength(2);
+
+    await user.click(risk.getByRole('button', { name: 'Rate the organisation' }));
+    await user.click(risk.getByRole('button', { name: 'High risk' }));
+    expect(await risk.findByText('Rating saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key.endsWith('/ratings'))?.body).toEqual({ rating: 'high' });
+  });
+});
+
+describe('the check queue', () => {
+  it('counts checks by where they stand and names the next to renew', async () => {
+    stubFetch({
+      'GET /console/checks': {
+        status: 200,
+        body: {
+          checks: [
+            {
+              applicationId: APPLICATION,
+              organisationId: ORGANISATION,
+              organisationName: 'Riverside Lunch Club',
+              checklistId: id(4),
+              checklistName: 'Bank details',
+              status: 'expired',
+              savedAt: stamp,
+              completedAt: '2025-01-10T10:00:00.000Z',
+              expiresOn: '2026-01-10',
+              rating: 'medium',
+            },
+          ],
+          counts: { in_progress: 2, complete: 5, expiring: 0, expired: 1 },
+          truncated: false,
+        },
+      },
+    });
+    open('/assure/checks');
+
+    expect(await screen.findByText('Renew these first.')).toBeTruthy();
+    expect(screen.getByText(/Next: renew the Bank details check for/)).toBeTruthy();
+    const table = screen.getByRole('table');
+    expect(within(table).getByText('Run out, renew it')).toBeTruthy();
+    expect(within(table).getByText('Medium risk')).toBeTruthy();
+  });
+});
+
+describe('the risk rules', () => {
+  it('saves the rules with a pasted list turned round', async () => {
+    const user = userEvent.setup();
+    const sent = stubFetch({
+      'GET /console/risk-settings': { status: 200, body: rules },
+      'PUT /console/risk-settings': (body) => ({
+        status: 200,
+        body: { ...rules, ...(body as object) },
+      }),
+    });
+    open('/assure/risk');
+
+    const list = await screen.findByRole('textbox', { name: /Countries and scores/ });
+    await user.clear(list);
+    await user.type(list, 'Nigeria, 25');
+    await user.click(screen.getByRole('checkbox', { name: /turn them round/ }));
+    await user.click(screen.getByRole('button', { name: 'Save the rules' }));
+
+    expect(await screen.findByText('Rules saved')).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'PUT /console/risk-settings')?.body).toMatchObject({
+      countryFlagAt: 60,
+      countries: [{ countryCode: 'NG', score: 75 }],
+    });
+  });
+});

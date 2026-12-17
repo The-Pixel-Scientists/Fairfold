@@ -89,6 +89,11 @@ const countryColumns: readonly Column<CountryRow>[] = [
   { key: 'applications', header: 'Applications', align: 'end', cell: (row) => row.applications },
 ];
 
+/** "1 grant", "3 grants". */
+const counted = (count: number, one: string, other: string) =>
+  `${String(count)} ${count === 1 ? one : other}`;
+const grantCount = (count: number) => counted(count, 'grant', 'grants');
+
 function Figures({ dashboard }: { dashboard: RoundDashboard }) {
   const { figures, round } = dashboard;
   const budget = round.budgetMinor;
@@ -111,16 +116,16 @@ function Figures({ dashboard }: { dashboard: RoundDashboard }) {
           value: pounds(figures.askedMinor),
           detail:
             budget > 0 && figures.askedMinor > 0
-              ? `${(figures.askedMinor / budget).toFixed(1)} times the ${pounds(budget)} budget, from ${String(figures.asking)} budgets`
-              : `${String(figures.asking)} applications gave a budget`,
+              ? `${(figures.askedMinor / budget).toFixed(1)} times the ${pounds(budget)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
+              : `${counted(figures.asking, 'application', 'applications')} gave a budget`,
         },
         {
           label: 'Awarded',
           value: pounds(figures.awardedMinor),
           detail:
             budget > 0
-              ? `${percent(figures.awardedMinor, budget)} of the budget, ${String(figures.awarded)} grants`
-              : `${String(figures.awarded)} grants`,
+              ? `${percent(figures.awardedMinor, budget)} of the budget, ${grantCount(figures.awarded)}`
+              : grantCount(figures.awarded),
         },
         {
           label: 'Decided',

@@ -50,6 +50,7 @@ const states = [
             status: 200,
             body: {
               currency: 'GBP',
+              missingRates: [],
               months: [month('2027-04', 600_000, 0), month('2027-05', 0, 400_000)],
               later: { liabilityMinor: 100_000, contingentMinor: 0, payments: 1 },
               thisMonth: '2027-04',

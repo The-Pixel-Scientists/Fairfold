@@ -21,8 +21,9 @@ import {
   type FormDefinition,
 } from '@pixel-scientists/domain/forms';
 import { messages } from '@pixel-scientists/domain/platform';
-import { organisationSummaries, personIdForUser } from '@pixel-scientists/party/server';
+import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { applicantNames } from '../applicants.ts';
 import type {
   ApplicantReport,
   ApplicantReportDetail,
@@ -40,6 +41,7 @@ import type {
   ReportFormInput,
   ReportReturn,
   ReportState,
+  ReturnNote,
 } from '../../contracts/index.ts';
 import {
   defaultReportForm,
@@ -51,7 +53,9 @@ import {
   reportFormInputSchema,
   reportMessages,
   reportReturnSchema,
+  storedReturnNotesSchema,
 } from '../../contracts/index.ts';
+import { saveFormAnswers } from '../award/fields.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { queueNotification } from '../messages/send.ts';
 import { ensureThread, threadOf } from '../messages/thread.ts';
@@ -83,6 +87,7 @@ type Row = {
   definition: FormDefinition | null;
   answers: Answers;
   answers_saved_at: Date | null;
+  return_notes: unknown;
   due_soon_days: number;
   escalate_after_days: number;
 };
@@ -158,6 +163,7 @@ function selectRows(tx: Tx) {
       'p.definition',
       'p.answers',
       'p.answers_saved_at',
+      'p.return_notes',
       'o.report_due_soon_days as due_soon_days',
       'o.report_escalate_after_days as escalate_after_days',
     ]);
@@ -170,8 +176,22 @@ const longDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+/** "one section" or "3 sections". */
+const sectionsWords = (count: number) => (count === 1 ? 'one section' : `${count} sections`);
+
 /** `2027-06-30` as "30 June 2027". */
 const dateWords = (date: string) => longDate.format(new Date(`${date}T00:00:00Z`));
+
+/** The notes it was last sent back with, each with its section's title; a section since gone is left out. */
+function returnNotesOf(row: Pick<Row, 'definition' | 'return_notes'>): ReturnNote[] {
+  const parsed = storedReturnNotesSchema.safeParse(row.return_notes);
+  if (!parsed.success) return [];
+  const titles = new Map(definitionOf(row).sections.map((section) => [section.id, section.title]));
+  return parsed.data.flatMap(({ sectionId, note }) => {
+    const section = titles.get(sectionId);
+    return section === undefined ? [] : [{ sectionId, section, note }];
+  });
+}
 
 function applicantView(row: Row, day: string): ApplicantReport {
   return {
@@ -183,6 +203,7 @@ function applicantView(row: Row, day: string): ApplicantReport {
     submittedAt: row.submitted_at?.toISOString() ?? null,
     opensOn: opensOn(row),
     writable: writable(row, day),
+    returnNotes: returnNotesOf(row),
   };
 }
 
@@ -458,10 +479,20 @@ export function reportHandlers(
       input.params.submissionId,
       input.params.reportId,
     );
-    const { reason } = reportReturnSchema.parse(input.body);
+    const { reason, sections } = reportReturnSchema.parse(input.body);
+    const titles = new Map(
+      definitionOf(row).sections.map((section) => [section.id, section.title]),
+    );
+    if (sections.some(({ sectionId }) => !titles.has(sectionId))) {
+      throw deps.refuse(400, reportMessages.unknownSection);
+    }
+    const perSection =
+      sections.length === 0
+        ? ''
+        : `\n\nThere ${sections.length === 1 ? 'is a note' : 'are notes'} on ${sectionsWords(sections.length)} of the report, shown beside ${sections.length === 1 ? 'it' : 'each'} when you open the report in the portal.`;
     const messageId = await writeMessage(args, application.id, {
       side: 'staff',
-      body: `We have sent back your progress report, ${row.title}, for you to change and send again.\n\n${reason}`,
+      body: `We have sent back your progress report, ${row.title}, for you to change and send again.\n\n${reason}${perSection}`,
       authorId: context.membership.id,
     });
     await queueNotification(tx, deps, context, {
@@ -470,6 +501,11 @@ export function reportHandlers(
       recipientPersonId: application.applicantPersonId,
     });
     await review(args, application.id, row.id, 'returned');
+    await reportDb(tx)
+      .updateTable('grants.progress_report')
+      .set({ return_notes: JSON.stringify(sections) })
+      .where('id', '=', row.id)
+      .execute();
     return oneReport(tx, application.id, row.id);
   }
 
@@ -524,7 +560,11 @@ export function reportHandlers(
         'r.state',
         'r.reminders',
         'r.reminded_at',
-        'a.organisation_id',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn
+          .coalesce('a.organisation_id', 'a.applicant_person_id')
+          .$notNull()
+          .as('organisation_id'),
         'o.report_due_soon_days as due_soon_days',
         'o.report_escalate_after_days as escalate_after_days',
       ])
@@ -545,10 +585,9 @@ export function reportHandlers(
     const shown = entries.filter(
       (entry) => input.query.step === undefined || entry.step === input.query.step,
     );
-    const names = new Map(
-      (
-        await organisationSummaries(tx, [...new Set(shown.map(({ row }) => row.organisation_id))])
-      ).map(({ id, name }) => [id, name]),
+    const names = await applicantNames(
+      tx,
+      shown.map(({ row }) => row.organisation_id),
     );
     return {
       reports: shown.map(({ row, daysLate, step }) => ({
@@ -643,6 +682,13 @@ export function reportHandlers(
       }))
       .where('id', '=', row.id)
       .execute();
+    // Answers to questions that are the funder's own fields go to the grant and its holders.
+    await saveFormAnswers(tx, context, {
+      definition: definitionOf(row),
+      answers,
+      applicationId: application.id,
+      personId,
+    });
     await context.audit.record({
       action: 'grants.application.progress_report_submitted',
       entityId: application.id,

@@ -24,6 +24,7 @@ const report = (n: number, change: object = {}) => ({
   submittedAt: null,
   opensOn: '2027-06-16',
   writable: true,
+  returnNotes: [],
   ...change,
 });
 

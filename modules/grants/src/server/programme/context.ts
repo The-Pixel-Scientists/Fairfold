@@ -6,13 +6,14 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { EventDefinition } from '@pixel-scientists/domain/events';
-import type { FieldProblem, Wording } from '@pixel-scientists/domain/platform';
+import type { Currency, FieldProblem, Wording } from '@pixel-scientists/domain/platform';
 
 import type {
   ConfigDiff,
   GrantsAuditAction,
   GrantsConfigEntityType,
 } from '../../contracts/index.ts';
+import type { GrantsTasks } from '../tasks/context.ts';
 import type { Tx } from './tables.ts';
 
 /** What a handler reads from the request context. */
@@ -65,9 +66,11 @@ export interface GrantsPayments {
       readonly paymentId: string;
       readonly payeePartyId: string;
       readonly amountMinor: number;
+      /** The award's currency, its round's (#144). */
+      readonly currency: Currency;
       readonly dueOn: string;
     },
-  ): Promise<void>;
+  ): Promise<'sent' | { readonly noRate: Currency }>;
   /** Cancels the instalment's request while it waits; says why not where it is too late. */
   cancel(
     tx: Tx,
@@ -82,6 +85,8 @@ export interface GrantsPayments {
 export interface GrantsDependencies {
   /** Payments' contract, where the server has Payments. */
   readonly payments?: GrantsPayments | undefined;
+  /** The platform's tasks (issue 179). Left out, rounds make no tasks. */
+  readonly tasks?: GrantsTasks | undefined;
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
   /** A failure the caller can fix, in plain words, with the fields at fault. */

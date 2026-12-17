@@ -12,14 +12,24 @@ import { permissionsFor } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
 import { classification, subjectPaths } from '../../../../packages/db/classification.ts';
-import { crmRoutes, importRoutes, segmentFields } from '../contracts/index.ts';
+import {
+  crmRoutes,
+  importRoutes,
+  mailLogRoutes,
+  organisationTaskRoutes,
+  segmentFields,
+} from '../contracts/index.ts';
 import * as server from './index.ts';
 import { subjectTables } from './subject-data.ts';
 
 const handlers = server.crmHandlers({} as server.CrmDependencies);
 
-/** Routes another task owns, or that wait for a schema or a decision. */
-const notBuilt = Object.keys(importRoutes);
+/** Routes another task owns, or that wait for a schema or a decision; the platform answers the task routes. */
+const notBuilt = [
+  ...Object.keys(importRoutes),
+  ...Object.keys(mailLogRoutes),
+  ...Object.keys(organisationTaskRoutes),
+];
 
 describe('crm routes', () => {
   const built = Object.entries(crmRoutes).filter(([name]) => !notBuilt.includes(name));
@@ -48,9 +58,13 @@ describe('crm routes', () => {
       'crmHandlers',
       'crmImportHandlers',
       'crmImportParser',
+      'crmMailLogHandlers',
       'crmRepoint',
       'crmSubjectData',
       'crmTimelineEvents',
+      'mailLogAddress',
+      'newMailLogToken',
+      'organisationTasks',
     ]);
   });
 });
@@ -88,6 +102,42 @@ describe('crm import routes', () => {
   it('is idempotent where it creates', () => {
     expect(importRoutes.startImport.idempotent).toBe(true);
     expect(importRoutes.confirmImport.idempotent).toBe(true);
+  });
+});
+
+describe('crm logged email routes', () => {
+  const handlers = server.crmMailLogHandlers({} as server.CrmDependencies, {
+    address: undefined,
+    grantLabels: () => Promise.resolve(new Map()),
+    memberName: () => Promise.resolve(null),
+  });
+
+  it("answers every route but the attachment download, which the platform's file store answers", () => {
+    const answered = Object.keys(handlers).filter((name) => name !== 'loggedEmailFile');
+    expect(answered.sort()).toEqual(
+      Object.keys(mailLogRoutes)
+        .filter((name) => name !== 'downloadLoggedEmailFile')
+        .sort(),
+    );
+  });
+
+  it('keeps the logging address to admins, behind step-up to change it', () => {
+    expect(mailLogRoutes.getMailLog.permission).toBe('crm.mail_log.manage');
+    expect(permissionsFor(['tenant_admin'], 'console')).toContain('crm.mail_log.manage');
+    expect(permissionsFor(['programme_manager'], 'console')).not.toContain('crm.mail_log.manage');
+    const stepUp = Object.entries(mailLogRoutes)
+      .filter(([, route]) => 'stepUp' in route)
+      .map(([name]) => name);
+    expect(stepUp).toEqual(['changeMailLog']);
+  });
+
+  it('makes a logging address token of 16 base32 letters, new each time', () => {
+    const tokens = new Set(Array.from({ length: 50 }, () => server.newMailLogToken()));
+    expect(tokens.size).toBe(50);
+    for (const token of tokens) expect(token).toMatch(/^[a-z2-7]{16}$/);
+    expect(
+      server.mailLogAddress({ domain: 'log.example.org', localPart: 'log' }, 'abcdefgh23456712'),
+    ).toBe('log+abcdefgh23456712@log.example.org');
   });
 });
 

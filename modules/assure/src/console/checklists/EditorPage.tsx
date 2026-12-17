@@ -86,6 +86,7 @@ function Item({ item, index, count, renewed, onChange, onMove, onRemove, error }
       <FormField label="Answer kind" id={`${at}.kind`} hint={renewed ? KIND_WARNING : undefined}>
         <Select
           value={item.kind}
+          className="max-w-72"
           onChange={(event) => {
             const kind = answerKinds.find((value) => value === event.target.value);
             if (kind !== undefined) onChange(withKind(item, kind));

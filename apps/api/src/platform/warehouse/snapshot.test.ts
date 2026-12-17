@@ -4,10 +4,16 @@ import { randomUUID } from 'node:crypto';
 
 import { offlineTransaction } from '@pixel-scientists/db';
 import { classification } from '@pixel-scientists/db/classification';
-import { warehouseTableNames, type WarehouseTenant } from '@pixel-scientists/domain/warehouse';
+import {
+  keepsHistory,
+  starName,
+  warehouseTableNames,
+  type WarehouseTenant,
+} from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildSnapshot, type Contribution } from './snapshot.ts';
+import { offlineSnapshot } from '../../../test/offline-snapshot.ts';
+import type { Contribution } from './snapshot.ts';
 
 const tx = await offlineTransaction();
 const tenant: WarehouseTenant = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
@@ -21,7 +27,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
   const feed = (names: string[]) =>
     Object.fromEntries(names.map((name) => [name, readers[name] ?? empty]));
   return [
-    { module: 'party', tables: feed(['organisation', 'person']) },
+    { module: 'party', tables: feed(['organisation', 'organisation_identifier', 'person']) },
     {
       module: 'grants',
       tables: feed([
@@ -58,7 +64,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
 }
 
 const build = (list: readonly Contribution[]) =>
-  buildSnapshot(tx, {
+  offlineSnapshot(tx, {
     tenantId: randomUUID(),
     tenant,
     contributions: list,
@@ -73,8 +79,13 @@ describe('buildSnapshot', () => {
 
     expect(Object.keys(counts)).toEqual(warehouseTableNames);
     expect([...script.matchAll(/^CREATE TABLE "(\w+)"/gm)].map((match) => match[1])).toEqual(
-      warehouseTableNames,
+      warehouseTableNames.map(starName),
     );
+    // A view of the current rows of each table that keeps history.
+    expect([...script.matchAll(/^CREATE VIEW "(\w+)"/gm)].map((match) => match[1])).toEqual(
+      warehouseTableNames.filter(keepsHistory).map((name) => `${starName(name)}_current`),
+    );
+    expect(new Set(warehouseTableNames.map(starName)).size).toBe(warehouseTableNames.length);
   });
 
   it("builds the date table from the commitments' days, with the tenant's fiscal year", async () => {
@@ -95,6 +106,9 @@ describe('buildSnapshot', () => {
     expect(script).toContain('2026-03-31\t2026\t1\t3\t2025\t4\n');
     expect(script).toContain('2026-04-01\t2026\t2\t4\t2026\t1\n');
     expect(script).toContain('2026-04-02\t2026\t2\t4\t2026\t1\n');
+    // And the rollup: one programme a commitment, each in its month.
+    expect(counts['commitment_month']).toBe(2);
+    expect(script).toMatch(/\t2026-03-01\t[0-9a-f-]{36}\tGBP\t1\t1000\n/);
   });
 
   it('reads a table only from the module that owns it', async () => {

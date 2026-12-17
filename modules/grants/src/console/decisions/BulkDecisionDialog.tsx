@@ -126,6 +126,7 @@ function BulkForm({ roundId, rows, range, onClose, onRecorded }: FormProps) {
               key={submissionId}
               id={amountId(submissionId)}
               label={organisation.name}
+              currency={range.awardMinimum.currency}
               value={amounts[submissionId]}
               error={amountProblems[submissionId]}
               onChange={(amount) => {

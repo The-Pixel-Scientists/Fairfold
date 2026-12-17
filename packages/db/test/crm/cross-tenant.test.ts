@@ -4,6 +4,8 @@
 // role with a grant on it, and each composite foreign key refusing another
 // tenant's party, membership, file, list, import job or merge record.
 
+import { randomInt, randomUUID } from 'node:crypto';
+
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { LoginRole } from '../../scripts/roles.ts';
@@ -31,6 +33,28 @@ import {
   segmentRow,
   type CrmParts,
 } from './fixtures.ts';
+
+const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
+const token = () => Array.from({ length: 16 }, () => BASE32[randomInt(32)]).join('');
+
+/** A logged email (migration 0295), with nothing in it that names anyone. */
+const emailRow = (tenant: TestTenant, member: string): Row => ({
+  tenant_id: tenant.id,
+  logged_by: member,
+  direction: 'sent',
+  subject: 'A synthetic email',
+  sent_at: '2026-12-15T09:00:00Z',
+  from_address: 'officer@funder.test',
+  body: 'Synthetic.',
+});
+
+async function addEmail(client: Parameters<RowFactory>[0], tenant: TestTenant) {
+  const parts = await addCrmParts(client, tenant);
+  return {
+    ...parts,
+    email: await insertRow(client, 'crm.logged_email', emailRow(tenant, parts.member)),
+  };
+}
 
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'crm.list': async (client, tenant) => listRow(tenant, (await addCrmParts(client, tenant)).member),
@@ -78,6 +102,41 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     const { member, person } = await addCrmParts(client, tenant);
     return referenceRow(tenant, person, member);
   },
+  'crm.mail_log_address': async (client, tenant) => {
+    const { member } = await addCrmParts(client, tenant);
+    return { tenant_id: tenant.id, token: token(), created_by: member, updated_by: member };
+  },
+  'crm.mail_inbox': (_client, tenant) => ({
+    tenant_id: tenant.id,
+    request_id: randomUUID(),
+    message: Buffer.from('From: officer@funder.test\r\n\r\nSynthetic.'),
+  }),
+  'crm.logged_email': async (client, tenant) =>
+    emailRow(tenant, (await addCrmParts(client, tenant)).member),
+  'crm.logged_email_party': async (client, tenant) => {
+    const { email, person } = await addEmail(client, tenant);
+    return { tenant_id: tenant.id, email_id: email, party_id: person, role: 'to' };
+  },
+  'crm.logged_email_record': async (client, tenant) => {
+    const { email } = await addEmail(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      email_id: email,
+      entity_type: 'grants.application',
+      entity_id: randomUUID(),
+      matched_by: 'link',
+    };
+  },
+  'crm.logged_email_file': async (client, tenant) => {
+    const { email } = await addEmail(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      email_id: email,
+      position: 0,
+      name: 'synthetic.pdf',
+      refusal: 'infected',
+    };
+  },
 };
 
 describe('crm cross-tenant denial', { timeout: 120_000 }, () => {
@@ -91,7 +150,7 @@ describe('crm foreign keys across tenants', { timeout: 60_000 }, () => {
   let b: TestTenant;
   let own: CrmParts & { loser: string; job: string };
   let other: CrmParts;
-  let foreign: { list: string; job: string; file: string; loser: string };
+  let foreign: { list: string; job: string; file: string; loser: string; email: string };
 
   beforeAll(async () => {
     a = await createTestTenant();
@@ -112,6 +171,7 @@ describe('crm foreign keys across tenants', { timeout: 60_000 }, () => {
         job: await addImportJob(client, b, other.member),
         file: await addFile(client, b, other.member),
         loser,
+        email: await insertRow(client, 'crm.logged_email', emailRow(b, other.member)),
       };
     });
   });
@@ -146,6 +206,30 @@ describe('crm foreign keys across tenants', { timeout: 60_000 }, () => {
       },
     ],
     ['party', 'app_api', 'crm.external_reference', referenceRow(a, other.person, own.member)],
+    [
+      'email',
+      'app_api',
+      'crm.logged_email_record',
+      {
+        tenant_id: a.id,
+        email_id: foreign.email,
+        entity_type: 'grants.application',
+        entity_id: randomUUID(),
+        matched_by: 'staff',
+        added_by: own.member,
+      },
+    ],
+    [
+      'membership',
+      'app_api',
+      'crm.mail_log_address',
+      {
+        tenant_id: a.id,
+        token: token(),
+        created_by: other.member,
+        updated_by: other.member,
+      },
+    ],
   ];
 
   it('refuse each reference to another tenant', async () => {

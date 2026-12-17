@@ -15,6 +15,7 @@ import { delegationHandlers } from './delegations.ts';
 import { interestHandlers } from './interests.ts';
 import { meetingHandlers } from './meetings.ts';
 import { memberHandlers } from './members.ts';
+import { oversightHandlers } from './oversight.ts';
 import { packHandlers } from './pack.ts';
 
 export type {
@@ -24,6 +25,7 @@ export type {
   TeamName,
 } from './context.ts';
 export { governanceSubjectRules } from './audit.ts';
+export { decisionLabels, type DecisionLabel } from './decisions.ts';
 export { delegationFor } from './delegations.ts';
 export { governanceErasure } from './erasure.ts';
 export { governanceRepoint } from './repoint.ts';
@@ -39,5 +41,7 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...memberHandlers(deps),
     ...interestHandlers(deps),
     ...packHandlers(deps),
+    ...oversightHandlers(deps),
   };
 }
+export { meetingTasks } from './tasks.ts';

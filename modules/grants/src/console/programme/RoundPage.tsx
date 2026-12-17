@@ -26,6 +26,8 @@ import { formatLocal } from './format.ts';
 import { loadReminders, loadRound, loadRoundHistory } from './loaders.ts';
 import { MonitoringChoice } from './MonitoringChoice.tsx';
 import { RoundAdjustments } from './RoundAdjustments.tsx';
+import { RoundEntryTab } from './RoundEntry.tsx';
+import { RoundTasks } from './RoundTasks.tsx';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
 import {
   editRoundPath,
@@ -35,6 +37,7 @@ import {
   reportFormPath,
   rubricPath,
   stagesPath,
+  flowPath,
 } from './paths.ts';
 
 /** The pages that work on a round, which is where staff look for them. Each shows only to those who may open it. */
@@ -196,10 +199,16 @@ function StagesTab({ roundId, stages }: { roundId: string; stages: readonly Stag
     <div className="flex flex-col gap-4">
       <TabIntro
         title="Stages and rubrics"
-        action={<LinkButton to={stagesPath(roundId)}>Edit stages</LinkButton>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <LinkButton to={flowPath(roundId)}>Design the flow</LinkButton>
+            <LinkButton to={stagesPath(roundId)}>Edit stages</LinkButton>
+          </div>
+        }
       >
-        Every application moves through these stages in order. A person moves it on; nothing is
-        decided automatically. A stage with a rubric is a stage where reviewers score.
+        Applications move through these stages. The flow sets where they start, which stages lead
+        where, which moves need sign-off and what happens when one arrives. A stage with a rubric is
+        a stage where reviewers score.
       </TabIntro>
       <DataTable
         caption="Stages in this round"
@@ -283,6 +292,38 @@ function namesOf(stages: readonly Stage[]): ReadonlyMap<string, string> {
   );
 }
 
+/** The wall clock in `timeZone` now, as a round's `2027-02-02T09:00`, so the two compare as text. */
+function wallClockIn(timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date())
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year ?? ''}-${parts.month ?? ''}-${parts.day ?? ''}T${parts.hour ?? ''}:${parts.minute ?? ''}`;
+}
+
+/** When the round takes applications, in the tense of today: a closed round says it closed. */
+function windowWords(round: { opensAt: string; closesAt: string; timeZone: string }): string {
+  const now = wallClockIn(round.timeZone);
+  const opens = formatLocal(round.opensAt);
+  const closes = formatLocal(round.closesAt);
+  if (now >= round.closesAt) {
+    return `Applications opened on ${opens} and closed on ${closes} (${round.timeZone}).`;
+  }
+  if (now >= round.opensAt) {
+    return `Open for applications now, until ${closes} (${round.timeZone}).`;
+  }
+  return `Applications open on ${opens} and close on ${closes} (${round.timeZone}).`;
+}
+
 function RoundOverview({ roundId }: { roundId: string }) {
   const { state, retry } = useLoad(loadRound, roundId);
   const loaded = state.status === 'ready' ? state.value : null;
@@ -301,10 +342,7 @@ function RoundOverview({ roundId }: { roundId: string }) {
             : undefined
         }
         title={loaded?.round.title ?? 'Round'}
-        description={
-          loaded &&
-          `Applications open on ${formatLocal(loaded.round.opensAt)} and close on ${formatLocal(loaded.round.closesAt)} (${loaded.round.timeZone}).`
-        }
+        description={loaded && windowWords(loaded.round)}
         actions={
           <>
             <LinkButton to={dashboardPath(roundId)}>Dashboard</LinkButton>
@@ -324,9 +362,19 @@ function RoundOverview({ roundId }: { roundId: string }) {
                 content: <StagesTab roundId={roundId} stages={stages} />,
               },
               {
+                id: 'entry',
+                label: 'Who can apply',
+                content: <RoundEntryTab roundId={roundId} />,
+              },
+              {
                 id: 'reminders',
                 label: 'Reminders',
                 content: <RemindersTab round={round} />,
+              },
+              {
+                id: 'tasks',
+                label: 'Tasks',
+                content: <RoundTasks roundId={roundId} />,
               },
               ...(adjust
                 ? [

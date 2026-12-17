@@ -19,6 +19,7 @@ export const refusals = {
   stale:
     'These answers have changed since you opened them. Reload the page to see the latest answers.',
   exists: 'This organisation has already started an application for this round.',
+  existsOwn: 'You have already started an application for this round.',
   notSubmitted: 'Only a submitted application can be withdrawn.',
   fileAnswer: 'Add files to this question by uploading them, not with the answers.',
   decided: 'This application has an outcome, so it can no longer be withdrawn.',
@@ -32,8 +33,11 @@ export interface LockedApplication {
   readonly answersVersion: number;
   readonly formVersionId: string;
   readonly roundId: string;
-  readonly organisationId: string;
+  /** Null for an individual's application (#209). */
+  readonly organisationId: string | null;
   readonly definition: FormDefinition;
+  /** Whether staff have sent it back for changes not yet sent (migration 0300). */
+  readonly inRevision: boolean;
 }
 
 const lockColumns = [
@@ -46,6 +50,17 @@ const lockColumns = [
   'organisation_id',
 ] as const;
 
+/** Whether an open request for changes stands on the application (migration 0300). */
+export async function revisionOpen(tx: Tx, applicationId: string): Promise<boolean> {
+  const open = await applicationsDb(tx)
+    .selectFrom('grants.application_revision')
+    .select('id')
+    .where('application_id', '=', applicationId)
+    .where('closing', 'is', null)
+    .executeTakeFirst();
+  return open !== undefined;
+}
+
 type LockRow = {
   id: string;
   status: ApplicationStatus;
@@ -53,7 +68,7 @@ type LockRow = {
   answers_version: number;
   form_version_id: string;
   round_id: string;
-  organisation_id: string;
+  organisation_id: string | null;
 };
 
 /** The row with its pinned form version, or a 404 where either is missing. */
@@ -74,6 +89,7 @@ async function withDefinition(
     roundId: row.round_id,
     organisationId: row.organisation_id,
     definition,
+    inRevision: row.status === 'submitted' && (await revisionOpen(tx, row.id)),
   };
 }
 
@@ -122,12 +138,19 @@ export async function lockAssisted(
   return withDefinition(tx, deps, row);
 }
 
-/** The application as a draft, based on the answers version the applicant last saw. */
+/** Whether its answers may change: a draft, or a submitted one sent back for changes. */
+export const openForAnswers = (application: Pick<LockedApplication, 'status' | 'inRevision'>) =>
+  application.status === 'draft' || (application.status === 'submitted' && application.inRevision);
+
+/**
+ * The application as a draft, or one sent back for changes, based on the answers version the
+ * applicant last saw.
+ */
 export function checkDraft(
   deps: ApplicationDependencies,
   application: LockedApplication,
   basedOn: number,
 ): void {
-  if (application.status !== 'draft') throw deps.refuse(409, refusals.notDraft);
+  if (!openForAnswers(application)) throw deps.refuse(409, refusals.notDraft);
   if (application.answersVersion !== basedOn) throw deps.refuse(409, refusals.stale);
 }

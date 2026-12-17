@@ -11,6 +11,7 @@ import { noteHandlers } from './notes.ts';
 import { programmeHandlers } from './programmes.ts';
 import { reportedHandlers } from './reported.ts';
 import { resultHandlers } from './results.ts';
+import { rollupHandlers } from './rollup.ts';
 import { summaryHandlers } from './summary.ts';
 import { targetHandlers } from './targets.ts';
 
@@ -26,6 +27,7 @@ export function impactHandlers(deps: ImpactDependencies) {
     ...reportedHandlers(deps),
     ...noteHandlers(deps),
     ...summaryHandlers(deps),
+    ...rollupHandlers(deps),
     ...programmeHandlers(deps),
   };
 }

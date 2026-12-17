@@ -11,6 +11,9 @@ export const grants: SchemaCatalogue = {
     ['grants.erase_reminders(uuid)', ['app_worker']],
     // Public fields of a tenant's open rounds by slug, with no tenant set (ADR 0035).
     ['grants.public_open_rounds(text)', ['app_api']],
+    // Whether an application is open for changes (migration 0300), read by the triggers on
+    // applications and their files, as the role that changes them.
+    ['grants.application_in_revision(uuid, uuid)', ['app_api', 'app_worker']],
   ],
   definerFunctions: [
     [
@@ -88,6 +91,10 @@ export const grants: SchemaCatalogue = {
           ...['tenant_id', 'id', 'round_id', 'version', 'status', 'definition'].map(
             (column) => `SELECT on column grants.form_version.${column}`,
           ),
+          // Only to leave out a round only invited organisations may enter (migration 0287).
+          ...['tenant_id', 'round_id', 'access'].map(
+            (column) => `SELECT on column grants.round_entry.${column}`,
+          ),
         ],
         policies: [
           'app.tenant',
@@ -95,6 +102,7 @@ export const grants: SchemaCatalogue = {
           'grants.programme',
           'grants.round',
           'grants.form_version',
+          'grants.round_entry',
         ].map((table) => `${table} policy public_open_rounds_select`),
       },
     ],

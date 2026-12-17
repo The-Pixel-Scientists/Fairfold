@@ -34,6 +34,7 @@ const report = (n: number, change: object = {}) => ({
   submittedAt: null,
   opensOn: `2027-0${String(n * 3)}-14`,
   writable: false,
+  returnNotes: [],
   ...change,
 });
 
@@ -194,7 +195,8 @@ describe('the grant page', () => {
     expect(within(reports).getByText('Due 28 March 2027. Sent 20 March 2027')).toBeTruthy();
     expect(within(reports).getByText('Accepted')).toBeTruthy();
 
-    expect(screen.getByText('Planned for 1 November 2026')).toBeTruthy();
+    expect(screen.getByText('Was due 1 November 2026')).toBeTruthy();
+    expect(screen.getByText('Due 1 May 2027')).toBeTruthy();
     expect(screen.getByText('Paid')).toBeTruthy();
     expect(screen.getByText('accepted 22 October 2026.', { exact: false })).toBeTruthy();
 

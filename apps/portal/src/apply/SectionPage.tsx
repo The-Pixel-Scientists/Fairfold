@@ -10,14 +10,14 @@ import type { View } from './parts.tsx';
 import { QuestionsScreen } from './QuestionsScreen.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
 
 function sectionView(
   { application, files }: ApplicationWithFiles,
   sectionId: string,
   reload: () => void,
 ): View {
-  if (application.status !== 'in_progress') return notDraft(application);
+  if (!canChange(application)) return notDraft(application);
   const { definition } = application.form;
   const screen = screensOf(definition).find(({ id }) => id === sectionId);
   if (screen === undefined || screen.id === ELIGIBILITY_SCREEN) {

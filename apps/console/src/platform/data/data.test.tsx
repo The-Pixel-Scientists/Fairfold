@@ -18,6 +18,10 @@ const PUBLISHER = 'GET /console/exports/360giving/publisher';
 const SAVE_PUBLISHER = 'PUT /console/exports/360giving/publisher';
 const EXPORT = 'GET /console/exports/360giving';
 const SNAPSHOT = '/api/console/warehouse/snapshot';
+const FEEDS = 'GET /console/warehouse/feeds';
+const ADD_FEED = 'POST /console/warehouse/feeds';
+
+const noFeeds = ok({ feeds: [], server: { credentials: true, hostingIdentity: false } });
 
 const publisher = {
   funderIdentifier: 'GB-CHC-7654321',
@@ -114,6 +118,7 @@ async function openData(roles: Role[] = ['tenant_admin', 'programme_manager'], m
     [SESSION]: ok(consoleSession({ roles })),
     [PUBLISHER]: ok({ publisher }),
     [PROGRAMMES]: programmes,
+    [FEEDS]: noFeeds,
     ...more,
   });
   openConsole('/northfield/data');
@@ -407,5 +412,97 @@ describe('the warehouse snapshot', () => {
 
     await screen.findByRole('heading', { level: 2, name: '360Giving file' });
     expect(screen.queryByRole('heading', { name: 'Warehouse snapshot' })).toBeNull();
+  });
+});
+
+const failedFeed = {
+  id: ids.round,
+  name: 'Finance warehouse',
+  kind: 'bigquery',
+  target: { project: 'northfield-data', dataset: 'fairfold' },
+  credential: 'key',
+  schedule: 'hourly',
+  archived: false,
+  lastRun: {
+    id: ids.author,
+    reason: 'schedule',
+    status: 'failed',
+    requestedAt: '2026-12-15T09:40:00.000Z',
+    finishedAt: '2026-12-15T09:41:00.000Z',
+    rows: null,
+    whole: null,
+    problem: 'not_allowed',
+  },
+  lastSent: null,
+  updatedAt: '2026-12-14T09:00:00.000Z',
+};
+
+describe('warehouse feeds', () => {
+  it('shows each feed, where it sends, how often and why its last run failed', async () => {
+    await openData(undefined, {
+      [FEEDS]: ok({ feeds: [failedFeed], server: { credentials: true, hostingIdentity: false } }),
+    });
+
+    await screen.findByRole('heading', { level: 3, name: 'Finance warehouse' });
+    expect(screen.getByText('BigQuery: northfield-data.fairfold')).toBeTruthy();
+    expect(screen.getByText('Every hour')).toBeTruthy();
+    expect(screen.getByText('The last run failed')).toBeTruthy();
+    expect(screen.getAllByText(/may not write there/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /^Send now/ }).textContent).toBe(
+      'Send now to Finance warehouse',
+    );
+  });
+
+  it('sets a PostgreSQL feed up, checking the form first', async () => {
+    const sent = await openData(undefined, {
+      [ADD_FEED]: (body: unknown) => ({
+        status: 201,
+        body: {
+          ...failedFeed,
+          name: (body as { name: string }).name,
+          kind: 'postgres',
+          target: (body as { target: unknown }).target,
+          credential: 'password',
+          lastRun: null,
+        },
+      }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await button('Set up a feed'));
+    await user.type(screen.getByLabelText('Name'), 'Self-hosted warehouse');
+    await user.click(screen.getByRole('radio', { name: /PostgreSQL/ }));
+    await user.type(screen.getByLabelText('Host'), 'warehouse.northfield.example');
+    await user.type(screen.getByLabelText('Database'), 'analytics');
+    await user.type(screen.getByLabelText('User'), 'fairfold_feed');
+    await user.click(screen.getByRole('button', { name: 'Set up feed' }));
+    expect(await screen.findAllByText(/at least 1 character/)).not.toHaveLength(0);
+    expect(sent.some(({ key }) => key === ADD_FEED)).toBe(false);
+
+    await user.type(screen.getByLabelText('Password'), 'a long password');
+    await user.click(screen.getByRole('button', { name: 'Set up feed' }));
+
+    await screen.findByText('Self-hosted warehouse saved.');
+    expect(sent.find(({ key }) => key === ADD_FEED)?.body).toEqual({
+      name: 'Self-hosted warehouse',
+      kind: 'postgres',
+      target: {
+        host: 'warehouse.northfield.example',
+        port: 5432,
+        database: 'analytics',
+        schema: 'fairfold',
+        user: 'fairfold_feed',
+        tls: true,
+      },
+      credential: { kind: 'password', password: 'a long password' },
+      schedule: 'daily',
+    });
+  });
+
+  it('says when the server cannot keep a key or password', async () => {
+    await openData(undefined, {
+      [FEEDS]: ok({ feeds: [], server: { credentials: false, hostingIdentity: false } }),
+    });
+    expect(await screen.findByText('Keys and passwords cannot be kept yet')).toBeTruthy();
   });
 });

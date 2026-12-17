@@ -4,7 +4,9 @@
 // apps/api/src/modules.ts. Everything is checked again here: drafts are
 // never read or moved, and a stage move names every submission that stops
 // it and then moves none. Each read of one submission is audited, and each
-// moved submission records its stage change and an audit event.
+// moved submission records its stage change and an audit event. Where the
+// round has a flow (flow/), each move must follow one of its paths, one that
+// needs sign-off waits for it, and arriving takes the stage's actions.
 
 import type {
   StageMoveInput,
@@ -13,12 +15,15 @@ import type {
   SubmissionPage,
   SubmissionQuery,
 } from '../../contracts/index.ts';
+import { flowRefusal, startFlowMove, type FlowContext } from '../flow/handlers.ts';
+import { readFlow } from '../flow/store.ts';
 import { adjustmentHandlers } from './adjustments.ts';
 import { assistedHandlers } from './assisted.ts';
 import type { SubmissionArgs, SubmissionDependencies } from './context.ts';
 import { readSubmission, readSubmissions } from './read.ts';
 import { mayMove, stageWorkflow } from './stage-workflow.ts';
 import { submissionsDb } from './tables.ts';
+import { makeTemplateTasks } from '../tasks/make.ts';
 
 const refusals = {
   page: 'This page is no longer available. Go back to the first page of submissions.',
@@ -58,7 +63,7 @@ export function submissionHandlers(deps: SubmissionDependencies) {
   }: SubmissionArgs<{
     params: { stageId: string };
     body: StageMoveInput;
-  }>): Promise<StageMoveResult> {
+  }> & { readonly context: Pick<FlowContext, 'workflow'> }): Promise<StageMoveResult> {
     const { stageId } = input.params;
     const { submissionIds } = input.body;
     const db = submissionsDb(tx);
@@ -101,6 +106,38 @@ export function submissionHandlers(deps: SubmissionDependencies) {
     const moving = rows.filter((row) => row.stage_id !== stageId);
     if (moving.length === 0) return { moved: 0 };
 
+    const flow = await readFlow(tx, stage.round_id);
+    if (flow !== null) {
+      const stopped: { field: string; message: string }[] = [];
+      for (const row of moving) {
+        const message = await flowRefusal(
+          tx,
+          context,
+          flow,
+          { id: row.id, stageId: row.stage_id },
+          stageId,
+        );
+        if (message !== undefined) {
+          stopped.push({ field: `body.submissionIds.${submissionIds.indexOf(row.id)}`, message });
+        }
+      }
+      if (stopped.length > 0) throw deps.refuse(409, refusals.none, stopped);
+      let moved = 0;
+      let waiting = 0;
+      for (const row of moving) {
+        const outcome = await startFlowMove(
+          tx,
+          context,
+          flow,
+          { id: row.id, roundId: stage.round_id, stageId: row.stage_id },
+          stageId,
+        );
+        if (outcome === 'moved') moved += 1;
+        else waiting += 1;
+      }
+      return waiting === 0 ? { moved } : { moved, waiting };
+    }
+
     const actor = context.membership.id;
     await db
       .updateTable('grants.application')
@@ -131,6 +168,14 @@ export function submissionHandlers(deps: SubmissionDependencies) {
         changes: { 'grants.application.stage_id': { before: row.stage_id, after: stageId } },
       });
     }
+    await makeTemplateTasks(
+      tx,
+      deps.tasks,
+      context.audit,
+      'stage_entered',
+      moving.map((row) => row.id),
+      stageId,
+    );
     return { moved: moving.length };
   }
 

@@ -4,15 +4,18 @@
 // and only on submissions still submitted: a withdrawn one has no spread.
 // A conflicted assignment is no reviewer, so it counts toward nothing.
 
-import { organisationSummaries } from '@pixel-scientists/party/server';
-
+import { getReviewerWorkload as workloadRoute } from '../../contracts/index.ts';
 import type { ScoreSpread, SpreadRow, SubmissionScores } from '../../contracts/index.ts';
+import { applicantNames } from '../applicants.ts';
 import { readCriteria, readQuestions } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
 import { assessmentDb } from './tables.ts';
 import { spreadOf, weightedTotal } from './totals.ts';
+import { reviewerWorkload } from './workload.ts';
+
+const getReviewerWorkloadQuery = workloadRoute.query;
 
 /** The weighted total, in hundredths, of each given assignment's scores. */
 async function totalsOf(tx: Tx, assignmentIds: readonly string[]): Promise<Map<string, number>> {
@@ -52,7 +55,8 @@ export function spreadHandlers(deps: AssessmentDependencies) {
         'a.id',
         'a.application_id',
         'a.status',
-        'p.organisation_id',
+        // The applicant: the organisation, or the person for an individual's application (#209).
+        (eb) => eb.fn.coalesce('p.organisation_id', 'p.applicant_person_id').as('organisation_id'),
         's.id as stage_id',
         's.name as stage_name',
         's.position',
@@ -65,9 +69,12 @@ export function spreadHandlers(deps: AssessmentDependencies) {
       assignments.filter((row) => row.status === 'submitted').map((row) => row.id),
     );
     const organisations = new Map(
-      (
-        await organisationSummaries(tx, [...new Set(assignments.map((row) => row.organisation_id))])
-      ).map(({ id, name }) => [id, { id, name }]),
+      [
+        ...(await applicantNames(
+          tx,
+          assignments.map((row) => row.organisation_id),
+        )),
+      ].map(([id, name]) => [id, { id, name }]),
     );
 
     // One row for each submission at each stage that has an assignment.
@@ -195,5 +202,11 @@ export function spreadHandlers(deps: AssessmentDependencies) {
     };
   }
 
-  return { getScoreSpread, getSubmissionScores };
+  async function getReviewerWorkload({ tx, input }: AssessmentArgs<{ query: unknown }>) {
+    const query = getReviewerWorkloadQuery.safeParse(input.query);
+    if (!query.success) throw deps.notFound();
+    return reviewerWorkload(tx, query.data);
+  }
+
+  return { getScoreSpread, getSubmissionScores, getReviewerWorkload };
 }

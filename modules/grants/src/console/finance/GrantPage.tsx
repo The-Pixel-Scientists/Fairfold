@@ -18,8 +18,10 @@ import {
   buttonClassName,
   useCan,
   useLoad,
+  useRecordTitle,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -31,11 +33,17 @@ import {
   paymentBases,
   variationStatuses,
 } from '../../contracts/index.ts';
+import { applicationTaskRoutes } from '../../contracts/index.ts';
 import type { Payment, Report, Variation } from '../../contracts/index.ts';
 import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
 import { submissionPath } from '../submissions/paths.ts';
+import { RisksPanel } from '../risks/RisksPanel.tsx';
+import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
+import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
+import { EarlierPaymentsPanel } from '../history/EarlierPaymentsPanel.tsx';
+import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
 import {
@@ -69,7 +77,7 @@ function Steps({ grant, steps }: { grant: Grant; steps: readonly Step[] }) {
           ? `It closed on ${formatDate(grant.award.closeout.closedAt.slice(0, 10))}.`
           : next === undefined
             ? 'No payment is waiting.'
-            : `The next payment of ${pounds(next.amountMinor)} is due on ${formatDate(next.dueOn)}.`}
+            : `The next payment of ${pounds(next.amountMinor, grant.award.currency)} is due on ${formatDate(next.dueOn)}.`}
       </Notice>
     );
   }
@@ -123,33 +131,43 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
         items={[
           {
             label: 'Awarded',
-            value: pounds(awardMinor),
+            value: pounds(awardMinor, grant.award.currency),
             detail:
               award.decidedMinor !== null && award.decidedMinor !== awardMinor
-                ? `Varied from ${pounds(award.decidedMinor)}`
+                ? `Varied from ${pounds(award.decidedMinor, grant.award.currency)}`
                 : 'As decided',
           },
           {
             label: 'Paid',
-            value: pounds(paidMinor),
-            detail: `${String(percent(paidMinor, awardMinor))}% of the award`,
+            value: pounds(paidMinor, grant.award.currency),
+            detail:
+              award.repaidMinor > 0
+                ? `${String(percent(paidMinor, awardMinor))}% of the award; ${pounds(award.repaidMinor, grant.award.currency)} paid back`
+                : `${String(percent(paidMinor, awardMinor))}% of the award`,
           },
           {
             label: 'Still to pay',
-            value: pounds(remainingMinor),
+            value: pounds(remainingMinor, grant.award.currency),
             detail:
               award.closeout !== null
-                ? `${pounds(award.closeout.releasedMinor)} released at closeout`
-                : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
+                ? `${pounds(award.closeout.releasedMinor, grant.award.currency)} released at closeout`
+                : award.writtenBackMinor > 0
+                  ? `${instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length)}; ${pounds(award.writtenBackMinor, grant.award.currency)} written back`
+                  : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
           },
           {
             label: 'Spent by the grantee',
-            value: reported ? pounds(budget.totals.actualMinor) : 'Not reported',
-            detail: committed > 0 ? `Against a budget of ${pounds(committed)}` : 'No budget yet',
+            value: reported
+              ? pounds(budget.totals.actualMinor, grant.award.currency)
+              : 'Not reported',
+            detail:
+              committed > 0
+                ? `Against a budget of ${pounds(committed, grant.award.currency)}`
+                : 'No budget yet',
           },
           {
             label: 'Next payment',
-            value: next === undefined ? 'None' : pounds(next.amountMinor),
+            value: next === undefined ? 'None' : pounds(next.amountMinor, grant.award.currency),
             detail: next === undefined ? 'Nothing scheduled' : nextDue(next.dueOn, today),
           },
         ]}
@@ -159,7 +177,7 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
           label="Paid so far"
           value={paidMinor}
           max={awardMinor}
-          valueText={`${pounds(paidMinor)} of ${pounds(awardMinor)}`}
+          valueText={`${pounds(paidMinor, grant.award.currency)} of ${pounds(awardMinor, grant.award.currency)}`}
           tone="success"
         />
       )}
@@ -180,7 +198,7 @@ function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
       key: 'amount',
       header: 'Amount',
       align: 'end',
-      cell: (payment) => pounds(payment.amountMinor),
+      cell: (payment) => pounds(payment.amountMinor, grant.award.currency),
     },
     {
       key: 'basis',
@@ -314,15 +332,16 @@ function BudgetPanel({ grant }: { grant: Grant }) {
               max={Math.max(entry.committedMinor, 1)}
               valueText={
                 entry.reported
-                  ? `${pounds(entry.spentMinor)} of ${pounds(entry.committedMinor)}`
-                  : `Nothing reported of ${pounds(entry.committedMinor)}`
+                  ? `${pounds(entry.spentMinor, grant.award.currency)} of ${pounds(entry.committedMinor, grant.award.currency)}`
+                  : `Nothing reported of ${pounds(entry.committedMinor, grant.award.currency)}`
               }
               tone={entry.spentMinor > entry.committedMinor ? 'danger' : 'accent'}
             />
           ))}
           {grant.budget.totals.underspendMinor > 0 && (
             <p className="text-body text-muted">
-              Underspend reported so far: {pounds(grant.budget.totals.underspendMinor)}.
+              Underspend reported so far:{' '}
+              {pounds(grant.budget.totals.underspendMinor, grant.award.currency)}.
             </p>
           )}
         </div>
@@ -343,7 +362,7 @@ function VariationsPanel({ grant }: { grant: Grant }) {
       key: 'change',
       header: 'Award',
       cell: (variation) =>
-        `${pounds(variation.awardBeforeMinor)} to ${pounds(variation.awardAfterMinor)}`,
+        `${pounds(variation.awardBeforeMinor, grant.award.currency)} to ${pounds(variation.awardAfterMinor, grant.award.currency)}`,
     },
     {
       key: 'reason',
@@ -380,9 +399,9 @@ function CloseoutPanel({ grant }: { grant: Grant }) {
       <SummaryList
         items={[
           { term: 'Closed', value: formatDate(closeout.closedAt.slice(0, 10)) },
-          { term: 'Paid in all', value: pounds(closeout.paidMinor) },
-          { term: 'Released', value: pounds(closeout.releasedMinor) },
-          { term: 'Underspend', value: pounds(closeout.underspendMinor) },
+          { term: 'Paid in all', value: pounds(closeout.paidMinor, grant.award.currency) },
+          { term: 'Released', value: pounds(closeout.releasedMinor, grant.award.currency) },
+          { term: 'Underspend', value: pounds(closeout.underspendMinor, grant.award.currency) },
           ...(closeout.note === '' ? [] : [{ term: 'Note', value: closeout.note }]),
         ]}
       />
@@ -430,15 +449,26 @@ function GrantView({ grant }: { grant: Grant }) {
       <Steps grant={grant} steps={stepsFor(grant, today)} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
+          {/* The wide column holds what needs width: the tables, the budget bars and the risk grid. */}
           <PaymentsPanel grant={grant} today={today} />
+          <EarlierPaymentsPanel submissionId={grant.submission.id} />
+          <BudgetPanel grant={grant} />
           <ReportsPanel grant={grant} today={today} />
           <VariationsPanel grant={grant} />
+          <RisksPanel submissionId={grant.submission.id} />
         </div>
         <div className="flex flex-col gap-6">
           <LifecyclePanel submissionId={grant.submission.id} />
           <GrantFields submissionId={grant.submission.id} />
+          <RecordTasksPanel
+            routes={applicationTaskRoutes}
+            params={{ submissionId: grant.submission.id }}
+            record="this grant"
+          />
           <AgreementPanel grant={grant} />
-          <BudgetPanel grant={grant} />
+          <PartnersPanel submissionId={grant.submission.id} />
+          <GrantAuditsPanel submissionId={grant.submission.id} />
+          <LinkedDocumentsPanel recordKey={`submission:${grant.submission.id}`} />
           <CloseoutPanel grant={grant} />
           <GrantHistory submissionId={grant.submission.id} />
         </div>
@@ -451,6 +481,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadGrant, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Grant';
+  useRecordTitle(loaded?.submission.organisation.name);
   const status = loaded === null ? null : statusOf(loaded);
   return (
     <>

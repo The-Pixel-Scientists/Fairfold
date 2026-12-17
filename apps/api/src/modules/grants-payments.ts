@@ -6,8 +6,8 @@
 // and both change in the request's one transaction.
 
 import { moduleOn } from '@pixel-scientists/domain/platform';
-import { financePayments } from '@pixel-scientists/finance/server';
-import type { GrantsPayments } from '@pixel-scientists/grants/server';
+import { financePayments, type LedgerSources } from '@pixel-scientists/finance/server';
+import { grantsLedger, type GrantsPayments } from '@pixel-scientists/grants/server';
 
 const SOURCE = { module: 'grants', kind: 'award_payment' } as const;
 
@@ -29,12 +29,14 @@ export const grantsPayments: GrantsPayments = {
   // The context is the request's own, whose audit takes any module's
   // actions; each module sees it narrowed to its own.
   async request(tx, context, ask) {
-    await financePayments.request(tx, context as unknown as Caller, {
+    const answer = await financePayments.request(tx, context as unknown as Caller, {
       payeePartyId: ask.payeePartyId,
       amountMinor: ask.amountMinor,
+      currency: ask.currency,
       dueOn: ask.dueOn,
       source: { ...SOURCE, id: ask.paymentId },
     });
+    return 'noRate' in answer ? answer : 'sent';
   },
 
   cancel: (tx, context, paymentId) =>
@@ -48,5 +50,36 @@ export const grantsPayments: GrantsPayments = {
         { status: status === 'paid' || status === 'in_run' ? status : 'waiting', paidOn },
       ]),
     );
+  },
+};
+
+/**
+ * What grants tells Payments' ledger export (issue 206): the grant of each
+ * instalment Payments was asked to pay, and the instalments still to pay.
+ */
+export const grantsLedgerSources: LedgerSources = {
+  async grantsOf(tx, sources) {
+    const ids = sources
+      .filter((source) => source.module === SOURCE.module && source.kind === SOURCE.kind)
+      .map((source) => source.id);
+    return grantsLedger.grants(tx, ids);
+  },
+
+  async commitments(tx, from, to, limit) {
+    const rows = await grantsLedger.commitments(tx, from, to, limit);
+    return rows.map((row) => ({
+      grantId: row.grantId,
+      reference: row.reference,
+      payeeId: row.payeeId,
+      dueOn: row.dueOn,
+      amountMinor: row.amountMinor,
+      currency: row.currency,
+      basis: row.basis,
+      source: { ...SOURCE, id: row.instalmentId },
+    }));
+  },
+
+  repayments(tx, from, to, limit) {
+    return grantsLedger.repayments(tx, from, to, limit);
   },
 };

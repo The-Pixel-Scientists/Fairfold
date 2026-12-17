@@ -25,6 +25,7 @@ import {
   engageSubjectData,
   engageSubjectRules,
   mailingSender,
+  readTemplate,
   type Audiences,
   type SendChecked,
 } from '@pixel-scientists/engage/server';
@@ -34,16 +35,23 @@ import {
   emailRecipient,
   mayContact,
   mayContactEach,
+  organisationNames,
+  partiesGone,
   partyReadsForCrm,
   peopleByIds,
 } from '@pixel-scientists/party/server';
+import { programmeTitles } from '@pixel-scientists/grants/server';
 import { z } from 'zod';
+
+import { signedInFormPath } from '@pixel-scientists/forms/contracts';
 
 import { createCheckedSender } from '../email/checked.ts';
 import { suppressionKeys } from '../email/suppression-hash.ts';
 import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
 import { route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { registrants, registrationForms } from './engage-events.ts';
+import { formInvitations } from './forms-invitations.ts';
 import type { ModuleDependencies, ModuleFactory } from './types.ts';
 
 /** The send queue (migration 0174): a mailing's id and nothing else. */
@@ -90,7 +98,7 @@ function checkedSender({ settings, mail, log }: ModuleDependencies): SendChecked
   }
   const reveal = ({ versions }: typeof marketing.unsubscribe) =>
     new Map([...versions].map(([version, secret]) => [version, secret.reveal()]));
-  return createCheckedSender({
+  const send = createCheckedSender({
     sender: {
       // The module mail sender has one code more than the platform's: no address to send to.
       send: async (email) => {
@@ -110,6 +118,14 @@ function checkedSender({ settings, mail, log }: ModuleDependencies): SendChecked
     portalOrigin: mail.portalOrigin,
     contact: { mayContact, emailRecipient },
   });
+  // A mailing that asks people to answer a form ends with a link to it.
+  return (tx, { formId, ...input }) =>
+    send(tx, {
+      ...input,
+      ...(formId === undefined
+        ? {}
+        : { link: { words: 'Answer the form here', path: signedInFormPath(formId) } }),
+    });
 }
 
 export const engageComposition: ModuleFactory = (deps) => {
@@ -118,8 +134,19 @@ export const engageComposition: ModuleFactory = (deps) => {
     notFound: platform.notFound,
     refuse: platform.refuse,
     audiences,
+    forms: formInvitations,
     mayContactEach,
     people: peopleByIds,
+    organisations: async (tx, ids) => {
+      const names = await organisationNames(tx, ids);
+      const gone = await partiesGone(tx, [...names.keys()]);
+      return new Map(
+        [...names].map(([id, name]) => [id, { name, current: !gone.has(id) }] as const),
+      );
+    },
+    programmes: programmeTitles,
+    registrationForms,
+    registrants,
     canSend: settings.marketing !== undefined,
     queueSend: async (tx, mailingId, by) => {
       await sendJob(
@@ -127,6 +154,7 @@ export const engageComposition: ModuleFactory = (deps) => {
         mailingSendQueue,
         { mailingId },
         { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+        by.startAfter === undefined ? {} : { startAfter: by.startAfter },
       );
     },
   });
@@ -151,6 +179,7 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.listAudienceOptions, handlers.listAudienceOptions),
       route(engageRoutes.getMailing, handlers.getMailing),
       route(engageRoutes.estimateAudience, handlers.estimateAudience),
+      route(engageRoutes.getFormReplies, handlers.getFormReplies),
       route(engageRoutes.listDeliveries, handlers.listDeliveries),
       route(engageRoutes.listPersonDeliveries, handlers.listPersonDeliveries),
       route(engageRoutes.createMailing, handlers.createMailing, {
@@ -165,6 +194,16 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.removeMailing, handlers.removeMailing),
       route(engageRoutes.sendMailing, handlers.sendMailing),
       route(engageRoutes.cancelMailing, handlers.cancelMailing),
+      route(engageRoutes.listTemplates, handlers.listTemplates),
+      route(engageRoutes.createTemplate, handlers.createTemplate, {
+        replay: async ({ tx, id }) => {
+          const template = await readTemplate(tx, platform.created(id));
+          if (template === undefined) throw platform.notFound();
+          return template;
+        },
+      }),
+      route(engageRoutes.updateTemplate, handlers.updateTemplate),
+      route(engageRoutes.removeTemplate, handlers.removeTemplate),
       route(engageRoutes.listStories, handlers.listStories),
       route(engageRoutes.listPublishedStories, handlers.listPublishedStories),
       route(engageRoutes.getStory, handlers.getStory),
@@ -179,6 +218,21 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.withdrawStoryConsent, handlers.withdrawStoryConsent),
       route(engageRoutes.publishStory, handlers.publishStory),
       route(engageRoutes.withdrawStory, handlers.withdrawStory),
+      route(engageRoutes.listEvents, handlers.listEvents),
+      route(engageRoutes.listEventChoices, handlers.listEventChoices),
+      route(engageRoutes.listAttendance, handlers.listAttendance),
+      route(engageRoutes.getEvent, handlers.getEvent),
+      route(engageRoutes.createEvent, handlers.createEvent, {
+        replay: ({ tx, context, id }) =>
+          handlers.getEvent({ tx, context, input: { params: { eventId: platform.created(id) } } }),
+      }),
+      route(engageRoutes.updateEvent, handlers.updateEvent),
+      route(engageRoutes.removeEvent, handlers.removeEvent),
+      route(engageRoutes.cancelEvent, handlers.cancelEvent),
+      route(engageRoutes.addAttendee, handlers.addAttendee),
+      route(engageRoutes.changeAttendee, handlers.changeAttendee),
+      route(engageRoutes.removeAttendee, handlers.removeAttendee),
+      route(engageRoutes.takeRegistrations, handlers.takeRegistrations),
     ],
     jobs: [sendJobHandler],
     subjectData: [engageSubjectData],

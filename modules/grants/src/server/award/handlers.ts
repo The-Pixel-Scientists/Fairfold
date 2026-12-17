@@ -15,6 +15,7 @@
 
 import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { applicationCurrency } from '../currency.ts';
 import type {
   AcceptAgreement,
   AgreementInput,
@@ -31,7 +32,10 @@ import type {
   CloseInput,
   ConditionDecision,
   ConditionsInput,
+  GrantFinanceReference,
   PaymentSchedule,
+  Repayment,
+  RepaymentInput,
   Variation,
   VariationInput,
   VariationStatus,
@@ -42,6 +46,8 @@ import {
   closeInputSchema,
   conditionsInputSchema,
   financeMessages,
+  grantFinanceReferenceSchema,
+  repaymentInputSchema,
   VARIATION_STEP,
   VARIATION_WORKFLOW,
   variationInputSchema,
@@ -52,11 +58,14 @@ import { ensureThread } from '../messages/thread.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import type { GrantsDependencies } from '../programme/context.ts';
+import { makeTemplateTasks } from '../tasks/make.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
 type ConditionParams = { params: { submissionId: string; conditionId: string } };
 type VariationParams = { params: { submissionId: string; variationId: string } };
+type RepaymentParams = { params: { submissionId: string; repaymentId: string } };
 type Mine = { params: { applicationId: string } };
 
 type RejectionCode =
@@ -110,9 +119,10 @@ const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
   );
 
 export function awardHandlers(
-  deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> & {
-    readonly schedule: ScheduleFunctions;
-  },
+  deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> &
+    Pick<GrantsDependencies, 'tasks'> & {
+      readonly schedule: ScheduleFunctions;
+    },
 ) {
   async function staffApplication(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -190,6 +200,7 @@ export function awardHandlers(
       .selectFrom('grants.variation')
       .select([
         'id',
+        'kind',
         'reason',
         'award_before_minor',
         'award_after_minor',
@@ -212,6 +223,7 @@ export function awardHandlers(
       const approval = summaries.get(row.approval_request_id);
       return {
         id: row.id,
+        kind: row.kind,
         reason: row.reason,
         awardBeforeMinor: Number(row.award_before_minor),
         awardAfterMinor: Number(row.award_after_minor),
@@ -222,6 +234,35 @@ export function awardHandlers(
         approval: approval ?? null,
       };
     });
+  }
+
+  async function repaymentsOf(tx: Tx, applicationId: string): Promise<Repayment[]> {
+    const rows = await awardDb(tx)
+      .selectFrom('grants.repayment')
+      .select((eb) => [
+        'id',
+        'amount_minor',
+        eb.cast<string>('received_on', 'text').as('received_on'),
+        'reference',
+        'note',
+        'status',
+        'created_at',
+        'voided_at',
+      ])
+      .where('application_id', '=', applicationId)
+      .orderBy('received_on', 'desc')
+      .orderBy('created_at', 'desc')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      amountMinor: Number(row.amount_minor),
+      receivedOn: row.received_on,
+      reference: row.reference,
+      note: row.note,
+      status: row.status,
+      createdAt: row.created_at.toISOString(),
+      voidedAt: row.voided_at?.toISOString() ?? null,
+    }));
   }
 
   async function view(tx: Tx, context: AwardContext, applicationId: string): Promise<Award> {
@@ -252,6 +293,21 @@ export function awardHandlers(
       .executeTakeFirst();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     const variations = await variationsOf(tx, context.membership, applicationId);
+    const repayments = await repaymentsOf(tx, applicationId);
+    const repaidMinor = sum(
+      repayments.filter((row) => row.status === 'recorded').map((row) => row.amountMinor),
+    );
+    const writtenBackMinor =
+      sum(
+        variations
+          .filter((v) => v.kind === 'writeback' && v.status === 'applied')
+          .map((v) => v.awardBeforeMinor - v.awardAfterMinor),
+      ) + (closeout === undefined ? 0 : Number(closeout.released_minor));
+    const financeReference = await db
+      .selectFrom('grants.finance_reference')
+      .select('reference')
+      .where('application_id', '=', applicationId)
+      .executeTakeFirst();
     const lines = await db
       .selectFrom('grants.budget_line')
       .select(['planned_minor', 'contracted_minor', 'actual_minor'])
@@ -286,11 +342,18 @@ export function awardHandlers(
       blockers.push('variation_waiting');
     }
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       awardMinor: award.awardMinor,
       decidedMinor: award.decidedMinor,
+      financeReference: financeReference?.reference ?? null,
       released: award.released,
       paidMinor: schedule.totals.paidMinor,
+      repaidMinor,
+      writtenBackMinor,
+      stillToPayMinor:
+        closeout === undefined && award.awardMinor !== null
+          ? Math.max(0, award.awardMinor - schedule.totals.paidMinor)
+          : 0,
       budgetUnderspendMinor,
       agreement:
         agreement === undefined
@@ -317,6 +380,7 @@ export function awardHandlers(
         state: report.state,
       })),
       variations,
+      repayments,
       closeout:
         closeout === undefined
           ? null
@@ -625,7 +689,13 @@ export function awardHandlers(
     input,
   }: AwardArgs<Submission & { body: VariationInput }>): Promise<Award> {
     const { application, award } = await openAward(tx, input.params.submissionId);
-    const { reason, awardMinor, payments } = variationInputSchema.parse(input.body);
+    const { kind, reason, awardMinor, payments } = variationInputSchema.parse(input.body);
+    if (kind === 'move' && awardMinor !== award.awardMinor) {
+      throw deps.refuse(409, awardMessages.moveKeepsAward);
+    }
+    if (kind === 'writeback' && awardMinor >= award.awardMinor) {
+      throw deps.refuse(409, awardMessages.writebackLowers);
+    }
     await settleStale(tx, context, application.id);
     const db = awardDb(tx);
     const waiting = await db
@@ -675,6 +745,7 @@ export function awardHandlers(
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
         application_id: application.id,
+        kind,
         reason,
         award_before_minor: award.awardMinor,
         award_after_minor: awardMinor,
@@ -687,7 +758,7 @@ export function awardHandlers(
     await context.audit.record({
       action: 'grants.application.variation_requested',
       entityId: application.id,
-      changes: { 'grants.variation.id': { after: id } },
+      changes: { 'grants.variation.id': { after: id }, 'grants.variation.kind': { after: kind } },
     });
     return view(tx, context, application.id);
   }
@@ -867,6 +938,135 @@ export function awardHandlers(
     return view(tx, context, application.id);
   }
 
+  /**
+   * Records money paid back. A closed award takes repayments too: money
+   * often comes back once the grantee has reported what they did not spend.
+   */
+  async function recordRepayment({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: RepaymentInput }>): Promise<Award> {
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    if ((await currentAward(tx, application.id)).awardMinor === null) {
+      throw deps.refuse(409, awardMessages.notAwarded);
+    }
+    const { amountMinor, receivedOn, reference, note } = repaymentInputSchema.parse(input.body);
+    // Staff's today may run ahead of UTC's, by up to 14 hours.
+    if (receivedOn > new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10)) {
+      throw deps.refuse(400, awardMessages.receivedOn, [
+        { field: 'receivedOn', message: awardMessages.receivedOn },
+      ]);
+    }
+    const before = await view(tx, context, application.id);
+    if (before.paidMinor === 0) throw deps.refuse(409, awardMessages.nothingPaid);
+    if (before.repaidMinor + amountMinor > before.paidMinor) {
+      throw deps.refuse(400, awardMessages.repaymentTooLarge, [
+        { field: 'amountMinor', message: awardMessages.repaymentTooLarge },
+      ]);
+    }
+    const { id } = await awardDb(tx)
+      .insertInto('grants.repayment')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: application.id,
+        amount_minor: amountMinor,
+        received_on: receivedOn,
+        reference,
+        note,
+        created_by: context.membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'grants.application.repayment_recorded',
+      entityId: application.id,
+      changes: {
+        'grants.repayment.id': { after: id },
+        'grants.repayment.amount_minor': { after: amountMinor },
+      },
+    });
+    return view(tx, context, application.id);
+  }
+
+  async function voidRepayment({ tx, context, input }: AwardArgs<RepaymentParams>): Promise<Award> {
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    const db = awardDb(tx);
+    const row = await db
+      .selectFrom('grants.repayment')
+      .select(['id', 'status'])
+      .where('application_id', '=', application.id)
+      .where('id', '=', input.params.repaymentId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.status !== 'recorded') throw deps.refuse(409, awardMessages.repaymentVoided);
+    await db
+      .updateTable('grants.repayment')
+      .set({ status: 'voided', voided_by: context.membership.id })
+      .where('id', '=', row.id)
+      .execute();
+    await context.audit.record({
+      action: 'grants.application.repayment_voided',
+      entityId: application.id,
+      changes: {
+        'grants.repayment.id': { after: row.id },
+        'grants.repayment.status': { before: 'recorded', after: 'voided' },
+      },
+    });
+    return view(tx, context, application.id);
+  }
+
+  /** Sets the grant's finance system reference; a closed award keeps matching the books. */
+  async function setGrantFinanceReference({
+    tx,
+    context,
+    input,
+  }: AwardArgs<Submission & { body: GrantFinanceReference }>): Promise<Award> {
+    const application = await staffApplication(tx, input.params.submissionId, true);
+    if ((await currentAward(tx, application.id)).awardMinor === null) {
+      throw deps.refuse(409, awardMessages.notAwarded);
+    }
+    const { reference } = grantFinanceReferenceSchema.parse(input.body);
+    const db = awardDb(tx);
+    const found = await db
+      .selectFrom('grants.finance_reference')
+      .select(['id', 'reference'])
+      .where('application_id', '=', application.id)
+      .executeTakeFirst();
+    if ((found?.reference ?? null) !== reference) {
+      if (found === undefined) {
+        await db
+          .insertInto('grants.finance_reference')
+          .values((eb) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            application_id: application.id,
+            reference: reference ?? '',
+            updated_by: context.membership.id,
+          }))
+          .execute();
+      } else if (reference === null) {
+        await db.deleteFrom('grants.finance_reference').where('id', '=', found.id).execute();
+      } else {
+        await db
+          .updateTable('grants.finance_reference')
+          .set({ reference, updated_by: context.membership.id })
+          .where('id', '=', found.id)
+          .execute();
+      }
+      await context.audit.record({
+        action: 'grants.application.finance_reference_changed',
+        entityId: application.id,
+        changes: {
+          'grants.finance_reference.reference': {
+            before: found?.reference ?? null,
+            after: reference,
+          },
+        },
+      });
+    }
+    return view(tx, context, application.id);
+  }
+
   /** The caller's own application with a released award, or no record. */
   async function ownAward(args: AwardArgs<Mine>, lock = false) {
     const { tx, context, input } = args;
@@ -904,7 +1104,7 @@ export function awardHandlers(
       .execute();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       awardMinor,
       agreement:
         agreement === undefined
@@ -964,7 +1164,10 @@ export function awardHandlers(
 
   async function getSpendHistory({ tx, input }: AwardArgs<Submission>): Promise<SpendHistory> {
     const application = await staffApplication(tx, input.params.submissionId);
-    return { currency: 'GBP', reports: await spendReports(tx, application.id) };
+    return {
+      currency: await applicationCurrency(tx, application.id),
+      reports: await spendReports(tx, application.id),
+    };
   }
 
   /** A date as YYYY-MM-DD, at UTC. */
@@ -1067,6 +1270,7 @@ export function awardHandlers(
       entityId: application.id,
       changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
     });
+    await makeTemplateTasks(tx, deps.tasks, context.audit, 'agreement_accepted', [application.id]);
     return applicantView(tx, application.id, awardMinor);
   }
 
@@ -1084,6 +1288,9 @@ export function awardHandlers(
     withdrawVariation,
     applyVariation,
     closeAward,
+    recordRepayment,
+    voidRepayment,
+    setGrantFinanceReference,
     getSpendHistory,
     getApplicantAgreement,
     acceptApplicantAgreement,

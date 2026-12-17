@@ -54,11 +54,20 @@ describe('insight routes', () => {
         'POST /console/reports/:reportId/runs',
         'GET /console/report-runs/:runId',
         'GET /console/data-contracts',
+        'GET /console/dashboards',
+        'GET /console/dashboard-teams',
+        'GET /console/dashboards/:dashboardId',
+        'GET /console/reports/:reportId/schedule',
+        'PUT /console/reports/:reportId/schedule',
+        'DELETE /console/reports/:reportId/schedule',
       ],
       'insight.reports.manage': [
         'POST /console/reports',
         'PUT /console/reports/:reportId',
         'POST /console/reports/:reportId/archive',
+        'POST /console/dashboards',
+        'PUT /console/dashboards/:dashboardId',
+        'DELETE /console/dashboards/:dashboardId',
       ],
       'insight.monitoring.report': [
         'POST /console/reports/:reportId/monitoring-runs',
@@ -79,7 +88,11 @@ describe('insight routes', () => {
 
   it('make each create idempotent, and answer runs once without storing a replay', () => {
     const creates = insightRoutes.filter((route) => Object.hasOwn(route.responses, 201));
-    expect(creates).toEqual([routes.createReportDefinition, routes.preparePublicationRun]);
+    expect(creates).toEqual([
+      routes.createReportDefinition,
+      routes.preparePublicationRun,
+      routes.createDashboard,
+    ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
     for (const route of [routes.runReport, routes.runMonitoringReport]) {
       expect(route.method).toBe('POST');

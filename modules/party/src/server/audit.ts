@@ -74,6 +74,10 @@ export const partySubjectRules: Readonly<Record<PartyAuditAction, SubjectRule>> 
   'party.party.erased': entityIsParty,
   // The party whose history was read.
   'party.value_history.viewed': entityIsParty,
+  'party.organisation.change_requested': entityIsParty,
+  'party.organisation.change_withdrawn': entityIsParty,
+  'party.organisation.change_approved': entityIsParty,
+  'party.organisation.change_declined': entityIsParty,
   'party.organisation_snapshot.created': {
     subject: async (tx, { entityId }) =>
       (

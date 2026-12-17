@@ -13,6 +13,7 @@
 // reads where its requests stand, and never reads a finance table. A sent
 // instalment's paid date is the one Payments recorded.
 
+import { applicationCurrency } from '../currency.ts';
 import type {
   SubmissionCountries,
   SubmissionCountriesInput,
@@ -23,7 +24,12 @@ import type {
   PaymentsInput,
   SentStatus,
 } from '../../contracts/index.ts';
-import { awardMessages, financeMessages, paymentsInputSchema } from '../../contracts/index.ts';
+import {
+  awardMessages,
+  financeMessages,
+  noRateMessage,
+  paymentsInputSchema,
+} from '../../contracts/index.ts';
 import {
   agreementState,
   currentAward,
@@ -43,6 +49,12 @@ type Instalment = { params: { submissionId: string; paymentId: string } };
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
+/** The countries in one pair of lists and not the other, each named with its list. */
+function countriesOnlyIn(these: SubmissionCountries, those: SubmissionCountries): string[] {
+  return (['work', 'benefit'] as const).flatMap((role) =>
+    these[role].filter((code) => !those[role].includes(code)).map((code) => `${role} ${code}`),
+  );
+}
 export function financeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
 ) {
@@ -81,7 +93,7 @@ export function financeHandlers(
     const committed = (line: (typeof lines)[number]) => line.contractedMinor ?? line.plannedMinor;
     const spent = lines.filter((line) => line.actualMinor !== null);
     return {
-      currency: 'GBP',
+      currency: await applicationCurrency(tx, applicationId),
       lines,
       totals: {
         plannedMinor: sum(lines.map((line) => line.plannedMinor)),
@@ -152,17 +164,25 @@ export function financeHandlers(
     });
     const awardMinor = await award(tx, applicationId);
     const scheduledMinor = sum(payments.map((payment) => payment.amountMinor));
+    const currency = await applicationCurrency(tx, applicationId);
+    // Payments another system made before Fairfold (#215) count as paid.
+    const earlier = await financeDb(tx)
+      .selectFrom('grants.history_payment')
+      .select('amount_minor')
+      .where('application_id', '=', applicationId)
+      .where('currency', '=', currency)
+      .execute();
     return {
-      currency: 'GBP',
+      currency,
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
       changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
       payments,
       totals: {
         scheduledMinor,
-        paidMinor: sum(
-          payments.filter((payment) => payment.paidOn !== null).map((p) => p.amountMinor),
-        ),
+        paidMinor:
+          sum(payments.filter((payment) => payment.paidOn !== null).map((p) => p.amountMinor)) +
+          sum(earlier.map((row) => Number(row.amount_minor))),
         unscheduledMinor: awardMinor === null ? null : awardMinor - scheduledMinor,
       },
     };
@@ -383,7 +403,8 @@ export function financeHandlers(
         'p.amount_minor',
         eb.cast<string | null>('p.paid_on', 'text').as('paid_on'),
         'p.requested_at',
-        'a.organisation_id',
+        // The payee: the organisation, or the person for an individual's grant (#209).
+        eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       ])
       .where('p.id', '=', paymentId)
       .where('p.application_id', '=', submissionId)
@@ -425,12 +446,15 @@ export function financeHandlers(
         changes: { 'grants.payment.id': { after: row.id } },
       });
     }
-    await deps.payments.request(tx, context, {
+    const sent = await deps.payments.request(tx, context, {
       paymentId: row.id,
       payeePartyId: row.organisation_id,
       amountMinor: Number(row.amount_minor),
+      currency: await applicationCurrency(tx, submissionId),
       dueOn: row.due_on,
     });
+    // Nothing above stays: the refusal rolls the request's transaction back.
+    if (sent !== 'sent') throw deps.refuse(409, noRateMessage(sent.noRate));
     return readPayments(tx, submissionId);
   }
 
@@ -468,7 +492,12 @@ export function financeHandlers(
     return readCountries(tx, submissionId);
   }
 
-  /** Replaces both lists whole, and audits a change by how many countries each holds. */
+  /**
+   * Replaces both lists whole. The audit keeps what changed, not both lists
+   * whole: each country taken off under before and each one added under
+   * after, named with its list ("work GB", "benefit KE"), so the event says
+   * which list changed and stays short when the lists are long.
+   */
   async function setSubmissionCountries({
     tx,
     context,
@@ -487,8 +516,8 @@ export function financeHandlers(
         entityId: submissionId,
         changes: {
           'grants.application_country.country_code': {
-            before: [...before.work, ...before.benefit],
-            after: [...after.work, ...after.benefit],
+            before: countriesOnlyIn(before, after),
+            after: countriesOnlyIn(after, before),
           },
         },
       });

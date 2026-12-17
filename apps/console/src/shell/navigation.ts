@@ -16,8 +16,10 @@ import { grantsNavigation } from '@pixel-scientists/grants/console';
 import { consoleModules } from '../modules.ts';
 import type { ConsoleModule } from '../modules.ts';
 import { APPROVALS_PATH } from '../platform/approvals/paths.ts';
+import { MY_TASKS_PATH } from '../platform/tasks/paths.ts';
 import { AUDIT_LOG_PATH } from '../platform/audit-log/paths.ts';
 import { DATA_PATH } from '../platform/data/paths.ts';
+import { QUESTION_BANK_PATH } from '../platform/questions/paths.ts';
 import { TEAM_PATH } from '../platform/team/paths.ts';
 import { hasPermission } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
@@ -93,11 +95,18 @@ function sectionItems(entry: ConsoleModule): NavigationItem[] {
 
 export const navigationItems: readonly NavigationItem[] = [
   ...consoleModules.flatMap(sectionItems),
+  { page: 'my_tasks', to: MY_TASKS_PATH, label: 'My tasks', permission: 'platform.tasks.use' },
   {
     page: 'approvals',
     to: APPROVALS_PATH,
     label: 'Approvals',
     permission: 'platform.approvals.read',
+  },
+  {
+    page: 'question_bank',
+    to: QUESTION_BANK_PATH,
+    label: 'Question bank',
+    permission: 'platform.questions.manage',
   },
   { page: 'team', to: TEAM_PATH, label: 'Team', permission: 'platform.members.manage' },
   {

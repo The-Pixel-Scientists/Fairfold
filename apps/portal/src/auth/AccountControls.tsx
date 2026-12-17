@@ -4,12 +4,21 @@ import type { SessionData } from '@pixel-scientists/ui';
 
 import { SignOutButton } from './SignOutButton.tsx';
 
-/** The header's account area: who is signed in, and "Sign out". */
+/**
+ * The header's account area: who is signed in, and "Sign out". The two stay
+ * on one line, so on a phone the header does not take a third of the first
+ * screen; a long address is cut short there, with the whole of it on hover.
+ */
 export function AccountControls({ session }: { session: SessionData }) {
   return (
-    <>
-      <p className="min-w-0 text-body text-muted [overflow-wrap:anywhere]">{session.user.email}</p>
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2">
+      <p
+        className="min-w-0 flex-1 basis-0 truncate text-body text-muted"
+        title={session.user.email}
+      >
+        {session.user.email}
+      </p>
       <SignOutButton />
-    </>
+    </div>
   );
 }

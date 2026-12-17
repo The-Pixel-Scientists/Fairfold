@@ -43,7 +43,9 @@ type ApplicationTables = {
     round_id: string;
     form_version_id: string;
     applicant_person_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_kind: Generated<'organisation' | 'individual'>;
+    host_organisation_id: Generated<string | null>;
     organisation_snapshot_id: Generated<string | null>;
     status: Generated<ApplicationStatus>;
     answers: Json;
@@ -57,6 +59,11 @@ type ApplicationTables = {
     submitted_by: Generated<string | null>;
     created_by: string;
     updated_by: string;
+  };
+  'grants.round_entry': {
+    round_id: string;
+    applicants: 'organisations' | 'individuals';
+    host: 'none' | 'optional' | 'required';
   };
   'grants.adjustment': {
     id: string;
@@ -87,6 +94,7 @@ type ApplicationTables = {
     application_id: string;
     outcome: Outcome;
     amount_minor: string | null;
+    currency: string | null;
     released_at: Date | null;
   };
   'grants.closeout': { application_id: string };
@@ -105,6 +113,20 @@ type ApplicationTables = {
     from_stage_id: string | null;
     to_stage_id: string;
     moved_by: string;
+  };
+  'grants.application_revision': {
+    tenant_id: string;
+    id: Generated<string>;
+    application_id: string;
+    message_id: string;
+    answers_version_before: number;
+    requested_at: Generated<Date>;
+    requested_by: string;
+    changed_fields: Generated<string[]>;
+    closing: Generated<'resubmitted' | 'cancelled' | null>;
+    closed_at: Generated<Date | null>;
+    closed_by: Generated<string | null>;
+    answers_version_after: Generated<number | null>;
   };
 };
 

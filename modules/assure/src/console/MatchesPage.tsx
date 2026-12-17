@@ -152,7 +152,7 @@ function Queue() {
         title="Possible matches"
         description="Names that look like a listed name. Each is advisory: a member reviews it and decides."
       />
-      <FormField label="Show" id={STATUS_FILTER_ID}>
+      <FormField label="Show" id={STATUS_FILTER_ID} className="max-w-64">
         <Select
           value={status ?? ''}
           onChange={(event) => {

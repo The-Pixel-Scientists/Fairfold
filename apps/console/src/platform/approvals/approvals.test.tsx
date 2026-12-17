@@ -129,6 +129,29 @@ describe('an approval request', () => {
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeTruthy();
   });
 
+  it('names a shipped step in its own words and links to what it is about', async () => {
+    await openRequest({
+      [READ]: ok(detail({ definitionKey: 'finance.payment_run', stepId: 'approve_run' })),
+    });
+    expect(screen.getByRole('heading', { name: 'Approve a payment run' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open the payment run' }).getAttribute('href')).toBe(
+      `/northfield/payments/runs/${summary.subjectId}`,
+    );
+  });
+
+  it('sends a bank details change to Payments, where each approver records their check', async () => {
+    await openRequest({
+      [READ]: ok(detail({ definitionKey: 'finance.bank_details', stepId: 'approve_change' })),
+    });
+    expect(screen.getByText(/approve or reject this on the payee’s page in Payments/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Approve/ })).toBeNull();
+    expect(
+      screen
+        .getByRole('link', { name: 'Open payees with a change under way' })
+        .getAttribute('href'),
+    ).toBe('/northfield/payments/payees?change=yes');
+  });
+
   it('approves after the person confirms it is them, and says so once', async () => {
     const user = userEvent.setup();
     let calls = 0;

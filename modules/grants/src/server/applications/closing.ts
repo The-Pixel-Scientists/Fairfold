@@ -12,7 +12,8 @@ import { applicationsDb } from './tables.ts';
 /** An application, or one about to start (with no id), whose closing time is wanted. */
 export interface ClosingTarget {
   readonly roundId: string;
-  readonly organisationId: string;
+  /** Null for an individual's application (#209). */
+  readonly organisationId: string | null;
   readonly applicationId: string | null;
 }
 

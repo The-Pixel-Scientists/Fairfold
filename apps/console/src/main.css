@@ -2,9 +2,15 @@
 
 @import '@pixel-scientists/ui/styles.css';
 
-/* Tell Tailwind to read the console's own components, and the staff screens of the modules, as well. */
+/*
+ * Tell Tailwind to read the console's own components, and every module's
+ * screens, as well. A module left out here loses each class no other file
+ * uses, such as a chart's bar or an odd grid. A glob such as modules/x/src/
+ * console reads nothing, so name the folder whole.
+ */
 @source '.';
-@source '../../../modules/grants/src/console';
+@source '../../../modules';
+@source not '../../../modules/**/*.test.{ts,tsx}';
 
 /*
  * The message in index.html for browsers with JavaScript off. These rules are

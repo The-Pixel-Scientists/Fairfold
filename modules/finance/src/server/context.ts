@@ -123,6 +123,56 @@ export interface BankDetailsVault {
   ): Buffer;
 }
 
+/** Where a request came from: the tool, what for, and its id there. */
+export interface PaymentSource {
+  readonly module: string;
+  readonly kind: string;
+  readonly id: string;
+}
+
+/** A grant's id and finance reference, as the grant tool tells it. */
+export interface LedgerGrant {
+  readonly grantId: string;
+  readonly reference: string | null;
+}
+
+/** An instalment still to pay, as the grant tool tells it. */
+export interface LedgerCommitment extends LedgerGrant {
+  readonly source: PaymentSource;
+  readonly payeeId: string;
+  readonly dueOn: string;
+  readonly amountMinor: number;
+  /** The grant's currency, an ISO 4217 code such as GBP. */
+  readonly currency: string;
+  readonly basis: 'liability' | 'contingent';
+}
+
+/** Money paid back on a grant (issue 207), which the export of payments made shows as a negative line. */
+export interface LedgerRepayment extends LedgerGrant {
+  readonly repaymentId: string;
+  readonly payeeId: string;
+  readonly receivedOn: string;
+  readonly amountMinor: number;
+  /** The grant's currency, an ISO 4217 code such as GBP. */
+  readonly currency: string;
+  readonly repaymentReference: string | null;
+}
+
+/** What the tools that ask for payments tell the ledger export (issue 206), through the platform. */
+export interface LedgerSources {
+  /** The grant of each source that is a grant's instalment, by source id. */
+  grantsOf(tx: Tx, sources: readonly PaymentSource[]): Promise<ReadonlyMap<string, LedgerGrant>>;
+  /** Instalments not yet paid, due between two dates, soonest first, at most `limit`. */
+  commitments(
+    tx: Tx,
+    from: string,
+    to: string,
+    limit: number,
+  ): Promise<readonly LedgerCommitment[]>;
+  /** Money paid back between two dates, earliest first, at most `limit`. */
+  repayments(tx: Tx, from: string, to: string, limit: number): Promise<readonly LedgerRepayment[]>;
+}
+
 /** What the platform passes in. */
 export interface FinanceDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -140,6 +190,8 @@ export interface FinanceDependencies {
     tx: Tx,
     partyIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string>>;
+  /** What the other tools tell the ledger export; none where no tool asks for payments. */
+  readonly ledger?: LedgerSources;
 }
 
 export interface Args<I> {

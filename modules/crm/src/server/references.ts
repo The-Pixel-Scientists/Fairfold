@@ -9,6 +9,7 @@
 // names the fields and holds no value. Listing them is a sensitive read and
 // writes `crm.party.viewed`, as the party's record does.
 
+import { crmMessages, orcidUrl } from '../contracts/index.ts';
 import type { ExternalReference, ExternalReferenceInput } from '../contracts/index.ts';
 import { crmDb, iso, isTaken, type Args, type CrmDependencies, type Tx } from './context.ts';
 
@@ -65,8 +66,14 @@ export function referenceHandlers(deps: CrmDependencies) {
     input,
   }: Args<{ params: { partyId: string }; body: ExternalReferenceInput }>) {
     const { partyId } = input.params;
-    const { system, externalId, url } = input.body;
+    const { system, externalId } = input.body;
     await party(tx, partyId, ['active', 'archived']);
+    if (system === 'orcid') {
+      const [found] = await deps.parties.facts(tx, [partyId]);
+      if (found?.kind !== 'person') throw deps.refuse(400, crmMessages.orcidPeopleOnly);
+    }
+    // An ORCID iD's address is always its own page at orcid.org.
+    const url = system === 'orcid' ? orcidUrl(externalId) : input.body.url;
     let row;
     try {
       row = await crmDb(tx)

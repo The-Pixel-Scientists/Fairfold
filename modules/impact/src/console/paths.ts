@@ -10,3 +10,4 @@ export const submissionPath = (applicationId: string) => `/submissions/${applica
 
 export const frameworkPath = (frameworkId: string) => `/impact/${frameworkId}`;
 export const editFrameworkPath = (frameworkId: string) => `/impact/${frameworkId}/edit`;
+export const rollupPath = (frameworkId: string) => `/impact/${frameworkId}/roll-up`;

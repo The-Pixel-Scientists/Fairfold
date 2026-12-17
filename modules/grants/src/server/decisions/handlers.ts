@@ -34,6 +34,7 @@ export function decisionHandlers(deps: DecisionDependencies) {
       .select([
         'd.outcome',
         'd.amount_minor',
+        'd.currency',
         'a.applicant_person_id as recipient_person_id',
         'a.organisation_id',
         'p.id as programme_id',

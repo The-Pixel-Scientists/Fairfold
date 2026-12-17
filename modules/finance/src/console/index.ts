@@ -8,7 +8,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
-import { LEDGER_PATH, PAYEES_PATH } from './paths.ts';
+import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH } from './paths.ts';
 
 /** Only real ids are the addresses of runs and payees, so typing mistakes never reach the API. */
 const ids: SearchSchema<Params> = {
@@ -20,6 +20,11 @@ const ids: SearchSchema<Params> = {
 
 export const financeConsoleRoutes: readonly RouteDefinition[] = [
   { path: LEDGER_PATH, title: 'Payments ledger', load: () => import('./LedgerPage.tsx') },
+  {
+    path: LEDGER_EXPORT_PATH,
+    title: 'Export for your ledger',
+    load: () => import('./LedgerExportPage.tsx'),
+  },
   { path: PAYEES_PATH, title: 'Payees and bank details', load: () => import('./PayeesPage.tsx') },
   {
     path: `${PAYEES_PATH}/:partyId`,

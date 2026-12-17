@@ -50,7 +50,9 @@ export function findVersion(tx: Tx, id: string, lock = false): Promise<VersionRo
   const query = formsDb(tx)
     .selectFrom('grants.form_version')
     .select([...summaryColumns, 'definition'])
-    .where('id', '=', id);
+    .where('id', '=', id)
+    .where('status', '<>', 'legacy')
+    .$narrowType<{ status: FormVersionStatus }>();
   return (lock ? query.forUpdate() : query).executeTakeFirst();
 }
 
@@ -114,6 +116,10 @@ export async function readVersions(tx: Tx, roundId: string): Promise<FormVersion
     .selectFrom('grants.form_version')
     .select(summaryColumns)
     .where('round_id', '=', roundId)
+    // A legacy version holds history loaded from another system (#215): it is
+    // never edited, published or applied on, so the form editor never lists it.
+    .where('status', '<>', 'legacy')
+    .$narrowType<{ status: FormVersionStatus }>()
     .orderBy('version', 'desc')
     .execute();
   const names = await publisherNames(tx, rows);

@@ -15,6 +15,8 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.round.updated',
   'grants.round.stages_changed',
   'grants.round.report_form_changed',
+  'grants.round.task_templates_changed',
+  'grants.round.flow_changed',
   'grants.stage.rubric_changed',
   'grants.review_kind.named',
   // Form versions (S05-06).
@@ -36,6 +38,11 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // answers version and changed field ids, never a value.
   'grants.application.answers_saved_on_behalf',
   'grants.application.withdrawn',
+  // Sent back to the applicant for changes (migration 0300): the revision id
+  // and the changed field ids, never the reason or an answer.
+  'grants.application.sent_back',
+  'grants.application.changes_request_withdrawn',
+  'grants.application.resubmitted',
   'grants.application.stage_changed',
   'grants.application.viewed',
   // Assessment (S08-04). Saving draft scores is not audited, being the
@@ -108,7 +115,17 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.variation_applied',
   'grants.application.variation_withdrawn',
   'grants.application.variation_rejected',
+  'grants.application.stage_move_requested',
+  'grants.application.stage_move_withdrawn',
+  'grants.application.stage_move_rejected',
   'grants.application.closed',
+  // The grant's finance system reference set, changed or taken away (migration 0303).
+  'grants.application.finance_reference_changed',
+  // Money paid back on an award recorded, or voided as recorded in error (migration 0304).
+  'grants.application.repayment_recorded',
+  'grants.application.repayment_voided',
+  // A task added to an application, by staff or by a round's template (migration 0305).
+  'grants.application.task_added',
   'grants.application.spend_reported',
   'grants.application.status_changed',
   'grants.application.role_changed',
@@ -132,6 +149,46 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.email_template.test_sent',
   'grants.programme_config.exported',
   'grants.programme_config.imported',
+  // The risk register (#198). Ids, keys, scores and dates only, never a
+  // title, description or mitigation.
+  'grants.application.risk_added',
+  'grants.application.risk_changed',
+  'grants.application.risk_reviewed',
+  // Audit samples (#210). The seed and rules are configuration; an outcome's
+  // note is never kept in the log.
+  'grants.audit_sample.drawn',
+  'grants.application.audit_recorded',
+  // Partners (#195). Ids, roles and shares only, never the note.
+  'grants.application.partner_added',
+  'grants.application.partner_changed',
+  'grants.application.partner_removed',
+  // A programme's case (#208). Ids, the activity, budget and who sponsors
+  // and holds it, never the words of the case.
+  'grants.programme.case_saved',
+  'grants.programme.case_submitted',
+  'grants.programme.case_approved',
+  'grants.programme.case_rejected',
+  'grants.programme.case_withdrawn',
+  // Who may enter a round (#194). Ids, the access, the feeding round and the
+  // months, never an invitation's note.
+  'grants.round.entry_changed',
+  'grants.round.organisation_invited',
+  'grants.round.invitation_revoked',
+  // Linked documents and historic files (#213). Ids, hosts, states and row
+  // numbers, never an address's path, a label or a file's name.
+  'grants.document.linked',
+  'grants.document.unlinked',
+  'grants.document.hosts_set',
+  'grants.historic_import.started',
+  'grants.historic_import.rows_added',
+  'grants.historic_file.stored',
+  'grants.historic_file.refused',
+  // Grants history from another system (#215). Ids, kinds, row numbers and
+  // counts, never a cell of the file.
+  'grants.history_import.started',
+  'grants.history_import.mapping_changed',
+  'grants.history_import.checked',
+  'grants.history_import.loaded',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

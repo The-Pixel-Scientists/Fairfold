@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { isCurrency } from '@pixel-scientists/domain/platform';
 import { useId } from 'react';
 
 import { cx } from '../cx.ts';
 import { Input, useFormFieldControl } from '../FormField.tsx';
-import { amountAnswer, amountText, numberAnswer, numberText, POUND } from './numbers.ts';
+
+import {
+  amountAnswer,
+  amountText,
+  currencySymbol,
+  currencyWords,
+  numberAnswer,
+  numberText,
+} from './numbers.ts';
 import { useDraft } from './useDraft.ts';
 
 interface InputProps {
@@ -45,11 +54,18 @@ export function NumberInput({
 }
 
 /**
- * An amount in pounds typed as text, held as pence. The £ sign is shown
+ * An amount typed as text in major units, held in minor units: pounds as
+ * pence, or the `currency` given (#144). The currency's sign is shown
  * beside the box and spoken as a description, and typing it is allowed. Use
  * it inside a FormField.
  */
-export function CurrencyInput({ value, onChange, className }: InputProps) {
+export function CurrencyInput({
+  value,
+  onChange,
+  className,
+  currency: code = 'GBP',
+}: InputProps & { readonly currency?: string }) {
+  const currency = isCurrency(code) ? code : 'GBP';
   const [text, setDraft] = useDraft(value, amountText);
   const generatedId = useId();
   const field = useFormFieldControl();
@@ -57,7 +73,7 @@ export function CurrencyInput({ value, onChange, className }: InputProps) {
   return (
     <div className="flex items-center gap-2">
       <span aria-hidden="true" className="text-body text-ink">
-        {POUND}
+        {currencySymbol(currency)}
       </span>
       <Input
         value={text}
@@ -68,13 +84,13 @@ export function CurrencyInput({ value, onChange, className }: InputProps) {
         className={cx('max-w-48', className)}
         onChange={(event) => {
           const typed = event.currentTarget.value;
-          const answer = amountAnswer(typed);
+          const answer = amountAnswer(typed, currency);
           setDraft(typed, answer);
           onChange(answer);
         }}
       />
       <span id={unitId} className="sr-only">
-        Amount in pounds
+        Amount in {currencyWords(currency)}
       </span>
     </div>
   );

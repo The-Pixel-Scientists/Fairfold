@@ -21,6 +21,7 @@ import { londonLocal } from '../support/clock.ts';
 import { portalOrigin, stateFile } from '../support/env.ts';
 import { need } from '../support/state.ts';
 import { expect, inOrder, test } from '../support/test.ts';
+import { retryFirstNavigation } from '../../scripts/e2e/fixtures.ts';
 
 inOrder();
 
@@ -217,6 +218,7 @@ test.describe('after the demo: the edges of a round', () => {
 
   test('the closing time is the funder’s wall clock for a browser in another time zone, and across the clocks changing', async ({
     browser,
+    browserName,
   }) => {
     // Applicant one is signed in; the browser thinks it is in Auckland.
     const context = await browser.newContext({
@@ -225,6 +227,7 @@ test.describe('after the demo: the edges of a round', () => {
       storageState: `${stateFile}.applicant1.session.json`,
     });
     const page = await context.newPage();
+    if (browserName === 'firefox') retryFirstNavigation(page);
     await page.goto(`/northfield/programmes/${need('roundId')}`);
     await expect(page.getByText(need('closingUkTime')).first()).toBeVisible();
     await context.close();

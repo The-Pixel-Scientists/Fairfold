@@ -34,6 +34,25 @@ export const subjectTables: Readonly<
     }
   >
 > = {
+  'crm.relationship': {
+    subjectColumn: ['from_party_id', 'to_party_id'],
+    columns: internal(
+      'tenant_id',
+      'id',
+      'kind',
+      'custom_kind_id',
+      'from_party_id',
+      'from_kind',
+      'to_party_id',
+      'to_kind',
+      'starts_on',
+      'ends_on',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
+    ),
+  },
   'crm.list_member': {
     subjectColumn: 'party_id',
     columns: internal(
@@ -59,6 +78,7 @@ export const subjectTables: Readonly<
         'source_entity_type',
         'source_entity_id',
         'recorded_by',
+        'logged_email_id',
         'created_at',
         'updated_at',
       ),
@@ -121,7 +141,37 @@ export const subjectTables: Readonly<
       ...personal('external_id', 'url'),
     ],
   },
+  'crm.logged_email_party': {
+    subjectColumn: 'party_id',
+    columns: internal('tenant_id', 'id', 'email_id', 'party_id', 'role'),
+  },
 };
+
+/**
+ * The emails logged against the subject (ADR 0062), reached through
+ * crm.logged_email_party: what was written in each is about everyone in it.
+ */
+export const loggedEmailColumns: readonly (readonly [string, Sensitivity])[] = [
+  ...internal(
+    'tenant_id',
+    'id',
+    'logged_by',
+    'direction',
+    'sent_at',
+    'body_cut',
+    'erased_at',
+    'created_at',
+  ),
+  ...personal(
+    'message_id',
+    'subject',
+    'from_name',
+    'from_address',
+    'to_addresses',
+    'cc_addresses',
+    'body',
+  ),
+];
 
 type Tables = Record<string, Record<string, unknown>>;
 
@@ -152,6 +202,32 @@ export const crmSubjectData: SubjectDataContribution<'crm', Tx> = {
         ),
       );
     }
+    const links = await db
+      .selectFrom('crm.logged_email_party')
+      .select('email_id')
+      .where('party_id', '=', subjectPartyId)
+      .execute();
+    const emails =
+      links.length === 0
+        ? []
+        : await db
+            .selectFrom('crm.logged_email')
+            .select(loggedEmailColumns.map(([column]) => column))
+            .where(
+              'id',
+              'in',
+              links.map((link) => String(link['email_id'])),
+            )
+            .orderBy('id')
+            .execute();
+    data['crm.logged_email'] = emails.map((row) =>
+      Object.fromEntries(
+        loggedEmailColumns.map(([column, sensitivity]) => [
+          `crm.logged_email.${column}`,
+          { value: cellValue(row[column]), sensitivity },
+        ]),
+      ),
+    );
     return data;
   },
 };

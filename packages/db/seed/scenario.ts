@@ -453,6 +453,7 @@ async function writeProgramme(writer: Writer, programme: Programme): Promise<voi
 }
 
 const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
 /** What writing a round's applications needs of the round as written. */
 interface WrittenRound {
@@ -721,5 +722,19 @@ async function writeReview(
     await client.query("UPDATE grants.assignment SET status = 'submitted' WHERE id = $1", [
       assignmentId,
     ]);
+    // The database stamps a submitted review with the time of the seed run.
+    // Give it the afternoon of the day it was assigned instead, never later
+    // than an hour ago, with the change guard and the updated-at stamp off.
+    const submittedAt = new Date(Math.min(at.assignedAt.getTime() + 5 * HOUR, Date.now() - HOUR));
+    await client.query(
+      'ALTER TABLE grants.assignment DISABLE TRIGGER check_assignment_change, DISABLE TRIGGER set_updated_at',
+    );
+    await client.query(
+      'UPDATE grants.assignment SET submitted_at = $2, updated_at = $2 WHERE id = $1',
+      [assignmentId, submittedAt],
+    );
+    await client.query(
+      'ALTER TABLE grants.assignment ENABLE TRIGGER check_assignment_change, ENABLE TRIGGER set_updated_at',
+    );
   }
 }

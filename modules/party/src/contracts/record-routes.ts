@@ -145,6 +145,17 @@ export const updateOrganisationFields = defineRoute({
   responses: { 200: customFieldValuesSchema },
 });
 
+/** Sets the values given (null clears one) and keeps the rest: the person's personal data. */
+export const updatePersonFields = defineRoute({
+  ...manage,
+  ...person,
+  method: 'PUT',
+  path: '/console/people/:personId/fields',
+  summary: "Change a person's values for the funder's own fields",
+  body: customValuesChangeSchema,
+  responses: { 200: customFieldValuesSchema },
+});
+
 /** Registered by the party server for crm v1 (S12-10). */
 export const partyRecordRoutes = {
   updateOrganisation,
@@ -157,4 +168,5 @@ export const partyRecordRoutes = {
   getOrganisationHistory,
   getPersonHistory,
   updateOrganisationFields,
+  updatePersonFields,
 } as const;

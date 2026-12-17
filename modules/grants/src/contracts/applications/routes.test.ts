@@ -73,6 +73,7 @@ describe('application routes', () => {
       'PUT /portal/applications/:applicationId/answers',
       'POST /portal/applications/:applicationId/eligibility-check',
       'POST /portal/applications/:applicationId/submit',
+      'POST /portal/applications/:applicationId/resubmit',
       'POST /portal/applications/:applicationId/withdraw',
     ]);
   });

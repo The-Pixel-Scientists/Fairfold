@@ -100,6 +100,13 @@ export const permissions = {
     label: 'Download the warehouse snapshot',
     scopes: ['tenant'],
   },
+  // Setting a feed up, changing and archiving it need a recent sign-in (each
+  // route says so); sending now and reading runs do not.
+  'platform.warehouse_feeds.manage': {
+    app: 'console',
+    label: 'Set up feeds to your own warehouse',
+    scopes: ['tenant'],
+  },
   'platform.audit.export': {
     app: 'console',
     label: 'Export the audit log',
@@ -107,6 +114,18 @@ export const permissions = {
     stepUp: true,
   },
   'platform.search.use': { app: 'console', label: 'Search across tools', scopes: ['tenant'] },
+  'platform.rates.manage': {
+    app: 'console',
+    label: 'Record exchange rates',
+    scopes: ['tenant'],
+  },
+  'platform.questions.manage': {
+    app: 'console',
+    label: 'Manage the question bank',
+    scopes: ['tenant'],
+  },
+  /** Their own tasks, and a task on a record they can see (issue 179). */
+  'platform.tasks.use': { app: 'console', label: 'Work on tasks', scopes: ['tenant'] },
   'platform.lists.download': {
     app: 'console',
     label: 'Download lists as CSV',
@@ -231,6 +250,26 @@ export const permissions = {
     label: 'Approve variations of agreed awards',
     scopes: ['tenant'],
   },
+  'grants.documents.manage': {
+    app: 'console',
+    label: 'Link documents and load historic files',
+    scopes: ['tenant'],
+  },
+  'grants.history.load': {
+    app: 'console',
+    label: 'Load grants history from another system',
+    scopes: ['tenant'],
+  },
+  'grants.programmes.approve': {
+    app: 'console',
+    label: 'Approve the case for a programme',
+    scopes: ['tenant'],
+  },
+  'grants.stage_moves.approve': {
+    app: 'console',
+    label: 'Sign off applications moving to stages that need it',
+    scopes: ['tenant'],
+  },
   'grants.data.export': {
     app: 'console',
     label: 'Export grants data for 360Giving',
@@ -286,6 +325,13 @@ export const permissions = {
   'crm.imports.run': {
     app: 'console',
     label: 'Import organisations and people',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  // The funder's logging address for emails (ADR 0062): changing it stops the old one working.
+  'crm.mail_log.manage': {
+    app: 'console',
+    label: 'Set up the address emails are logged through',
     scopes: ['tenant'],
     stepUp: true,
   },
@@ -503,7 +549,7 @@ export const permissions = {
   },
   'engage.mailings.read': {
     app: 'console',
-    label: 'View mailings, who they went to and stories',
+    label: 'View mailings, who they went to, stories and events',
     scopes: ['tenant'],
   },
   'engage.mailings.manage': {
@@ -519,6 +565,11 @@ export const permissions = {
   'engage.stories.manage': {
     app: 'console',
     label: 'Write stories, record consent and publish them',
+    scopes: ['tenant'],
+  },
+  'engage.events.manage': {
+    app: 'console',
+    label: 'Make events and record who was invited and who came',
     scopes: ['tenant'],
   },
   'connect.clients.read': {
@@ -559,6 +610,8 @@ export const decidingPermissions = [
   'grants.decisions.record',
   'grants.decisions.release',
   'grants.variations.approve',
+  'grants.programmes.approve',
+  'grants.stage_moves.approve',
   'platform.approvals.decide',
   'platform.members.manage',
   'platform.teams.manage',

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // "Start application" asks which organisation is applying, then starts the
-// application on the round's published form.
+// application on the round's published form. In a round for individuals
+// (#209) the applicant applies as themselves, choosing the organisation that
+// hosts their work when the round asks for one.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { getOpenRound, startApplication } from '@pixel-scientists/grants/contracts';
@@ -39,6 +41,93 @@ const CHOOSE = 'Choose the organisation that is applying.';
 const TITLE = 'Who is applying?';
 
 const programmes = { label: 'Programmes you can apply to', to: PROGRAMMES_PATH };
+
+const HOST = 'hostOrganisationId';
+const NO_HOST = 'none';
+const CHOOSE_HOST = 'Choose the organisation hosting your work.';
+
+/** A round for individuals: the applicant applies as themselves, with a host organisation when asked. */
+function IndividualStartForm({
+  round,
+  organisations,
+}: {
+  round: OpenRoundDetail;
+  organisations: PortalOrganisationList['organisations'];
+}) {
+  const navigate = useNavigate();
+  const word = useWording();
+  const host = round.host ?? 'none';
+  const [chosen, setChosen] = useState(
+    host === 'required' && organisations.length === 1 ? (organisations[0]?.id ?? '') : '',
+  );
+  const form = useSubmit([HOST], async () => {
+    if (host === 'required' && (chosen === '' || chosen === NO_HOST)) {
+      throw new ProblemError(400, CHOOSE_HOST, {
+        errors: [{ field: HOST, message: CHOOSE_HOST }],
+      });
+    }
+    const hostOrganisationId =
+      host === 'none' || chosen === '' || chosen === NO_HOST ? undefined : chosen;
+    const application = await callApi(startApplication, {
+      params: { roundId: round.id },
+      body: hostOrganisationId === undefined ? {} : { hostOrganisationId },
+    });
+    navigate(applicationPath(application.id));
+  });
+
+  if (host === 'required' && organisations.length === 0) {
+    return (
+      <EmptyState
+        title="Add the organisation hosting your work"
+        action={
+          <Link to={ADD_ORGANISATION_PATH} className={buttonClassName('primary')}>
+            Add an organisation
+          </Link>
+        }
+      >
+        <p>
+          This programme asks which {word('applicant.organisation')} hosts your work, such as the
+          one you work or study at. Add it, then come back to start.
+        </p>
+      </EmptyState>
+    );
+  }
+  const options = [
+    ...(host === 'optional'
+      ? [{ value: NO_HOST, label: 'No host organisation', hint: 'You are applying on your own.' }]
+      : []),
+    ...organisations.map(({ id, name, legalForm }) => ({
+      value: id,
+      label: <span className="[overflow-wrap:anywhere]">{name}</span>,
+      hint: legalForms[legalForm],
+    })),
+  ];
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-8">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      {host === 'none' ? null : (
+        <RadioGroup
+          id={HOST}
+          legend={host === 'required' ? 'Host organisation' : 'Host organisation (optional)'}
+          name={HOST}
+          hint="The organisation hosting your work. You cannot change this once you have started."
+          value={chosen}
+          onValueChange={setChosen}
+          error={form.errorFor(HOST)}
+          options={options}
+        />
+      )}
+      <SubmitButton pending={form.pending} label="Start application" pendingLabel="Starting…" />
+      {host === 'none' ? null : (
+        <div>
+          <Link to={ADD_ORGANISATION_PATH} className="inline-flex min-h-control items-center">
+            Add another organisation
+          </Link>
+        </div>
+      )}
+    </form>
+  );
+}
 
 function StartForm({
   round,
@@ -108,6 +197,28 @@ function StartForm({
 }
 
 function startView([round, { organisations }]: [OpenRoundDetail, PortalOrganisationList]): View {
+  if (round.applicants === 'individuals') {
+    return {
+      heading: {
+        title: 'Apply as yourself',
+        breadcrumbs: [
+          homeCrumb,
+          programmes,
+          { label: round.programme.title, to: programmePath(round.id) },
+          { label: 'Start application' },
+        ],
+        intro: (
+          <p>
+            This programme is for individuals, so the application is in your own name.
+            {(round.host ?? 'none') === 'none'
+              ? null
+              : ' Choose the organisation hosting your work, such as the one you work or study at.'}
+          </p>
+        ),
+      },
+      body: <IndividualStartForm round={round} organisations={organisations} />,
+    };
+  }
   return {
     heading: {
       title: TITLE,

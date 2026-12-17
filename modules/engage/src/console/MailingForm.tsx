@@ -17,14 +17,20 @@ import {
 import { useEffect, useState } from 'react';
 
 import { createMailing, MAX_BODY, updateMailing } from '../contracts/index.ts';
-import type { Audience, AudienceOptions, Mailing, MailingInput } from '../contracts/index.ts';
+import type {
+  Audience,
+  AudienceOptions,
+  Mailing,
+  MailingInput,
+  Template,
+} from '../contracts/index.ts';
 import { LinkButton } from './Page.tsx';
 import { ENGAGE_PATH, mailingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import { EVERYONE, purposeLabel } from './words.ts';
 
 /** The form's boxes, first first. The message's box is `message`, the request's field `body`. */
-const FIELDS = ['name', 'subject', 'message', 'audience', 'purpose'];
+const FIELDS = ['name', 'subject', 'message', 'audience', 'purpose', 'formId'];
 
 const boxFor = (field: string) => {
   const top = topField(field);
@@ -51,6 +57,7 @@ interface Draft {
   message: string;
   audience: string;
   purpose: string;
+  formId: string;
 }
 
 const draftOf = (mailing?: Mailing): Draft => ({
@@ -59,6 +66,7 @@ const draftOf = (mailing?: Mailing): Draft => ({
   message: mailing?.body ?? '',
   audience: choiceOf(mailing?.audience ?? null),
   purpose: mailing?.purpose ?? '',
+  formId: mailing?.formId ?? '',
 });
 
 /**
@@ -66,11 +74,21 @@ const draftOf = (mailing?: Mailing): Draft => ({
  * save; the rest is needed to send. Either way it opens the mailing's page
  * once saved.
  */
-export function MailingForm({ mailing, options }: { mailing?: Mailing; options: AudienceOptions }) {
+export function MailingForm({
+  mailing,
+  options,
+  templates = [],
+}: {
+  mailing?: Mailing;
+  options: AudienceOptions;
+  /** For a new mailing, the templates it may start from. */
+  templates?: readonly Template[];
+}) {
   const navigate = useNavigate();
   const [initial] = useState(() => draftOf(mailing));
   const [draft, setDraft] = useState<Draft>(initial);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState('');
 
   useLeaveGuard(savedId === null && JSON.stringify(draft) !== JSON.stringify(initial));
 
@@ -88,6 +106,7 @@ export function MailingForm({ mailing, options }: { mailing?: Mailing; options: 
         body: draft.message,
         audience: audienceOf(draft.audience),
         purpose: consentPurposes.find((purpose) => purpose === draft.purpose) ?? null,
+        formId: draft.formId === '' ? null : draft.formId,
       };
       setSavedId(
         mailing === undefined
@@ -119,10 +138,41 @@ export function MailingForm({ mailing, options }: { mailing?: Mailing; options: 
     draft.audience !== '' &&
     draft.audience !== 'everyone' &&
     ![...options.lists, ...options.segments].some(({ id }) => draft.audience.endsWith(`:${id}`));
+  // A form closed since the draft was saved stays chosen until someone chooses again; sending refuses it.
+  const formGone = draft.formId !== '' && !options.forms.some(({ id }) => id === draft.formId);
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-5">
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      {mailing === undefined && templates.length > 0 && (
+        <FormField
+          id="template"
+          label="Start from a template"
+          hint="Copies its subject and message into this draft, replacing what is there."
+        >
+          <Select
+            value={templateId}
+            onChange={(event) => {
+              const chosen = templates.find(({ id }) => id === event.currentTarget.value);
+              setTemplateId(event.currentTarget.value);
+              if (chosen !== undefined) {
+                set({
+                  name: draft.name === '' ? chosen.name : draft.name,
+                  subject: chosen.subject,
+                  message: chosen.body,
+                });
+              }
+            }}
+          >
+            <option value="">No template</option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <FormField
         id="name"
         label="Name"
@@ -220,6 +270,29 @@ export function MailingForm({ mailing, options }: { mailing?: Mailing; options: 
           ))}
         </Select>
       </FormField>
+      {(options.forms.length > 0 || draft.formId !== '') && (
+        <FormField
+          id="formId"
+          label="Ask them to answer a form (optional)"
+          hint="Each email ends with a link to the form. Anyone who has already answered it is left out, so you can send the same mailing again as a reminder. Only forms people answer when signed in are listed, as they show who answered."
+          error={form.errorFor('formId')}
+        >
+          <Select
+            value={draft.formId}
+            onChange={(event) => {
+              set({ formId: event.currentTarget.value });
+            }}
+          >
+            <option value="">No form</option>
+            {formGone && <option value={draft.formId}>No longer open: choose again</option>}
+            {options.forms.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save draft

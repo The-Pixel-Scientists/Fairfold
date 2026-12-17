@@ -7,7 +7,10 @@
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import { checkEligibility, type Answers } from '@pixel-scientists/domain/forms';
-import { organisationSummaries, personIdForUser } from '@pixel-scientists/party/server';
+import { currencyOf } from '@pixel-scientists/domain/platform';
+import { personIdForUser } from '@pixel-scientists/party/server';
+
+import { applicantKind, applicantNames, applicantParty } from '../applicants.ts';
 
 import {
   applicantOutcome,
@@ -43,8 +46,18 @@ const summaryRows = (db: ApplicationsDb) =>
       'p.title as programme_title',
       'p.kind as programme_kind',
       'a.organisation_id',
+      'a.applicant_person_id',
       'a.submission_route',
     ])
+    .select((eb) =>
+      eb
+        .selectFrom('grants.application_revision as v')
+        .select('v.requested_at')
+        .whereRef('v.application_id', '=', 'a.id')
+        .where('v.closing', 'is', null)
+        .limit(1)
+        .as('revision_requested_at'),
+    )
     // An assisted draft is not there for its applicant until staff have submitted it.
     .where((eb) => eb.or([eb('a.submission_route', '=', 'portal'), eb('a.status', '<>', 'draft')]));
 
@@ -67,15 +80,6 @@ export async function firstStages(
   return new Map(rows.map((row) => [row.round_id, row.id]));
 }
 
-/** Organisation names by id, read through party's contract. */
-async function organisationNames(
-  tx: Tx,
-  ids: readonly string[],
-): Promise<ReadonlyMap<string, string>> {
-  const summaries = await organisationSummaries(tx, ids);
-  return new Map(summaries.map(({ id, name }) => [id, name]));
-}
-
 /**
  * The decisions of these applications that have been released. An unreleased
  * decision is never read here, so nothing about one can reach an applicant
@@ -88,7 +92,7 @@ async function releasedDecisions(
   if (applicationIds.length === 0) return new Map();
   const rows = await applicationsDb(tx)
     .selectFrom('grants.decision')
-    .select(['application_id', 'outcome', 'amount_minor'])
+    .select(['application_id', 'outcome', 'amount_minor', 'currency'])
     .where('application_id', 'in', applicationIds)
     .where('released_at', 'is not', null)
     .execute();
@@ -109,7 +113,10 @@ async function releasedDecisions(
         amount:
           row.amount_minor === null
             ? null
-            : { amountMinor: Number(row.amount_minor), currency: 'GBP' as const },
+            : {
+                amountMinor: Number(row.amount_minor),
+                currency: currencyOf(row.currency ?? 'GBP'),
+              },
         released: true,
         closed: closed.has(row.application_id),
       },
@@ -135,15 +142,17 @@ function toSummary(
       timeZone: row.timezone,
     },
     organisation: {
-      id: row.organisation_id,
-      name: names.get(row.organisation_id) ?? '',
+      id: applicantParty(row),
+      name: names.get(applicantParty(row)) ?? '',
     },
+    appliesAs: applicantKind(row),
     closesAt: localAt(row.timezone, closing.closesAt),
     submissionRoute: row.submission_route,
     status: applicantStatus({
       status: row.status,
       inFirstStage: row.stage_id !== null && row.stage_id === first.get(row.round_id),
       decision: decision ?? null,
+      inRevision: row.status === 'submitted' && row.revision_requested_at !== null,
     }),
     updatedAt: row.updated_at.toISOString(),
     submittedAt: row.submitted_at?.toISOString() ?? null,
@@ -161,7 +170,7 @@ export async function readApplications(tx: Tx, userId: string): Promise<Applicat
     .orderBy('a.id')
     .execute();
   const first = await firstStages(tx, [...new Set(rows.map((row) => row.round_id))]);
-  const names = await organisationNames(tx, [...new Set(rows.map((row) => row.organisation_id))]);
+  const names = await applicantNames(tx, rows.map(applicantParty));
   const decisions = await releasedDecisions(
     tx,
     rows.map((row) => row.id),
@@ -235,7 +244,7 @@ export async function readApplication(
   if (row === undefined || definition === null) return undefined;
 
   const first = await firstStages(tx, [row.round_id]);
-  const names = await organisationNames(tx, [row.organisation_id]);
+  const names = await applicantNames(tx, [applicantParty(row)]);
   const answers = await answersWithFiles(tx, row.id, row.answers);
   const decision = (await releasedDecisions(tx, [row.id])).get(row.id);
   const closing = await closingTime(tx, {
@@ -256,6 +265,10 @@ export async function readApplication(
     },
     countries: await countriesSummary(tx, row.round_id, row.id),
     optionalQuestions: await roundHasMonitoring(tx, row.round_id),
+    revision:
+      row.status === 'submitted' && row.revision_requested_at !== null
+        ? { requestedAt: new Date(row.revision_requested_at).toISOString() }
+        : null,
   };
 }
 

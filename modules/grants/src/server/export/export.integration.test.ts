@@ -155,7 +155,9 @@ describe('360Giving export identifiers', { timeout: 60_000 }, () => {
     );
     const { file, summary } = await download(a);
 
-    expect(file.grants[0]?.recipientOrganization[0]?.id).toBe(`360G-northfield-${a.organisation}`);
+    expect(file.grants[0]?.recipientOrganization?.[0]?.id).toBe(
+      `360G-northfield-${a.organisation}`,
+    );
     expect(summary.unverifiedRecipients).toHaveLength(1);
   });
 
@@ -164,9 +166,11 @@ describe('360Giving export identifiers', { timeout: 60_000 }, () => {
     const { file, summary } = await download(a);
     const other = await download(b);
 
-    expect(file.grants[0]?.recipientOrganization[0]?.id).toBe(`360G-northfield-${a.organisation}`);
+    expect(file.grants[0]?.recipientOrganization?.[0]?.id).toBe(
+      `360G-northfield-${a.organisation}`,
+    );
     expect(summary.unverifiedRecipients).toHaveLength(1);
-    expect(other.file.grants[0]?.recipientOrganization[0]?.id).toBe('GB-CHC-1000001');
+    expect(other.file.grants[0]?.recipientOrganization?.[0]?.id).toBe('GB-CHC-1000001');
     expect(other.summary.unverifiedRecipients).toEqual([]);
   });
 

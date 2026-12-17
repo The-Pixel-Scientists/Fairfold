@@ -3,7 +3,11 @@
 // grants' part of a party merge (ADR 0025), run in the merge's own
 // transaction whether or not grants is switched on for the tenant. A person's
 // applications, decision emails, message notifications and reminders move to
-// the survivor; an organisation's applications and adjustments do. Only the
+// the survivor; an organisation's applications, adjustments and round
+// invitations (migration 0287), linked documents and historic files
+// (migration 0289) do, as do the individuals' applications it hosts
+// (migration 0290); either's places as a partner (migration
+// 0283) move too. Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
@@ -68,6 +72,12 @@ async function repointPerson(
     .where('recipient_person_id', '=', loserId)
     .returning('id')
     .execute();
+  const partners = await db
+    .updateTable('grants.application_partner')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -75,6 +85,7 @@ async function repointPerson(
       ...moved('grants.decision_email', emails),
       ...moved('grants.message_notification', notifications),
       ...moved('grants.reminder_email', reminders),
+      ...moved('grants.application_partner', partners),
     ],
   };
 }
@@ -130,11 +141,46 @@ async function repointOrganisation(
     .where('organisation_id', '=', loserId)
     .returning('id')
     .execute();
+  const partners = await db
+    .updateTable('grants.application_partner')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const invitations = await db
+    .updateTable('grants.round_invitation')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const links = await db
+    .updateTable('grants.document_link')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const historic = await db
+    .updateTable('grants.historic_file')
+    .set({ organisation_id: survivorId })
+    .where('organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
+  // An individual's application names the organisation hosting the work (#209).
+  const hosted = await db
+    .updateTable('grants.application')
+    .set({ host_organisation_id: survivorId })
+    .where('host_organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
-      ...moved('grants.application', applications),
+      ...moved('grants.application', [...applications, ...hosted]),
       ...moved('grants.adjustment', adjustments),
+      ...moved('grants.application_partner', partners),
+      ...moved('grants.round_invitation', invitations),
+      ...moved('grants.document_link', links),
+      ...moved('grants.historic_file', historic),
     ],
   };
 }
@@ -148,6 +194,7 @@ async function restorePerson(
     'grants.decision_email',
     'grants.message_notification',
     'grants.reminder_email',
+    'grants.application_partner',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -181,9 +228,16 @@ async function restorePerson(
     .where('recipient_person_id', '=', survivorId)
     .returning('id')
     .execute();
+  const partners = await db
+    .updateTable('grants.application_partner')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.application_partner']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
   return restoreResult(
     rows,
-    applications.length + emails.length + notifications.length + reminders.length,
+    applications.length + emails.length + notifications.length + reminders.length + partners.length,
   );
 }
 
@@ -197,10 +251,81 @@ async function restoreOrganisation(
   tx: Tx,
   { loserId, survivorId, rows }: RestoreInput,
 ): Promise<RepointResult> {
-  const ids = restoreIds(rows, ['grants.application', 'grants.adjustment'] as const);
+  const ids = restoreIds(rows, [
+    'grants.application',
+    'grants.adjustment',
+    'grants.application_partner',
+    'grants.round_invitation',
+    'grants.document_link',
+    'grants.historic_file',
+  ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
-  const applications = ids['grants.application'];
+  // A party's id is never a partner's: an empty list matches nothing.
+  const partnerIds = ids['grants.application_partner'];
+  const partners = await db
+    .updateTable('grants.application_partner')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', partnerIds.length > 0 ? partnerIds : [survivorId])
+    .where('organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (partners.length !== partnerIds.length) return { ok: false, conflict: 'rows_changed' };
+  const invitationIds = ids['grants.round_invitation'];
+  const invitations = await db
+    .updateTable('grants.round_invitation')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', invitationIds.length > 0 ? invitationIds : [survivorId])
+    .where('organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (invitations.length !== invitationIds.length) return { ok: false, conflict: 'rows_changed' };
+  const linkIds = ids['grants.document_link'];
+  const links = await db
+    .updateTable('grants.document_link')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', linkIds.length > 0 ? linkIds : [survivorId])
+    .where('organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (links.length !== linkIds.length) return { ok: false, conflict: 'rows_changed' };
+  const historicIds = ids['grants.historic_file'];
+  const historic = await db
+    .updateTable('grants.historic_file')
+    .set({ organisation_id: loserId })
+    .where('id', 'in', historicIds.length > 0 ? historicIds : [survivorId])
+    .where('organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (historic.length !== historicIds.length) return { ok: false, conflict: 'rows_changed' };
+  // The individuals' applications the organisation hosted (#209) go back on their own.
+  const movedApplications = ids['grants.application'];
+  const hostedIds =
+    movedApplications.length === 0
+      ? []
+      : (
+          await db
+            .selectFrom('grants.application')
+            .select('id')
+            .where('id', 'in', movedApplications)
+            .where('applicant_kind', '=', 'individual')
+            .execute()
+        ).map(({ id }) => id);
+  const hosted =
+    hostedIds.length === 0
+      ? []
+      : await db
+          .updateTable('grants.application')
+          .set({ host_organisation_id: loserId })
+          .where('id', 'in', hostedIds)
+          .where('host_organisation_id', '=', survivorId)
+          .returning('id')
+          .execute();
+  if (hosted.length !== hostedIds.length) return { ok: false, conflict: 'rows_changed' };
+  const putBack =
+    partners.length + invitations.length + links.length + historic.length + hosted.length;
+  const hostedSet = new Set(hostedIds);
+  const applications = movedApplications.filter((id) => !hostedSet.has(id));
   const adjustments = ids['grants.adjustment'];
   const found =
     applications.length === 0
@@ -238,7 +363,7 @@ async function restoreOrganisation(
       .where('id', 'in', adjustments)
       .returning('id')
       .execute();
-    return restoreResult(rows, back.length);
+    return restoreResult(rows, back.length + putBack);
   }
   const back = await db
     .with('moved_adjustments', (qb) =>
@@ -255,7 +380,7 @@ async function restoreOrganisation(
     .where('id', 'in', applications)
     .returning('id')
     .execute();
-  return restoreResult(rows, back.length + adjustments.length);
+  return restoreResult(rows, back.length + adjustments.length + putBack);
 }
 
 /** grants' entry in the registry the merge executor runs. */

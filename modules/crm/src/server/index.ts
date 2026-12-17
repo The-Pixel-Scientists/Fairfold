@@ -16,9 +16,11 @@
 import type { CrmDependencies } from './context.ts';
 import { duplicateHandlers } from './duplicates.ts';
 import { listHandlers } from './lists.ts';
+import { mailLogHandlers, type MailLogDependencies } from './mail-log.ts';
 import { mergeHandlers } from './merge.ts';
 import { recordHandlers } from './records.ts';
 import { referenceHandlers } from './references.ts';
+import { relationshipHandlers } from './relationships.ts';
 import { searchHandlers } from './search.ts';
 import { segmentHandlers } from './segments.ts';
 import { timelineHandlers } from './timeline/read.ts';
@@ -31,6 +33,7 @@ export {
 } from './audience.ts';
 export type { CrmContext, CrmDependencies } from './context.ts';
 export { crmErasure } from './erasure.ts';
+export { mailLogAddress, newMailLogToken, type MailLogDependencies } from './mail-log.ts';
 export { crmRepoint } from './repoint.ts';
 export {
   importHandlers as crmImportHandlers,
@@ -55,8 +58,15 @@ export function crmHandlers(deps: CrmDependencies) {
     ...duplicateHandlers(deps),
     ...mergeHandlers(deps),
     ...referenceHandlers(deps),
+    ...relationshipHandlers(deps),
     ...listHandlers(deps),
     ...segmentHandlers(deps),
     ...timelineHandlers(deps),
   };
 }
+
+/** The logged email routes (#212): the logging address and the emails logged through it. */
+export function crmMailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies) {
+  return mailLogHandlers(deps, mail);
+}
+export { organisationTasks } from './tasks.ts';

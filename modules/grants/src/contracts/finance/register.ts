@@ -15,6 +15,7 @@ import {
   customValuesSchema,
 } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
+import { currencySchema } from '@pixel-scientists/domain/platform';
 
 /** Where a grant stands, in the order a grant moves through them. */
 export const grantStatuses = {
@@ -74,13 +75,17 @@ export type GrantQuery = z.infer<typeof grantQuerySchema>;
 
 const named = z.object({ id: idSchema, title: z.string() });
 
-/** One grant in the register. Amounts are in pence; `remainingMinor` is nought once closed. */
+/**
+ * One grant in the register. Amounts are in minor units of the grant's own
+ * currency, its round's (#144); `remainingMinor` is nought once closed.
+ */
 export const grantRowSchema = z.object({
   id: idSchema,
   organisation: z.object({ id: idSchema, name: z.string() }),
   programme: named,
   round: named,
   status: grantStatusSchema,
+  currency: currencySchema,
   awardMinor: z.int(),
   paidMinor: z.int(),
   remainingMinor: z.int(),
@@ -112,7 +117,13 @@ export const grantTotalsSchema = z.object({
 export type GrantTotals = z.infer<typeof grantTotalsSchema>;
 
 export const grantRegisterSchema = z.object({
-  currency: z.literal('GBP'),
+  /** The funder's base currency, which the totals are in. */
+  currency: currencySchema,
+  /**
+   * Currencies of grants with no exchange rate recorded yet: those grants are
+   * left out of the totals until one is.
+   */
+  missingRates: z.array(currencySchema),
   totals: grantTotalsSchema,
   grants: z.array(grantRowSchema),
   page: z.int(),

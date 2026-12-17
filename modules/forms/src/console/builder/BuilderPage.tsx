@@ -18,6 +18,7 @@ import {
   useLeaveGuard,
   useLoad,
   WhenLoaded,
+  useCan,
 } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
 import {
@@ -29,12 +30,14 @@ import {
   placeOf,
   problemsOf,
   summaryOf,
+  useFieldLibrary,
 } from '@pixel-scientists/ui/form-builder';
 import type { Problem, Selection } from '@pixel-scientists/ui/form-builder';
 import { useMemo, useRef, useState } from 'react';
 
 import {
   formDefinitionInputSchema,
+  getFieldLibrary,
   getForm,
   getFormDraft,
   getFormVersion,
@@ -52,6 +55,10 @@ import { publishRefusal } from './refusal.ts';
 const NOT_A_FORM = 'This file is not a form. Choose a form file, then try again.';
 
 const EMPTY: FormDefinition = { sections: [] };
+
+/** The funder's own fields. A form saves answers only to the person who answers, once signed in. */
+const loadFieldLibrary = () => call(getFieldLibrary, {});
+const FORM_RECORDS = ['person'] as const;
 
 /** The draft as the server will read it, or the problems that stop it, in the server's words. */
 function check(definition: FormDefinition) {
@@ -82,6 +89,8 @@ async function loadBuilder(formId: string) {
 type Built = NonNullable<Awaited<ReturnType<typeof loadBuilder>>>;
 
 function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built) {
+  const questionBank = useCan('platform.questions.manage');
+  const library = useFieldLibrary(loadFieldLibrary, FORM_RECORDS);
   const [form, setForm] = useState<Form>(loaded);
   const [earlier, setEarlier] = useState(first);
   const [next, setNext] = useState(firstNext);
@@ -274,6 +283,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
             label: 'Edit form',
             content: (
               <FormEditor
+                questionBank={questionBank}
                 definition={definition}
                 onChange={edit}
                 selection={selection}
@@ -281,6 +291,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
                 problems={problems}
                 showAll={attempt > 0}
                 onImport={(file) => void importFile(file)}
+                library={library}
               />
             ),
           },

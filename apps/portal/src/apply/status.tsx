@@ -15,6 +15,7 @@ const tones: Record<ApplicantStatus, TagTone> = {
   in_progress: 'info',
   submitted: 'info',
   under_review: 'info',
+  changes_requested: 'warning',
   awarded: 'success',
   closed: 'neutral',
   waitlisted: 'warning',

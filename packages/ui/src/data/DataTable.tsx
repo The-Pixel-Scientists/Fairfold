@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useId, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 
 import { Checkbox } from '../Checkbox.tsx';
 import { cx } from '../cx.ts';
@@ -61,7 +61,43 @@ export interface DataTableProps<Row> {
 /** What a person can Tab to inside a row. */
 const CONTROLS = 'a[href], button, input, select, textarea';
 
-const cell = 'px-3 py-2 whitespace-nowrap';
+/** On a touch screen a link in a cell gets taller, so a thumb finds it. */
+const cell =
+  'px-3 py-2 whitespace-nowrap pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
+
+/** Which ends of a sideways-scrolling region have more to show. */
+interface Overflow {
+  start: boolean;
+  end: boolean;
+}
+
+/** Watches a scrolling region, so each end can show a shade while there is more that way. */
+function useOverflow(region: RefObject<HTMLDivElement | null>): Overflow {
+  const [overflow, setOverflow] = useState<Overflow>({ start: false, end: false });
+  useEffect(() => {
+    const element = region.current;
+    if (element === null) return;
+    const update = () => {
+      const room = element.scrollWidth - element.clientWidth;
+      // scrollLeft runs negative in a right-to-left page.
+      const along = Math.abs(element.scrollLeft);
+      const next = { start: along > 1, end: along < room - 1 };
+      setOverflow((now) => (now.start === next.start && now.end === next.end ? now : next));
+    };
+    update();
+    element.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(element);
+    if (element.firstElementChild) observer?.observe(element.firstElementChild);
+    return () => {
+      element.removeEventListener('scroll', update);
+      observer?.disconnect();
+    };
+  }, [region]);
+  return overflow;
+}
+
+const shade = 'pointer-events-none absolute inset-y-0 w-8 from-ink/20 to-transparent';
 
 function SortIcon({ direction }: { direction: SortState['direction'] | undefined }) {
   return (
@@ -89,7 +125,8 @@ function SortIcon({ direction }: { direction: SortState['direction'] | undefined
 /**
  * A table for staff to scan and sort. It sits in a named, focusable region
  * that scrolls sideways, so a wide table never widens the page and a keyboard
- * user can scroll it. The region is positioned, so visually hidden text in a
+ * user can scroll it. While there is more to one side, that edge shows a
+ * shade, so a cut-off column reads as more and not as the end. The region is positioned, so visually hidden text in a
  * far-right cell stays inside it. A sortable heading is a button, and the sorted column
  * is marked with `aria-sort` and an arrow. Cells do not wrap, so give a long
  * cell its own wrapping element. Sorting is yours to do: the table shows the
@@ -111,6 +148,8 @@ export function DataTable<Row>({
 }: DataTableProps<Row>) {
   const captionId = useId();
   const body = useRef<HTMLTableSectionElement>(null);
+  const region = useRef<HTMLDivElement>(null);
+  const overflow = useOverflow(region);
   const [current, setCurrent] = useState(0);
   const roving = selection !== undefined || onOpenRow !== undefined;
   const active = Math.min(current, Math.max(rows.length - 1, 0));
@@ -191,145 +230,169 @@ export function DataTable<Row>({
   }
 
   return (
-    <div
-      role="region"
-      aria-labelledby={captionId}
-      tabIndex={0}
-      className="@container relative overflow-x-auto"
-    >
-      <table className="min-w-full border-collapse text-body">
-        <caption
-          id={captionId}
-          className={cx(
-            'caption-top text-start',
-            captionHidden
-              ? 'sr-only'
-              : 'w-[100cqw] pb-2 text-lg font-semibold tracking-tight text-ink',
-          )}
-        >
-          {caption}
-        </caption>
-        <thead>
-          <tr className="border-b border-edge/40">
-            {selection && (
-              <th scope="col" className={cx(cell, 'w-0')}>
-                <Checkbox
-                  label="Select all on this page"
-                  labelHidden
-                  checked={rows.length > 0 && chosen.length === rows.length}
-                  indeterminate={chosen.length > 0 && chosen.length < rows.length}
-                  onCheckedChange={(on) => {
-                    const next = new Set(selection.selected);
-                    for (const key of keys) {
-                      if (on) next.add(key);
-                      else next.delete(key);
-                    }
-                    selection.onSelectedChange(next);
-                  }}
-                />
-              </th>
+    // min-w-0, so the table scrolls inside a flex or grid item rather than widening it.
+    // The size container is this box and not the scrolling region: in Safari, a
+    // size container that scrolls, inside another box, can jump the page as a
+    // button elsewhere is pressed, so the press lands beside the button.
+    <div className="@container relative min-w-0">
+      <div
+        ref={region}
+        role="region"
+        aria-labelledby={captionId}
+        tabIndex={0}
+        className="relative overflow-x-auto"
+      >
+        <table className="min-w-full border-collapse text-body">
+          <caption
+            id={captionId}
+            className={cx(
+              'caption-top text-start',
+              captionHidden
+                ? 'sr-only'
+                : 'w-[100cqw] pb-2 text-lg font-semibold tracking-tight text-ink',
             )}
-            {columns.map((column) => {
-              const direction = sort?.key === column.key ? sort.direction : undefined;
-              const end = column.align === 'end';
-              return (
-                <th
-                  key={column.key}
-                  scope="col"
-                  aria-sort={direction}
-                  className={cx(
-                    cell,
-                    'text-sm font-medium',
-                    direction === undefined ? 'text-muted' : 'text-ink',
-                    end ? 'text-end' : 'text-start',
-                  )}
-                >
-                  {column.sortable ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSortChange?.({
-                          key: column.key,
-                          direction: direction === 'ascending' ? 'descending' : 'ascending',
-                        });
-                      }}
-                      className={cx(
-                        '-mx-1 inline-flex min-h-target items-center gap-1 rounded-sm px-1 font-medium',
-                        'transition-colors duration-(--motion-fast) ease-standard hover:text-ink',
-                        end && 'flex-row-reverse',
-                      )}
-                    >
-                      {column.header}
-                      <SortIcon direction={direction} />
-                    </button>
-                  ) : (
-                    column.header
-                  )}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody ref={body}>
-          {rows.map((row, index) => (
-            <tr
-              key={keys[index]}
-              data-row=""
-              {...(roving && {
-                tabIndex: index === active ? 0 : -1,
-                onFocus: () => {
-                  setCurrent(index);
-                },
-                onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => {
-                  handleKey(event, index, row);
-                },
-              })}
-              className={cx(
-                'border-b border-divider transition-colors duration-(--motion-fast) ease-standard',
-                selection?.selected.has(keys[index] ?? '')
-                  ? 'bg-accent-soft/60'
-                  : 'hover:bg-sunken/60',
-                roving && '-outline-offset-2',
-              )}
-            >
+          >
+            {caption}
+          </caption>
+          {/* An empty table keeps its headings for screen readers but shows only
+              what is empty and what to do next: a row of headings over nothing
+              is noise, and a record page can hold several. */}
+          <thead className={cx(rows.length === 0 && empty !== undefined && 'sr-only')}>
+            <tr className="border-b border-edge/40">
               {selection && (
-                <td className={cx(cell, 'w-0')}>
+                <th scope="col" className={cx(cell, 'w-0')}>
                   <Checkbox
-                    label={selection.label(row)}
+                    label="Select all on this page"
                     labelHidden
-                    checked={selection.selected.has(keys[index] ?? '')}
+                    checked={rows.length > 0 && chosen.length === rows.length}
+                    indeterminate={chosen.length > 0 && chosen.length < rows.length}
                     onCheckedChange={(on) => {
-                      toggle(keys[index] ?? '', on);
+                      const next = new Set(selection.selected);
+                      for (const key of keys) {
+                        if (on) next.add(key);
+                        else next.delete(key);
+                      }
+                      selection.onSelectedChange(next);
                     }}
                   />
-                </td>
+                </th>
               )}
               {columns.map((column) => {
-                const className = cx(
-                  cell,
-                  column.align === 'end' ? 'text-end tabular-nums' : 'text-start',
-                );
-                return column.rowHeader ? (
-                  <th key={column.key} scope="row" className={cx(className, 'font-medium')}>
-                    {column.cell(row)}
+                const direction = sort?.key === column.key ? sort.direction : undefined;
+                const end = column.align === 'end';
+                return (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    aria-sort={direction}
+                    className={cx(
+                      cell,
+                      'text-sm font-medium',
+                      direction === undefined ? 'text-muted' : 'text-ink',
+                      end ? 'text-end' : 'text-start',
+                    )}
+                  >
+                    {column.sortable ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSortChange?.({
+                            key: column.key,
+                            direction: direction === 'ascending' ? 'descending' : 'ascending',
+                          });
+                        }}
+                        className={cx(
+                          '-mx-1 inline-flex min-h-target items-center gap-1 rounded-sm px-1 font-medium',
+                          'transition-colors duration-(--motion-fast) ease-standard hover:text-ink',
+                          end && 'flex-row-reverse',
+                        )}
+                      >
+                        {column.header}
+                        <SortIcon direction={direction} />
+                      </button>
+                    ) : (
+                      column.header
+                    )}
                   </th>
-                ) : (
-                  <td key={column.key} className={className}>
-                    {column.cell(row)}
-                  </td>
                 );
               })}
             </tr>
-          ))}
-          {rows.length === 0 && empty !== undefined && (
-            <tr>
-              <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-8">
-                {empty}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody ref={body}>
+            {rows.map((row, index) => (
+              <tr
+                key={keys[index]}
+                data-row=""
+                {...(roving && {
+                  tabIndex: index === active ? 0 : -1,
+                  onFocus: () => {
+                    setCurrent(index);
+                  },
+                  onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => {
+                    handleKey(event, index, row);
+                  },
+                })}
+                className={cx(
+                  'border-b border-divider transition-colors duration-(--motion-fast) ease-standard',
+                  selection?.selected.has(keys[index] ?? '')
+                    ? 'bg-accent-soft/60'
+                    : 'hover:bg-sunken/60',
+                  roving && '-outline-offset-2',
+                )}
+              >
+                {selection && (
+                  <td className={cx(cell, 'w-0')}>
+                    <Checkbox
+                      label={selection.label(row)}
+                      labelHidden
+                      checked={selection.selected.has(keys[index] ?? '')}
+                      onCheckedChange={(on) => {
+                        toggle(keys[index] ?? '', on);
+                      }}
+                    />
+                  </td>
+                )}
+                {columns.map((column) => {
+                  const className = cx(
+                    cell,
+                    column.align === 'end' ? 'text-end tabular-nums' : 'text-start',
+                  );
+                  return column.rowHeader ? (
+                    <th key={column.key} scope="row" className={cx(className, 'font-medium')}>
+                      {column.cell(row)}
+                    </th>
+                  ) : (
+                    <td key={column.key} className={className}>
+                      {column.cell(row)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            {rows.length === 0 && empty !== undefined && (
+              <tr>
+                <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-4">
+                  {empty}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {overflow.start && (
+        <div
+          aria-hidden="true"
+          data-shade="start"
+          className={cx(shade, 'start-0 bg-linear-to-r rtl:bg-linear-to-l')}
+        />
+      )}
+      {overflow.end && (
+        <div
+          aria-hidden="true"
+          data-shade="end"
+          className={cx(shade, 'end-0 bg-linear-to-l rtl:bg-linear-to-r')}
+        />
+      )}
     </div>
   );
 }

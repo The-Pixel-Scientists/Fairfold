@@ -46,7 +46,7 @@ function Message({
         {message.unread && <Tag tone="info">Unread</Tag>}
         {isNew && <Tag tone="warning">New</Tag>}
       </p>
-      <Body text={message.body} />
+      <Body text={message.body} label="the message" />
     </li>
   );
 }

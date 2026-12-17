@@ -161,6 +161,29 @@ const states: {
     },
   },
   {
+    name: 'notes, with a long note shown in full',
+    stub: {
+      notes: [
+        {
+          ...note,
+          body: Array.from(
+            { length: 12 },
+            (_, line) => `Line ${String(line + 1)} of a long synthetic note.`,
+          ).join('\n'),
+        },
+      ],
+    },
+    open: async (page) => {
+      await openNotes(page);
+      const showAll = notes(page).getByRole('button', { name: 'Show all of the note' });
+      await expect(showAll).toHaveAttribute('aria-expanded', 'false');
+      await showAll.click();
+      await expect(
+        notes(page).getByRole('button', { name: 'Show less of the note' }),
+      ).toHaveAttribute('aria-expanded', 'true');
+    },
+  },
+  {
     name: 'notes, with a refused note',
     open: async (page) => {
       await openNotes(page);

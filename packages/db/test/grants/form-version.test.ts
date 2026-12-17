@@ -195,7 +195,7 @@ describe('grants.form_version', { timeout: 30_000 }, () => {
     ['refuses no round', { round_id: null }, '23502'],
     ["refuses another tenant's round", { round_id: '<strangers round>' }, '23503'],
     ['refuses a creator from another tenant', { created_by: '<stranger>' }, '23503'],
-    ['refuses a new published version', { status: 'published' }, '42501'],
+    ['refuses a new published version', { status: 'published' }, '23514'],
   ])('%s', async (_, change: Row, expected) => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const ids: Readonly<Record<string, string>> = {

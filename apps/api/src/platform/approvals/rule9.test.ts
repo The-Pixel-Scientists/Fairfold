@@ -44,6 +44,11 @@ const HANDLERS = [
   'modules/grants/src/server/award/handlers.ts',
   'modules/grants/src/server/award/approvals.ts',
   'modules/grants/src/server/award/tables.ts',
+  // And a programme's case (#208): put forward, approved, rejected or withdrawn.
+  'modules/grants/src/server/programme/case.ts',
+  // Grants: a member asks for, signs off, turns down or withdraws a move
+  // along a round's flow that needs sign-off (flow/).
+  'modules/grants/src/server/flow/handlers.ts',
 ];
 
 describe('who can change an approval', () => {

@@ -31,16 +31,24 @@ const LINE_CHECKS = [
   'round_title_text',
   'rubric_criterion_label_text',
   'stage_name_text',
+  'task_template_title_text',
 ];
 const TEXT_CHECKS = [
   'agreement_terms_text',
   'closeout_note_text',
   'email_template_version_body_text',
+  'programme_case_indicators_text',
+  'programme_case_need_text',
+  'programme_case_outcomes_text',
+  'programme_case_risks_text',
+  'programme_case_strategic_fit_text',
   'programme_description_text',
+  'repayment_note_text',
   'review_answer_answer_text',
   'review_question_guidance_text',
   'rubric_criterion_guidance_text',
   'score_comment_text',
+  'task_template_detail_text',
   'variation_reason_text',
 ];
 

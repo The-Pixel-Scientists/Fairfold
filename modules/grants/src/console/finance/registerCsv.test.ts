@@ -25,6 +25,7 @@ const register: GrantRegister = {
       programme: { id: id(3), title: 'Community Fund' },
       round: { id: id(4), title: 'Autumn 2026' },
       status: 'live',
+      currency: 'GBP',
       awardMinor: 1_000_050,
       paidMinor: 0,
       remainingMinor: 1_000_050,
@@ -39,6 +40,7 @@ const register: GrantRegister = {
   page: 1,
   pages: 1,
   programmes: [],
+  missingRates: [],
   fields: [
     {
       key: 'region',
@@ -77,15 +79,15 @@ const register: GrantRegister = {
 };
 
 describe('the grants register as CSV', () => {
-  it('has a row per grant, pounds and ISO days, and the own fields last in words', () => {
+  it('has a row per grant, amounts in the grant currency and ISO days, and the own fields last in words', () => {
     const [headings, row] = registerCsv(register)
       .replace(/^\uFEFF/, '')
       .split('\r\n');
     expect(headings).toBe(
-      'Grant id,Organisation,Programme,Round,Status,Awarded (£),Paid (£),Still to pay (£),Next payment due,Next payment (£),Next report due,Reports late,Grant officer,Decided on,Region,Themes,Match funded',
+      'Grant id,Organisation,Programme,Round,Status,Currency,Awarded,Paid,Still to pay,Next payment due,Next payment,Next report due,Reports late,Grant officer,Decided on,Region,Themes,Match funded',
     );
     expect(row).toBe(
-      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,10000.50,0.00,10000.50,2027-04-01,5000.00,,0,,2026-11-20,North,"Arts, Health",Yes`,
+      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,GBP,10000.50,0.00,10000.50,2027-04-01,5000.00,,0,,2026-11-20,North,"Arts, Health",Yes`,
     );
   });
 });

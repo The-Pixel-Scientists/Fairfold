@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What several engage handlers read: a mailing's row, and its deliveries
-// counted by state.
+// What several engage handlers read: a mailing's row, its deliveries
+// counted by state, and what people did after it reached them.
 
 import type { ConsentPurpose } from '@pixel-scientists/party/contracts';
+import { partyMailingReactions } from '@pixel-scientists/party/server';
 
-import type {
-  Audience,
-  DeliveryCounts,
-  DeliveryState,
-  Mailing,
-  MailingState,
-  MailingSummary,
+import {
+  BOUNCE_WINDOW_DAYS,
+  UNSUBSCRIBE_WINDOW_DAYS,
+  type Audience,
+  type DeliveryCounts,
+  type DeliveryState,
+  type Mailing,
+  type MailingState,
+  type MailingSummary,
 } from '../contracts/index.ts';
 import { engageDb, iso, type Tx } from './context.ts';
 
@@ -23,8 +26,10 @@ export const mailingColumns = [
   'audience_kind',
   'audience_id',
   'purpose',
+  'form_id',
   'state',
   'queued_at',
+  'send_after',
   'completed_at',
   'created_at',
   'updated_at',
@@ -38,8 +43,10 @@ export interface MailingRow {
   readonly audience_kind: string | null;
   readonly audience_id: string | null;
   readonly purpose: string | null;
+  readonly form_id: string | null;
   readonly state: string;
   readonly queued_at: Date | null;
+  readonly send_after: Date | null;
   readonly completed_at: Date | null;
   readonly created_at: Date;
   readonly updated_at: Date;
@@ -99,13 +106,34 @@ export function toSummary(row: MailingRow, deliveries?: DeliveryCounts): Mailing
     subject: row.subject,
     audience: audienceOf(row),
     purpose: row.purpose as ConsentPurpose | null,
+    formId: row.form_id,
     state: row.state as MailingState,
     deliveries: deliveries ?? noDeliveries(),
     queuedAt: row.queued_at === null ? null : iso(row.queued_at),
+    sendAfter: row.send_after === null ? null : iso(row.send_after),
     completedAt: row.completed_at === null ? null : iso(row.completed_at),
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   };
+}
+
+/** Unsubscribes and bounces after the mailing went out, through party's own server (ADR 0016). */
+async function reactionsTo(tx: Tx, row: MailingRow, sent: number) {
+  if (sent === 0 || row.purpose === null) return { unsubscribed: 0, bounced: 0 };
+  const sends = await engageDb(tx)
+    .selectFrom('engage.delivery')
+    .select(['person_id', 'attempted_at'])
+    .where('mailing_id', '=', row.id)
+    .where('state', '=', 'sent')
+    .execute();
+  return partyMailingReactions(tx, {
+    purpose: row.purpose,
+    sends: sends.flatMap((send) =>
+      send.attempted_at === null ? [] : [{ personId: send.person_id, at: send.attempted_at }],
+    ),
+    unsubscribeDays: UNSUBSCRIBE_WINDOW_DAYS,
+    bounceDays: BOUNCE_WINDOW_DAYS,
+  });
 }
 
 /** A mailing with its message, and its deliveries counted by how each ended and why. */
@@ -129,5 +157,10 @@ export async function toMailing(tx: Tx, row: MailingRow): Promise<Mailing> {
       a.state.localeCompare(b.state) ||
       (a.code ?? '').localeCompare(b.code ?? ''),
   );
-  return { ...toSummary(row, counts), body: row.body, outcomes };
+  return {
+    ...toSummary(row, counts),
+    body: row.body,
+    outcomes,
+    reactions: await reactionsTo(tx, row, counts.sent),
+  };
 }

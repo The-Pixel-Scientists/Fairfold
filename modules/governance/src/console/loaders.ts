@@ -7,7 +7,9 @@ import { call } from '@pixel-scientists/domain/api';
 
 import {
   getBoard,
+  getBoardAttendance,
   getMeeting,
+  getMeetingAttendance,
   listBoards,
   listDecisions,
   listDelegationHolders,
@@ -15,21 +17,30 @@ import {
   listInterests,
   listMeetings,
   listMembers,
+  listTermsEnding,
 } from '../contracts/index.ts';
 
 export const loadBoards = () => call(listBoards, {});
 
+/** The groups, with the open seats whose term of office ends soon or has ended. */
+export async function loadLanding() {
+  const [{ boards }, { seats }] = await Promise.all([loadBoards(), call(listTermsEnding, {})]);
+  return { boards, seats };
+}
+
 /** A group with every group (for the one it reports to), its members, its meetings and its decisions. */
 export async function loadBoardPage(boardId: string) {
   const params = { boardId };
-  const [board, { boards }, { members }, { meetings }, { decisions }] = await Promise.all([
-    call(getBoard, { params }),
-    loadBoards(),
-    call(listMembers, { params }),
-    call(listMeetings, { params }),
-    call(listDecisions, { params }),
-  ]);
-  return { board, boards, members, meetings, decisions };
+  const [board, { boards }, { members }, { meetings }, { decisions }, attendance] =
+    await Promise.all([
+      call(getBoard, { params }),
+      loadBoards(),
+      call(listMembers, { params }),
+      call(listMeetings, { params }),
+      call(listDecisions, { params }),
+      call(getBoardAttendance, { params }),
+    ]);
+  return { board, boards, members, meetings, decisions, attendance };
 }
 
 export type BoardPageData = Awaited<ReturnType<typeof loadBoardPage>>;
@@ -38,15 +49,17 @@ export type BoardPageData = Awaited<ReturnType<typeof loadBoardPage>>;
 export async function loadMeetingPage(meetingId: string) {
   const meeting = await call(getMeeting, { params: { meetingId } });
   const params = { boardId: meeting.boardId };
-  const [board, { members }, { decisions }] = await Promise.all([
+  const [board, { members }, { decisions }, attendance] = await Promise.all([
     call(getBoard, { params }),
     call(listMembers, { params }),
     call(listDecisions, { params }),
+    call(getMeetingAttendance, { params: { meetingId } }),
   ]);
   return {
     meeting,
     board,
     members,
+    attendance,
     decisions: decisions.filter((decision) => decision.meetingId === meetingId),
   };
 }

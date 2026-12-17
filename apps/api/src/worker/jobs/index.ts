@@ -28,8 +28,21 @@ export const fileFanOutQueue = defineFanOut('platform.file_fan_out', ['platform.
 /** With no list address the daily sanctions list job runs and does nothing. */
 const NO_SANCTIONS_LIST: SanctionsListDependencies = { url: undefined, fetcher: fetch };
 
+/** Migration 0312's hourly fan-out, which sends each tenant insight's scan of scheduled reports. */
+export const reportFanOutQueue = defineFanOut('platform.report_fan_out', [
+  'insight.report_schedule_scan',
+]);
+
 /** Migration 0185's daily fan-out, which sends each tenant connect's sweep of run-out tokens and old deliveries. */
 export const connectFanOutQueue = defineFanOut('platform.connect_fan_out', ['connect.sweep']);
+
+/** Migration 0294's hourly fan-out, which sends each tenant its warehouse feed scan (ADR 0061). */
+export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
+  'platform.warehouse_scan',
+]);
+
+/** Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062). */
+export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', ['crm.mail_log']);
 
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
@@ -41,6 +54,9 @@ export function platformHandlers(
   return [
     fanOutHandler(fanOutQueue, logger),
     fanOutHandler(connectFanOutQueue, logger),
+    fanOutHandler(warehouseFanOutQueue, logger),
+    fanOutHandler(mailLogFanOutQueue, logger),
+    fanOutHandler(reportFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

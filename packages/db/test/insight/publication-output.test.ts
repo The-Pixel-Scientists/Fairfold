@@ -72,7 +72,7 @@ describe('the publication preparation queue', () => {
       const { rows } = await client.query<{ name: string; kind: string; dead_letter: string }>(
         `SELECT r.name, r.kind, q.dead_letter
            FROM app.job_queue r JOIN pgboss.queue q ON q.name = r.name
-          WHERE r.name LIKE 'insight.%' ORDER BY r.name`,
+          WHERE r.name LIKE 'insight.publication%' ORDER BY r.name`,
       );
       expect(rows).toEqual([
         { name: QUEUE, kind: 'tenant', dead_letter: `${QUEUE}.dead` },

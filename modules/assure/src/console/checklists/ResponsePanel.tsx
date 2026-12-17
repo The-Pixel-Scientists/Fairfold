@@ -16,7 +16,7 @@ import {
   useLoad,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { yesNoValues } from '../../contracts/index.ts';
 import type { ChecklistResponse } from '../../contracts/index.ts';
@@ -155,7 +155,10 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
 }
 
 function ForOne({ applicationId, checklistId }: { applicationId: string; checklistId: string }) {
-  const { state, retry } = useLoad(loadResponse, { applicationId, checklistId });
+  // useLoad reads again whenever its key changes identity: a fresh object on
+  // every render would read, render and read again without end.
+  const key = useMemo(() => ({ applicationId, checklistId }), [applicationId, checklistId]);
+  const { state, retry } = useLoad(loadResponse, key);
   return (
     <WhenLoaded state={state} label="Loading answers" retry={retry}>
       {(response) => (

@@ -29,6 +29,7 @@ export const partyMessages = {
   northernIrishCharityNumber: 'Enter a Northern Ireland charity number, like NIC100123 or 100123.',
   companyNumber: 'Enter a company number of 8 numbers, or 2 letters and 6 numbers, like SC123456.',
   societyNumber: "Enter the society's register number, like 12345R or RS001234.",
+  rorId: 'Enter the ROR id as ror.org shows it, like 03h2bxq36 or https://ror.org/03h2bxq36.',
   relationshipKinds:
     'Choose a relationship that fits these two records, like a person as the contact for an organisation.',
   relationshipDates: 'Enter an end date that is the same as or after the start date.',

@@ -2,20 +2,22 @@
 
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import {
+  asProblem,
   Button,
   DataTable,
-  Link,
-  Panel,
-  WhenLoaded,
-  asProblem,
   hasPermission,
+  Link,
+  LongText,
+  Panel,
   useLoad,
   useSession,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import type { Interaction, TimelinePage } from '../contracts/index.ts';
+import { emailPath } from './emails/api.ts';
 import { toolsOn } from './Gate.tsx';
 import { loadTimeline } from './loaders.ts';
 import { formatMoment, interactionWords, moduleWords } from './words.ts';
@@ -75,9 +77,16 @@ function Items({ partyId, first }: { partyId: string; first: TimelinePage }) {
       cell: (item) => {
         const path = state.status === 'ready' ? sourcePath(item, state.session) : null;
         return (
-          <div className="flex min-w-48 max-w-prose flex-col gap-1 whitespace-pre-wrap">
-            {item.summary !== null && <span>{item.summary}</span>}
+          <div className="flex min-w-48 max-w-prose flex-col gap-1 whitespace-normal">
+            {item.summary !== null && (
+              <LongText as="span" lines={3} label="this entry">
+                {item.summary}
+              </LongText>
+            )}
             {path !== null && <Link to={path}>Open the application</Link>}
+            {item.loggedEmailId !== null && (
+              <Link to={emailPath(item.loggedEmailId)}>Read the email</Link>
+            )}
           </div>
         );
       },

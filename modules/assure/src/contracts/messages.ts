@@ -26,6 +26,10 @@ export const assureMessages = {
   visitType: 'Choose how the visit took place: in person, by video call or by phone.',
   followUp: 'Enter the action to follow up.',
   caption: 'Enter a caption that says what the file shows.',
+  country: 'Choose a country from the list.',
+  riskRating: 'Choose a rating: low, medium or high.',
+  incomeSource: 'Choose where the income figure comes from.',
+  checkStatus: 'Choose a status from the list.',
 } as const;
 
 export type AssureMessage = (typeof assureMessages)[keyof typeof assureMessages];

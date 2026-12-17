@@ -27,6 +27,9 @@ export const assureAuditActions = defineAuditActions('assure', [
   'assure.visit.recorded',
   'assure.visit.updated',
   'assure.visit.viewed',
+  'assure.risk_settings.changed',
+  'assure.organisation.income_entered',
+  'assure.organisation.rated',
 ]);
 
 export type AssureAuditAction = (typeof assureAuditActions)[number];

@@ -88,7 +88,7 @@ describe('recording a decision', () => {
       minor(-100),
       minor(MAX_AMOUNT_MINOR + 1),
       minor(25.5),
-      { amountMinor: 100, currency: 'EUR' },
+      { amountMinor: 100, currency: 'XYZ' },
       { amountMinor: 100 },
       { ...minor(100), pounds: 1 },
     ]) {

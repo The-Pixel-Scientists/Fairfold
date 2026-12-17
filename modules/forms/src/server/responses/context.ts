@@ -6,6 +6,7 @@
 // Nothing here takes a tenant id, and the acting member or person always
 // comes from the context, never from a request.
 
+import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
 import type { AuditAction, FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { FormsAuditAction, ResponseRoute, SpamReason } from '../../contracts/index.ts';
@@ -111,6 +112,8 @@ export interface ResponseStore {
     limit: number,
   ): Promise<SummaryRow[]>;
   totals(formId: string, filters: Filters): Promise<Totals>;
+  /** The newest `limit` responses that match and are not marked as spam, with their answers as stored. */
+  received(formId: string, filters: Filters, limit: number): Promise<DetailRow[]>;
   find(responseId: string, lock?: boolean): Promise<DetailRow | undefined>;
   /** The submitted anonymous response whose token's keyed hash this is, if the token is live. */
   findByToken(tokenHash: Buffer): Promise<DetailRow | undefined>;
@@ -159,6 +162,17 @@ export interface ResponseDependencies<Tx> {
     tx: Tx,
     account: { readonly userId: string; readonly email: string },
   ) => Promise<{ readonly personId: string; readonly created: boolean }>;
+  /**
+   * Saves the answers to questions that are the funder's own fields on people
+   * to the person who answered (forms/saves.ts). Left out, nothing is saved.
+   */
+  readonly saveAnswers?: (
+    tx: Tx,
+    audit: ResponseContext['audit'],
+    personId: string,
+    definition: FormDefinition,
+    answers: Answers,
+  ) => Promise<void>;
 }
 
 /** What a handler reads from the request context. */

@@ -17,7 +17,7 @@ import {
   type AttachmentView,
 } from '../../contracts/index.ts';
 import type { ApplicationDependencies } from '../applications/context.ts';
-import { lockOwn, type LockedApplication } from '../applications/lock.ts';
+import { lockOwn, openForAnswers, type LockedApplication } from '../applications/lock.ts';
 import { answersWithFiles } from '../applications/read.ts';
 import { closing } from '../applications/submit.ts';
 import { applicationsDb } from '../applications/tables.ts';
@@ -56,7 +56,7 @@ export function uploadHandler(deps: ApplicationDependencies) {
     field: FileField,
     bytes: number,
   ): Promise<void> {
-    if (application.status !== 'draft') throw deps.refuse(409, refusals.notDraft);
+    if (!openForAnswers(application)) throw deps.refuse(409, refusals.notDraft);
     const linked = await readAttachments(tx, application.id);
     if (linked.filter((file) => file.fieldId === field.id).length >= field.maxFiles) {
       throw refuseField(field.id, fileRefusalMessages.too_many);
@@ -80,10 +80,13 @@ export function uploadHandler(deps: ApplicationDependencies) {
     const { userId } = context.session;
 
     const draft = await lockOwn(tx, deps, userId, applicationId, false);
-    if (draft.status !== 'draft') throw deps.refuse(409, refusals.notDraft);
-    const round = await closing(tx, draft);
-    if (!round.taking) throw deps.notFound();
-    if (round.closed && round.late_policy === 'refuse') throw deps.refuse(409, refusals.closed);
+    if (!openForAnswers(draft)) throw deps.refuse(409, refusals.notDraft);
+    // Sent back for changes, the application was sent in time: the round's closing does not apply.
+    if (draft.status === 'draft') {
+      const round = await closing(tx, draft);
+      if (!round.taking) throw deps.notFound();
+      if (round.closed && round.late_policy === 'refuse') throw deps.refuse(409, refusals.closed);
+    }
     const field = await fileQuestion(tx, draft, fieldId);
     await checkRoom(tx, draft, field, bytes.length);
 

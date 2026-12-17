@@ -5,6 +5,7 @@
 import type { ResponseDependencies } from './context.ts';
 import { portalResolvers, portalResponseHandlers } from './portal.ts';
 import { staffResponseHandlers } from './staff.ts';
+import { summaryResponseHandlers } from './summary.ts';
 
 export type {
   After,
@@ -24,7 +25,11 @@ export type {
 } from './context.ts';
 
 export function responseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
-  return { ...staffResponseHandlers(deps), ...portalResponseHandlers(deps) };
+  return {
+    ...staffResponseHandlers(deps),
+    ...summaryResponseHandlers(deps),
+    ...portalResponseHandlers(deps),
+  };
 }
 
 export { portalResolvers as formsResolvers };

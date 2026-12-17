@@ -33,8 +33,10 @@ type Sources = {
   'grants.application': {
     id: string;
     round_id: string;
-    organisation_id: string;
+    organisation_id: string | null;
     applicant_person_id: string;
+    applicant_kind: string;
+    host_organisation_id: string | null;
     status: string;
     submitted_at: Date | null;
     submitted_late: boolean;
@@ -152,6 +154,8 @@ export const grantsModuleTables: Pick<
         'a.round_id',
         'a.organisation_id',
         'a.applicant_person_id',
+        'a.applicant_kind',
+        'a.host_organisation_id',
         'a.status',
         'a.submitted_at',
         'a.submitted_late',
@@ -169,6 +173,8 @@ export const grantsModuleTables: Pick<
       round_id: row.round_id,
       organisation_id: row.organisation_id,
       applicant_person_id: row.applicant_person_id,
+      applicant_kind: row.applicant_kind,
+      host_organisation_id: row.host_organisation_id,
       status: row.status,
       submitted_at: iso(required(row.submitted_at)),
       submitted_late: row.submitted_late,

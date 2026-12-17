@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  askForOrganisationChange,
+  changeRequestStates,
   createOrganisation,
   getMyOrganisation,
+  getMyOrganisationChange,
+  organisationChangeFields,
+  withdrawOrganisationChange,
   countryChoices,
   identifierSchemeIds,
   identifierSchemes,
@@ -15,6 +20,7 @@ import type {
   IdentifierScheme,
   LegalForm,
   OrganisationInput,
+  PortalChangeStatus,
   PortalOrganisation,
 } from '@pixel-scientists/party/contracts';
 import {
@@ -29,7 +35,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { UseSubmit } from '@pixel-scientists/ui';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
@@ -267,22 +273,42 @@ function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
 function OrganisationForm({
   organisationId,
   saved,
+  asking = false,
 }: {
   /** Set to change an organisation; left out to add one. */
   organisationId?: string;
   saved: Values;
+  /** The organisation has applied, so a change is asked for, not made. */
+  asking?: boolean;
 }) {
   const navigate = useNavigate();
   const adding = organisationId === undefined;
   const draft = useDraft(adding ? 'organisation' : `organisation:${organisationId}`, saved);
   const { values } = draft;
 
-  const form = useSubmit(fieldsFor(values.identifiers), async () => {
+  const form = useSubmit(fieldsFor(asking ? [] : values.identifiers), async () => {
     const body = inputOf(values);
+    const details = {
+      name: body.name,
+      legalForm: body.legalForm,
+      registeredAddress: body.registeredAddress,
+      website: body.website,
+    };
     if (adding) await callApi(createOrganisation, { body });
-    else await callApi(updateMyOrganisation, { params: { organisationId }, body });
+    else if (asking) {
+      await callApi(askForOrganisationChange, { params: { organisationId }, body: details });
+    } else await callApi(updateMyOrganisation, { params: { organisationId }, body });
     draft.discard();
-    navigate(savedPath(ORGANISATIONS_PATH, adding ? 'organisation-added' : 'organisation-changed'));
+    navigate(
+      savedPath(
+        ORGANISATIONS_PATH,
+        adding
+          ? 'organisation-added'
+          : asking
+            ? 'organisation-change-asked'
+            : 'organisation-changed',
+      ),
+    );
   });
 
   // The row that was just added or removed takes focus once it has been drawn.
@@ -324,16 +350,23 @@ function OrganisationForm({
             ))}
           </Select>
         </FormField>
-        <RegistrationNumbers
-          rows={values.identifiers}
-          form={form}
-          onChange={(identifiers) => {
-            draft.change({ ...values, identifiers });
-          }}
-          focusAfter={(id) => {
-            focusId.current = id;
-          }}
-        />
+        {asking ? (
+          <p className="max-w-prose text-body">
+            To change a charity or company number, send the funder a message from one of your
+            applications.
+          </p>
+        ) : (
+          <RegistrationNumbers
+            rows={values.identifiers}
+            form={form}
+            onChange={(identifiers) => {
+              draft.change({ ...values, identifiers });
+            }}
+            focusAfter={(id) => {
+              focusId.current = id;
+            }}
+          />
+        )}
         <FieldGroup
           legend="Registered address"
           hint="The address your organisation is registered at. If it is not registered, use its main address."
@@ -384,7 +417,7 @@ function OrganisationForm({
         </FormField>
         <SubmitButton
           pending={form.pending}
-          label={adding ? 'Add organisation' : 'Save changes'}
+          label={adding ? 'Add organisation' : asking ? 'Ask for this change' : 'Save changes'}
           pendingLabel="Saving…"
         />
         <KeptNote />
@@ -414,18 +447,97 @@ function AddOrganisation() {
   );
 }
 
-function ChangeOrganisation({ organisationId }: { organisationId: string }) {
-  const read = useCallback(
-    () => callApi(getMyOrganisation, { params: { organisationId } }),
-    [organisationId],
+/** What the applicant last asked for, and where it stands. */
+function AskedFor({
+  organisationId,
+  status,
+  onWithdrawn,
+}: {
+  organisationId: string;
+  status: PortalChangeStatus;
+  onWithdrawn: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const { latest } = status;
+  if (latest === null || latest.state === 'withdrawn') return null;
+  const fields = latest.changedFields.map((field) => organisationChangeFields[field]).join(', ');
+  return (
+    <section
+      aria-labelledby="asked-for"
+      className="flex max-w-prose flex-col gap-2 rounded-md border border-divider bg-accent-soft p-4 text-body text-ink"
+    >
+      <h2 id="asked-for" className="font-semibold">
+        Your last ask: {changeRequestStates[latest.state].toLowerCase()}
+      </h2>
+      <p>You asked to change: {fields}.</p>
+      {latest.state === 'declined' && latest.reason !== '' && (
+        <p>
+          The funder said: <span className="whitespace-pre-line">{latest.reason}</span>
+        </p>
+      )}
+      {latest.state === 'pending' && (
+        <div>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              callApi(withdrawOrganisationChange, { params: { organisationId } })
+                .then(onWithdrawn)
+                .catch(() => {
+                  setBusy(false);
+                });
+            }}
+          >
+            Withdraw this ask
+          </Button>
+        </div>
+      )}
+    </section>
   );
+}
+
+/** The form starts from the change still waiting, if there is one, else from the record. */
+function startFrom(organisation: PortalOrganisation, status: PortalChangeStatus): Values {
+  const values = valuesOf(organisation);
+  const asked = status.latest?.state === 'pending' ? status.latest.proposed : null;
+  if (asked === null) return values;
+  return {
+    ...values,
+    name: asked.name,
+    legalForm: asked.legalForm,
+    line1: asked.registeredAddress.line1,
+    line2: asked.registeredAddress.line2 ?? '',
+    town: asked.registeredAddress.town,
+    postcode: asked.registeredAddress.postcode,
+    countryCode: asked.registeredAddress.countryCode,
+    website: asked.website ?? '',
+  };
+}
+
+function ChangeOrganisation({ organisationId }: { organisationId: string }) {
+  const read = useCallback(async () => {
+    const organisation = await callApi(getMyOrganisation, { params: { organisationId } });
+    const status = await callApi(getMyOrganisationChange, { params: { organisationId } });
+    return [organisation, status] as const;
+  }, [organisationId]);
   const { read: state, retry } = useRead(read);
-  const title = 'Change organisation details';
+  const asking = state.status === 'ready' && state.data[1].needsApproval;
+  const title = asking ? 'Ask to change organisation details' : 'Change organisation details';
   return (
     <ReadPage
       title={title}
       breadcrumbs={crumbs(title)}
-      intro={<p>Change anything that is wrong, then save.</p>}
+      intro={
+        asking ? (
+          <p>
+            Your organisation has applied, so the funder checks changes to its details first. Change
+            anything that is wrong, then ask. We will show you here once it is decided.
+          </p>
+        ) : (
+          <p>Change anything that is wrong, then save.</p>
+        )
+      }
       read={state}
       retry={retry}
       missing={{
@@ -434,8 +546,15 @@ function ChangeOrganisation({ organisationId }: { organisationId: string }) {
         link: 'Go to your organisations',
       }}
     >
-      {(organisation) => (
-        <OrganisationForm organisationId={organisationId} saved={valuesOf(organisation)} />
+      {([organisation, status]) => (
+        <div className="flex flex-col gap-8">
+          <AskedFor organisationId={organisationId} status={status} onWithdrawn={retry} />
+          <OrganisationForm
+            organisationId={organisationId}
+            saved={startFrom(organisation, status)}
+            asking={status.needsApproval}
+          />
+        </div>
       )}
     </ReadPage>
   );

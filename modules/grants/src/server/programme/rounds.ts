@@ -5,17 +5,20 @@
 // the zone it was saved in. A new round starts with the tenant's default
 // stages, or the shipped ones if it has set none.
 
-import { kindStageNames, messages } from '@pixel-scientists/domain/platform';
+import { currencyOf, kindStageNames, messages } from '@pixel-scientists/domain/platform';
 
 import {
   configDiff,
   defaultLadderDays,
   defaultStageNames,
+  programmeMessages,
+  type AwardCurrencyList,
   type Round,
   type RoundInput,
   type RoundList,
   type Stage,
 } from '../../contracts/index.ts';
+import { awardCurrencies } from '../currency.ts';
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, ProgrammeParams, RoundParams } from './context.ts';
 import { programmeExists, readRound, readRounds } from './read.ts';
@@ -54,6 +57,7 @@ export function roundHandlers(deps: GrantsDependencies) {
     opens_at: times.opens,
     closes_at: times.closes,
     timezone: times.zone,
+    currency: round.budget.currency,
     budget_minor: round.budget.amountMinor,
     award_min_minor: round.awardMinimum.amountMinor,
     award_max_minor: round.awardMaximum.amountMinor,
@@ -67,6 +71,26 @@ export function roundHandlers(deps: GrantsDependencies) {
     ...(round.budgetRequest === undefined ? {} : { budget_request: round.budgetRequest }),
     ...(round.countriesRequest === undefined ? {} : { countries_request: round.countriesRequest }),
   });
+
+  /** Refuses a currency the funder does not award in (Settings, Currencies). */
+  async function checkCurrency(tx: Tx, currency: string): Promise<void> {
+    if (!(await awardCurrencies(tx)).includes(currency)) {
+      throw deps.refuse(400, messages.fixFields, [
+        { field: 'body.currency', message: programmeMessages.currencyNotTaken },
+      ]);
+    }
+  }
+
+  async function roundHasApplications(tx: Tx, roundId: string): Promise<boolean> {
+    const found = await tx
+      .$extendTables<{ 'grants.application': { id: string; round_id: string } }>()
+      .selectFrom('grants.application')
+      .select('id')
+      .where('round_id', '=', roundId)
+      .limit(1)
+      .executeTakeFirst();
+    return found !== undefined;
+  }
 
   async function listRounds({ tx, input }: Args<ProgrammeParams>): Promise<RoundList> {
     const { programmeId } = input.params;
@@ -86,6 +110,7 @@ export function roundHandlers(deps: GrantsDependencies) {
       .where('id', '=', programmeId)
       .executeTakeFirst();
     if (programme === undefined) throw deps.notFound();
+    await checkCurrency(tx, input.body.budget.currency);
     const times = await instants(tx, context.session.tenant, input.body);
     const db = grantsDb(tx);
     const actor = context.membership.id;
@@ -164,6 +189,16 @@ export function roundHandlers(deps: GrantsDependencies) {
     const { roundId } = input.params;
     const found = await readRound(tx, roundId, true);
     if (found === undefined) throw deps.notFound();
+    const currency = input.body.budget.currency;
+    if (currency !== found.budget.currency) {
+      await checkCurrency(tx, currency);
+      // The database refuses it too (migration 0291); this says why in words.
+      if (await roundHasApplications(tx, roundId)) {
+        throw deps.refuse(409, programmeMessages.currencyFixed, [
+          { field: 'body.currency', message: programmeMessages.currencyFixed },
+        ]);
+      }
+    }
     const times = await instants(tx, context.session.tenant, input.body);
 
     const round: Round = {
@@ -192,5 +227,10 @@ export function roundHandlers(deps: GrantsDependencies) {
     return round;
   }
 
-  return { listRounds, createRound, getRound, updateRound };
+  async function listAwardCurrencies({ tx }: Args<unknown>): Promise<AwardCurrencyList> {
+    const currencies = (await awardCurrencies(tx)).map(currencyOf);
+    return { base: currencies[0] ?? 'GBP', currencies };
+  }
+
+  return { listRounds, listAwardCurrencies, createRound, getRound, updateRound };
 }

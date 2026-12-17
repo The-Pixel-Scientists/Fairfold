@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { messageForIssue } from '@pixel-scientists/domain/platform';
+import { identifierColumnSchemes } from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -44,6 +45,11 @@ const valid: Record<IdentifierScheme, [typed: string, stored: string][]> = {
     ['2468R(S)', '2468R(S)'],
     ['525', '525'],
   ],
+  'XI-ROR': [
+    ['03h2bxq36', '03H2BXQ36'],
+    ['https://ror.org/05d88z031', '05D88Z031'],
+    [' 010gf7388 ', '010GF7388'],
+  ],
 };
 
 const invalid: Record<IdentifierScheme, string[]> = {
@@ -52,6 +58,7 @@ const invalid: Record<IdentifierScheme, string[]> = {
   'GB-NIC': ['10012', '200123', 'NI100123', '1001234', ''],
   'GB-COH': ['123456', '123456789', 'S1234567', 'SC12345', 'SCO12345', ''],
   'GB-MPR': ['R', 'ABC123', '1234567', '12-345', ''],
+  'XI-ROR': ['03h2bxq37', '3h2bxq36', '03h2bxq3', '0ih2bxq36', 'https://ror.org/', ''],
 };
 
 const message: Record<IdentifierScheme, string> = {
@@ -60,11 +67,23 @@ const message: Record<IdentifierScheme, string> = {
   'GB-NIC': partyMessages.northernIrishCharityNumber,
   'GB-COH': partyMessages.companyNumber,
   'GB-MPR': partyMessages.societyNumber,
+  'XI-ROR': partyMessages.rorId,
 };
 
 describe('identifiers', () => {
-  it('name the UK registers, in order of preference', () => {
-    expect(identifierSchemeIds).toEqual(['GB-CHC', 'GB-SC', 'GB-NIC', 'GB-COH', 'GB-MPR']);
+  it('name the registers with their own checks, in order of preference', () => {
+    expect(identifierSchemeIds).toEqual([
+      'GB-CHC',
+      'GB-SC',
+      'GB-NIC',
+      'GB-COH',
+      'GB-MPR',
+      'XI-ROR',
+    ]);
+  });
+
+  it('each have a column of verified identifiers in the warehouse (#214)', () => {
+    expect(Object.values(identifierColumnSchemes)).toEqual(identifierSchemeIds);
   });
 
   it.each(identifierSchemeIds)('store %s numbers as the register writes them', (scheme) => {

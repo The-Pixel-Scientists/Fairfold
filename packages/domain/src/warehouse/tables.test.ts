@@ -39,10 +39,12 @@ describe('the warehouse model', () => {
   it('has the shared tables, then the grants, forms, impact and Payments tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
+      'organisation_identifier',
       'person',
       'programme',
       'commitment',
       'date',
+      'commitment_month',
       'grants_round',
       'grants_application',
       'grants_score',
@@ -183,7 +185,9 @@ describe('the warehouse model', () => {
       readonly committed_on: string;
     }>();
     expectTypeOf<WarehouseRow<'organisation'>['org_id_verified']>().toEqualTypeOf<boolean | null>();
-    expectTypeOf<WarehouseTableOf<'party'>>().toEqualTypeOf<'organisation' | 'person'>();
+    expectTypeOf<WarehouseTableOf<'party'>>().toEqualTypeOf<
+      'organisation' | 'organisation_identifier' | 'person'
+    >();
     expectTypeOf<WarehouseTableOf<'grants'>>().toEqualTypeOf<
       | 'programme'
       | 'commitment'

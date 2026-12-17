@@ -12,6 +12,9 @@ import { fieldIdSchema, formDefinitionSchema } from '@pixel-scientists/domain/fo
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { roundApplicants, roundHosts } from '../programme/entry.ts';
+import { applicantRevisionSchema } from '../submissions/revisions.ts';
+
 import { budgetRequestSchema, countriesRequestSchema } from '../programme/lists.ts';
 import { submissionRouteSchema } from './lists.ts';
 import { applicantOutcomeSchema, applicantStatusSchema } from './status.ts';
@@ -25,6 +28,10 @@ export const openRoundSchema = z.object({
   timeZone: z.string(),
   awardMinimum: moneySchema,
   awardMaximum: moneySchema,
+  /** Who applies (#209): organisations, or individuals as themselves. Absent, organisations. */
+  applicants: z.enum(roundApplicants).optional(),
+  /** For a round for individuals, whether a host organisation is asked for. Absent, none. */
+  host: z.enum(roundHosts).optional(),
 });
 
 export type OpenRound = z.infer<typeof openRoundSchema>;
@@ -83,7 +90,10 @@ export const applicationSummarySchema = z.object({
     closesAt: z.string(),
     timeZone: z.string(),
   }),
+  /** Who applies: the organisation, or the applicant themselves for an individual's application (#209). */
   organisation: z.object({ id: idSchema, name: z.string() }),
+  /** Whether the caller applies for an organisation or as themselves (#209). Absent from an older server: an organisation. */
+  appliesAs: z.enum(['organisation', 'individual']).optional(),
   closesAt: z.string().optional(),
   status: applicantStatusSchema,
   submissionRoute: submissionRouteSchema.optional(),
@@ -129,6 +139,12 @@ export const applicationSchema = applicationSummarySchema.extend({
    * application is sent. Absent from an older server, which means ask.
    */
   optionalQuestions: z.boolean().optional(),
+  /**
+   * The open request for changes, when staff have sent it back (migration
+   * 0300): its answers change as a draft's do until the applicant sends
+   * them. Absent from an older server, which sends none back.
+   */
+  revision: applicantRevisionSchema.nullable().optional(),
 });
 
 export type Application = z.infer<typeof applicationSchema>;

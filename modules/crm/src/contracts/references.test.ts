@@ -9,6 +9,23 @@ const messageAt = (input: unknown) =>
   externalReferenceInputSchema.safeParse(input).error?.issues.map((issue) => issue.message);
 
 describe('external references', () => {
+  it('take a person’s ORCID iD bare or as its address, checking the check digit', () => {
+    expect(
+      externalReferenceInputSchema.parse({
+        system: 'orcid',
+        externalId: 'https://orcid.org/0000-0002-1825-0097',
+        url: 'https://example.org/elsewhere',
+      }),
+    ).toEqual({ system: 'orcid', externalId: '0000-0002-1825-0097' });
+    expect(
+      externalReferenceInputSchema.parse({ system: 'orcid', externalId: '000000021694233x' }),
+    ).toEqual({ system: 'orcid', externalId: '0000-0002-1694-233X' });
+    expect(messageAt({ system: 'orcid', externalId: '0000-0002-1825-0098' })).toEqual([
+      crmMessages.orcid,
+    ]);
+    expect(messageAt({ system: 'orcid', externalId: 'Ada Lovelace' })).toEqual([crmMessages.orcid]);
+  });
+
   it('take a system, a plain id and an optional https link', () => {
     expect(
       externalReferenceInputSchema.parse({

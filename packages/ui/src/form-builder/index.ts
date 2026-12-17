@@ -8,7 +8,10 @@ export { ConfirmDialog } from './ConfirmDialog.tsx';
 export type { ConfirmDialogProps } from './ConfirmDialog.tsx';
 export { firstSelection, FormEditor } from './FormEditor.tsx';
 export type { FormEditorProps } from './FormEditor.tsx';
+export { recordWords, useFieldLibrary } from './Library.tsx';
+export type { FieldLibrary } from './Library.tsx';
 export { Preview } from './Preview.tsx';
+export { typeLabel } from './words.ts';
 export {
   flaggedIds,
   inWords,

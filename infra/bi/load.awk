@@ -5,9 +5,10 @@
 # altered file can run no psql command and no other SQL. It follows the
 # statements as psql reads them: the opening before BEGIN, then between
 # statements, inside a CREATE TABLE (its columns, then its key), or in COPY
-# data, which ends only at a line that is exactly "\.". A carriage return is
-# refused anywhere: copyValue() escapes it, so a real snapshot never holds
-# one. Just after the snapshot's BEGIN it includes load.sql (the variable
+# data, which ends only at a line that is exactly "\.". Between statements,
+# a view of one table's current rows is the only other statement allowed. A
+# carriage return is refused anywhere: copyValue() escapes it, so a real
+# snapshot never holds one. Just after the snapshot's BEGIN it includes load.sql (the variable
 # prepare) and turns on psql's restricted mode with the variable key, so psql
 # refuses any backslash command after that. It sends COMMIT only once the
 # whole file has passed. The header, lines 1 to 4, is checked by load.sh.
@@ -46,6 +47,7 @@ state == "committed" { refuse("comes after the snapshot's COMMIT") }
 state == "between" && $0 == "" { print; next }
 state == "between" && $0 == "COMMIT;" { state = "committed"; next }
 state == "between" && /^CREATE TABLE "[a-z][a-z0-9_]*" \($/ { state = "columns"; print; next }
+state == "between" && /^CREATE VIEW "[a-z][a-z0-9_]*_current" AS SELECT \* FROM "[a-z][a-z0-9_]*" WHERE "is_current";$/ { print; next }
 state == "between" && /^COPY "[a-z][a-z0-9_]*" \("[a-z][a-z0-9_]*"(, "[a-z][a-z0-9_]*")*\) FROM stdin;$/ {
   state = "copy"
   print

@@ -158,6 +158,17 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
   return { answers, change, status, save };
 }
 
+/** What the funder asked to change in a section, when they sent the report back. */
+function SectionNote({ note }: { note: string | undefined }) {
+  if (note === undefined) return null;
+  return (
+    <div className="rounded-md border border-divider bg-warning-soft p-4">
+      <p className="text-body font-semibold text-ink">What the funder asked you to change here</p>
+      <p className="whitespace-pre-line text-body text-ink">{note}</p>
+    </div>
+  );
+}
+
 function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => void }) {
   const draft = useReportDraft(application, report);
   const { definition } = report;
@@ -204,6 +215,11 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
   }
 
   const sections = shownScreens(definition, draft.answers);
+  const notes = new Map(
+    report.state === 'returned'
+      ? report.returnNotes.map((note) => [note.sectionId, note.note])
+      : [],
+  );
   const summary = problems.map((problem) => ({
     fieldId: controlId(problem),
     message: problem.message,
@@ -220,8 +236,9 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
       {report.state === 'returned' && (
         <p className="max-w-prose rounded-md border border-divider bg-warning-soft p-4 text-body text-ink">
           The funder sent this report back. Read why in your{' '}
-          <Link to={messagesPath(application.id)}>messages</Link>, change what they asked, then send
-          it again.
+          <Link to={messagesPath(application.id)}>messages</Link>
+          {notes.size > 0 ? ' and in the notes beside each section below' : ''}, change what they
+          asked, then send it again.
         </p>
       )}
       {attempt > 0 && summary.length > 0 && <ErrorSummary key={attempt} errors={summary} />}
@@ -234,6 +251,7 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
           problems={problems}
           helpers={helpers}
           onChange={draft.change}
+          notice={<SectionNote note={notes.get(section.id)} />}
         />
       ))}
       {message !== null && (

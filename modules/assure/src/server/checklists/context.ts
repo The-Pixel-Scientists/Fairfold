@@ -69,7 +69,8 @@ export interface ChecklistContext {
 
 /** Who an application is from: grants' answer, ids only. */
 export interface Applicant {
-  readonly organisationId: string;
+  /** Null for an individual's application (#209). */
+  readonly organisationId: string | null;
   readonly applicantPersonId: string;
 }
 

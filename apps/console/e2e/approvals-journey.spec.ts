@@ -75,7 +75,7 @@ test.describe('the approve journey against the real API', () => {
       .getByRole('link', { name: 'Approvals' })
       .click();
     await page
-      .getByRole('link', { name: /approval/i })
+      .getByRole('link', { name: /approv/i })
       .first()
       .click();
     await expect(page).toHaveURL(new RegExp(`/approvals/${REQUEST ?? ''}$`));

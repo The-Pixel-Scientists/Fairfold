@@ -29,6 +29,7 @@ import { usePaged } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
 import { segmentPath } from '../paths.ts';
 import { loadLists, loadSegments, saveSegment } from './api.ts';
+import { useRelationshipKindChoices } from '../relationships/kinds.ts';
 import { fieldLabels, filterFields, operatorLabels, valueChoices } from './words.ts';
 import type { FilterField } from './words.ts';
 
@@ -61,10 +62,13 @@ function Value({
   lists: readonly { id: string; name: string }[];
   onChange: (value: string) => void;
 }) {
+  const kinds = useRelationshipKindChoices(row.field === 'relationship');
   const choices =
     row.field === 'list'
       ? lists.map(({ id, name }) => ({ value: id, label: name }))
-      : valueChoices(row.field);
+      : row.field === 'relationship'
+        ? kinds
+        : valueChoices(row.field);
   return choices === null ? (
     <Input
       type="date"

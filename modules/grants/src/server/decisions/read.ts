@@ -4,30 +4,31 @@
 // here is for an applicant: they see a decision only once it is released,
 // through the application routes.
 
-import type { Money } from '@pixel-scientists/domain/platform';
-import { organisationSummaries } from '@pixel-scientists/party/server';
+import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 
+import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
 import { weightedTotal, spreadOf } from '../assessment/totals.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { decisionsDb } from './tables.ts';
 
-export const money = (amountMinor: string): Money => ({
+export const money = (amountMinor: string, currency: string | null): Money => ({
   amountMinor: Number(amountMinor),
-  currency: 'GBP',
+  currency: currencyOf(currency ?? 'GBP'),
 });
 
 interface DecisionColumns {
   readonly outcome: Decision['outcome'];
   readonly amount_minor: string | null;
+  readonly currency: string | null;
   readonly recorded_at: Date;
   readonly released_at: Date | null;
 }
 
 export const toDecision = (row: DecisionColumns): Decision => ({
   outcome: row.outcome,
-  amount: row.amount_minor === null ? null : money(row.amount_minor),
+  amount: row.amount_minor === null ? null : money(row.amount_minor, row.currency),
   recordedAt: row.recorded_at.toISOString(),
   releasedAt: row.released_at?.toISOString() ?? null,
 });
@@ -70,13 +71,15 @@ export async function readDecisionList(tx: Tx, roundId: string): Promise<Decisio
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
     .leftJoin('grants.decision as d', 'd.application_id', 'a.id')
     .leftJoin('grants.decision_email as e', 'e.decision_id', 'd.id')
-    .select([
+    .select((eb) => [
       'a.id',
-      'a.organisation_id',
+      // The applicant: the organisation, or the person for an individual's application (#209).
+      eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       's.id as stage_id',
       's.name as stage_name',
       'd.outcome',
       'd.amount_minor',
+      'd.currency',
       'd.recorded_at',
       'd.released_at',
       'e.status as email_status',
@@ -86,9 +89,12 @@ export async function readDecisionList(tx: Tx, roundId: string): Promise<Decisio
     .execute();
   const reviews = await reviewsOf(tx, roundId);
   const names = new Map(
-    (await organisationSummaries(tx, [...new Set(rows.map((row) => row.organisation_id))])).map(
-      ({ id, name }) => [id, { id, name }],
-    ),
+    [
+      ...(await applicantNames(
+        tx,
+        rows.map((row) => row.organisation_id),
+      )),
+    ].map(([id, name]) => [id, { id, name }]),
   );
 
   let awarded = 0;

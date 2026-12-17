@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { startSsoStepUp, stepUp } from '@pixel-scientists/domain/auth';
-import { isAppPath } from '@pixel-scientists/ui';
-import type { SessionData, StepUpCredentials } from '@pixel-scientists/ui';
+import { confirmedSession, isAppPath } from '@pixel-scientists/ui';
+import type { SessionData, StepUpAnswer } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { refused } from './failures.ts';
@@ -23,17 +23,22 @@ export const SSO_RETURN_KEY = 'tps-sso-step-up-return';
  * Re-authenticates for an action that needs a recent sign-in. A screen
  * passes this, with the session's `setSession`, as the StepUpDialog's
  * `onConfirm`, then repeats the action once the dialog has closed. The
- * session that comes back holds the new `recentAuthUntil`.
+ * session that comes back holds the new `recentAuthUntil`. In a demo tab the
+ * answer is the persona, who signs in again in place of a password.
  */
 export async function confirmItsYou(
-  credentials: StepUpCredentials,
+  answer: StepUpAnswer,
   setSession: (session: SessionData) => void,
 ): Promise<void> {
-  try {
-    setSession(await callApi(stepUp, { body: credentials }));
-  } catch (error) {
-    throw refused(error, stepUpFailed);
-  }
+  setSession(
+    await confirmedSession(answer, async (credentials) => {
+      try {
+        return await callApi(stepUp, { body: credentials });
+      } catch (error) {
+        throw refused(error, stepUpFailed);
+      }
+    }),
+  );
 }
 
 /**

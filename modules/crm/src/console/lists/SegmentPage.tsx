@@ -12,6 +12,7 @@ import { PagedTable } from '../PagedTable.tsx';
 import { SEGMENTS_PATH } from '../paths.ts';
 import { kindWords } from '../words.ts';
 import { loadSegment, loadSegmentMembers } from './api.ts';
+import { relationshipKinds } from '../../contracts/index.ts';
 import { fieldLabels, operatorLabels, valueChoices } from './words.ts';
 
 type Member = Awaited<ReturnType<typeof loadSegmentMembers>>['items'][number];
@@ -30,7 +31,12 @@ const columns: readonly Column<Member>[] = [
 function filterWords(filter: Segment['filters'][string]): string {
   const value =
     valueChoices(filter.field)?.find((choice) => choice.value === filter.value)?.label ??
-    (filter.field === 'list' ? 'the chosen list' : filter.value);
+    (filter.field === 'list'
+      ? 'the chosen list'
+      : filter.field === 'relationship'
+        ? (Object.entries(relationshipKinds).find(([key]) => key === filter.value)?.[1].label ??
+          'the chosen kind')
+        : filter.value);
   return `${fieldLabels[filter.field]} ${operatorLabels[filter.operator]} ${value}`;
 }
 

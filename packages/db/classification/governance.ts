@@ -71,6 +71,12 @@ export const governance = {
     archived_at: internal,
     ...changed,
   },
+  'governance.meeting_task': {
+    tenant_id: internal,
+    id: internal,
+    task_id: internal,
+    meeting_id: internal,
+  },
   'governance.meeting': {
     ...key,
     board_id: internal,
@@ -125,7 +131,17 @@ export const governance = {
     role: internal,
     started_on: internal,
     ended_on: internal,
+    term_ends_on: internal,
     ...changed,
+  },
+  // Who was at a meeting, as a vote records who decided (migration 0308).
+  'governance.meeting_attendance': {
+    ...key,
+    meeting_id: internal,
+    person_id: internal,
+    status: internal,
+    recorded_by: internal,
+    created_at: internal,
   },
   'governance.declared_interest': {
     ...key,
@@ -162,12 +178,14 @@ const business = {
 export const governanceSubjects: SubjectPathRegistry = {
   'governance.board': business,
   'governance.meeting': business,
+  'governance.meeting_task': business,
   'governance.agenda_item': business,
   'governance.decision_record': business,
   'governance.decision_subject': { kind: 'party', column: 'organisation_id' },
   'governance.board_member': { kind: 'party', column: 'person_id' },
   'governance.declared_interest': { kind: 'party', column: 'person_id' },
   'governance.vote': { kind: 'party', column: 'person_id' },
+  'governance.meeting_attendance': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the tenant's own people, trustees and committee members included. */
@@ -182,11 +200,13 @@ const record = (named: boolean): ProcessingEntry => ({
 export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.board': record(true),
   'governance.meeting': record(true),
+  'governance.meeting_task': record(false),
   'governance.agenda_item': record(true),
   'governance.decision_record': record(true),
   'governance.delegation_rule': record(false),
   'governance.board_member': record(true),
   'governance.declared_interest': record(true),
   'governance.vote': record(true),
+  'governance.meeting_attendance': record(true),
   'governance.decision_subject': record(false),
 };

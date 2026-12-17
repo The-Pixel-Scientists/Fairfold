@@ -24,11 +24,15 @@ import { periodWords, policyName } from './period.ts';
 const loadPolicies = async (): Promise<RetentionPolicy[]> =>
   (await callApi(listRetentionPolicies, {})).policies;
 
+/** A period in years where it is whole years, with its days for a screen reader; otherwise its days once. */
 function Period({ days }: { days: number }) {
-  return (
+  const words = periodWords(days);
+  return words.endsWith('year') || words.endsWith('years') ? (
     <>
-      {periodWords(days)} <span className="sr-only">({days.toLocaleString('en-GB')} days)</span>
+      {words} <span className="sr-only">({days.toLocaleString('en-GB')} days)</span>
     </>
+  ) : (
+    words
   );
 }
 

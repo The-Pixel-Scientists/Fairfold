@@ -97,6 +97,11 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.signature_connection.callback_reference_hash',
   'app.signature_request.provider_reference',
   'app.signature_request.sent_sha256',
+  'app.question_bank.question',
+  'app.warehouse_version.row_hash',
+  'app.warehouse_version.row_values',
+  'app.warehouse_feed.target',
+  'app.warehouse_feed.sealed_credential',
 ]);
 
 export const app = {
@@ -116,6 +121,9 @@ export const app = {
     navigation: internal,
     // The fields the tenant defines for its organisations and grants: names, types and choices.
     custom_fields: internal,
+    // The currency totals are given in, and those the funder awards in (#144).
+    base_currency: internal,
+    award_currencies: internal,
   },
   'app.membership': {
     tenant_id: internal,
@@ -377,6 +385,23 @@ export const app = {
   // S11-106's erasure functions clear the bodies. A tag label is tenant
   // configuration, kept with the tenant; its check keeps it to a short word,
   // and a label must not name a person.
+  // A task's title and detail are staff's account of work to do, written as configuration is.
+  'app.task': {
+    tenant_id: internal,
+    id: internal,
+    title: internal,
+    detail: internal,
+    status: internal,
+    assignee_id: internal,
+    due_on: internal,
+    automatic: internal,
+    done_at: internal,
+    done_by: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   'app.note': {
     tenant_id: internal,
     id: internal,
@@ -471,6 +496,85 @@ export const app = {
   // person, and times, kept until the tenant leaves. A break-glass grant is
   // kept as long as the audit trail; its reason text is the member's own
   // words, sealed under their subject key, so erasure shreds it.
+  // Questions a funder saves to reuse across forms (issue 196): wording and
+  // how a question is answered, never an answer or a person.
+  'app.question_bank': {
+    tenant_id: internal,
+    id: internal,
+    question: internal,
+    question_type: internal,
+    label: internal,
+    topic: internal,
+    version: internal,
+    retired_at: internal,
+    retired_by: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  // Exchange rates a funder records (#144): a history of rates, about no one.
+  'app.exchange_rate': {
+    tenant_id: internal,
+    id: internal,
+    currency: internal,
+    base_currency: internal,
+    rate: internal,
+    effective_on: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  // The warehouse's kept versions (#214): published values only, which are
+  // public or internal, so a version holds nothing about a person.
+  'app.warehouse_version': {
+    tenant_id: internal,
+    id: internal,
+    sk: internal,
+    change_seq: internal,
+    table_name: internal,
+    row_id: internal,
+    row_hash: internal,
+    row_values: internal,
+    valid_from: internal,
+    valid_to: internal,
+  },
+  // Warehouse feeds and their runs (#214): where the funder's warehouse is,
+  // its sealed credential, and what each run sent. About no one.
+  'app.warehouse_feed': {
+    tenant_id: internal,
+    id: internal,
+    name: internal,
+    kind: internal,
+    target: internal,
+    credential: internal,
+    sealed_credential: internal,
+    key_version: internal,
+    schedule: internal,
+    generation: internal,
+    archived_at: internal,
+    archived_by: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'app.warehouse_run': {
+    tenant_id: internal,
+    id: internal,
+    feed_id: internal,
+    reason: internal,
+    requested_by: internal,
+    requested_at: internal,
+    status: internal,
+    finished_at: internal,
+    row_count: internal,
+    whole: internal,
+    sent_from: internal,
+    sent_through: internal,
+    generation: internal,
+    model_version: internal,
+    problem: internal,
+  },
   'app.team': {
     tenant_id: internal,
     id: internal,
@@ -611,6 +715,9 @@ export const appSubjects: SubjectPathRegistry = {
   'app.break_glass': { kind: 'join', column: 'membership_id', table: 'app.membership' },
   // A list download is about the member who took it.
   'app.list_download': { kind: 'join', column: 'created_by', table: 'app.membership' },
+  // A task is about the member who does it; the record it is for is reached
+  // through the tool's own link table.
+  'app.task': { kind: 'join', column: 'assignee_id', table: 'app.membership' },
   'app.signature_signer': { kind: 'party', column: 'person_id' },
 };
 
@@ -712,6 +819,13 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.audit_event': auditRow,
   // Who downloaded which list, kept as evidence beside the audit event.
   'app.list_download': auditRow,
+  'app.task': {
+    purpose: 'tenant_administration',
+    legalBasis: 'legitimate_interests',
+    processors: stored,
+    dataSubjects: ['staff_member'],
+    dataCategories: ['other'],
+  },
   'app.job_queue': jobRecord,
   // Ids and codes only, with no subject path: they state none.
   'app.event_outbox': jobRecord,
@@ -752,6 +866,11 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.workflow_definition_version': setUp,
   'app.approval_request': approval,
   'app.approval_decision': approval,
+  'app.question_bank': setUp,
+  'app.exchange_rate': setUp,
+  'app.warehouse_version': setUp,
+  'app.warehouse_feed': setUp,
+  'app.warehouse_run': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
   'app.break_glass': {

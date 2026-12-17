@@ -114,6 +114,32 @@ describe('sendChecked for marketing', () => {
     expect(email?.text).toContain('To stop these emails, open this link: https://');
   });
 
+  it('puts a link to a portal page after the message and before the unsubscribe footer', async () => {
+    const { sendChecked, send } = setup();
+
+    await sendChecked(tx, {
+      ...message(marketing),
+      link: { words: 'Answer the form here', path: `/your-forms/${personId}` },
+    });
+    const text = send.mock.calls[0]?.[0].text ?? '';
+    expect(text).toMatch(
+      new RegExp(
+        `^Hello\\.\\n\\nAnswer the form here: https://portal\\.example\\.org/northfield/your-forms/${personId}\\n\\n--`,
+      ),
+    );
+  });
+
+  it.each(['//evil.example', '/../admin', 'your-forms/x', '/a b'])(
+    'fails closed and sends nothing with the link path %s',
+    async (path) => {
+      const { sendChecked, send } = setup();
+      expect(
+        await sendChecked(tx, { ...message(marketing), link: { words: 'Open it', path } }),
+      ).toEqual({ sent: false, skipped: false, code: 'failed' });
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([null, 'Not a slug', '../admin'])(
     'fails closed and sends nothing with the slug %s',
     async (portalSlug) => {

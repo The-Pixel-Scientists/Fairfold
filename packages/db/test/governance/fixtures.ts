@@ -117,6 +117,20 @@ export const voteRow = (
   ...change,
 });
 
+export const attendanceRow = (
+  tenant: TestTenant,
+  parts: GovernanceParts,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  meeting_id: parts.meeting,
+  person_id: person,
+  status: 'present',
+  recorded_by: parts.member,
+  ...change,
+});
+
 /** A member, a board of theirs and one planned meeting of it, as migrator. */
 export async function addGovernanceParts(
   client: pg.ClientBase,

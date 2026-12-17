@@ -82,7 +82,7 @@ describe('the privacy screens', () => {
     vi.useRealTimers();
   });
 
-  it('lands on the request list, with the clock in words', async () => {
+  it('shows the request list, with the clock in words', async () => {
     stubApi({
       ...member(everything),
       'GET /console/rights-requests': {
@@ -97,12 +97,83 @@ describe('the privacy screens', () => {
         },
       },
     });
-    openConsole('/northfield/privacy');
+    openConsole('/northfield/privacy?view=requests');
 
     expect(await screen.findByText('Overdue by 3 days')).toBeTruthy();
     expect(screen.getByText('Due 12 January 2027 (8 days left)')).toBeTruthy();
     expect(screen.getByText(/the due date is not known until it restarts/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Data protection requests');
+  });
+
+  it('lands on the overview: requests by days left, breaches by step, consent by month, and the next thing to do', async () => {
+    stubApi({
+      ...member(everything),
+      'GET /console/privacy-overview/requests': {
+        status: 200,
+        body: {
+          open: 3,
+          overdue: 1,
+          dueThisWeek: 1,
+          dueThisMonth: 0,
+          dueLater: 0,
+          paused: 1,
+          closedLast90Days: 4,
+          soonest: [
+            { id: uid(2), kind: 'erasure', dueOn: '2027-01-01', daysLeft: -3 },
+            { id: uid(3), kind: 'access', dueOn: '2027-01-08', daysLeft: 4 },
+          ],
+        },
+      },
+      'GET /console/privacy-overview/breaches': {
+        status: 200,
+        body: {
+          steps: { assess: 1, tell_ico: 0, tell_people: 0, done: 2 },
+          clockRunning: [
+            {
+              id: uid(300),
+              becameAwareAt: '2027-01-03T09:30:00.000Z',
+              step: 'assess',
+              hoursRemaining: 47,
+            },
+          ],
+        },
+      },
+      'GET /console/privacy-overview/consent': {
+        status: 200,
+        body: {
+          months: [
+            { month: '2026-12', given: 5, withdrawn: 1, holding: 40 },
+            { month: '2027-01', given: 2, withdrawn: 0, holding: 42 },
+          ],
+          channels: { email: 42, sms: 0, phone: 3, post: 10 },
+        },
+      },
+    });
+    openConsole('/northfield/privacy');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Data protection overview' }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole('link', {
+        name: 'Waiting for an assessment: the ICO must hear of a breach within 47 hours.',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Open requests by days left' }).textContent).toContain(
+      'Overdue1',
+    );
+    expect(screen.getByRole('link', { name: 'Erasure request' })).toBeTruthy();
+    expect(screen.getByText('3 days overdue')).toBeTruthy();
+    expect(
+      screen.getByRole('group', { name: 'Breaches by the step they wait for' }).textContent,
+    ).toContain('Waiting for an assessment1');
+    expect(screen.getByText('47 hours left to tell the ICO')).toBeTruthy();
+    const months = screen.getByRole('table', {
+      name: 'Consent to future funding contact, month by month',
+    });
+    expect(months.textContent).toContain('Jan 2027');
+    expect(months.textContent).toContain('42');
+    expect(screen.queryByRole('heading', { name: 'Impact assessments' })).toBeNull();
   });
 
   it('says how long ago an open breach passed its ICO deadline', async () => {

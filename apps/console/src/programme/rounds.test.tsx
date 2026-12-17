@@ -226,7 +226,7 @@ describe('a round page', () => {
     await expectTitle(`Round – ${titleSuffix}`);
     expect(
       await screen.findByText(
-        'Applications open on 12 October 2026 at 9am and close on 2 November 2026 at 5pm (Europe/London).',
+        'Applications opened on 12 October 2026 at 9am and closed on 2 November 2026 at 5pm (Europe/London).',
       ),
     ).toBeTruthy();
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });

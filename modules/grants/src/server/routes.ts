@@ -23,6 +23,7 @@ import { monitoringHandlers } from './monitoring/handlers.ts';
 import { applicantBudgetHandlers, applicantCountriesHandlers } from './finance/applicant.ts';
 import { awardHandlers } from './award/handlers.ts';
 import { financeHandlers } from './finance/handlers.ts';
+import { flowHandlers } from './flow/handlers.ts';
 import { submissionFieldHandlers } from './award/fields.ts';
 import { lifecycleHandlers } from './award/lifecycle.ts';
 import { commitmentHandlers } from './finance/commitments.ts';
@@ -30,10 +31,19 @@ import { dashboardHandlers } from './finance/dashboards.ts';
 import { registerHandlers } from './finance/register.ts';
 import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
+import { riskHandlers } from './risks/handlers.ts';
+import { auditHandlers } from './audits/handlers.ts';
+import { partnerHandlers } from './partners/handlers.ts';
+import { documentHandlers } from './documents/handlers.ts';
+import { historyHandlers } from './history/handlers.ts';
+import { programmeCaseHandlers, type CaseDependencies } from './programme/case.ts';
+import { entryHandlers } from './programme/entry.ts';
+import { revisionHandlers } from './applications/revision.ts';
 import { programmeFileHandlers } from './programme/file.ts';
 import { programmeSetUpHandlers } from './programme/handlers.ts';
 import { reminderHandlers, type ReminderDependencies } from './reminders/handlers.ts';
 import { submissionHandlers } from './submissions/handlers.ts';
+import { taskHandlers } from './tasks/handlers.ts';
 import { templateHandlers, type TemplateDependencies } from './templates/test-send.ts';
 import { triageHandlers } from './triage/handlers.ts';
 import type { ViewDependencies } from './views/context.ts';
@@ -44,10 +54,13 @@ export type { DecisionDependencies, MailSender } from './decisions/context.ts';
 export type { ExportDependencies } from './export/publisher.ts';
 export type { MessageDependencies } from './messages/context.ts';
 export type { NoteDependencies, NotesPlatform } from './notes/context.ts';
+export type { GrantsTasks } from './tasks/context.ts';
+export { applicationTasksAbout } from './tasks/handlers.ts';
 export type { ReminderDependencies } from './reminders/handlers.ts';
 export type { TemplateDependencies } from './templates/test-send.ts';
 export type { ViewDependencies } from './views/context.ts';
 export type { FormDependencies } from './forms/context.ts';
+export type { BoardDecisions, CaseDependencies } from './programme/case.ts';
 export type {
   ConfigHistoryRow,
   GrantsContext,
@@ -67,7 +80,8 @@ export function grantsHandlers(
     MessageDependencies &
     ViewDependencies &
     TemplateDependencies &
-    ReminderDependencies,
+    ReminderDependencies &
+    CaseDependencies,
 ) {
   const finance = financeHandlers(deps);
   const handlers = {
@@ -76,8 +90,10 @@ export function grantsHandlers(
     ...applicationHandlers(deps),
     ...attachmentHandlers(deps),
     ...submissionHandlers(deps),
+    ...flowHandlers(deps),
     ...monitoringHandlers(deps),
     ...noteHandlers(deps),
+    ...taskHandlers(deps),
     ...finance,
     ...registerHandlers(deps),
     ...dashboardHandlers(deps),
@@ -89,6 +105,7 @@ export function grantsHandlers(
     ...applicantCountriesHandlers(deps),
     ...messageHandlers(deps),
     ...reportHandlers(deps),
+    ...revisionHandlers(deps),
     ...triageHandlers(deps),
     ...viewHandlers(deps),
     ...templateHandlers(deps),
@@ -96,6 +113,13 @@ export function grantsHandlers(
     ...decisionHandlers(deps),
     ...exportHandlers(deps),
     ...reminderHandlers(deps),
+    ...riskHandlers(deps),
+    ...auditHandlers(deps),
+    ...partnerHandlers(deps),
+    ...programmeCaseHandlers(deps),
+    ...entryHandlers(deps),
+    ...documentHandlers(deps),
+    ...historyHandlers(deps),
   };
   return { ...handlers, ...programmeFileHandlers(deps, handlers) };
 }

@@ -15,14 +15,14 @@
 // - Carried forward is what stays unpaid past the end of the current
 //   financial year, from the funder's own first month of the year.
 
-import { organisationSummaries } from '@pixel-scientists/party/server';
-
 import type {
   CommitmentMonth,
   CommitmentMonthQuery,
   CommitmentQuery,
   CommitmentSchedule,
 } from '../../contracts/index.ts';
+import { applicantNames } from '../applicants.ts';
+import { applicationCurrencies, baseConverter, type BaseConverter } from '../currency.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -38,7 +38,12 @@ type CommitmentTables = {
     requested_at: Date | null;
   };
   'grants.decision': { application_id: string; outcome: string };
-  'grants.application': { id: string; organisation_id: string; round_id: string };
+  'grants.application': {
+    id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
+    round_id: string;
+  };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
   'grants.closeout': { id: string; application_id: string };
@@ -129,8 +134,16 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     return { today: row.today, yearStart: row.fiscal_year_start_month };
   }
 
-  /** Every instalment of an accepted award, of one programme where one is given. */
-  async function instalments(tx: Tx, programme?: string): Promise<Instalment[]> {
+  /**
+   * Every instalment of an accepted award, of one programme where one is
+   * given, in the base currency at today's rate (#144). An instalment in a
+   * currency with no rate is left out and named in the converter's `missing`.
+   */
+  async function instalments(
+    tx: Tx,
+    toBase: BaseConverter,
+    programme?: string,
+  ): Promise<Instalment[]> {
     let query = commitmentDb(tx)
       .selectFrom('grants.payment as p')
       .innerJoin('grants.decision as d', 'd.application_id', 'p.application_id')
@@ -140,7 +153,8 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       .select((eb) => [
         'p.id',
         'p.application_id',
-        'a.organisation_id',
+        // The grantee: the organisation, or the person for an individual's grant (#209).
+        eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
         'g.id as programme_id',
         'g.title as programme_title',
         'r.id as round_id',
@@ -167,19 +181,32 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       tx,
       rows.filter((row) => row.requested_at !== null).map((row) => row.id),
     );
-    return rows.map((row) => ({
-      id: row.id,
-      submissionId: row.application_id,
-      organisationId: row.organisation_id,
-      programme: { id: row.programme_id, name: row.programme_title },
-      round: { id: row.round_id, name: row.round_title },
-      dueOn: row.due_on,
-      amountMinor: Number(row.amount_minor),
-      basis: row.basis === 'contingent' ? 'contingent' : 'liability',
-      condition: row.condition,
-      closed: Boolean(row.closed),
-      ...stateOf(row, states.get(row.id)),
-    }));
+    const currencies = await applicationCurrencies(
+      tx,
+      rows.map((row) => row.application_id),
+    );
+    return rows.flatMap((row) => {
+      const inBase = toBase.toBase({
+        amountMinor: Number(row.amount_minor),
+        currency: currencies.get(row.application_id) ?? toBase.base,
+      });
+      if (inBase === null) return [];
+      return [
+        {
+          id: row.id,
+          submissionId: row.application_id,
+          organisationId: row.organisation_id,
+          programme: { id: row.programme_id, name: row.programme_title },
+          round: { id: row.round_id, name: row.round_title },
+          dueOn: row.due_on,
+          amountMinor: inBase.amountMinor,
+          basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
+          condition: row.condition,
+          closed: Boolean(row.closed),
+          ...stateOf(row, states.get(row.id)),
+        },
+      ];
+    });
   }
 
   async function getCommitments({
@@ -198,7 +225,8 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const byMonth = new Map(months.map((month) => [month, { ...empty(), paidMinor: 0 }]));
     const later = empty();
     const carriedForward = { yearEnd, ...empty() };
-    for (const row of await instalments(tx, input.query.programme)) {
+    const toBase = await baseConverter(tx);
+    for (const row of await instalments(tx, toBase, input.query.programme)) {
       if (row.state === 'paid') {
         const paid = row.paidOn === null ? undefined : byMonth.get(monthOf(row.paidOn));
         if (paid !== undefined) paid.paidMinor += row.amountMinor;
@@ -217,7 +245,9 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       }
     }
     return {
-      currency: 'GBP',
+      currency: toBase.base,
+      // Read last: toBase above notes each currency it had no rate for.
+      missingRates: [...toBase.missing],
       months: months.map((month) => ({
         month,
         ...(byMonth.get(month) ?? { ...empty(), paidMinor: 0 }),
@@ -233,18 +263,19 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     input,
   }: Args<{ query: CommitmentMonthQuery }>): Promise<CommitmentMonth> {
     const { month, from, programme } = input.query;
-    const rows = (await instalments(tx, programme)).filter((row) =>
+    const toBase = await baseConverter(tx);
+    const rows = (await instalments(tx, toBase, programme)).filter((row) =>
       row.state === 'paid'
         ? row.paidOn !== null && monthOf(row.paidOn) === month
         : owed(row) &&
           (monthOf(row.dueOn) === month || (from === month && monthOf(row.dueOn) < month)),
     );
-    const organisations = await organisationSummaries(tx, [
-      ...new Set(rows.map((row) => row.organisationId)),
-    ]);
-    const names = new Map(organisations.map(({ id, name }) => [id, name]));
+    const names = await applicantNames(
+      tx,
+      rows.map((row) => row.organisationId),
+    );
     return {
-      currency: 'GBP',
+      currency: toBase.base,
       month,
       instalments: rows.map((row) => ({
         id: row.id,

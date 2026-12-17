@@ -2,8 +2,8 @@
 //
 // What the worker reads from the environment (ADR 0005): the database
 // settings the API reads (config.ts), the passwords of app_worker and
-// app_queue, the mail server and the portal's origin (for the release emails),
-// and telemetry. It never reads the API's, the migrator's or the
+// app_queue, the mail server, the portal's origin (for the release emails),
+// the console's if it is set (for scheduled reports), and telemetry. It never reads the API's, the migrator's or the
 // auth role's password. Every problem is reported at once.
 
 import { isLoopbackHost, readSecret, type Env } from '@pixel-scientists/db';
@@ -35,6 +35,12 @@ export interface WorkerSettings {
   readonly smtp: Config['smtp'];
   /** The applicant portal's origin, which the release emails link to. */
   readonly portalOrigin: string;
+  /**
+   * The console's address, its origin and any path prefix, which a
+   * scheduled report's email links under. Null when TPS_CONSOLE_ORIGIN is
+   * not set: the email then says where to find the report.
+   */
+  readonly consoleAddress: string | null;
   /** The secrets and addresses the modules' jobs use; a feature without its setting stays off. */
   readonly modules: ModuleSettings;
 }
@@ -71,12 +77,11 @@ function password(env: Env, name: string): Secret {
   return new Secret(secret);
 }
 
-/** The portal's origin: https, or http for a name on this machine, with no path. */
-function portalOrigin(env: Env): string {
-  const value = env['TPS_PORTAL_ORIGIN'] ?? '';
-  if (value === '') throw new Error('Set TPS_PORTAL_ORIGIN.');
-  const problem =
-    'TPS_PORTAL_ORIGIN must be an origin such as https://grants.example.org, with no path.';
+/** An app's origin from `name`: https, or http for a name on this machine, with no path. */
+function originFrom(env: Env, name: string, example: string): string {
+  const value = env[name] ?? '';
+  if (value === '') throw new Error(`Set ${name}.`);
+  const problem = `${name} must be an origin such as ${example}, with no path.`;
   let url: URL;
   try {
     url = new URL(value);
@@ -90,11 +95,29 @@ function portalOrigin(env: Env): string {
     url.hostname.endsWith('.localhost') ||
     isLoopbackHost(url.hostname);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-    throw new Error(
-      'TPS_PORTAL_ORIGIN must use https, except for a localhost name on this machine.',
-    );
+    throw new Error(`${name} must use https, except for a localhost name on this machine.`);
   }
   return url.origin;
+}
+
+/** The portal's origin. */
+const portalOrigin = (env: Env): string =>
+  originFrom(env, 'TPS_PORTAL_ORIGIN', 'https://grants.example.org');
+
+const PATH_PREFIX = /^\/[a-z0-9-]+$/;
+
+/** The console's origin and path prefix, if they are set. */
+function consoleAddress(env: Env): string | null {
+  if ((env['TPS_CONSOLE_ORIGIN'] ?? '') === '') return null;
+  const origin = originFrom(env, 'TPS_CONSOLE_ORIGIN', 'https://console.example.org');
+  const prefix = env['TPS_CONSOLE_PATH_PREFIX'] ?? '';
+  if (prefix !== '' && (!PATH_PREFIX.test(prefix) || prefix === '/api')) {
+    throw new Error(
+      'TPS_CONSOLE_PATH_PREFIX must be one path segment of lower-case letters, digits and ' +
+        'hyphens, such as /console, and not /api.',
+    );
+  }
+  return `${origin}${prefix}`;
 }
 
 /** Read and check the settings, or throw a ConfigError naming every problem. */
@@ -115,6 +138,7 @@ export function loadWorkerSettings(env: Env): WorkerSettings {
   const telemetry = attempt(() => loadTelemetrySettings(env));
   const files = attempt(() => loadFileSettings(env, undefined, { removal: true }));
   const origin = attempt(() => portalOrigin(env));
+  const consoleAt = attempt(() => consoleAddress(env));
   const modules = attempt(() => loadModuleSettings(env));
   if (
     config === undefined ||
@@ -123,6 +147,7 @@ export function loadWorkerSettings(env: Env): WorkerSettings {
     telemetry === undefined ||
     files === undefined ||
     origin === undefined ||
+    consoleAt === undefined ||
     modules === undefined
   ) {
     throw new ConfigError(problems);
@@ -138,6 +163,7 @@ export function loadWorkerSettings(env: Env): WorkerSettings {
     files,
     smtp: config.smtp,
     portalOrigin: origin,
+    consoleAddress: consoleAt,
     modules,
   };
 }

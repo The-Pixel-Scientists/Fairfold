@@ -66,6 +66,20 @@ export interface PartyOrganisation {
   website: string | null;
 }
 
+export interface PartyOrganisationChangeRequest {
+  changed_fields: string[];
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  organisation_id: string;
+  proposed: Json | null;
+  reason: Generated<string>;
+  requested_by: string;
+  state: Generated<string>;
+  tenant_id: string;
+}
+
 export interface PartyOrganisationIdentifier {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -113,6 +127,7 @@ export interface PartyParty {
 export interface PartyPerson {
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  custom: Generated<Json>;
   email: string;
   family_name: string | null;
   given_name: string | null;
@@ -172,6 +187,7 @@ export interface DB {
   'party.consent': PartyConsent;
   'party.current_consent': PartyCurrentConsent;
   'party.organisation': PartyOrganisation;
+  'party.organisation_change_request': PartyOrganisationChangeRequest;
   'party.organisation_identifier': PartyOrganisationIdentifier;
   'party.organisation_snapshot': PartyOrganisationSnapshot;
   'party.party': PartyParty;

@@ -94,6 +94,12 @@ const configuration: SubjectRule = { none: 'Programme, round or form configurati
 const reviewerPool: SubjectRule = { none: 'A reviewer is the actor, found through actor_id.' };
 const aggregate: SubjectRule = { none: 'Covers a whole round or the funder, not one person.' };
 const ownView: SubjectRule = { none: "A member's own saved view, not about an applicant." };
+const documents: SubjectRule = {
+  none: 'A document link or historic file on a programme, grant or organisation, by host or state.',
+};
+const history: SubjectRule = {
+  none: 'A page of a whole history import, by row numbers and counts; each application it loads is its own record.',
+};
 const testSend: SubjectRule = { none: 'A template test sent to the member who asked for it.' };
 
 export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>> = {
@@ -104,6 +110,8 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.round.updated': configuration,
   'grants.round.stages_changed': configuration,
   'grants.round.report_form_changed': configuration,
+  'grants.round.task_templates_changed': configuration,
+  'grants.round.flow_changed': configuration,
   'grants.stage.rubric_changed': configuration,
   'grants.review_kind.named': configuration,
   'grants.form_version.created': configuration,
@@ -116,6 +124,9 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.submitted_on_behalf': application,
   'grants.application.answers_saved_on_behalf': application,
   'grants.application.withdrawn': application,
+  'grants.application.sent_back': application,
+  'grants.application.changes_request_withdrawn': application,
+  'grants.application.resubmitted': application,
   'grants.application.stage_changed': application,
   'grants.application.viewed': application,
   'grants.application.note_added': application,
@@ -141,7 +152,14 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.variation_applied': application,
   'grants.application.variation_withdrawn': application,
   'grants.application.variation_rejected': application,
+  'grants.application.stage_move_requested': application,
+  'grants.application.stage_move_withdrawn': application,
+  'grants.application.stage_move_rejected': application,
   'grants.application.closed': application,
+  'grants.application.finance_reference_changed': application,
+  'grants.application.repayment_recorded': application,
+  'grants.application.repayment_voided': application,
+  'grants.application.task_added': application,
   'grants.application.spend_reported': application,
   'grants.application.status_changed': application,
   'grants.application.role_changed': application,
@@ -184,4 +202,31 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.email_template.test_sent': testSend,
   'grants.programme_config.exported': configuration,
   'grants.programme_config.imported': configuration,
+  'grants.application.risk_added': application,
+  'grants.application.risk_changed': application,
+  'grants.application.risk_reviewed': application,
+  'grants.audit_sample.drawn': aggregate,
+  'grants.application.audit_recorded': application,
+  'grants.application.partner_added': application,
+  'grants.application.partner_changed': application,
+  'grants.application.partner_removed': application,
+  'grants.programme.case_saved': configuration,
+  'grants.programme.case_submitted': configuration,
+  'grants.programme.case_approved': configuration,
+  'grants.programme.case_rejected': configuration,
+  'grants.programme.case_withdrawn': configuration,
+  'grants.round.entry_changed': configuration,
+  'grants.round.organisation_invited': configuration,
+  'grants.round.invitation_revoked': configuration,
+  'grants.document.linked': documents,
+  'grants.document.unlinked': documents,
+  'grants.document.hosts_set': configuration,
+  'grants.historic_import.started': documents,
+  'grants.historic_import.rows_added': documents,
+  'grants.historic_file.stored': documents,
+  'grants.historic_file.refused': documents,
+  'grants.history_import.started': history,
+  'grants.history_import.mapping_changed': history,
+  'grants.history_import.checked': history,
+  'grants.history_import.loaded': history,
 };

@@ -10,6 +10,8 @@ const words = {
   details: 'Your details are saved.',
   'organisation-added': 'Your organisation is added.',
   'organisation-changed': 'Your organisation details are saved.',
+  'organisation-change-asked':
+    'We have sent your change to the funder to check. We will show you on the organisation page once it is decided.',
   'future-funding': 'Your choice is saved.',
 } as const;
 

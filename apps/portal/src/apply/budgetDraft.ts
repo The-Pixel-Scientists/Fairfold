@@ -25,13 +25,13 @@ export const LINE_BOXES = ['category', 'year', 'quarter', 'plannedMinor'] as con
 
 export const lineBox = (index: number, box: string) => `line-${String(index)}-${box}`;
 
-export const lineDraftsOf = (lines: ApplicantBudget['lines']): LineDraft[] =>
+export const lineDraftsOf = (lines: ApplicantBudget['lines'], currency = 'GBP'): LineDraft[] =>
   lines.map((line, index) => ({
     key: `saved-${String(index)}`,
     category: line.category,
     year: String(line.year),
     quarter: line.quarter === null ? '' : String(line.quarter),
-    plannedMinor: { amountMinor: line.plannedMinor, currency: 'GBP' },
+    plannedMinor: { amountMinor: line.plannedMinor, currency },
   }));
 
 /** `body.lines.2.plannedMinor` is the box for the third line's amount. */

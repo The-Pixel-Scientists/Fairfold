@@ -17,6 +17,7 @@ import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
 import {
   addGovernanceParts,
+  attendanceRow,
   decisionRow,
   interestRow,
   seatRow,
@@ -46,6 +47,7 @@ interface Fixture {
   readonly seat: string;
   readonly interest: string;
   readonly vote: string;
+  readonly attendance: string;
 }
 
 type Database = ReturnType<typeof createDatabase<unknown>>;
@@ -84,7 +86,17 @@ async function addFixture(): Promise<Fixture> {
       'governance.vote',
       voteRow(tenant, decision, bystander, { choice: 'against' }),
     );
-    return { tenant, parts, decision, person, bystander, seat, interest, vote };
+    const attendance = await insertRow(
+      client,
+      'governance.meeting_attendance',
+      attendanceRow(tenant, parts, person),
+    );
+    await insertRow(
+      client,
+      'governance.meeting_attendance',
+      attendanceRow(tenant, parts, bystander, { status: 'apologies' }),
+    );
+    return { tenant, parts, decision, person, bystander, seat, interest, vote, attendance };
   });
 }
 
@@ -185,6 +197,9 @@ describe('governanceSubjectData', { timeout: 60_000 }, () => {
       data['governance.declared_interest']?.[0]?.['governance.declared_interest.declared_on'],
     ).toEqual({ value: '2026-11-01', sensitivity: 'internal' });
     expect(data['governance.vote']?.[0]?.['governance.vote.choice']?.value).toBe('for');
+    expect(
+      data['governance.meeting_attendance']?.[0]?.['governance.meeting_attendance.status']?.value,
+    ).toBe('present');
 
     const other = await inWorker(a, (tx) => governanceSubjectData.subjectData(tx, b.person));
     expect(Object.values(other).flat()).toEqual([]);
@@ -192,7 +207,7 @@ describe('governanceSubjectData', { timeout: 60_000 }, () => {
 });
 
 describe('governanceRepoint', { timeout: 60_000 }, () => {
-  it("moves the loser's seat, interest and vote to the survivor, and nothing in another tenant", async () => {
+  it("moves the loser's seat, interest, vote and attendance to the survivor, and nothing in another tenant", async () => {
     const survivor = await asMigratorIn(b.tenant.id, (client) => addPerson(client, b.tenant));
     const result = await inApi(b, (tx) =>
       governanceRepoint.repoint(tx, { loserId: b.person, survivorId: survivor, kind: 'person' }),
@@ -204,6 +219,7 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
         { table: 'governance.board_member', rowId: b.seat, change: 'repointed' },
         { table: 'governance.declared_interest', rowId: b.interest, change: 'repointed' },
         { table: 'governance.vote', rowId: b.vote, change: 'repointed' },
+        { table: 'governance.meeting_attendance', rowId: b.attendance, change: 'repointed' },
       ],
     });
     for (const table of Object.keys(subjectTables)) {
@@ -213,7 +229,7 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
     }
   });
 
-  it('leaves a seat and a vote the survivor already holds, and moves nothing for an organisation', async () => {
+  it('leaves a seat, a vote and attendance the survivor already holds, and moves nothing for an organisation', async () => {
     const none = await inApi(b, (tx) =>
       governanceRepoint.repoint(tx, {
         loserId: b.bystander,
@@ -228,11 +244,17 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
     const result = await inApi(b, (tx) =>
       governanceRepoint.repoint(tx, { loserId: b.bystander, survivorId: survivor, kind: 'person' }),
     );
-    // Both hold an open seat on the board and voted on the decision.
+    // Both hold an open seat on the board, voted on the decision and are
+    // recorded at the meeting.
     expect(result.ok && result.rows.map((row) => row.table)).toEqual([
       'governance.declared_interest',
     ]);
     expect(await stored(b, 'governance.vote')).toEqual(before);
+    expect(
+      (await stored(b, 'governance.meeting_attendance')).filter(
+        (row) => row.person_id === b.bystander,
+      ),
+    ).toHaveLength(1);
   });
 
   it('moves interests in the losing organisation and the decisions about it, unless the decision already names the survivor', async () => {

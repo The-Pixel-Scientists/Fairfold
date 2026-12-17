@@ -23,6 +23,7 @@ describe('score spread routes', () => {
     expect(routes.map((route) => route.path)).toEqual([
       '/console/rounds/:roundId/score-spread',
       '/console/submissions/:submissionId/scores',
+      '/console/reviewer-workload',
     ]);
   });
 

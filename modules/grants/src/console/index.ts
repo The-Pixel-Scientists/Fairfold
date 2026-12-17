@@ -11,9 +11,13 @@ import type { NavigationPage, Permission } from '@pixel-scientists/domain/platfo
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 import { lazy } from 'react';
 
-import { REVIEWS_PATH } from './assessment/paths.ts';
+import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
+import { AUDITS_PATH } from './audits/words.ts';
+import { DOCUMENTS_PATH } from './documents/words.ts';
+import { HISTORY_PATH } from './history/words.ts';
+import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
@@ -49,6 +53,12 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     title: 'Edit programme',
     params: ids,
     load: () => import('./programme/EditProgrammePage.tsx'),
+  },
+  {
+    path: '/programmes/:programmeId/case',
+    title: 'Business case',
+    params: ids,
+    load: () => import('./programme/CasePage.tsx'),
   },
   {
     path: '/programmes/:programmeId/emails',
@@ -91,6 +101,12 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     title: 'Stages',
     params: ids,
     load: () => import('./programme/StagesPage.tsx'),
+  },
+  {
+    path: '/rounds/:roundId/flow',
+    title: 'Flow',
+    params: ids,
+    load: () => import('./flow/FlowPage.tsx'),
   },
   {
     path: '/rounds/:roundId/reminders',
@@ -160,6 +176,44 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./reports/ProgressReportsPage.tsx'),
   },
   {
+    path: RISKS_PATH,
+    title: 'Risks',
+    load: () => import('./risks/RiskRegisterPage.tsx'),
+  },
+  {
+    path: AUDITS_PATH,
+    title: 'Audit samples',
+    load: () => import('./audits/AuditSamplesPage.tsx'),
+  },
+  {
+    path: `${AUDITS_PATH}/:sampleId`,
+    title: 'Audit sample',
+    params: ids,
+    load: () => import('./audits/AuditSamplePage.tsx'),
+  },
+  {
+    path: DOCUMENTS_PATH,
+    title: 'Documents',
+    load: () => import('./documents/DocumentsPage.tsx'),
+  },
+  {
+    path: `${DOCUMENTS_PATH}/imports/:importId`,
+    title: 'Historic files',
+    params: ids,
+    load: () => import('./documents/HistoricImportPage.tsx'),
+  },
+  {
+    path: HISTORY_PATH,
+    title: 'Grants history',
+    load: () => import('./history/HistoryPage.tsx'),
+  },
+  {
+    path: `${HISTORY_PATH}/:importId`,
+    title: 'Grants history',
+    params: ids,
+    load: () => import('./history/HistoryImportPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -188,6 +242,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     title: 'Release decisions',
     params: ids,
     load: () => import('./decisions/ReleasePage.tsx'),
+  },
+  {
+    path: REVIEW_WORKLOAD_PATH,
+    title: 'Reviewer workload',
+    load: () => import('./assessment/WorkloadPage.tsx'),
   },
   {
     path: REVIEWS_PATH,
@@ -235,6 +294,26 @@ export const grantsNavigation = [
     permission: 'grants.applications.read',
   },
   { page: 'my_reviews', to: REVIEWS_PATH, label: 'My reviews', permission: 'grants.reviews.score' },
+  { page: 'risks', to: RISKS_PATH, label: 'Risks', permission: 'grants.applications.read' },
+  { page: 'audits', to: AUDITS_PATH, label: 'Audits', permission: 'grants.applications.read' },
+  {
+    page: 'documents',
+    to: DOCUMENTS_PATH,
+    label: 'Documents',
+    permission: 'grants.documents.manage',
+  },
+  {
+    page: 'history',
+    to: HISTORY_PATH,
+    label: 'Grants history',
+    permission: 'grants.history.load',
+  },
+  {
+    page: 'review_workload',
+    to: REVIEW_WORKLOAD_PATH,
+    label: 'Reviewer workload',
+    permission: 'grants.reviews.assign',
+  },
 ] as const satisfies readonly {
   page: NavigationPage;
   to: string;
@@ -261,3 +340,12 @@ export {
   personSubmissionsPath,
 } from './submissions/PersonApplications.tsx';
 export type { PersonApplicationsProps } from './submissions/PersonApplications.tsx';
+/** The live risks on an organisation's applications and grants, for its record in CRM. */
+export { OrganisationRisksPanel } from './risks/OrganisationRisks.tsx';
+/** Linked documents and historic files, for a programme's, grant's or organisation's page. */
+export { LinkedDocumentsPanel } from './documents/LinkedDocumentsPanel.tsx';
+/** Where an organisation or person is a partner, for their record in CRM. */
+export {
+  OrganisationPartnershipsPanel,
+  PersonPartnershipsPanel,
+} from './partners/OrganisationPartnerships.tsx';

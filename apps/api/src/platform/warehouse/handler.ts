@@ -7,7 +7,6 @@
 // row-level security. Each download is audited with the rows in each table.
 
 import { classification } from '@pixel-scientists/db/classification';
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
 import {
   MAX_SNAPSHOT_BYTES,
   warehouseTables,
@@ -15,12 +14,11 @@ import {
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 
-import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import { settingsTables } from '../settings/tables.ts';
 import { SnapshotTooLarge } from './script.ts';
-import { buildSnapshot, type Contribution } from './snapshot.ts';
+import { buildSnapshot, switchedOn, type Contribution } from './snapshot.ts';
 
 const TOO_LARGE =
   'This snapshot is larger than 50 MB, which is more than a download can hold. Ask the operator for a copy.';
@@ -36,41 +34,13 @@ export const countField = (table: WarehouseTableName): string => {
   return from[0] ?? '';
 };
 
-/**
- * The contributions with every table of a tool the tenant has switched off
- * read as empty, so its rows stay out while its tables stay in the script.
- */
-async function switchedOn(
-  tx: TenantTransaction,
-  contributions: readonly Contribution[],
-): Promise<readonly Contribution[]> {
-  const on = new Set(
-    (
-      await settingsTables(tx)
-        .selectFrom('app.tenant_module')
-        .select('module')
-        .where('enabled', '=', true)
-        .execute()
-    ).map(({ module }) => module),
-  );
-  const switchable: readonly string[] = switchableModuleIds;
-  return contributions.map((contribution) =>
-    !switchable.includes(contribution.module) || on.has(contribution.module)
-      ? contribution
-      : {
-          module: contribution.module,
-          tables: Object.fromEntries(
-            Object.keys(contribution.tables).map((name) => [name, () => Promise.resolve([])]),
-          ),
-        },
-  );
-}
-
 export function warehouseSnapshotHandler(deps: {
   readonly contributions: readonly Contribution[];
   /** For tests; the contract's limit otherwise. */
   readonly maxBytes?: number;
   readonly now?: () => Date;
+  /** For tests with no database; buildSnapshot otherwise. */
+  readonly build?: typeof buildSnapshot;
 }): Handler<typeof getWarehouseSnapshot> {
   return async ({ tx, context }) => {
     const tenantId = context.session.tenant;
@@ -83,7 +53,7 @@ export function warehouseSnapshotHandler(deps: {
 
     let built;
     try {
-      built = await buildSnapshot(tx, {
+      built = await (deps.build ?? buildSnapshot)(tx, {
         tenantId,
         tenant: { timezone: row.timezone, fiscalYearStartMonth: row.fiscal_year_start_month },
         contributions: await switchedOn(tx, deps.contributions),

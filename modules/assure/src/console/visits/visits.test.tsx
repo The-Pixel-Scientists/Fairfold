@@ -16,6 +16,7 @@ const record = {
   organisationName: 'Riverside Lunch Club',
   applicationId: null,
   visitedOn: '2026-11-30',
+  planned: false,
   type: 'in_person',
 };
 const summary = { ...record, openFollowUps: 2 };
@@ -111,6 +112,7 @@ describe('visit form', () => {
       organisationId: ORGANISATION,
       applicationId: null,
       visitedOn: '2026-11-30',
+      planned: false,
       type: 'in_person',
       attendeePersonIds: [],
       findings: 'Records in order.',

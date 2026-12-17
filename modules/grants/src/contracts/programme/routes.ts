@@ -6,6 +6,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -80,6 +81,22 @@ export const listRounds = defineRoute({
   path: '/console/programmes/:programmeId/rounds',
   summary: "List a programme's rounds, the latest opening first",
   responses: { 200: roundListSchema },
+});
+
+/** The currencies a round can be in: the funder's base first, then the others it awards in (#144). */
+export const awardCurrencyListSchema = z.object({
+  base: currencySchema,
+  currencies: z.array(currencySchema),
+});
+
+export type AwardCurrencyList = z.infer<typeof awardCurrencyListSchema>;
+
+export const listAwardCurrencies = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/award-currencies',
+  summary: 'List the currencies a round can be in, the base currency first',
+  responses: { 200: awardCurrencyListSchema },
 });
 
 export const createRound = defineRoute({
@@ -192,6 +209,7 @@ export const programmeRoutes = {
   getProgramme,
   updateProgramme,
   listRounds,
+  listAwardCurrencies,
   createRound,
   getRound,
   updateRound,

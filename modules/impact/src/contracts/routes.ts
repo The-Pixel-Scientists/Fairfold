@@ -37,6 +37,11 @@ import {
   reportedFigureSchema,
   reportedFigureUpdateSchema,
 } from './reported.ts';
+import {
+  frameworkRollupSchema,
+  indicatorGrantsQuerySchema,
+  indicatorGrantsSchema,
+} from './rollup.ts';
 import { frameworkSummarySchema, summaryQuerySchema } from './summary.ts';
 import {
   targetInputSchema,
@@ -128,6 +133,27 @@ export const getFrameworkSummary = defineRoute({
   summary: "Read each indicator's combined results beside its target and baseline",
   query: summaryQuerySchema,
   responses: { 200: frameworkSummarySchema },
+});
+
+export const getFrameworkRollup = defineRoute({
+  ...read,
+  ...framework,
+  method: 'GET',
+  path: '/console/outcome-frameworks/:frameworkId/roll-up',
+  summary:
+    "Read each indicator's combined results by programme and by period, with how many grants reported",
+  query: summaryQuerySchema,
+  responses: { 200: frameworkRollupSchema },
+});
+
+export const listIndicatorGrants = defineRoute({
+  ...read,
+  ...framework,
+  method: 'GET',
+  path: '/console/outcome-frameworks/:frameworkId/indicator-grants',
+  summary: "List the grants behind one indicator's results, each with its combined figure",
+  query: indicatorGrantsQuerySchema,
+  responses: { 200: indicatorGrantsSchema },
 });
 
 export const listProgrammeChoices = defineRoute({
@@ -365,6 +391,8 @@ export const impactRoutes = {
   updateFramework,
   archiveFramework,
   getFrameworkSummary,
+  getFrameworkRollup,
+  listIndicatorGrants,
   listProgrammeChoices,
   listTargets,
   createTarget,

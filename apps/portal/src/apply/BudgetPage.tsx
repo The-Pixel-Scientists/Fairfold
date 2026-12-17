@@ -7,7 +7,7 @@
 // submitted the page reads the budget back and changes nothing.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import {
   getApplicantBudget,
   getApplication,
@@ -53,7 +53,12 @@ interface Loaded {
   budget: ApplicantBudget;
 }
 
-const pounds = (amountMinor: number) => formatMoney({ amountMinor, currency: 'GBP' });
+/** An amount in the round's currency (#144). */
+const pounds = (amountMinor: number, currency: string) =>
+  formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
+
+/** "pounds" for GBP, the code for any other currency. */
+const unitWords = (currency: string) => (currency === 'GBP' ? 'pounds' : currency);
 
 const backClassName = buttonClassName('secondary', 'w-full sm:w-auto');
 
@@ -72,7 +77,12 @@ function ReadBack({ application, budget }: Loaded) {
       {budget.lines.length === 0 ? (
         <p className="max-w-prose text-body text-ink">No budget was given with this application.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          role="region"
+          aria-label="Your project budget"
+          tabIndex={0}
+          className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
           <table className="w-full max-w-2xl border-collapse text-body text-ink">
             <caption className="sr-only">Your project budget</caption>
             <thead>
@@ -95,7 +105,9 @@ function ReadBack({ application, budget }: Loaded) {
                     {line.category}
                   </th>
                   <td className="py-2 pr-4">{periodOf(line)}</td>
-                  <td className="py-2 text-right tabular-nums">{pounds(line.plannedMinor)}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    {pounds(line.plannedMinor, budget.currency)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -105,7 +117,7 @@ function ReadBack({ application, budget }: Loaded) {
                   Total
                 </th>
                 <td className="py-2 text-right font-semibold tabular-nums">
-                  {pounds(budget.totalMinor)}
+                  {pounds(budget.totalMinor, budget.currency)}
                 </td>
               </tr>
             </tfoot>
@@ -125,8 +137,8 @@ function ReadBack({ application, budget }: Loaded) {
 
 function Editor({ application, budget }: Loaded) {
   const navigate = useNavigate();
-  const [initial] = useState(() => JSON.stringify(lineDraftsOf(budget.lines)));
-  const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines));
+  const [initial] = useState(() => JSON.stringify(lineDraftsOf(budget.lines, budget.currency)));
+  const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines, budget.currency));
   const [done, setDone] = useState(false);
   const nextKey = useRef(0);
   const focusAfter = useRef<string | null>(null);
@@ -289,6 +301,7 @@ function Editor({ application, budget }: Loaded) {
                 className="w-44"
               >
                 <CurrencyInput
+                  currency={budget.currency}
                   value={line.plannedMinor}
                   onChange={(answer) => {
                     edit(line.key, { plannedMinor: answer });
@@ -317,7 +330,7 @@ function Editor({ application, budget }: Loaded) {
         </Button>
       </div>
       <p className="text-lg font-semibold text-ink">
-        Total: <span className="tabular-nums">{pounds(totalOf(drafts))}</span>
+        Total: <span className="tabular-nums">{pounds(totalOf(drafts), budget.currency)}</span>
       </p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button
@@ -362,7 +375,7 @@ function view(loaded: Loaded): View {
             staff or equipment, in each year. Use quarters if your costs change through the year.
           </p>
           <p>
-            Amounts are in pounds.{' '}
+            Amounts are in {unitWords(budget.currency)}.{' '}
             {budget.request === 'required'
               ? 'You need at least one line before you can send your application.'
               : 'You can send your application without a budget.'}

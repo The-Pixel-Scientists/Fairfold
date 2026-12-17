@@ -11,6 +11,8 @@ export type Generated<T> =
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface FinanceBankAccountVerification {
@@ -56,8 +58,21 @@ export interface FinanceBankAccountVersionApproval {
   version_id: string;
 }
 
+export interface FinanceLedgerLayout {
+  amount_format: string;
+  columns: string[];
+  date_format: string;
+  header: boolean;
+  id: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface FinancePaymentRequest {
   amount_minor: Int8;
+  base_amount_minor: Int8;
+  base_currency: string;
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
   currency: Generated<string>;
@@ -65,6 +80,7 @@ export interface FinancePaymentRequest {
   id: Generated<string>;
   paid_on: Timestamp | null;
   payee_party_id: string;
+  rate: Numeric | null;
   requested_at: Generated<Timestamp>;
   requested_by: string;
   source_id: string;
@@ -79,6 +95,7 @@ export interface FinancePaymentRun {
   cancelled_by: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
+  currency: Generated<string>;
   file_sha256: Buffer | null;
   id: Generated<string>;
   paid_at: Timestamp | null;
@@ -113,12 +130,33 @@ export interface FinancePaymentRunItem {
   tenant_id: string;
 }
 
+export interface FinancePaymentTask {
+  id: Generated<string>;
+  payment_request_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
+export interface FinanceReference {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  payee_party_id: string | null;
+  payment_request_id: string | null;
+  reference: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface DB {
   'finance.bank_account_verification': FinanceBankAccountVerification;
   'finance.bank_account_version': FinanceBankAccountVersion;
   'finance.bank_account_version_approval': FinanceBankAccountVersionApproval;
+  'finance.ledger_layout': FinanceLedgerLayout;
   'finance.payment_request': FinancePaymentRequest;
   'finance.payment_run': FinancePaymentRun;
   'finance.payment_run_approval': FinancePaymentRunApproval;
   'finance.payment_run_item': FinancePaymentRunItem;
+  'finance.payment_task': FinancePaymentTask;
+  'finance.reference': FinanceReference;
 }

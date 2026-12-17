@@ -15,7 +15,7 @@ export function PageHeading({ className, children, ...rest }: PageHeadingProps) 
     <h1
       {...rest}
       tabIndex={-1}
-      className={cx('text-2xl font-semibold tracking-tight text-ink', className)}
+      className={cx('text-2xl font-semibold tracking-tight text-ink wrap-break-word', className)}
     >
       {children}
     </h1>

@@ -25,7 +25,7 @@ export interface SubmittedApplication {
   readonly id: string;
   readonly roundId: string;
   readonly programmeId: string;
-  readonly organisationId: string;
+  readonly organisationId: string | null;
   readonly applicantPersonId: string;
   readonly route: SubmissionRoute;
   readonly late: boolean;
@@ -59,7 +59,7 @@ export interface ReleasedDecision {
   readonly id: string;
   readonly applicationId: string;
   readonly roundId: string;
-  readonly organisationId: string;
+  readonly organisationId: string | null;
   readonly recipientPersonId: string;
   readonly releasedAt: Date;
 }

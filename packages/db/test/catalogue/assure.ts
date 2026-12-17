@@ -123,6 +123,20 @@ export const assure: SchemaCatalogue = {
   ],
 };
 
+/** The risk rules' columns app_api writes (migration 0306); all but the tenant change in place. */
+const SETTING_COLUMNS = [
+  'tenant_id',
+  'country_threshold',
+  'country_action',
+  'country_source',
+  'size_percent',
+  'size_action',
+  'reports_shown',
+  'check_valid_months',
+  'check_warning_days',
+  'updated_by',
+];
+
 /** Each app role's rights in the assure schema, as "<privilege> on <object>". */
 export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
   app_api: [
@@ -143,6 +157,10 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'visit_attendee',
       'visit_evidence',
       'duplicate_flag',
+      'risk_setting',
+      'country_risk',
+      'organisation_income',
+      'organisation_rating',
     ].map((table) => `SELECT on assure.${table}`),
     ...columns('UPDATE', 'lookup_officer', ['person_id', 'linked_by']),
     ...columns('INSERT', 'screening_run', ['tenant_id', 'party_id', 'trigger', 'requested_by']),
@@ -178,8 +196,9 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'checklist_version_id',
       'answers',
       'saved_by',
+      'completed_at',
     ]),
-    ...columns('UPDATE', 'checklist_response', ['answers', 'saved_by']),
+    ...columns('UPDATE', 'checklist_response', ['answers', 'saved_by', 'completed_at']),
     'DELETE on assure.checklist_response_file',
     ...columns('INSERT', 'checklist_response_file', [
       'tenant_id',
@@ -198,9 +217,11 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'follow_ups',
       'recorded_by',
       'updated_by',
+      'planned',
     ]),
     ...columns('UPDATE', 'monitoring_visit', [
       'organisation_id',
+      'planned',
       'visited_on',
       'visit_type',
       'findings',
@@ -229,6 +250,26 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'updated_by',
     ]),
     ...columns('UPDATE', 'duplicate_flag', ['dismiss_reason', 'dismissed_by', 'updated_by']),
+    ...columns('INSERT', 'risk_setting', SETTING_COLUMNS),
+    ...columns('UPDATE', 'risk_setting', SETTING_COLUMNS.slice(1)),
+    'DELETE on assure.country_risk',
+    ...columns('INSERT', 'country_risk', ['tenant_id', 'country_code', 'score', 'created_by']),
+    ...columns('INSERT', 'organisation_income', [
+      'tenant_id',
+      'organisation_id',
+      'income_minor',
+      'currency',
+      'year_end',
+      'source',
+      'entered_by',
+    ]),
+    ...columns('INSERT', 'organisation_rating', [
+      'tenant_id',
+      'organisation_id',
+      'rating',
+      'signals',
+      'rated_by',
+    ]),
   ],
   app_worker: [
     'USAGE on schema assure',
@@ -250,6 +291,10 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'visit_attendee',
       'visit_evidence',
       'duplicate_flag',
+      'risk_setting',
+      'country_risk',
+      'organisation_income',
+      'organisation_rating',
     ].map((table) => `SELECT on assure.${table}`),
     ...columns('INSERT', 'lookup_snapshot', [
       'tenant_id',

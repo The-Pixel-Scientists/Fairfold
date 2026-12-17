@@ -85,6 +85,7 @@ export interface CrmInteraction {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   kind: string;
+  logged_email_id: string | null;
   occurred_at: Timestamp;
   party_id: string;
   recorded_by: string | null;
@@ -118,6 +119,76 @@ export interface CrmListMember {
   updated_at: Generated<Timestamp>;
 }
 
+export interface CrmLoggedEmail {
+  body: string;
+  body_cut: Generated<boolean>;
+  cc_addresses: Generated<string[]>;
+  created_at: Generated<Timestamp>;
+  direction: string;
+  erased_at: Timestamp | null;
+  from_address: string;
+  from_name: string | null;
+  id: Generated<string>;
+  logged_by: string;
+  message_id: string | null;
+  sent_at: Timestamp;
+  subject: string;
+  tenant_id: string;
+  to_addresses: Generated<string[]>;
+}
+
+export interface CrmLoggedEmailFile {
+  email_id: string;
+  file_id: string | null;
+  id: Generated<string>;
+  name: string;
+  position: number;
+  refusal: string | null;
+  tenant_id: string;
+}
+
+export interface CrmLoggedEmailParty {
+  email_id: string;
+  id: Generated<string>;
+  party_id: string;
+  role: string;
+  tenant_id: string;
+}
+
+export interface CrmLoggedEmailRecord {
+  added_at: Generated<Timestamp>;
+  added_by: string | null;
+  email_id: string;
+  entity_id: string;
+  entity_type: string;
+  id: Generated<string>;
+  matched_by: string;
+  tenant_id: string;
+}
+
+export interface CrmMailInbox {
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  logged_email_id: string | null;
+  message: Buffer | null;
+  problem: string | null;
+  received_at: Generated<Timestamp>;
+  request_id: string;
+  status: Generated<string>;
+  tenant_id: string;
+}
+
+export interface CrmMailLogAddress {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  enabled: Generated<boolean>;
+  id: Generated<string>;
+  tenant_id: string;
+  token: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface CrmMergeRecord {
   action: string;
   id: Generated<string>;
@@ -143,6 +214,42 @@ export interface CrmMergeRecordRow {
   tenant_id: string;
 }
 
+export interface CrmOrganisationTask {
+  id: Generated<string>;
+  organisation_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
+export interface CrmRelationship {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  custom_kind_id: string | null;
+  ends_on: Timestamp | null;
+  from_kind: string;
+  from_party_id: string;
+  id: Generated<string>;
+  kind: string;
+  starts_on: Timestamp | null;
+  tenant_id: string;
+  to_kind: Generated<string>;
+  to_party_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface CrmRelationshipKind {
+  archived_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  from_kind: string;
+  id: Generated<string>;
+  label: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface CrmSegment {
   archived_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -165,7 +272,16 @@ export interface DB {
   'crm.interaction': CrmInteraction;
   'crm.list': CrmList;
   'crm.list_member': CrmListMember;
+  'crm.logged_email': CrmLoggedEmail;
+  'crm.logged_email_file': CrmLoggedEmailFile;
+  'crm.logged_email_party': CrmLoggedEmailParty;
+  'crm.logged_email_record': CrmLoggedEmailRecord;
+  'crm.mail_inbox': CrmMailInbox;
+  'crm.mail_log_address': CrmMailLogAddress;
   'crm.merge_record': CrmMergeRecord;
   'crm.merge_record_row': CrmMergeRecordRow;
+  'crm.organisation_task': CrmOrganisationTask;
+  'crm.relationship': CrmRelationship;
+  'crm.relationship_kind': CrmRelationshipKind;
   'crm.segment': CrmSegment;
 }

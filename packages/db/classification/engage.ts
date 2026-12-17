@@ -9,7 +9,11 @@
 // address, a name or the message, so nothing in it is personal, and its
 // subject path is the person. A story is staff's words about funded work,
 // published only with the consent of the people in it; each consent row
-// names its person and holds dates and codes. Nothing is special category.
+// names its person and holds dates and codes. An event is the funder's own
+// gathering; each attendance row names its person, the organisation they
+// came for, and a status. A mailing template (migration 0309) is staff's
+// reusable words, under the same rule as a mailing's. Nothing is special
+// category.
 //
 // Every row is kept for the tenant's lifetime: a mailing and its deliveries
 // are the funder's record of what it sent to whom, and of the consent check
@@ -45,6 +49,17 @@ export const engage = {
     queued_at: internal,
     queued_by: internal,
     completed_at: internal,
+    send_after: internal,
+    form_id: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.mailing_template': {
+    ...key,
+    name: internal,
+    subject: internal,
+    body: internal,
     ...times,
     created_by: internal,
     updated_by: internal,
@@ -84,6 +99,34 @@ export const engage = {
     created_by: internal,
     updated_by: internal,
   },
+  'engage.event': {
+    ...key,
+    title: internal,
+    kind: internal,
+    starts_on: internal,
+    ends_on: internal,
+    place: internal,
+    description: internal,
+    capacity: internal,
+    programme_id: internal,
+    registration_form_id: internal,
+    cancelled_at: internal,
+    cancelled_by: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.event_attendee': {
+    ...key,
+    event_id: internal,
+    person_id: internal,
+    organisation_id: internal,
+    status: internal,
+    source: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
 } satisfies ClassificationRegistry;
 
 /** A mailing is about no person; a delivery is about the person it went to. */
@@ -95,6 +138,11 @@ export const engageSubjects: SubjectPathRegistry = {
       "Staff's words about funded work, published with consent; who is in it is each consent row.",
   },
   'engage.story_consent': { kind: 'party', column: 'person_id' },
+  'engage.event': {
+    kind: 'none',
+    reason: "The funder's own gathering; who came is each attendance row.",
+  },
+  'engage.event_attendee': { kind: 'party', column: 'person_id' },
 };
 
 const communications = (
@@ -107,6 +155,12 @@ const communications = (
 
 export const engageProcessing: ProcessingRegistry<typeof engage> = {
   'engage.mailing': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // Reusable words for a mailing, about no person (#189).
+  'engage.mailing_template': communications({
     legalBasis: 'legitimate_interests',
     dataSubjects: [],
     dataCategories: [],
@@ -125,6 +179,17 @@ export const engageProcessing: ProcessingRegistry<typeof engage> = {
   // The record of a person's consent to appear in a story, and its end.
   'engage.story_consent': communications({
     legalBasis: 'consent',
+    dataSubjects: ['applicant', 'applicant_contact'],
+    dataCategories: ['other'],
+  }),
+  'engage.event': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  // Who was invited to, registered for and came to the funder's events.
+  'engage.event_attendee': communications({
+    legalBasis: 'legitimate_interests',
     dataSubjects: ['applicant', 'applicant_contact'],
     dataCategories: ['other'],
   }),

@@ -144,7 +144,8 @@ export const messages = {
     'This person is a member of your team. Remove their membership first, then ask again to erase their data.',
 
   // Money.
-  currency: 'Enter the amount in pounds.',
+  currency: 'Choose a currency Fairfold takes, such as GBP, EUR or USD.',
+  rate: 'Enter the rate as a number above 0, such as 1.1725, with at most 8 decimal places.',
 } as const;
 
 /**

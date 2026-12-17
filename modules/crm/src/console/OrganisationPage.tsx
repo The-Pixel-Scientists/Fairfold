@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { legalForms } from '@pixel-scientists/party/contracts';
+import { legalForms, rorDisplay } from '@pixel-scientists/party/contracts';
 import type { ConsoleOrganisation } from '@pixel-scientists/party/contracts';
 import {
   CustomFieldsPanel,
@@ -10,16 +10,21 @@ import {
   NotFoundPage,
   PageHeader,
   Panel,
+  RecordTasksPanel,
   SummaryList,
   Tag,
-  WhenLoaded,
   useCan,
   useLoad,
+  useRecordTitle,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
+import { PendingChange } from './changes/PendingChange.tsx';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { crmRoutes } from '../contracts/index.ts';
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
+import { ExternalReferences } from './ExternalReferences.tsx';
 import { useOrganisationExtensions } from './extensions.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { IdentifierActions } from './IdentifierActions.tsx';
@@ -27,6 +32,8 @@ import { loadOrganisation, loadOrganisationFields, saveOrganisationFields } from
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { EmailsPanel } from './emails/EmailsPanel.tsx';
+import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
 import { personName, schemeWords } from './words.ts';
@@ -36,7 +43,19 @@ type Contact = ConsoleOrganisation['contacts'][number];
 
 const identifierColumns: readonly Column<Identifier>[] = [
   { key: 'scheme', header: 'Register', rowHeader: true, cell: (row) => schemeWords(row.scheme) },
-  { key: 'identifier', header: 'Number', cell: (row) => row.identifier },
+  {
+    key: 'identifier',
+    header: 'Number',
+    cell: (row) => {
+      if (row.scheme !== 'XI-ROR') return row.identifier;
+      const ror = rorDisplay(row.identifier);
+      return (
+        <a href={ror.url} target="_blank" rel="noreferrer">
+          {ror.id}
+        </a>
+      );
+    },
+  },
   {
     key: 'verified',
     header: 'Checked',
@@ -137,6 +156,8 @@ function Loaded({ organisationId }: { organisationId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState<Editing>(null);
   const [said, setSaid] = useState('');
+  const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
+  useRecordTitle(found?.organisation.name);
   const changing: Changing = {
     editing,
     may,
@@ -175,6 +196,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 description={legalForms[organisation.legalForm]}
               />
               <MergedNotice />
+              <PendingChange organisationId={organisation.id} />
               {extensions.map(
                 ({ key, Summary }) =>
                   Summary !== undefined && <Summary key={key} organisationId={organisation.id} />,
@@ -185,6 +207,14 @@ function Loaded({ organisationId }: { organisationId: string }) {
                 load={loadOrganisationFields}
                 save={saveOrganisationFields}
                 canEdit={may && record.status === 'active'}
+              />
+              <RecordTasksPanel
+                routes={{
+                  list: crmRoutes.listOrganisationTasks,
+                  add: crmRoutes.addOrganisationTask,
+                }}
+                params={{ organisationId: organisation.id }}
+                record="this organisation"
               />
               <Panel
                 title="Identifiers"
@@ -248,6 +278,13 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   empty={<p className="text-muted">This organisation has no contacts yet.</p>}
                 />
               </Panel>
+              <ExternalReferences
+                partyId={organisation.id}
+                kind="organisation"
+                references={record.externalReferences}
+                onChanged={retry}
+              />
+              <RelationshipsPanel partyId={organisation.id} partyKind="organisation" />
               {extensions.map(
                 ({ key, Panels }) =>
                   Panels !== undefined && <Panels key={key} organisationId={organisation.id} />,
@@ -263,6 +300,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
               )}
               <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
               <ValueHistory kind="organisation" id={organisation.id} />
+              <EmailsPanel partyId={organisation.id} />
               <Timeline partyId={organisation.id} />
             </>
           );

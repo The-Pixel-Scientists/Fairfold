@@ -11,6 +11,7 @@
 
 import type { ReleaseInput, ReleaseResult, EmailDelivery } from '../../contracts/index.ts';
 import { publishDecisionReleased } from '../events/index.ts';
+import { makeTemplateTasks } from '../tasks/make.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { queueEmails } from './send.ts';
 import { decisionsDb } from './tables.ts';
@@ -112,6 +113,15 @@ export function releaseHandlers(deps: DecisionDependencies) {
           },
         );
       }
+      await makeTemplateTasks(
+        tx,
+        deps.tasks,
+        context.audit,
+        'award_released',
+        decisions
+          .filter((decision) => decision.outcome === 'accepted')
+          .map((decision) => decision.application_id),
+      );
       const emails = await db
         .insertInto('grants.decision_email')
         .values((eb) =>

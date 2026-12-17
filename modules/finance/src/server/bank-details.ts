@@ -29,6 +29,7 @@ import {
   type PayeeState,
   type VerificationMethod,
 } from '../contracts/index.ts';
+import { baseOf } from './requests.ts';
 import { approvalSummaries } from './approvals.ts';
 import {
   constraintOf,
@@ -264,7 +265,8 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
         .select(['payee_party_id'])
         .select((eb) => [
           eb.fn.countAll<string>().as('count'),
-          eb.fn.sum<string>('amount_minor').as('total'),
+          // In the base currency, so requests in several currencies add up (#144).
+          eb.fn.sum<string>('base_amount_minor').as('total'),
         ])
         .where('status', '=', 'requested')
         .groupBy('payee_party_id')
@@ -306,7 +308,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
     payees.sort(
       (a, b) => a.name.localeCompare(b.name, 'en-GB') || (a.partyId < b.partyId ? -1 : 1),
     );
-    return { currency: 'GBP', payees };
+    return { currency: (await baseOf(tx)).base, payees };
   }
 
   async function listBankDetails({

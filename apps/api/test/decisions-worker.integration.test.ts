@@ -25,8 +25,10 @@ let runner: WorkerRunner | undefined;
 
 beforeAll(async () => {
   t = await startDecisionsApi('41053');
-  // Earlier test files leave jobs behind; the worker would work through them first.
-  await t.rows("DELETE FROM pgboss.job WHERE name = 'grants.release_email'");
+  // Earlier test files leave jobs behind (release emails, registry refreshes
+  // and the rest); the worker would work through them first and log their
+  // failures, so clear every waiting job.
+  await t.rows("DELETE FROM pgboss.job WHERE state IN ('created', 'retry')");
 }, 60_000);
 
 afterAll(async () => {

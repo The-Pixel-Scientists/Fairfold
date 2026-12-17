@@ -8,7 +8,6 @@
 // boxes, and each part leads on to its own page. The page's name, and the
 // agreement's, are the funder's own words (its Wording settings).
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
   conditionStates,
   getApplicantAgreement,
@@ -189,18 +188,29 @@ function ToDo({ tasks }: { tasks: readonly Task[] }) {
   );
 }
 
+/** The grant's currency (#144): its round's, as whichever part has loaded says. */
+function currencyOf({ application, agreement, spend }: Loaded): string {
+  if (agreement !== null) return agreement.currency;
+  if (application.outcome?.result === 'accepted') return application.outcome.amount.currency;
+  return spend?.currency ?? 'GBP';
+}
+
 function headline(loaded: Loaded): StatItem[] {
   const { application, reports, agreement, spend } = loaded;
+  const currency = currencyOf(loaded);
   const awarded =
     agreement?.awardMinor ??
     (application.outcome?.result === 'accepted' ? application.outcome.amount.amountMinor : null);
   const items: StatItem[] = [];
-  if (awarded !== null) items.push({ label: 'Awarded', value: pounds(awarded) });
+  if (awarded !== null) items.push({ label: 'Awarded', value: pounds(awarded, currency) });
   if (agreement !== null && agreement.payments.length > 0) {
     const paid = agreement.payments.filter((payment) => payment.paid);
     items.push({
       label: 'Paid so far',
-      value: pounds(paid.reduce((sum, payment) => sum + payment.amountMinor, 0)),
+      value: pounds(
+        paid.reduce((sum, payment) => sum + payment.amountMinor, 0),
+        currency,
+      ),
       detail: `${String(paid.length)} of ${String(agreement.payments.length)} payments`,
     });
   }
@@ -209,7 +219,7 @@ function headline(loaded: Loaded): StatItem[] {
     const latest = spend.history.at(-1);
     items.push({
       label: 'Spent so far',
-      value: pounds(spend.totals.actualMinor),
+      value: pounds(spend.totals.actualMinor, currency),
       detail:
         latest === undefined
           ? `${used(spend.totals.actualMinor, committed)} of the budget`
@@ -280,7 +290,7 @@ function Payments({
     const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
     return report === undefined
       ? 'Must be met before the payment it is for is made'
-      : `Met when the funder accepts ${report.title}`;
+      : `Met when the funder accepts your “${report.title}”`;
   };
   return (
     <Block title="Payments">
@@ -298,8 +308,8 @@ function Payments({
           {agreement.payments.map((payment, index) => (
             <Row
               key={`${payment.dueOn}-${String(index)}`}
-              title={formatMoney({ amountMinor: payment.amountMinor, currency: 'GBP' })}
-              detail={`Planned for ${dateWords(payment.dueOn)}`}
+              title={pounds(payment.amountMinor, agreement.currency)}
+              detail={`${payment.paid ? 'Was due' : 'Due'} ${dateWords(payment.dueOn)}`}
               tag={
                 payment.paid ? <Tag tone="success">Paid</Tag> : <Tag tone="neutral">To come</Tag>
               }
@@ -422,6 +432,7 @@ function grantView(loaded: Loaded, word: Word): View {
               history={spend.history}
               lines={spend.lines}
               agreedMinor={spend.lines.reduce((sum, line) => sum + committedOf(line), 0)}
+              currency={spend.currency}
             />
             <Onward to={spendPath(application.id)}>
               {spend.closed ? 'See your spending' : 'Report your spending'}

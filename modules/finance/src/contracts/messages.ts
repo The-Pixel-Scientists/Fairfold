@@ -20,6 +20,10 @@ export const financeMessages = {
   paidOn: 'Enter the date the bank made the payments, today or earlier.',
   dueBy: 'Enter a date like 31 3 2027.',
   requests: 'Choose from 1 to 500 payments.',
+  reference:
+    'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number.',
+  ledgerColumns: 'Choose from 1 to 16 columns, each once.',
+  ledgerDates: 'Enter a start date on or before the end date, no more than 5 years apart.',
 } as const;
 
 export type FinanceMessage = (typeof financeMessages)[keyof typeof financeMessages];
@@ -62,6 +66,7 @@ export const financeRefusals = {
   runClosed: 'This payment run is already paid or cancelled.',
   paidOnRange:
     'Enter the date the bank paid: on or after the day the file was released, and not in the future.',
+  referenceChanged: 'Someone else changed this reference just now. Reload to see it.',
 } as const;
 
 export type FinanceRefusal = keyof typeof financeRefusals;

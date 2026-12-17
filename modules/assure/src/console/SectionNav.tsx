@@ -2,9 +2,16 @@
 
 import { Link, useCan } from '@pixel-scientists/ui';
 
-import { ASSURE_PATH, CHECKLISTS_PATH, VISITS_PATH } from './paths.ts';
+import {
+  ASSURE_PATH,
+  CHECKLISTS_PATH,
+  CHECKS_PATH,
+  RISK_PATH,
+  VISIT_CALENDAR_PATH,
+  VISITS_PATH,
+} from './paths.ts';
 
-export type Section = 'matches' | 'checklists' | 'visits';
+export type Section = 'matches' | 'checks' | 'checklists' | 'visits' | 'calendar' | 'risk';
 
 /**
  * The due diligence section's lists, each only for members who may use it.
@@ -20,12 +27,30 @@ export function SectionNav({ current }: { current: Section }) {
       shown: useCan('assure.screening.read'),
     },
     {
+      section: 'checks',
+      label: 'Checks',
+      to: CHECKS_PATH,
+      shown: useCan('assure.checklists.complete'),
+    },
+    {
       section: 'checklists',
       label: 'Checklists',
       to: CHECKLISTS_PATH,
       shown: useCan('assure.checklists.manage'),
     },
     { section: 'visits', label: 'Visits', to: VISITS_PATH, shown: useCan('assure.visits.manage') },
+    {
+      section: 'calendar',
+      label: 'Visit calendar',
+      to: VISIT_CALENDAR_PATH,
+      shown: useCan('assure.visits.manage'),
+    },
+    {
+      section: 'risk',
+      label: 'Risk rules',
+      to: RISK_PATH,
+      shown: useCan('assure.checklists.manage'),
+    },
   ];
   const shown = links.filter((link) => link.shown);
   if (shown.length < 2) return null;

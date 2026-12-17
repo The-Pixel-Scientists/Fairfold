@@ -211,7 +211,7 @@ describe('the scoring workspace', () => {
     ).toBeTruthy();
     await user.click(within(panel()).getByRole('button', { name: 'Submit review' }));
 
-    const done = await within(panel()).findByText(/Your review is submitted on 25 October 2026/);
+    const done = await within(panel()).findByText(/You submitted your review on 25 October 2026/);
     expect(document.activeElement).toBe(done.closest('p'));
     expect(sent.find(({ key }) => key === api.submit(started.id))?.body).toEqual({
       scores: [
@@ -239,7 +239,7 @@ describe('the scoring workspace', () => {
     openConsole(`/northfield/reviews/${submitted.id}`);
     await heading();
 
-    expect(within(panel()).getByText(/Your review is submitted on 25 October 2026/)).toBeTruthy();
+    expect(within(panel()).getByText(/You submitted your review on 25 October 2026/)).toBeTruthy();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(within(panel()).queryByRole('button', { name: 'Declare a conflict' })).toBeNull();
   });

@@ -7,7 +7,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 
 import {
   budgetInputSchema,
@@ -22,12 +22,15 @@ import type {
   PaymentBasis,
   PaymentsInput,
   VariationInput,
+  VariationKind,
 } from '../../contracts/index.ts';
 import { refuseUnless } from '../programme/problems.ts';
 
-/** £2,500, or a dash for no amount. */
-export const pounds = (amountMinor: number | null): string =>
-  amountMinor === null ? '–' : formatMoney({ amountMinor, currency: 'GBP' });
+/** £2,500, or a dash for no amount; in the grant's own currency where it is not pounds (#144). */
+export const pounds = (amountMinor: number | null, currency: string = 'GBP'): string =>
+  amountMinor === null
+    ? '–'
+    : formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
 /** "Q1 2027", or "2027" for the whole year. */
 export const periodOf = ({ year, quarter }: { year: number; quarter: number | null }) =>
@@ -55,15 +58,15 @@ export const LINE_BOXES = [
 
 export const lineBox = (index: number, box: string) => `line-${String(index)}-${box}`;
 
-export const lineDraftsOf = (lines: readonly BudgetLine[]): LineDraft[] =>
+export const lineDraftsOf = (lines: readonly BudgetLine[], currency = 'GBP'): LineDraft[] =>
   lines.map((line) => ({
     key: line.id,
     category: line.category,
     year: String(line.year),
     quarter: line.quarter === null ? '' : String(line.quarter),
-    plannedMinor: moneyOf(line.plannedMinor),
-    contractedMinor: moneyOf(line.contractedMinor),
-    actualMinor: moneyOf(line.actualMinor),
+    plannedMinor: moneyOf(line.plannedMinor, currency),
+    contractedMinor: moneyOf(line.contractedMinor, currency),
+    actualMinor: moneyOf(line.actualMinor, currency),
   }));
 
 /** `body.lines.2.plannedMinor` is the box for the third line's planned amount. */
@@ -78,8 +81,10 @@ function rankLine(field: string): number {
 }
 
 /** What CurrencyInput holds for an amount in pence, or null for none. */
-export const moneyOf = (amountMinor: number | null) =>
-  amountMinor === null ? null : { amountMinor, currency: 'GBP' as const };
+export const moneyOf = (amountMinor: number | null, currency: string = 'GBP') =>
+  amountMinor === null
+    ? null
+    : { amountMinor, currency: isCurrency(currency) ? currency : ('GBP' as const) };
 
 /** An amount box: pence, null when empty and `optional`, or a problem. */
 function amountOf(
@@ -135,13 +140,13 @@ export const PAYMENT_BOXES = ['dueOn', 'amountMinor', 'basis', 'condition', 'pai
 
 export const paymentBox = (index: number, box: string) => `payment-${String(index)}-${box}`;
 
-export const paymentDraftsOf = (payments: readonly Payment[]): PaymentDraft[] =>
+export const paymentDraftsOf = (payments: readonly Payment[], currency = 'GBP'): PaymentDraft[] =>
   payments.map((payment) => ({
     key: payment.id,
     id: payment.id,
     sent: payment.sent !== null,
     dueOn: payment.dueOn,
-    amountMinor: moneyOf(payment.amountMinor),
+    amountMinor: moneyOf(payment.amountMinor, currency),
     basis: payment.basis,
     condition: payment.condition,
     paidOn: payment.paidOn,
@@ -200,6 +205,7 @@ export function variationBody(
   reason: string,
   award: unknown,
   drafts: readonly PaymentDraft[],
+  kind: VariationKind = 'change',
 ): VariationInput {
   const problems: FieldProblem[] = [];
   let payments: PaymentsInput['payments'] = [];
@@ -210,7 +216,7 @@ export function variationBody(
     problems.push(...error.errors);
   }
   const awardMinor = amountOf(award, 'body.awardMinor', false, problems) ?? 0;
-  const body = { reason, awardMinor, payments };
+  const body = { kind, reason, awardMinor, payments };
   refuseUnless(variationInputSchema, body, problems, rankVariation, [
     ...problems.map(({ field }) => field),
     ...(problems.some(({ field }) => field.startsWith('body.payments')) ? ['body.payments'] : []),

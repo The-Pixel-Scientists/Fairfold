@@ -12,6 +12,8 @@ import { countOf } from './words.tsx';
 /** What a move did, for the page to report. */
 export interface Moved {
   moved: number;
+  /** How many now wait for sign-off before they move. */
+  waiting: number;
   /** How many were chosen. The rest were already in the stage. */
   count: number;
   stageName: string;
@@ -57,11 +59,11 @@ function MoveForm({ selected, stages, onClose, onMoved, onExclude }: MoveFormPro
     setPending(true);
     setFailure(null);
     try {
-      const { moved } = await moveToStage(
+      const { moved, waiting = 0 } = await moveToStage(
         stage.id,
         selected.map(({ id }) => id),
       );
-      onMoved({ moved, count: selected.length, stageName: stage.name });
+      onMoved({ moved, waiting, count: selected.length, stageName: stage.name });
     } catch (error) {
       setFailure({
         message: error instanceof ProblemError ? error.detail : UNEXPECTED,

@@ -5,6 +5,7 @@ import { permissions, roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { attendanceQuerySchema, eventInputSchema } from './events.ts';
 import { mailingInputSchema } from './mailings.ts';
 import { consentInputSchema, storyInputSchema } from './stories.ts';
 import { engageMessages } from './messages.ts';
@@ -56,16 +57,25 @@ describe('engage routes', () => {
         'GET /console/mailing-audiences',
         'GET /console/mailings/:mailingId',
         'GET /console/mailings/:mailingId/audience',
+        'GET /console/mailings/:mailingId/form-replies',
         'GET /console/mailings/:mailingId/deliveries',
         'GET /console/mailing-deliveries',
+        'GET /console/mailing-templates',
         'GET /console/stories',
         'GET /console/published-stories',
         'GET /console/stories/:storyId',
+        'GET /console/events',
+        'GET /console/event-choices',
+        'GET /console/event-attendance',
+        'GET /console/events/:eventId',
       ],
       'engage.mailings.manage': [
         'POST /console/mailings',
         'PUT /console/mailings/:mailingId',
         'DELETE /console/mailings/:mailingId',
+        'POST /console/mailing-templates',
+        'PUT /console/mailing-templates/:templateId',
+        'DELETE /console/mailing-templates/:templateId',
       ],
       'engage.mailings.send': [
         'POST /console/mailings/:mailingId/send',
@@ -81,6 +91,16 @@ describe('engage routes', () => {
         'POST /console/stories/:storyId/publish',
         'POST /console/stories/:storyId/withdraw',
       ],
+      'engage.events.manage': [
+        'POST /console/events',
+        'PUT /console/events/:eventId',
+        'DELETE /console/events/:eventId',
+        'POST /console/events/:eventId/cancel',
+        'POST /console/events/:eventId/attendees',
+        'PUT /console/events/:eventId/attendees/:attendeeId',
+        'DELETE /console/events/:eventId/attendees/:attendeeId',
+        'POST /console/events/:eventId/registrations',
+      ],
     });
   });
 
@@ -92,7 +112,12 @@ describe('engage routes', () => {
 
   it('make the create idempotent', () => {
     const creates = engageRoutes.filter((route) => Object.hasOwn(route.responses, 201));
-    expect(creates).toEqual([routes.createMailing, routes.createStory]);
+    expect(creates).toEqual([
+      routes.createMailing,
+      routes.createTemplate,
+      routes.createStory,
+      routes.createEvent,
+    ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
 
@@ -105,6 +130,9 @@ describe('engage routes', () => {
           if (route === routes.addStoryConsent && key === 'personId') continue;
           // A person's record lists the mailings sent to them: the person is what is read.
           if (route === routes.listPersonDeliveries && key === 'person') continue;
+          // Recording someone at an event names them; one person's events are read by their id.
+          if (route === routes.addAttendee && key === 'personId') continue;
+          if (route === routes.listAttendance && key === 'person') continue;
           expect(key, route.path).not.toMatch(
             /tenant|user|membership|actor|person|party|email|address/i,
           );
@@ -121,6 +149,7 @@ describe('engage routes', () => {
       'engage.mailings.manage',
       'engage.mailings.send',
       'engage.stories.manage',
+      'engage.events.manage',
     ]);
     expect(engage('analyst')).toEqual(['engage.mailings.read']);
     for (const role of [
@@ -135,9 +164,14 @@ describe('engage routes', () => {
   });
 });
 
-it('let an agent read mailings and stories, and nothing that writes or sends', () => {
+it('let an agent read mailings, stories and events, and nothing that writes or sends', () => {
   const marked = engageRoutes.filter((route) => 'outside' in route);
-  expect(marked).toEqual([routes.listMailings, routes.listStories, routes.listPublishedStories]);
+  expect(marked).toEqual([
+    routes.listMailings,
+    routes.listStories,
+    routes.listPublishedStories,
+    routes.listEvents,
+  ]);
   for (const route of marked) expect(route.method).toBe('GET');
   expect(routes.listPublishedStories.outside).toEqual({
     carries: 'personal',
@@ -168,11 +202,50 @@ describe('a story', () => {
   });
 });
 
+describe('an event', () => {
+  const input = {
+    title: ' Grantee convening ',
+    kind: 'convening',
+    startsOn: '2027-03-01',
+    endsOn: null,
+    place: '',
+    description: '',
+    capacity: null,
+    programmeId: null,
+    registrationFormId: null,
+  };
+
+  it('needs a title and a kind, and ends on or after it starts', () => {
+    expect(eventInputSchema.parse(input).title).toBe('Grantee convening');
+    expect(eventInputSchema.safeParse({ ...input, title: ' ' }).error?.issues[0]?.message).toBe(
+      engageMessages.eventTitle,
+    );
+    expect(eventInputSchema.safeParse({ ...input, kind: 'party' }).error?.issues[0]?.message).toBe(
+      engageMessages.eventKind,
+    );
+    const backwards = eventInputSchema.safeParse({ ...input, endsOn: '2027-02-28' });
+    expect(backwards.error?.issues[0]).toMatchObject({
+      message: engageMessages.endsOn,
+      path: ['endsOn'],
+    });
+    expect(eventInputSchema.safeParse({ ...input, endsOn: '2027-03-02' }).success).toBe(true);
+    expect(eventInputSchema.safeParse({ ...input, capacity: 0 }).success).toBe(false);
+  });
+
+  it('reads the events of one person or one organisation, never both or neither', () => {
+    const id = '0190a8c0-0000-7000-8000-000000000001';
+    expect(attendanceQuerySchema.safeParse({ person: id }).success).toBe(true);
+    expect(attendanceQuerySchema.safeParse({ organisation: id }).success).toBe(true);
+    expect(attendanceQuerySchema.safeParse({}).success).toBe(false);
+    expect(attendanceQuerySchema.safeParse({ person: id, organisation: id }).success).toBe(false);
+  });
+});
+
 describe('a mailing', () => {
   const draft = { name: 'Spring news', subject: '', body: '', audience: null, purpose: null };
 
   it('may be a draft with only a name', () => {
-    expect(mailingInputSchema.parse(draft)).toEqual(draft);
+    expect(mailingInputSchema.parse(draft)).toEqual({ ...draft, formId: null });
     const unnamed = mailingInputSchema.safeParse({ ...draft, name: '  ' });
     expect(unnamed.error?.issues[0]?.message).toBe(engageMessages.mailingName);
   });

@@ -8,24 +8,35 @@ import { call } from '@pixel-scientists/domain/api';
 
 import {
   archiveReportDefinition,
+  createDashboard,
   createReportDefinition,
+  getDashboard,
+  getReportSchedule,
   getDisclosureRule,
   getPublicationRun,
   getReportDefinition,
+  listDashboards,
+  listDashboardTeams,
   listDataContracts,
   listPublicationRuns,
   listReportDefinitions,
   markPublicationRunSubmitted,
   preparePublicationRun,
+  removeDashboard,
+  removeReportSchedule,
   runMonitoringReport,
   runReport,
+  saveReportSchedule,
+  updateDashboard,
   updateDisclosureRule,
   updateReportDefinition,
 } from '../contracts/index.ts';
 import type {
+  DashboardInput,
   DisclosureRuleInput,
   PublicationRunInput,
   ReportDefinitionInput,
+  ReportScheduleInput,
 } from '../contracts/index.ts';
 
 export const loadReports = () => call(listReportDefinitions, {});
@@ -50,3 +61,19 @@ export const markSubmitted = (runId: string) =>
   call(markPublicationRunSubmitted, { params: { runId } });
 export const changeDisclosureRule = (body: DisclosureRuleInput) =>
   call(updateDisclosureRule, { body });
+
+export const loadDashboards = () => call(listDashboards, {});
+export const loadDashboardTeams = () => call(listDashboardTeams, {});
+export const loadDashboard = (dashboardId: string) =>
+  call(getDashboard, { params: { dashboardId } });
+export const makeDashboard = (body: DashboardInput) => call(createDashboard, { body });
+export const changeDashboard = (dashboardId: string, body: DashboardInput) =>
+  call(updateDashboard, { params: { dashboardId }, body });
+export const deleteDashboard = (dashboardId: string) =>
+  call(removeDashboard, { params: { dashboardId } });
+export const loadReportSchedule = (reportId: string) =>
+  call(getReportSchedule, { params: { reportId } });
+export const setReportSchedule = (reportId: string, body: ReportScheduleInput) =>
+  call(saveReportSchedule, { params: { reportId }, body });
+export const stopReportSchedule = (reportId: string) =>
+  call(removeReportSchedule, { params: { reportId } });

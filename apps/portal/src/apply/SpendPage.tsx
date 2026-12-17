@@ -81,10 +81,18 @@ const realDate = (value: string | null): value is string =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 
-function Left({ spent, committed }: { spent: number; committed: number }) {
+function Left({
+  spent,
+  committed,
+  currency,
+}: {
+  spent: number;
+  committed: number;
+  currency: string;
+}) {
   const left = committed - spent;
-  if (left >= 0) return <>{pounds(left)}</>;
-  return <span className="font-medium text-danger">{pounds(-left)} over</span>;
+  if (left >= 0) return <>{pounds(left, currency)}</>;
+  return <span className="font-medium text-danger">{pounds(-left, currency)} over</span>;
 }
 
 /** The lines grouped by year, in the budget's own order, when it runs over more than one year. */
@@ -101,7 +109,9 @@ function Spend({ application, spend: first }: Loaded) {
   const [spend, setSpend] = useState(first);
   const [drafts, setDrafts] = useState<unknown[]>(() =>
     first.lines.map((line) =>
-      line.actualMinor === null ? null : { amountMinor: line.actualMinor, currency: 'GBP' },
+      line.actualMinor === null
+        ? null
+        : { amountMinor: line.actualMinor, currency: spend.currency },
     ),
   );
   const [periodEnd, setPeriodEnd] = useState<string | null>(today);
@@ -184,14 +194,16 @@ function Spend({ application, spend: first }: Loaded) {
           <span className="block text-sm text-muted">
             {periodOf(line)}
             {line.contractedMinor !== null && line.contractedMinor !== line.plannedMinor
-              ? `. Planned ${pounds(line.plannedMinor)}`
+              ? `. Planned ${pounds(line.plannedMinor, spend.currency)}`
               : ''}
           </span>
         </th>
-        <td className={number}>{pounds(lineCommitted)}</td>
+        <td className={number}>{pounds(lineCommitted, spend.currency)}</td>
         <td className={cx(cell, 'w-32 sm:w-auto sm:min-w-40')}>
           {spend.closed ? (
-            <span className="block text-right tabular-nums">{pounds(line.actualMinor)}</span>
+            <span className="block text-right tabular-nums">
+              {pounds(line.actualMinor, spend.currency)}
+            </span>
           ) : (
             <FormField
               id={box(index)}
@@ -203,6 +215,7 @@ function Spend({ application, spend: first }: Loaded) {
               error={error}
             >
               <CurrencyInput
+                currency={spend.currency}
                 value={drafts[index] ?? null}
                 onChange={(value) => {
                   setDrafts((current) =>
@@ -214,7 +227,7 @@ function Spend({ application, spend: first }: Loaded) {
           )}
         </td>
         <td className={cx(number, wide)}>
-          <Left spent={lineSpent} committed={lineCommitted} />
+          <Left spent={lineSpent} committed={lineCommitted} currency={spend.currency} />
         </td>
         <td className={cx(number, wide, 'pr-0')}>{used(lineSpent, lineCommitted)}</td>
       </tr>
@@ -311,10 +324,14 @@ function Spend({ application, spend: first }: Loaded) {
                         <th scope="row" className={cx(cell, 'pl-0 text-left font-medium')}>
                           {year} in all
                         </th>
-                        <td className={number}>{pounds(groupCommitted)}</td>
-                        <td className={number}>{pounds(groupSpent)}</td>
+                        <td className={number}>{pounds(groupCommitted, spend.currency)}</td>
+                        <td className={number}>{pounds(groupSpent, spend.currency)}</td>
                         <td className={cx(number, wide)}>
-                          <Left spent={groupSpent} committed={groupCommitted} />
+                          <Left
+                            spent={groupSpent}
+                            committed={groupCommitted}
+                            currency={spend.currency}
+                          />
                         </td>
                         <td className={cx(number, wide, 'pr-0')}>
                           {used(groupSpent, groupCommitted)}
@@ -329,10 +346,10 @@ function Spend({ application, spend: first }: Loaded) {
                   <th scope="row" className={cx(cell, 'pl-0 text-left')}>
                     In all
                   </th>
-                  <td className={number}>{pounds(committed)}</td>
-                  <td className={number}>{pounds(spent)}</td>
+                  <td className={number}>{pounds(committed, spend.currency)}</td>
+                  <td className={number}>{pounds(spent, spend.currency)}</td>
                   <td className={cx(number, wide)}>
-                    <Left spent={spent} committed={committed} />
+                    <Left spent={spent} committed={committed} currency={spend.currency} />
                   </td>
                   <td className={cx(number, wide, 'pr-0')}>{used(spent, committed)}</td>
                 </tr>
@@ -346,8 +363,8 @@ function Spend({ application, spend: first }: Loaded) {
           ) : (
             <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t border-divider bg-canvas px-1 py-3">
               <p className="text-body text-ink tabular-nums">
-                Spent in all: <strong>{pounds(spent)}</strong> of {pounds(committed)} (
-                {used(spent, committed)})
+                Spent in all: <strong>{pounds(spent, spend.currency)}</strong> of{' '}
+                {pounds(committed, spend.currency)} ({used(spent, committed)})
               </p>
               <Button
                 type="submit"
@@ -363,7 +380,12 @@ function Spend({ application, spend: first }: Loaded) {
       )}
       {spend.lines.length > 0 && (
         <Block title="Your spending over time">
-          <SpendHistory history={spend.history} lines={spend.lines} agreedMinor={committed} />
+          <SpendHistory
+            history={spend.history}
+            lines={spend.lines}
+            agreedMinor={committed}
+            currency={spend.currency}
+          />
         </Block>
       )}
       <div>

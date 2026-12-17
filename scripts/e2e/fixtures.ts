@@ -69,8 +69,12 @@ export async function watchSecurityPolicy(
   };
 }
 
-/** Send the first navigation of `page` again if Firefox does not report it in time. */
-function retryFirstNavigation(page: Page): void {
+/**
+ * Send the first navigation of `page` again if Firefox does not report it in
+ * time. The `page` fixture does this itself; a spec that opens its own pages
+ * in Firefox calls it on each.
+ */
+export function retryFirstNavigation(page: Page): void {
   const goto = page.goto.bind(page);
   page.goto = async (url, options) => {
     if (page.url() !== 'about:blank') return goto(url, options);

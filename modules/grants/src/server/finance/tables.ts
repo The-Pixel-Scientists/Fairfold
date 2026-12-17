@@ -29,6 +29,7 @@ type NullableInt8 = {
 };
 
 type FinanceTables = {
+  'grants.history_payment': { application_id: string; amount_minor: string; currency: string };
   'grants.budget_line': {
     id: Generated<string>;
     tenant_id: string;
@@ -67,7 +68,8 @@ type FinanceTables = {
   };
   'grants.application': {
     id: string;
-    organisation_id: string;
+    organisation_id: string | null;
+    applicant_person_id: string;
   };
   'grants.decision': {
     application_id: string;

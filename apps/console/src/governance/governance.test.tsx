@@ -91,6 +91,7 @@ const seat = {
   role: 'Chair',
   startedOn: '2026-01-01',
   endedOn: null,
+  termEndsOn: null,
   createdAt: stamp,
   updatedAt: stamp,
 };
@@ -148,10 +149,15 @@ const api = {
   createRule: 'POST /console/delegation-rules',
 };
 
+const noAttendance = { since: '2025-12-01', held: 0, people: [] };
+
 const session = (roles: readonly string[] = ['tenant_admin']) => ({
   'GET /auth/session': ok(
     consoleSession({ modules: ['grants', 'governance'], roles: [...roles] as never }),
   ),
+  'GET /console/terms-ending': ok({ seats: [] }),
+  [`GET /console/boards/${BOARD}/attendance`]: ok(noAttendance),
+  [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people: [] }),
 });
 
 const boardReads = () => ({
@@ -190,6 +196,7 @@ describe('the boards list', () => {
       [`GET /console/boards/${made.id}/members`]: ok({ members: [] }),
       [`GET /console/boards/${made.id}/meetings`]: ok({ meetings: [] }),
       [`GET /console/boards/${made.id}/decisions`]: ok({ decisions: [] }),
+      [`GET /console/boards/${made.id}/attendance`]: ok(noAttendance),
     });
     openConsole('/northfield/governance');
 
@@ -291,6 +298,7 @@ describe("a board's members", () => {
     await user.clear(within(dialog).getByLabelText('Role on this group'));
     await user.type(within(dialog).getByLabelText('Role on this group'), 'Convenor');
     await user.type(within(dialog).getByLabelText(/From/), '2026-01-01');
+    await user.type(within(dialog).getByLabelText(/Term of office ends/), '2029-12-31');
     await user.click(within(dialog).getByRole('button', { name: 'Add member' }));
 
     await waitFor(() => {
@@ -301,6 +309,7 @@ describe("a board's members", () => {
       role: 'Convenor',
       startedOn: '2026-01-01',
       endedOn: null,
+      termEndsOn: '2029-12-31',
     });
     expect(sent.find(({ key }) => key === api.search)?.body).toEqual({
       term: 'Somerville',
@@ -561,6 +570,137 @@ describe('delegated authority', () => {
       holderKind: 'team',
       holder: holders.teams[0]?.id,
       note: '',
+    });
+  });
+});
+
+describe('governance across every group', () => {
+  it('warns of terms of office ending on the landing page, with a way to the decision register', async () => {
+    stubApi({
+      ...session(),
+      [api.boards]: ok({ boards: [board] }),
+      'GET /console/terms-ending': ok({
+        seats: [
+          { ...seat, boardName: 'Trustees', termEndsOn: '2026-11-30', daysLeft: -3 },
+          {
+            ...otherSeat,
+            personName: 'Ada Byron',
+            boardName: 'Trustees',
+            termEndsOn: '2027-01-30',
+            daysLeft: 58,
+          },
+        ],
+      }),
+    });
+    openConsole('/northfield/governance');
+
+    const table = await screen.findByRole('table', {
+      name: 'Terms of office ending within 90 days',
+    });
+    expect(within(table).getByRole('row', { name: /Mary Somerville/ }).textContent).toContain(
+      'Ended 3 days ago',
+    );
+    expect(within(table).getByRole('row', { name: /Ada Byron/ }).textContent).toContain(
+      'In 58 days',
+    );
+    expect(screen.getByText(/1 term has ended without the seat being closed/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Decision register' }).getAttribute('href')).toBe(
+      '/northfield/governance/decisions',
+    );
+  });
+
+  it('lists every decision of every group, searchable, with counts at the top', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...session(),
+      'GET /console/decision-register': ok({
+        decisions: [
+          {
+            id: decision.id,
+            boardId: BOARD,
+            boardName: 'Trustees',
+            meetingId: MEETING,
+            title: 'Award to the lunch club',
+            outcome: 'Approved',
+            decidedOn: '2026-12-01',
+            votes: { for: 6, against: 1, abstained: 0 },
+            subjects: [{ id: uuid(30), name: 'Larkspur Lunch Club' }],
+          },
+          {
+            id: uuid(31),
+            boardId: PANEL,
+            boardName: 'Grants panel',
+            meetingId: null,
+            title: 'Pause the youth round',
+            outcome: 'Deferred',
+            decidedOn: '2025-06-10',
+            votes: null,
+            subjects: [],
+          },
+        ],
+        truncated: false,
+      }),
+    });
+    openConsole('/northfield/governance/decisions');
+
+    expect(await heading('Decision register')).toBeTruthy();
+    const table = await screen.findByRole('table', { name: 'Every decision of every group' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByRole('group', { name: 'Decisions on record' }).textContent).toContain(
+      'Decisions2',
+    );
+    expect(
+      within(table).getByRole('link', { name: 'Award to the lunch club' }).getAttribute('href'),
+    ).toBe(`/northfield/governance/meetings/${MEETING}`);
+    await user.type(screen.getByRole('searchbox', { name: /Title, outcome/ }), 'larkspur{Enter}');
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('table', { name: 'Every decision of every group' })).getAllByRole(
+          'row',
+        ),
+      ).toHaveLength(2);
+    });
+  });
+
+  it('records who came to a meeting, counted against the quorum', async () => {
+    const user = userEvent.setup();
+    const people = [
+      { personId: PERSON, personName: 'Mary Somerville', role: 'Chair', status: null },
+      { personId: OTHER, personName: null, role: 'Member', status: null },
+    ];
+    const sent = stubApi({
+      ...session(),
+      ...boardReads(),
+      [api.meeting]: ok(meeting),
+      [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people }),
+      [`PUT /console/board-meetings/${MEETING}/attendance`]: ok({
+        people: [
+          { ...people[0], status: 'present' },
+          { ...people[1], status: 'apologies' },
+        ],
+      }),
+    });
+    openConsole(`/northfield/governance/meetings/${MEETING}`);
+
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Attendance of Mary Somerville' }),
+      'present',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Attendance of Name not on record' }),
+      'apologies',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }));
+
+    expect(await screen.findByText('Attendance saved.')).toBeTruthy();
+    expect(screen.getByText('1 present of 2, 1 sent apologies, quorum of 5 not met')).toBeTruthy();
+    expect(
+      sent.find(({ key }) => key === `PUT /console/board-meetings/${MEETING}/attendance`)?.body,
+    ).toEqual({
+      attendance: [
+        { personId: PERSON, status: 'present' },
+        { personId: OTHER, status: 'apologies' },
+      ],
     });
   });
 });

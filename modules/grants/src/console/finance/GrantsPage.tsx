@@ -71,7 +71,7 @@ const filterable = (fields: readonly CustomField[]) =>
         },
       ];
     }
-    return field.type === 'choice' || field.type === 'multi_choice'
+    return field.type === 'choice' || field.type === 'select' || field.type === 'multi_choice'
       ? [{ field, choices: field.options }]
       : [];
   });
@@ -151,13 +151,18 @@ const columns: readonly Column<GrantRow>[] = [
     header: 'Status',
     cell: (row) => <Tag tone={statusTones[row.status]}>{grantStatuses[row.status]}</Tag>,
   },
-  { key: 'award', header: 'Awarded', align: 'end', cell: (row) => pounds(row.awardMinor) },
-  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
+  {
+    key: 'award',
+    header: 'Awarded',
+    align: 'end',
+    cell: (row) => pounds(row.awardMinor, row.currency),
+  },
+  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor, row.currency) },
   {
     key: 'remaining',
     header: 'Still to pay',
     align: 'end',
-    cell: (row) => pounds(row.remainingMinor),
+    cell: (row) => pounds(row.remainingMinor, row.currency),
   },
   {
     key: 'payment',
@@ -168,7 +173,9 @@ const columns: readonly Column<GrantRow>[] = [
       ) : (
         <span className="block whitespace-nowrap">
           {formatDate(row.nextPayment.dueOn)}
-          <span className="block text-sm text-muted">{pounds(row.nextPayment.amountMinor)}</span>
+          <span className="block text-sm text-muted">
+            {pounds(row.nextPayment.amountMinor, row.currency)}
+          </span>
         </span>
       ),
   },
@@ -214,13 +221,13 @@ function Filters({ query, register }: { query: GrantQuery; register: GrantRegist
     <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <form
         role="search"
-        className="flex items-end gap-2"
+        className="flex max-w-full min-w-0 items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           go({ q: words.trim() === '' ? undefined : words.trim() });
         }}
       >
-        <FormField id="grants-q" label="Grantee" className="w-60">
+        <FormField id="grants-q" label="Grantee" className="w-60 min-w-0">
           <Input
             type="search"
             value={words}
@@ -367,10 +374,10 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
             value: String(totals.grants),
             detail: `${String(totals.live)} live`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor) },
+          { label: 'Awarded', value: pounds(totals.awardedMinor, register.currency) },
           {
             label: 'Paid',
-            value: pounds(totals.paidMinor),
+            value: pounds(totals.paidMinor, register.currency),
             detail:
               totals.awardedMinor === 0
                 ? undefined
@@ -378,8 +385,8 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
           },
           {
             label: 'Still to pay',
-            value: pounds(totals.remainingMinor),
-            detail: `${pounds(totals.dueSoonMinor)} due in the next 90 days`,
+            value: pounds(totals.remainingMinor, register.currency),
+            detail: `${pounds(totals.dueSoonMinor, register.currency)} due in the next 90 days`,
           },
           {
             label: 'Late reports',
@@ -388,6 +395,13 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
           },
         ]}
       />
+      {register.missingRates.length > 0 && (
+        <Notice tone="warning" title="Some grants are left out of these totals">
+          No exchange rate is recorded yet for {register.missingRates.join(', ')}, so grants in{' '}
+          {register.missingRates.length === 1 ? 'it' : 'them'} are not counted in the{' '}
+          {register.currency} totals. Record a rate in Settings, Currencies.
+        </Notice>
+      )}
       {query.organisation !== undefined && (
         <Notice
           tone="info"

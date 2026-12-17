@@ -3,18 +3,21 @@
 import {
   CustomFieldsPanel,
   PageHeader,
+  RecordTasksPanel,
   Tabs,
   Tag,
   useCan,
   useLoad,
   useLocation,
+  useRecordTitle,
   useSearch,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 
-import { submissionQuerySchema } from '../../contracts/index.ts';
+import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
+import { FlowPanel } from '../flow/FlowPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
 import { FinanceTab } from '../finance/FinanceTab.tsx';
 import { ReportsTab } from '../reports/ReportsTab.tsx';
@@ -32,15 +35,29 @@ import { StagePath } from './detail/StagePath.tsx';
 import { loadSubmission, loadSubmissionFields, saveSubmissionFields } from './loaders.ts';
 import { MessagesPanel } from './messages/MessagesPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
+import { PartnersPanel } from '../partners/PartnersPanel.tsx';
+import { EntryLinksPanel } from './EntryLinksPanel.tsx';
+import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
+import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
 import { EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
 
 /** The tabs a link can open by name, as `#finance` on the address. */
-const TABS = ['application', 'eligibility', 'finance', 'reports', 'notes', 'messages', 'history'];
+const TABS = [
+  'application',
+  'eligibility',
+  'partners',
+  'finance',
+  'reports',
+  'risks',
+  'notes',
+  'messages',
+  'history',
+];
 
 function About({ submission }: { submission: Submission }) {
   return (
@@ -48,6 +65,9 @@ function About({ submission }: { submission: Submission }) {
       <Tag tone="info">{submission.stage.name}</Tag>
       <StatusTag status={submission.status} />
       {submission.late && <Tag tone="warning">Late</Tag>}
+      {submission.withApplicant === true && (
+        <Tag tone="warning">With the applicant for changes</Tag>
+      )}
       {submission.submissionRoute === 'assisted' && (
         <Tag tone="info">
           Submitted by staff{submission.submittedBy?.name ? `: ${submission.submittedBy.name}` : ''}
@@ -70,6 +90,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadSubmission, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Submission';
+  useRecordTitle(loaded?.submission.organisation.name);
   const asked = useLocation().hash.slice(1);
 
   return (
@@ -103,6 +124,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   content: <EligibilityTab submission={submission} />,
                 },
                 {
+                  id: 'partners',
+                  label: 'Partners',
+                  content: <PartnersPanel submissionId={submission.id} />,
+                },
+                {
                   id: 'finance',
                   label: 'Budget, countries and payments',
                   content: <FinanceTab submissionId={submission.id} />,
@@ -111,6 +137,11 @@ function Detail({ submissionId }: { submissionId: string }) {
                   id: 'reports',
                   label: 'Progress reports',
                   content: <ReportsTab submissionId={submission.id} />,
+                },
+                {
+                  id: 'risks',
+                  label: 'Risks',
+                  content: <RisksPanel submissionId={submission.id} />,
                 },
                 {
                   id: 'notes',
@@ -135,8 +166,18 @@ function Detail({ submissionId }: { submissionId: string }) {
               ]}
             />
             <div className="flex flex-col gap-5">
+              {submission.status === 'submitted' && (
+                <FlowPanel key={submission.stage.id} submissionId={submission.id} onMoved={retry} />
+              )}
               <AssignmentsPanel submission={submission} />
               <DecisionPanel submission={submission} />
+              <EntryLinksPanel submissionId={submission.id} />
+              <RecordTasksPanel
+                routes={applicationTaskRoutes}
+                params={{ submissionId: submission.id }}
+                record="this application"
+              />
+              <RevisionsPanel submission={submission} />
               <AdjustmentsPanel submission={submission} />
               <SubmissionFields submissionId={submission.id} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />

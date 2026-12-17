@@ -9,6 +9,7 @@ import {
   ErrorSummary,
   Link,
   PageHeader,
+  RecordTasksPanel,
   Panel,
   Tag,
   useCan,
@@ -22,14 +23,14 @@ import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { paymentRunStatuses } from '../contracts/index.ts';
+import { financeRoutes, paymentRunStatuses } from '../contracts/index.ts';
 import type { PaymentRequest, PaymentRunStatus, PaymentRunSummary } from '../contracts/index.ts';
 import { cancelRequest, loadPayments, makeRun } from './loaders.ts';
-import { LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
+import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
-import { formatDate, pounds, sourceWords } from './words.ts';
+import { formatDate, plainAmount, pounds, sourceWords } from './words.ts';
 
 export const runTones = {
   draft: 'neutral',
@@ -53,7 +54,12 @@ const runColumns: readonly Column<PaymentRunSummary>[] = [
     cell: (run) => <Tag tone={runTones[run.status]}>{paymentRunStatuses[run.status]}</Tag>,
   },
   { key: 'count', header: 'Payments', align: 'end', cell: (run) => run.itemCount },
-  { key: 'total', header: 'Total', align: 'end', cell: (run) => pounds(run.totalMinor) },
+  {
+    key: 'total',
+    header: 'Total',
+    align: 'end',
+    cell: (run) => pounds(run.totalMinor, run.currency),
+  },
   {
     key: 'paid',
     header: 'Paid on',
@@ -103,6 +109,7 @@ function Payments({
   loaded: { runs: PaymentRunSummary[]; requests: PaymentRequest[] };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
+  const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
   const canPrepare = useCan('finance.payment_runs.prepare');
   const stepUp = useStepUp();
   const action = useAction(stepUp);
@@ -122,7 +129,17 @@ function Payments({
       header: 'Amount',
       align: 'end',
       sortable: true,
-      cell: (request) => pounds(request.amountMinor),
+      cell: (request) =>
+        request.currency === request.base.currency ? (
+          pounds(request.amountMinor, request.currency)
+        ) : (
+          <span className="block whitespace-nowrap">
+            {pounds(request.amountMinor, request.currency)}
+            <span className="block text-sm text-muted">
+              {pounds(request.base.amountMinor, request.base.currency)}
+            </span>
+          </span>
+        ),
     },
     {
       key: 'ready',
@@ -133,6 +150,21 @@ function Payments({
         ) : (
           <Tag tone="warning">None in use</Tag>
         ),
+    },
+    {
+      key: 'tasks',
+      header: 'Tasks',
+      cell: (request) => (
+        <Button
+          variant="quiet"
+          aria-pressed={tasksOn?.id === request.id}
+          onClick={() => {
+            setTasksOn((now) => (now?.id === request.id ? null : request));
+          }}
+        >
+          Tasks<span className="sr-only"> on the payment to {request.payeeName}</span>
+        </Button>
+      ),
     },
     ...(canPrepare
       ? [
@@ -147,14 +179,15 @@ function Payments({
                     () => cancelRequest(request.id),
                     (cancelled) => {
                       setRequests((all) => all.filter(({ id }) => id !== cancelled.id));
-                      return `Payment of ${pounds(request.amountMinor)} to ${request.payeeName} cancelled.`;
+                      return `Payment of ${pounds(request.amountMinor, request.currency)} to ${request.payeeName} cancelled.`;
                     },
                   )
                 }
               >
                 Cancel{' '}
                 <span className="sr-only">
-                  the payment of {pounds(request.amountMinor)} to {request.payeeName}
+                  the payment of {pounds(request.amountMinor, request.currency)} to{' '}
+                  {request.payeeName}
                 </span>
               </Button>
             ),
@@ -192,14 +225,23 @@ function Payments({
     sorts: {
       payee: (request) => request.payeeName,
       due: (request) => request.dueOn,
-      amount: (request) => request.amountMinor,
+      // By what each is worth in the base currency, so amounts in different currencies compare.
+      amount: (request) => request.base.amountMinor,
     },
     defaultSort: { key: 'due', direction: 'ascending' },
     csv: [
       { header: 'Payee', value: (request) => request.payeeName },
       { header: 'For', value: (request) => sourceWords(request.source) },
       { header: 'Due', value: (request) => request.dueOn },
-      { header: 'Amount (£)', value: (request) => (request.amountMinor / 100).toFixed(2) },
+      {
+        header: 'Amount',
+        value: (request) => plainAmount(request.amountMinor, request.currency),
+      },
+      { header: 'Currency', value: (request) => request.currency },
+      {
+        header: 'Amount in base currency',
+        value: (request) => plainAmount(request.base.amountMinor, request.base.currency),
+      },
       {
         header: 'Bank details',
         value: (request) => (request.payable ? 'Ready to pay' : 'None in use'),
@@ -233,6 +275,15 @@ function Payments({
         )}
         {view.pager}
       </Panel>
+      {tasksOn !== null && (
+        <RecordTasksPanel
+          key={tasksOn.id}
+          routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
+          params={{ requestId: tasksOn.id }}
+          record="this payment"
+          title={`Tasks on the payment of ${pounds(tasksOn.amountMinor)} to ${tasksOn.payeeName}`}
+        />
+      )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
       <Panel title="Payment runs">
         {loaded.runs.length === 0 ? (
@@ -265,9 +316,14 @@ export default function PaymentsPage() {
         actions={
           <>
             {canSeePayments && (
-              <Link to={LEDGER_PATH} className={buttonClassName('secondary')}>
-                Payments ledger
-              </Link>
+              <>
+                <Link to={LEDGER_PATH} className={buttonClassName('secondary')}>
+                  Payments ledger
+                </Link>
+                <Link to={LEDGER_EXPORT_PATH} className={buttonClassName('secondary')}>
+                  Export for your ledger
+                </Link>
+              </>
             )}
             {canSeePayees && (
               <Link to={PAYEES_PATH} className={buttonClassName('secondary')}>

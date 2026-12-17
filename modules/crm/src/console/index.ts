@@ -44,6 +44,28 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
     load: () => import('./PersonPage.tsx'),
   },
   {
+    path: '/crm/email-logging',
+    title: 'Email logging',
+    load: () => import('./emails/EmailLoggingPage.tsx'),
+  },
+  {
+    path: '/crm/emails/:emailId',
+    title: 'Email',
+    params: ids,
+    load: () => import('./emails/EmailPage.tsx'),
+  },
+  {
+    path: '/crm/change-requests',
+    title: 'Organisation changes',
+    load: () => import('./changes/ChangeRequestsPage.tsx'),
+  },
+  {
+    path: '/crm/change-requests/:requestId',
+    title: 'Organisation change',
+    params: ids,
+    load: () => import('./changes/ChangeRequestPage.tsx'),
+  },
+  {
     path: '/crm/duplicates',
     title: 'Possible duplicates',
     load: () => import('./duplicates/DuplicatesPage.tsx'),
@@ -90,3 +112,4 @@ export type {
   PersonPartProps,
   RecordPartProps,
 } from './extensions.tsx';
+export { EmailsPanel } from './emails/EmailsPanel.tsx';

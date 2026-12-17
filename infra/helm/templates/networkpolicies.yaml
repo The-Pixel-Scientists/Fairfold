@@ -146,10 +146,14 @@ spec:
     {{- include "tps.peerTo" .Values.storage.networkPolicy | nindent 4 }}
     {{- include "tps.peerTo" .Values.smtp.networkPolicy | nindent 4 }}
     {{- include "tps.peerTo" .Values.clamd.networkPolicy | nindent 4 }}
-    {{- if .Values.secrets.connectSecret }}
-    # Webhooks (ADR 0055): HTTPS to public addresses only, and only while
-    # connect's secret is set.
+    {{- if or .Values.secrets.connectSecret .Values.secrets.warehouseSecret }}
+    # Webhooks (ADR 0055) and BigQuery feeds (ADR 0061): HTTPS to public
+    # addresses only, and only while one of their secrets is set.
     {{- include "tps.peerTo" (dict "public" true "port" 443) | nindent 4 }}
+    {{- end }}
+    {{- if .Values.secrets.warehouseSecret }}
+    # PostgreSQL feeds (ADR 0061): public addresses on 5432 only.
+    {{- include "tps.peerTo" (dict "public" true "port" 5432) | nindent 4 }}
     {{- end }}
 {{- if .Values.backup.enabled }}
 ---

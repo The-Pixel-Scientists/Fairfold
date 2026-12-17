@@ -692,3 +692,162 @@ describe('a framework at a funder with programmes', () => {
     expect(within(results).queryByRole('link')).toBeNull();
   });
 });
+
+describe('results across the portfolio', () => {
+  const rollupApi = {
+    rollup: `GET /console/outcome-frameworks/${FRAMEWORK}/roll-up`,
+    grants: (indicatorId: string, query = '') =>
+      `GET /console/outcome-frameworks/${FRAMEWORK}/indicator-grants?indicatorId=${indicatorId}${query}`,
+  };
+  const rollup = {
+    frameworkId: FRAMEWORK,
+    version: 2,
+    programmes: [
+      { id: PROGRAMME, title: 'Digital Inclusion' },
+      { id: null, title: null },
+    ],
+    grantCount: 3,
+    indicators: [
+      {
+        indicatorId: WALKS,
+        value: 90,
+        resultCount: 4,
+        target: 120,
+        baseline: null,
+        grantCount: 3,
+        byProgramme: [
+          {
+            programmeId: PROGRAMME,
+            value: 80,
+            resultCount: 3,
+            target: 100,
+            baseline: null,
+            grantCount: 3,
+          },
+          {
+            programmeId: null,
+            value: 10,
+            resultCount: 1,
+            target: 20,
+            baseline: null,
+            grantCount: 0,
+          },
+        ],
+        byPeriod: [
+          { periodEnd: '2026-06-30', value: 30, resultCount: 2, target: 40 },
+          { periodEnd: '2026-09-30', value: 60, resultCount: 2, target: 80 },
+        ],
+      },
+      {
+        indicatorId: SPEND,
+        value: null,
+        resultCount: 0,
+        target: null,
+        baseline: null,
+        grantCount: 0,
+        byProgramme: [],
+        byPeriod: [],
+      },
+    ],
+  };
+  const grants = {
+    indicatorId: WALKS,
+    grants: [
+      {
+        applicationId: APPLICATION,
+        label: 'Brantmoor Laptops, Spring 2026',
+        programmeId: PROGRAMME,
+        value: 50,
+        resultCount: 2,
+        latestPeriodEnd: '2026-09-30',
+      },
+    ],
+    more: 0,
+    own: { value: 10, resultCount: 1 },
+  };
+  const rollupPage = `${page}/roll-up`;
+
+  it('gives the headline figures and the next indicator to look at, outcome by outcome', async () => {
+    stubApi({
+      ...session({ roles: ['analyst'] }),
+      [api.read]: ok(framework),
+      [api.programmes]: ok(programmes),
+      [rollupApi.rollup]: ok(rollup),
+      [rollupApi.grants(WALKS)]: ok(grants),
+    });
+    openConsole(rollupPage);
+
+    expect(await heading('Results across the portfolio')).toBeTruthy();
+    const figures = screen.getByRole('group', { name: 'The portfolio in figures' });
+    expect(figures.textContent).toContain('Indicators with results1 of 2');
+    expect(figures.textContent).toContain('Grants reporting3');
+    expect(screen.getByText('Cost per walk has no results yet.')).toBeTruthy();
+
+    const outcome = screen.getByRole('table', { name: 'Indicators of Less isolation' });
+    const walks = within(outcome).getByRole('row', { name: /Walks led/ });
+    expect(walks.textContent).toContain('90');
+    expect(walks.textContent).toContain('75%');
+
+    // The first indicator is shown over time, with the grants behind it.
+    expect(await screen.findByRole('heading', { name: 'Walks led over time' })).toBeTruthy();
+    const periods = screen.getByRole('table', { name: 'Walks led by period' });
+    expect(within(periods).getAllByRole('row')).toHaveLength(3);
+    const programmesTable = screen.getByRole('table', { name: 'Walks led by programme' });
+    expect(within(programmesTable).getByRole('row', { name: /The funder’s own/ })).toBeTruthy();
+    const behind = await screen.findByRole('table', { name: 'Grants behind Walks led' });
+    expect(within(behind).getByRole('row', { name: /Brantmoor Laptops/ }).textContent).toContain(
+      '50',
+    );
+    expect(screen.getByText(/which name no grant, come to 10/)).toBeTruthy();
+  });
+
+  it('shows one programme, and another indicator over time when asked', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [api.read]: ok(framework),
+      [api.programmes]: ok(programmes),
+      [rollupApi.rollup]: ok(rollup),
+      [`${rollupApi.rollup}?programmeId=${PROGRAMME}`]: ok({
+        ...rollup,
+        programmes: [{ id: PROGRAMME, title: 'Digital Inclusion' }],
+      }),
+      [rollupApi.grants(WALKS)]: ok(grants),
+      [rollupApi.grants(WALKS, `&programmeId=${PROGRAMME}`)]: ok(grants),
+      [rollupApi.grants(SPEND, `&programmeId=${PROGRAMME}`)]: ok({
+        indicatorId: SPEND,
+        grants: [],
+        more: 0,
+        own: { value: null, resultCount: 0 },
+      }),
+    });
+    openConsole(rollupPage);
+
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Show results for' }),
+      PROGRAMME,
+    );
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key === `${rollupApi.rollup}?programmeId=${PROGRAMME}`)).toBe(
+        true,
+      );
+    });
+    expect(await screen.findByText(/for Digital Inclusion\./)).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Walks led by programme' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Show over time Cost per walk' }));
+    expect(await screen.findByRole('heading', { name: 'Cost per walk over time' })).toBeTruthy();
+    expect(screen.getByText('No results or targets yet for this indicator.')).toBeTruthy();
+    expect(await screen.findByText('No grant has reported a result for it yet.')).toBeTruthy();
+  });
+
+  it('is a step away from the framework page', async () => {
+    stubApi({ ...session({ roles: ['analyst'] }), ...pageReads() });
+    openConsole(page);
+    expect(
+      (await screen.findByRole('link', { name: 'Results across the portfolio' })).getAttribute(
+        'href',
+      ),
+    ).toBe(`/northfield/impact/${FRAMEWORK}/roll-up`);
+  });
+});

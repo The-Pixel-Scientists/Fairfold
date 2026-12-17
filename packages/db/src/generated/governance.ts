@@ -49,6 +49,7 @@ export interface GovernanceBoardMember {
   role: Generated<string>;
   started_on: Timestamp | null;
   tenant_id: string;
+  term_ends_on: Timestamp | null;
   updated_at: Generated<Timestamp>;
   updated_by: string;
 }
@@ -130,6 +131,23 @@ export interface GovernanceMeeting {
   updated_by: string;
 }
 
+export interface GovernanceMeetingAttendance {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  meeting_id: string;
+  person_id: string;
+  recorded_by: string;
+  status: string;
+  tenant_id: string;
+}
+
+export interface GovernanceMeetingTask {
+  id: Generated<string>;
+  meeting_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
 export interface GovernanceVote {
   choice: string;
   conflict_interest_id: string | null;
@@ -149,5 +167,7 @@ export interface DB {
   'governance.declared_interest': GovernanceDeclaredInterest;
   'governance.delegation_rule': GovernanceDelegationRule;
   'governance.meeting': GovernanceMeeting;
+  'governance.meeting_attendance': GovernanceMeetingAttendance;
+  'governance.meeting_task': GovernanceMeetingTask;
   'governance.vote': GovernanceVote;
 }

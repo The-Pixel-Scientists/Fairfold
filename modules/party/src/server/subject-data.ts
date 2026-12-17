@@ -58,7 +58,7 @@ export const subjectTables: Readonly<
     columns: [
       ...keyAndActors,
       ...columns('internal', 'kind'),
-      ...columns('personal', 'given_name', 'family_name', 'email', 'phone', 'user_id'),
+      ...columns('personal', 'given_name', 'family_name', 'email', 'phone', 'user_id', 'custom'),
     ],
   },
   'party.relationship': {

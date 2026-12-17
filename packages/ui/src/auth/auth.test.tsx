@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../Button.tsx';
 import { ErrorSummary } from '../ErrorSummary.tsx';
 import { FormField, Input } from '../FormField.tsx';
+import { SessionProvider } from '../session/SessionProvider.tsx';
+import type { SessionData } from '../session/types.ts';
 import { AuthenticatorKey } from './AuthenticatorKey.tsx';
+import { confirmedSession, demoPersonaFor } from './demoStepUp.ts';
+import { markDemoTab } from './demoTab.tsx';
 import { asProblem, formText } from './problems.ts';
 import { StepUpDialog } from './StepUpDialog.tsx';
 import { useSubmit } from './useSubmit.ts';
@@ -321,6 +325,108 @@ describe('StepUpDialog', () => {
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('StepUpDialog in a demo', () => {
+  const CALLUM = 'callum.armstrong@hollinsea.example';
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  function signedInAs(email: string): SessionData {
+    return {
+      mfa: 'complete',
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      user: { email },
+      permissions: [],
+      activeMembership: { id: 'm1', tenant: { slug: 'hollinsea', name: 'Hollinsea' } },
+      memberships: [{ id: 'm1', tenant: { slug: 'hollinsea', name: 'Hollinsea' } }],
+    };
+  }
+
+  function openAs(email: string, onConfirm = vi.fn(() => Promise.resolve())) {
+    const onOpenChange = vi.fn();
+    const session = signedInAs(email);
+    render(
+      <SessionProvider load={() => Promise.resolve(session)} signOut={() => Promise.resolve()}>
+        <StepUpDialog open onOpenChange={onOpenChange} onConfirm={onConfirm} />
+      </SessionProvider>,
+    );
+    return { onConfirm, onOpenChange };
+  }
+
+  it('offers to confirm as the persona, with no password, in a tab that chose one', async () => {
+    markDemoTab();
+    const user = userEvent.setup();
+    const { onConfirm, onOpenChange } = openAs(CALLUM);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm it is you' });
+    expect(dialog.textContent).toContain('nobody here has a password');
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Confirm as Callum Armstrong' }));
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(onConfirm).toHaveBeenCalledWith({ persona: 'programme-manager' });
+  });
+
+  it('shows what went wrong, and stays open', async () => {
+    markDemoTab();
+    const user = userEvent.setup();
+    const { onOpenChange } = openAs(
+      CALLUM,
+      vi.fn(() => Promise.reject(new Failure(409, 'The demo could not confirm you.'))),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Confirm as Callum Armstrong' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The demo could not confirm you.');
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('asks for the password as always outside a demo tab, or for anyone not a persona', async () => {
+    openAs(CALLUM);
+    expect(await screen.findByLabelText('Password')).toBeTruthy();
+    cleanup();
+
+    markDemoTab();
+    openAs('ada@example.org');
+    expect(await screen.findByLabelText('Password')).toBeTruthy();
+  });
+
+  it('finds the persona by the address alone', () => {
+    expect(demoPersonaFor(CALLUM)).toBeNull();
+    markDemoTab();
+    expect(demoPersonaFor('Callum.Armstrong@hollinsea.example')).toEqual({
+      id: 'programme-manager',
+      name: 'Callum Armstrong',
+    });
+    expect(demoPersonaFor(null)).toBeNull();
+  });
+
+  it('uses the password route for a password, and one message when the demo sign-in fails', async () => {
+    const session = signedInAs(CALLUM);
+    const withPassword = vi.fn(() => Promise.resolve(session));
+    await expect(confirmedSession({ password: 'p', code: '123456' }, withPassword)).resolves.toBe(
+      session,
+    );
+    expect(withPassword).toHaveBeenCalledWith({ password: 'p', code: '123456' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline'))),
+    );
+    try {
+      await expect(
+        confirmedSession({ persona: 'programme-manager' }, withPassword),
+      ).rejects.toMatchObject({ status: 409 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(withPassword).toHaveBeenCalledOnce();
   });
 });
 

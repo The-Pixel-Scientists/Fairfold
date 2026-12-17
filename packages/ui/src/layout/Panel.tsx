@@ -40,7 +40,10 @@ export function Panel({
       {(title !== undefined || actions) && (
         <div className="flex min-h-control flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {title !== undefined && (
-            <Heading id={titleId} className="text-lg font-semibold tracking-tight text-ink">
+            <Heading
+              id={titleId}
+              className="min-w-0 text-lg font-semibold tracking-tight text-ink wrap-break-word"
+            >
               {title}
             </Heading>
           )}

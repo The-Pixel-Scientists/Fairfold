@@ -11,6 +11,9 @@ sixteen steps are the same ones the automated journey tests run
 
 This is pre-release software on synthetic data. Say so when you present it.
 
+For a shorter tour of the seeded demo, one persona at a time with a
+screenshot of each page, see the [persona walkthrough](walkthrough.md).
+
 ## Before you start
 
 ### 1. Start a fresh stack with the demo funders

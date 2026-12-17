@@ -8,8 +8,10 @@ import type { CustomValues } from '@pixel-scientists/domain/platform';
 import {
   getOrganisationFields,
   getOrganisationHistory,
+  getPersonFields,
   getPersonHistory,
   updateOrganisationFields,
+  updatePersonFields,
 } from '@pixel-scientists/party/contracts';
 
 import {
@@ -42,6 +44,12 @@ export const loadOrganisationFields = (organisationId: string) =>
 
 export const saveOrganisationFields = (organisationId: string, values: CustomValues) =>
   call(updateOrganisationFields, { params: { organisationId }, body: { values } });
+
+export const loadPersonFields = (personId: string) =>
+  call(getPersonFields, { params: { personId } });
+
+export const savePersonFields = (personId: string, values: CustomValues) =>
+  call(updatePersonFields, { params: { personId }, body: { values } });
 
 export const loadPerson = (personId: string) =>
   orNotFound(() => call(getPersonRecord, { params: { personId } }));
