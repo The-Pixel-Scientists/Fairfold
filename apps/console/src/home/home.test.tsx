@@ -88,6 +88,27 @@ describe('the console home', () => {
     expect(screen.getByRole('region', { name: 'Go to' })).toBeTruthy();
   });
 
+  it('tells a due diligence officer which checks have expired or are running out', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['due_diligence_officer'], modules: ['assure'] })),
+      'GET /console/checks': ok({
+        checks: [],
+        counts: { in_progress: 0, complete: 9, expiring: 2, expired: 1 },
+        truncated: false,
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('1 due diligence check has expired');
+    expect(titles[1]).toContain('2 due diligence checks expire soon');
+    expect(titles).toHaveLength(2);
+    expect(waiting.getByRole('link', { name: 'Check again' }).getAttribute('href')).toBe(
+      '/northfield/assure/checks?status=expired',
+    );
+  });
+
   it('shows a reviewer only their own reviews, and asks for nothing else', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),

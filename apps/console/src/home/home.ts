@@ -9,6 +9,7 @@
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
+import { listChecks } from '@pixel-scientists/assure/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { getLadder, listGrants, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals } from '@pixel-scientists/grants/contracts';
@@ -55,7 +56,7 @@ const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info:
 export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
-  const [reviews, approvals, ladder, unsent, all, mine, mineLate, payments, myTasks] =
+  const [reviews, approvals, ladder, unsent, all, mine, mineLate, payments, myTasks, checks] =
     await Promise.all([
       grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
       can('platform.approvals.decide')
@@ -70,6 +71,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
         : null,
       can('platform.tasks.use') ? settle(callApi(getMyTasks, {})) : null,
+      on('assure') && can('assure.checklists.complete')
+        ? settle(callApi(listChecks, { query: {} }))
+        : null,
     ]);
 
   const tasks: Task[] = [];
@@ -129,6 +133,38 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
           : 'Someone else asked, and you may decide. There are more than shown.',
       to: '/approvals',
       action: 'Decide',
+    });
+  }
+  if (checks !== null) {
+    add({
+      key: 'expired_checks',
+      tone: 'danger',
+      count: checks.counts.expired,
+      one: 'due diligence check has expired',
+      other: 'due diligence checks have expired',
+      detail: 'Their checks are out of date. Start a new check for each.',
+      to: '/assure/checks?status=expired',
+      action: 'Check again',
+    });
+    add({
+      key: 'expiring_checks',
+      tone: 'warning',
+      count: checks.counts.expiring,
+      one: 'due diligence check expires soon',
+      other: 'due diligence checks expire soon',
+      detail: 'Start the next check before the current one runs out.',
+      to: '/assure/checks?status=expiring',
+      action: 'Plan them',
+    });
+    add({
+      key: 'checks_under_way',
+      tone: 'info',
+      count: checks.counts.in_progress,
+      one: 'due diligence check under way',
+      other: 'due diligence checks under way',
+      detail: 'Started and not yet finished.',
+      to: '/assure/checks?status=in_progress',
+      action: 'Finish them',
     });
   }
   if (ladder !== null) {
