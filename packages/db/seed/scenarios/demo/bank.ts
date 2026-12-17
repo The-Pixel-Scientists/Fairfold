@@ -69,7 +69,7 @@ export function fingerprintForDemo(
 }
 
 /** The first member holding `role`, which writePaymentRoles() gave. */
-async function holder(writer: PartWriter, role: string): Promise<string> {
+export async function holder(writer: PartWriter, role: string): Promise<string> {
   const { rows } = await writer.client.query<{ id: string }>(
     'SELECT id FROM app.membership WHERE tenant_id = $1 AND $2 = ANY (roles) ORDER BY created_at, id LIMIT 1',
     [writer.tenantId, role],
@@ -81,7 +81,7 @@ async function holder(writer: PartWriter, role: string): Promise<string> {
 
 /** Run after writeTools(): the payees are those Payments is waiting to pay. */
 export async function writeBankDetails(writer: PartWriter, secret: string): Promise<void> {
-  const { client, insert, tenantId } = writer;
+  const { client, tenantId } = writer;
   const { rows: payees } = await client.query<{ party_id: string; name: string }>(
     `SELECT o.id AS party_id, o.name
        FROM finance.payment_request r
@@ -97,48 +97,76 @@ export async function writeBankDetails(writer: PartWriter, secret: string): Prom
   const enteredBy = await holder(writer, 'payments_preparer');
   const verifiedBy = await holder(writer, 'payments_approver');
 
-  await backdated(
-    client,
-    [
-      // A seeded version is entered with no session open, and keeps its own times.
-      [TABLE, 'check_bank_account_version_insert'],
-      ['finance.bank_account_verification', 'check_bank_account_verification'],
-    ],
-    async () => {
-      for (const [index, payee] of payees.entries()) {
-        const versionId = randomUUID();
-        const sortCode = `0099${String(index + 1).padStart(2, '0')}`;
-        const accountNumber = String(12_345_678 + index);
-        const seal = (column: Column, value: string) =>
-          sealForDemo(secret, { column, versionId, tenantId }, value);
-        const entered = new Date(Date.now() - (30 + index) * DAY);
-        const approved = new Date(entered.getTime() + DAY);
-        await insert(TABLE, {
-          tenant_id: tenantId,
-          id: versionId,
-          payee_party_id: payee.party_id,
-          account_name: seal('account_name', payee.name),
-          sort_code: seal('sort_code', sortCode),
-          account_number: seal('account_number', accountNumber),
-          key_version: KEY_VERSION,
-          account_last4: accountNumber.slice(-4),
-          fingerprint: fingerprintForDemo(secret, tenantId, sortCode, accountNumber),
-          cop_result: 'match',
-          status: 'approved',
-          proposed_by: enteredBy,
-          proposed_at: entered,
-          approved_at: approved,
-          // Three working days at most is five calendar days.
-          active_from: new Date(approved.getTime() + 5 * DAY),
-        });
-        await insert('finance.bank_account_verification', {
-          tenant_id: tenantId,
-          version_id: versionId,
-          verified_by: verifiedBy,
-          method: 'phone_on_record',
-          verified_at: approved,
-        });
-      }
-    },
-  );
+  await backdated(client, BANK_TRIGGERS, async () => {
+    for (const [index, payee] of payees.entries()) {
+      await writeBankVersion(writer, secret, {
+        payee,
+        index,
+        entered: new Date(Date.now() - (30 + index) * DAY),
+        enteredBy,
+        verifiedBy,
+      });
+    }
+  });
+}
+
+/** The triggers a seeded version and its check pass by: no session is open, and each keeps its own times. */
+export const BANK_TRIGGERS = [
+  [TABLE, 'check_bank_account_version_insert'],
+  ['finance.bank_account_verification', 'check_bank_account_verification'],
+] as const;
+
+export interface BankVersion {
+  readonly payee: { readonly party_id: string; readonly name: string };
+  /** Counts the payees, for an account number of their own; the first two keep 00-99-01 and 00-99-02. */
+  readonly index: number;
+  readonly entered: Date;
+  readonly enteredBy: string;
+  readonly verifiedBy: string;
+}
+
+/**
+ * One payee's approved bank details, entered on `entered`, checked by phone
+ * and approved a day later, in use five days after that. Call it inside
+ * backdated(BANK_TRIGGERS). Gives the version's id and when it came into use.
+ */
+export async function writeBankVersion(
+  writer: PartWriter,
+  secret: string,
+  { payee, index, entered, enteredBy, verifiedBy }: BankVersion,
+): Promise<{ id: string; activeFrom: Date }> {
+  const { insert, tenantId } = writer;
+  const versionId = randomUUID();
+  const sortCode = `0099${String((index % 99) + 1).padStart(2, '0')}`;
+  const accountNumber = String(12_345_678 + index);
+  const seal = (column: Column, value: string) =>
+    sealForDemo(secret, { column, versionId, tenantId }, value);
+  const approved = new Date(entered.getTime() + DAY);
+  // Three working days at most is five calendar days.
+  const activeFrom = new Date(approved.getTime() + 5 * DAY);
+  await insert(TABLE, {
+    tenant_id: tenantId,
+    id: versionId,
+    payee_party_id: payee.party_id,
+    account_name: seal('account_name', payee.name),
+    sort_code: seal('sort_code', sortCode),
+    account_number: seal('account_number', accountNumber),
+    key_version: KEY_VERSION,
+    account_last4: accountNumber.slice(-4),
+    fingerprint: fingerprintForDemo(secret, tenantId, sortCode, accountNumber),
+    cop_result: 'match',
+    status: 'approved',
+    proposed_by: enteredBy,
+    proposed_at: entered,
+    approved_at: approved,
+    active_from: activeFrom,
+  });
+  await insert('finance.bank_account_verification', {
+    tenant_id: tenantId,
+    version_id: versionId,
+    verified_by: verifiedBy,
+    method: 'phone_on_record',
+    verified_at: approved,
+  });
+  return { id: versionId, activeFrom };
 }

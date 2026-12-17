@@ -43,6 +43,7 @@ import { writePrivacy } from './scenarios/demo/privacy.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
+import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
@@ -88,6 +89,7 @@ export async function writeDemo(
     await writeTools(writer);
     if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);
     await writeArchive(writer);
+    if (bankDetailsSecret !== undefined) await writePaymentRuns(writer, bankDetailsSecret);
     await writeOwnFields(writer);
     await writeDemoFlow(writer);
     await writeDepth(writer);
