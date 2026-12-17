@@ -23,6 +23,16 @@ import {
 const loadLive = (organisation: string) =>
   loadRiskRegister({ organisation, status: 'live' }).catch(() => null);
 
+/** "2 open, 1 being managed." leaving out what is none, so a panel never says "0 open". */
+function summaryOf(totals: { open: number; managed: number; serious: number }): string {
+  const parts = [
+    totals.open > 0 ? `${String(totals.open)} open` : null,
+    totals.managed > 0 ? `${String(totals.managed)} being managed` : null,
+    totals.serious > 0 ? `${String(totals.serious)} rated high or severe` : null,
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? 'No live risks.' : `${parts.join(', ')}.`;
+}
+
 export function OrganisationRisksPanel({ organisationId }: { organisationId: string }) {
   const categoryWord = useRiskCategoryWord();
   const { state } = useLoad(loadLive, organisationId);
@@ -71,10 +81,7 @@ export function OrganisationRisksPanel({ organisationId }: { organisationId: str
   ];
   return (
     <Panel title="Risks" actions={<Link to={RISKS_PATH}>Open the risk register</Link>}>
-      <p className="text-body text-muted">
-        {totals.open} open, {totals.managed} being managed
-        {totals.serious > 0 && `, ${String(totals.serious)} rated high or severe`}.
-      </p>
+      <p className="text-body text-muted">{summaryOf(totals)}</p>
       <DataTable
         caption="Live risks on this organisation's applications and grants"
         captionHidden

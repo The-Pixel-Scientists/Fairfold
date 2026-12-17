@@ -292,6 +292,38 @@ function namesOf(stages: readonly Stage[]): ReadonlyMap<string, string> {
   );
 }
 
+/** The wall clock in `timeZone` now, as a round's `2027-02-02T09:00`, so the two compare as text. */
+function wallClockIn(timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date())
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year ?? ''}-${parts.month ?? ''}-${parts.day ?? ''}T${parts.hour ?? ''}:${parts.minute ?? ''}`;
+}
+
+/** When the round takes applications, in the tense of today: a closed round says it closed. */
+function windowWords(round: { opensAt: string; closesAt: string; timeZone: string }): string {
+  const now = wallClockIn(round.timeZone);
+  const opens = formatLocal(round.opensAt);
+  const closes = formatLocal(round.closesAt);
+  if (now >= round.closesAt) {
+    return `Applications opened on ${opens} and closed on ${closes} (${round.timeZone}).`;
+  }
+  if (now >= round.opensAt) {
+    return `Open for applications now, until ${closes} (${round.timeZone}).`;
+  }
+  return `Applications open on ${opens} and close on ${closes} (${round.timeZone}).`;
+}
+
 function RoundOverview({ roundId }: { roundId: string }) {
   const { state, retry } = useLoad(loadRound, roundId);
   const loaded = state.status === 'ready' ? state.value : null;
@@ -310,10 +342,7 @@ function RoundOverview({ roundId }: { roundId: string }) {
             : undefined
         }
         title={loaded?.round.title ?? 'Round'}
-        description={
-          loaded &&
-          `Applications open on ${formatLocal(loaded.round.opensAt)} and close on ${formatLocal(loaded.round.closesAt)} (${loaded.round.timeZone}).`
-        }
+        description={loaded && windowWords(loaded.round)}
         actions={
           <>
             <LinkButton to={dashboardPath(roundId)}>Dashboard</LinkButton>
