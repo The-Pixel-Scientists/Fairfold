@@ -79,6 +79,25 @@ export async function holder(writer: PartWriter, role: string): Promise<string> 
   return id;
 }
 
+/**
+ * The two members who approve payments, never the one who prepares them:
+ * bank details need two approvers, and each checks the details by phone.
+ */
+export async function approversOf(writer: PartWriter): Promise<readonly [string, string]> {
+  const preparer = await holder(writer, 'payments_preparer');
+  const { rows } = await writer.client.query<{ id: string }>(
+    `SELECT id FROM app.membership
+      WHERE tenant_id = $1 AND 'payments_approver' = ANY (roles) AND id <> $2
+      ORDER BY created_at, id LIMIT 2`,
+    [writer.tenantId, preparer],
+  );
+  const [first, second] = rows.map(({ id }) => id);
+  if (first === undefined || second === undefined) {
+    throw new Error('The demo funder needs two payment approvers.');
+  }
+  return [first, second];
+}
+
 /** Run after writeTools(): the payees are those Payments is waiting to pay. */
 export async function writeBankDetails(writer: PartWriter, secret: string): Promise<void> {
   const { client, tenantId } = writer;
@@ -95,7 +114,7 @@ export async function writeBankDetails(writer: PartWriter, secret: string): Prom
   if (payees.length === 0) throw new Error('The demo funder has no payee waiting in Payments.');
 
   const enteredBy = await holder(writer, 'payments_preparer');
-  const verifiedBy = await holder(writer, 'payments_approver');
+  const verifiedBy = await approversOf(writer);
 
   await backdated(client, BANK_TRIGGERS, async () => {
     for (const [index, payee] of payees.entries()) {
@@ -122,7 +141,8 @@ export interface BankVersion {
   readonly index: number;
   readonly entered: Date;
   readonly enteredBy: string;
-  readonly verifiedBy: string;
+  /** Each approver, who checked the details by phone before approving them. */
+  readonly verifiedBy: readonly string[];
 }
 
 /**
@@ -161,12 +181,14 @@ export async function writeBankVersion(
     approved_at: approved,
     active_from: activeFrom,
   });
-  await insert('finance.bank_account_verification', {
-    tenant_id: tenantId,
-    version_id: versionId,
-    verified_by: verifiedBy,
-    method: 'phone_on_record',
-    verified_at: approved,
-  });
+  for (const [order, member] of verifiedBy.entries()) {
+    await insert('finance.bank_account_verification', {
+      tenant_id: tenantId,
+      version_id: versionId,
+      verified_by: member,
+      method: 'phone_on_record',
+      verified_at: new Date(approved.getTime() - (verifiedBy.length - 1 - order) * 3_600_000),
+    });
+  }
   return { id: versionId, activeFrom };
 }

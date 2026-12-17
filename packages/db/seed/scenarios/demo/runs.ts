@@ -25,6 +25,7 @@ import type { PartWriter } from '../wave1/write.ts';
 import {
   BANK_TRIGGERS,
   fingerprintForDemo,
+  approversOf,
   holder,
   sealForDemo,
   writeBankVersion,
@@ -149,16 +150,7 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
 
   const preparer = await holder(writer, 'payments_preparer');
   const releaser = await holder(writer, 'payments_releaser');
-  const { rows: approverRows } = await client.query<{ id: string }>(
-    `SELECT id FROM app.membership
-      WHERE tenant_id = $1 AND 'payments_approver' = ANY (roles) AND id <> $2
-      ORDER BY created_at, id LIMIT 2`,
-    [tenantId, preparer],
-  );
-  const approvers = approverRows.map(({ id }) => id);
-  if (approvers.length < 2) throw new Error('The demo funder needs two payment approvers.');
-  // The one who checks bank details by phone is an approver; the one who enters them never approves.
-  const verifier = approvers[0] ?? '';
+  const approvers = await approversOf(writer);
   const { rows: policy } = await client.query<{ days: number }>(
     `SELECT days FROM app.retention_policy WHERE tenant_id = $1 AND policy = 'audit'`,
     [tenantId],
@@ -182,7 +174,7 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
         index,
         entered: at(row.paid_on, -42, 10),
         enteredBy: preparer,
-        verifiedBy: verifier,
+        verifiedBy: approvers,
       });
       versions.set(row.organisation_id, version.id);
       index += 1;
