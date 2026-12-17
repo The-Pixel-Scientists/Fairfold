@@ -17,12 +17,18 @@
 // approval workflow is stored as Payments ships it, which a test in
 // apps/api checks against modules/finance.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { defineWorkflow, workflowDefinitionSchema } from '@pixel-scientists/domain/workflow';
 
 import type { PartWriter } from '../wave1/write.ts';
-import { BANK_TRIGGERS, holder, writeBankVersion } from './bank.ts';
+import {
+  BANK_TRIGGERS,
+  fingerprintForDemo,
+  holder,
+  sealForDemo,
+  writeBankVersion,
+} from './bank.ts';
 import { backdated } from './desk.ts';
 
 const DAY = 86_400_000;
@@ -57,6 +63,41 @@ export const shippedPaymentRunWorkflow = workflowDefinitionSchema.parse(
         approveLabel: 'Approve payment run',
         rejectLabel: 'Reject payment run',
         permission: 'finance.payment_runs.approve',
+        approvers: 2,
+        minApprovers: 1,
+        movesMoney: true,
+      },
+    ],
+  }),
+);
+
+/** Payments' approval of a change to bank details, as modules/finance ships it. */
+export const shippedBankDetailsWorkflow = workflowDefinitionSchema.parse(
+  defineWorkflow({
+    key: 'finance.bank_details',
+    version: 1,
+    sensitiveRead: false,
+    states: [
+      { id: 'proposed', label: 'Waiting for approval' },
+      { id: 'approved', label: 'Approved', terminal: true },
+    ],
+    initial: 'proposed',
+    transitions: [
+      {
+        from: 'proposed',
+        to: 'approved',
+        label: 'Approve bank details',
+        permission: 'finance.bank_details.approve',
+        approval: 'approve_change',
+      },
+    ],
+    approvalSteps: [
+      {
+        id: 'approve_change',
+        label: 'Approve a change to bank details',
+        approveLabel: 'Approve bank details',
+        rejectLabel: 'Reject bank details',
+        permission: 'finance.bank_details.approve',
         approvers: 2,
         minApprovers: 1,
         movesMoney: true,
@@ -282,6 +323,104 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
           used.add(versionOf);
         }
       }
+    },
+  );
+
+  // One payee has just moved bank: its new details wait for the two approvers.
+  const payee = paid.at(-1);
+  if (payee !== undefined) {
+    await writePendingChange(writer, secret, {
+      payee: { party_id: payee.organisation_id, name: payee.name },
+      enteredBy: preparer,
+      index: versions.size + 50,
+    });
+  }
+}
+
+/**
+ * New bank details for `payee`, entered two days ago by whoever prepares
+ * payments and waiting for both approvers, so Approvals has a request in it
+ * and a persona can check the details and approve them.
+ */
+async function writePendingChange(
+  writer: PartWriter,
+  secret: string,
+  {
+    payee,
+    enteredBy,
+    index,
+  }: {
+    payee: { party_id: string; name: string };
+    enteredBy: string;
+    index: number;
+  },
+): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const entered = new Date(Date.now() - 2 * DAY);
+  await backdated(
+    client,
+    [
+      ...BANK_TRIGGERS,
+      ['app.workflow_definition', 'set_created_at'],
+      ['app.workflow_definition', 'check_workflow_definition'],
+      ['app.workflow_definition_version', 'set_created_at'],
+      ['app.workflow_definition_version', 'check_workflow_definition_version'],
+      ['app.approval_request', 'check_approval_request'],
+      ['finance.bank_account_version_approval', 'check_approval_link'],
+      ['finance.bank_account_version_approval', 'check_bank_account_version_approval'],
+    ],
+    async () => {
+      const stored = new Date(entered.getTime() - 200 * DAY);
+      const definitionId = await insert('app.workflow_definition', {
+        tenant_id: tenantId,
+        key: shippedBankDetailsWorkflow.key,
+        created_by: enteredBy,
+        created_at: stored,
+      });
+      const definitionVersion = await insert('app.workflow_definition_version', {
+        tenant_id: tenantId,
+        definition_id: definitionId,
+        version: 1,
+        document: JSON.stringify(shippedBankDetailsWorkflow),
+        created_by: enteredBy,
+        created_at: stored,
+      });
+      const versionId = randomUUID();
+      const sortCode = `0099${String((index % 99) + 1).padStart(2, '0')}`;
+      const accountNumber = String(12_345_678 + index);
+      const seal = (column: 'account_name' | 'sort_code' | 'account_number', value: string) =>
+        sealForDemo(secret, { column, versionId, tenantId }, value);
+      await insert('finance.bank_account_version', {
+        tenant_id: tenantId,
+        id: versionId,
+        payee_party_id: payee.party_id,
+        account_name: seal('account_name', payee.name),
+        sort_code: seal('sort_code', sortCode),
+        account_number: seal('account_number', accountNumber),
+        key_version: 1,
+        account_last4: accountNumber.slice(-4),
+        fingerprint: fingerprintForDemo(secret, tenantId, sortCode, accountNumber),
+        cop_result: 'match',
+        status: 'proposed',
+        proposed_by: enteredBy,
+        proposed_at: entered,
+      });
+      const requestId = await insert('app.approval_request', {
+        tenant_id: tenantId,
+        definition_version_id: definitionVersion,
+        definition_key: shippedBankDetailsWorkflow.key,
+        step_id: 'approve_change',
+        required_approvals: 2,
+        status: 'pending',
+        requested_by: enteredBy,
+        requested_at: entered,
+        updated_at: entered,
+      });
+      await insert('finance.bank_account_version_approval', {
+        tenant_id: tenantId,
+        version_id: versionId,
+        approval_request_id: requestId,
+      });
     },
   );
 }
