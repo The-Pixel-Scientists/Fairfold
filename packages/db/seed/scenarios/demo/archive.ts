@@ -758,6 +758,34 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
     bulk,
   );
 
+  // Each archive application and released decision on its organisation's
+  // timeline, as crm's worker adds them from grants' events for live ones.
+  for (const [kind, sql] of [
+    [
+      'application_submitted',
+      `SELECT a.organisation_id, a.submitted_at, 'grants.application', a.id
+         FROM grants.application a
+        WHERE a.tenant_id = $1 AND a.status <> 'draft' AND a.organisation_id IS NOT NULL`,
+    ],
+    [
+      'decision_released',
+      `SELECT a.organisation_id, d.released_at, 'grants.decision', d.id
+         FROM grants.decision d
+         JOIN grants.application a ON a.id = d.application_id
+        WHERE d.tenant_id = $1 AND d.released_at IS NOT NULL AND a.organisation_id IS NOT NULL`,
+    ],
+  ] as const) {
+    await client.query(
+      `INSERT INTO crm.interaction
+              (tenant_id, party_id, kind, occurred_at, source_module, source_entity_type, source_entity_id)
+       SELECT $1, f.party_id, $2, f.occurred_at, 'grants', f.entity_type, f.entity_id
+         FROM (${sql}) AS f (party_id, occurred_at, entity_type, entity_id)
+       ON CONFLICT ON CONSTRAINT interaction_event DO NOTHING`,
+      [tenantId, kind],
+    );
+  }
+  ids['crm.interaction'] ??= [];
+
   // Planner statistics for the new rows, which autovacuum would gather later.
   for (const table of Object.keys(ids)) {
     await client.query(
