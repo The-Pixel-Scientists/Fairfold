@@ -110,6 +110,9 @@ describe('what an API client may hold (ADR 0044)', () => {
         'privacy.requests.erase',
         'platform.break_glass.use',
         'assure.screening.decide',
+        'finance.bank_details.approve',
+        'finance.payment_runs.approve',
+        'finance.payment_runs.release',
       ]),
     );
   });

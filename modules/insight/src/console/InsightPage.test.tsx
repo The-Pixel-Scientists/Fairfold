@@ -487,6 +487,15 @@ describe('insight data contracts', () => {
 
     expect(await screen.findByText('Public')).toBeTruthy();
   });
+
+  it('names a module as the menu does', async () => {
+    stubApi({ 'GET /api/console/data-contracts': { status: 200, body: contracts } });
+    openInsight('?view=contract&module=assure');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Due Diligence data contract' }),
+    ).toBeTruthy();
+  });
 });
 
 describe('insight dashboards', () => {

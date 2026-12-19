@@ -12,7 +12,7 @@ import {
 
 import type { DataContractList } from '../../contracts/index.ts';
 import { loadDataContracts } from '../api.ts';
-import { classLabels, plainName } from '../format.ts';
+import { classLabels, moduleName, plainName } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { Section } from '../parts.tsx';
 
@@ -50,7 +50,7 @@ const columns: readonly Column<ContractColumn>[] = [
 
 export default function ContractPage({ module }: { module: string }) {
   const { state, retry } = useLoad(loadDataContracts);
-  const title = `${plainName(module)} data contract`;
+  const title = `${moduleName(module)} data contract`;
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader

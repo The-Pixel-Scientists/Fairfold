@@ -61,8 +61,10 @@ export function GrantLink({ applicationId, of, className }: GrantLinkProps) {
   const { read: counted } = useRead(read);
   const waiting = counted.status === 'ready' ? counted.data : 0;
   const name = word('award.overview');
-  // One label, so a screen reader reads "Your grant, 2 to do" with no stray pause.
-  const label = `${name}${of === undefined ? '' : ` for ${of}`}${waiting > 0 ? `, ${String(waiting)} to do` : ''}`;
+  // One label, so a screen reader reads "Your grant, 2 to do" with no stray pause. What is to
+  // do comes before the application's name, so the label holds the words on the button in
+  // their order (WCAG 2.5.3) and speech control can find it by them.
+  const label = `${name}${waiting > 0 ? `, ${String(waiting)} to do` : ''}${of === undefined ? '' : `, for ${of}`}`;
   return (
     <Link
       to={grantPath(applicationId)}

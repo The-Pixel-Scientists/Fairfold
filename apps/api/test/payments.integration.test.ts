@@ -482,6 +482,13 @@ describe('payment runs', () => {
       status: 'submitted',
       releaseProblem: 'approval_needed',
     });
+    // While it waits, only its maker can cancel it: nobody else can withdraw the request.
+    const colleague = await addActor(tenantA, ['payments_preparer']);
+    await refused(call(colleague, 'POST', `/runs/${run.id}/cancel`), 'runWaitingNotYours');
+    expect(await ok<Run>(call(clerk, 'GET', `/runs/${run.id}`))).toMatchObject({
+      status: 'submitted',
+      approval: { status: 'pending' },
+    });
     expect((await call(clerk, 'POST', `/runs/${run.id}/approve`)).status).toBe(403);
     await ok(call(checkerA, 'POST', `/runs/${run.id}/approve`));
     const approved = await ok<Run>(call(checkerB, 'POST', `/runs/${run.id}/approve`));

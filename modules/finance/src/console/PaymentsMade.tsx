@@ -30,7 +30,7 @@ const paidColumns: readonly Column<PaymentRequest>[] = [
     key: 'amount',
     header: 'Amount',
     align: 'end',
-    cell: (payment) => pounds(payment.amountMinor),
+    cell: (payment) => pounds(payment.amountMinor, payment.currency),
   },
 ];
 
@@ -41,7 +41,7 @@ function Made({ ledger }: { ledger: PaymentLedger }) {
         label="Paid to this payee"
         items={[
           { label: 'Payments', value: String(ledger.totals.payments) },
-          { label: 'Paid in all', value: pounds(ledger.totals.paidMinor) },
+          { label: 'Paid in all', value: pounds(ledger.totals.paidMinor, ledger.currency) },
           { label: 'Last paid', value: lastPaid(ledger.payments) },
         ]}
       />

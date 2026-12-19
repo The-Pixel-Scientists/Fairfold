@@ -620,6 +620,10 @@ export const decidingPermissions = [
   'platform.break_glass.use',
   'assure.screening.decide',
   'connect.clients.manage',
+  // Paying: approving the account money goes to, approving a run and releasing its file.
+  'finance.bank_details.approve',
+  'finance.payment_runs.approve',
+  'finance.payment_runs.release',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

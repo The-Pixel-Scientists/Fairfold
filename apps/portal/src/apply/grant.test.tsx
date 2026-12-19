@@ -263,7 +263,9 @@ describe('the ways to the grant page', () => {
     open('/northfield/applications');
     const name = 'Community Spaces Fund, Spring 2027';
     expect(
-      await screen.findByRole('link', { name: new RegExp(`^Your grant for ${name}`) }),
+      await screen.findByRole('link', {
+        name: new RegExp(`^Your grant(, \\d+ to do)?, for ${name}$`),
+      }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: `See your application for ${name}` })).toHaveProperty(
       'pathname',

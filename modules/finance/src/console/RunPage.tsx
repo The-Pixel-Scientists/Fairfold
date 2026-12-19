@@ -11,6 +11,7 @@ import {
   buttonClassName,
   DataTable,
   DateInput,
+  Dialog,
   ErrorSummary,
   formatTime,
   Link,
@@ -127,6 +128,7 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
   const canPrepare = useCan('finance.payment_runs.prepare');
   const canApprove = useCan('finance.payment_runs.approve');
   const canRelease = useCan('finance.payment_runs.release');
+  const [asking, setAsking] = useState(false);
 
   const release = () =>
     action.run(
@@ -139,22 +141,54 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
       (file) => `Payment file ${file.fileName} saved. Upload it to your bank.`,
     );
 
+  const cancelNow = () =>
+    action.run(
+      () => cancelRun(run.id),
+      (cancelled) => {
+        setRun(cancelled);
+        return 'Payment run cancelled. Its payments are waiting again.';
+      },
+    );
+  // Once the file is saved it may be with the bank, where cancelling here stops nothing: the
+  // payments would wait again and the next run would pay them a second time. So ask first.
   const cancel = canPrepare && run.status !== 'paid' && run.status !== 'cancelled' && (
     <div>
       <Button
         variant="quiet"
-        onClick={() =>
-          void action.run(
-            () => cancelRun(run.id),
-            (cancelled) => {
-              setRun(cancelled);
-              return 'Payment run cancelled. Its payments are waiting again.';
-            },
-          )
-        }
+        onClick={() => {
+          if (run.status === 'released') setAsking(true);
+          else void cancelNow();
+        }}
       >
         Cancel this run
       </Button>
+      <Dialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Cancel a run whose payment file is saved?"
+        description="Cancelling here does not stop your bank. If the payment file has been uploaded, the bank still pays it, and these payments would wait again and could be paid twice. Cancel only if the file was never uploaded, or your bank has confirmed it stopped the payments."
+        actions={
+          <>
+            <Button
+              data-autofocus
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              Keep the run
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setAsking(false);
+                void cancelNow();
+              }}
+            >
+              Cancel the run
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 

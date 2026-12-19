@@ -529,13 +529,17 @@ export function runHandlers(deps: FinanceDependencies) {
     const row = await lockRun(tx, input.params.runId);
     if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
     const requestId = (await requestsOf(tx, [row.id])).get(row.id);
-    if (requestId !== undefined && row.created_by === context.membership.id) {
+    if (requestId !== undefined) {
       const [approval] = [
         ...(
           await approvalSummaries(tx, context.membership, PAYMENT_RUN_STEP, [requestId])
         ).values(),
       ];
       if (approval?.status === 'pending') {
+        // Only whoever asked can withdraw the request. Cancelled by anyone else, the run
+        // would go and leave its request waiting in the approvers' lists, where nobody
+        // could ever decide it.
+        if (row.created_by !== context.membership.id) throw refuse('runWaitingNotYours');
         await context.workflow.withdraw(requestId, 'no_longer_needed');
       }
     }

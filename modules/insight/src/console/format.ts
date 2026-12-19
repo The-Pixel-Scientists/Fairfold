@@ -3,6 +3,8 @@
 // Dates and words for kinds, states and classes, as docs/CONTENT-STYLE.md
 // writes them: "1 April 2027".
 
+import { modules, type ModuleId } from '@pixel-scientists/domain/platform';
+
 import type {
   MonitoringBreakdown,
   PublicationKind,
@@ -63,6 +65,11 @@ export const classLabels = { public: 'Public', internal: 'Internal' } as const;
 export function plainName(name: string): string {
   const words = name.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A module by the name people see in the menu: "Due Diligence", not "Assure". */
+export function moduleName(module: string): string {
+  return Object.hasOwn(modules, module) ? modules[module as ModuleId].label : plainName(module);
 }
 
 /**

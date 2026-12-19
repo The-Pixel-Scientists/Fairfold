@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { id, open, PAYEE, request, session, stubFetch } from './harness.test.tsx';
+import { totalWords } from './LedgerExportPage.tsx';
 import { spans } from './LedgerPage.tsx';
 
 const reader = session([]);
@@ -74,6 +75,42 @@ describe('the payments ledger', () => {
     );
     expect(await screen.findByText('1 November 2026 to 30 November 2026')).toBeTruthy();
     expect(sent.at(-1)?.key).toBe('GET /ledger?from=2026-11-01&to=2026-11-30');
+  });
+
+  it('shows each payment in its own currency, and the total in the funder’s base currency', async () => {
+    stubFetch({
+      'GET /ledger': {
+        status: 200,
+        body: ledger(
+          [
+            paid(10, '2026-12-02', {
+              amountMinor: 1_000_000,
+              currency: 'EUR',
+              base: { amountMinor: 851_250, currency: 'GBP', rate: '0.85125' },
+            }),
+          ],
+          { totals: { payments: 1, paidMinor: 851_250 } },
+        ),
+      },
+    });
+    open('/payments/ledger', reader);
+
+    const table = await screen.findByRole('table', { name: 'Payments made, newest first' });
+    expect(within(table).getAllByRole('row')[1]?.textContent).toContain('€10,000');
+    expect(screen.getByRole('group', { name: 'Paid in this span' }).textContent).toContain(
+      'Paid£8,512.50',
+    );
+  });
+
+  it('totals an export in each currency it holds', () => {
+    expect(
+      totalWords([
+        { amountMinor: 425_000, currency: 'GBP' },
+        { amountMinor: 100_000, currency: 'EUR' },
+        { amountMinor: 50_000, currency: 'GBP' },
+      ]),
+    ).toBe('£4,750 and €1,000');
+    expect(totalWords([])).toBe('£0');
   });
 
   it('shows a payee what they have been paid, with a way to the whole ledger', async () => {

@@ -331,12 +331,15 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
                   {canChange && (
                     <Button
                       variant="quiet"
-                      aria-label={`End ${nameOf(role.member)}'s role as ${words.role(role.role).toLowerCase()} today`}
                       onClick={() => {
                         end(role);
                       }}
                     >
+                      {/* The words on the button come first in its name (WCAG 2.5.3). */}
                       End today
+                      <span className="sr-only">
+                        : {nameOf(role.member)}’s role as {words.role(role.role).toLowerCase()}
+                      </span>
                     </Button>
                   )}
                 </dd>
