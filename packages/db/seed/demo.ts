@@ -39,6 +39,7 @@ import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
+import { writeLifecycle } from './scenarios/demo/lifecycle.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
@@ -93,6 +94,7 @@ export async function writeDemo(
     await writeOwnFields(writer);
     await writeDemoFlow(writer);
     await writeDepth(writer);
+    await writeLifecycle(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

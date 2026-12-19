@@ -3,8 +3,10 @@
 // One payee's bank details, newest first. Details are entered by one member
 // and approved by another, who records how they checked them with the payee;
 // approved details wait out a cooling-off period before payments use them.
-// Only the last four digits of an account number show here. The whole details
-// come from the reveal route, on request, and each look is recorded.
+// Only the last four characters of an account number or IBAN show here. The
+// whole details come from the reveal route, on request, and each look is
+// recorded. An account is in the UK, has an IBAN, or is elsewhere with its
+// bank's BIC (migration 0322).
 
 import {
   Button,
@@ -16,6 +18,8 @@ import {
   Notice,
   PageHeader,
   Panel,
+  RadioGroup,
+  Select,
   SummaryList,
   Tag,
   useCan,
@@ -28,13 +32,18 @@ import {
 import type { SummaryItem, TagTone } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
+import { countryChoices } from '@pixel-scientists/party/contracts';
+
 import {
+  bankAccountKinds,
   bankDetailsStatuses,
   closeReasons,
   copResults,
   verificationMethods,
 } from '../contracts/index.ts';
 import type {
+  BankAccountKind,
+  BankDetailsInput,
   BankDetailsList,
   BankDetailsReveal,
   BankDetailsStatus,
@@ -50,6 +59,7 @@ import {
   stopDetails,
   withdrawDetails,
 } from './loaders.ts';
+import { PayeeHistory } from './History.tsx';
 import { PAYEES_PATH, PAYMENTS_PATH } from './paths.ts';
 import { PaymentsMadePanel } from './PaymentsMade.tsx';
 import { ReferenceEditor } from './Reference.tsx';
@@ -76,20 +86,62 @@ interface Shared {
   stepUp: StepUp;
 }
 
-const fields = ['accountName', 'sortCode', 'accountNumber', 'rollNumber'] as const;
+const fields = [
+  'kind',
+  'accountName',
+  'sortCode',
+  'accountNumber',
+  'rollNumber',
+  'iban',
+  'country',
+  'bic',
+  'bankCode',
+] as const;
+
+const kindHints: Record<BankAccountKind, string> = {
+  uk: 'A sort code and account number.',
+  iban: 'Most of Europe, the Middle East and some other countries.',
+  international:
+    'An account number and the bank’s BIC (SWIFT code), such as in the US, Africa or Asia.',
+};
+
+/** The country's name in the reader's words, or its code where it has none. */
+export function countryName(code: string): string {
+  return new Intl.DisplayNames('en-GB', { type: 'region' }).of(code) ?? code;
+}
+
+/** What the form holds, as the API takes it, for the kind of account chosen. */
+function detailsOf(kind: BankAccountKind, data: FormData): BankDetailsInput {
+  const accountName = formText(data, 'accountName');
+  switch (kind) {
+    case 'uk':
+      return {
+        kind,
+        accountName,
+        sortCode: formText(data, 'sortCode'),
+        accountNumber: formText(data, 'accountNumber'),
+        rollNumber: formText(data, 'rollNumber'),
+      };
+    case 'iban':
+      return { kind, accountName, iban: formText(data, 'iban'), bic: formText(data, 'bic') };
+    case 'international':
+      return {
+        kind,
+        accountName,
+        country: formText(data, 'country'),
+        bic: formText(data, 'bic'),
+        accountNumber: formText(data, 'accountNumber'),
+        bankCode: formText(data, 'bankCode'),
+      };
+  }
+}
 
 /** Enters a new version of the payee's details, which then waits for someone else to approve it. */
 function EnterDetails({ partyId, refresh, action, stepUp }: Shared & { partyId: string }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [kind, setKind] = useState<BankAccountKind>('uk');
   const form = useSubmit(fields, async (data) => {
-    const saved = await stepUp.run(() =>
-      proposeDetails(partyId, {
-        accountName: formText(data, 'accountName'),
-        sortCode: formText(data, 'sortCode'),
-        accountNumber: formText(data, 'accountNumber'),
-        rollNumber: formText(data, 'rollNumber'),
-      }),
-    );
+    const saved = await stepUp.run(() => proposeDetails(partyId, detailsOf(kind, data)));
     if (saved === null) return;
     formRef.current?.reset();
     await refresh();
@@ -105,6 +157,21 @@ function EnterDetails({ partyId, refresh, action, stepUp }: Shared & { partyId: 
           Take the details from the payee, not from a message asking you to change them. You cannot
           approve details you entered, or approve a payment run that pays them.
         </p>
+        <RadioGroup
+          id="kind"
+          legend="Where is the account?"
+          name="kind"
+          value={kind}
+          onValueChange={(value) => {
+            setKind(value as BankAccountKind);
+          }}
+          options={(Object.keys(bankAccountKinds) as BankAccountKind[]).map((value) => ({
+            value,
+            label: bankAccountKinds[value],
+            hint: kindHints[value],
+          }))}
+          error={form.errorFor('kind')}
+        />
         <FormField
           id="accountName"
           label="Name on the account"
@@ -113,32 +180,108 @@ function EnterDetails({ partyId, refresh, action, stepUp }: Shared & { partyId: 
         >
           <Input name="accountName" autoComplete="off" maxLength={140} />
         </FormField>
-        <FormField
-          id="sortCode"
-          label="Sort code"
-          hint="6 digits, such as 12-34-56."
-          error={form.errorFor('sortCode')}
-          className="w-40"
-        >
-          <Input name="sortCode" inputMode="numeric" autoComplete="off" />
-        </FormField>
-        <FormField
-          id="accountNumber"
-          label="Account number"
-          hint="8 digits."
-          error={form.errorFor('accountNumber')}
-          className="w-48"
-        >
-          <Input name="accountNumber" inputMode="numeric" autoComplete="off" />
-        </FormField>
-        <FormField
-          id="rollNumber"
-          label="Building society roll number (optional)"
-          error={form.errorFor('rollNumber')}
-          className="w-64"
-        >
-          <Input name="rollNumber" autoComplete="off" />
-        </FormField>
+        {kind === 'uk' && (
+          <>
+            <FormField
+              id="sortCode"
+              label="Sort code"
+              hint="6 digits, such as 12-34-56."
+              error={form.errorFor('sortCode')}
+              className="w-64"
+            >
+              <Input name="sortCode" inputMode="numeric" autoComplete="off" />
+            </FormField>
+            <FormField
+              id="accountNumber"
+              label="Account number"
+              hint="8 digits."
+              error={form.errorFor('accountNumber')}
+              className="w-48"
+            >
+              <Input name="accountNumber" inputMode="numeric" autoComplete="off" />
+            </FormField>
+            <FormField
+              id="rollNumber"
+              label="Building society roll number (optional)"
+              error={form.errorFor('rollNumber')}
+              className="w-64"
+            >
+              <Input name="rollNumber" autoComplete="off" />
+            </FormField>
+          </>
+        )}
+        {kind === 'iban' && (
+          <>
+            <FormField
+              id="iban"
+              label="IBAN"
+              hint="Up to 34 letters and numbers, starting with the country, such as DE89 3704 0044 0532 0130 00."
+              error={form.errorFor('iban')}
+              className="max-w-md"
+            >
+              <Input name="iban" autoComplete="off" spellCheck={false} />
+            </FormField>
+            <FormField
+              id="bic"
+              label="BIC or SWIFT code (optional)"
+              hint="8 or 11 letters and numbers. Your bank may need it to pay outside Europe."
+              error={form.errorFor('bic')}
+              className="w-64"
+            >
+              <Input name="bic" autoComplete="off" spellCheck={false} />
+            </FormField>
+          </>
+        )}
+        {kind === 'international' && (
+          <>
+            <FormField
+              id="country"
+              label="Country the bank is in"
+              error={form.errorFor('country')}
+              className="max-w-md"
+            >
+              <Select name="country" defaultValue="">
+                <option value="" disabled>
+                  Choose a country
+                </option>
+                {countryChoices()
+                  .filter(({ code }) => code !== 'GB')
+                  .map(({ code, name }) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+              </Select>
+            </FormField>
+            <FormField
+              id="bic"
+              label="BIC or SWIFT code"
+              hint="8 or 11 letters and numbers, such as CHASUS33."
+              error={form.errorFor('bic')}
+              className="w-64"
+            >
+              <Input name="bic" autoComplete="off" spellCheck={false} />
+            </FormField>
+            <FormField
+              id="accountNumber"
+              label="Account number"
+              hint="Up to 34 letters and numbers."
+              error={form.errorFor('accountNumber')}
+              className="max-w-md"
+            >
+              <Input name="accountNumber" autoComplete="off" spellCheck={false} />
+            </FormField>
+            <FormField
+              id="bankCode"
+              label="Bank code (optional)"
+              hint="Where the country uses one: a routing number in the US, an IFSC in India, a BSB in Australia, a transit number in Canada."
+              error={form.errorFor('bankCode')}
+              className="w-64"
+            >
+              <Input name="bankCode" autoComplete="off" spellCheck={false} />
+            </FormField>
+          </>
+        )}
         <div>
           <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
             Save bank details
@@ -180,8 +323,14 @@ function Reveal({ version, action }: { version: BankDetailsVersion; action: Acti
       <SummaryList
         items={[
           { term: 'Name on the account', value: shown.accountName },
-          { term: 'Sort code', value: shown.sortCode },
-          { term: 'Account number', value: shown.accountNumber },
+          ...(shown.kind === 'uk' ? [] : [{ term: 'Country', value: countryName(shown.country) }]),
+          ...(shown.sortCode === '' ? [] : [{ term: 'Sort code', value: shown.sortCode }]),
+          ...(shown.iban === '' ? [] : [{ term: 'IBAN', value: shown.iban }]),
+          ...(shown.accountNumber === ''
+            ? []
+            : [{ term: 'Account number', value: shown.accountNumber }]),
+          ...(shown.bic === '' ? [] : [{ term: 'BIC or SWIFT code', value: shown.bic }]),
+          ...(shown.bankCode === '' ? [] : [{ term: 'Bank code', value: shown.bankCode }]),
           ...(shown.rollNumber === '' ? [] : [{ term: 'Roll number', value: shown.rollNumber }]),
         ]}
       />
@@ -214,6 +363,13 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
   };
 
   const facts: SummaryItem[] = [
+    ...(version.kind === 'uk'
+      ? []
+      : [
+          { term: 'Kind of account', value: bankAccountKinds[version.kind] },
+          { term: 'Country', value: countryName(version.country) },
+        ]),
+    ...(version.bic === null ? [] : [{ term: 'BIC or SWIFT code', value: version.bic }]),
     { term: 'Entered', value: formatTime(version.proposedAt) },
     ...(version.approvedAt === null
       ? []
@@ -221,7 +377,9 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
     ...(status === 'cooling_off' && version.activeFrom !== null
       ? [{ term: 'Payments can use them from', value: formatTime(version.activeFrom) }]
       : []),
-    { term: 'Name check with the bank', value: copResults[version.copResult] },
+    ...(version.kind === 'uk'
+      ? [{ term: 'Name check with the bank', value: copResults[version.copResult] }]
+      : []),
     {
       term: 'Checked with the payee',
       value:
@@ -255,9 +413,8 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
       <div className="flex flex-col gap-4">
         {version.sameDetailsElsewhere && status !== 'rejected' && status !== 'withdrawn' && (
           <Notice tone="warning" title="Another payee has used this account">
-            The same sort code and account number is, or was, on record for a different payee. That
-            can be innocent, and it can be a sign of fraud. Find out which before these details are
-            used.
+            The same account is, or was, on record for a different payee. That can be innocent, and
+            it can be a sign of fraud. Find out which before these details are used.
           </Notice>
         )}
         <SummaryList items={facts} />
@@ -369,7 +526,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
     <>
       <PageHeader
         title={list.payeeName}
-        description="This payee's bank details, newest first. Only the last four digits of an account number are shown."
+        description="This payee's bank details, newest first. Only the last four characters of an account number or IBAN are shown."
         breadcrumbs={[
           { label: 'Payments', to: PAYMENTS_PATH },
           { label: 'Payees', to: PAYEES_PATH },
@@ -392,6 +549,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
       {canPropose && <EnterDetails partyId={list.payeePartyId} {...shared} />}
       {canSeePayments && <PaymentsMadePanel partyId={list.payeePartyId} name={list.payeeName} />}
       <PayeeReference partyId={list.payeePartyId} />
+      <PayeeHistory partyId={list.payeePartyId} />
       {stepUp.dialog}
     </>
   );

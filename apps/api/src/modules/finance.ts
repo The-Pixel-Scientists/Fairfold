@@ -26,6 +26,7 @@ import { organisationNames, partyNames } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
 import type { TenantTransaction } from '../database.ts';
+import { recordHistory } from '../platform/audit-log/index.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { financeRepoint } from './finance-repoint.ts';
@@ -75,6 +76,10 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
     routes: [
       route(financeRoutes.listPayees, handlers.listPayees),
       route(financeRoutes.listBankDetails, handlers.listBankDetails),
+      route(
+        financeRoutes.getPayeeHistory,
+        recordHistory('party.party', 'partyId', { module: 'finance' }),
+      ),
       route(financeRoutes.proposeBankDetails, handlers.proposeBankDetails, {
         replay: ({ tx, context, id }) =>
           handlers.getBankDetails({
@@ -94,6 +99,7 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
       route(financeRoutes.cancelPaymentRequest, handlers.cancelPaymentRequest),
       route(financeRoutes.listPaymentRuns, handlers.listPaymentRuns),
       route(financeRoutes.getPaymentRun, handlers.getPaymentRun),
+      route(financeRoutes.getPaymentRunHistory, recordHistory('finance.payment_run', 'runId')),
       route(financeRoutes.createPaymentRun, handlers.createPaymentRun, {
         replay: async ({ tx, context, id }) => ({
           ...(await handlers.getPaymentRun({

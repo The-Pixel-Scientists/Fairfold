@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { paymentFile, pounds, referenceOf } from './payment-file.ts';
 
 const line = {
+  kind: 'uk' as const,
+  country: 'GB',
+  iban: '',
+  bic: '',
+  bankCode: '',
   accountName: 'Example Trust',
   sortCode: '123456',
   accountNumber: '00123456',
@@ -18,9 +23,42 @@ describe('paymentFile', () => {
   it('writes a header and a line for each payment', () => {
     const csv = paymentFile([line, { ...line, amountMinor: 5, rollNumber: 'AB/12' }]);
     expect(csv).toBe(
-      'account_name,sort_code,account_number,roll_number,amount,currency,reference,due_on\r\n' +
-        'Example Trust,123456,00123456,,2500.00,GBP,FF0123456789,2027-04-01\r\n' +
-        'Example Trust,123456,00123456,AB/12,0.05,GBP,FF0123456789,2027-04-01\r\n',
+      'account_name,sort_code,account_number,roll_number,amount,currency,reference,due_on,account_kind,bank_country,iban,bic,bank_code\r\n' +
+        'Example Trust,123456,00123456,,2500.00,GBP,FF0123456789,2027-04-01,uk,GB,,,\r\n' +
+        'Example Trust,123456,00123456,AB/12,0.05,GBP,FF0123456789,2027-04-01,uk,GB,,,\r\n',
+    );
+  });
+
+  it('carries an IBAN and an account abroad in the columns after the UK ones', () => {
+    const csv = paymentFile(
+      [
+        {
+          ...line,
+          kind: 'iban',
+          country: 'DE',
+          sortCode: '',
+          accountNumber: '',
+          iban: 'DE89370400440532013000',
+          bic: 'COBADEFFXXX',
+        },
+        {
+          ...line,
+          kind: 'international',
+          country: 'US',
+          sortCode: '',
+          accountNumber: '000123456789',
+          bic: 'CHASUS33',
+          bankCode: '021000021',
+        },
+      ],
+      'EUR',
+    );
+    const [, first, second] = csv.split('\r\n');
+    expect(first).toBe(
+      'Example Trust,,,,2500.00,EUR,FF0123456789,2027-04-01,iban,DE,DE89370400440532013000,COBADEFFXXX,',
+    );
+    expect(second).toBe(
+      'Example Trust,,000123456789,,2500.00,EUR,FF0123456789,2027-04-01,international,US,,CHASUS33,021000021',
     );
   });
 

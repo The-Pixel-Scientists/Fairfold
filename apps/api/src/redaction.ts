@@ -78,6 +78,7 @@ const SENSITIVE_PHRASES = [
   'mobile',
   'address',
   'postcode',
+  'iban',
   'date of birth',
   // Free text people write.
   'answers',

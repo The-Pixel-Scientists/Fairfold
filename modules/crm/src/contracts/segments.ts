@@ -11,6 +11,9 @@
 // Filters use a closed list of fields, each from the console's projection
 // of records staff may read, none personal or special category, and none
 // hidden from staff. Adding one is a contract change with its own review.
+// `own_field` is the funder's own fields on organisations (#180): its value
+// is `<field key>=<choice key>`, or `=yes` and `=no` for a yes-or-no field,
+// and only fields classed public or internal are offered or matched.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -46,6 +49,9 @@ export const segmentOperators = [
 
 export type SegmentOperator = (typeof segmentOperators)[number];
 
+/** An own-field filter's value: the field's key and the choice's, or yes or no. */
+export const ownFieldValueSchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}=[a-z][a-z0-9_]{1,39}$/);
+
 /** Each field, the comparisons it takes and the value it compares with. */
 export const segmentFields = {
   kind: { operators: ['eq'], value: partyKindSchema, sensitivity: 'internal' },
@@ -78,6 +84,8 @@ export const segmentFields = {
     sensitivity: 'internal',
   },
   created: { operators: ['before', 'after'], value: dateSchema, sensitivity: 'internal' },
+  /** An organisation's value for one of the funder's own list or yes-or-no fields (#180). */
+  own_field: { operators: ['eq', 'ne'], value: ownFieldValueSchema, sensitivity: 'internal' },
 } as const satisfies Record<
   string,
   {
@@ -226,6 +234,28 @@ const read = { ...manage, permission: 'crm.records.read' } as const;
 
 const segment = { params: z.strictObject({ segmentId: idSchema }) } as const;
 
+/** One of the funder's own fields a segment can filter organisations by, with its choices. */
+export const ownFieldFilterSchema = z.strictObject({
+  key: z.string(),
+  label: z.string(),
+  /** Each choice as the filter's value takes it, `<field key>=<choice key>`. */
+  choices: z.array(z.strictObject({ value: z.string(), label: z.string() })),
+});
+
+export type OwnFieldFilter = z.infer<typeof ownFieldFilterSchema>;
+
+export const ownFieldFilterListSchema = z.strictObject({ fields: z.array(ownFieldFilterSchema) });
+
+export type OwnFieldFilterList = z.infer<typeof ownFieldFilterListSchema>;
+
+export const listOwnFieldFilters = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/crm/own-field-filters',
+  summary: "List the funder's own organisation fields a segment can filter by, with their choices",
+  responses: { 200: ownFieldFilterListSchema },
+});
+
 export const listSegments = defineRoute({
   ...read,
   method: 'GET',
@@ -285,6 +315,7 @@ export const segmentMembers = defineRoute({
 });
 
 export const segmentRoutes = {
+  listOwnFieldFilters,
   listSegments,
   getSegment,
   createSegment,

@@ -298,6 +298,98 @@ describe('segments', () => {
   });
 });
 
+describe('segments by the funder’s own fields', () => {
+  it('offers list and yes-or-no fields with their choices, and finds organisations by them', async () => {
+    const tenant = await createTestTenant();
+    const manager = await addMember(tenant, 'console', 'programme_manager');
+    await switchModule(tenant, 'crm');
+    const fields = {
+      fields: [
+        {
+          key: 'region',
+          label: 'Region',
+          type: 'choice',
+          records: ['organisation'],
+          classification: 'public',
+          options: [
+            { key: 'coast', label: 'Coast' },
+            { key: 'town', label: 'Town' },
+          ],
+        },
+        {
+          key: 'themes',
+          label: 'Themes',
+          type: 'multi_choice',
+          records: ['organisation'],
+          classification: 'internal',
+          options: [
+            { key: 'digital', label: 'Digital' },
+            { key: 'arts', label: 'Arts' },
+          ],
+        },
+        {
+          key: 'charity',
+          label: 'Registered charity',
+          type: 'yes_no',
+          records: ['organisation'],
+          classification: 'internal',
+        },
+        {
+          key: 'notes',
+          label: 'Notes',
+          type: 'text',
+          records: ['organisation'],
+          classification: 'internal',
+        },
+      ],
+    };
+    const [coast, town, ada] = await asMigratorIn(tenant.id, async (client) => {
+      await client.query('UPDATE app.tenant SET custom_fields = $1', [JSON.stringify(fields)]);
+      return [
+        await addOrganisation(client, tenant, {
+          name: 'Coast Trust',
+          custom: JSON.stringify({ region: 'coast', themes: ['digital', 'arts'], charity: true }),
+        }),
+        await addOrganisation(client, tenant, {
+          name: 'Town Trust',
+          custom: JSON.stringify({ region: 'town', themes: ['arts'], charity: false }),
+        }),
+        await addPerson(client, tenant, {}),
+      ];
+    });
+
+    const offered = await answer<{ fields: { key: string; choices: { value: string }[] }[] }>(
+      send(manager, 'GET', '/console/crm/own-field-filters'),
+    );
+    expect(offered.fields.map(({ key }) => key)).toEqual(['region', 'themes', 'charity']);
+    expect(offered.fields[2]?.choices.map(({ value }) => value)).toEqual([
+      'charity=yes',
+      'charity=no',
+    ]);
+
+    const members = async (operator: string, value: string) => {
+      const segment = await answer<{ id: string }>(
+        send(manager, 'POST', '/console/crm/segments', {
+          name: `Own ${randomUUID()}`,
+          filters: { [randomUUID()]: { field: 'own_field', operator, value } },
+        }),
+        201,
+      );
+      const page = await answer<{ members: { partyId: string }[] }>(
+        send(manager, 'GET', `/console/crm/segments/${segment.id}/members`),
+      );
+      return page.members.map(({ partyId }) => partyId).sort();
+    };
+    expect(await members('eq', 'region=coast')).toEqual([coast]);
+    expect(await members('eq', 'themes=arts')).toEqual([coast, town].sort());
+    expect(await members('eq', 'charity=no')).toEqual([town]);
+    expect(await members('ne', 'region=coast')).toEqual([town]);
+    expect(await members('eq', 'region=nowhere')).toEqual([]);
+    expect(await members('eq', 'notes=coast')).toEqual([]);
+    expect(ada).toBeTruthy();
+  });
+});
+
 describe('duplicates', () => {
   it('lists a pair in the tenant and never one that spans tenants', async () => {
     const [x, y] = [await org(tenantA, 'Dupewell Trust'), await org(tenantA, 'Dupewell Trust')];

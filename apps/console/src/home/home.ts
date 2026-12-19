@@ -38,7 +38,7 @@ export interface Home {
   grants: GrantTotals | null;
   /** The funder's base currency, which the grant totals are in (#144). */
   currency: string;
-  /** The member's own grants, when they are grants officer on any. */
+  /** The member's own live grants, when they are grants officer on any. */
   mine: { grants: number; late: number } | null;
 }
 
@@ -65,8 +65,12 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
       readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
       readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
-      readsGrants ? settle(callApi(listGrants, { query: { officer: 'me' } })) : null,
-      readsGrants ? settle(callApi(listGrants, { query: { officer: 'me', late: 'yes' } })) : null,
+      readsGrants
+        ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live' } }))
+        : null,
+      readsGrants
+        ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live', late: 'yes' } }))
+        : null,
       on('finance') && can('finance.payments.read')
         ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
         : null,

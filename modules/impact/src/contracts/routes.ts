@@ -16,6 +16,10 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { fileTypes, fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './frameworks.ts';
@@ -93,6 +97,17 @@ export const getFramework = defineRoute({
   path: '/console/outcome-frameworks/:frameworkId',
   summary: 'Read a framework with its outcomes and indicators',
   responses: { 200: frameworkSchema },
+});
+
+/** Who made and changed a framework, and when (#193). */
+export const getFrameworkHistory = defineRoute({
+  ...read,
+  ...framework,
+  method: 'GET',
+  path: '/console/outcome-frameworks/:frameworkId/history',
+  summary: 'Read the changes to a framework, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
 });
 
 export const createFramework = defineRoute({
@@ -387,6 +402,7 @@ export const downloadReportedEvidence = defineRoute({
 export const impactRoutes = {
   listFrameworks,
   getFramework,
+  getFrameworkHistory,
   createFramework,
   updateFramework,
   archiveFramework,

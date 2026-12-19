@@ -21,6 +21,7 @@ import {
   getFeedbackTemplate,
   getForm,
   getFormDraft,
+  getFormHistory,
   getFormRetention,
   getFormVersion,
   getFieldLibrary,
@@ -45,6 +46,7 @@ import {
 import { ensurePersonForUser, savePartyAnswers } from '@pixel-scientists/party/server';
 
 import type { MemberContext } from '../context.ts';
+import { recordHistory } from '../platform/audit-log/index.ts';
 import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
@@ -125,6 +127,12 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
       route(listForms, staff.listForms),
       route(createForm, staff.createForm, { replay: readForm }),
       route(getForm, staff.getForm),
+      route(
+        getFormHistory,
+        recordHistory('forms.form', 'formId', {
+          parts: { table: 'forms.form_version', column: 'form_id' },
+        }),
+      ),
       route(updateFormSettings, staff.updateFormSettings),
       route(listFormRetention, staff.listFormRetention),
       route(getFormRetention, staff.getFormRetention),

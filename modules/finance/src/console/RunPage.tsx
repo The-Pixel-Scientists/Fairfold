@@ -33,6 +33,7 @@ import { useState } from 'react';
 import { paymentRunStatuses } from '../contracts/index.ts';
 import type { PaymentRun, PaymentRunItem } from '../contracts/index.ts';
 import { saveText } from './download.ts';
+import { RunHistory } from './History.tsx';
 import {
   approveRun,
   cancelRun,
@@ -379,6 +380,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       <Panel title="Record">
         <SummaryList items={facts} />
       </Panel>
+      <RunHistory runId={run.id} />
       {stepUp.dialog}
     </>
   );

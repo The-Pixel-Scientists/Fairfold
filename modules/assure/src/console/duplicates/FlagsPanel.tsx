@@ -10,7 +10,11 @@ import { formatMoment, signalWords } from '../words.ts';
 const ADVISORY =
   'These are possible duplicates. Nothing has been blocked or held. Check each one in the records.';
 
-const columns: readonly Column<DuplicateFlag>[] = [
+/**
+ * The flags' columns. Only someone who can review duplicates in CRM gets a
+ * link there; anyone else would land on a page they cannot open.
+ */
+const columnsFor = (reviewsInCrm: boolean): readonly Column<DuplicateFlag>[] => [
   {
     key: 'signal',
     header: 'Why it was flagged',
@@ -21,7 +25,12 @@ const columns: readonly Column<DuplicateFlag>[] = [
   {
     key: 'check',
     header: 'Check it',
-    cell: () => <Link to="/crm/duplicates">Review in duplicates</Link>,
+    cell: () =>
+      reviewsInCrm ? (
+        <Link to="/crm/duplicates">Review in duplicates</Link>
+      ) : (
+        'Someone who reviews duplicates in CRM can check it'
+      ),
   },
 ];
 
@@ -34,6 +43,7 @@ export function FlagsPanel({ applicationId }: { applicationId: string }) {
 
 function Flags({ applicationId }: { applicationId: string }) {
   const { state, retry } = useLoad(loadFlags, applicationId);
+  const reviewsInCrm = useCan('crm.duplicates.review');
   return (
     <Panel title="Possible duplicates">
       <Notice tone="info" title="Flags are advisory">
@@ -44,7 +54,7 @@ function Flags({ applicationId }: { applicationId: string }) {
           <DataTable
             caption="Possible duplicates for this application"
             captionHidden
-            columns={columns}
+            columns={columnsFor(reviewsInCrm)}
             rows={flags}
             rowKey={(flag) => flag.id}
             empty={<p className="text-muted">No possible duplicates found for this application.</p>}

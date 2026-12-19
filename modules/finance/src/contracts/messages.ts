@@ -14,6 +14,13 @@ export const financeMessages = {
   sortCode: 'Enter a sort code of 6 digits, like 12-34-56.',
   accountNumber: 'Enter an account number of 8 digits. Add zeros at the start of a shorter one.',
   rollNumber: 'Enter a roll number of up to 18 letters and numbers, or leave it empty.',
+  iban: 'Enter an IBAN, like DE89 3704 0044 0532 0130 00. Check each character: the check digits do not match.',
+  bic: 'Enter a BIC (SWIFT code) of 8 or 11 letters and numbers, like DEUTDEFF or DEUTDEFF500.',
+  country: 'Choose the country the bank is in.',
+  internationalAccount:
+    'Enter an account number of 4 to 34 letters and numbers. Leave out any spaces or dashes you are unsure of.',
+  bankCode:
+    'Enter a bank code of up to 15 letters and numbers, such as a routing number or IFSC, or leave it empty.',
   method: 'Choose how you checked these details with the payee.',
   closeReason: 'Choose why these details should not be used.',
   rejectionReason: 'Choose why you are rejecting this.',

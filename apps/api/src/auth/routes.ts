@@ -12,6 +12,7 @@ import {
   type TenantId,
 } from '@pixel-scientists/db';
 import { getSession, signOut, type Session } from '@pixel-scientists/domain/auth';
+import { peopleByUserIds } from '@pixel-scientists/party/server';
 import {
   funderRolesFrom,
   isRoleOf,
@@ -79,6 +80,8 @@ interface Active {
   readonly timeZone: string;
   readonly wording: WordingEntry[];
   readonly navigation: NavigationLayout;
+  /** The member's name on their record at this funder, if it has one. */
+  readonly name: string | null;
 }
 
 /** The roles in `names` that belong to `app`: a funder's own roles belong to the console (issue 90). */
@@ -138,6 +141,10 @@ async function activeMembership(
       .select(['module', 'enabled'])
       .execute();
     const stored = new Map(switches.map(({ module, enabled }) => [module, enabled]));
+    const person = (await peopleByUserIds(tx, [userId])).get(userId);
+    const name = [person?.givenName, person?.familyName]
+      .filter((part) => part !== undefined && part !== null && part.trim() !== '')
+      .join(' ');
     // The funder's own permissions for its roles (migration 0199).
     const funder = funderRolesFrom(
       await db.selectFrom('app.tenant_role').select(['key', 'permissions']).execute(),
@@ -149,6 +156,7 @@ async function activeMembership(
       timeZone: row.timezone,
       wording: wordingEntries(readWording(row.wording)),
       navigation: readNavigation(row.navigation),
+      name: name === '' ? null : name,
     };
   });
 }
@@ -207,6 +215,7 @@ export async function sessionBody(api: Kysely<unknown>, view: SessionView): Prom
   });
   return {
     ...common,
+    user: { ...common.user, ...(active && { name: active.name }) },
     recentAuthUntil:
       view.reauthenticatedAt === null
         ? null

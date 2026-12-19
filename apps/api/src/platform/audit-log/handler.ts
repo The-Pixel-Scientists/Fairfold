@@ -63,7 +63,7 @@ export async function readAuditPage(
   tx: TenantTransaction,
   query: AuditSearch,
   permissions: ReadonlySet<Permission>,
-  only: { readonly field?: string } = {},
+  only: { readonly field?: string; readonly alsoEntityIds?: readonly string[] } = {},
 ): Promise<AuditSearchPage> {
   const db = tx.$extendTables<AuditTables>();
   const withheld = withheldEntityTypes(permissions);
@@ -113,7 +113,13 @@ export async function readAuditPage(
             ]),
         ...(query.action === undefined ? [] : [eb('action', '=', query.action)]),
         ...(query.entityType === undefined ? [] : [eb('entity_type', '=', query.entityType)]),
-        ...(query.entityId === undefined ? [] : [eb('entity_id', '=', query.entityId)]),
+        ...(query.entityId === undefined
+          ? []
+          : [
+              only.alsoEntityIds === undefined
+                ? eb('entity_id', '=', query.entityId)
+                : eb('entity_id', 'in', [query.entityId, ...only.alsoEntityIds]),
+            ]),
         ...(query.byMembershipId === undefined ? [] : [eb('actor_id', '=', query.byMembershipId)]),
         ...(only.field === undefined
           ? []

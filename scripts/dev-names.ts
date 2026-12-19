@@ -16,10 +16,17 @@ import { fileURLToPath } from 'node:url';
 const MAX_NAME_LENGTH = 63;
 const HASH_LENGTH = 8;
 
-/** Ports for the apps: one block of ten per worktree, from 41000 to 48999. */
+/**
+ * Ports for the apps: one block of ten per worktree, from 41000 to 48999.
+ * The range sits inside Linux's ephemeral ports (32768-60999), so CI reserves
+ * it (`net.ipv4.ip_local_reserved_ports`) to stop an outgoing connection
+ * holding a port just as a server binds it.
+ */
 const FIRST_PORT = 41000;
 const PORTS_PER_BLOCK = 10;
 const PORT_BLOCKS = 800;
+/** Every port a worktree could be given, as `first-last`. */
+export const PORT_RANGE = `${FIRST_PORT}-${FIRST_PORT + PORTS_PER_BLOCK * PORT_BLOCKS - 1}`;
 
 /**
  * The ports in a block, in order: `pnpm dev` serves the API, console and

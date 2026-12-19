@@ -19,6 +19,7 @@ export const filterFields = [
   'last_interaction',
   'relationship',
   'created',
+  'own_field',
 ] as const satisfies readonly SegmentField[];
 
 export type FilterField = (typeof filterFields)[number];
@@ -34,6 +35,7 @@ export const fieldLabels = {
   created: 'Created',
   contact_for: 'Contact for',
   relationship: 'Relationship',
+  own_field: 'Your own field',
 } as const satisfies Record<SegmentField, string>;
 
 export const operatorLabels = {
