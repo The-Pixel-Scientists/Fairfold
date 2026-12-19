@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The approvals inbox (ADR 0038): the routes that list, read, decide and
-// withdraw requests, over the workflow service. The policy has already
+// withdraw requests, over the workflow service. A request whose module
+// decides it itself (every workflow shipped so far) is refused here, so the
+// module's own route, which also does the module's part, is the only way to
+// decide it. The policy has already
 // checked the permission, and the step-up for a decision; the service checks
 // them again, reaches the subject through its module (ADR 0037) and answers
 // 404 for a request the member may not know exists or whose module is off.
@@ -37,16 +40,18 @@ export const inboxRoutes: readonly Route[] = [
   route(readApproval, ({ context, input }) => context.workflow.read(input.params.requestId)),
   route(
     approveRequest,
-    ({ context, input }) => context.workflow.decide(input.params.requestId, { outcome: 'approve' }),
+    ({ context, input }) =>
+      context.workflow.decide(input.params.requestId, { outcome: 'approve' }, { inbox: true }),
     { replay: ({ context, input }) => context.workflow.state(input.params.requestId) },
   ),
   route(
     rejectRequest,
     ({ context, input }) =>
-      context.workflow.decide(input.params.requestId, {
-        outcome: 'reject',
-        reasonCode: input.body.reasonCode,
-      }),
+      context.workflow.decide(
+        input.params.requestId,
+        { outcome: 'reject', reasonCode: input.body.reasonCode },
+        { inbox: true },
+      ),
     { replay: ({ context, input }) => context.workflow.state(input.params.requestId) },
   ),
   route(withdrawRequest, ({ context, input }) =>

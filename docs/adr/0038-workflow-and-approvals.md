@@ -355,10 +355,12 @@ are taken one at a time and the second is refused with "already decided".
 switch: decisions are rare, and this covers every decision where money
 moves. Three things make it hold whichever code asks:
 
-- Decisions are made only through the platform decide route (S12-77), whose
-  contract permission is `platform.approvals.decide`. That permission
-  carries the step-up flag, so the route lint requires `stepUp: true`. No
-  module route records a decision.
+- Decisions are recorded only by `ctx.workflow.decide()`. The platform
+  decide route (S12-77), whose contract permission is
+  `platform.approvals.decide`, calls it. That permission carries the step-up
+  flag, so the route lint requires `stepUp: true`. A workflow whose module
+  does its own part on a decision is decided through the module's route
+  instead (amended 19 December 2026, below).
 - `ctx.workflow.decide()` itself refuses, with the same problem as the
   route's step-up check, unless the session re-authenticated in the last 5
   minutes, whatever route calls it. So a module route declared under its own
@@ -423,6 +425,22 @@ Tests the database work (S12-69) and the service (S12-77) must name:
 - the purge: a pending request, or a closed one inside its retention, is
   kept; an expired one goes with its decisions and link row, only in the
   current tenant, and the purge's audit event counts them.
+
+**Workflows a module decides itself (amended 19 December 2026, Aaron
+Gardner).** As built, every shipped workflow (bank details, payment runs,
+programme business cases, stage moves, variations) needs its module to act
+when a request is decided: each approver of new bank details records how
+they checked the account, a stage move is made, a variation's changes are
+applied. The module's own route does that part and calls
+`ctx.workflow.decide()` in the same transaction. Deciding through the
+platform route recorded the decision alone, which left a bank details
+change that could never go live or be withdrawn. So a module marks such a
+workflow `decidedInTool` in its approval kind, and the platform decide route
+refuses its requests with 409 (`decide_in_tool`), writing nothing. The
+inbox still lists and reads them, and the console sends the approver to the
+tool's page. The platform route keeps deciding any workflow whose module
+needs nothing more than the decision recorded, and the step-up checks
+below hold on both paths.
 
 ### Versions, deadlines and withdrawal
 

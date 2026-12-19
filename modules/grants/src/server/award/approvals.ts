@@ -24,20 +24,23 @@ interface Reader {
 export const grantsApprovalKinds = [
   {
     definition: variationWorkflow,
+    decidedInTool: true,
     subjects: {
+      // A variation is reached through its grant's application, which the console opens.
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();
         const rows = await awardDb(tx)
           .selectFrom('grants.variation')
-          .select(['approval_request_id', 'id'])
+          .select(['approval_request_id', 'application_id'])
           .where('approval_request_id', 'in', [...requestIds])
           .execute();
-        return new Map(rows.map((row) => [row.approval_request_id, row.id]));
+        return new Map(rows.map((row) => [row.approval_request_id, row.application_id]));
       },
     },
   },
   {
     definition: programmeCaseWorkflow,
+    decidedInTool: true,
     subjects: {
       // A case is reached through its programme, which the console opens.
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
@@ -56,6 +59,7 @@ export const grantsApprovalKinds = [
   },
   {
     definition: stageMoveWorkflow,
+    decidedInTool: true,
     subjects: {
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();

@@ -77,6 +77,7 @@ interface Reader {
 export const financeApprovalKinds = [
   {
     definition: bankDetailsWorkflow,
+    decidedInTool: true,
     subjects: {
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();
@@ -99,6 +100,7 @@ export const financeApprovalKinds = [
   },
   {
     definition: paymentRunWorkflow,
+    decidedInTool: true,
     subjects: {
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();

@@ -150,7 +150,8 @@ export type BudgetLine = z.infer<typeof budgetLineSchema>;
  * An application's budget in pounds, with its totals. The committed amount
  * of a line is what was contracted, or what was planned while nothing is;
  * the underspend is the committed amount of the lines with spending recorded
- * less what was spent on them, and never below nothing.
+ * whose periods have ended, less what was spent on them, and never below
+ * nothing (`endedUnderspend`).
  */
 export const budgetSchema = z.object({
   currency: currencySchema,
