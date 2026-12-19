@@ -89,8 +89,17 @@ export interface RequestWorkflow {
     /** The party the subject is about, where it is a person (ADR 0027). */
     subjectPartyId?: string;
   }): Promise<string>;
-  /** Records the session member's decision, and closes the request if it settled the step. */
-  decide(requestId: string, decision: Decision): Promise<ApprovalRequestDetail>;
+  /**
+   * Records the session member's decision, and closes the request if it
+   * settled the step. From the platform's own decide route (`inbox`), a
+   * request whose module decides it itself is refused: only the module's
+   * route also does the module's part.
+   */
+  decide(
+    requestId: string,
+    decision: Decision,
+    options?: { readonly inbox?: boolean },
+  ): Promise<ApprovalRequestDetail>;
   /** The requester's own withdrawal of a pending request. */
   withdraw(requestId: string, reasonCode: WithdrawalReason): Promise<ApprovalRequestDetail>;
   /** Where a request stands, if the member reaches its subject; a 404 otherwise. */
@@ -458,8 +467,11 @@ export function createWorkflowService(
         return created.id;
       },
 
-      async decide(id, decision) {
+      async decide(id, decision, options) {
         const loaded = await loadOrThrow(id, true);
+        if (options?.inbox === true && loaded.kind.decidedInTool === true) {
+          throw refusal('decide_in_tool');
+        }
         const { row, step, decisions } = loaded;
         const checked = checkApprovalDecision(
           step,

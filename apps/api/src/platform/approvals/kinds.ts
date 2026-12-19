@@ -38,6 +38,13 @@ export interface ApprovalKind {
   /** As shipped, at version 1. A tenant's stored versions may only raise approver counts. */
   readonly definition: WorkflowDefinition;
   readonly subjects: ApprovalSubjects;
+  /**
+   * True where the module does its own part when a request is decided (a
+   * check each approver records, a move it makes), so its own route must
+   * decide. The platform's decide route then refuses the request, which
+   * would otherwise record the decision alone.
+   */
+  readonly decidedInTool?: boolean;
 }
 
 /** Every module's workflows, one line each, once its link table and scope rule exist. */

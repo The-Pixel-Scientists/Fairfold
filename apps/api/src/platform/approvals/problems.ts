@@ -15,6 +15,7 @@ export type Refusal =
   | 'not_requester'
   | 'not_acting_member'
   | 'not_found'
+  | 'decide_in_tool'
   | 'too_few_approvers'
   | 'version_conflict';
 
@@ -28,6 +29,10 @@ const refusals: Record<Refusal, readonly [status: 403 | 404 | 409, detail: strin
   not_requester: [403, 'Only the member who made this request can withdraw it.'],
   not_acting_member: [403, 'You do not have permission to do this.'],
   not_found: [404, 'We could not find what you asked for.'],
+  decide_in_tool: [
+    409,
+    'Approve or reject this on its own page in the tool it belongs to, which also does the tool’s part.',
+  ],
   too_few_approvers: [409, 'This step needs more approvers than that. Choose a higher number.'],
   version_conflict: [409, 'Someone else changed this at the same time. Reload, then try again.'],
 };

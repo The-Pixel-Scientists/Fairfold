@@ -55,6 +55,9 @@ export interface SubjectPage {
   readonly decidedThere?: string;
 }
 
+// Every workflow shipped so far is decided in its own tool, whose route also
+// does the tool's part, so the platform's decide route refuses these
+// requests (ADR 0038) and each one sends the approver to the tool.
 const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>> = {
   // A bank details request names the version, not the payee, so it opens
   // the payees with a change under way.
@@ -64,12 +67,29 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     decidedThere:
       'Each approver records how they checked new bank details, so approve or reject this on the payee’s page in Payments.',
   }),
-  [paymentRunWorkflow.key]: (id) => ({ to: `/payments/runs/${id}`, label: 'Open the payment run' }),
+  [paymentRunWorkflow.key]: (id) => ({
+    to: `/payments/runs/${id}`,
+    label: 'Open the payment run',
+    decidedThere: 'Approve or reject this on the payment run’s page in Payments.',
+  }),
   [programmeCaseWorkflow.key]: (id) => ({
     to: `/programmes/${id}/case`,
     label: 'Open the business case',
+    decidedThere: 'Approve or reject this on the business case’s own page.',
   }),
-  [stageMoveWorkflow.key]: (id) => ({ to: `/submissions/${id}`, label: 'Open the application' }),
+  [stageMoveWorkflow.key]: (id) => ({
+    to: `/submissions/${id}`,
+    label: 'Open the application',
+    decidedThere:
+      'Approve or reject the move on the application’s page, which makes the move once it is approved.',
+  }),
+  // A variation is reached through its grant's application.
+  [variationWorkflow.key]: (id) => ({
+    to: `/submissions/${id}`,
+    label: 'Open the application',
+    decidedThere:
+      'Approve or reject the variation on the application’s page, where its changes are applied.',
+  }),
 };
 
 /** The page that shows a request's subject, where a tool here has one. */
