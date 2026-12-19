@@ -88,6 +88,27 @@ export const grantsTables = {
       position: column('integer', 'grants.application_country.position'),
     },
   },
+  grants_application_field: {
+    module: 'grants',
+    rows: "Each answer to one of the funder's own list or yes-or-no fields on a submitted application's grant: one row for each choice held.",
+    key: 'id',
+    columns: {
+      // The application's id, the field's key and the choice's key: `<id>:<field>:<choice>`.
+      id: column(
+        'text',
+        'grants.application.custom',
+        'grants.application.id',
+        'app.tenant.custom_fields',
+      ),
+      application_id: column('uuid', 'grants.application.id'),
+      // The field's key and its name as the funder gives it now.
+      field: column('text', 'app.tenant.custom_fields'),
+      field_label: column('text', 'app.tenant.custom_fields'),
+      // The choice's key (`yes` or `no` for a yes-or-no field) and its words now.
+      value: column('text', 'grants.application.custom'),
+      value_label: column('text', 'grants.application.custom', 'app.tenant.custom_fields'),
+    },
+  },
   grants_budget_line: {
     module: 'grants',
     rows: "Each line of a submitted application's project budget: a category of spending in a year, or one quarter of it.",

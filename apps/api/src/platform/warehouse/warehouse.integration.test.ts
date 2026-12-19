@@ -19,6 +19,7 @@ import type { DecisionsApi } from '../../../test/decisions-api.ts';
 import { startFreshPostgres, type FreshPostgres } from '../../../test/psql.ts';
 import { answer, programmeBody } from '../../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../../test/settings-api.ts';
+import { asMigratorIn } from '../../../../../packages/db/test/tenants.ts';
 import { smtpTestSettings, tenantId } from '../../../test/support.ts';
 import { loadConfig } from '../../config.ts';
 import { openDatabase } from '../../database.ts';
@@ -141,6 +142,58 @@ async function seed() {
       benefit: ['KE'],
     }),
   );
+
+  // The funder's own fields: a list on organisations and grants, a yes-or-no
+  // and a text field the warehouse never reads (#180).
+  const ownFields = {
+    fields: [
+      {
+        key: 'themes',
+        label: 'Themes',
+        help: '',
+        type: 'multi_choice',
+        records: ['organisation', 'grant'],
+        classification: 'internal',
+        options: [
+          { key: 'arts', label: 'Arts' },
+          { key: 'sport', label: 'Sport' },
+        ],
+      },
+      {
+        key: 'faith_based',
+        label: 'Faith based',
+        help: '',
+        type: 'yes_no',
+        records: ['organisation'],
+        classification: 'internal',
+        options: [],
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        help: '',
+        type: 'long_text',
+        records: ['organisation'],
+        classification: 'internal',
+        options: [],
+      },
+    ],
+  };
+  await asMigratorIn(t.tenantA.id, async (client) => {
+    await client.query('UPDATE app.tenant SET custom_fields = $1 WHERE id = $2', [
+      JSON.stringify(ownFields),
+      t.tenantA.id,
+    ]);
+    await client.query(
+      `UPDATE party.organisation SET custom = $1
+        WHERE id = (SELECT organisation_id FROM grants.application WHERE id = $2)`,
+      [JSON.stringify({ themes: ['sport'], faith_based: true, notes: 'Own-notes-9c1d' }), a],
+    );
+    await client.query('UPDATE grants.application SET custom = $1 WHERE id = ANY($2)', [
+      JSON.stringify({ themes: ['arts', 'sport'] }),
+      [a, draft.id],
+    ]);
+  });
 
   const scored = await t.assigned(t.grace, t.alan);
   const ids = await t.assignmentsOf(scored.submissionId);
@@ -313,6 +366,36 @@ describe('the download', () => {
       [seeded.a, 'work', 'UG', '2'],
       [seeded.a, 'benefit', 'KE', '1'],
     ]);
+  });
+
+  it("holds the funder's own list and yes-or-no fields, one row a choice, and never a text field or a draft", async () => {
+    const text = await script();
+    const [organisation] = await t.rows<{ id: string }>(
+      'SELECT organisation_id AS id FROM grants.application WHERE id = $1',
+      [seeded.a],
+    );
+    const org = organisation?.id ?? '';
+
+    expect(
+      table(text, 'brg_organisation_field').map((row) => [
+        row['organisation_field_id'],
+        row['organisation_id'],
+        row['field_label'],
+        row['value'],
+        row['value_label'],
+      ]),
+    ).toEqual([
+      [`${org}:themes:sport`, org, 'Themes', 'sport', 'Sport'],
+      [`${org}:faith_based:yes`, org, 'Faith based', 'yes', 'Yes'],
+    ]);
+    expect(
+      table(text, 'brg_application_field').map((row) => [row['application_id'], row['value']]),
+    ).toEqual([
+      [seeded.a, 'arts'],
+      [seeded.a, 'sport'],
+    ]);
+    expect(text).not.toContain('Own-notes-9c1d');
+    expect(text).not.toContain(seeded.draft.id);
   });
 
   it('holds submitted applications and reviews only, and no answer, comment, reviewer or person detail', async () => {
