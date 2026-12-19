@@ -13,6 +13,7 @@ import { SEGMENTS_PATH } from '../paths.ts';
 import { kindWords } from '../words.ts';
 import { loadSegment, loadSegmentMembers } from './api.ts';
 import { relationshipKinds } from '../../contracts/index.ts';
+import { ownFieldChoices, useOwnFields } from './ownFields.ts';
 import { fieldLabels, operatorLabels, valueChoices } from './words.ts';
 
 type Member = Awaited<ReturnType<typeof loadSegmentMembers>>['items'][number];
@@ -27,9 +28,18 @@ const columns: readonly Column<Member>[] = [
   { key: 'kind', header: 'Kind', cell: (member) => kindWords[member.kind] },
 ];
 
-/** A filter in words, such as "Kind is Organisation". A list or a date reads as what it is. */
-function filterWords(filter: Segment['filters'][string]): string {
+/**
+ * A filter in words, such as "Kind is Organisation". A list or a date reads as
+ * what it is; an own field's choice by its names, given the funder's fields.
+ */
+function filterWords(
+  filter: Segment['filters'][string],
+  own: readonly { value: string; label: string }[],
+): string {
   const value =
+    (filter.field === 'own_field'
+      ? (own.find((choice) => choice.value === filter.value)?.label ?? 'a value no longer offered')
+      : undefined) ??
     valueChoices(filter.field)?.find((choice) => choice.value === filter.value)?.label ??
     (filter.field === 'list'
       ? 'the chosen list'
@@ -61,6 +71,10 @@ function Members({ segmentId }: { segmentId: string }) {
 function SegmentView() {
   const segmentId = useParam('segmentId');
   const { state, retry } = useLoad(loadSegment, segmentId);
+  const usesOwn =
+    state.status === 'ready' &&
+    Object.values(state.value.filters).some(({ field }) => field === 'own_field');
+  const own = ownFieldChoices(useOwnFields(usesOwn));
   return (
     <WhenLoaded state={state} label="Loading the segment" retry={retry}>
       {(segment) => (
@@ -73,7 +87,7 @@ function SegmentView() {
           <Panel title="Filters">
             <ul className="list-disc pl-5">
               {Object.entries(segment.filters).map(([id, filter]) => (
-                <li key={id}>{filterWords(filter)}</li>
+                <li key={id}>{filterWords(filter, own)}</li>
               ))}
             </ul>
           </Panel>

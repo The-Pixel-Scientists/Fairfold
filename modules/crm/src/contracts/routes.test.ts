@@ -75,6 +75,7 @@ describe('crm routes', () => {
           "GET /console/crm/lists/:listId/members crm.records.read",
           "POST /console/crm/lists/:listId/members crm.lists.manage",
           "POST /console/crm/lists/:listId/members/removal crm.lists.manage",
+          "GET /console/crm/own-field-filters crm.records.read",
           "GET /console/crm/segments crm.records.read",
           "GET /console/crm/segments/:segmentId crm.records.read",
           "POST /console/crm/segments crm.segments.manage",

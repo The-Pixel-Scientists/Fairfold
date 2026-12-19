@@ -6,6 +6,13 @@
 // shape, and the platform passes this in; crm never queries a party table.
 
 import {
+  fieldsFor,
+  readCustomFields,
+  type CustomField,
+  type CustomFieldType,
+} from '@pixel-scientists/domain/platform';
+
+import {
   identifierSchemeIds,
   normaliseIdentifier,
   type PartyKind,
@@ -36,7 +43,13 @@ interface Scan {
   readonly statuses?: readonly Status[] | undefined;
   readonly filters: readonly {
     readonly field:
-      'kind' | 'status' | 'legal_form' | 'identifier_scheme' | 'contact_for' | 'created';
+      | 'kind'
+      | 'status'
+      | 'legal_form'
+      | 'identifier_scheme'
+      | 'contact_for'
+      | 'created'
+      | 'own_field';
     readonly operator: string;
     readonly value: string;
   }[];
@@ -45,6 +58,7 @@ interface Scan {
 }
 
 type Tables = {
+  'app.tenant': { id: string; custom_fields: unknown };
   'party.party': {
     id: string;
     kind: 'organisation' | 'person';
@@ -62,6 +76,7 @@ type Tables = {
     address_postcode: string;
     address_country_code: string;
     website: string | null;
+    custom: unknown;
   };
   'party.organisation_identifier': {
     id: string;
@@ -95,6 +110,43 @@ const NAME_SIMILARITY = 0.3;
 /** The day after a date, as text, so that "after" means a later day. */
 const nextDay = (date: string): string =>
   new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** The kinds of the funder's own field a segment can filter by: lists and yes or no. */
+const filterableTypes: readonly CustomFieldType[] = [
+  'choice',
+  'select',
+  'multi_choice',
+  'yes_no',
+];
+
+/**
+ * The funder's own organisation fields a segment may filter by (#180): list
+ * and yes-or-no fields that are not personal data, as the tenant defines them now.
+ */
+async function filterableOwnFields(tx: Tx): Promise<CustomField[]> {
+  const row = await db(tx).selectFrom('app.tenant').select('custom_fields').executeTakeFirst();
+  return fieldsFor(readCustomFields(row?.custom_fields), 'organisation').filter(
+    (field) => filterableTypes.includes(field.type) && field.classification !== 'personal',
+  );
+}
+
+/**
+ * The stored values that mean an own-field filter's `<key>=<choice>`: the
+ * choice itself, a list of choices holding it, or true or false. None for a
+ * field or choice the tenant does not offer, so the filter matches nothing.
+ */
+function ownFieldValues(fields: readonly CustomField[], value: string): string[] {
+  const [key = '', wanted = ''] = value.split('=');
+  const field = fields.find((candidate) => candidate.key === key);
+  if (field === undefined) return [];
+  if (field.type === 'yes_no') {
+    return wanted === 'yes' || wanted === 'no' ? [JSON.stringify({ [key]: wanted === 'yes' })] : [];
+  }
+  if (!field.options.some((option) => option.key === wanted)) return [];
+  return field.type === 'multi_choice'
+    ? [JSON.stringify({ [key]: [wanted] })]
+    : [JSON.stringify({ [key]: wanted })];
+}
 
 async function findOrganisations(tx: Tx, q: Query) {
   const identifiers = [
@@ -322,7 +374,27 @@ export const partyReadsForCrm = {
     return current.map((link) => ({ relationshipId: link.id, organisationId: link.object_id }));
   },
 
+  async ownFields(tx: Tx) {
+    return (await filterableOwnFields(tx)).map((field) => ({
+      key: field.key,
+      label: field.label,
+      choices:
+        field.type === 'yes_no'
+          ? [
+              { value: `${field.key}=yes`, label: 'Yes' },
+              { value: `${field.key}=no`, label: 'No' },
+            ]
+          : field.options.map((option) => ({
+              value: `${field.key}=${option.key}`,
+              label: option.label,
+            })),
+    }));
+  },
+
   async scan(tx: Tx, { kind, statuses, filters, afterId, limit }: Scan) {
+    const ownFields = filters.some(({ field }) => field === 'own_field')
+      ? await filterableOwnFields(tx)
+      : [];
     return db(tx)
       .selectFrom('party.party as p')
       .select(['p.id', 'p.kind'])
@@ -370,6 +442,27 @@ export const partyReadsForCrm = {
                     .where('r.type', '=', 'contact_for')
                     .where('r.ends_on', 'is', null),
                 );
+              case 'own_field': {
+                // An organisation whose stored values hold the choice; "is not" keeps
+                // every other organisation, and a person never has the funder's
+                // organisation fields.
+                const holds = eb.exists(
+                  eb
+                    .selectFrom('party.organisation as o')
+                    .select('o.id')
+                    .whereRef('o.id', '=', 'p.id')
+                    .where((inner) =>
+                      inner.or(
+                        ownFieldValues(ownFields, value).map((json) =>
+                          inner('o.custom', '@>', inner.cast(inner.val(json), 'jsonb')),
+                        ),
+                      ),
+                    ),
+                );
+                return operator === 'eq'
+                  ? holds
+                  : eb.and([eb('p.kind', '=', 'organisation'), eb.not(holds)]);
+              }
               case 'created':
                 return operator === 'before'
                   ? eb('p.created_at', '<', eb.cast<Date>(eb.val(value), 'timestamptz'))
