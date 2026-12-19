@@ -239,4 +239,60 @@ describe('segments', () => {
     expect(window.location.href).not.toContain('registered_charity');
     expect(window.location.search).toBe('');
   });
+  it("filters by one of the funder's own fields, named in words on the segment", async () => {
+    const own = {
+      '00000000-0000-4000-8000-000000000002': {
+        field: 'own_field',
+        operator: 'eq',
+        value: 'region=coast',
+      },
+    };
+    const saved = {
+      id: SEGMENT,
+      name: 'Coast',
+      description: null,
+      filters: own,
+      version: 1,
+      archivedAt: null,
+      updatedAt: '2026-12-19T10:00:00.000Z',
+    };
+    const sent = stubFetch({
+      'GET /console/crm/segments': { status: 200, body: { segments: [], nextCursor: null } },
+      'GET /console/crm/lists': { status: 200, body: { lists: [list], nextCursor: null } },
+      'GET /console/crm/own-field-filters': {
+        status: 200,
+        body: {
+          fields: [
+            {
+              key: 'region',
+              label: 'Region',
+              choices: [
+                { value: 'region=coast', label: 'Coast' },
+                { value: 'region=town', label: 'Town' },
+              ],
+            },
+          ],
+        },
+      },
+      'POST /console/crm/segments': { status: 201, body: saved },
+      [`GET /console/crm/segments/${SEGMENT}`]: { status: 200, body: saved },
+      [`GET /console/crm/segments/${SEGMENT}/members`]: {
+        status: 200,
+        body: { members: [], nextCursor: null },
+      },
+    });
+    const user = userEvent.setup();
+    open('/crm/segments', manager);
+
+    await user.type(await screen.findByLabelText('Name'), 'Coast');
+    await user.selectOptions(screen.getByLabelText('Field 1'), 'own_field');
+    await screen.findByRole('option', { name: 'Region: Coast' });
+    await user.selectOptions(screen.getByLabelText('Value 1'), 'region=coast');
+    await user.click(screen.getByRole('button', { name: 'Save segment' }));
+
+    expect(await screen.findByText('Region is Coast')).toBeTruthy();
+    const post = sent.find(({ key }) => key === 'POST /console/crm/segments');
+    const [filter] = Object.values((post?.body as { filters: Record<string, unknown> }).filters);
+    expect(filter).toEqual({ field: 'own_field', operator: 'eq', value: 'region=coast' });
+  });
 });

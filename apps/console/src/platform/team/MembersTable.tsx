@@ -107,7 +107,16 @@ export function MembersTable({
       header: <span className="sr-only">Actions</span>,
       align: 'end',
       cell: (member) =>
-        member.id === selfId ? null : (
+        // Their own row: their roles only, so one person can hold every role a small funder needs.
+        member.id === selfId ? (
+          <RowAction
+            verb="Change roles"
+            who="yourself"
+            onClick={() => {
+              onChangeRoles(member);
+            }}
+          />
+        ) : (
           <span className="inline-flex gap-1">
             <RowAction
               verb="Change roles"
@@ -203,7 +212,7 @@ export function MembersTable({
         onSortChange={view.onSortChange}
         empty={view.narrowed ? <p className="text-body text-muted">No members match.</p> : empty}
         onOpenRow={(member) => {
-          if (member.id !== selfId) onChangeRoles(member);
+          onChangeRoles(member);
         }}
         onHelp={onHelp}
       />

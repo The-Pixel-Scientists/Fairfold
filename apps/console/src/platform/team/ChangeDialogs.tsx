@@ -138,14 +138,22 @@ export function InviteDialog(props: DialogProps) {
   );
 }
 
-export function RolesDialog({ member, ...props }: DialogProps & { member: Member }) {
+export function RolesDialog({
+  member,
+  self = false,
+  ...props
+}: DialogProps & { member: Member; self?: boolean }) {
   const roleChoices = useRoleChoices();
   const [chosen, setChosen] = useState<string[]>([...member.roles]);
   return (
     <Frame
       {...props}
-      title={`Change roles for ${displayName(member)}`}
-      description="Choose every role they need. Their access changes as soon as you save."
+      title={self ? 'Change your roles' : `Change roles for ${displayName(member)}`}
+      description={
+        self
+          ? 'Add any role you need, such as one that sets up programmes. You keep a role that manages the team; another administrator can take it away. Your menu changes as soon as you save.'
+          : 'Choose every role they need. Their access changes as soon as you save.'
+      }
       submit="Save roles"
       fields={['roles']}
       change={() => ({ kind: 'roles', member, roles: chosen as Role[] })}

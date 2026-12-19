@@ -118,7 +118,7 @@ export function createDatabase<DB>(settings: DatabaseSettings): Kysely<DB> {
 
   if (settings.tls?.mode === 'disable' && !isLoopbackHost(settings.host)) {
     (settings.warn ?? console.warn)(
-      `The database connection to ${settings.host} is not encrypted. Use this only on a private network.`,
+      `The database connection to ${settings.host} is not encrypted, as TPS_DB_TLS=disable asks. That is expected on a private network such as the Compose kit's. Anywhere else, set TPS_DB_TLS=verify-full.`,
     );
   }
 

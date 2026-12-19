@@ -17,7 +17,8 @@ import { useTenantSlug } from '../tenant.ts';
 import { FunderList } from './FunderList.tsx';
 
 /**
- * The header's account area: the funder's logo or name, who is signed in, a
+ * The header's account area: the funder's logo or name, who is signed in (by
+ * name, or by address where their record has none), a
  * way to switch to another funder (only for someone who has more than one)
  * and "Sign out".
  */
@@ -38,7 +39,9 @@ export function AccountControls({ session }: { session: SessionData }) {
           hasLogo={tenant?.theme.hasLogo ?? false}
           version={version}
         />
-        <span className="text-muted [overflow-wrap:anywhere]">{session.user.email}</span>
+        <span className="text-muted [overflow-wrap:anywhere]" title={session.user.email}>
+          {session.user.name ?? session.user.email}
+        </span>
       </p>
       {others.length > 0 && (
         <Button

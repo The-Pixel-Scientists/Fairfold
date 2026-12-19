@@ -270,6 +270,7 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.removeMembers, handlers.removeMembers, {
       replay: ({ input }) => Promise.resolve({ changed: 0, unchanged: input.body.partyIds.length }),
     }),
+    route(crmRoutes.listOwnFieldFilters, handlers.listOwnFieldFilters),
     route(crmRoutes.listSegments, handlers.listSegments),
     route(crmRoutes.getSegment, handlers.getSegment),
     route(crmRoutes.createSegment, handlers.createSegment, {

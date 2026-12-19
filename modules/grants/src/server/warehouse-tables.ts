@@ -10,7 +10,12 @@
 // its conditions, variations and closeout: never its terms, a variation's
 // reason or a closeout's note.
 
-import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
+import { readCustomFields } from '@pixel-scientists/domain/platform';
+import {
+  codedOwnFields,
+  ownFieldRows,
+  type WarehouseContribution,
+} from '@pixel-scientists/domain/warehouse';
 
 import { awardDb } from './award/tables.ts';
 import type { Tx } from './programme/tables.ts';
@@ -42,7 +47,9 @@ type Sources = {
     submitted_late: boolean;
     withdrawn_at: Date | null;
     created_at: Date;
+    custom: unknown;
   };
+  'app.tenant': { id: string; custom_fields: unknown };
   'grants.assignment': {
     id: string;
     application_id: string;
@@ -107,6 +114,7 @@ export const grantsModuleTables: Pick<
   | 'grants_budget_line'
   | 'grants_payment'
   | 'grants_application_country'
+  | 'grants_application_field'
   | 'grants_agreement'
   | 'grants_award_condition'
   | 'grants_variation'
@@ -266,6 +274,24 @@ export const grantsModuleTables: Pick<
       .orderBy('c.role', 'desc')
       .orderBy('c.position')
       .execute();
+  },
+
+  /** The funder's own list and yes-or-no fields on each submitted application (#180). */
+  async grants_application_field(tx) {
+    const db = tx.$extendTables<Sources>();
+    const tenant = await db.selectFrom('app.tenant').select('custom_fields').executeTakeFirst();
+    const fields = codedOwnFields(readCustomFields(tenant?.custom_fields), 'grant');
+    if (fields.length === 0) return [];
+    const applications = await db
+      .selectFrom('grants.application')
+      .select(['id', 'custom'])
+      .where('status', '<>', 'draft')
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    return applications.flatMap(({ id, custom }) =>
+      ownFieldRows(id, fields, custom).map((row) => ({ ...row, application_id: id })),
+    );
   },
 
   async grants_payment(tx) {

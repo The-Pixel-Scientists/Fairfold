@@ -8,7 +8,12 @@
 
 import type { PartyKind, ValueHistoryField } from '@pixel-scientists/party/contracts';
 
-import type { PartyStatus, SegmentFilter, VerificationState } from '../contracts/index.ts';
+import type {
+  OwnFieldFilter,
+  PartyStatus,
+  SegmentFilter,
+  VerificationState,
+} from '../contracts/index.ts';
 import type { Tx } from './context.ts';
 
 export interface PartyFacts {
@@ -45,6 +50,7 @@ export const partySegmentFields = [
   'identifier_scheme',
   'contact_for',
   'created',
+  'own_field',
 ] as const;
 
 export type PartySegmentField = (typeof partySegmentFields)[number];
@@ -85,6 +91,11 @@ export interface PartyReads {
   ): Promise<
     readonly { readonly relationshipId: string; readonly organisationId: string }[] | null
   >;
+  /**
+   * The funder's own organisation fields a segment can filter by: list and
+   * yes-or-no fields classed public or internal, each choice as a filter's value.
+   */
+  ownFields(tx: Tx): Promise<readonly OwnFieldFilter[]>;
   /** Parties that match every filter, in id order. */
   scan(
     tx: Tx,

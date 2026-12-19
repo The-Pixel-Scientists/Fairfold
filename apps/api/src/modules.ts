@@ -992,6 +992,7 @@ export function composeModules(
       route(reminderRoutes.listAssignmentReminders, grants.listAssignmentReminders),
       route(impactRoutes.listFrameworks, impact.listFrameworks),
       route(impactRoutes.getFramework, impact.getFramework),
+      route(impactRoutes.getFrameworkHistory, recordHistory('impact.framework', 'frameworkId')),
       route(impactRoutes.createFramework, impact.createFramework, {
         replay: ({ tx, context, id }) =>
           impact.getFramework({ tx, context, input: { params: { frameworkId: created(id) } } }),

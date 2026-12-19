@@ -22,6 +22,10 @@
 import { paymentTaskRoutes } from './tasks.ts';
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import {
@@ -82,6 +86,17 @@ export const listBankDetails = defineRoute({
   path: '/console/payments/payees/:partyId/bank-details',
   summary: "Read the versions of a payee's bank details, newest first, without account numbers",
   responses: { 200: bankDetailsListSchema },
+});
+
+/** Who changed what about a payee in Payments, and when (#193): its bank details and payments. */
+export const getPayeeHistory = defineRoute({
+  ...readPayees,
+  ...payee,
+  method: 'GET',
+  path: '/console/payments/payees/:partyId/history',
+  summary: "Read the changes to a payee's bank details and payments, newest first",
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
 });
 
 export const proposeBankDetails = defineRoute({
@@ -197,6 +212,17 @@ export const getPaymentRun = defineRoute({
   responses: { 200: paymentRunSchema },
 });
 
+/** Who made, approved, released and paid a run, and when (#193). */
+export const getPaymentRunHistory = defineRoute({
+  ...readPayments,
+  ...run,
+  method: 'GET',
+  path: '/console/payments/runs/:runId/history',
+  summary: 'Read the changes to a payment run, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const createPaymentRun = defineRoute({
   ...prepare,
   method: 'POST',
@@ -266,6 +292,7 @@ export const cancelPaymentRun = defineRoute({
 export const financeRoutes = {
   listPayees,
   listBankDetails,
+  getPayeeHistory,
   proposeBankDetails,
   getBankDetails,
   approveBankDetails,
@@ -278,6 +305,7 @@ export const financeRoutes = {
   cancelPaymentRequest,
   listPaymentRuns,
   getPaymentRun,
+  getPaymentRunHistory,
   createPaymentRun,
   submitPaymentRun,
   approvePaymentRun,

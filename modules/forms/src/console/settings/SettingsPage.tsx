@@ -33,6 +33,7 @@ import { fromUkInput, toUkInput } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, formPath } from '../paths.ts';
 import { kindKeys, monthsWords, respondentWords } from '../words.ts';
+import { FormHistory } from './History.tsx';
 import { Retention } from './Retention.tsx';
 
 const loadForm = (formId: string) => orMissing(call(getForm, { params: { formId } }));
@@ -274,6 +275,7 @@ function Loader({ formId }: { formId: string }) {
               />
               <Settings form={form} />
               <Kept form={form} />
+              <FormHistory formId={form.id} />
             </>
           )
         }

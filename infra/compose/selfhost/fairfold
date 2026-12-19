@@ -57,7 +57,8 @@ Set up
   certificate self-signed          A temporary certificate, to start before the real one exists
   certificate letsencrypt --email <address>
                                    Get a Let's Encrypt certificate for both host names
-  certificate renew                Renew it if due; run daily from cron or a timer
+  certificate renew                Renew a Let's Encrypt certificate if due; run daily from cron
+                                   or a timer (with your own certificate it does nothing)
   up                               Start or update everything, migrating first
   mail-test --to <address>         Send one message through the mail relay, to check it
   first-run --slug <slug> --name <name> --admin-email <address> --modules <id,id>
@@ -69,9 +70,11 @@ Run
   create-tenant (same options as first-run)
                                    Add another organisation
   upgrade --version vX.Y.Z [--without-backup]
-                                   Back up, verify and pin the new release, then migrate and restart
+                                   Take a fresh backup, verify and pin the new release, then
+                                   migrate and restart
   rollback                         Go back to the images pinned before the last upgrade
-  backup                           Run the off-site backup now; run it nightly from cron or a timer
+  backup [--now]                   Run the off-site backup; run it nightly from cron or a timer.
+                                   Once a day is kept: --now takes another snapshot anyway
   restore-drill --identity <file>  Restore the newest backup into a throwaway database and time it
   compose <arguments>              Any Docker Compose command, such as: compose logs api
   down                             Stop everything; the data stays in its volumes
@@ -255,6 +258,13 @@ compose() {
   docker compose --project-directory "$here" "${files[@]}" --env-file "$SETTINGS" "$@"
 }
 
+# For the one-off commands: without Compose's "Container ... Creating" lines,
+# which would otherwise land between (and after) the command's own output.
+# Errors still show.
+compose_quiet() {
+  compose --progress quiet "$@"
+}
+
 has_certificate() {
   [ -f "$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")" ] &&
     [ -f "$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")" ]
@@ -302,11 +312,18 @@ verify_image() { # reference version
   local repository identity
   repository=$(setting TPS_RELEASE_REPOSITORY The-Pixel-Scientists/Fairfold)
   identity="https://github.com/$repository/.github/workflows/release.yml@refs/tags/$2"
-  cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
+  # cosign explains each check at length on stderr. Its words are shown only
+  # when a check fails; otherwise the "Verified" line says it all.
+  local said
+  said=$(cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" "$1" 2>&1 >/dev/null) || {
+    printf '%s\n' "$said" >&2
     die "The signature on $1 does not show it was built by $repository's release workflow for $2. Nothing was pinned. (The releases are signed with cosign 3: check cosign version shows 3 or later.)"
-  cosign verify-attestation --type spdxjson --certificate-identity "$identity" \
-    --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
+  }
+  said=$(cosign verify-attestation --type spdxjson --certificate-identity "$identity" \
+    --certificate-oidc-issuer "$ISSUER" "$1" 2>&1 >/dev/null) || {
+    printf '%s\n' "$said" >&2
     die "$1 has no SBOM attested by the release workflow for $2. Nothing was pinned."
+  }
 }
 
 cmd_pull() {
@@ -365,6 +382,12 @@ cmd_certificate() {
       ;;
     letsencrypt | renew)
       [ "$mode" = renew ] || [ -n "$email" ] || die "Give --email for Let's Encrypt's expiry notices."
+      # With your own certificate there is nothing of Let's Encrypt's to
+      # renew, so the daily line from install.md succeeds and does nothing.
+      if [ "$mode" = renew ] && [ ! -f "$here/letsencrypt/renewal/fairfold.conf" ]; then
+        say "No Let's Encrypt certificate to renew: certs/ holds your own, which you renew yourself."
+        return 0
+      fi
       local certbot
       certbot=$(setting TPS_CERTBOT_IMAGE)
       [ -n "$certbot" ] || die "Set TPS_CERTBOT_IMAGE in $SETTINGS (fairfold.env.example names a pinned one)."
@@ -456,11 +479,11 @@ cmd_create_tenant() {
   # invitation cannot be sent again yet, so the relay is checked first.
   if [ "$mail_check" = true ]; then
     say "Checking mail to $email first."
-    if ! compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$email"; then
+    if ! compose_quiet run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$email"; then
       die "The relay refused the check, so nothing was created. Fix the TPS_SMTP_ settings and run this again."
     fi
   fi
-  compose run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
+  compose_quiet run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
     "--slug=$slug" "--name=$name" "--admin-email=$email" "--modules=$modules"
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
 }
@@ -471,14 +494,19 @@ cmd_mail_test() {
   fi
   require_settings
   load_secrets
-  compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
+  compose_quiet run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
 }
 
 cmd_status() {
   require_settings
   load_secrets
   say "Version $(setting TPS_VERSION unknown)"
-  compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Health}}'
+  # --all keeps the one-off jobs (migrate, storage-bucket), which show as
+  # exited. Compose's own table has no heading for the health column.
+  {
+    printf 'SERVICE\tSTATE\tHEALTH\n'
+    compose ps --all --format '{{.Service}}\t{{.State}}\t{{.Health}}'
+  } | awk -F '\t' '{ printf "%-18s %-10s %s\n", $1, $2, $3 }'
   if compose exec -T api node --eval \
     "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; then
     say "API: ready."
@@ -494,10 +522,22 @@ backup_configured() {
 }
 
 cmd_backup() {
+  local now=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --now) now=(--now); shift ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
   require_settings
   backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
   load_secrets
-  compose run --rm --no-deps backup
+  if [ ${#now[@]} -eq 0 ]; then
+    compose_quiet run --rm --no-deps backup
+  else
+    # The image's own command, with --now: a snapshot even if tonight's has run.
+    compose_quiet run --rm --no-deps backup node infra/backup/src/main.ts --now
+  fi
 }
 
 cmd_upgrade() {
@@ -520,8 +560,10 @@ cmd_upgrade() {
   require_secrets
   if [ "$without_backup" = false ]; then
     backup_configured || die "Back up before you upgrade: set up backups (docs/self-hosting/backup-and-restore.md), or pass --without-backup if you have your own copy."
-    say "Backing up before the upgrade."
-    cmd_backup
+    # --now: tonight's backup may already have run, and a rollback by restore
+    # needs a copy from just before the migrations, not from last night.
+    say "Taking a fresh backup before the upgrade."
+    cmd_backup --now
   fi
   # The pins as they are now, kept for ./fairfold rollback only once the new
   # release's images have been verified and pinned.
@@ -599,10 +641,13 @@ main() {
     up) cmd_up "$@" ;;
     mail-test) cmd_mail_test "$@" ;;
     first-run | create-tenant) cmd_create_tenant "$@" ;;
-    status) cmd_status ;;
+    status)
+      [ $# -eq 0 ] || die "status takes no options."
+      cmd_status
+      ;;
     upgrade) cmd_upgrade "$@" ;;
     rollback) cmd_rollback ;;
-    backup) cmd_backup ;;
+    backup) cmd_backup "$@" ;;
     restore-drill) cmd_restore_drill "$@" ;;
     compose)
       require_settings
@@ -610,6 +655,8 @@ main() {
       compose "$@"
       ;;
     down)
+      # Not passed on to Compose: down -v would delete the database.
+      [ $# -eq 0 ] || die "down takes no options. It stops Fairfold and keeps every volume, so the data stays."
       load_secrets
       compose down
       ;;

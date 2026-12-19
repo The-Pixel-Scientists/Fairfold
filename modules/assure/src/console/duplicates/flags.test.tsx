@@ -41,6 +41,28 @@ describe('duplicate flags panel', () => {
     expect(screen.queryByRole('button', { name: /merge|verify|link|dismiss/i })).toBeNull();
   });
 
+  it('links to the CRM duplicates list only for someone who reviews them there', async () => {
+    const flags = { status: 200, body: { flags: [flag(10, 'similar_name')] } };
+    stubFetch({ [FLAGS]: flags, [CHECKLISTS]: { status: 200, body: { checklists: [] } } });
+    open(
+      `/assure/applications/${APPLICATION}`,
+      session(['assure.duplicates.review', 'crm.duplicates.review']),
+    );
+    expect(
+      (await screen.findByRole('link', { name: 'Review in duplicates' })).getAttribute('href'),
+    ).toMatch(/\/crm\/duplicates$/);
+  });
+
+  it('names who can check a flag, with no link, for someone outside CRM', async () => {
+    const flags = { status: 200, body: { flags: [flag(10, 'similar_name')] } };
+    stubFetch({ [FLAGS]: flags, [CHECKLISTS]: { status: 200, body: { checklists: [] } } });
+    open(`/assure/applications/${APPLICATION}`, session(['assure.duplicates.review']));
+    expect(
+      await screen.findByText('Someone who reviews duplicates in CRM can check it'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Review in duplicates' })).toBeNull();
+  });
+
   it('shows an empty state in words when nothing is flagged', async () => {
     stubFetch({
       [FLAGS]: { status: 200, body: { flags: [] } },

@@ -92,7 +92,8 @@ export interface FinanceContext {
   };
 }
 
-export type SealedColumn = 'account_name' | 'sort_code' | 'account_number' | 'roll_number';
+export type SealedColumn =
+  'account_name' | 'sort_code' | 'account_number' | 'roll_number' | 'bank_code';
 
 /** Where a sealed value lives, which it is bound to: one that is copied anywhere else fails to open. */
 export interface SealedPlace {

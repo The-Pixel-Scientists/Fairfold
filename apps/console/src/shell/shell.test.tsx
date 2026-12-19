@@ -111,6 +111,16 @@ describe('the console shell', () => {
     await expectTitle('Programmes – Fairfold Grants console');
   });
 
+  it('names who is signed in where their record has a name, with the address beside it', async () => {
+    const named = consoleSession();
+    stubApi(session({ ...named, user: { ...named.user, name: 'Ada Lovelace' } }));
+    openConsole('/northfield/programmes');
+
+    await heading('Programmes');
+    const who = within(screen.getByRole('banner')).getByText('Ada Lovelace');
+    expect(who.getAttribute('title')).toBe('ada@example.org');
+  });
+
   it('leaves out pages the person has no permission for, and keeps the ones they have', async () => {
     stubApi({
       ...session(consoleSession({ roles: ['reviewer'] })),
@@ -236,7 +246,8 @@ describe('a signed-in person who is not working for this funder', () => {
     await heading('You do not have access to northfield');
 
     expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull();
-    expect(screen.getByText(/Ask its administrator to invite you/)).toBeTruthy();
+    expect(screen.getByText(/ask its administrator to invite you/)).toBeTruthy();
+    expect(screen.getByText(/open the link in your invitation email to accept it/)).toBeTruthy();
   });
 
   it('offers to switch when they belong to this funder but are working for another', async () => {

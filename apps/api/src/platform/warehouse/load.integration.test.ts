@@ -165,7 +165,12 @@ const fed = (rows: Record<string, readonly Record<string, unknown>[]>) =>
 const contributions: Contribution[] = [
   {
     module: 'party',
-    tables: fed({ organisation: organisations, organisation_identifier: [], person: people }),
+    tables: fed({
+      organisation: organisations,
+      organisation_identifier: [],
+      organisation_field: [],
+      person: people,
+    }),
   },
   {
     module: 'grants',
@@ -176,6 +181,7 @@ const contributions: Contribution[] = [
       grants_application: [],
       grants_score: [],
       grants_application_country: [],
+      grants_application_field: [],
       grants_budget_line: [],
       grants_payment: [],
       grants_agreement: [],

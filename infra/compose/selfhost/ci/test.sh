@@ -18,7 +18,7 @@
 #   5. ./fairfold backup to a store with object lock over TLS from a
 #      private authority, then ./fairfold restore-drill, whose row and
 #      organisation counts must match the live database's. A second backup
-#      the same day does nothing.
+#      the same day does nothing; ./fairfold backup --now takes another.
 #
 # ./fairfold pull, which checks signatures against the public registry, is
 # the one step not run: these images are built here and never signed. With
@@ -144,6 +144,9 @@ export TPS_COMPOSE_TEST_FILE="$root/infra/compose/selfhost/ci/compose.ci.yaml"
 export TPS_CI_MAIL_CERTS="$work/mail" TPS_CI_MAIL_PORT=$mail_port TPS_CI_STORE_DIR="$work/store"
 pin previous
 (cd "$kit" && ./fairfold certificate self-signed)
+# The daily renewal line, with no Let's Encrypt certificate: it says so and succeeds.
+(cd "$kit" && ./fairfold certificate renew) | grep -q "No Let's Encrypt certificate to renew" ||
+  fail "./fairfold certificate renew with our own certificate"
 [ "$(stat -c '%a' "$kit/secrets/auth_secret")" = 600 ] || fail "auth_secret is not private."
 (cd "$kit" && ./fairfold up) || fail "./fairfold up"
 
@@ -154,7 +157,11 @@ https "$console" / --head | grep -qi '^strict-transport-security: max-age=630720
 redirect=$(curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' \
   --resolve "$console:$http_port:127.0.0.1" "http://$console:$http_port/ci")
 [ "$redirect" = "308 https://$console:$https_port/ci" ] || fail "Plain HTTP answered $redirect."
-(cd "$kit" && ./fairfold status) || fail "./fairfold status"
+status=$(cd "$kit" && ./fairfold status) || fail "./fairfold status"
+printf '%s\n' "$status"
+printf '%s\n' "$status" | grep -q '^SERVICE  *STATE  *HEALTH$' || fail "./fairfold status printed no heading."
+printf '%s\n' "$status" | grep -q '^migrate  *exited' || fail "./fairfold status left out the migrations job."
+if (cd "$kit" && ./fairfold down -v >/dev/null 2>&1); then fail "./fairfold down -v was not refused."; fi
 
 step "First run: an organisation and its administrator"
 # The last release's images have no mail check, so this one skips it.
@@ -245,7 +252,9 @@ grep -q "Restored $live_rows rows in [0-9]* tenant tables for $live_tenants orga
   fail "The drill's counts differ from the live database's $live_rows rows for $live_tenants organisations."
 (cd "$kit" && ./fairfold backup) >"$work/second.out" || { cat "$work/second.out" >&2; fail "The second backup"; }
 grep -q '"outcome":"already_complete"' "$work/second.out" || fail "A second backup the same day did more: $(cat "$work/second.out")"
+(cd "$kit" && ./fairfold backup --now) >"$work/fresh.out" || { cat "$work/fresh.out" >&2; fail "./fairfold backup --now"; }
+grep -q '"outcome":"ok"' "$work/fresh.out" || fail "backup --now took no fresh snapshot: $(cat "$work/fresh.out")"
 (cd "$kit" && ./fairfold compose start api worker >/dev/null) || fail "Could not start the api and worker again."
-echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing."
+echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing and --now took a fresh one."
 
 step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, backup and restore drill"

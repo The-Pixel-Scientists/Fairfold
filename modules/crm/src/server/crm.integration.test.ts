@@ -1001,6 +1001,7 @@ describe('segments', () => {
       last_interaction: '2026-01-01',
       created: '2026-01-01',
       relationship: 'trustee',
+      own_field: 'region=coast',
     };
     const people = [await person(a), await person(a)];
     for (const [field, { operators }] of Object.entries(segmentFields)) {

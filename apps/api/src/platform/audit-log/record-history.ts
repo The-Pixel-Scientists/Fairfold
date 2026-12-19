@@ -11,6 +11,7 @@
 
 import type {
   AuditEventPage,
+  AuditSearch,
   RecordHistoryQuery,
 } from '@pixel-scientists/domain/platform/audit-log';
 
@@ -25,11 +26,30 @@ type Args = {
   input: { params: Record<string, string>; query: RecordHistoryQuery };
 };
 
+/** Read the events about a party in one module, rather than the events on the record itself. */
+export interface AboutParty {
+  /** The module whose events count, such as `finance` for a payee. */
+  readonly module: NonNullable<AuditSearch['module']>;
+}
+
+/**
+ * Read the events on the record and on the rows that make it up: a form's
+ * versions, say, whose drafts and publishing are events on the version.
+ */
+export interface WithParts {
+  /** The table that holds the parts, and its column naming the record. */
+  readonly parts: { readonly table: string; readonly column: string };
+}
+
 /**
  * The handler for one kind of record: `table` holds it, `param` names its
  * id in the address. Row-level security keeps the check to the tenant's own.
+ * With `about`, the record is a party and the history is every event in
+ * that module about it: a payee's bank details and payments, say, which are
+ * events on other rows that name the payee. With `parts`, the history is
+ * the record's own events and those on each of its parts.
  */
-export function recordHistory(table: string, param: string) {
+export function recordHistory(table: string, param: string, scope?: AboutParty | WithParts) {
   return async ({ tx, context, input }: Args): Promise<AuditEventPage> => {
     const id = input.params[param] ?? '';
     const found = await tx
@@ -39,15 +59,28 @@ export function recordHistory(table: string, param: string) {
       .where('id', '=', id)
       .executeTakeFirst();
     if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
+    const parts =
+      scope !== undefined && 'parts' in scope
+        ? await tx
+            .$extendTables<Record<string, { id: string } & Record<string, string>>>()
+            .selectFrom(scope.parts.table)
+            .select('id')
+            .where(scope.parts.column, '=', id)
+            .execute()
+        : [];
+    const about = scope !== undefined && 'module' in scope ? scope : undefined;
     const page = await readAuditPage(
       tx,
       {
-        entityId: id,
+        ...(about === undefined ? { entityId: id } : { subjectPartyId: id, module: about.module }),
         ...(input.query.by === undefined ? {} : { byMembershipId: input.query.by }),
         ...(input.query.cursor === undefined ? {} : { cursor: input.query.cursor }),
       },
       context.membership.permissions,
-      input.query.field === undefined ? {} : { field: input.query.field },
+      {
+        ...(input.query.field === undefined ? {} : { field: input.query.field }),
+        ...(parts.length === 0 ? {} : { alsoEntityIds: parts.map((part) => part.id) }),
+      },
     );
     return {
       events: page.events.map((event) => ({

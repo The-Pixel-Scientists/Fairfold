@@ -52,7 +52,7 @@ const plural = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
 
 function TeamView() {
-  const { state: session } = useSession();
+  const { state: session, reload } = useSession();
   const { state, retry } = useLoad(loadTeam);
   const stepUp = useStepUp();
   const [changed, setChanged] = useState<Team | null>(null);
@@ -89,6 +89,8 @@ function TeamView() {
     setChanged(outcome.team(team));
     setMessage(({ count }) => ({ text: outcome.message, count: count + 1 }));
     setOpen(null);
+    // Their own roles changed: the session's menu and pages follow.
+    if (change.kind === 'roles' && change.member.id === selfId) reload();
   }
 
   const common: DialogProps = {
@@ -218,7 +220,12 @@ function TeamView() {
 
               {open?.kind === 'invite' && <InviteDialog {...common} />}
               {open?.kind === 'roles' && (
-                <RolesDialog key={open.member.id} member={open.member} {...common} />
+                <RolesDialog
+                  key={open.member.id}
+                  member={open.member}
+                  self={open.member.id === selfId}
+                  {...common}
+                />
               )}
               {open?.kind === 'suspend' && (
                 <ConfirmDialog

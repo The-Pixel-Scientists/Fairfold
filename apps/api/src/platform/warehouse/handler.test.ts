@@ -72,6 +72,7 @@ describe('warehouseSnapshotHandler', () => {
       tables: {
         organisation: () => Promise.resolve(list),
         organisation_identifier: () => Promise.resolve([]),
+        organisation_field: () => Promise.resolve([]),
         person: () => Promise.resolve([]),
       },
     },
@@ -85,6 +86,7 @@ describe('warehouseSnapshotHandler', () => {
           'grants_application',
           'grants_score',
           'grants_application_country',
+          'grants_application_field',
           'grants_budget_line',
           'grants_payment',
           'grants_agreement',

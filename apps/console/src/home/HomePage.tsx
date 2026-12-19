@@ -109,13 +109,13 @@ function Grants({ home }: { home: Home }) {
       {home.mine !== null && (
         <p className="text-body text-muted">
           You are grants officer on{' '}
-          <Link to="/grants?officer=me">
-            {home.mine.grants} grant{home.mine.grants === 1 ? '' : 's'}
+          <Link to="/grants?officer=me&status=live">
+            {home.mine.grants} live grant{home.mine.grants === 1 ? '' : 's'}
           </Link>
           {home.mine.late > 0 && (
             <>
               , and{' '}
-              <Link to="/grants?officer=me&late=yes">
+              <Link to="/grants?officer=me&status=live&late=yes">
                 {home.mine.late} {home.mine.late === 1 ? 'has' : 'have'} a late report
               </Link>
             </>

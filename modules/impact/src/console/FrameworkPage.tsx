@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { archiveFramework } from '../contracts/index.ts';
 import { loadFrameworkPage, loadSummary } from './loaders.ts';
 import type { FrameworkPageData } from './loaders.ts';
+import { FrameworkHistory } from './History.tsx';
 import { NotesSection } from './NotesSection.tsx';
 import { Gate, LinkButton, RemoveDialog, useCanChange, useParam } from './Page.tsx';
 import { editFrameworkPath, IMPACT_PATH, rollupPath } from './paths.ts';
@@ -133,6 +134,7 @@ function FrameworkView({ initial }: { initial: FrameworkPageData }) {
         canChange={canRecord}
         reload={reload}
       />
+      <FrameworkHistory frameworkId={framework.id} />
       {archiving && (
         <RemoveDialog
           title="Archive this framework?"

@@ -12,6 +12,7 @@ You can:
 - set your funder's name, time zone, logo and colours;
 - switch modules on and off;
 - invite people to your team, change their roles, suspend them and remove them;
+- add roles to your own, such as **Programme manager** to set up rounds;
 - set up single sign-on for your staff;
 - set how long some data is kept, export a person's data and erase it;
 - save your 360Giving publisher details;
@@ -32,27 +33,29 @@ looks after your servers.
 
 ## Contents
 
-1. [Settings and look](settings-and-theme.md): name, time zone, logo, colours.
-2. [Modules](modules.md): choose which tools are on.
-3. [Team and roles](team-and-roles.md): invite, change roles, suspend, remove.
-4. [Publishing to 360Giving](publishing-360giving.md): your publisher details.
-5. [Exports](exports.md): the 360Giving file and the warehouse snapshot.
-6. [Audit log](audit-log.md): who did what, and when.
-7. [Retention and subject access](retention-and-subject-access.md): how long
+1. [Your first programme and round](first-round.md): from an empty funder
+   to a round applicants can apply to.
+2. [Settings and look](settings-and-theme.md): name, time zone, logo, colours.
+3. [Modules](modules.md): choose which tools are on.
+4. [Team and roles](team-and-roles.md): invite, change roles, suspend, remove.
+5. [Publishing to 360Giving](publishing-360giving.md): your publisher details.
+6. [Exports](exports.md): the 360Giving file and the warehouse snapshot.
+7. [Audit log](audit-log.md): who did what, and when.
+8. [Retention and subject access](retention-and-subject-access.md): how long
    data is kept, subject access exports, and erasure.
-8. [Releasing decisions](releasing-decisions.md): tell applicants, and send
+9. [Releasing decisions](releasing-decisions.md): tell applicants, and send
    emails again.
-9. [Account security](account-security.md): your own password, authenticator
-   app, backup codes and passkeys.
-10. [Single sign-on](single-sign-on.md): let staff sign in through your
+10. [Account security](account-security.md): your own password, authenticator
+    app, backup codes and passkeys.
+11. [Single sign-on](single-sign-on.md): let staff sign in through your
     organisation's OIDC provider.
-11. [Ledger export](ledger-export.md): finance system references and the
+12. [Ledger export](ledger-export.md): finance system references and the
     CSV file your finance system imports.
-12. [Tasks](tasks.md): work for one person on one record, My tasks, and the
+13. [Tasks](tasks.md): work for one person on one record, My tasks, and the
     tasks a round makes for itself.
-13. [Due diligence risk](due-diligence-risk.md): risk signals, ratings, the
+14. [Due diligence risk](due-diligence-risk.md): risk signals, ratings, the
     check queue and the visit calendar.
-14. [Reporting](reporting.md): saved reports, dashboards and reports emailed
+15. [Reporting](reporting.md): saved reports, dashboards and reports emailed
     on a schedule.
 
 ## What is not available yet
@@ -62,12 +65,12 @@ available". Search for that phrase to list every gap.
 
 These are coming. The guide is updated when each one is released:
 
-| Page | Changes when this arrives |
-| --- | --- |
-| [Team and roles](team-and-roles.md) | Teams with access to chosen records |
-| [Single sign-on](single-sign-on.md) | SAML providers, and enforced single sign-on, so staff at a domain cannot use a password |
-| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one |
-| [Audit log](audit-log.md) | Search by person's name and by text |
+| Page                                    | Changes when this arrives                                                               |
+| --------------------------------------- | --------------------------------------------------------------------------------------- |
+| [Team and roles](team-and-roles.md)     | Teams with access to chosen records                                                     |
+| [Single sign-on](single-sign-on.md)     | SAML providers, and enforced single sign-on, so staff at a domain cannot use a password |
+| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one                          |
+| [Audit log](audit-log.md)               | Search by person's name and by text                                                     |
 
 ## How the guide is written
 

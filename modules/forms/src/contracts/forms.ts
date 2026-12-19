@@ -30,6 +30,10 @@ import {
   type FormDefinition,
 } from '@pixel-scientists/domain/forms';
 import { catalogueParams, type FieldProblem } from '@pixel-scientists/domain/platform';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { formsMessages as m, says } from './messages.ts';
@@ -358,6 +362,17 @@ export const getForm = defineRoute({
   responses: { 200: formSchema },
 });
 
+/** Who made, changed and published a form, and when (#193). Responses are not in it. */
+export const getFormHistory = defineRoute({
+  ...manage,
+  ...form,
+  method: 'GET',
+  path: '/console/forms/:formId/history',
+  summary: 'Read the changes to a form and its versions, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const updateFormSettings = defineRoute({
   ...manage,
   ...form,
@@ -466,6 +481,7 @@ export const formRoutes = {
   listForms,
   createForm,
   getForm,
+  getFormHistory,
   updateFormSettings,
   listFormRetention,
   getFormRetention,

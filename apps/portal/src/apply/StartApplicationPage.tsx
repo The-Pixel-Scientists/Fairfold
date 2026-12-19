@@ -27,12 +27,8 @@ import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
 import { homeCrumb } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import {
-  ADD_ORGANISATION_PATH,
-  PROGRAMMES_PATH,
-  applicationPath,
-  programmePath,
-} from '../paths.ts';
+import { SavedNotice } from '../party/Saved.tsx';
+import { PROGRAMMES_PATH, addOrganisationPath, applicationPath, programmePath } from '../paths.ts';
 import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 
@@ -80,7 +76,7 @@ function IndividualStartForm({
       <EmptyState
         title="Add the organisation hosting your work"
         action={
-          <Link to={ADD_ORGANISATION_PATH} className={buttonClassName('primary')}>
+          <Link to={addOrganisationPath(round.id)} className={buttonClassName('primary')}>
             Add an organisation
           </Link>
         }
@@ -120,7 +116,10 @@ function IndividualStartForm({
       <SubmitButton pending={form.pending} label="Start application" pendingLabel="Starting…" />
       {host === 'none' ? null : (
         <div>
-          <Link to={ADD_ORGANISATION_PATH} className="inline-flex min-h-control items-center">
+          <Link
+            to={addOrganisationPath(round.id)}
+            className="inline-flex min-h-control items-center"
+          >
             Add another organisation
           </Link>
         </div>
@@ -157,7 +156,7 @@ function StartForm({
       <EmptyState
         title="Add your organisation first"
         action={
-          <Link to={ADD_ORGANISATION_PATH} className={buttonClassName('primary')}>
+          <Link to={addOrganisationPath(round.id)} className={buttonClassName('primary')}>
             Add your organisation
           </Link>
         }
@@ -188,7 +187,7 @@ function StartForm({
       />
       <SubmitButton pending={form.pending} label="Start application" pendingLabel="Starting…" />
       <div>
-        <Link to={ADD_ORGANISATION_PATH} className="inline-flex min-h-control items-center">
+        <Link to={addOrganisationPath(round.id)} className="inline-flex min-h-control items-center">
           Add another organisation
         </Link>
       </div>
@@ -216,7 +215,12 @@ function startView([round, { organisations }]: [OpenRoundDetail, PortalOrganisat
           </p>
         ),
       },
-      body: <IndividualStartForm round={round} organisations={organisations} />,
+      body: (
+        <div className="flex flex-col gap-6">
+          <SavedNotice />
+          <IndividualStartForm round={round} organisations={organisations} />
+        </div>
+      ),
     };
   }
   return {
@@ -230,7 +234,12 @@ function startView([round, { organisations }]: [OpenRoundDetail, PortalOrganisat
       ],
       intro: <p>Choose the organisation this application is for.</p>,
     },
-    body: <StartForm round={round} organisations={organisations} />,
+    body: (
+      <div className="flex flex-col gap-6">
+        <SavedNotice />
+        <StartForm round={round} organisations={organisations} />
+      </div>
+    ),
   };
 }
 

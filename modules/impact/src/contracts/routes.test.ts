@@ -60,6 +60,7 @@ describe('impact routes', () => {
       'impact.frameworks.read': [
         'GET /console/outcome-frameworks',
         'GET /console/outcome-frameworks/:frameworkId',
+        'GET /console/outcome-frameworks/:frameworkId/history',
         'GET /console/outcome-frameworks/:frameworkId/summary',
         'GET /console/outcome-frameworks/:frameworkId/roll-up',
         'GET /console/outcome-frameworks/:frameworkId/indicator-grants',

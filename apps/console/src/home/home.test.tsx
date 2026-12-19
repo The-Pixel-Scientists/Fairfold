@@ -42,8 +42,8 @@ describe('the console home', () => {
       'GET /console/progress-reports': ok(ladder),
       'GET /console/grants?status=to_release': ok(totals(2)),
       'GET /console/grants': ok(totals(8, { live: 7 })),
-      'GET /console/grants?officer=me': ok(totals(3)),
-      'GET /console/grants?officer=me&late=yes': ok(totals(1)),
+      'GET /console/grants?status=live&officer=me': ok(totals(3)),
+      'GET /console/grants?status=live&officer=me&late=yes': ok(totals(1)),
     });
     openConsole('/northfield/');
 
@@ -65,8 +65,8 @@ describe('the console home', () => {
     const figures = screen.getByRole('group', { name: 'Grants at a glance' });
     expect(figures.textContent).toContain('Live grants78 awarded in all');
     expect(figures.textContent).toContain('Paid£29,25045% of the total awarded');
-    expect(screen.getByRole('link', { name: '3 grants' }).getAttribute('href')).toBe(
-      '/northfield/grants?officer=me',
+    expect(screen.getByRole('link', { name: '3 live grants' }).getAttribute('href')).toBe(
+      '/northfield/grants?officer=me&status=live',
     );
     expect(screen.getByRole('link', { name: '1 has a late report' })).toBeTruthy();
   });
@@ -78,8 +78,8 @@ describe('the console home', () => {
       'GET /console/progress-reports': problem(500, 'Down.'),
       'GET /console/grants?status=to_release': ok(totals(0)),
       'GET /console/grants': problem(500, 'Down.'),
-      'GET /console/grants?officer=me': ok(totals(0)),
-      'GET /console/grants?officer=me&late=yes': ok(totals(0)),
+      'GET /console/grants?status=live&officer=me': ok(totals(0)),
+      'GET /console/grants?status=live&officer=me&late=yes': ok(totals(0)),
     });
     openConsole('/northfield/');
 

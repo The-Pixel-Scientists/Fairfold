@@ -104,24 +104,30 @@ test.describe('the team journey against the real API', () => {
     await expect(status(page)).toHaveText(`Invitation sent to ${address}. It works for 7 days.`);
     await expect(invitationsTable(page)).toContainText(address);
 
-    // They open the link signed out, create an account, set up MFA, and open the link again.
+    // They open the link signed out, create an account and set up MFA in a new
+    // tab, and come back to the invitation's tab to accept, without the link again.
     const context = await browser.newContext();
     const person = await context.newPage();
-    const link = await openEmailedLink(person, address, '/invitation');
+    await openEmailedLink(person, address, '/invitation');
     await expect(h1(person, 'Join Northfield Foundation')).toBeVisible();
     await expect(person.getByText(/create an account or sign in/)).toBeVisible();
     await expect(person).toHaveURL(/\/northfield\/invitation$/);
 
-    await person.getByRole('link', { name: 'Create an account' }).click();
-    await person.getByRole('textbox', { name: 'Email address', exact: true }).fill(address);
-    await person.getByRole('button', { name: 'Email me a link' }).click();
-    await openEmailedLink(person, address, '/sign-up/complete');
-    await person.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
-    await person.getByRole('button', { name: 'Create account' }).click();
-    await signIn(person, address, NEW_PASSWORD);
-    await setUpAuthenticator(person);
+    const [signUp] = await Promise.all([
+      context.waitForEvent('page'),
+      person.getByRole('link', { name: 'Create an account' }).click(),
+    ]);
+    await signUp.getByRole('textbox', { name: 'Email address', exact: true }).fill(address);
+    await signUp.getByRole('button', { name: 'Email me a link' }).click();
+    await openEmailedLink(signUp, address, '/sign-up/complete');
+    await signUp.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
+    await signUp.getByRole('button', { name: 'Create account' }).click();
+    await signIn(signUp, address, NEW_PASSWORD);
+    await setUpAuthenticator(signUp);
+    await signUp.close();
 
-    await person.goto(link);
+    await person.bringToFront();
+    await person.evaluate(() => window.dispatchEvent(new Event('focus')));
     await person.getByRole('button', { name: 'Accept invitation' }).click();
     await expect(person.getByText(address)).toBeVisible();
     await expect(person.getByText('Northfield Foundation').first()).toBeVisible();

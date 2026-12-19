@@ -173,12 +173,13 @@ export function proposeVersion(
   workflows: Workflows,
   proposer: Member,
   payee: string,
+  change: Row = {},
 ): Promise<{ version: string; request: string }> {
   return committedAs(tenant.id, proposer, async (client) => {
     const version = await insertRow(
       client,
       'finance.bank_account_version',
-      versionRow(tenant, payee, proposer),
+      versionRow(tenant, payee, proposer, change),
     );
     const request = await ask(client, tenant, workflows.bankDetails, BANK_DETAILS.step, proposer);
     await insertRow(client, 'finance.bank_account_version_approval', {

@@ -238,6 +238,16 @@ describe('runBackup', () => {
     assert.equal(store.byPrefix('dumps/').length, before);
   });
 
+  it('takes a second snapshot on the same day when asked for a fresh one, copying only new files', async () => {
+    await run(NIGHT);
+    files = [live(1), live(2)];
+    const record = await run('2026-11-08T09:40:00Z', { fresh: true });
+    assert.equal(record.outcome, 'ok');
+    assert.equal(record.filesCopied, 1);
+    assert.equal(record.filesHeld, 1);
+    assert.equal(store.byPrefix('manifests/').length, 2);
+  });
+
   it('completes a re-run after a failed run on the same day, leaving 35-day leftovers', async () => {
     const failed = await run('2027-01-01T02:00:00Z', {
       tools: fakeTools(() => files, {

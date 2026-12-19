@@ -254,6 +254,51 @@ describe('adding an organisation', () => {
     expect(await screen.findByText('Your organisation is added.')).toBeTruthy();
   });
 
+  it('goes back to the round it was added for, not to Your organisations (#235)', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...signedIn,
+      [LIST]: organisationList(),
+      [CREATE]: created(organisation()),
+    });
+    openPortal('/northfield/organisations/new?for=round-7');
+    await heading('Add your organisation');
+    await user.type(box('Organisation name'), 'Eastmere Youth Club');
+    await user.selectOptions(choice('Type of organisation'), 'unincorporated_group');
+    await user.type(box('Address line 1'), '1 High Street');
+    await user.type(box('Town or city'), 'Eastmere');
+    await user.type(box('Postcode'), 'EA1 1AA');
+
+    await user.click(screen.getByRole('button', { name: 'Add organisation' }));
+
+    await waitFor(() => {
+      expect(window.location.pathname + window.location.search).toBe(
+        '/northfield/programmes/round-7/start?saved=organisation-added',
+      );
+    });
+  });
+
+  it('ignores a return address that is not a round id', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...signedIn,
+      [LIST]: organisationList(),
+      [CREATE]: created(organisation()),
+    });
+    openPortal('/northfield/organisations/new?for=%2F%2Fevil.example');
+    await heading('Add your organisation');
+    await user.type(box('Organisation name'), 'Eastmere Youth Club');
+    await user.selectOptions(choice('Type of organisation'), 'unincorporated_group');
+    await user.type(box('Address line 1'), '1 High Street');
+    await user.type(box('Town or city'), 'Eastmere');
+    await user.type(box('Postcode'), 'EA1 1AA');
+
+    await user.click(screen.getByRole('button', { name: 'Add organisation' }));
+
+    await heading('Your organisations');
+    expect(window.location.pathname).toBe('/northfield/organisations');
+  });
+
   it('sends an organisation with no numbers and no website', async () => {
     const user = userEvent.setup();
     const sent = await open();

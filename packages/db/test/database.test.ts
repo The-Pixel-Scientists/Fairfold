@@ -250,7 +250,7 @@ describe('createDatabase', () => {
       tls: { mode: 'verify-full' },
     }).destroy();
     expect(warnings).toEqual([
-      'The database connection to db.internal is not encrypted. Use this only on a private network.',
+      "The database connection to db.internal is not encrypted, as TPS_DB_TLS=disable asks. That is expected on a private network such as the Compose kit's. Anywhere else, set TPS_DB_TLS=verify-full.",
     ]);
   });
 });

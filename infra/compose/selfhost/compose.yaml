@@ -303,6 +303,8 @@ services:
       TPS_PROXY_CONSOLE_PORT: ${TPS_HTTPS_PORT:-443}
       TPS_PROXY_PORTAL_PORT: ${TPS_HTTPS_PORT:-443}
       TPS_PROXY_HSTS: ${TPS_HSTS-max-age=63072000; includeSubDomains}
+      # Only behind another proxy that ends TLS (install.md, "Behind another proxy").
+      TPS_PROXY_TRUSTED_ADDRESSES: ${TPS_TRUSTED_PROXIES:-}
     secrets:
       - { source: proxy_certificate, uid: '101', gid: '101', mode: 0400 }
       - { source: proxy_key, uid: '101', gid: '101', mode: 0400 }

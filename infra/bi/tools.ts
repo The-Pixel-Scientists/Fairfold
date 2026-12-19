@@ -146,7 +146,12 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
   const contributions: Contribution[] = [
     {
       module: 'party',
-      tables: fed({ organisation: organisations, organisation_identifier: [], person: people }),
+      tables: fed({
+        organisation: organisations,
+        organisation_identifier: [],
+        organisation_field: [],
+        person: people,
+      }),
     },
     {
       module: 'grants',
@@ -157,6 +162,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         grants_application: applications,
         grants_score: [],
         grants_application_country: [],
+        grants_application_field: [],
         grants_budget_line: [],
         grants_payment: [],
         grants_agreement: [],

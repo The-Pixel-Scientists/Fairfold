@@ -40,6 +40,11 @@ export interface JobInput {
   recipients: string;
   now: () => Date;
   suffix: string;
+  /**
+   * Take a snapshot even if one was taken earlier on this UTC day: for a
+   * copy just before a risky change, such as an upgrade (`--now`).
+   */
+  fresh?: boolean;
 }
 
 async function writeRunRecord(input: JobInput, record: RunRecord, start: Date): Promise<void> {
@@ -96,7 +101,8 @@ export async function runBackup(input: JobInput): Promise<RunRecord> {
     const versions = await checkDatabase(input.tools);
     await checkStore(input, record.runId, start);
     storeChecked = true;
-    const today = await input.store.listVersions(`manifests/${datePrefix(start)}`);
+    const today =
+      input.fresh === true ? [] : await input.store.listVersions(`manifests/${datePrefix(start)}`);
     if (today.length > 0) {
       record.outcome = 'already_complete';
     } else {

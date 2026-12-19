@@ -593,6 +593,27 @@ describe('changing a member', { timeout: 60_000 }, () => {
     expect(await state(self)).toEqual({ status: 'active', roles: ['tenant_admin'] });
   });
 
+  it('lets an administrator add a role to their own, signed in still, but never drop their own admin', async () => {
+    const self = await add(tenant, 'tenant_admin');
+    const path = `/members/${self.membershipId}/roles`;
+
+    const added = await call(self, 'PUT', path, { roles: ['tenant_admin', 'programme_manager'] });
+    expect(added.statusCode).toBe(200);
+    expect(await state(self)).toEqual({
+      status: 'active',
+      roles: ['tenant_admin', 'programme_manager'],
+    });
+    // The same session goes on, with the new role's pages.
+    expect((await call(self, 'GET', '')).statusCode).toBe(200);
+
+    const dropped = await call(self, 'PUT', path, { roles: ['programme_manager'] });
+    expect(dropped.statusCode).toBe(409);
+    expect(await state(self)).toEqual({
+      status: 'active',
+      roles: ['tenant_admin', 'programme_manager'],
+    });
+  });
+
   it('leaves at least one active administrator when two act on each other at once', async () => {
     const lone = await createTestTenant();
     const first = await add(lone, 'tenant_admin');

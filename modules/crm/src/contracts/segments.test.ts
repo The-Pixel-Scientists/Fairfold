@@ -4,7 +4,7 @@ import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 import { describe, expect, it } from 'vitest';
 
 import { crmMessages } from './messages.ts';
-import { segmentDiff, segmentFields, segmentInputSchema } from './segments.ts';
+import { segmentDiff, segmentFields, segmentFilterSchema, segmentInputSchema } from './segments.ts';
 
 const f1 = '0190f0a0-0000-7000-8000-0000000000f1';
 const f2 = '0190f0a0-0000-7000-8000-0000000000f2';
@@ -36,11 +36,30 @@ describe('segment filters', () => {
       'last_interaction',
       'relationship',
       'created',
+      'own_field',
     ]);
     for (const { sensitivity } of Object.values(segmentFields)) {
       expect(['public', 'internal']).toContain(sensitivity);
     }
   });
+
+  it.each([
+    ['own_field', 'eq', 'region=coast'],
+    ['own_field', 'ne', 'has_charity=yes'],
+  ])('takes an own field as its key and a choice: %s %s %s', (field, operator, value) => {
+    expect(segmentFilterSchema.safeParse({ field, operator, value }).success).toBe(true);
+  });
+
+  it.each([
+    ['own_field', 'eq', 'region'],
+    ['own_field', 'eq', 'Region=Coast'],
+    ['own_field', 'has', 'region=coast'],
+  ])(
+    'refuses an own field without a choice, or with another comparison: %s %s %s',
+    (field, operator, value) => {
+      expect(segmentFilterSchema.safeParse({ field, operator, value }).success).toBe(false);
+    },
+  );
 
   it.each([
     'email',

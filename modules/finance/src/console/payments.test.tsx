@@ -244,6 +244,7 @@ describe("a payee's bank details", () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save bank details' }));
     expect(await screen.findByRole('heading', { name: 'Account ending 5678' })).toBeTruthy();
     expect(sent.find(({ key }) => key === `POST ${detailsPath}`)?.body).toEqual({
+      kind: 'uk',
       accountName: 'Riverside Trust',
       sortCode: '12-34-56',
       accountNumber: '12345678',
@@ -251,6 +252,43 @@ describe("a payee's bank details", () => {
     });
     expect(screen.getByRole('button', { name: 'Withdraw these details' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve these details' })).toBeNull();
+  });
+
+  it('take an IBAN for an account abroad, with no sort code asked for', async () => {
+    const mine = version({
+      kind: 'iban',
+      country: 'DE',
+      bic: 'COBADEFFXXX',
+      accountLast4: '3000',
+      proposedBy: id(900),
+      approval: approval({ canDecide: false }),
+    });
+    let reads = 0;
+    const sent = stubFetch({
+      [`GET ${detailsPath}`]: () => ({ status: 200, body: list(reads++ === 0 ? [] : [mine]) }),
+      [`POST ${detailsPath}`]: { status: 201, body: mine },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.propose']));
+    await userEvent.click(await screen.findByRole('radio', { name: /Account with an IBAN/ }));
+    expect(screen.queryByRole('textbox', { name: /Sort code/ })).toBeNull();
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Name on the account' }),
+      'Stiftung Beispiel',
+    );
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'IBAN' }),
+      'DE89 3704 0044 0532 0130 00',
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: /BIC or SWIFT/ }), 'COBADEFFXXX');
+    await userEvent.click(screen.getByRole('button', { name: 'Save bank details' }));
+    expect(await screen.findByRole('heading', { name: 'Account ending 3000' })).toBeTruthy();
+    expect(screen.getByText('Germany')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${detailsPath}`)?.body).toEqual({
+      kind: 'iban',
+      accountName: 'Stiftung Beispiel',
+      iban: 'DE89 3704 0044 0532 0130 00',
+      bic: 'COBADEFFXXX',
+    });
   });
 
   it('are approved by someone else, who says how they checked them', async () => {
@@ -291,10 +329,15 @@ describe("a payee's bank details", () => {
         status: 200,
         body: {
           id: id(40),
+          kind: 'uk',
+          country: 'GB',
           accountName: 'Riverside Trust',
           sortCode: '123456',
           accountNumber: '12345678',
           rollNumber: '',
+          iban: '',
+          bic: '',
+          bankCode: '',
         },
       },
     });

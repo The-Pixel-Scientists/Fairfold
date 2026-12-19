@@ -17,6 +17,7 @@ import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
 import type { FeedRun, WarehouseFeed, WarehouseFeeds } from '@pixel-scientists/domain/warehouse';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -198,7 +199,7 @@ describe('warehouse feeds', () => {
       { programme_id: programme.id, title: 'Community Spaces Fund', is_current: true },
     ]);
     expect(await rows(`SELECT model_version FROM "${schema}".fairfold_feed`)).toEqual([
-      { model_version: 7 },
+      { model_version: warehouseModelVersion },
     ]);
     const waiting = await answer<FeedRun>(send(`/console/warehouse/feeds/${feed.id}/runs`), 202);
     const twice = await send(`/console/warehouse/feeds/${feed.id}/runs`);

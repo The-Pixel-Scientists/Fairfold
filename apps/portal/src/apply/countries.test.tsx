@@ -132,6 +132,18 @@ describe('the countries page', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Who benefits' })).toBeTruthy();
     expect(screen.getAllByText('Kenya')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Save countries' })).toBeNull();
+    expect(screen.getByText(/Your application has been sent/)).toBeTruthy();
+  });
+
+  it('says why a draft cannot change them once its round stops asking', async () => {
+    open(`${home}/countries`, eligible, {
+      [`GET ${route}`]: ok(
+        countries({ request: 'none', canChange: false, work: ['KE'], benefit: [] }),
+      ),
+    });
+
+    expect(await screen.findByText(/This round no longer asks for countries/)).toBeTruthy();
+    expect(screen.queryByText(/has been sent/)).toBeNull();
   });
 });
 

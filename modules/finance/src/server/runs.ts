@@ -437,10 +437,14 @@ export function runHandlers(deps: FinanceDependencies) {
         'i.amount_minor',
         eb.cast<string>('r.due_on', 'text').as('due_on'),
         'v.id',
+        'v.kind',
+        'v.country',
+        'v.bic',
         'v.account_name',
         'v.sort_code',
         'v.account_number',
         'v.roll_number',
+        'v.bank_code',
         'v.key_version',
       ])
       .where('i.run_id', '=', runId)

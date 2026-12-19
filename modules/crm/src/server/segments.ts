@@ -16,6 +16,7 @@ import type { PartyKind } from '@pixel-scientists/party/contracts';
 import {
   segmentDiff,
   segmentInputSchema,
+  type OwnFieldFilterList,
   type Segment,
   type SegmentFilter,
   type SegmentInput,
@@ -307,6 +308,11 @@ export function segmentHandlers(deps: CrmDependencies) {
     return toSegment(await readSegment(db, segmentId));
   }
 
+  /** The funder's own organisation fields a filter can use, as party reads them. */
+  async function listOwnFieldFilters({ tx }: Args<unknown>): Promise<OwnFieldFilterList> {
+    return { fields: [...(await deps.parties.ownFields(tx))] };
+  }
+
   async function segmentMembers({
     tx,
     context,
@@ -333,6 +339,7 @@ export function segmentHandlers(deps: CrmDependencies) {
   }
 
   return {
+    listOwnFieldFilters,
     listSegments,
     getSegment,
     createSegment,

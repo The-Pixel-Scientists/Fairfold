@@ -209,11 +209,23 @@ describe('who is applying', () => {
     openPortal(start);
 
     expect(await heading('Add your organisation first', 2)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Add your organisation' })).toHaveProperty(
-      'pathname',
-      '/northfield/organisations/new',
-    );
+    const add = screen.getByRole('link', { name: 'Add your organisation' });
+    expect(add).toHaveProperty('pathname', '/northfield/organisations/new');
+    // Saving the organisation comes back here (#235).
+    expect(add).toHaveProperty('search', `?for=${ROUND_ID}`);
     expect(screen.queryByRole('button', { name: 'Start application' })).toBeNull();
+  });
+
+  it('says the organisation is added when the applicant comes back from adding it (#235)', async () => {
+    stubApi({ ...reads, 'GET /portal/organisations': organisationList(organisation()) });
+    openPortal(`${start}?saved=organisation-added`);
+
+    expect(await screen.findByRole('radio', { name: /Eastmere Community Garden/ })).toBeTruthy();
+    expect(screen.getByText('Your organisation is added.').getAttribute('role')).toBe('status');
+    expect(screen.getByRole('link', { name: 'Add another organisation' })).toHaveProperty(
+      'search',
+      `?for=${ROUND_ID}`,
+    );
   });
 
   it('shows the API’s words when the organisation already has an application', async () => {
