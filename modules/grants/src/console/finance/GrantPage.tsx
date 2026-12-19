@@ -340,7 +340,9 @@ function BudgetPanel({ grant }: { grant: Grant }) {
           ))}
           {grant.budget.totals.underspendMinor > 0 && (
             <p className="text-body text-muted">
-              Underspend reported so far:{' '}
+              {grant.award.closeout === null
+                ? 'Not yet spent on the lines with spending reported: '
+                : 'Underspend on the lines with spending reported: '}
               {pounds(grant.budget.totals.underspendMinor, grant.award.currency)}.
             </p>
           )}

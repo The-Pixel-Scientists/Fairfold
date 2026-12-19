@@ -187,7 +187,7 @@ function EnterDetails({ partyId, refresh, action, stepUp }: Shared & { partyId: 
               label="Sort code"
               hint="6 digits, such as 12-34-56."
               error={form.errorFor('sortCode')}
-              className="w-40"
+              className="w-64"
             >
               <Input name="sortCode" inputMode="numeric" autoComplete="off" />
             </FormField>
@@ -363,8 +363,12 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
   };
 
   const facts: SummaryItem[] = [
-    { term: 'Kind of account', value: bankAccountKinds[version.kind] },
-    ...(version.kind === 'uk' ? [] : [{ term: 'Country', value: countryName(version.country) }]),
+    ...(version.kind === 'uk'
+      ? []
+      : [
+          { term: 'Kind of account', value: bankAccountKinds[version.kind] },
+          { term: 'Country', value: countryName(version.country) },
+        ]),
     ...(version.bic === null ? [] : [{ term: 'BIC or SWIFT code', value: version.bic }]),
     { term: 'Entered', value: formatTime(version.proposedAt) },
     ...(version.approvedAt === null
@@ -522,7 +526,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
     <>
       <PageHeader
         title={list.payeeName}
-        description="This payee's bank details, newest first. Only the last four digits of an account number are shown."
+        description="This payee's bank details, newest first. Only the last four characters of an account number or IBAN are shown."
         breadcrumbs={[
           { label: 'Payments', to: PAYMENTS_PATH },
           { label: 'Payees', to: PAYEES_PATH },
