@@ -28,5 +28,7 @@ export const ownFieldChoices = (fields: readonly OwnFieldFilter[]) =>
     field.choices.map((choice) => ({
       value: choice.value,
       label: `${field.label}: ${choice.label}`,
+      field: field.label,
+      choice: choice.label,
     })),
   );

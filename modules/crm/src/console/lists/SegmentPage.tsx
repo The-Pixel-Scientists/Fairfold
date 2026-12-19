@@ -34,12 +34,15 @@ const columns: readonly Column<Member>[] = [
  */
 function filterWords(
   filter: Segment['filters'][string],
-  own: readonly { value: string; label: string }[],
+  own: ReturnType<typeof ownFieldChoices>,
 ): string {
+  if (filter.field === 'own_field') {
+    const choice = own.find(({ value }) => value === filter.value);
+    return choice === undefined
+      ? `${fieldLabels.own_field} ${operatorLabels[filter.operator]} a choice no longer offered`
+      : `${choice.field} ${operatorLabels[filter.operator]} ${choice.choice}`;
+  }
   const value =
-    (filter.field === 'own_field'
-      ? (own.find((choice) => choice.value === filter.value)?.label ?? 'a value no longer offered')
-      : undefined) ??
     valueChoices(filter.field)?.find((choice) => choice.value === filter.value)?.label ??
     (filter.field === 'list'
       ? 'the chosen list'

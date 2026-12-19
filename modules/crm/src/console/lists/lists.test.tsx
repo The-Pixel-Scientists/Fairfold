@@ -290,7 +290,7 @@ describe('segments', () => {
     await user.selectOptions(screen.getByLabelText('Value 1'), 'region=coast');
     await user.click(screen.getByRole('button', { name: 'Save segment' }));
 
-    expect(await screen.findByText('Your own field is Region: Coast')).toBeTruthy();
+    expect(await screen.findByText('Region is Coast')).toBeTruthy();
     const post = sent.find(({ key }) => key === 'POST /console/crm/segments');
     const [filter] = Object.values((post?.body as { filters: Record<string, unknown> }).filters);
     expect(filter).toEqual({ field: 'own_field', operator: 'eq', value: 'region=coast' });

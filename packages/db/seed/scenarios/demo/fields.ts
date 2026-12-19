@@ -107,6 +107,26 @@ export async function writeOwnFields(writer: PartWriter): Promise<void> {
       WHERE tenant_id = $1`,
     [tenantId],
   );
+  // A segment by an own field (#180), so the CRM's segments show one in use.
+  await writer.insert('crm.segment', {
+    tenant_id: tenantId,
+    name: 'Small organisations on the coast',
+    description: 'Organisations in the coast region with an income under £100,000.',
+    definition: {
+      '3b9a7c1e-2d4f-4e6a-8b0c-1d2e3f4a5b6c': {
+        field: 'own_field',
+        operator: 'eq',
+        value: 'region=coast',
+      },
+      '7e5d4c3b-2a1f-4b0e-9d8c-6f5e4d3c2b1a': {
+        field: 'own_field',
+        operator: 'eq',
+        value: 'income_band=small',
+      },
+    },
+    created_by: writer.member('programme_manager'),
+    updated_by: writer.member('programme_manager'),
+  });
   await client.query(
     `UPDATE grants.application
         SET custom = CASE WHEN ${hash('none')} % 8 = 0 THEN '{}'::jsonb ELSE jsonb_build_object(
