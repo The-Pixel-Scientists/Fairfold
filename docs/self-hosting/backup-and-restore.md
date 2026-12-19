@@ -39,12 +39,15 @@ On a machine that is not the server (your laptop will do), install
 [age](https://age-encryption.org) and make two key pairs, one for each
 person or place that keeps a copy.
 
+On Windows, `winget install FiloSottile.age` installs it; open a new Git
+Bash window afterwards.
+
 Bash, on that machine (Git Bash on Windows works):
 
 ```bash
 age-keygen -o fairfold-backup-key-1.txt
 age-keygen -o fairfold-backup-key-2.txt
-grep -h 'public key' fairfold-backup-key-*.txt
+grep -h 'public key' fairfold-backup-key-*.txt | cut -d ' ' -f 4
 ```
 
 Keep each `.txt` file, which holds a private key, in escrow: two places,
@@ -53,8 +56,8 @@ managers or two encrypted USB keys in different buildings. Keep every key
 for 7 years after its last backup expires. Without them, no backup can be
 read.
 
-On the server, put the two public keys, the `age1...` values, one per line,
-in `backup-recipients.txt` beside `./fairfold`.
+On the server, put the two public keys it prints, the `age1...` values,
+one per line, in `backup-recipients.txt` beside `./fairfold`.
 
 ### 2. Make a bucket with object lock
 
