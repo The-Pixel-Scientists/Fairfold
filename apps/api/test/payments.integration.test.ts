@@ -1213,3 +1213,38 @@ describe('how many approvers a step needs', () => {
     expect(file.releaseCount).toBe(1);
   });
 });
+
+describe('history', () => {
+  type History = { events: { action: string; entityId: string }[] };
+
+  it("shows a payee's bank details and payments, and a run's steps, newest first", async () => {
+    const payee = await ok<History>(call(checkerA, 'GET', `/payees/${trust}/history`));
+    const actions = payee.events.map((event) => event.action);
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        'finance.bank_details.proposed',
+        'finance.bank_details.verified',
+        'finance.bank_details.approved',
+        'finance.bank_details.viewed',
+      ]),
+    );
+    expect(actions.every((action) => action.startsWith('finance.'))).toBe(true);
+    const verified = await ok<History>(
+      call(checkerA, 'GET', `/payees/${trust}/history?by=${checkerA.id}`),
+    );
+    expect(verified.events.length).toBeGreaterThan(0);
+    expect(verified.events.length).toBeLessThan(payee.events.length);
+
+    const { runs } = await ok<{ runs: { id: string }[] }>(call(clerk, 'GET', '/runs'));
+    const run = runs.at(-1);
+    expect(run).toBeDefined();
+    const steps = await ok<History>(call(clerk, 'GET', `/runs/${run?.id ?? ''}/history`));
+    expect(steps.events.at(-1)?.action).toBe('finance.payment_run.created');
+    expect(steps.events.every((event) => event.entityId === run?.id)).toBe(true);
+  });
+
+  it("is another funder's not found, and needs the duty that reads the record", async () => {
+    expect((await call(clerkB, 'GET', `/payees/${trust}/history`)).status).toBe(404);
+    expect((await call(reviewer, 'GET', `/payees/${trust}/history`)).status).toBe(403);
+  });
+});

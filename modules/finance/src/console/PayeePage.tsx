@@ -59,6 +59,7 @@ import {
   stopDetails,
   withdrawDetails,
 } from './loaders.ts';
+import { PayeeHistory } from './History.tsx';
 import { PAYEES_PATH, PAYMENTS_PATH } from './paths.ts';
 import { PaymentsMadePanel } from './PaymentsMade.tsx';
 import { ReferenceEditor } from './Reference.tsx';
@@ -544,6 +545,7 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
       {canPropose && <EnterDetails partyId={list.payeePartyId} {...shared} />}
       {canSeePayments && <PaymentsMadePanel partyId={list.payeePartyId} name={list.payeeName} />}
       <PayeeReference partyId={list.payeePartyId} />
+      <PayeeHistory partyId={list.payeePartyId} />
       {stepUp.dialog}
     </>
   );
