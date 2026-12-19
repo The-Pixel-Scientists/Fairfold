@@ -159,6 +159,8 @@ type AwardTables = {
   'grants.budget_line': {
     id: string;
     application_id: string;
+    year: number;
+    quarter: number | null;
     planned_minor: string;
     contracted_minor: string | null;
     actual_minor: string | null;

@@ -107,9 +107,12 @@ describe('a budget', () => {
     const saved = await answer<Budget>(
       t.send(t.managerA, 'PUT', budgetPath(id), {
         lines: [
-          line('Staff', { quarter: 1, contractedMinor: 400_000, actualMinor: 350_000 }),
+          // A quarter that has ended counts towards the underspend.
+          line('Staff', { year: 2025, quarter: 1, contractedMinor: 400_000, actualMinor: 350_000 }),
           line('Staff', { quarter: 2 }),
           line('Equipment', { plannedMinor: 120_050, actualMinor: 120_050 }),
+          // One still to end does not, whatever has been spent so far.
+          line('Travel', { quarter: 4, plannedMinor: 30_000, actualMinor: 0 }),
         ],
       }),
     );
@@ -117,9 +120,10 @@ describe('a budget', () => {
       ['Staff', 500_000],
       ['Staff', 500_000],
       ['Equipment', 120_050],
+      ['Travel', 30_000],
     ]);
     expect(saved.totals).toEqual({
-      plannedMinor: 1_120_050,
+      plannedMinor: 1_150_050,
       contractedMinor: 400_000,
       actualMinor: 470_050,
       underspendMinor: 50_000,
@@ -127,7 +131,7 @@ describe('a budget', () => {
     expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual(saved);
 
     const [event] = await t.eventsOf<{ changes: object }>('grants.application.budget_changed', id);
-    expect(event?.changes).toEqual({ 'grants.budget_line.id': { before: 0, after: 3 } });
+    expect(event?.changes).toEqual({ 'grants.budget_line.id': { before: 0, after: 4 } });
     expect(JSON.stringify(event)).not.toContain('500000');
 
     await answer(

@@ -25,6 +25,7 @@ import type {
   SentStatus,
 } from '../../contracts/index.ts';
 import {
+  endedUnderspend,
   awardMessages,
   financeMessages,
   noRateMessage,
@@ -90,8 +91,6 @@ export function financeHandlers(
       contractedMinor: minor(row.contracted_minor),
       actualMinor: minor(row.actual_minor),
     }));
-    const committed = (line: (typeof lines)[number]) => line.contractedMinor ?? line.plannedMinor;
-    const spent = lines.filter((line) => line.actualMinor !== null);
     return {
       currency: await applicationCurrency(tx, applicationId),
       lines,
@@ -99,9 +98,14 @@ export function financeHandlers(
         plannedMinor: sum(lines.map((line) => line.plannedMinor)),
         contractedMinor: sum(lines.map((line) => line.contractedMinor ?? 0)),
         actualMinor: sum(lines.map((line) => line.actualMinor ?? 0)),
-        underspendMinor: Math.max(
-          0,
-          sum(spent.map(committed)) - sum(spent.map((line) => line.actualMinor ?? 0)),
+        underspendMinor: endedUnderspend(
+          lines.map((line) => ({
+            year: line.year,
+            quarter: line.quarter,
+            committedMinor: line.contractedMinor ?? line.plannedMinor,
+            actualMinor: line.actualMinor,
+          })),
+          new Date().toISOString().slice(0, 10),
         ),
       },
     };
