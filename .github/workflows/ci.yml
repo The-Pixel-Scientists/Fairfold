@@ -79,6 +79,11 @@ jobs:
           corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # The development ports (PORT_RANGE in scripts/dev-names.ts) sit inside
+      # Linux's ephemeral range, so an outgoing connection could hold one just
+      # as a server binds it (EADDRINUSE). Reserve them.
+      - name: Keep the development ports out of the ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=41000-48999
       - name: Run pnpm check
         run: pnpm check
 
@@ -127,6 +132,11 @@ jobs:
           corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # The development ports (PORT_RANGE in scripts/dev-names.ts) sit inside
+      # Linux's ephemeral range, so an outgoing connection could hold one just
+      # as a server binds it (EADDRINUSE). Reserve them.
+      - name: Keep the development ports out of the ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=41000-48999
       # The API's storage and scanner tests need SeaweedFS and clamd. clamd
       # uses the signatures in its image, never a download, and takes about a
       # minute to load them. As in the stack, a VBA macro is a match (ADR 0047).
@@ -166,7 +176,10 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
-      options: --ipc=host
+      # The development ports (PORT_RANGE in scripts/dev-names.ts) sit inside
+      # Linux's ephemeral range, so an outgoing connection could hold one just
+      # as a server binds it (EADDRINUSE). The container reserves them.
+      options: --ipc=host --sysctl net.ipv4.ip_local_reserved_ports=41000-48999
     # The job runs as root, but Actions sets HOME to a folder another user
     # owns, and Firefox will not start then (Playwright's documented fix).
     env:
@@ -281,6 +294,11 @@ jobs:
           corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # The development ports (PORT_RANGE in scripts/dev-names.ts) sit inside
+      # Linux's ephemeral range, so an outgoing connection could hold one just
+      # as a server binds it (EADDRINUSE). Reserve them.
+      - name: Keep the development ports out of the ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=41000-48999
       - name: Build the release images, migrate, and wait for /health/ready
         run: pnpm stack
       # The specs run with the stack's Mailpit and its secrets folder, for the
