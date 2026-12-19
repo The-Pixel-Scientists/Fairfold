@@ -112,12 +112,7 @@ const nextDay = (date: string): string =>
   new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /** The kinds of the funder's own field a segment can filter by: lists and yes or no. */
-const filterableTypes: readonly CustomFieldType[] = [
-  'choice',
-  'select',
-  'multi_choice',
-  'yes_no',
-];
+const filterableTypes: readonly CustomFieldType[] = ['choice', 'select', 'multi_choice', 'yes_no'];
 
 /**
  * The funder's own organisation fields a segment may filter by (#180): list
