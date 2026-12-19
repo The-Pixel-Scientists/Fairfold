@@ -57,7 +57,8 @@ Set up
   certificate self-signed          A temporary certificate, to start before the real one exists
   certificate letsencrypt --email <address>
                                    Get a Let's Encrypt certificate for both host names
-  certificate renew                Renew it if due; run daily from cron or a timer
+  certificate renew                Renew a Let's Encrypt certificate if due; run daily from cron
+                                   or a timer (with your own certificate it does nothing)
   up                               Start or update everything, migrating first
   mail-test --to <address>         Send one message through the mail relay, to check it
   first-run --slug <slug> --name <name> --admin-email <address> --modules <id,id>
@@ -69,9 +70,11 @@ Run
   create-tenant (same options as first-run)
                                    Add another organisation
   upgrade --version vX.Y.Z [--without-backup]
-                                   Back up, verify and pin the new release, then migrate and restart
+                                   Take a fresh backup, verify and pin the new release, then
+                                   migrate and restart
   rollback                         Go back to the images pinned before the last upgrade
-  backup                           Run the off-site backup now; run it nightly from cron or a timer
+  backup [--now]                   Run the off-site backup; run it nightly from cron or a timer.
+                                   Once a day is kept: --now takes another snapshot anyway
   restore-drill --identity <file>  Restore the newest backup into a throwaway database and time it
   compose <arguments>              Any Docker Compose command, such as: compose logs api
   down                             Stop everything; the data stays in its volumes
@@ -365,6 +368,12 @@ cmd_certificate() {
       ;;
     letsencrypt | renew)
       [ "$mode" = renew ] || [ -n "$email" ] || die "Give --email for Let's Encrypt's expiry notices."
+      # With your own certificate there is nothing of Let's Encrypt's to
+      # renew, so the daily line from install.md succeeds and does nothing.
+      if [ "$mode" = renew ] && [ ! -f "$here/letsencrypt/renewal/fairfold.conf" ]; then
+        say "No Let's Encrypt certificate to renew: certs/ holds your own, which you renew yourself."
+        return 0
+      fi
       local certbot
       certbot=$(setting TPS_CERTBOT_IMAGE)
       [ -n "$certbot" ] || die "Set TPS_CERTBOT_IMAGE in $SETTINGS (fairfold.env.example names a pinned one)."
@@ -494,10 +503,22 @@ backup_configured() {
 }
 
 cmd_backup() {
+  local now=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --now) now=(--now); shift ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
   require_settings
   backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
   load_secrets
-  compose run --rm --no-deps backup
+  if [ ${#now[@]} -eq 0 ]; then
+    compose run --rm --no-deps backup
+  else
+    # The image's own command, with --now: a snapshot even if tonight's has run.
+    compose run --rm --no-deps backup node infra/backup/src/main.ts --now
+  fi
 }
 
 cmd_upgrade() {
@@ -520,8 +541,10 @@ cmd_upgrade() {
   require_secrets
   if [ "$without_backup" = false ]; then
     backup_configured || die "Back up before you upgrade: set up backups (docs/self-hosting/backup-and-restore.md), or pass --without-backup if you have your own copy."
-    say "Backing up before the upgrade."
-    cmd_backup
+    # --now: tonight's backup may already have run, and a rollback by restore
+    # needs a copy from just before the migrations, not from last night.
+    say "Taking a fresh backup before the upgrade."
+    cmd_backup --now
   fi
   # The pins as they are now, kept for ./fairfold rollback only once the new
   # release's images have been verified and pinned.
@@ -602,7 +625,7 @@ main() {
     status) cmd_status ;;
     upgrade) cmd_upgrade "$@" ;;
     rollback) cmd_rollback ;;
-    backup) cmd_backup ;;
+    backup) cmd_backup "$@" ;;
     restore-drill) cmd_restore_drill "$@" ;;
     compose)
       require_settings

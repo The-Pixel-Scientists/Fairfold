@@ -61,9 +61,12 @@ Add any new secret to your escrow copy.
 `upgrade`, in order:
 
 1. Checks every secret is there, and stops if one is missing.
-2. Runs an off-site backup, and stops if it fails. Pass `--without-backup`
-   only if you have taken your own copy of the database volume and
-   `secrets/` in the last hour.
+2. Takes a fresh off-site backup (`backup --now`), even if tonight's has
+   already run, and stops if it fails. Pass `--without-backup` only if you
+   have taken your own copy of the database volume and `secrets/` in the
+   last hour. Upgrading from v0.10.0 or earlier, the old backup image does
+   not know `--now`, so if the nightly backup ran today, take your own copy
+   first.
 3. Pulls the new images and checks each signature, as `pull` does. If any
    fails, nothing changes. Otherwise it pins them, keeping the old pins in
    `fairfold.env.previous`.
