@@ -157,7 +157,11 @@ https "$console" / --head | grep -qi '^strict-transport-security: max-age=630720
 redirect=$(curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' \
   --resolve "$console:$http_port:127.0.0.1" "http://$console:$http_port/ci")
 [ "$redirect" = "308 https://$console:$https_port/ci" ] || fail "Plain HTTP answered $redirect."
-(cd "$kit" && ./fairfold status) || fail "./fairfold status"
+status=$(cd "$kit" && ./fairfold status) || fail "./fairfold status"
+printf '%s\n' "$status"
+printf '%s\n' "$status" | grep -q '^SERVICE  *STATE  *HEALTH$' || fail "./fairfold status printed no heading."
+printf '%s\n' "$status" | grep -q '^migrate  *exited' || fail "./fairfold status left out the migrations job."
+if (cd "$kit" && ./fairfold down -v >/dev/null 2>&1); then fail "./fairfold down -v was not refused."; fi
 
 step "First run: an organisation and its administrator"
 # The last release's images have no mail check, so this one skips it.

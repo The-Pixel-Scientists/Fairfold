@@ -258,6 +258,13 @@ compose() {
   docker compose --project-directory "$here" "${files[@]}" --env-file "$SETTINGS" "$@"
 }
 
+# For the one-off commands: without Compose's "Container ... Creating" lines,
+# which would otherwise land between (and after) the command's own output.
+# Errors still show.
+compose_quiet() {
+  compose --progress quiet "$@"
+}
+
 has_certificate() {
   [ -f "$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")" ] &&
     [ -f "$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")" ]
@@ -305,11 +312,18 @@ verify_image() { # reference version
   local repository identity
   repository=$(setting TPS_RELEASE_REPOSITORY The-Pixel-Scientists/Fairfold)
   identity="https://github.com/$repository/.github/workflows/release.yml@refs/tags/$2"
-  cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
+  # cosign explains each check at length on stderr. Its words are shown only
+  # when a check fails; otherwise the "Verified" line says it all.
+  local said
+  said=$(cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$ISSUER" "$1" 2>&1 >/dev/null) || {
+    printf '%s\n' "$said" >&2
     die "The signature on $1 does not show it was built by $repository's release workflow for $2. Nothing was pinned. (The releases are signed with cosign 3: check cosign version shows 3 or later.)"
-  cosign verify-attestation --type spdxjson --certificate-identity "$identity" \
-    --certificate-oidc-issuer "$ISSUER" "$1" >/dev/null ||
+  }
+  said=$(cosign verify-attestation --type spdxjson --certificate-identity "$identity" \
+    --certificate-oidc-issuer "$ISSUER" "$1" 2>&1 >/dev/null) || {
+    printf '%s\n' "$said" >&2
     die "$1 has no SBOM attested by the release workflow for $2. Nothing was pinned."
+  }
 }
 
 cmd_pull() {
@@ -465,11 +479,11 @@ cmd_create_tenant() {
   # invitation cannot be sent again yet, so the relay is checked first.
   if [ "$mail_check" = true ]; then
     say "Checking mail to $email first."
-    if ! compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$email"; then
+    if ! compose_quiet run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$email"; then
       die "The relay refused the check, so nothing was created. Fix the TPS_SMTP_ settings and run this again."
     fi
   fi
-  compose run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
+  compose_quiet run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
     "--slug=$slug" "--name=$name" "--admin-email=$email" "--modules=$modules"
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
 }
@@ -480,14 +494,19 @@ cmd_mail_test() {
   fi
   require_settings
   load_secrets
-  compose run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
+  compose_quiet run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
 }
 
 cmd_status() {
   require_settings
   load_secrets
   say "Version $(setting TPS_VERSION unknown)"
-  compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Health}}'
+  # --all keeps the one-off jobs (migrate, storage-bucket), which show as
+  # exited. Compose's own table has no heading for the health column.
+  {
+    printf 'SERVICE\tSTATE\tHEALTH\n'
+    compose ps --all --format '{{.Service}}\t{{.State}}\t{{.Health}}'
+  } | awk -F '\t' '{ printf "%-18s %-10s %s\n", $1, $2, $3 }'
   if compose exec -T api node --eval \
     "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"; then
     say "API: ready."
@@ -514,10 +533,10 @@ cmd_backup() {
   backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
   load_secrets
   if [ ${#now[@]} -eq 0 ]; then
-    compose run --rm --no-deps backup
+    compose_quiet run --rm --no-deps backup
   else
     # The image's own command, with --now: a snapshot even if tonight's has run.
-    compose run --rm --no-deps backup node infra/backup/src/main.ts --now
+    compose_quiet run --rm --no-deps backup node infra/backup/src/main.ts --now
   fi
 }
 
@@ -622,7 +641,10 @@ main() {
     up) cmd_up "$@" ;;
     mail-test) cmd_mail_test "$@" ;;
     first-run | create-tenant) cmd_create_tenant "$@" ;;
-    status) cmd_status ;;
+    status)
+      [ $# -eq 0 ] || die "status takes no options."
+      cmd_status
+      ;;
     upgrade) cmd_upgrade "$@" ;;
     rollback) cmd_rollback ;;
     backup) cmd_backup "$@" ;;
@@ -633,6 +655,8 @@ main() {
       compose "$@"
       ;;
     down)
+      # Not passed on to Compose: down -v would delete the database.
+      [ $# -eq 0 ] || die "down takes no options. It stops Fairfold and keeps every volume, so the data stays."
       load_secrets
       compose down
       ;;
