@@ -40,6 +40,7 @@ describe('the warehouse model', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
+      'organisation_field',
       'person',
       'programme',
       'commitment',
@@ -49,6 +50,7 @@ describe('the warehouse model', () => {
       'grants_application',
       'grants_score',
       'grants_application_country',
+      'grants_application_field',
       'grants_budget_line',
       'grants_payment',
       'grants_agreement',
@@ -186,7 +188,7 @@ describe('the warehouse model', () => {
     }>();
     expectTypeOf<WarehouseRow<'organisation'>['org_id_verified']>().toEqualTypeOf<boolean | null>();
     expectTypeOf<WarehouseTableOf<'party'>>().toEqualTypeOf<
-      'organisation' | 'organisation_identifier' | 'person'
+      'organisation' | 'organisation_identifier' | 'organisation_field' | 'person'
     >();
     expectTypeOf<WarehouseTableOf<'grants'>>().toEqualTypeOf<
       | 'programme'
@@ -197,6 +199,7 @@ describe('the warehouse model', () => {
       | 'grants_budget_line'
       | 'grants_payment'
       | 'grants_application_country'
+      | 'grants_application_field'
       | 'grants_agreement'
       | 'grants_award_condition'
       | 'grants_variation'

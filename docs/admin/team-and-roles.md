@@ -38,14 +38,14 @@ role under **Settings**, then
 [**Wording**](settings-and-theme.md#use-your-own-words); a role keeps its
 permissions whatever it is called.
 
-| Role | What it lets someone do |
-| --- | --- |
-| Administrator | Change settings, switch modules, manage the team, read the audit log, download the 360Giving file and the warehouse snapshot, and save publisher details. It does not let someone read applications, record decisions or release them |
-| Programme manager | Set up programmes and rounds, read and triage applications, assign reviewers, record decisions and release them, make adjustments, help applicants with their applications, and manage records of organisations and people |
-| Reviewer | Score the applications assigned to them. Reviews are blind, so a reviewer never sees applicant names |
-| Due diligence officer | Run and read checks on organisations before an award. Needs the Due Diligence module to be on |
-| Data protection lead | Answer a person's request for monitoring data held about them. Never give this role to someone who assesses or decides on applications |
-| Analyst | Build and read reports. Needs the Reporting module to be on |
+| Role                  | What it lets someone do                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Administrator         | Change settings, switch modules, manage the team, read the audit log, download the 360Giving file and the warehouse snapshot, and save publisher details. It does not let someone read applications, record decisions or release them |
+| Programme manager     | Set up programmes and rounds, read and triage applications, assign reviewers, record decisions and release them, make adjustments, help applicants with their applications, and manage records of organisations and people            |
+| Reviewer              | Score the applications assigned to them. Reviews are blind, so a reviewer never sees applicant names                                                                                                                                  |
+| Due diligence officer | Run and read checks on organisations before an award. Needs the Due Diligence module to be on                                                                                                                                         |
+| Data protection lead  | Answer a person's request for monitoring data held about them. Never give this role to someone who assesses or decides on applications                                                                                                |
+| Analyst               | Build and read reports. Needs the Reporting module to be on                                                                                                                                                                           |
 
 The first three are the roles most funders use. The last three matter only
 when their module is on.
@@ -113,7 +113,11 @@ invite them again.
 
 ## What the software will not let you do
 
-- You cannot change your own membership. Ask another administrator.
+- You cannot suspend or remove yourself. Ask another administrator.
+- You can add roles to your own, such as Programme manager if you run grant
+  rounds as well as the team: choose **Change roles for yourself** on your
+  own row. You cannot take away your own way to manage the team; another
+  administrator can.
 - The team must always have at least one active administrator. The page
   refuses a change that would leave none.
 

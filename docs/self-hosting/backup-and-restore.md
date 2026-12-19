@@ -104,7 +104,9 @@ Bash, on the server:
 
 It prints one line, the run record, and ends with a non-zero code unless the
 snapshot is complete. It refuses to start, writing nothing, if the bucket
-has no object lock. A second run on the same day in UTC does nothing.
+has no object lock. A second run on the same day in UTC does nothing, so
+the nightly job keeps one snapshot a day. Before a risky change, take
+another anyway with `./fairfold backup --now`; `upgrade` does this itself.
 
 Then run it every night from cron.
 

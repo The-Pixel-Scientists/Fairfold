@@ -32,16 +32,17 @@ import {
   Select,
   useNavigate,
   useParams,
+  useSearch,
   useSubmit,
 } from '@pixel-scientists/ui';
-import type { UseSubmit } from '@pixel-scientists/ui';
+import type { SearchSchema, UseSubmit } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
 import { Screen } from '../auth/Screen.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
-import { ORGANISATIONS_PATH } from '../paths.ts';
+import { ORGANISATIONS_PATH, startApplicationPath } from '../paths.ts';
 import { useDraft } from './drafts.ts';
 import { KeptNote, ReadPage, RestoredNotice, homeCrumb } from './parts.tsx';
 import { savedPath } from './Saved.tsx';
@@ -270,6 +271,25 @@ function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
   );
 }
 
+// `?for=<round id>`: the applicant came from a round's "Who is applying?"
+// page. Only an id is taken, and only into that page's path, so the address
+// cannot send anyone elsewhere.
+const ROUND_ID = /^[A-Za-z0-9-]{1,64}$/;
+const forRoundSchema: SearchSchema<string | null> = {
+  safeParse(input) {
+    const { for: round } = input as Record<string, string | string[] | undefined>;
+    return {
+      success: true,
+      data: typeof round === 'string' && ROUND_ID.test(round) ? round : null,
+    };
+  },
+};
+
+function useForRound(): string | null {
+  const result = useSearch(forRoundSchema);
+  return result.success ? result.data : null;
+}
+
 function OrganisationForm({
   organisationId,
   saved,
@@ -283,6 +303,7 @@ function OrganisationForm({
 }) {
   const navigate = useNavigate();
   const adding = organisationId === undefined;
+  const forRound = useForRound();
   const draft = useDraft(adding ? 'organisation' : `organisation:${organisationId}`, saved);
   const { values } = draft;
 
@@ -301,7 +322,7 @@ function OrganisationForm({
     draft.discard();
     navigate(
       savedPath(
-        ORGANISATIONS_PATH,
+        adding && forRound !== null ? startApplicationPath(forRound) : ORGANISATIONS_PATH,
         adding
           ? 'organisation-added'
           : asking

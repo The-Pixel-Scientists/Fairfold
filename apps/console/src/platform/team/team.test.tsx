@@ -49,10 +49,14 @@ describe('the team page', () => {
     await expectTitle('Team – Fairfold Grants console');
   });
 
-  it('offers no actions on the signed-in persons own row, and names who each action is for', async () => {
+  it('offers only their own roles on the signed-in persons own row, and names who each action is for', async () => {
     await openTeam();
 
-    expect(rowOf(/Ada Morgan/).queryAllByRole('button')).toEqual([]);
+    expect(
+      rowOf(/Ada Morgan/)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Change roles for yourself']);
     const marcusRow = rowOf(/Marcus Bell/);
     expect(marcusRow.getByRole('button', { name: 'Change roles for Marcus Bell' })).toBeTruthy();
     expect(marcusRow.getByRole('button', { name: 'Suspend for Marcus Bell' })).toBeTruthy();
@@ -256,6 +260,28 @@ describe('changing a member', () => {
       roles: ['tenant_admin'],
     });
     expect(rowOf(/Marcus Bell/).getByText('Administrator')).toBeTruthy();
+  });
+
+  it('lets the administrator add a role to their own, and reads the session again', async () => {
+    const user = userEvent.setup();
+    const ADA = `/console/team/members/${ada.id}`;
+    const sent = await openTeam({
+      [`PUT ${ADA}/roles`]: ok({ ...ada, roles: ['tenant_admin', 'programme_manager'] }),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Change roles for yourself' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Change your roles' }));
+    expect(form.getByText(/You keep a role that manages the team/)).toBeTruthy();
+    await user.click(form.getByRole('checkbox', { name: /^Programme manager/ }));
+    const sessionReads = sent.filter(({ key }) => key === SESSION).length;
+    await user.click(form.getByRole('button', { name: 'Save roles' }));
+
+    expect(sent.find(({ key }) => key === `PUT ${ADA}/roles`)?.body).toEqual({
+      roles: ['tenant_admin', 'programme_manager'],
+    });
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === SESSION).length).toBeGreaterThan(sessionReads);
+    });
   });
 
   it('will not save a member with no role', async () => {

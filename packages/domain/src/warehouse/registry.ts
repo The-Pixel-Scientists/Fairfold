@@ -35,6 +35,14 @@ const partyContract = defineDataContract('party', 1, {
     verified: 'internal',
     verified_at: 'internal',
   },
+  organisation_field: {
+    id: 'internal',
+    organisation_id: 'internal',
+    field: 'internal',
+    field_label: 'internal',
+    value: 'internal',
+    value_label: 'internal',
+  },
   person: { id: 'internal', status: 'internal', created_at: 'internal' },
 });
 
@@ -101,6 +109,14 @@ const grantsContract = defineDataContract('grants', 1, {
     role: 'internal',
     country_code: 'internal',
     position: 'internal',
+  },
+  grants_application_field: {
+    id: 'internal',
+    application_id: 'internal',
+    field: 'internal',
+    field_label: 'internal',
+    value: 'internal',
+    value_label: 'internal',
   },
   grants_budget_line: {
     id: 'internal',

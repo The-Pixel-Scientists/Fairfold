@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Entry point of the off-site backup job. It prints one line, the run record,
-// and exits non-zero unless the snapshot is complete. The scratch directory
+// and exits non-zero unless the snapshot is complete. `--now` takes a
+// snapshot even when one was already taken on this UTC day. The scratch directory
 // holds the database password file for the run, and is removed whatever
 // happens.
 
@@ -53,6 +54,7 @@ async function run(settings: Settings, scratch: string): Promise<void> {
     // Whole seconds, because some stores keep retention dates to the second.
     now: () => new Date(Math.floor(Date.now() / 1000) * 1000),
     suffix: randomBytes(4).toString('hex'),
+    fresh: process.argv.includes('--now'),
   });
   report({ ...record });
   if (record.outcome !== 'ok' && record.outcome !== 'already_complete') process.exitCode = 1;

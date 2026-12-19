@@ -266,6 +266,8 @@ const additions: Record<string, Record<number, string[]>> = {
   grants: {
     1: [
       'grants_application_country',
+      // The funder's own list and yes-or-no fields on each grant (#180).
+      'grants_application_field',
       'grants_budget_line',
       'grants_payment',
       'grants_agreement',
@@ -286,6 +288,8 @@ const additions: Record<string, Record<number, string[]>> = {
       'organisation.identifier_gb_mpr',
       'organisation.identifier_xi_ror',
       'organisation_identifier',
+      // The funder's own list and yes-or-no fields on each organisation (#180).
+      'organisation_field',
     ],
   },
 };
@@ -361,6 +365,7 @@ describe('the data contract registry', () => {
     expect(Object.keys(dataContracts.party.tables)).toEqual([
       'organisation',
       'organisation_identifier',
+      'organisation_field',
       'person',
     ]);
     expect(Object.keys(dataContracts.grants.tables)).toEqual([
@@ -370,6 +375,7 @@ describe('the data contract registry', () => {
       'grants_application',
       'grants_score',
       'grants_application_country',
+      'grants_application_field',
       'grants_budget_line',
       'grants_payment',
       'grants_agreement',

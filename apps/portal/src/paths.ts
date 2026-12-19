@@ -53,6 +53,16 @@ export const SPEND_PATH = '/applications/:applicationId/spend';
 export const FIGURES_PATH = '/applications/:applicationId/figures';
 export const GRANT_PATH = '/applications/:applicationId/grant';
 
+/**
+ * Add an organisation. With a round, saving it goes back to that round's
+ * "Who is applying?" page rather than to Your organisations.
+ */
+export function addOrganisationPath(forRoundId?: string): string {
+  return forRoundId === undefined
+    ? ADD_ORGANISATION_PATH
+    : `${ADD_ORGANISATION_PATH}?for=${encodeURIComponent(forRoundId)}`;
+}
+
 /** The path of one organisation's page, from its id. */
 export function organisationPath(organisationId: string): string {
   return `${ORGANISATIONS_PATH}/${encodeURIComponent(organisationId)}`;

@@ -38,7 +38,10 @@ test.describe('the team page', () => {
     await expect(page).toHaveURL(/\/northfield\/team$/);
     await expect(membersTable(page).getByRole('row')).toHaveCount(4);
     await expect(memberRow(page, /Ada Morgan/)).toContainText('You');
-    await expect(memberRow(page, /Ada Morgan/).getByRole('button')).toHaveCount(0);
+    // Their own row offers their own roles only.
+    await expect(memberRow(page, /Ada Morgan/).getByRole('button')).toHaveText([
+      'Change roles for yourself',
+    ]);
     await expect(memberRow(page, /Marcus Bell/)).toContainText('Programme manager');
     await expect(memberRow(page, /priya@example.org/)).toContainText('Suspended');
     await expect(invitationsTable(page)).toContainText('fatima@example.org');

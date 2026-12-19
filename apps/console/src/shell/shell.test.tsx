@@ -246,7 +246,8 @@ describe('a signed-in person who is not working for this funder', () => {
     await heading('You do not have access to northfield');
 
     expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull();
-    expect(screen.getByText(/Ask its administrator to invite you/)).toBeTruthy();
+    expect(screen.getByText(/ask its administrator to invite you/)).toBeTruthy();
+    expect(screen.getByText(/open the link in your invitation email to accept it/)).toBeTruthy();
   });
 
   it('offers to switch when they belong to this funder but are working for another', async () => {
