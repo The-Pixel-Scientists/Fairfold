@@ -3,9 +3,11 @@
 // Changes to a team member (ADR 0010): roles, suspension, reinstatement and
 // removal. Admins act on memberships only. Every change locks the team's
 // memberships first, so two admins acting at once see each other's work;
-// refuses the admin's own membership and any change that would leave the
-// team with no active member who can manage it; and ends the member's
-// sessions in this tenant when it takes access away. Each change writes
+// refuses the admin's own membership, bar adding to or changing their own
+// roles while they keep managing the team (so one person can run a small
+// funder alone), and any change that would leave the team with no active
+// member who can manage it; and ends the member's sessions in this tenant
+// when it takes access away, other than the admin's own. Each change writes
 // its event, with role changes as values (D12).
 
 import { permissionsFor } from '@pixel-scientists/domain/platform';
@@ -68,8 +70,10 @@ async function change(
   { tx, context }: Args,
   membershipId: string,
   plan: (target: MembershipRow) => Plan | undefined,
+  { ownRoles = false }: { readonly ownRoles?: boolean } = {},
 ): Promise<MembershipRow> {
-  if (membershipId === context.membership.id) {
+  const self = membershipId === context.membership.id;
+  if (self && !ownRoles) {
     throw refuse('You cannot change your own membership. Ask another administrator.', 'self');
   }
   const team = await teamMemberships(tx, { lock: true });
@@ -78,6 +82,13 @@ async function change(
 
   const next = plan(target);
   if (next === undefined) return target;
+  // Their own roles: they may add any, but must keep managing the team.
+  if (self && canManage(target) && !canManage({ ...target, ...next.change })) {
+    throw refuse(
+      'You cannot take away your own way to manage the team. Ask another administrator.',
+      'self',
+    );
+  }
   if (leavesNoManager(team, target, next.change)) {
     throw refuse('The team needs at least one active administrator.', 'last_manager');
   }
@@ -86,7 +97,8 @@ async function change(
     .set({ ...next.change, updated_by: context.membership.id })
     .where('id', '=', target.id)
     .execute();
-  if (next.revoke !== undefined) {
+  // The admin's own session stays: the policy reads their roles at each request.
+  if (next.revoke !== undefined && !self) {
     await auth.revokeSessionsForMembership(tx, {
       membershipId: target.id,
       tenant: context.session.tenant,
@@ -107,15 +119,20 @@ export const changeMemberRolesHandler =
   async (args) => {
     const { roles } = args.input.body;
     await checkRolesExist(args.tx, roles);
-    const row = await change(auth, args, args.input.params.membershipId, (target) =>
-      roles.length === target.roles.length && roles.every((role) => target.roles.includes(role))
-        ? undefined
-        : {
-            change: { roles },
-            action: 'platform.membership.roles_changed',
-            changes: { 'app.membership.roles': { before: target.roles, after: roles } },
-            revoke: 'roles_changed',
-          },
+    const row = await change(
+      auth,
+      args,
+      args.input.params.membershipId,
+      (target) =>
+        roles.length === target.roles.length && roles.every((role) => target.roles.includes(role))
+          ? undefined
+          : {
+              change: { roles },
+              action: 'platform.membership.roles_changed',
+              changes: { 'app.membership.roles': { before: target.roles, after: roles } },
+              revoke: 'roles_changed',
+            },
+      { ownRoles: true },
     );
     return toMember(args.tx, row);
   };

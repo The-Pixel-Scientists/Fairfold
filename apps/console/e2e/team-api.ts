@@ -26,7 +26,7 @@ export interface Invitation {
   expiresAt: string;
 }
 
-/** The signed-in administrator, whose own row offers no actions. */
+/** The signed-in administrator, whose own row offers only a change of their own roles. */
 export const ada: Member = {
   id: northfield.id,
   name: 'Ada Morgan',

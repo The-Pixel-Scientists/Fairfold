@@ -221,6 +221,9 @@ That is the install done. Next:
    before anyone enters real data.
 2. Work through the [hardening checklist](hardening.md).
 3. Read [Upgrades](upgrade.md) before the next release.
+4. Have the administrator set up a
+   [first programme and round](../admin/first-round.md), so applicants have
+   something to apply to.
 
 ## Everyday commands
 

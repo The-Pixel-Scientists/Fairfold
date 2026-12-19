@@ -2,9 +2,11 @@
 //
 // Where an invitation's emailed link lands (ADR 0010). The token is in the
 // address after `#token=`: the page reads it once, keeps it in memory only,
-// and takes it out of the address bar. Signed out, it explains what to do
-// first, and the person opens the link again afterwards, as the token is
-// never stored. Signed in, one button spends it.
+// and takes it out of the address bar. Signed out, it sends the person to
+// create an account or sign in in a new tab, and keeps the token here: when
+// they come back to this tab it reads the session again, and once they are
+// signed in, one button spends it. The token is never stored, so a closed
+// tab means opening the link again.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { acceptInvitation, tokenSchema } from '@pixel-scientists/domain/auth';
@@ -26,7 +28,24 @@ import { AuthFrame } from '../../auth/AuthFrame.tsx';
 import { useFragmentToken } from '../../auth/useFragmentToken.ts';
 import { useTenantLook } from '../settings/look.tsx';
 
-const again = 'Then open the link in your invitation email again.';
+const again =
+  'Keep this tab open: come back to it when you have finished, and you can accept here. If you close it, open the link in your invitation email again.';
+
+/** Reads the session again whenever the person comes back to this tab. */
+function useReadOnReturn(reload: () => void, waiting: boolean) {
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const back = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [reload, waiting]);
+}
 
 /** Takes focus when it appears, so a refused token is announced where the Accept button was. */
 function NotValid() {
@@ -92,11 +111,20 @@ function Accept({ token, onRefused }: { token: string; onRefused: () => void }) 
   );
 }
 
+const newTab = (
+  <>
+    {' '}
+    <span className="sr-only">(opens in a new tab)</span>
+  </>
+);
+
 function Invitation() {
   const token = useFragmentToken();
   const { state, reload } = useSession();
   const { tenant } = useTenantLook();
   const [refused, setRefused] = useState(false);
+  const signedIn = state.status === 'ready' && state.session.mfa === 'complete';
+  useReadOnReturn(reload, state.status !== 'loading' && !signedIn);
 
   if (token === null || !tokenSchema.safeParse(token).success || refused) return <NotValid />;
 
@@ -136,17 +164,20 @@ function Invitation() {
     state.status === 'ready' ? (
       <Link
         to={state.session.mfa === 'enrol' ? '/set-up-authenticator' : '/enter-code'}
+        target="_blank"
+        rel="noopener"
         className={buttonClassName('primary')}
       >
         {state.session.mfa === 'enrol' ? 'Set up your authenticator app' : 'Enter your code'}
+        {newTab}
       </Link>
     ) : (
       <>
-        <Link to="/sign-up" className={buttonClassName('primary')}>
-          Create an account
+        <Link to="/sign-up" target="_blank" rel="noopener" className={buttonClassName('primary')}>
+          Create an account{newTab}
         </Link>
-        <Link to="/sign-in" className={buttonClassName()}>
-          Sign in
+        <Link to="/sign-in" target="_blank" rel="noopener" className={buttonClassName()}>
+          Sign in{newTab}
         </Link>
       </>
     );
@@ -156,8 +187,8 @@ function Invitation() {
       <PageHeading>Join {tenant?.name ?? 'the team'}</PageHeading>
       <p className="text-body text-muted">
         {state.status === 'ready'
-          ? 'You need to finish signing in before you can accept.'
-          : 'Before you can accept, create an account or sign in. Use the email address the invitation was sent to.'}{' '}
+          ? 'You need to finish signing in, in a new tab, before you can accept.'
+          : 'Before you can accept, create an account or sign in, in a new tab. Use the email address the invitation was sent to.'}{' '}
         {again}
       </p>
       <div className="flex flex-wrap gap-2">{links}</div>

@@ -15,26 +15,32 @@ const ACCEPT = 'POST /auth/invitations/accept';
 const TOKEN = 'tok_0123456789abcdefghijklmnopqrstuvwxyz';
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
-function openInvitation(handlers: Record<string, Reply>, hash = `#token=${TOKEN}`) {
+function openInvitation(
+  handlers: Record<string, Reply | ((body: unknown) => Reply)>,
+  hash = `#token=${TOKEN}`,
+) {
   const sent = stubApi(handlers);
   openConsole(`/northfield/invitation${hash}`);
   return sent;
 }
 
 describe('the invitation page, signed out', () => {
-  it('says to create an account or sign in with the invited address first, then open the link again', async () => {
+  it('sends them to create an account or sign in in a new tab, with the invited address, and keeps this one', async () => {
     const sent = openInvitation({ [SESSION]: signedOut });
 
     await heading('Join Northfield Foundation');
 
     expect(screen.getByText(/create an account or sign in/)).toBeTruthy();
-    expect(screen.getByText(/open the link in your invitation email again/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe(
-      '/northfield/sign-up',
-    );
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
-      '/northfield/sign-in',
-    );
+    expect(screen.getByText(/Keep this tab open/)).toBeTruthy();
+    expect(
+      screen.getByText(/If you close it, open the link in your invitation email again/),
+    ).toBeTruthy();
+    const create = screen.getByRole('link', { name: 'Create an account (opens in a new tab)' });
+    expect(create.getAttribute('href')).toBe('/northfield/sign-up');
+    expect(create.getAttribute('target')).toBe('_blank');
+    expect(
+      screen.getByRole('link', { name: 'Sign in (opens in a new tab)' }).getAttribute('href'),
+    ).toBe('/northfield/sign-in');
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);
     await expectTitle('Accept your invitation – Fairfold Grants console');
   });
@@ -127,7 +133,9 @@ describe('the invitation page, signed in', () => {
 
     expect(await heading('Join Northfield Foundation')).toBeTruthy();
     expect(
-      within(screen.getByRole('main')).getByRole('link', { name: 'Create an account' }),
+      within(screen.getByRole('main')).getByRole('link', {
+        name: 'Create an account (opens in a new tab)',
+      }),
     ).toBeTruthy();
   });
 
@@ -136,10 +144,27 @@ describe('the invitation page, signed in', () => {
 
     await heading('Join Northfield Foundation');
 
-    expect(screen.getByText(/finish signing in before you can accept/)).toBeTruthy();
+    expect(screen.getByText(/finish signing in, in a new tab, before you can accept/)).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: 'Set up your authenticator app' }).getAttribute('href'),
+      screen
+        .getByRole('link', { name: 'Set up your authenticator app (opens in a new tab)' })
+        .getAttribute('href'),
     ).toBe('/northfield/set-up-authenticator');
+  });
+
+  it('offers to accept once they come back to the tab signed in, the token kept in the page', async () => {
+    let signedIn = false;
+    const sent = openInvitation({
+      [SESSION]: () => (signedIn ? ok(consoleSession({ active: null })) : signedOut),
+    });
+    await heading('Join Northfield Foundation');
+
+    // They create an account and set up the authenticator in the other tab, then come back.
+    signedIn = true;
+    window.dispatchEvent(new Event('focus'));
+
+    expect(await heading('Accept your invitation')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === SESSION).length).toBeGreaterThan(1);
   });
 
   it('says it could not check the session, and offers to try again', async () => {

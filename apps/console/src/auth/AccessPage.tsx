@@ -23,7 +23,7 @@ export function AccessPage({ session, slug }: { session: SessionData; slug: stri
       <p className="text-body text-muted">
         {wanted
           ? 'You are signed in to a different funder. Switch to open this page.'
-          : 'Your account is not a member of this funder. Ask its administrator to invite you.'}
+          : 'Your account is not a member of this funder. If you have been invited, open the link in your invitation email to accept it. If not, ask its administrator to invite you.'}
       </p>
       {others.length > 0 && <FunderList memberships={others} />}
       <div>
