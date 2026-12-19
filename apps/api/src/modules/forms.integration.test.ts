@@ -136,6 +136,7 @@ function everyRoute(
     ['GET', FORMS, undefined],
     ['POST', FORMS, settings()],
     ['GET', `${FORMS}/${formId}`, undefined],
+    ['GET', `${FORMS}/${formId}/history`, undefined],
     ['PUT', `${FORMS}/${formId}/settings`, settings({ title: 'Renamed' })],
     ['PUT', `${FORMS}/${formId}/retention`, { retentionMonths: 6 }],
     ['GET', `${FORMS}/${formId}/draft`, undefined],
@@ -158,7 +159,7 @@ describe('who may use the forms routes', () => {
     const version = await answer<Version>(publish(form.id), 201);
     const before = await counts();
     const routes = everyRoute(form.id, version.id, templateId);
-    expect(routes).toHaveLength(14);
+    expect(routes).toHaveLength(15);
 
     for (const [method, url, body] of routes) {
       for (const [who, member] of [
@@ -226,7 +227,7 @@ describe('another tenant’s forms', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(8);
+    expect(withId).toBe(9);
     const retention = (id: string) =>
       t.send(
         adminB,
@@ -526,6 +527,21 @@ describe('publishing', () => {
       send('GET', `${FORMS}/${form.id}/versions/${first.id}`),
     );
     expect(kept.definition?.sections[0]?.fields.map((f) => f.id)).toEqual(['f_name']);
+  });
+
+  it('shows in its history, with the form made and its draft saved, newest first', async () => {
+    const form = await aDraft(['f_name']);
+    const version = await answer<Version>(publish(form.id), 201);
+    const history = await answer<{ events: { action: string; entityId: string }[] }>(
+      send('GET', `${FORMS}/${form.id}/history`),
+    );
+    const actions = history.events.map((event) => event.action);
+    expect(actions[0]).toBe('forms.form_version.published');
+    expect(actions).toEqual(
+      expect.arrayContaining(['forms.form.created', 'forms.form_draft.saved']),
+    );
+    expect(history.events[0]?.entityId).toBe(version.id);
+    expect(actions.every((action) => !action.startsWith('forms.response.'))).toBe(true);
   });
 
   it('checks the draft against every earlier version, and names field ids only', async () => {

@@ -26,6 +26,7 @@ export {
   formVersionSchema,
   getForm,
   getFormDraft,
+  getFormHistory,
   getFormRetention,
   getFormVersion,
   listFormRetention,

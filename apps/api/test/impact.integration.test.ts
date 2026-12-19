@@ -201,6 +201,7 @@ function everyRoute(made: {
     ['POST', RESULTS, resultBody(f, indicator), 'record'],
     ['PUT', `${RESULTS}/${made.result}`, { value: 41, note: '', evidence: [] }, 'record'],
     ['GET', `${FRAMEWORKS}/${f}/learning-notes`, undefined, 'read'],
+    ['GET', `${FRAMEWORKS}/${f}/history`, undefined, 'read'],
     ['POST', NOTES, { frameworkId: f, outcomeId: null, text: 'A note.' }, 'record'],
     ['DELETE', `${NOTES}/${made.note}`, undefined, 'record'],
     ['DELETE', `${RESULTS}/${made.result}`, undefined, 'record'],
@@ -244,7 +245,7 @@ describe('who may use the impact routes', () => {
     const { made } = await aFrameworkInUse();
     const before = await counts();
     const routes = everyRoute(made);
-    expect(routes).toHaveLength(21);
+    expect(routes).toHaveLength(22);
     for (const [method, url, body] of routes) {
       const reviewer = await send(method, url, body, t.reviewerA);
       expect(reviewer.statusCode, `${method} ${url}`).toBe(403);
@@ -318,7 +319,7 @@ describe('another tenant’s records', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(18);
+    expect(withId).toBe(19);
     expect(await counts()).toEqual(before);
     const listed = await answer<{ frameworks: unknown[] }>(
       send('GET', FRAMEWORKS, undefined, t.managerB),
@@ -581,6 +582,15 @@ describe('a framework', () => {
       expect(response.json<Problem>().detail).toBe(impactRefusals.archived);
     }
     expect((await send('GET', `${RESULTS}/${made.result}`)).statusCode).toBe(200);
+
+    const history = await answer<{ events: { action: string; entityId: string }[] }>(
+      send('GET', `${FRAMEWORKS}/${id}/history`),
+    );
+    expect(history.events.map((event) => event.action)).toEqual([
+      'impact.framework.archived',
+      'impact.framework.created',
+    ]);
+    expect(history.events.every((event) => event.entityId === id)).toBe(true);
   });
 });
 

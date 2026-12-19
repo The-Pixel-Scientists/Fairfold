@@ -74,6 +74,7 @@ export {
   downloadReportedEvidence,
   getApplicantFigures,
   getFramework,
+  getFrameworkHistory,
   getFrameworkSummary,
   getFrameworkRollup,
   listIndicatorGrants,
