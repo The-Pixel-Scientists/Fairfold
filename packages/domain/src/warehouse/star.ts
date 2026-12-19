@@ -52,6 +52,11 @@ export const starTables = {
     entity: 'organisation_identifier',
     refs: { organisation_id: 'organisation' },
   },
+  organisation_field: {
+    kind: 'brg',
+    entity: 'organisation_field',
+    refs: { organisation_id: 'organisation' },
+  },
   person: { kind: 'dim', entity: 'person' },
   programme: { kind: 'dim', entity: 'programme' },
   commitment: {
@@ -81,6 +86,7 @@ export const starTables = {
     at: 'submitted_at',
   },
   grants_application_country: { kind: 'brg', entity: 'application_country' },
+  grants_application_field: { kind: 'brg', entity: 'application_field' },
   grants_budget_line: { kind: 'fct', entity: 'budget_line' },
   grants_payment: { kind: 'fct', entity: 'instalment', at: 'due_on' },
   grants_agreement: { kind: 'fct', entity: 'agreement', at: 'offered_at' },

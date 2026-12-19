@@ -36,6 +36,7 @@ describe('the star schema', () => {
     expect(warehouseTableNames.map(starName)).toEqual([
       'dim_organisation',
       'brg_organisation_identifier',
+      'brg_organisation_field',
       'dim_person',
       'dim_programme',
       'fct_commitment',
@@ -45,6 +46,7 @@ describe('the star schema', () => {
       'fct_application',
       'fct_score',
       'brg_application_country',
+      'brg_application_field',
       'fct_budget_line',
       'fct_instalment',
       'fct_agreement',

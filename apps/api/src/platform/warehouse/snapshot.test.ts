@@ -27,7 +27,10 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
   const feed = (names: string[]) =>
     Object.fromEntries(names.map((name) => [name, readers[name] ?? empty]));
   return [
-    { module: 'party', tables: feed(['organisation', 'organisation_identifier', 'person']) },
+    {
+      module: 'party',
+      tables: feed(['organisation', 'organisation_identifier', 'organisation_field', 'person']),
+    },
     {
       module: 'grants',
       tables: feed([
@@ -37,6 +40,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'grants_application',
         'grants_score',
         'grants_application_country',
+        'grants_application_field',
         'grants_budget_line',
         'grants_payment',
         'grants_agreement',

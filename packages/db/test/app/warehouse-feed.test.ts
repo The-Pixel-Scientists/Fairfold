@@ -196,6 +196,9 @@ describe('app_warehouse', () => {
         expect(await outcome(client, 'SELECT count(*) FROM party.person')).toBe('ok');
         expect(await outcome(client, 'UPDATE grants.programme SET id = id')).toBe('42501');
         expect(await outcome(client, 'SELECT count(*) FROM app.membership')).toBe('42501');
+        // The funder's own field definitions (migration 0324), and nothing else of the tenant's set-up.
+        expect(await outcome(client, 'SELECT custom_fields FROM app.tenant')).toBe('ok');
+        expect(await outcome(client, 'SELECT wording FROM app.tenant')).toBe('42501');
       } finally {
         await client.query('ROLLBACK');
       }

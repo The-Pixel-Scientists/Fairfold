@@ -40,6 +40,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'verified',
         'verified_at',
       ],
+      organisation_field: ['id', 'organisation_id', 'field', 'field_label', 'value', 'value_label'],
       person: ['id', 'status', 'created_at'],
       programme: ['id', 'source_module', 'title', 'summary', 'status', 'created_at'],
       commitment: [
@@ -93,6 +94,14 @@ describe('the warehouse columns the classification map lets through', () => {
         'submitted_at',
       ],
       grants_application_country: ['id', 'application_id', 'role', 'country_code', 'position'],
+      grants_application_field: [
+        'id',
+        'application_id',
+        'field',
+        'field_label',
+        'value',
+        'value_label',
+      ],
       grants_budget_line: [
         'id',
         'application_id',
