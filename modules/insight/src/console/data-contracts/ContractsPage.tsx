@@ -5,7 +5,7 @@ import type { Column } from '@pixel-scientists/ui';
 
 import type { DataContractList } from '../../contracts/index.ts';
 import { loadDataContracts } from '../api.ts';
-import { plainName } from '../format.ts';
+import { moduleName } from '../format.ts';
 import { insightPath } from '../paths.ts';
 
 type Contract = DataContractList['contracts'][number];
@@ -17,7 +17,7 @@ const columns: readonly Column<Contract>[] = [
     rowHeader: true,
     cell: (row) => (
       <Link to={insightPath('contract', { module: row.module })} className="font-medium underline">
-        {plainName(row.module)}
+        {moduleName(row.module)}
       </Link>
     ),
   },
