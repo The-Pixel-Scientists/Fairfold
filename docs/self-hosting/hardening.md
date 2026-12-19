@@ -43,7 +43,9 @@ not about your server.
       decisions are not junked or spoofed.
 - [ ] If anything sits in front of the proxy (a load balancer or a CDN), it
       passes TLS through: the proxy limits requests by the client's address,
-      and must see it.
+      and must see it. If it cannot, it sends X-Forwarded-For and its
+      addresses are in `TPS_TRUSTED_PROXIES`, and nothing else is
+      ([install.md](install.md#behind-another-proxy)).
 
 ## Accounts
 

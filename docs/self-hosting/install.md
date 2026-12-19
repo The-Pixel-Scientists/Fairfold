@@ -271,6 +271,41 @@ check and webhooks.
 | Docker volume `postgres-data`  | The database                                             |
 | Docker volume `seaweedfs-data` | Uploaded files                                           |
 
+## Behind another proxy
+
+The kit's proxy expects visitors to reach it directly, or through something
+that passes TLS through untouched. If a load balancer, CDN or proxy of your
+own ends TLS in front of it instead:
+
+- **Tell the kit which addresses it is.** Set `TPS_TRUSTED_PROXIES` in
+  `fairfold.env` to the front proxy's addresses or CIDR ranges, separated by
+  spaces, then `./fairfold up`. The kit's proxy then takes each visitor's
+  address from the `X-Forwarded-For` header the front proxy sends, so the
+  per-visitor rate limits work. Without it, every visitor shares the front
+  proxy's address and one busy office can lock out the rest. List only
+  machines you control: anything at a listed address can claim to be any
+  visitor.
+- **Send the original host name, both in the request and in TLS.** The front
+  proxy connects to this one over HTTPS and must keep the `Host` header and
+  set the TLS server name (SNI) to the same host name, or the kit's proxy
+  answers `421 Misdirected Request`. In Caddy, for example:
+
+  ```caddy
+  console.example.org, apply.example.org {
+    reverse_proxy https://kit-server.internal {
+      header_up Host {http.request.host}
+      transport http {
+        tls_server_name {http.request.host}
+      }
+    }
+  }
+  ```
+
+- **Keep the certificate on the kit's proxy valid** for both host names, as
+  the front proxy should check it. `./fairfold certificate letsencrypt` needs
+  port 80 passed through for its challenges; otherwise use your own
+  certificate.
+
 ## If something goes wrong
 
 - **`./fairfold up` stops at `migrate`.** Read `./fairfold compose logs migrate`.

@@ -19,5 +19,8 @@ COPY --chmod=0444 templates/sites.conf.template /etc/nginx/proxy/templates/
 # With an embed host, NGINX_ENVSUBST_TEMPLATE_DIR names this folder instead
 # (compose.embed.yaml): the same sites, and the embed host's.
 COPY --chmod=0444 templates/sites.conf.template embed/embed.conf.template /etc/nginx/proxy/templates-embed/
+# After the image's own 20-envsubst-on-templates.sh: writes conf.d's
+# trusted-proxies file when TPS_PROXY_TRUSTED_ADDRESSES is set (#234).
+COPY --chmod=0555 trusted-proxies.sh /docker-entrypoint.d/25-trusted-proxies.sh
 USER 101:101
 CMD ["nginx", "-c", "/etc/nginx/proxy/nginx.conf", "-g", "daemon off;"]
