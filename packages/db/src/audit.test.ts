@@ -114,6 +114,25 @@ describe('keptChanges, by column and value shape', () => {
     ).toEqual({ 'app.tenant_role.permissions': {} });
   });
 
+  it('keeps an application’s country changes past 20, each named with its list', () => {
+    const codes = Array.from({ length: 60 }, (_, i) =>
+      String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26)),
+    );
+    const after = [...codes.map((c) => `work ${c}`), ...codes.map((c) => `benefit ${c}`)];
+    const changes = { 'grants.application_country.country_code': { before: [], after } };
+    expect(keptChanges(changes)).toEqual(changes);
+    expect(
+      keptChanges({
+        'grants.application_country.country_code': { before: ['GB'], after: [] },
+      }),
+    ).toEqual({ 'grants.application_country.country_code': {} });
+    expect(
+      keptChanges({
+        'grants.application_country.country_code': { before: [], after: [...after, 'work ZZ'] },
+      }),
+    ).toEqual({ 'grants.application_country.country_code': {} });
+  });
+
   it.each([
     ['an unknown token path', { 'jane.smith': 'x' }],
     ['a nested value', { font: { name: 'system' } }],

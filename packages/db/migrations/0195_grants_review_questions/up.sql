@@ -177,7 +177,11 @@ GRANT SELECT (tenant_id, id, key, name) ON grants.review_kind TO app_worker;
 INSERT INTO grants.review_kind (tenant_id, key, name, created_by, updated_by)
 SELECT DISTINCT ON (s.tenant_id, s.review_kind)
        s.tenant_id, s.review_kind,
-       upper(left(replace(s.review_kind, '_', ' '), 1)) || substr(replace(s.review_kind, '_', ' '), 2),
+       -- A key ending in an underscore (the API allows one) keeps the key as
+       -- its name: in words it would end in a space, which the name refuses.
+       CASE WHEN right(s.review_kind, 1) = '_' THEN s.review_kind
+            ELSE upper(left(replace(s.review_kind, '_', ' '), 1)) || substr(replace(s.review_kind, '_', ' '), 2)
+       END,
        s.updated_by, s.updated_by
   FROM grants.stage s
  WHERE s.review_kind NOT IN
