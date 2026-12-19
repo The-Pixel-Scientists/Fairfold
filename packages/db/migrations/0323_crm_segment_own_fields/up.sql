@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+--
 -- Segments may filter organisations by the funder's own list and yes-or-no
 -- fields (#180): as migration 0301, with `own_field` added to the closed
 -- list of fields. The filter's value names the field and the choice; which

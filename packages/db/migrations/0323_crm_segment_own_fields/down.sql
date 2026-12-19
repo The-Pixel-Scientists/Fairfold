@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+--
 -- Refuses while a segment filters by an own field: taking `own_field` away
 -- would leave that segment's definition outside the closed list.
 DO $$
