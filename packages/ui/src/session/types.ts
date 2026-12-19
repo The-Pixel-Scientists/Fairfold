@@ -18,7 +18,7 @@ export interface SessionData {
   readonly expiresAt: string;
   /** Until when the last re-authentication counts as recent (ISO 8601), or null. */
   readonly recentAuthUntil?: string | null;
-  readonly user: { readonly email: string };
+  readonly user: { readonly email: string; readonly name?: string | null };
   readonly permissions: readonly string[];
   readonly activeMembership: SessionMembership | null;
   readonly memberships: readonly SessionMembership[];

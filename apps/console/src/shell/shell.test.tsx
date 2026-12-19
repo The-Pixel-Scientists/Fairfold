@@ -111,6 +111,16 @@ describe('the console shell', () => {
     await expectTitle('Programmes – Fairfold Grants console');
   });
 
+  it('names who is signed in where their record has a name, with the address beside it', async () => {
+    const named = consoleSession();
+    stubApi(session({ ...named, user: { ...named.user, name: 'Ada Lovelace' } }));
+    openConsole('/northfield/programmes');
+
+    await heading('Programmes');
+    const who = within(screen.getByRole('banner')).getByText('Ada Lovelace');
+    expect(who.getAttribute('title')).toBe('ada@example.org');
+  });
+
   it('leaves out pages the person has no permission for, and keeps the ones they have', async () => {
     stubApi({
       ...session(consoleSession({ roles: ['reviewer'] })),

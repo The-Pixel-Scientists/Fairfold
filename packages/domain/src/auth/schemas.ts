@@ -93,7 +93,15 @@ function membershipIn(app: App) {
 }
 
 const base = {
-  user: z.object({ id: idSchema, email: z.string() }),
+  user: z.object({
+    id: idSchema,
+    email: z.string(),
+    /**
+     * Their name on their record at the active funder, for the header; null
+     * where that record has none, and left out before a funder is chosen.
+     */
+    name: z.string().nullable().optional(),
+  }),
   /** When the session ends unless used, for the warning before the idle timeout. */
   expiresAt: z.iso.datetime(),
 };

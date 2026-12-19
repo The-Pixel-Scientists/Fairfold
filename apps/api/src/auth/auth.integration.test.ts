@@ -186,6 +186,34 @@ describe('reading a session', { timeout: 30_000 }, () => {
     expect(body['recentAuthUntil']).not.toBeNull();
   });
 
+  it('names the member from their record at the funder, and gives null where it has no name', async () => {
+    const named = await addMember(await createTestTenant());
+    const unnamed = await addMember(await createTestTenant());
+    const before = (await readSession(await addSession(named))).json<{ user: object }>();
+    expect(before.user).toMatchObject({ name: null });
+    await asMigratorIn(named.tenant.id, async (client) => {
+      const partyId = randomUUID();
+      await insertRow(client, 'party.party', {
+        tenant_id: named.tenant.id,
+        id: partyId,
+        kind: 'person',
+        status: 'active',
+      });
+      await insertRow(client, 'party.person', {
+        tenant_id: named.tenant.id,
+        id: partyId,
+        email: 'ada@example.test',
+        given_name: 'Ada',
+        family_name: 'Lovelace',
+        user_id: named.userId,
+      });
+    });
+    const after = (await readSession(await addSession(named))).json<{ user: object }>();
+    expect(after.user).toMatchObject({ id: named.userId, name: 'Ada Lovelace' });
+    const other = (await readSession(await addSession(unnamed))).json<{ user: object }>();
+    expect(other.user).toMatchObject({ name: null });
+  });
+
   it("carries the tenant's time zone and the words it has made its own", async () => {
     const renamed = await addMember(await createTestTenant());
     await asMigratorIn(renamed.tenant.id, (client) =>
