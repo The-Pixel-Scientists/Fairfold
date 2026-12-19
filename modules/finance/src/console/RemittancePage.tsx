@@ -19,6 +19,7 @@ import {
   useSession,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { csvText, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
@@ -61,14 +62,24 @@ export function advicesOf(items: readonly PaymentRunItem[]): Advice[] {
     .sort((a, b) => a.payeeName.localeCompare(b.payeeName, 'en-GB'));
 }
 
-const csvCell = (value: string) =>
-  /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+/** An amount as a mail merge reads it: "750.50", with as many decimal places as the currency has. */
+const amountText = (amountMinor: number, currency: string): string => {
+  const digits = isCurrency(currency) ? minorDigitsOf(currency) : 2;
+  return (amountMinor / 10 ** digits).toFixed(digits);
+};
 
-/** Every payment of the run, one row each, for a mail merge. */
-export function remittanceCsv(run: Pick<PaymentRun, 'paidOn'>, advices: readonly Advice[]): string {
-  const rows = [
-    ['Payee', 'Paid on', 'Account', 'Reference', 'For', 'Due', 'Amount (£)'],
-    ...advices.flatMap((advice) =>
+/**
+ * Every payment of the run, one row each, for a mail merge. A payee's name is the applicant's
+ * own words, so each cell is written as the shared CSV writer does: one a spreadsheet would
+ * run as a formula shows as text instead.
+ */
+export function remittanceCsv(
+  run: Pick<PaymentRun, 'paidOn' | 'currency'>,
+  advices: readonly Advice[],
+): string {
+  return csvText(
+    ['Payee', 'Paid on', 'Account', 'Reference', 'For', 'Due', 'Amount', 'Currency'],
+    advices.flatMap((advice) =>
       advice.items.map((item) => [
         advice.payeeName,
         run.paidOn ?? '',
@@ -76,11 +87,11 @@ export function remittanceCsv(run: Pick<PaymentRun, 'paidOn'>, advices: readonly
         item.reference,
         sourceWords(item.source),
         item.dueOn,
-        (item.amountMinor / 100).toFixed(2),
+        amountText(item.amountMinor, run.currency),
+        run.currency,
       ]),
     ),
-  ];
-  return `${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+  );
 }
 
 /** Light colours for as long as the page is being printed, then the person's own scheme again. */
@@ -106,7 +117,7 @@ function usePaperColours() {
   }, []);
 }
 
-const columns: readonly Column<PaymentRunItem>[] = [
+const columnsIn = (currency: string): readonly Column<PaymentRunItem>[] => [
   {
     key: 'reference',
     header: 'Reference',
@@ -115,18 +126,26 @@ const columns: readonly Column<PaymentRunItem>[] = [
   },
   { key: 'for', header: 'For', cell: (item) => sourceWords(item.source) },
   { key: 'due', header: 'Due', cell: (item) => formatDate(item.dueOn) },
-  { key: 'amount', header: 'Amount', align: 'end', cell: (item) => pounds(item.amountMinor) },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'end',
+    cell: (item) => pounds(item.amountMinor, currency),
+  },
 ];
 
 function AdviceSheet({
   advice,
   funder,
   paidOn,
+  currency,
   last,
 }: {
   advice: Advice;
   funder: string | null;
   paidOn: string;
+  /** The currency the run paid (#144). */
+  currency: string;
   last: boolean;
 }) {
   const headingId = `advice-${advice.payeePartyId}`;
@@ -152,11 +171,11 @@ function AdviceSheet({
       <DataTable
         caption={`Payments to ${advice.payeeName}`}
         captionHidden
-        columns={columns}
+        columns={columnsIn(currency)}
         rows={advice.items}
         rowKey={(item) => item.requestId}
       />
-      <p className="text-body font-semibold">Total paid: {pounds(advice.totalMinor)}</p>
+      <p className="text-body font-semibold">Total paid: {pounds(advice.totalMinor, currency)}</p>
     </section>
   );
 }
@@ -244,6 +263,7 @@ function Remittance({ run }: { run: PaymentRun }) {
           advice={advice}
           funder={funder}
           paidOn={paidOn}
+          currency={run.currency}
           last={index === shown.length - 1}
         />
       ))}

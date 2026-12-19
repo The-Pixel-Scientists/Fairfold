@@ -281,7 +281,7 @@ function Payments({
           routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
           params={{ requestId: tasksOn.id }}
           record="this payment"
-          title={`Tasks on the payment of ${pounds(tasksOn.amountMinor)} to ${tasksOn.payeeName}`}
+          title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
         />
       )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}

@@ -51,6 +51,19 @@ import { formatDate, pounds, today } from './words.ts';
 /** The rows the page shows; the file holds them all. */
 const SHOWN = 100;
 
+/**
+ * What the rows come to. Rows of one export can be in different currencies (#144), which
+ * cannot be added up as they stand, so there is a total for each: "£4,250 and €1,000".
+ */
+export function totalWords(rows: readonly Pick<LedgerRow, 'amountMinor' | 'currency'>[]): string {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    totals.set(row.currency, (totals.get(row.currency) ?? 0) + row.amountMinor);
+  }
+  if (totals.size === 0) return pounds(0);
+  return [...totals].map(([currency, minor]) => pounds(minor, currency)).join(' and ');
+}
+
 const problemOf = (error: unknown) =>
   asProblem(error)?.detail ?? 'Something went wrong. Try again.';
 
@@ -106,7 +119,12 @@ function ExportPanel() {
       cell: (row) => formatDate(row.paidOn ?? row.dueOn),
     },
     { key: 'payee', header: 'Payee', rowHeader: true, cell: (row) => row.payeeName },
-    { key: 'amount', header: 'Amount', align: 'end', cell: (row) => pounds(row.amountMinor) },
+    {
+      key: 'amount',
+      header: 'Amount',
+      align: 'end',
+      cell: (row) => pounds(row.amountMinor, row.currency),
+    },
     {
       key: 'grant',
       header: 'Grant reference',
@@ -123,7 +141,7 @@ function ExportPanel() {
             subject="payment"
             subjectId={row.paymentId}
             reference={row.paymentReference}
-            label={`the payment to ${row.payeeName} of ${pounds(row.amountMinor)}`}
+            label={`the payment to ${row.payeeName} of ${pounds(row.amountMinor, row.currency)}`}
             onSaved={(reference) => {
               if (row.paymentId !== null) setReference(row.paymentId, reference);
             }}
@@ -178,7 +196,7 @@ function ExportPanel() {
               label="This export"
               items={[
                 { label: 'Rows', value: String(made.rows.length) },
-                { label: 'Total', value: pounds(made.totalMinor) },
+                { label: 'Total', value: totalWords(made.rows) },
                 {
                   label: 'With a grant reference',
                   value: String(made.rows.filter((row) => row.grantReference !== null).length),

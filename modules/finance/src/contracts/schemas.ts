@@ -350,7 +350,8 @@ export type PaymentLedgerQuery = z.infer<typeof paymentLedgerQuerySchema>;
 
 /** Every payment made in a span of time: the paid side of the books. */
 export const paymentLedgerSchema = z.object({
-  currency: z.literal('GBP'),
+  /** The funder's base currency, which the totals and months are in (#144). */
+  currency: currencySchema,
   from: date,
   to: date,
   totals: z.object({ payments: z.int(), paidMinor: z.int() }),

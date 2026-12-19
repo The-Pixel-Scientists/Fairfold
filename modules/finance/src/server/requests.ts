@@ -171,7 +171,9 @@ export function requestHandlers(deps: FinanceDependencies) {
       .select((eb) => [
         eb.fn<string>('to_char', ['r.paid_on', eb.val('YYYY-MM')]).as('month'),
         eb.fn.countAll<string>().as('payments'),
-        eb.fn.sum<string>('r.amount_minor').as('paid_minor'),
+        // In the base currency, as each was recorded when it was asked for (#144):
+        // payments in different currencies cannot be added up as they stand.
+        eb.fn.sum<string>('r.base_amount_minor').as('paid_minor'),
       ])
       .where('r.status', '=', 'paid')
       // ISO dates compare as text in the same order as dates.
@@ -207,7 +209,7 @@ export function requestHandlers(deps: FinanceDependencies) {
       ...(counted.get(month) ?? { payments: 0, paidMinor: 0 }),
     }));
     return {
-      currency: 'GBP',
+      currency: (await baseOf(tx)).base,
       from,
       to,
       totals: {

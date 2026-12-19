@@ -201,6 +201,37 @@ describe('a payment run', () => {
     );
   });
 
+  it('asks before cancelling a run whose payment file is saved, and keeps it on second thoughts', async () => {
+    const released = run({
+      status: 'released',
+      createdBy: id(901),
+      approval: approval({ status: 'approved', approvals: 2, canDecide: false }),
+      releaseProblem: null,
+      releasedAt: '2026-12-02T09:00:00.000Z',
+      releaseCount: 1,
+    });
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: released },
+      [`POST /runs/${RUN}/cancel`]: { status: 200, body: { ...released, status: 'cancelled' } },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel this run' }));
+    const asked = await screen.findByRole('dialog', {
+      name: 'Cancel a run whose payment file is saved?',
+    });
+    expect(asked.textContent).toContain('could be paid twice');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep the run' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent.map(({ key }) => key)).not.toContain(`POST /runs/${RUN}/cancel`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel this run' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel the run' }));
+    expect(
+      await screen.findByText('Payment run cancelled. Its payments are waiting again.'),
+    ).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/cancel`);
+  });
+
   it('says why an approved run cannot be released, and offers no release', async () => {
     stubFetch({
       [`GET /runs/${RUN}`]: {

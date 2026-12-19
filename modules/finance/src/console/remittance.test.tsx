@@ -65,13 +65,26 @@ describe('remittance advice', () => {
   });
 
   it('downloads one row for each payment, quoted where it must be', () => {
-    expect(remittanceCsv({ paidOn: '2027-02-27' }, advicesOf(items)).split('\r\n')).toEqual([
-      'Payee,Paid on,Account,Reference,For,Due,Amount (£)',
-      '"Abbey Fields, ""The Hall""",2027-02-27,Ending 4321,FF0000000012,Grant award,2027-02-26,750.50',
-      'Riverside Trust,2027-02-27,Ending 5678,FF0000000010,Grant award,2027-02-26,2500.00',
-      'Riverside Trust,2027-02-27,Ending 5678,FF0000000011,Grant award,2027-03-01,1000.00',
+    const csv = remittanceCsv({ paidOn: '2027-02-27', currency: 'GBP' }, advicesOf(items));
+    expect(csv.replace(/^\uFEFF/u, '').split('\r\n')).toEqual([
+      'Payee,Paid on,Account,Reference,For,Due,Amount,Currency',
+      '"Abbey Fields, ""The Hall""",2027-02-27,Ending 4321,FF0000000012,Grant award,2027-02-26,750.50,GBP',
+      'Riverside Trust,2027-02-27,Ending 5678,FF0000000010,Grant award,2027-02-26,2500.00,GBP',
+      'Riverside Trust,2027-02-27,Ending 5678,FF0000000011,Grant award,2027-03-01,1000.00,GBP',
       '',
     ]);
+  });
+
+  it('writes a name a spreadsheet would run as a formula as text, in the currency paid', () => {
+    const [first] = items;
+    if (first === undefined) throw new Error('No item to test with.');
+    const csv = remittanceCsv(
+      { paidOn: '2027-02-27', currency: 'JPY' },
+      advicesOf([{ ...first, payeeName: '=HYPERLINK("https://example.org")', amountMinor: 5000 }]),
+    );
+    const [, row] = csv.split('\r\n');
+    expect(row?.startsWith(`"'=HYPERLINK(""https://example.org"")",`)).toBe(true);
+    expect(row?.endsWith(',5000,JPY')).toBe(true);
   });
 
   it('shows an advice for each payee of a paid run, and one payee on its own', async () => {

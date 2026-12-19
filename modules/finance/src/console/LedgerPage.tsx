@@ -97,7 +97,7 @@ const columns: readonly Column<PaymentRequest>[] = [
     header: 'Amount',
     align: 'end',
     sortable: true,
-    cell: (payment) => pounds(payment.amountMinor),
+    cell: (payment) => pounds(payment.amountMinor, payment.currency),
   },
 ];
 
@@ -187,7 +187,7 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
         label="Paid in this span"
         items={[
           { label: 'Payments', value: String(ledger.totals.payments) },
-          { label: 'Paid', value: pounds(ledger.totals.paidMinor) },
+          { label: 'Paid', value: pounds(ledger.totals.paidMinor, ledger.currency) },
           { label: 'From', value: formatDate(ledger.from) },
           { label: 'To', value: formatDate(ledger.to) },
         ]}
@@ -201,7 +201,7 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
               month: month.month,
               values: { paid: month.paidMinor },
             }))}
-            format={pounds}
+            format={(minor) => pounds(minor, ledger.currency)}
             formatMonth={tickName}
             nameMonth={monthName}
             onSelect={(month) => {
