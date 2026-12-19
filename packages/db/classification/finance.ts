@@ -43,6 +43,10 @@ export const finance = {
   'finance.bank_account_version': {
     ...key,
     payee_party_id: internal,
+    kind: internal,
+    country: internal,
+    bic: internal,
+    bank_code: personal,
     account_name: personal,
     sort_code: personal,
     account_number: personal,

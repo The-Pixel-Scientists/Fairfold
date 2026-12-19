@@ -325307,6 +325307,9 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                          "country": { "type": "string" },
+                          "bic": { "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "status": {
                             "type": "string",
@@ -325424,6 +325427,9 @@
                         "required": [
                           "id",
                           "payeePartyId",
+                          "kind",
+                          "country",
+                          "bic",
                           "accountLast4",
                           "status",
                           "copResult",
@@ -325632,15 +325638,44 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "accountName": { "type": "string", "maxLength": 140 },
-                  "sortCode": { "type": "string" },
-                  "accountNumber": { "type": "string" },
-                  "rollNumber": { "default": "", "type": "string" }
-                },
-                "required": ["accountName", "sortCode", "accountNumber"],
-                "additionalProperties": false
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["uk"] },
+                      "accountName": { "type": "string", "maxLength": 140 },
+                      "sortCode": { "type": "string" },
+                      "accountNumber": { "type": "string" },
+                      "rollNumber": { "default": "", "type": "string" }
+                    },
+                    "required": ["kind", "accountName", "sortCode", "accountNumber"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["iban"] },
+                      "accountName": { "type": "string", "maxLength": 140 },
+                      "iban": { "type": "string" },
+                      "bic": { "default": "", "type": "string" }
+                    },
+                    "required": ["kind", "accountName", "iban"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["international"] },
+                      "accountName": { "type": "string", "maxLength": 140 },
+                      "country": { "type": "string" },
+                      "bic": { "type": "string" },
+                      "accountNumber": { "type": "string" },
+                      "bankCode": { "default": "", "type": "string" }
+                    },
+                    "required": ["kind", "accountName", "country", "bic", "accountNumber"],
+                    "additionalProperties": false
+                  }
+                ]
               }
             }
           }
@@ -325685,6 +325720,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
+                    "bic": { "type": ["string", "null"] },
                     "accountLast4": { "type": ["string", "null"] },
                     "status": {
                       "type": "string",
@@ -325796,6 +325834,9 @@
                   "required": [
                     "id",
                     "payeePartyId",
+                    "kind",
+                    "country",
+                    "bic",
                     "accountLast4",
                     "status",
                     "copResult",
@@ -326070,6 +326111,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
+                    "bic": { "type": ["string", "null"] },
                     "accountLast4": { "type": ["string", "null"] },
                     "status": {
                       "type": "string",
@@ -326181,6 +326225,9 @@
                   "required": [
                     "id",
                     "payeePartyId",
+                    "kind",
+                    "country",
+                    "bic",
                     "accountLast4",
                     "status",
                     "copResult",
@@ -326429,6 +326476,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
+                    "bic": { "type": ["string", "null"] },
                     "accountLast4": { "type": ["string", "null"] },
                     "status": {
                       "type": "string",
@@ -326540,6 +326590,9 @@
                   "required": [
                     "id",
                     "payeePartyId",
+                    "kind",
+                    "country",
+                    "bic",
                     "accountLast4",
                     "status",
                     "copResult",
@@ -326793,6 +326846,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
+                    "bic": { "type": ["string", "null"] },
                     "accountLast4": { "type": ["string", "null"] },
                     "status": {
                       "type": "string",
@@ -326904,6 +326960,9 @@
                   "required": [
                     "id",
                     "payeePartyId",
+                    "kind",
+                    "country",
+                    "bic",
                     "accountLast4",
                     "status",
                     "copResult",
@@ -327157,6 +327216,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
+                    "bic": { "type": ["string", "null"] },
                     "accountLast4": { "type": ["string", "null"] },
                     "status": {
                       "type": "string",
@@ -327268,6 +327330,9 @@
                   "required": [
                     "id",
                     "payeePartyId",
+                    "kind",
+                    "country",
+                    "bic",
                     "accountLast4",
                     "status",
                     "copResult",
@@ -327521,6 +327586,9 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
+                    "bic": { "type": ["string", "null"] },
                     "accountLast4": { "type": ["string", "null"] },
                     "status": {
                       "type": "string",
@@ -327632,6 +327700,9 @@
                   "required": [
                     "id",
                     "payeePartyId",
+                    "kind",
+                    "country",
+                    "bic",
                     "accountLast4",
                     "status",
                     "copResult",
@@ -327857,12 +327928,28 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "kind": { "type": "string", "enum": ["uk", "iban", "international"] },
+                    "country": { "type": "string" },
                     "accountName": { "type": "string" },
                     "sortCode": { "type": "string" },
                     "accountNumber": { "type": "string" },
-                    "rollNumber": { "type": "string" }
+                    "rollNumber": { "type": "string" },
+                    "iban": { "type": "string" },
+                    "bic": { "type": "string" },
+                    "bankCode": { "type": "string" }
                   },
-                  "required": ["id", "accountName", "sortCode", "accountNumber", "rollNumber"],
+                  "required": [
+                    "id",
+                    "kind",
+                    "country",
+                    "accountName",
+                    "sortCode",
+                    "accountNumber",
+                    "rollNumber",
+                    "iban",
+                    "bic",
+                    "bankCode"
+                  ],
                   "additionalProperties": false
                 }
               }

@@ -2,9 +2,10 @@
 //
 // What Payments' routes take and answer (ADR 0041, ADR 0043, ADR 0052).
 //
-// - Bank details are UK account details, entered whole and never sent back
+// - Bank details are a UK account, an IBAN, or another account outside the
+//   UK with its bank's BIC (accounts.ts), entered whole and never sent back
 //   whole except through the reveal route. Every other answer shows the last
-//   four digits of the account number alone.
+//   four characters of the account number or IBAN alone.
 // - A version of a payee's details is proposed, then approved or rejected.
 //   Approved details wait out a cooling-off period before they are active,
 //   and a later active version replaces an earlier one. The status here is
@@ -18,6 +19,9 @@ import { rejectionReasons } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
 import { currencySchema, rateSchema } from '@pixel-scientists/domain/platform';
+import { isCountryCode } from '@pixel-scientists/party/contracts';
+
+import { bankAccountKinds, isBankCode, isBic, isIban, isInternationalAccount } from './accounts.ts';
 import { financeMessages, says } from './messages.ts';
 
 /** The most payments one run holds. */
@@ -48,13 +52,21 @@ const accountNumber = z
 /** The digits of a sort code or account number as typed, which is how they are kept. */
 export const digitsOf = (value: string): string => value.replace(/[^0-9]/g, '');
 
-export const bankDetailsInputSchema = z.strictObject({
-  accountName: z
-    .string()
-    .trim()
-    .max(140)
-    .refine((value) => value !== '', says(financeMessages.accountName))
-    .refine((value) => !HIDDEN.test(value), says(financeMessages.hiddenCharacters)),
+const accountName = z
+  .string()
+  .trim()
+  .max(140)
+  .refine((value) => value !== '', says(financeMessages.accountName))
+  .refine((value) => !HIDDEN.test(value), says(financeMessages.hiddenCharacters));
+
+const bic = z
+  .string()
+  .trim()
+  .refine((value) => isBic(value), says(financeMessages.bic));
+
+const ukDetailsSchema = z.strictObject({
+  kind: z.literal('uk'),
+  accountName,
   sortCode,
   accountNumber,
   /** A building society roll number, where the account has one. */
@@ -64,6 +76,48 @@ export const bankDetailsInputSchema = z.strictObject({
     .refine((value) => /^[A-Za-z0-9 ./-]{0,18}$/.test(value), says(financeMessages.rollNumber))
     .default(''),
 });
+
+const ibanDetailsSchema = z.strictObject({
+  kind: z.literal('iban'),
+  accountName,
+  iban: z
+    .string()
+    .trim()
+    .refine((value) => isIban(value), says(financeMessages.iban)),
+  /** The bank's BIC, where the funder's bank needs one to pay an IBAN. */
+  bic: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isBic(value), says(financeMessages.bic))
+    .default(''),
+});
+
+const internationalDetailsSchema = z.strictObject({
+  kind: z.literal('international'),
+  accountName,
+  /** Where the bank is: an ISO 3166-1 alpha-2 code. */
+  country: z
+    .string()
+    .trim()
+    .refine((value) => isCountryCode(value), says(financeMessages.country)),
+  bic,
+  accountNumber: z
+    .string()
+    .trim()
+    .refine((value) => isInternationalAccount(value), says(financeMessages.internationalAccount)),
+  /** A national bank code, such as a US routing number or an Indian IFSC, where the country uses one. */
+  bankCode: z
+    .string()
+    .trim()
+    .refine((value) => isBankCode(value), says(financeMessages.bankCode))
+    .default(''),
+});
+
+export const bankDetailsInputSchema = z.discriminatedUnion('kind', [
+  ukDetailsSchema,
+  ibanDetailsSchema,
+  internationalDetailsSchema,
+]);
 
 export type BankDetailsInput = z.input<typeof bankDetailsInputSchema>;
 
@@ -136,7 +190,12 @@ export type ApprovalSummary = z.infer<typeof approvalSchema>;
 export const bankDetailsVersionSchema = z.object({
   id: idSchema,
   payeePartyId: idSchema,
-  /** The last four digits of the account number, or null once the details are deleted. */
+  kind: z.enum(keysOf(bankAccountKinds)),
+  /** Where the bank is, as an ISO 3166-1 alpha-2 code. */
+  country: z.string(),
+  /** The bank's BIC, which names the bank and not the payee, or null where there is none. */
+  bic: z.string().nullable(),
+  /** The last four characters of the account number or IBAN, or null once the details are deleted. */
   accountLast4: z.string().nullable(),
   status: z.enum(keysOf(bankDetailsStatuses)),
   copResult: z.enum(keysOf(copResults)),
@@ -148,7 +207,7 @@ export const bankDetailsVersionSchema = z.object({
   closeReason: z.enum(keysOf(closeReasons)).nullable(),
   /** The members who have recorded a check of these details with the payee. */
   verifiedBy: z.array(idSchema),
-  /** Whether another payee has, or had, the same sort code and account number. */
+  /** Whether another payee has, or had, the same account. */
   sameDetailsElsewhere: z.boolean(),
   approval: approvalSchema.nullable(),
 });
@@ -167,10 +226,19 @@ export type BankDetailsList = z.infer<typeof bankDetailsListSchema>;
 /** The whole details, from the reveal route alone. */
 export const bankDetailsRevealSchema = z.object({
   id: idSchema,
+  kind: z.enum(keysOf(bankAccountKinds)),
+  country: z.string(),
   accountName: z.string(),
+  /** Empty for an account outside the UK. */
   sortCode: z.string(),
+  /** The UK or other account number; empty for an IBAN. */
   accountNumber: z.string(),
   rollNumber: z.string(),
+  /** Empty unless the kind is iban. */
+  iban: z.string(),
+  /** Empty where there is none. */
+  bic: z.string(),
+  bankCode: z.string(),
 });
 
 export type BankDetailsReveal = z.infer<typeof bankDetailsRevealSchema>;

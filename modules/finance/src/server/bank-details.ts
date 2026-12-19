@@ -16,6 +16,12 @@ import {
   BANK_DETAILS_WORKFLOW,
   digitsOf,
   financeRefusals,
+  ibanCountry,
+  normaliseAccount,
+  normaliseBankCode,
+  normaliseBic,
+  normaliseIban,
+  type BankAccountKind,
   type BankDetailsInput,
   type BankDetailsList,
   type BankDetailsReveal,
@@ -52,6 +58,9 @@ export interface VersionParams {
 const COLUMNS = [
   'id',
   'payee_party_id',
+  'kind',
+  'country',
+  'bic',
   'account_last4',
   'fingerprint',
   'key_version',
@@ -67,6 +76,9 @@ const COLUMNS = [
 interface VersionRow {
   readonly id: string;
   readonly payee_party_id: string;
+  readonly kind: string;
+  readonly country: string;
+  readonly bic: string | null;
   readonly account_last4: string | null;
   readonly fingerprint: Buffer | null;
   readonly key_version: number | null;
@@ -175,6 +187,9 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       return {
         id: row.id,
         payeePartyId: row.payee_party_id,
+        kind: row.kind as BankAccountKind,
+        country: row.country,
+        bic: row.bic,
         accountLast4: row.account_last4,
         status: statusOf(row, active.get(row.payee_party_id), now),
         copResult: row.cop_result as CopResult,
@@ -354,11 +369,9 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
     const db = financeDb(tx);
     const tenantId = await tenantOf(tx);
     const id = deps.newId();
-    const { accountName, rollNumber = '' } = input.body;
-    const sortCode = digitsOf(input.body.sortCode);
-    const accountNumber = digitsOf(input.body.accountNumber);
     const sealed = (column: SealedColumn, value: string) =>
       vault.seal({ column, versionId: id, tenantId }, value);
+    const account = accountOf(input.body);
     await checked(() =>
       db
         .insertInto('finance.bank_account_version')
@@ -366,13 +379,17 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
           tenant_id: tenantId,
           id,
           payee_party_id: partyId,
-          account_name: sealed('account_name', accountName),
-          sort_code: sealed('sort_code', sortCode),
-          account_number: sealed('account_number', accountNumber),
-          roll_number: rollNumber === '' ? null : sealed('roll_number', rollNumber),
+          kind: account.kind,
+          country: account.country,
+          bic: account.bic === '' ? null : account.bic,
+          account_name: sealed('account_name', input.body.accountName),
+          sort_code: account.sortCode === '' ? null : sealed('sort_code', account.sortCode),
+          account_number: sealed('account_number', account.accountNumber),
+          roll_number: account.rollNumber === '' ? null : sealed('roll_number', account.rollNumber),
+          bank_code: account.bankCode === '' ? null : sealed('bank_code', account.bankCode),
           key_version: vault.current,
-          account_last4: accountNumber.slice(-4),
-          fingerprint: vault.fingerprint(tenantId, { sortCode, accountNumber, rollNumber }),
+          account_last4: account.accountNumber.slice(-4),
+          fingerprint: vault.fingerprint(tenantId, account.fingerprint),
           proposed_by: context.membership.id,
         })
         .execute(),
@@ -550,10 +567,14 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       .selectFrom('finance.bank_account_version')
       .select([
         'payee_party_id',
+        'kind',
+        'country',
+        'bic',
         'account_name',
         'sort_code',
         'account_number',
         'roll_number',
+        'bank_code',
         'key_version',
       ])
       .where('id', '=', versionId)
@@ -586,14 +607,93 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
   };
 }
 
+/** What is stored for details as typed: each kind keeps its identifier in account_number. */
+export interface StoredAccount {
+  readonly kind: BankAccountKind;
+  readonly country: string;
+  /** Empty where there is none. */
+  readonly bic: string;
+  readonly sortCode: string;
+  readonly accountNumber: string;
+  readonly rollNumber: string;
+  readonly bankCode: string;
+  /**
+   * What the reused-details check hashes. UK details hash as they always
+   * have; an IBAN and an account abroad carry a word where the sort code
+   * goes, which no sort code (all digits) can equal.
+   */
+  readonly fingerprint: {
+    readonly sortCode: string;
+    readonly accountNumber: string;
+    readonly rollNumber: string;
+  };
+}
+
+export function accountOf(body: BankDetailsInput): StoredAccount {
+  switch (body.kind) {
+    case 'uk': {
+      const sortCode = digitsOf(body.sortCode);
+      const accountNumber = digitsOf(body.accountNumber);
+      const rollNumber = body.rollNumber ?? '';
+      return {
+        kind: 'uk',
+        country: 'GB',
+        bic: '',
+        sortCode,
+        accountNumber,
+        rollNumber,
+        bankCode: '',
+        fingerprint: { sortCode, accountNumber, rollNumber },
+      };
+    }
+    case 'iban': {
+      const iban = normaliseIban(body.iban);
+      return {
+        kind: 'iban',
+        country: ibanCountry(iban),
+        bic: normaliseBic(body.bic ?? ''),
+        sortCode: '',
+        accountNumber: iban,
+        rollNumber: '',
+        bankCode: '',
+        fingerprint: { sortCode: 'IBAN', accountNumber: iban, rollNumber: '' },
+      };
+    }
+    case 'international': {
+      const bic = normaliseBic(body.bic);
+      const accountNumber = normaliseAccount(body.accountNumber);
+      const bankCode = normaliseBankCode(body.bankCode ?? '');
+      return {
+        kind: 'international',
+        country: body.country,
+        bic,
+        sortCode: '',
+        accountNumber,
+        rollNumber: '',
+        bankCode,
+        // The bank, not its branch: the same account at one bank is the same account.
+        fingerprint: {
+          sortCode: `BIC ${bic.slice(0, 6)} ${bankCode}`,
+          accountNumber,
+          rollNumber: '',
+        },
+      };
+    }
+  }
+}
+
 /** A version's sealed columns, with what they are bound to. */
 export interface SealedDetails {
   readonly id: string;
   readonly tenantId: string;
+  readonly kind: string;
+  readonly country: string;
+  readonly bic: string | null;
   readonly account_name: Buffer | null;
   readonly sort_code: Buffer | null;
   readonly account_number: Buffer | null;
   readonly roll_number: Buffer | null;
+  readonly bank_code: Buffer | null;
   readonly key_version: number | null;
 }
 
@@ -602,19 +702,26 @@ export function openDetails(
   vault: BankDetailsVault,
   row: SealedDetails,
 ): Omit<BankDetailsReveal, 'id'> | undefined {
-  const { account_name, sort_code, account_number, roll_number, key_version } = row;
-  if (account_name === null || sort_code === null || account_number === null) return undefined;
-  if (key_version === null) return undefined;
+  const { account_name, sort_code, account_number, roll_number, bank_code, key_version } = row;
+  if (account_name === null || account_number === null || key_version === null) return undefined;
   const place = (column: SealedColumn): SealedPlace => ({
     column,
     versionId: row.id,
     tenantId: row.tenantId,
   });
+  const opened = (column: SealedColumn, value: Buffer | null): string =>
+    value === null ? '' : vault.open(place(column), value, key_version);
+  const identifier = vault.open(place('account_number'), account_number, key_version);
+  const kind = row.kind as BankAccountKind;
   return {
+    kind,
+    country: row.country,
     accountName: vault.open(place('account_name'), account_name, key_version),
-    sortCode: vault.open(place('sort_code'), sort_code, key_version),
-    accountNumber: vault.open(place('account_number'), account_number, key_version),
-    rollNumber:
-      roll_number === null ? '' : vault.open(place('roll_number'), roll_number, key_version),
+    sortCode: opened('sort_code', sort_code),
+    accountNumber: kind === 'iban' ? '' : identifier,
+    rollNumber: opened('roll_number', roll_number),
+    iban: kind === 'iban' ? identifier : '',
+    bic: row.bic ?? '',
+    bankCode: opened('bank_code', bank_code),
   };
 }

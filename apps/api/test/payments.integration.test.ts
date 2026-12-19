@@ -43,6 +43,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const SECRET = 'a-test-secret-that-is-at-least-32-bytes';
 const DETAILS = {
+  kind: 'uk',
   accountName: 'Riverside Community Trust',
   sortCode: '12-34-56',
   accountNumber: '0012 3456',
@@ -307,10 +308,15 @@ describe('bank details', () => {
     const shown = await ok(call(checkerA, 'POST', `/bank-details/${version.id}/reveal`));
     expect(shown).toEqual({
       id: version.id,
+      kind: 'uk',
+      country: 'GB',
       accountName: 'Riverside Community Trust',
       sortCode: '123456',
       accountNumber: '00123456',
       rollNumber: '',
+      iban: '',
+      bic: '',
+      bankCode: '',
     });
     const [viewed] = await events(tenantA, 'finance.bank_details.viewed');
     expect(viewed).toMatchObject({ entity_id: version.id, actor_id: checkerA.id });
@@ -373,6 +379,58 @@ describe('bank details', () => {
     expect((await call(clerkB, 'GET', `/bank-details/${version.id}`)).status).toBe(404);
     expect((await call(clerkB, 'GET', `/payees/${trust}/bank-details`)).status).toBe(404);
     expect((await ok<{ payees: unknown[] }>(call(clerkB, 'GET', '/payees'))).payees).toEqual([]);
+  });
+});
+
+describe('bank details abroad', () => {
+  it('take an IBAN or an account with a BIC, and show them whole only on request', async () => {
+    const [gemeinde, college] = await Promise.all([
+      organisation(tenantA, 'Gemeindezentrum Beispiel'),
+      organisation(tenantA, 'Example Community College'),
+    ]);
+    const iban = await ok<Version & { kind: string; country: string; bic: string | null }>(
+      call(clerk, 'POST', `/payees/${gemeinde}/bank-details`, {
+        kind: 'iban',
+        accountName: 'Gemeindezentrum Beispiel e.V.',
+        iban: 'de89 3704 0044 0532 0130 00',
+        bic: 'cobadeffxxx',
+      }),
+      201,
+    );
+    expect(iban).toMatchObject({ kind: 'iban', country: 'DE', bic: 'COBADEFFXXX' });
+    expect(iban.accountLast4).toBe('3000');
+    const abroad = await ok<Version & { kind: string; country: string }>(
+      call(clerk, 'POST', `/payees/${college}/bank-details`, {
+        kind: 'international',
+        accountName: 'Example Community College',
+        country: 'US',
+        bic: 'CHASUS33',
+        accountNumber: '0001-2345-6789',
+        bankCode: '021000021',
+      }),
+      201,
+    );
+    expect(abroad).toMatchObject({ kind: 'international', country: 'US', accountLast4: '6789' });
+    expect(await ok(call(checkerA, 'POST', `/bank-details/${iban.id}/reveal`))).toMatchObject({
+      kind: 'iban',
+      iban: 'DE89370400440532013000',
+      accountNumber: '',
+      sortCode: '',
+      bic: 'COBADEFFXXX',
+    });
+    expect(await ok(call(checkerA, 'POST', `/bank-details/${abroad.id}/reveal`))).toMatchObject({
+      kind: 'international',
+      accountNumber: '000123456789',
+      bankCode: '021000021',
+      bic: 'CHASUS33',
+    });
+    const bad = await call(clerk, 'POST', `/payees/${trust}/bank-details`, {
+      kind: 'iban',
+      accountName: 'Riverside Community Trust',
+      iban: 'DE88 3704 0044 0532 0130 00',
+    });
+    expect(bad.status).toBe(400);
+    expect(JSON.stringify(bad.body)).not.toContain('DE88');
   });
 });
 
@@ -454,7 +512,7 @@ describe('payment runs', () => {
       call(releaser, 'POST', `/runs/${run.id}/release`),
     );
     expect(file.csv.split('\r\n')[1]).toMatch(
-      /^Riverside Community Trust,123456,00123456,,2500\.00,GBP,FF[0-9A-F]{10},2027-04-01$/,
+      /^Riverside Community Trust,123456,00123456,,2500\.00,GBP,FF[0-9A-F]{10},2027-04-01,uk,GB,,,$/,
     );
     expect(file.sha256).toBe(createHash('sha256').update(file.csv).digest('hex'));
     expect(file.releaseCount).toBe(1);

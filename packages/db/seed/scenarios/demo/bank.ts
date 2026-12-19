@@ -28,7 +28,7 @@ const NAME = 'TPS_BANK_DETAILS_SECRET';
 const KEY_VERSION = 1;
 const TABLE = 'finance.bank_account_version';
 
-type Column = 'account_name' | 'sort_code' | 'account_number' | 'roll_number';
+type Column = 'account_name' | 'sort_code' | 'account_number' | 'roll_number' | 'bank_code';
 
 /** The demo's bank details secret, or undefined when none is set. */
 export function readBankDetailsSecret(env: Env): string | undefined {

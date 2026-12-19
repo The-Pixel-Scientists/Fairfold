@@ -24,6 +24,7 @@ import {
   proposeVersion,
   RELEASE,
   requestRow,
+  sealed,
   submitRun,
   verify,
   versionRow,
@@ -126,6 +127,42 @@ describe('entering bank details', () => {
         ]),
       ).toBe('42501');
     });
+  });
+
+  it('holds what each kind of account needs, and a name check for UK accounts alone', async () => {
+    const payee = await addPayee(tenant);
+    const iban = { kind: 'iban', country: 'DE', sort_code: null, bic: 'COBADEFFXXX' };
+    const abroad = { kind: 'international', country: 'US', sort_code: null, bic: 'CHASUS33' };
+    await as(clerk, async (client) => {
+      const tries: [Record<string, unknown>, string][] = [
+        [{ ...iban, sort_code: sealed() }, '23514 bank_account_version_details'],
+        [{ ...iban, bank_code: sealed(), bic: null }, '23514 bank_account_version_details'],
+        [{ ...abroad, bic: null }, '23514 bank_account_version_details'],
+        [{ ...abroad, bic: 'NOT A BIC' }, '23514 bank_account_version_bic_check'],
+        [{ ...abroad, country: 'usa' }, '23514 bank_account_version_country_check'],
+        [{ kind: 'uk', country: 'FR' }, '23514 bank_account_version_details'],
+        [{ kind: 'uk', bic: 'COBADEFF' }, '23514 bank_account_version_details'],
+        [{ ...abroad, kind: 'elsewhere' }, '23514 bank_account_version_kind_check'],
+      ];
+      for (const [change, refused] of tries) {
+        const row = insertStatement(client, VERSION, versionRow(tenant, payee, clerk, change));
+        expect(await attempt(client, row.text, row.values)).toBe(refused);
+      }
+    });
+    const { version } = await proposeVersion(tenant, workflows, clerk, payee, {
+      ...abroad,
+      bank_code: sealed(),
+      account_last4: '89AB',
+    });
+    await as(clerk, async (client) => {
+      expect(
+        await attempt(client, `UPDATE ${VERSION} SET cop_result = 'match' WHERE id = $1`, [
+          version,
+        ]),
+      ).toBe('23514 bank_account_version_cop_uk');
+    });
+    const stored = await read<{ kind: string; bic: string; country: string }>(VERSION, version);
+    expect(stored).toMatchObject({ kind: 'international', bic: 'CHASUS33', country: 'US' });
   });
 
   it('takes its approval request only from whoever entered the details', async () => {
