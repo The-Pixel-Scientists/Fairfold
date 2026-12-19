@@ -36,7 +36,13 @@ describe('crm landing', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/crm/email-logging');
     });
+    // The page itself opens for them: it asks for its own permission, not for reading records.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Email logging' })).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 1, name: 'Page not found' })).toBeNull();
+    // Only the pages they may use are offered.
+    expect(screen.getByRole('link', { name: 'Email logging' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Records' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Lists' })).toBeNull();
   });
 
   it('shows the not found page, and sends nothing, to a member with neither', async () => {
