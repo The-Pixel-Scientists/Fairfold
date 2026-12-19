@@ -36,6 +36,27 @@ export function periodEndOf({ year, quarter }: Pick<PlannedLine, 'year' | 'quart
   return `${String(year)}-${pad(month)}-${pad(last)}`;
 }
 
+/**
+ * What a budget was underspent by, in pence and never below nothing: the
+ * committed amount of each line with spending recorded whose period ended
+ * before `today` (YYYY-MM-DD), less what was spent on it. A period still
+ * running is left out, as its spending is not all in yet, so a grant a few
+ * months in does not look underspent.
+ */
+export function endedUnderspend(
+  lines: readonly (PlannedLine & { actualMinor: number | null })[],
+  today: string,
+): number {
+  let committed = 0;
+  let spent = 0;
+  for (const line of lines) {
+    if (line.actualMinor === null || periodEndOf(line) >= today) continue;
+    committed += line.committedMinor;
+    spent += line.actualMinor;
+  }
+  return Math.max(0, committed - spent);
+}
+
 /** What had been spent by each date reported, earliest first. */
 export function spentSeries(reports: readonly SpendReport[]): SpendPoint[] {
   return [...reports]

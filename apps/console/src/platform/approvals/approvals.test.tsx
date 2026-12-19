@@ -139,6 +139,16 @@ describe('an approval request', () => {
     );
   });
 
+  it('sends every request a tool decides itself to that tool, with no buttons here', async () => {
+    await openRequest({
+      [READ]: ok(detail({ definitionKey: 'finance.payment_run', stepId: 'approve_run' })),
+    });
+    expect(
+      screen.getByText('Approve or reject this on the payment run’s page in Payments.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Approve|Reject/ })).toBeNull();
+  });
+
   it('sends a bank details change to Payments, where each approver records their check', async () => {
     await openRequest({
       [READ]: ok(detail({ definitionKey: 'finance.bank_details', stepId: 'approve_change' })),

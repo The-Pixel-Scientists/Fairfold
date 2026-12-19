@@ -38,7 +38,13 @@ import { inboxRoutes } from './index.ts';
 const links = new Links();
 const grantsFlow = flow('grants.sign_off', 'grants.data.export');
 const crmFlow = flow('crm.sign_off', 'crm.records.export', { approvers: 2, sensitiveRead: true });
-const { service, published } = serviceFor([kindOf(grantsFlow, links), kindOf(crmFlow, links)]);
+// A workflow whose module does its own part on a decision, so only its own route decides it.
+const toolFlow = flow('grants.tool_sign_off', 'grants.data.export');
+const { service, published } = serviceFor([
+  kindOf(grantsFlow, links),
+  kindOf(crmFlow, links),
+  { ...kindOf(toolFlow, links), decidedInTool: true },
+]);
 const stand = testAuth();
 
 let api: FastifyInstance;
@@ -106,6 +112,7 @@ beforeAll(async () => {
   party = await asMigratorIn(tenant.id, (client) => addPerson(client, tenant));
   await storeDefinition(tenant, approver, grantsFlow);
   await storeDefinition(tenant, approver, crmFlow);
+  await storeDefinition(tenant, approver, toolFlow);
 
   api = await buildApp({
     logger: createLogger({ level: 'silent' }),
@@ -287,6 +294,31 @@ describe('deciding', () => {
     expect(first.json()).toMatchObject({ status: 'pending', approvals: 1, canDecide: false });
     expect(again.statusCode).toBe(409);
     expect(last.json()).toMatchObject({ status: 'approved', approvals: 2 });
+  });
+});
+
+describe('a request its module decides itself', () => {
+  it('is refused here, with words that send the approver to the tool, and the module can still decide it', async () => {
+    const id = await ask('grants.tool_sign_off');
+
+    const approve = await call(approver, 'POST', `/${id}/approve`);
+    const reject = await call(approver, 'POST', `/${id}/reject`, {
+      payload: { reasonCode: 'duplicate' },
+    });
+
+    expect(approve.statusCode).toBe(409);
+    expect(approve.json<{ detail: string }>().detail).toBe(
+      'Approve or reject this on its own page in the tool it belongs to, which also does the tool’s part.',
+    );
+    expect(reject.statusCode).toBe(409);
+    expect(await decisions(id)).toBe(0);
+    expect((await call(approver, 'GET', `/${id}`)).json()).toMatchObject({
+      status: 'pending',
+      canDecide: true,
+    });
+
+    await asActor(service, approver, (w) => w.decide(id, { outcome: 'approve' }));
+    expect(await decisions(id)).toBe(1);
   });
 });
 

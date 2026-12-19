@@ -45,6 +45,7 @@ import {
   awardMessages,
   closeInputSchema,
   conditionsInputSchema,
+  endedUnderspend,
   financeMessages,
   grantFinanceReferenceSchema,
   repaymentInputSchema,
@@ -310,14 +311,17 @@ export function awardHandlers(
       .executeTakeFirst();
     const lines = await db
       .selectFrom('grants.budget_line')
-      .select(['planned_minor', 'contracted_minor', 'actual_minor'])
+      .select(['year', 'quarter', 'planned_minor', 'contracted_minor', 'actual_minor'])
       .where('application_id', '=', applicationId)
       .execute();
-    const spent = lines.filter((line) => line.actual_minor !== null);
-    const budgetUnderspendMinor = Math.max(
-      0,
-      sum(spent.map((line) => Number(line.contracted_minor ?? line.planned_minor))) -
-        sum(spent.map((line) => Number(line.actual_minor))),
+    const budgetUnderspendMinor = endedUnderspend(
+      lines.map((line) => ({
+        year: line.year,
+        quarter: line.quarter,
+        committedMinor: Number(line.contracted_minor ?? line.planned_minor),
+        actualMinor: line.actual_minor === null ? null : Number(line.actual_minor),
+      })),
+      new Date().toISOString().slice(0, 10),
     );
     const reports = await db
       .selectFrom('grants.progress_report')
