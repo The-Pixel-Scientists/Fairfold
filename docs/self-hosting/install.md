@@ -155,8 +155,7 @@ To use a certificate of your own instead, put the full chain and key in
 `./fairfold up`.
 
 Let's Encrypt certificates last 90 days. Renew from cron, daily. (With a
-certificate of your own, skip this: `renew` only renews what
-`certificate letsencrypt` made, and fails if there is none.) The log
+certificate of your own, the line does nothing and you renew it yourself.) The log
 goes in `/opt/fairfold`, which is yours: cron runs the line as you, and a
 line whose log it cannot open never runs at all. Renewing only checks the
 certificate and restarts the proxy when it changes; it starts nothing that
