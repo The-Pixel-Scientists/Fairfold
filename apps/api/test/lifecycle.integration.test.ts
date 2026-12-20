@@ -146,3 +146,35 @@ describe('a grant over time', () => {
     expect(elsewhere.statusCode).toBe(404);
   });
 });
+
+describe('the officer on the register (#241)', () => {
+  type Register = {
+    grants: { id: string; officer: { membershipId: string; name: string | null } | null }[];
+  };
+  const officerOn = async (id: string, query = '', member = t.managerA) =>
+    (
+      await answer<Register>(t.send(member, 'GET', `/console/grants?sort=decided${query}`))
+    ).grants.find((grant) => grant.id === id)?.officer?.membershipId ?? null;
+
+  it('is the grant’s case officer today, else whoever owned the submission', async () => {
+    const made = await t.submitted();
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${made.id}/owner`, {
+        ownerId: t.managerA.membershipId,
+      }),
+    );
+    await t.recorded(made.id, accepted(25_000));
+    expect(await officerOn(made.id)).toBe(t.managerA.membershipId);
+
+    await answer(
+      t.send(t.managerA, 'POST', path(made.id, '/roles'), {
+        role: 'case_officer',
+        membershipId: t.ada.membershipId,
+        startsOn: '2026-01-01',
+      }),
+    );
+    expect(await officerOn(made.id)).toBe(t.ada.membershipId);
+    expect(await officerOn(made.id, '&officer=me', t.ada)).toBe(t.ada.membershipId);
+    expect(await officerOn(made.id, '&officer=me')).toBeNull();
+  });
+});

@@ -8,6 +8,7 @@ import {
   Stats,
   useLoad,
   useSession,
+  useWording,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
@@ -61,6 +62,7 @@ function Tasks({ tasks }: { tasks: readonly Task[] }) {
 }
 
 function Grants({ home }: { home: Home }) {
+  const word = useWording();
   const totals = home.grants;
   if (totals === null) return null;
   return (
@@ -108,7 +110,7 @@ function Grants({ home }: { home: Home }) {
       )}
       {home.mine !== null && (
         <p className="text-body text-muted">
-          You are grants officer on{' '}
+          As {word('grant_role.case_officer')}, you look after{' '}
           <Link to="/grants?officer=me&status=live">
             {home.mine.grants} live grant{home.mine.grants === 1 ? '' : 's'}
           </Link>
