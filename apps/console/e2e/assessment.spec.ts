@@ -191,6 +191,28 @@ test.describe('a reviewer scoring blind', () => {
     await expect(panel.getByRole('radio', { name: '1' }).nth(1)).toBeFocused();
   });
 
+  test('keeps the scoring panel in view beside a long application at desktop width', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await stubAssessment(page, { as: 'reviewer' });
+    await page.goto('/northfield/reviews');
+    await openReview(page, 1);
+    const panel = page.getByRole('region', { name: 'Your review' });
+    await expect(panel).toBeVisible();
+    // Make the application long, as a real one is, then read to its end.
+    await page.evaluate(() => {
+      const filler = document.createElement('div');
+      filler.style.height = '4000px';
+      document.querySelector('main .grid > div')?.append(filler);
+    });
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+    const box = await panel.boundingBox();
+    expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+    expect(box?.y ?? 900).toBeLessThan(800);
+  });
+
   test('cannot read a review that is not theirs', async ({ page }) => {
     await stubAssessment(page, { as: 'reviewer' });
     await page.goto('/northfield/reviews/00000000-0000-4000-8000-000000000999');

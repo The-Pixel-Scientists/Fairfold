@@ -18,6 +18,7 @@ import {
   Button,
   Link,
   buttonClassName,
+  labelledProblem,
   useNavigate,
   useParams,
 } from '@pixel-scientists/ui';
@@ -104,7 +105,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
   const eligibility = checkEligibility(definition, answers);
   const fixes = toFix(screens, problemsOf(definition, answers, 'submit')).map((fix) => ({
     to: `${screenPath(application, fix.screen)}#${fix.controlId}`,
-    text: `${fix.label}: ${fix.message}`,
+    text: labelledProblem(fix.label, fix.message),
   }));
   if (eligibility.status === 'stopped') {
     fixes.unshift({

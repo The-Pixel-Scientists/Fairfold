@@ -6,7 +6,7 @@
 // way to add an identity or file question.
 
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
-import { Button, Checkbox } from '@pixel-scientists/ui';
+import { Button, Checkbox, labelledProblem } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
 import { monitoringQuestions } from '../../contracts/index.ts';
@@ -66,7 +66,7 @@ export function MonitoringEditor({
     const own = issues.flatMap(({ fieldId, message }) =>
       fieldId === null
         ? []
-        : [{ key: `${fieldId}:${message}`, text: `${labelOf(fieldId)}: ${message}` }],
+        : [{ key: `${fieldId}:${message}`, text: labelledProblem(labelOf(fieldId), message) }],
     );
     const fresh = own.filter(({ key }) => !announced.current.has(key));
     announced.current = new Set(own.map(({ key }) => key));
