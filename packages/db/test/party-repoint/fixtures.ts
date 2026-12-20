@@ -50,6 +50,7 @@ export const REPOINT_COLUMNS = [
   'grants.round_invitation.organisation_id',
   'grants.document_link.organisation_id',
   'grants.historic_file.organisation_id',
+  'grants.application_colleague.person_id',
 ] as const;
 
 /**
@@ -221,6 +222,24 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             state: 'waiting',
           }),
           organisation,
+        ),
+        key(
+          'grants.application_colleague',
+          'person_id',
+          ...(await (async () => {
+            const colleague = await addPerson(client, tenant);
+            const id = await insert('grants.application_colleague', {
+              tenant_id: tenant.id,
+              application_id: released.application,
+              email: 'colleague@example.org',
+              invited_by: released.manager,
+            });
+            await client.query(
+              'UPDATE grants.application_colleague SET person_id = $2 WHERE id = $1',
+              [id, colleague],
+            );
+            return [id, colleague] as const;
+          })()),
         ),
       ],
       survivor: {

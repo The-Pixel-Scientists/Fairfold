@@ -7,7 +7,8 @@
 // invitations (migration 0287), linked documents and historic files
 // (migration 0289) do, as do the individuals' applications it hosts
 // (migration 0290); either's places as a partner (migration
-// 0283) move too. Only the
+// 0283) move too, and a person's places as a colleague on an application
+// (migration 0340), unless both people work on one application. Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
@@ -43,11 +44,36 @@ const refused = (conflict: keyof typeof grantsRepointConflicts): RepointResult =
   conflict: grantsRepointConflicts[conflict],
 });
 
+/**
+ * Whether both people work on one application, each as its applicant or a
+ * colleague who has not left, so a merge would put one person on it twice.
+ */
+async function bothOnOneApplication(tx: Tx, loserId: string, survivorId: string) {
+  const db = tx.$extendTables<Tables>();
+  const working = (personId: string) =>
+    db
+      .selectFrom('grants.application')
+      .select('id as application_id')
+      .where('applicant_person_id', '=', personId)
+      .unionAll(
+        db
+          .selectFrom('grants.application_colleague')
+          .select('application_id')
+          .where('person_id', '=', personId)
+          .where('ending', 'is', null),
+      );
+  const loser = await working(loserId).execute();
+  if (loser.length === 0) return false;
+  const survivor = new Set((await working(survivorId).execute()).map((row) => row.application_id));
+  return loser.some((row) => survivor.has(row.application_id));
+}
+
 async function repointPerson(
   tx: Tx,
   { loserId, survivorId }: RepointInput,
 ): Promise<RepointResult> {
   const db = tx.$extendTables<Tables>();
+  if (await bothOnOneApplication(tx, loserId, survivorId)) return refused('bothOnOneApplication');
   const applications = await db
     .updateTable('grants.application')
     .set({ applicant_person_id: survivorId })
@@ -78,6 +104,12 @@ async function repointPerson(
     .where('person_id', '=', loserId)
     .returning('id')
     .execute();
+  const colleagues = await db
+    .updateTable('grants.application_colleague')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -86,6 +118,7 @@ async function repointPerson(
       ...moved('grants.message_notification', notifications),
       ...moved('grants.reminder_email', reminders),
       ...moved('grants.application_partner', partners),
+      ...moved('grants.application_colleague', colleagues),
     ],
   };
 }
@@ -195,6 +228,7 @@ async function restorePerson(
     'grants.message_notification',
     'grants.reminder_email',
     'grants.application_partner',
+    'grants.application_colleague',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -235,9 +269,21 @@ async function restorePerson(
     .where('person_id', '=', survivorId)
     .returning('id')
     .execute();
+  const colleagues = await db
+    .updateTable('grants.application_colleague')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.application_colleague']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
   return restoreResult(
     rows,
-    applications.length + emails.length + notifications.length + reminders.length + partners.length,
+    applications.length +
+      emails.length +
+      notifications.length +
+      reminders.length +
+      partners.length +
+      colleagues.length,
   );
 }
 

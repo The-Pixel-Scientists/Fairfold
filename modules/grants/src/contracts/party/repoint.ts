@@ -53,6 +53,7 @@ export const grantsPartyKeys = [
   { table: 'grants.round_invitation', column: 'organisation_id', kind: 'organisation' },
   { table: 'grants.document_link', column: 'organisation_id', kind: 'organisation' },
   { table: 'grants.historic_file', column: 'organisation_id', kind: 'organisation' },
+  { table: 'grants.application_colleague', column: 'person_id', kind: 'person' },
 ] as const satisfies readonly PartyKey[];
 
 /** Columns that name a party record but are never re-pointed, each with why. */
@@ -98,6 +99,12 @@ export const grantsRepointConflicts = {
    * migration then removes this entry and its test on purpose.
    */
   submittedApplicationSnapshot: 'module_refused',
+  /**
+   * The loser and the survivor both work on one application, as its
+   * applicant or a colleague (migration 0340), so the merged person would be
+   * on it twice. Staff take one of them off the application first.
+   */
+  bothOnOneApplication: 'module_refused',
 } as const satisfies Record<string, MergeConflict>;
 
 /** What the grants server registers with party's merge executor: ids and kind in, no tenant. */
