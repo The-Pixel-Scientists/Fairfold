@@ -40,6 +40,7 @@ import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
 import { writeLifecycle } from './scenarios/demo/lifecycle.ts';
+import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
@@ -90,6 +91,7 @@ export async function writeDemo(
     await writeTools(writer);
     if (bankDetailsSecret !== undefined) await writeBankDetails(writer, bankDetailsSecret);
     await writeArchive(writer);
+    await writeMonitoring(writer);
     if (bankDetailsSecret !== undefined) await writePaymentRuns(writer, bankDetailsSecret);
     await writeOwnFields(writer);
     await writeDemoFlow(writer);
