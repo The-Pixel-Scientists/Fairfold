@@ -194,7 +194,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.application_revision',
   'SELECT on grants.finance_reference',
   // And who worked on an application, handovers and a grantee's variation
-  // requests (migration 0363).
+  // requests (migration 0381).
   'SELECT on grants.application_colleague',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',

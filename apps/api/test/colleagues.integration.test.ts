@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Colleagues on an application, handing it over, and a grantee asking to
-// change their grant (#242, migration 0363), through the whole API against
+// change their grant (#242, migration 0381), through the whole API against
 // the test database, as app_api. The applicant invites a colleague by email;
 // they accept in the portal and work on the application with their own
 // sign-in, but submitting stays with those allowed to speak for the

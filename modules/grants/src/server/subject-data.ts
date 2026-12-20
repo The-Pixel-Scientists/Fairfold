@@ -168,7 +168,7 @@ export const subjectTables: Readonly<
       'answers_version_after',
     ),
   },
-  // Who worked on an application (migration 0363): the person's own places
+  // Who worked on an application (migration 0381): the person's own places
   // as a colleague, whoever's application it is.
   'grants.application_colleague': {
     column: 'person_id',

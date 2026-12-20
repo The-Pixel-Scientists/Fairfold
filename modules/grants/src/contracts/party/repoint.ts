@@ -101,7 +101,7 @@ export const grantsRepointConflicts = {
   submittedApplicationSnapshot: 'module_refused',
   /**
    * The loser and the survivor both work on one application, as its
-   * applicant or a colleague (migration 0363), so the merged person would be
+   * applicant or a colleague (migration 0381), so the merged person would be
    * on it twice. Staff take one of them off the application first.
    */
   bothOnOneApplication: 'module_refused',

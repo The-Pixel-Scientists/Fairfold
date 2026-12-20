@@ -114,7 +114,7 @@ type ApplicationTables = {
     to_stage_id: string;
     moved_by: string;
   };
-  // Colleagues on an application (#242, migration 0363).
+  // Colleagues on an application (#242, migration 0381).
   'grants.application_colleague': {
     tenant_id: string;
     id: Generated<string>;

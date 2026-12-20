@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0363, down: an application is its applicant's alone again, and a
+-- Migration 0381, down: an application is its applicant's alone again, and a
 -- grantee's applicant messages come from the applicant only (migration 0052).
 
 CREATE OR REPLACE FUNCTION app.check_applicant_message()

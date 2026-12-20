@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A grantee asking to change their grant from the portal (#242, migration
-// 0363), matched with its contracts in apps/api/src/modules.ts. The ask and
+// 0381), matched with its contracts in apps/api/src/modules.ts. The ask and
 // the funder's reply are messages on the application's thread, so they sit
 // with the rest of the conversation, and erasing the applicant clears them
 // as it clears the thread. The row keeps the kind, the proposal and where

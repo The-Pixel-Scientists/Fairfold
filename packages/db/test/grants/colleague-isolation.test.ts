@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0363: colleagues on an application, handovers and a grantee's
+// Migration 0381: colleagues on an application, handovers and a grantee's
 // asks to change their grant. Each tenant sees only its own.
 
 import { describe, it } from 'vitest';
