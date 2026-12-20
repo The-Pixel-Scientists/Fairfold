@@ -30,6 +30,7 @@ import { checkConnection } from './guard.ts';
 import { writeTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
+import { writeAudits } from './scenarios/demo/audits.ts';
 import { writeOwnFields } from './scenarios/demo/fields.ts';
 import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
@@ -97,6 +98,7 @@ export async function writeDemo(
     await writeDepth(writer);
     await writeLifecycle(writer);
     await writeColleagues(writer);
+    await writeAudits(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
