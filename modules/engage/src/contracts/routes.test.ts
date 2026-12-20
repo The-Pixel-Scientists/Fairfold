@@ -251,7 +251,7 @@ describe('a mailing', () => {
     expect(unnamed.error?.issues[0]?.message).toBe(engageMessages.mailingName);
   });
 
-  it('goes to everyone who agreed, a list or a segment, for a purpose party lists', () => {
+  it("goes to everyone who agreed, a list or a segment, for a purpose key the funder's list checks", () => {
     const id = '0190a8c0-0000-7000-8000-000000000001';
     for (const audience of [{ kind: 'everyone' }, { kind: 'list', id }, { kind: 'segment', id }]) {
       expect(
@@ -261,7 +261,8 @@ describe('a mailing', () => {
     expect(mailingInputSchema.safeParse({ ...draft, audience: { kind: 'list' } }).success).toBe(
       false,
     );
-    expect(mailingInputSchema.safeParse({ ...draft, purpose: 'anything' }).success).toBe(false);
+    expect(mailingInputSchema.safeParse({ ...draft, purpose: 'newsletter' }).success).toBe(true);
+    expect(mailingInputSchema.safeParse({ ...draft, purpose: 'Not a key' }).success).toBe(false);
   });
 
   it('keeps line breaks in the message and refuses hidden characters', () => {

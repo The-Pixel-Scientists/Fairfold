@@ -3561,6 +3561,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "consent_purposes",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "public",
+      },
+      {
         "column": "created_at",
         "perField": false,
         "retention": {

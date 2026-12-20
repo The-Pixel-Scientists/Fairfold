@@ -30,6 +30,7 @@ import {
   type SendChecked,
 } from '@pixel-scientists/engage/server';
 import {
+  consentPurposesIn,
   consentedPeople,
   currentContacts,
   emailRecipient,
@@ -68,6 +69,7 @@ const crm = crmAudiences(partyReadsForCrm);
 
 const audiences: Audiences = {
   options: (tx) => crm.options(tx),
+  purposes: (tx) => consentPurposesIn(tx),
   async people(tx, audience, purpose, enough) {
     if (audience.kind === 'everyone') {
       return consentedPeople(tx, { purpose, channel: 'email' }, enough);

@@ -15,8 +15,8 @@ import { unsubscribeRoutes, unsubscribeStoreOn } from '../public/unsubscribe/ind
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleFactory } from './types.ts';
 
-export const consentComposition: ModuleFactory = ({ database, settings }) => {
-  const preferences = preferenceHandlers();
+export const consentComposition: ModuleFactory = ({ database, settings, platform }) => {
+  const preferences = preferenceHandlers({ refuse: platform.refuse });
   const routes: Route[] = [
     route(partyPreferenceRoutes.getPreferences, preferences.getPreferences),
     route(partyPreferenceRoutes.changePreference, preferences.changePreference),

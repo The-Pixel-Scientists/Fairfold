@@ -196,10 +196,18 @@ const namedSchema = z.object({ id: idSchema, name: z.string() });
  * archived ones. With them, the published forms that take signed-in answers,
  * which a mailing may ask people to answer: none while forms is off.
  */
+/** A consent purpose a mailing can be about: archived ones only name what older mailings were about. */
+export const purposeOptionSchema = z.object({
+  key: consentPurposeSchema,
+  label: z.string(),
+  archived: z.boolean(),
+});
+
 export const audienceOptionsSchema = z.object({
   lists: z.array(namedSchema),
   segments: z.array(namedSchema),
   forms: z.array(namedSchema),
+  purposes: z.array(purposeOptionSchema),
 });
 
 export type AudienceOptions = z.infer<typeof audienceOptionsSchema>;

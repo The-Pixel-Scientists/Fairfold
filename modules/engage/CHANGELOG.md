@@ -7,6 +7,8 @@
 - A visible unsubscribe link at the end of every mailing.
 - Trying a sent mailing's failed emails again, up to three times
   (migration 0360), and who a mailing went to by name on its page.
+- Mailings are about one of the funder's own consent purposes (migration
+  0362), chosen from those it still offers.
 - Stories: drafts, consent recorded for each person in a story, publishing
   only while every consent holds, taking a story down when a consent is
   withdrawn, and the stories published now as an agent tool.

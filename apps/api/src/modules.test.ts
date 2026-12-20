@@ -19,6 +19,7 @@ import {
 } from '@pixel-scientists/domain/platform/subject-access';
 import {
   addEmbedOrigin,
+  getConsentPurposes,
   getCustomFields,
   getLogo,
   getNavigation,
@@ -34,6 +35,7 @@ import {
   removeLogo,
   removeThemeTokens,
   switchModule,
+  updateConsentPurposes,
   updateCustomFields,
   updateNavigation,
   updateSettings,
@@ -205,6 +207,8 @@ describe('composeModules', () => {
       updateNavigation,
       getCustomFields,
       updateCustomFields,
+      getConsentPurposes,
+      updateConsentPurposes,
       getTheme,
       updateTheme,
       updateThemeTokens,

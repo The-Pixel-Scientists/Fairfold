@@ -94,6 +94,28 @@ portal. Decision emails use each programme's email templates, which you word
 yourself. Files made for download, such as the board pack, use the shipped
 words.
 
+## Choose what people can agree to hear about
+
+People choose, on their contact preferences in the portal, whether you may
+contact them about each of your contact purposes. A mailing is about one of
+them and goes only to the people who said yes. Every funder starts with
+**Future funding opportunities**.
+
+1. Choose **Settings**, then **Contact purposes**.
+2. Change a purpose's **Name**, which staff see when they choose it, or
+   **What people hear about**, which people read on their preferences, such as
+   "Invitations to our events, by email".
+3. Choose **Add a purpose** to add one, and give it a name and what people
+   hear about. Fairfold makes its key from the name when you save.
+4. To stop using a purpose, tick **Archive**. Fairfold stops offering it to
+   people and to new mailings. Anyone who agreed to it can still turn it off,
+   and the unsubscribe links in emails already sent keep working.
+5. Choose **Save purposes**.
+
+A saved purpose cannot be removed, only archived, because people's choices
+and your mailings name it. Keep at least one purpose in use. You can have up
+to 30. Each change is kept in the settings history and the audit log.
+
 ## Add or remove a logo
 
 1. Choose **Settings**, then **Look**. The page is called **Look and logo**.

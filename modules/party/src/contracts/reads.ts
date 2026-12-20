@@ -21,8 +21,11 @@ export interface ReadTerms<T> {
   readonly classification: { readonly [K in keyof T]-?: Classification };
 }
 
-/** One consent choice as it was recorded. */
-export const consentHistoryEntrySchema = z.strictObject(consentSchema.shape);
+/** One consent choice as it was recorded, with the funder's name for its purpose now. */
+export const consentHistoryEntrySchema = z.strictObject({
+  ...consentSchema.shape,
+  purposeLabel: z.string(),
+});
 
 export type ConsentHistoryEntry = z.infer<typeof consentHistoryEntrySchema>;
 
@@ -31,6 +34,7 @@ export const consentHistoryTerms = {
   permission: 'privacy.requests.manage',
   classification: {
     purpose: 'personal',
+    purposeLabel: 'personal',
     channel: 'personal',
     state: 'personal',
     privacyNoticeVersion: 'personal',

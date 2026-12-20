@@ -12,7 +12,7 @@
 // log line, audit value or error.
 
 import type { DB as PartyDB } from '@pixel-scientists/db/generated/party';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import { consentPurposeLabel, type Permission } from '@pixel-scientists/domain/platform';
 
 import {
   consentHistoryEntrySchema,
@@ -23,6 +23,7 @@ import {
   type PartyNames,
 } from '../contracts/index.ts';
 import { NOT_GONE } from './duplicates.ts';
+import { consentPurposesIn } from './purposes.ts';
 import { partyDb, type Tx } from './tables.ts';
 
 /** What a member's read runs in: the request's transaction and the session's permissions. */
@@ -62,9 +63,11 @@ export function partyConsentHistory({
         .orderBy('recorded_at')
         .orderBy('id')
         .execute();
+      const purposes = await consentPurposesIn(tx);
       return rows.map((row) =>
         consentHistoryEntrySchema.parse({
           purpose: row.purpose,
+          purposeLabel: consentPurposeLabel(purposes, row.purpose),
           channel: row.channel,
           state: row.state,
           privacyNoticeVersion: row.privacy_notice_version,

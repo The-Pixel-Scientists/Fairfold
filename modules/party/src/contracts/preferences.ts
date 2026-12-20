@@ -17,11 +17,18 @@ import {
   portalConsentChannels,
 } from './lists.ts';
 
-/** Every purpose and portal channel, with its current state: null when the person has not chosen. */
+/**
+ * Every purpose the funder offers and every portal channel, with its current
+ * state: null when the person has not chosen. An archived purpose is listed
+ * only while the person still agrees to it, so they can withdraw.
+ */
 export const preferencesSchema = z.strictObject({
   preferences: z.array(
     z.strictObject({
       purpose: consentPurposeSchema,
+      /** What the person would hear about, in the funder's words. */
+      description: z.string(),
+      archived: z.boolean(),
       channel: z.enum(portalConsentChannels),
       state: consentStateSchema.nullable(),
       recordedAt: z.iso.datetime().nullable(),

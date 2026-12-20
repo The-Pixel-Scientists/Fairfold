@@ -27,6 +27,11 @@ describe('unsubscribe wording', () => {
   it('says what stops', () => {
     expect(whatStops('future_funding', 'email')).toBe('emails about future funding');
   });
+
+  it("says what kind of message stops for the funder's own purpose", () => {
+    expect(whatStops('newsletter', 'email')).toBe('this kind of email');
+    expect(whatStops('events', 'post')).toBe('this kind of letter');
+  });
 });
 
 describe('unsubscribe page', () => {

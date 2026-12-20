@@ -17,6 +17,7 @@ const base = [
   { to: '/settings/wording', label: 'Wording' },
   { to: '/settings/menu', label: 'Menu' },
   { to: '/settings/fields', label: 'Your own fields' },
+  { to: '/settings/purposes', label: 'Contact purposes' },
   { to: '/settings/modules', label: 'Modules' },
   { to: '/settings/currencies', label: 'Currencies' },
   { to: '/settings/approvals', label: 'Approvals' },

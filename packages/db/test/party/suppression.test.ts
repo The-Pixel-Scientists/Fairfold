@@ -27,7 +27,6 @@ import {
 import { addPerson } from './fixtures.ts';
 
 interface PartyLists {
-  readonly consentPurposes: readonly string[];
   readonly consentChannels: readonly string[];
   readonly suppressionReasons: Readonly<Record<string, string>>;
   readonly staffSuppressionReasons: readonly string[];
@@ -164,7 +163,8 @@ describe('party.suppression', { timeout: 30_000 }, () => {
     ['accepts a staff entry for one purpose', { purpose: 'future_funding' }, 'ok'],
     ['accepts an FPS request on post', fpsOnPost(), 'ok'],
     ['refuses an unknown channel', { channel: 'fax' }, '23514'],
-    ['refuses an unknown purpose', { purpose: 'newsletter' }, '23514'],
+    ["accepts a staff entry for the funder's own purpose", { purpose: 'newsletter' }, 'ok'],
+    ['refuses a purpose that is not a key', { purpose: 'News letter' }, '23514'],
     ['refuses an unknown reason', { reason: 'moved' }, '23514'],
     ['refuses a staff entry with no member', { recorded_by: null }, '23514'],
     ['refuses a member from another tenant', { recorded_by: '<stranger>' }, '23503'],
@@ -250,7 +250,7 @@ describe('party.consent after migration 0072', { timeout: 30_000 }, () => {
 });
 
 describe('the party lists in migration 0072', { timeout: 30_000 }, () => {
-  it("copy S11-44's purposes, channels and reasons", async () => {
+  it("copy S11-44's channels and reasons, and take any purpose key (0362)", async () => {
     const lists = (await import(LISTS.href)) as PartyLists;
     const checks = await withClient('app_api', async (client) => {
       const { rows } = await client.query<{ name: string; definition: string }>(
@@ -263,7 +263,8 @@ describe('the party lists in migration 0072', { timeout: 30_000 }, () => {
     const literals = (name: string) =>
       [...(checks.get(name) ?? '').matchAll(/'([a-z_]+)'::text/g)].map((match) => match[1]);
     for (const table of ['consent', 'suppression']) {
-      expect(literals(`${table}_purpose_check`)).toEqual(lists.consentPurposes);
+      // The funder's own purposes (packages/domain/src/platform/consent-purposes.ts).
+      expect(checks.get(`${table}_purpose_check`)).toContain("'^[a-z][a-z0-9_]{1,39}$'::text");
       expect(literals(`${table}_channel_check`)).toEqual(lists.consentChannels);
     }
     expect(literals('suppression_reason_check')).toEqual(Object.keys(lists.suppressionReasons));

@@ -72,6 +72,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.tenant.default_stages',
   'app.tenant.navigation',
   'app.tenant.custom_fields',
+  'app.tenant.consent_purposes',
   'app.tenant_theme.logo',
   'app.tenant_theme.tokens',
   'app.config_version.diff',
@@ -121,6 +122,8 @@ export const app = {
     navigation: internal,
     // The fields the tenant defines for its organisations and grants: names, types and choices.
     custom_fields: internal,
+    // What people can agree to be contacted about: names and descriptions people see in the portal.
+    consent_purposes: publicField,
     // The currency totals are given in, and those the funder awards in (#144).
     base_currency: internal,
     award_currencies: internal,

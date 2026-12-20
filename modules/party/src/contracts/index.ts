@@ -74,8 +74,6 @@ export {
   consentChannelLabels,
   consentChannels,
   consentChannelSchema,
-  consentPurposeLabels,
-  consentPurposes,
   consentPurposeSchema,
   consentStates,
   consentStateSchema,

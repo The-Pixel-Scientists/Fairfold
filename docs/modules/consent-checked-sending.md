@@ -39,8 +39,13 @@ z.discriminatedUnion('kind', [
 ]);
 ```
 
-`consentPurposes` in `modules/party/src/contracts/lists.ts` is the closed
-list of purposes. Today it holds `future_funding`.
+A purpose is a key from the funder's own list
+(`packages/domain/src/platform/consent-purposes.ts`, migration 0362), which
+an admin keeps under **Settings**, **Contact purposes**. Every funder starts
+with `future_funding`. A saved key is archived, never removed, because
+consent rows, suppressions and unsubscribe links name it. The database checks
+only a key's shape; the API checks it against the funder's list before it
+records consent or saves a mailing.
 
 Fix the purpose on the template version, as grants does with
 `grants.email_template_version.purpose`. Read it from the version the outbox

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { consentPurposes } from '@pixel-scientists/party/contracts';
 import {
   Button,
   ErrorSummary,
@@ -27,7 +26,7 @@ import type {
 import { LinkButton } from './Page.tsx';
 import { ENGAGE_PATH, mailingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
-import { EVERYONE, purposeLabel } from './words.ts';
+import { EVERYONE } from './words.ts';
 
 /** The form's boxes, first first. The message's box is `message`, the request's field `body`. */
 const FIELDS = ['name', 'subject', 'message', 'audience', 'purpose', 'formId'];
@@ -105,7 +104,7 @@ export function MailingForm({
         subject: draft.subject,
         body: draft.message,
         audience: audienceOf(draft.audience),
-        purpose: consentPurposes.find((purpose) => purpose === draft.purpose) ?? null,
+        purpose: draft.purpose === '' ? null : draft.purpose,
         formId: draft.formId === '' ? null : draft.formId,
       };
       setSavedId(
@@ -263,11 +262,13 @@ export function MailingForm({
           }}
         >
           <option value="">Choose later</option>
-          {consentPurposes.map((purpose) => (
-            <option key={purpose} value={purpose}>
-              {purposeLabel(purpose)}
-            </option>
-          ))}
+          {options.purposes
+            .filter(({ key, archived }) => !archived || key === draft.purpose)
+            .map(({ key, label, archived }) => (
+              <option key={key} value={key}>
+                {archived ? `${label} (no longer offered)` : label}
+              </option>
+            ))}
         </Select>
       </FormField>
       {(options.forms.length > 0 || draft.formId !== '') && (

@@ -29,8 +29,9 @@ This page describes what is built in the first release. The design is in
 - **Relationships.** A person can be a contact for an organisation. A person is
   a contact for the organisations they add.
 - **Consent.** What a person agrees to be contacted about, for one purpose and
-  one channel, given or withdrawn. The one purpose today is hearing about
-  future funding, and the portal offers the email channel.
+  one channel, given or withdrawn. Each funder lists its own purposes under
+  **Settings**, **Contact purposes**; every funder starts with hearing about
+  future funding. The portal offers the email channel.
 
 ## What people can do with it
 
@@ -39,7 +40,8 @@ Applicants, in the portal:
 - see and change their own name and phone number;
 - add an organisation, with themselves as its contact, and list, read and
   change the organisations they are a contact for;
-- give or withdraw their consent to hear about future funding.
+- give or withdraw their consent to hear about each of the funder's purposes,
+  and withdraw from one the funder has since archived.
 
 Staff with the right to view records, through the API (the console has no
 screens for them yet):

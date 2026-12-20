@@ -4,7 +4,6 @@
 // what became of a delivery. A code the page does not know is still said in
 // words, never shown raw.
 
-import { consentPurposeLabels } from '@pixel-scientists/party/contracts';
 import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
@@ -27,9 +26,12 @@ export const stateWords: Readonly<Record<MailingState, { label: string; tone: Ta
   cancelled: { label: 'Cancelled', tone: 'warning' },
 };
 
-/** What people agreed to hear about, in the words they were asked in. */
-export const purposeLabel = (purpose: Mailing['purpose']): string | null =>
-  purpose === null ? null : consentPurposeLabels[purpose];
+/** What people agreed to hear about, in the funder's words; the key for one it no longer has. */
+export const purposeLabel = (
+  purpose: Mailing['purpose'],
+  options: Pick<AudienceOptions, 'purposes'>,
+): string | null =>
+  purpose === null ? null : (options.purposes.find(({ key }) => key === purpose)?.label ?? purpose);
 
 export const EVERYONE = 'Everyone who agreed';
 
