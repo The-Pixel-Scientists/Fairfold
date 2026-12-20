@@ -354,7 +354,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     const emailOf = new Map(
       await Promise.all(
         people.map(
-          async (id) => [id, (await contactDetails(tx, id))?.email?.toLowerCase()] as const,
+          async (id) => [id, (await contactDetails(tx, id))?.email.toLowerCase()] as const,
         ),
       ),
     );
