@@ -110,6 +110,10 @@ DECLARE
   applicant uuid;
 BEGIN
   IF TG_OP = 'INSERT' THEN
+    IF NEW.tenant_id IS DISTINCT FROM app.current_tenant_id() THEN
+      RAISE EXCEPTION 'A colleague is added only in its own tenant.'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
     NEW.invited_at := pg_catalog.now();
     NEW.ending := NULL;
     NEW.ended_at := NULL;
@@ -371,6 +375,10 @@ CREATE FUNCTION grants.check_variation_request()
 AS $function$
 BEGIN
   IF TG_OP = 'INSERT' THEN
+    IF NEW.tenant_id IS DISTINCT FROM app.current_tenant_id() THEN
+      RAISE EXCEPTION 'A variation request is made only in its own tenant.'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
     NEW.requested_at := pg_catalog.now();
     PERFORM FROM grants.application a
       WHERE a.tenant_id = NEW.tenant_id AND a.id = NEW.application_id AND a.status = 'submitted'
