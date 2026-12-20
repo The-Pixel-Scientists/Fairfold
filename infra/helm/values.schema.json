@@ -213,6 +213,7 @@
         "tls": { "enum": ["starttls", "tls"] },
         "from": { "type": "string", "pattern": "^[^\\s@]+@[^\\s@]+$" },
         "user": { "type": "string", "maxLength": 256, "pattern": "^[^\\x00-\\x1f\\x7f]*$" },
+        "skipTestDomains": { "type": "boolean" },
         "networkPolicy": { "$ref": "#/definitions/peer" }
       }
     },

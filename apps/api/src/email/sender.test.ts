@@ -11,6 +11,7 @@ import {
   createSender,
   EMAIL_FAILURE_CODES,
   failureCode,
+  isTestDomain,
   type EmailFailureCode,
   type MailMessage,
   type MailTransport,
@@ -33,6 +34,66 @@ function clientError(code: string, command = 'RCPT TO'): Error {
     command,
   });
 }
+
+describe('test domains', () => {
+  it('knows the names reserved for tests and examples', () => {
+    for (const address of [
+      'ada@applicants.hollinsea.example',
+      'ada@EXAMPLE.ORG',
+      'ada@mail.example.com',
+      'ada@example.net.',
+      'ada@funder.test',
+      'ada@nowhere.invalid',
+      'ada@host.localhost',
+    ]) {
+      expect(isTestDomain(address), address).toBe(true);
+    }
+    for (const address of [
+      'ada@fairfold.org.uk',
+      'ada@example.co.uk',
+      'ada@notexample.com',
+      'ada@tests.org',
+    ]) {
+      expect(isTestDomain(address), address).toBe(false);
+    }
+  });
+
+  it('hands mail for a test domain to the mail server unless told to skip it', async () => {
+    const logs = captureLogs();
+    const logger = createLogger({ level: 'info', destination: logs.stream });
+    const transport = { deliver: vi.fn(() => Promise.resolve()) };
+    const keeping = createSender(settings, logger, transport);
+    const skipping = createSender({ ...settings, skipTestDomains: true }, logger, transport);
+
+    await expect(keeping.send(email)).resolves.toEqual({ sent: true });
+    expect(transport.deliver).toHaveBeenCalledOnce();
+
+    const to = 'ada@applicants.hollinsea.example';
+    await expect(skipping.send({ ...email, to, requestId: 'req-9' })).resolves.toEqual({
+      sent: true,
+    });
+    await expect(skipping.send({ ...email, to: 'ada@fairfold.org.uk' })).resolves.toEqual({
+      sent: true,
+    });
+    expect(transport.deliver).toHaveBeenCalledTimes(2);
+    expect(transport.deliver).toHaveBeenLastCalledWith(
+      expect.objectContaining({ to: 'ada@fairfold.org.uk' }),
+    );
+    expect(logs.text()).toContain('req-9');
+    expect(logs.text()).not.toContain(to);
+  });
+
+  it('still refuses a message that could not be sent anyway', async () => {
+    const { transport } = setup();
+    const logger = createLogger({ level: 'silent' });
+    const skipping = createSender({ ...settings, skipTestDomains: true }, logger, transport);
+
+    await expect(skipping.send({ ...email, to: 'ada@funder.test', subject: '' })).resolves.toEqual({
+      sent: false,
+      code: 'invalid_message',
+    });
+  });
+});
 
 describe('send', () => {
   it('sends plain text from the configured address', async () => {

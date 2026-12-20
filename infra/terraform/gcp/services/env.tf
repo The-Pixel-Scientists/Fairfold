@@ -45,6 +45,9 @@ locals {
     TPS_SMTP_TLS  = var.smtp.tls
     TPS_SMTP_USER = var.smtp.user
     TPS_SMTP_FROM = var.smtp.from
+    # A cell's relay is real: mail to the seeds' reserved test domains could
+    # only bounce, and every bounce counts against the sending domain.
+    TPS_SMTP_SKIP_TEST_DOMAINS = "1"
   }
 
   plain_env = {
