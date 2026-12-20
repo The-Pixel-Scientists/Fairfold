@@ -148,9 +148,11 @@ export function EvidenceFields({
           A result takes up to {String(MAX_EVIDENCE)} files. Remove one to add another.
         </p>
       )}
-      <p role="alert" className="text-body font-medium text-danger empty:hidden">
-        {problem}
-      </p>
+      {problem !== '' && (
+        <p role="alert" className="text-body font-medium text-danger">
+          {problem}
+        </p>
+      )}
     </fieldset>
   );
 }
