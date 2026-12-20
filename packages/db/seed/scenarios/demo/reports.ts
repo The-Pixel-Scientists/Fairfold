@@ -3,7 +3,8 @@
 // The demo funder's saved reports and one dashboard shared with everyone, so
 // Reporting opens on something to run rather than an empty list. Each report
 // reads one warehouse table, as the report builder would save it, with its
-// first configuration version; the dashboard puts three of them side by side.
+// first configuration version. The dashboard leads with what was decided,
+// the awards by programme and how many were made each quarter (#244).
 
 import { randomUUID } from 'node:crypto';
 
@@ -21,6 +22,8 @@ interface DemoReport {
   readonly source: string;
   readonly measures: readonly string[];
   readonly groupBy: readonly string[];
+  /** Columns the report keeps only the rows of that hold a value. */
+  readonly present?: readonly string[];
 }
 
 const reports: readonly DemoReport[] = [
@@ -39,6 +42,7 @@ const reports: readonly DemoReport[] = [
     source: 'grants_application',
     measures: ['count'],
     groupBy: ['outcome'],
+    present: ['outcome'],
   },
   {
     key: 'payments',
@@ -47,6 +51,22 @@ const reports: readonly DemoReport[] = [
     source: 'finance_payment',
     measures: ['count', 'sum.amount_minor'],
     groupBy: ['status', 'currency'],
+  },
+  {
+    key: 'awards_programme',
+    name: 'Awards by programme',
+    description: 'Grants released, counted and totalled for each programme, in each currency.',
+    source: 'commitment',
+    measures: ['count', 'sum.amount_minor'],
+    groupBy: ['programme_id', 'currency'],
+  },
+  {
+    key: 'awards_time',
+    name: 'Awards made, by quarter',
+    description: 'How many grants were released in each quarter, from the first to the latest.',
+    source: 'commitment',
+    measures: ['count'],
+    groupBy: ['quarter.committed_on'],
   },
   {
     key: 'organisations',
@@ -61,10 +81,24 @@ const reports: readonly DemoReport[] = [
 /** The dashboard's tiles: a report by key, and how it is shown. */
 const tiles: readonly { report: string; chart: 'bar' | 'table' }[] = [
   { report: 'outcomes', chart: 'bar' },
-  { report: 'applications', chart: 'table' },
+  { report: 'awards_programme', chart: 'bar' },
+  { report: 'awards_time', chart: 'bar' },
   { report: 'payments', chart: 'table' },
+  { report: 'applications', chart: 'table' },
   { report: 'organisations', chart: 'bar' },
 ];
+
+/**
+ * A report's items under new ids, in the order given. A report keeps its
+ * items in the order of their ids, as the database sorts a document's keys,
+ * so a chart's first measure is the one listed first.
+ */
+function inOrder(values: readonly string[]): Record<string, string> {
+  const ids = values.map(() => randomUUID()).sort();
+  const items: Record<string, string> = {};
+  for (const [index, value] of values.entries()) items[ids[index] ?? randomUUID()] = value;
+  return items;
+}
 
 export async function writeReports(writer: PartWriter): Promise<void> {
   await backdated(
@@ -89,8 +123,14 @@ async function writeSaved(writer: PartWriter): Promise<void> {
   const ids = new Map<string, string>();
   for (const [index, report] of reports.entries()) {
     const saved = savedAt(index);
-    const measures = Object.fromEntries(report.measures.map((measure) => [randomUUID(), measure]));
-    const groupBy = Object.fromEntries(report.groupBy.map((column) => [randomUUID(), column]));
+    const measures = inOrder(report.measures);
+    const groupBy = inOrder(report.groupBy);
+    const filters = Object.fromEntries(
+      Object.entries(inOrder(report.present ?? [])).map(([item, field]) => [
+        item,
+        { field, operator: 'not_null', value: null },
+      ]),
+    );
     const id = await insert('insight.report_definition', {
       tenant_id: tenantId,
       kind: 'warehouse',
@@ -100,7 +140,7 @@ async function writeSaved(writer: PartWriter): Promise<void> {
         source: report.source,
         measures,
         groupBy,
-        filters: {},
+        filters,
       }),
       ...by,
       created_at: saved,
@@ -121,6 +161,11 @@ async function writeSaved(writer: PartWriter): Promise<void> {
         from: null,
         to: column,
       })),
+      // A filter's value is never in a diff, only its column and operator.
+      ...Object.entries(filters).flatMap(([item, { field, operator }]) => [
+        { path: `filters.${item}.field`, from: null, to: field },
+        { path: `filters.${item}.operator`, from: null, to: operator },
+      ]),
     ];
     await insert('app.config_version', {
       tenant_id: tenantId,
@@ -138,7 +183,8 @@ async function writeSaved(writer: PartWriter): Promise<void> {
   const dashboard = await insert('insight.dashboard', {
     tenant_id: tenantId,
     name: 'Grant-making at a glance',
-    description: 'Where applications stand, what has been paid, and who we fund.',
+    description:
+      'What we decided, where the money went and how that has changed, what has been paid, and who we fund.',
     shared_with: 'everyone',
     ...by,
     created_at: savedAt(reports.length),

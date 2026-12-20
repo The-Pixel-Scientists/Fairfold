@@ -85,6 +85,7 @@ const warehouseRun = {
     ['Skills', 7],
   ],
   truncated: false,
+  names: {},
 };
 
 const dashboard = {
