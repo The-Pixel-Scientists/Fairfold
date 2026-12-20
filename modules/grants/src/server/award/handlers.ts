@@ -15,6 +15,7 @@
 
 import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { requireMaySubmit } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
 import type {
   AcceptAgreement,
@@ -1262,6 +1263,7 @@ export function awardHandlers(
   ): Promise<ApplicantAgreement> {
     const { tx, context } = args;
     const { application, awardMinor } = await ownAward(args, true);
+    await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const row = await agreementRow(tx, application.id);
     if (row?.state !== 'offered') throw deps.refuse(409, awardMessages.notOffered);
     await awardDb(tx)

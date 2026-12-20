@@ -35,6 +35,7 @@ type MonitoringTables = {
     round_id: string;
     organisation_id: string | null;
     status: string;
+    applicant_person_id: string;
   };
   'grants.round': {
     id: string;

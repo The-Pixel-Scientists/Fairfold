@@ -97,6 +97,15 @@ export const applicationSummarySchema = z.object({
   closesAt: z.string().optional(),
   status: applicantStatusSchema,
   submissionRoute: submissionRouteSchema.optional(),
+  /**
+   * How the caller stands on it (#242): its applicant, or a colleague they
+   * invited, and whether they may speak for the organisation by submitting,
+   * withdrawing, accepting the agreement and sending reports. Absent from an
+   * older server, where every application is the caller's own.
+   */
+  yourPart: z
+    .object({ role: z.enum(['applicant', 'colleague']), maySubmit: z.boolean() })
+    .optional(),
   /** When the answers were last saved. */
   updatedAt: z.iso.datetime(),
   submittedAt: z.iso.datetime().nullable(),
