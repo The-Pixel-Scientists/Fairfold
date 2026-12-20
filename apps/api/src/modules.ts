@@ -28,6 +28,7 @@ import {
   assistedRoutes,
   assignReviewersAutomatically,
   attachmentRoutes,
+  colleagueRoutes,
   decisionRoutes,
   exportJobRoutes,
   exportRoutes,
@@ -62,6 +63,7 @@ import {
   revisionRoutes,
   templateRoutes,
   triageRoutes,
+  variationRequestRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
   applicationTasksAbout,
@@ -872,6 +874,34 @@ export function composeModules(
           missing(),
       }),
       route(messageRoutes.markStaffThreadRead, grants.markStaffThreadRead),
+      route(colleagueRoutes.getApplicationColleagues, grants.getApplicationColleagues),
+      route(colleagueRoutes.inviteColleague, grants.inviteColleague),
+      route(colleagueRoutes.changeColleague, grants.changeColleague),
+      route(colleagueRoutes.removeColleague, grants.removeColleague),
+      route(colleagueRoutes.handOverApplication, grants.handOverApplication),
+      route(colleagueRoutes.askToTakeOver, grants.askToTakeOver),
+      route(colleagueRoutes.withdrawTakeOver, grants.withdrawTakeOver),
+      route(colleagueRoutes.listColleagueInvitations, grants.listColleagueInvitations),
+      route(colleagueRoutes.answerColleagueInvitation, grants.answerColleagueInvitation),
+      route(colleagueRoutes.getSubmissionColleagues, grants.getSubmissionColleagues),
+      route(colleagueRoutes.moveApplication, grants.moveApplication),
+      route(colleagueRoutes.listHandovers, grants.listHandovers),
+      route(colleagueRoutes.decideHandover, grants.decideHandover),
+      route(
+        variationRequestRoutes.listApplicantVariationRequests,
+        grants.listApplicantVariationRequests,
+      ),
+      route(variationRequestRoutes.askForVariation, grants.askForVariation, {
+        replay: ({ tx, context, input }) =>
+          grants.listApplicantVariationRequests({ tx, context, input: { params: input.params } }),
+      }),
+      route(variationRequestRoutes.withdrawVariationRequest, grants.withdrawVariationRequest),
+      route(variationRequestRoutes.listVariationRequests, grants.listVariationRequests),
+      route(variationRequestRoutes.answerVariationRequest, grants.answerVariationRequest),
+      route(
+        variationRequestRoutes.listWaitingVariationRequests,
+        grants.listWaitingVariationRequests,
+      ),
       route(reportRoutes.listReports, grants.listReports),
       route(reportRoutes.scheduleReport, grants.scheduleReport, {
         replay: async ({ tx, context, input, id }) =>

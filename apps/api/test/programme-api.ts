@@ -236,6 +236,7 @@ export async function startProgrammeApi(
           userId: member.userId,
           tenant: member.tenant.id,
           recentAuthAt,
+          ...(member.email === undefined ? {} : { email: member.email }),
         }),
       },
       member.token,

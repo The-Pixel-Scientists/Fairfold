@@ -193,6 +193,12 @@ const RELEASE_EMAIL_RIGHTS = [
   // and a grant's finance reference (migration 0303).
   'SELECT on grants.application_revision',
   'SELECT on grants.finance_reference',
+  // And who worked on an application, handovers and a grantee's variation
+  // requests (migration 0381).
+  'SELECT on grants.application_colleague',
+  'SELECT on grants.application_handover',
+  'SELECT on grants.variation_request',
+  'EXECUTE on function grants.works_on_application(uuid,uuid,uuid)',
   'SELECT on grants.message_notification',
   ...['status', 'error_code', 'sent_at'].map(
     (column) => `UPDATE on column grants.message_notification.${column}`,

@@ -10,6 +10,7 @@ import { personIdForUser } from '@pixel-scientists/party/server';
 
 import { getApplication, getOpenRound } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
+import { colleagueOf } from '../colleagues/standing.ts';
 import { isOpenRound } from './rounds.ts';
 import { applicationsDb } from './tables.ts';
 
@@ -30,18 +31,27 @@ export const grantsResolvers = {
     return params.success && isOpenRound(tx, userId, params.data.roundId);
   },
 
-  /** An application whose applicant is the session's person, once staff have submitted an assisted one. */
+  /**
+   * An application the session's person works on, as its applicant or a colleague who accepted
+   * (#242), once staff have submitted an assisted one.
+   */
   own_application: async ({ tx, userId, input }: ScopeCheck): Promise<boolean> => {
     if (input.params === undefined) return true;
     const params = applicationParams.safeParse(input.params);
     if (!params.success) return false;
     const personId = await personIdForUser(tx, userId);
     if (personId === null) return false;
-    const row = await applicationsDb(tx)
+    const db = applicationsDb(tx);
+    const row = await db
       .selectFrom('grants.application')
       .select('id')
       .where('id', '=', params.data.applicationId)
-      .where('applicant_person_id', '=', personId)
+      .where((eb) =>
+        eb.or([
+          eb('applicant_person_id', '=', personId),
+          eb('id', 'in', colleagueOf(db, personId)),
+        ]),
+      )
       .where((eb) => eb.or([eb('submission_route', '=', 'portal'), eb('status', '<>', 'draft')]))
       .executeTakeFirst();
     return row !== undefined;

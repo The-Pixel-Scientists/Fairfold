@@ -52,6 +52,8 @@ export const AGREEMENT_PATH = '/applications/:applicationId/agreement';
 export const SPEND_PATH = '/applications/:applicationId/spend';
 export const FIGURES_PATH = '/applications/:applicationId/figures';
 export const GRANT_PATH = '/applications/:applicationId/grant';
+export const PEOPLE_PATH = '/applications/:applicationId/people';
+export const CHANGES_PATH = '/applications/:applicationId/changes';
 
 /**
  * Add an organisation. With a round, saving it goes back to that round's
@@ -152,6 +154,16 @@ export function figuresPath(applicationId: string): string {
 /** One award at a glance: what is due, and everything sent to the funder about it. */
 export function grantPath(applicationId: string): string {
   return `${applicationPath(applicationId)}/grant`;
+}
+
+/** Who works on an application: its applicant and the colleagues they invited (#242). */
+export function peoplePath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/people`;
+}
+
+/** A grantee's asks to change their grant, and the funder's answers (#242). */
+export function changesPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/changes`;
 }
 
 /** The progress reports a grant owes the funder. */

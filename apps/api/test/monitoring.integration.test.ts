@@ -104,6 +104,12 @@ describe('the applicant’s own answers', () => {
       record: (event: (typeof audited)[number]) => Promise.resolve(void audited.push(event)),
       read: (event: (typeof audited)[number]) => Promise.resolve(void audited.push(event)),
     },
+    // The applicant's own routes: ann applies in these tests.
+    session: {
+      get userId() {
+        return t.ann.userId;
+      },
+    },
   };
   const call = (
     tenant: { id: string },

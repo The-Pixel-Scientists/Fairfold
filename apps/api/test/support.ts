@@ -85,6 +85,8 @@ export interface TestSessionOptions {
   tenant?: string;
   mfa?: MfaState;
   recentAuthAt?: Date | null;
+  /** The account's address; jo@example.org unless said. */
+  email?: string;
 }
 
 /** A signed-in session: a console one with MFA complete unless said otherwise. */
@@ -96,7 +98,7 @@ export function testSession(options: TestSessionOptions = {}): RequestSession {
     tenant: tenantId(options.tenant ?? randomUUID()),
     mfa: options.mfa ?? (app === 'console' ? 'complete' : 'not_required'),
     recentAuthAt: options.recentAuthAt ?? null,
-    email: () => Promise.resolve('jo@example.org'),
+    email: () => Promise.resolve(options.email ?? 'jo@example.org'),
   };
 }
 

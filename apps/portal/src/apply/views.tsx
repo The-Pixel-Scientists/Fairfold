@@ -8,7 +8,7 @@ import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, buttonClassName } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
-import { APPLICATIONS_PATH, applicationPath, outcomePath, sentPath } from '../paths.ts';
+import { APPLICATIONS_PATH, applicationPath, outcomePath, peoplePath, sentPath } from '../paths.ts';
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import type { Heading, Missing, View } from './parts.tsx';
 import { MessagesLink } from './messagesLink.tsx';
@@ -104,6 +104,14 @@ export function notDraft(application: Application): View {
           </Link>
           {hasGrant(application) && <ReadOutcome application={application} quiet />}
           <MessagesLink applicationId={application.id} />
+          {application.appliesAs !== 'individual' && (
+            <Link
+              to={peoplePath(application.id)}
+              className={buttonClassName('secondary', 'w-full sm:w-auto')}
+            >
+              Who is working on this
+            </Link>
+          )}
         </div>
         <MonitoringOffer application={application} />
       </>

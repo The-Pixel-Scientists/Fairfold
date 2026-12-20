@@ -35,6 +35,7 @@ import type {
   ApplicationDependencies,
   ApplicationParams,
 } from './context.ts';
+import { requireMaySubmit } from '../colleagues/standing.ts';
 import { checkDraft, lockOwn, refusals, type LockedApplication } from './lock.ts';
 import { answersWithFiles, ownApplication } from './read.ts';
 import { applicationsDb } from './tables.ts';
@@ -246,6 +247,7 @@ export function submitHandlers(deps: ApplicationDependencies) {
     const { userId } = context.session;
     const { applicationId } = input.params;
     const application = await lockOwn(tx, deps, userId, applicationId);
+    await requireMaySubmit(tx, deps, applicationId, userId);
     await submitDraft(tx, deps, context, application, input.body.basedOn, 'portal');
     return ownApplication(tx, deps, userId, applicationId);
   }
@@ -258,6 +260,7 @@ export function submitHandlers(deps: ApplicationDependencies) {
     const { userId } = context.session;
     const { applicationId } = input.params;
     const application = await lockOwn(tx, deps, userId, applicationId);
+    await requireMaySubmit(tx, deps, applicationId, userId);
     if (application.status !== 'submitted') throw deps.refuse(409, refusals.notSubmitted);
     // A released decision stands. Only that one is read, so an unreleased one stays private.
     const decided = await applicationsDb(tx)

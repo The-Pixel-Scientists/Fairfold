@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useId } from 'react';
+import type { ReactNode } from 'react';
 
 import { cx } from '../cx.ts';
 
@@ -30,6 +31,22 @@ export interface RunningTotalChartProps {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
+
+/** The words shown on hovering a point: its date, then its value. */
+function Tip({ across, date, children }: { across: number; date: string; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        'pointer-events-none absolute bottom-4 z-10 hidden w-max max-w-48 rounded-md border border-divider bg-surface px-2.5 py-1.5 text-xs text-ink shadow-(--shadow-raised) group-hover:block',
+        across > 0.6 ? 'right-0' : 'left-0',
+      )}
+    >
+      <span className="block text-muted">{date}</span>
+      <span className="block font-semibold tabular-nums">{children}</span>
+    </span>
+  );
+}
 const timeOf = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const percent = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
 
@@ -38,7 +55,8 @@ const percent = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
  * a ceiling. Lines are drawn in a stretched SVG with strokes that keep their
  * width; points and words are HTML placed by percentage, so they stay round
  * and readable at any width. Hovering a point shows its date and value, and
- * a screen reader reads each point in a list. Show the same figures in a
+ * a screen reader reads each point, and each planned point, in a list; the
+ * value lines are labelled so the chart reads without hovering. Show the same figures in a
  * table beside it, which is how a keyboard or a printout reads them.
  */
 export function RunningTotalChart({
@@ -158,6 +176,43 @@ export function RunningTotalChart({
             {ceiling.label} {format(ceiling.value)}
           </span>
         )}
+        {/* The value lines' figures, but for one the ceiling already names. */}
+        {[0.5, 1]
+          .filter((share) => top * share !== ceiling?.value)
+          .map((share) => (
+            <span
+              key={share}
+              aria-hidden="true"
+              className="absolute left-1 -translate-y-full pb-0.5 text-xs text-muted tabular-nums"
+              style={{ top: percent(y(top * share)) }}
+            >
+              {format(top * share)}
+            </span>
+          ))}
+        {plan.length > 0 && (
+          <ol role="list" aria-label={planLabel} className="absolute inset-0">
+            {plan.map((point) => (
+              <li
+                key={point.date}
+                className="group absolute size-0"
+                style={{ left: percent(x(point.date)), top: percent(y(point.value)) }}
+              >
+                <span className="sr-only">
+                  {formatDate(point.date)}: {planLabel} {format(point.value)}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3 -left-3 grid size-6 place-items-center rounded-full"
+                >
+                  <span className="size-2.5 rounded-full border-2 border-edge bg-surface" />
+                </span>
+                <Tip across={x(point.date)} date={formatDate(point.date)}>
+                  {planLabel} {format(point.value)}
+                </Tip>
+              </li>
+            ))}
+          </ol>
+        )}
         <ol role="list" aria-label={pointsLabel} className="absolute inset-0">
           {points.map((point) => {
             const words = `${formatDate(point.date)}: ${pointsLabel} ${format(point.value)}`;
@@ -178,16 +233,9 @@ export function RunningTotalChart({
                     className="size-2.5 rounded-full bg-info ring-2 ring-surface"
                   />
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    'pointer-events-none absolute bottom-4 z-10 hidden w-max max-w-48 rounded-md border border-divider bg-surface px-2.5 py-1.5 text-xs text-ink shadow-(--shadow-raised) group-hover:block',
-                    across > 0.6 ? 'right-0' : 'left-0',
-                  )}
-                >
-                  <span className="block text-muted">{formatDate(point.date)}</span>
-                  <span className="block font-semibold tabular-nums">{format(point.value)}</span>
-                </span>
+                <Tip across={across} date={formatDate(point.date)}>
+                  {format(point.value)}
+                </Tip>
               </li>
             );
           })}

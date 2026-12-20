@@ -12,6 +12,7 @@ import type { ApplicationStatus } from '../../contracts/index.ts';
 import { definitionOf, findVersion } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { ApplicationDependencies } from './context.ts';
+import { colleagueOf } from '../colleagues/standing.ts';
 import { applicationsDb } from './tables.ts';
 
 export const refusals = {
@@ -106,14 +107,20 @@ export async function lockOwn(
   lock = true,
 ): Promise<LockedApplication> {
   const personId = await personIdForUser(tx, userId);
+  const db = applicationsDb(tx);
   const row =
     personId === null
       ? undefined
-      : await applicationsDb(tx)
+      : await db
           .selectFrom('grants.application')
           .select(lockColumns)
           .where('id', '=', applicationId)
-          .where('applicant_person_id', '=', personId)
+          .where((eb) =>
+            eb.or([
+              eb('applicant_person_id', '=', personId),
+              eb('id', 'in', colleagueOf(db, personId)),
+            ]),
+          )
           .where((eb) =>
             eb.or([eb('submission_route', '=', 'portal'), eb('status', '<>', 'draft')]),
           )
