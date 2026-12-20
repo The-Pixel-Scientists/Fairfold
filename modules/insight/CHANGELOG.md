@@ -19,6 +19,13 @@ Planned as `insight-v0.1.0`, the first release, for the wave 1 launch in March
   return figures, for a named person to check and submit.
 - Starter dashboards in an optional BI service.
 
+### Changed
+
+- A warehouse report shows its figures as soon as it opens. An equality
+  monitoring report still counts only when you run it.
+- An empty list of publication runs says what a run is and offers to
+  prepare one.
+
 ### Security
 
 - Every table is isolated by tenant in the database.

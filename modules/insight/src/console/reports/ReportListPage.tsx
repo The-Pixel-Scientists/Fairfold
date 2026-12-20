@@ -114,7 +114,7 @@ export default function ReportListPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Reports"
-        description="Run a report to see its figures. Small numbers in equality monitoring reports are always hidden."
+        description="Open a report to see its figures. An equality monitoring report counts its figures only when you run it, and always hides small numbers."
         actions={canManage ? create : undefined}
       />
       <WhenLoaded state={state} label="Loading reports" retry={retry}>

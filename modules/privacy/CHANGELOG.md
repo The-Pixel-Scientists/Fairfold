@@ -19,6 +19,15 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
 - Records of processing generated from how every tool classifies its data.
 - A person's consent history.
 
+### Changed
+
+- A breach whose current assessment says the ICO need not be told no longer
+  counts down to, or past, the 72-hour deadline.
+- Records of processing lists your own activities and processors first, and
+  folds the generated record by tool, with counts for each.
+- A signed-off DPIA no longer offers a status to pick: saving reopens it as
+  a draft.
+
 ### Security
 
 - Every table is isolated by tenant in the database.
