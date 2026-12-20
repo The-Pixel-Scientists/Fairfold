@@ -73,3 +73,4 @@ own domain.
 
 | Date | Release | Target | Install time | Restore time | Outcome |
 | ---- | ------- | ------ | ------------ | ------------ | ------- |
+| 2026-12-19 | v0.10.0 | Compose in a new WSL Ubuntu 24.04 distro, behind Caddy on another server over an SSH tunnel (TLS ended in front, so the Let's Encrypt step was not run); stand-in mail relay and object-lock store | About 8 minutes to first-run, Docker included; the wait for DNS not counted | 14 s (no uploaded files yet) | Passed; upgrade not run, as no earlier release has published images. Findings on #110 |

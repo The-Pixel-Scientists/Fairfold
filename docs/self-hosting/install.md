@@ -52,6 +52,16 @@ grep ' cosign-linux-amd64$' cosign_checksums.txt | sha256sum --check
 sudo install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
 ```
 
+If Docker is missing, install Docker Engine from Docker's own package
+repository, not your distribution's older package
+([Docker's guide for Ubuntu](https://docs.docker.com/engine/install/ubuntu/),
+[for Debian](https://docs.docker.com/engine/install/debian/)). Then add your
+user to the `docker` group and sign in again, so the group takes effect:
+
+```bash
+sudo usermod -aG docker "$USER"
+```
+
 Open ports 80 and 443 to the internet in the server's firewall, and nothing
 else but SSH. Port 80 only redirects to HTTPS and answers Let's Encrypt.
 
@@ -70,7 +80,7 @@ cd /opt/fairfold/release/infra/compose/selfhost
 ./fairfold install
 ```
 
-`install` makes 26 random secrets in `secrets/`, each in its own file only
+`install` makes the random secrets in `secrets/`, each in its own file only
 you can read, and copies `fairfold.env.example` to `fairfold.env`. It never
 replaces a secret.
 
@@ -144,7 +154,8 @@ To use a certificate of your own instead, put the full chain and key in
 `TPS_CERTIFICATE_FILE` and `TPS_CERTIFICATE_KEY_FILE`), then run
 `./fairfold up`.
 
-Let's Encrypt certificates last 90 days. Renew from cron, daily. The log
+Let's Encrypt certificates last 90 days. Renew from cron, daily. (With a
+certificate of your own, the line does nothing and you renew it yourself.) The log
 goes in `/opt/fairfold`, which is yours: cron runs the line as you, and a
 line whose log it cannot open never runs at all. Renewing only checks the
 certificate and restarts the proxy when it changes; it starts nothing that
