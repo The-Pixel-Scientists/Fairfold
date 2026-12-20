@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A funder's days off (migration 0380): bank holidays and any other day it
+// A funder's days off (migration 0382): bank holidays and any other day it
 // is closed. The policy has already checked the route's permission. The
 // list is stored in date order, and a change is audited with the whole list
 // before and after. Working-day deadlines read it through daysOffOf().
