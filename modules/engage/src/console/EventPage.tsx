@@ -252,6 +252,8 @@ function PeopleTable({
   onRemove: (attendee: Attendee) => void;
 }) {
   const word = useAttendanceWord();
+  // A member who cannot open CRM records sees names without links to them.
+  const crm = useCan('crm.records.read');
   const open = manage && event.cancelledAt === null;
   const columns: readonly Column<Attendee>[] = [
     {
@@ -260,8 +262,10 @@ function PeopleTable({
       rowHeader: true,
       sortable: true,
       cell: (row) =>
-        row.current ? (
+        row.current && crm ? (
           <Link to={crmPersonPath(row.personId)}>{row.personName ?? 'No name on record'}</Link>
+        ) : row.current ? (
+          (row.personName ?? <None words="No name on record" />)
         ) : (
           <span className="flex flex-col">
             {row.personName ?? <None words="No name on record" />}
@@ -278,9 +282,13 @@ function PeopleTable({
           <None words="None" />
         ) : (
           <span className="block max-w-56 whitespace-normal">
-            <Link to={crmOrganisationPath(row.organisationId)}>
-              {row.organisationName ?? 'Unnamed organisation'}
-            </Link>
+            {crm ? (
+              <Link to={crmOrganisationPath(row.organisationId)}>
+                {row.organisationName ?? 'Unnamed organisation'}
+              </Link>
+            ) : (
+              (row.organisationName ?? 'Unnamed organisation')
+            )}
           </span>
         ),
     },

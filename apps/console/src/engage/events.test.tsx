@@ -233,5 +233,10 @@ describe('an event', () => {
     expect(await heading('Grantee convening')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Who is coming and who came' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add a person|Change|Take in/ })).toBeNull();
+    // An analyst cannot open CRM records, so the names lead nowhere they would be turned away.
+    const table = screen.getByRole('table', { name: 'People recorded against this event' });
+    expect(within(table).getByText('Ada Synthetic')).toBeTruthy();
+    expect(within(table).getByText('Harbour Trust')).toBeTruthy();
+    expect(within(table).queryByRole('link')).toBeNull();
   });
 });
