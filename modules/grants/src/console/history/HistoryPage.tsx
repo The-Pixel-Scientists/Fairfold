@@ -652,89 +652,92 @@ const loadEverything = () => loadHistoryImports();
 function History() {
   const { state, retry } = useLoad(loadEverything, 'history');
   const [starting, setStarting] = useState(false);
+  const loaded = state.status === 'ready';
   return (
-    <WhenLoaded state={state} label="Loading grants history" retry={retry}>
-      {({ imports, programmes }) => {
-        const sum = (pick: (item: HistoryImport) => number, kind?: HistoryKind) =>
-          imports
-            .filter((item) => kind === undefined || item.kind === kind)
-            .reduce((total, item) => total + pick(item), 0);
-        return (
-          <>
-            <PageHeader
-              title="Grants history"
-              description="Applications, decisions and payments from your earlier system, loaded as records you can report on."
-              actions={
-                starting ? undefined : (
-                  <Button
-                    variant="primary"
-                    onClick={() => {
-                      setStarting(true);
-                    }}
-                  >
-                    Load a file
-                  </Button>
-                )
-              }
-            />
-            <div className="flex flex-col gap-6">
-              <Stats
-                label="History loaded"
-                items={[
-                  {
-                    label: 'Applications loaded',
-                    value: count(sum((item) => item.counts.loaded, 'applications')),
-                  },
-                  {
-                    label: 'Payments loaded',
-                    value: count(sum((item) => item.counts.loaded, 'payments')),
-                  },
-                  {
-                    label: 'Rows with a problem',
-                    value: count(sum((item) => item.counts.problem)),
-                    detail:
-                      sum((item) => item.counts.problem) > 0
-                        ? 'Fix them in the file and check it again'
-                        : undefined,
-                  },
-                  { label: 'Imports', value: count(imports.length) },
-                ]}
-              />
-              {starting && (
-                <Panel title="Load a file" headingLevel="h2">
-                  <StartImport
-                    earlier={imports}
-                    programmes={programmes}
-                    onCancel={() => {
-                      setStarting(false);
-                    }}
-                  />
-                </Panel>
-              )}
-              <Panel title="Imports" headingLevel="h2">
-                {imports.length === 0 ? (
-                  <EmptyState title="No history loaded yet" headingLevel="h3">
-                    <p>
-                      Export each kind of record from your earlier system as a CSV file:
-                      applications with their outcomes first, then payments. Organisations and their
-                      contacts come in through the CRM's own import before either.
-                    </p>
-                  </EmptyState>
-                ) : (
-                  <ImportsTable imports={imports} />
+    <>
+      <PageHeader
+        title="Grants history"
+        description="Applications, decisions and payments from your earlier system, loaded as records you can report on."
+        actions={
+          !loaded || starting ? undefined : (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setStarting(true);
+              }}
+            >
+              Load a file
+            </Button>
+          )
+        }
+      />
+      <WhenLoaded state={state} label="Loading grants history" retry={retry}>
+        {({ imports, programmes }) => {
+          const sum = (pick: (item: HistoryImport) => number, kind?: HistoryKind) =>
+            imports
+              .filter((item) => kind === undefined || item.kind === kind)
+              .reduce((total, item) => total + pick(item), 0);
+          return (
+            <>
+              <div className="flex flex-col gap-6">
+                <Stats
+                  label="History loaded"
+                  items={[
+                    {
+                      label: 'Applications loaded',
+                      value: count(sum((item) => item.counts.loaded, 'applications')),
+                    },
+                    {
+                      label: 'Payments loaded',
+                      value: count(sum((item) => item.counts.loaded, 'payments')),
+                    },
+                    {
+                      label: 'Rows with a problem',
+                      value: count(sum((item) => item.counts.problem)),
+                      detail:
+                        sum((item) => item.counts.problem) > 0
+                          ? 'Fix them in the file and check it again'
+                          : undefined,
+                    },
+                    { label: 'Imports', value: count(imports.length) },
+                  ]}
+                />
+                {starting && (
+                  <Panel title="Load a file" headingLevel="h2">
+                    <StartImport
+                      earlier={imports}
+                      programmes={programmes}
+                      onCancel={() => {
+                        setStarting(false);
+                      }}
+                    />
+                  </Panel>
                 )}
-              </Panel>
-              <Notice tone="info" title="What loads, and what does not">
-                Each application loads as submitted on a read-only form made from the columns you
-                keep, with its decision released on the day the file gives. Nothing is emailed to
-                anyone, and nobody can edit what was loaded. Files from the earlier system load on
-                the Documents page.
-              </Notice>
-            </div>
-          </>
-        );
-      }}
-    </WhenLoaded>
+                <Panel title="Imports" headingLevel="h2">
+                  {imports.length === 0 ? (
+                    <EmptyState title="No history loaded yet" headingLevel="h3">
+                      <p>
+                        Export each kind of record from your earlier system as a CSV file:
+                        applications with their outcomes first, then payments. Organisations and
+                        their contacts come in through the CRM's own import before either.
+                      </p>
+                    </EmptyState>
+                  ) : (
+                    <ImportsTable imports={imports} />
+                  )}
+                </Panel>
+                <Notice tone="info" title="What loads, and what does not">
+                  Each application loads as submitted on a read-only form made from the columns you
+                  keep, with its decision released on the day the file gives. Nothing is emailed to
+                  anyone, and nobody can edit what was loaded. Files from the earlier system load on
+                  the Documents page.
+                </Notice>
+              </div>
+            </>
+          );
+        }}
+      </WhenLoaded>
+    </>
   );
 }
 
