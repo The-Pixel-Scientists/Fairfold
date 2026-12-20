@@ -56,9 +56,6 @@ before it works. See [Sanctions screening](sanctions-screening.md).
 
 ## What is not in this release
 
-- The download of the UK sanctions list. Screening has no list until it is
-  built, so every run is recorded as having no list. See
-  [Sanctions screening](sanctions-screening.md).
 - Checking reused bank details between applications.
 - Politically exposed person and adverse-media checks.
 - An offline app for visits.
