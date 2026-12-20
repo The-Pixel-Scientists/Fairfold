@@ -1019,6 +1019,11 @@ export function composeModules(
       }),
       route(impactRoutes.updateResult, impact.updateResult),
       route(impactRoutes.removeResult, impact.removeResult),
+      route(impactRoutes.uploadResultEvidence, impact.uploadResultEvidence, {
+        replay: async ({ tx, id }) =>
+          (await impact.replayResultEvidence(tx, created(id))) ?? missing(),
+      }),
+      route(impactRoutes.downloadResultEvidence, impact.downloadResultEvidence),
       route(impactRoutes.listLearningNotes, impact.listLearningNotes),
       route(impactRoutes.createLearningNote, impact.createLearningNote, {
         replay: ({ tx, context, id }) =>

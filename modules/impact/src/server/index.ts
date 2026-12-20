@@ -6,6 +6,7 @@
 // `impactWarehouse` feeds the warehouse snapshot.
 
 import type { ImpactDependencies } from './context.ts';
+import { evidenceHandlers } from './evidence.ts';
 import { frameworkHandlers } from './frameworks.ts';
 import { noteHandlers } from './notes.ts';
 import { programmeHandlers } from './programmes.ts';
@@ -24,6 +25,7 @@ export function impactHandlers(deps: ImpactDependencies) {
     ...frameworkHandlers(deps),
     ...targetHandlers(deps),
     ...resultHandlers(deps),
+    ...evidenceHandlers(deps),
     ...reportedHandlers(deps),
     ...noteHandlers(deps),
     ...summaryHandlers(deps),

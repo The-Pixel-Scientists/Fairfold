@@ -30,6 +30,8 @@ import type {
 import { figureIn, periodProblems, refuse } from './forms.ts';
 import { loadGrantChoices, loadResult, loadResults, MAX_GRANT_CHOICES } from './loaders.ts';
 import type { GrantChoice } from './loaders.ts';
+import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
+import type { Evidence } from './EvidenceFields.tsx';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
 import { submissionPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -82,8 +84,8 @@ function boxFor(field: string): string {
 }
 
 /**
- * Records a result or, given one, corrects its figure, note and the captions
- * of its evidence. A new result may be for one programme, and may be a
+ * Records a result or, given one, corrects its figure, note and evidence:
+ * files are added, captioned and removed here. A new result may be for one programme, and may be a
  * figure from a grantee's report, which names the application it is for.
  */
 function ResultDialog({
@@ -117,7 +119,9 @@ function ResultDialog({
     result === undefined || indicator === undefined ? '' : figureText(indicator.unit, result.value),
   );
   const [note, setNote] = useState(result?.note ?? '');
-  const [evidence, setEvidence] = useState(result?.evidence ?? []);
+  const [evidence, setEvidence] = useState<Evidence>(result?.evidence ?? []);
+  const [saved] = useState(() => new Set(result?.evidence.map(({ fileId }) => fileId)));
+  const [uploading, setUploading] = useState(false);
 
   const form = useSubmit(
     [
@@ -129,10 +133,13 @@ function ResultDialog({
       'applicationId',
       'value',
       'note',
-      ...evidence.map((_, index) => `evidence-${String(index)}-caption`),
+      ...evidence.map((_, index) => captionBox(index)),
     ],
     naming(boxFor, async () => {
       const problems: FieldProblem[] = [];
+      if (uploading) {
+        problems.push({ field: 'note', message: 'Wait for the file to finish adding, then save.' });
+      }
       if (indicator === undefined) {
         problems.push({ field: 'indicatorId', message: 'Choose an indicator.' });
       }
@@ -161,7 +168,7 @@ function ResultDialog({
             periodEnd,
             value: figure,
             note,
-            evidence: [],
+            evidence,
           },
         });
       } else {
@@ -325,47 +332,14 @@ function ResultDialog({
           }}
         />
       </FormField>
-      {evidence.length > 0 && (
-        <fieldset className="flex flex-col gap-3">
-          <legend className="text-body font-medium text-ink">Evidence</legend>
-          {evidence.map((item, index) => {
-            const at = String(index + 1);
-            return (
-              <div key={item.fileId} className="flex flex-col gap-1">
-                <FormField
-                  id={`evidence-${String(index)}-caption`}
-                  label={`Caption for file ${at}`}
-                  error={form.errorFor(`evidence-${String(index)}-caption`)}
-                >
-                  <Input
-                    value={item.caption}
-                    autoComplete="off"
-                    onChange={(event) => {
-                      setEvidence(
-                        evidence.map((entry, position) =>
-                          position === index
-                            ? { ...entry, caption: event.currentTarget.value }
-                            : entry,
-                        ),
-                      );
-                    }}
-                  />
-                </FormField>
-                <div>
-                  <Button
-                    variant="quiet"
-                    onClick={() => {
-                      setEvidence(evidence.filter((_, position) => position !== index));
-                    }}
-                  >
-                    Remove file {at}
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
+      <EvidenceFields
+        resultId={result?.id}
+        saved={saved}
+        evidence={evidence}
+        onChange={setEvidence}
+        errorFor={form.errorFor}
+        onBusy={setUploading}
+      />
     </FormDialog>
   );
 }
@@ -422,7 +396,7 @@ function CorrectResult({
   );
 }
 
-type Open = { kind: 'new' } | { kind: 'correct' | 'remove'; row: Row } | null;
+type Open = { kind: 'new' } | { kind: 'correct' | 'remove' | 'evidence'; row: Row } | null;
 
 /**
  * A framework's results, latest period first a page at a time, for the
@@ -556,7 +530,17 @@ export function ResultsSection({
             header: 'Evidence',
             align: 'end' as const,
             cell: (row: Row) =>
-              row.evidenceCount === 1 ? '1 file' : `${String(row.evidenceCount)} files`,
+              row.evidenceCount === 0 ? (
+                'None'
+              ) : (
+                <RowButton
+                  label={row.evidenceCount === 1 ? '1 file' : `${String(row.evidenceCount)} files`}
+                  target={`for the result for ${nameOf(row)}, ${formatPeriod(row.periodStart, row.periodEnd)}`}
+                  onClick={() => {
+                    setOpen({ kind: 'evidence', row });
+                  }}
+                />
+              ),
           },
         ]
       : []),
@@ -697,6 +681,13 @@ export function ResultsSection({
           resultId={open.row.id}
           onClose={close}
           onSaved={() => void saved()}
+        />
+      )}
+      {open?.kind === 'evidence' && (
+        <EvidenceDialog
+          resultId={open.row.id}
+          title={`${nameOf(open.row)}, ${formatPeriod(open.row.periodStart, open.row.periodEnd)}`}
+          onClose={close}
         />
       )}
       {open?.kind === 'remove' && (
