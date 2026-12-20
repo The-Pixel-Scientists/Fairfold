@@ -25,8 +25,6 @@ required answers and who sees each answer work the same way.
 ## What comes later
 
 - Embedding a form on a funder's own website.
-- Sending answers to the warehouse.
-- Deleting expired responses automatically.
 
 ## Switching it on
 

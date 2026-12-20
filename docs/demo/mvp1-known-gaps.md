@@ -49,9 +49,9 @@ and open on a funder that has switched them on (see
   can point it at the CSV link on GOV.UK. Do not rely on screening to clear
   anyone. Registry lookups
   work only for a register whose key the operator has set.
-- **Forms.** Forms and their submitted responses reach the warehouse
-  snapshot, but the answers do not yet: each is classified question by
-  question, and sending only the public and internal ones is still to build.
+- **Forms.** Forms, their submitted responses and the answers to public
+  and internal questions reach the warehouse snapshot; personal answers stay
+  out. A form cannot yet be embedded on a funder's own website.
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to. Exports now expire after 7 days (see below).
 - **Reporting.** The snapshot and the prepared files for regulators work. A
