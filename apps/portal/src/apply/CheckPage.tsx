@@ -253,17 +253,25 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
                 )}
               </div>
             )}
+            {application.yourPart?.maySubmit === false && (
+              <p className="max-w-prose text-body text-ink">
+                Only the applicant, or a colleague they let submit, can send it. Tell them it is
+                ready.
+              </p>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button
-                variant="primary"
-                aria-disabled={pending || undefined}
-                className="w-full sm:w-auto"
-                onClick={() => {
-                  void submit();
-                }}
-              >
-                {pending ? 'Sending…' : revising ? 'Send your changes' : 'Submit application'}
-              </Button>
+              {application.yourPart?.maySubmit !== false && (
+                <Button
+                  variant="primary"
+                  aria-disabled={pending || undefined}
+                  className="w-full sm:w-auto"
+                  onClick={() => {
+                    void submit();
+                  }}
+                >
+                  {pending ? 'Sending…' : revising ? 'Send your changes' : 'Submit application'}
+                </Button>
+              )}
               <Link
                 to={applicationPath(application.id)}
                 className={buttonClassName('secondary', 'w-full sm:w-auto')}

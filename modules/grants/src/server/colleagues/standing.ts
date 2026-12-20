@@ -11,6 +11,7 @@
 
 import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { standingRefusals } from '../../contracts/index.ts';
 import { applicationsDb, type ApplicationsDb } from '../applications/tables.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -20,13 +21,6 @@ export interface Standing {
   /** Whether they may speak for the organisation: submit, withdraw, accept and report. */
   readonly maySubmit: boolean;
 }
-
-/** Why a colleague is refused what only someone who speaks for the organisation does. */
-export const standingRefusals = {
-  notToSubmit:
-    'Only the applicant, or a colleague they let submit, can do this for the organisation. Ask the applicant to do it, or to let you submit.',
-  notApplicant: 'Only the applicant can do this.',
-} as const;
 
 /** The ids of the applications the person works on as a colleague, as a subquery. */
 export const colleagueOf = (db: ApplicationsDb, personId: string) =>

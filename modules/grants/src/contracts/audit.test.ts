@@ -167,6 +167,20 @@ describe('grants audit actions', () => {
       'History import mapping changed',
       'History import checked',
       'History import loaded',
+      'Application colleague invited',
+      'Application colleague changed',
+      'Application colleague removed',
+      'Application colleague joined',
+      'Application colleague declined',
+      'Application colleague left',
+      'Application handover asked',
+      'Application handover withdrawn',
+      'Application handover approved',
+      'Application handover declined',
+      'Application applicant moved',
+      'Application variation asked',
+      'Application variation ask withdrawn',
+      'Application variation ask answered',
     ]);
   });
 });

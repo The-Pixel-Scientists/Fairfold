@@ -189,6 +189,24 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.history_import.mapping_changed',
   'grants.history_import.checked',
   'grants.history_import.loaded',
+  // Colleagues on an application and handing it over (#242). Ids and
+  // states, never an invitation's address.
+  'grants.application.colleague_invited',
+  'grants.application.colleague_changed',
+  'grants.application.colleague_removed',
+  'grants.application.colleague_joined',
+  'grants.application.colleague_declined',
+  'grants.application.colleague_left',
+  'grants.application.handover_asked',
+  'grants.application.handover_withdrawn',
+  'grants.application.handover_approved',
+  'grants.application.handover_declined',
+  'grants.application.applicant_moved',
+  // A grantee's ask to change their grant (#242). Ids, kinds and states,
+  // never the words of the ask or the reply.
+  'grants.application.variation_asked',
+  'grants.application.variation_ask_withdrawn',
+  'grants.application.variation_ask_answered',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

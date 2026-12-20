@@ -33,6 +33,8 @@ import { noteHandlers } from './notes/handlers.ts';
 import { reportHandlers } from './reports/handlers.ts';
 import { riskHandlers } from './risks/handlers.ts';
 import { auditHandlers } from './audits/handlers.ts';
+import { colleagueHandlers } from './colleagues/handlers.ts';
+import { variationRequestHandlers } from './variation-requests/handlers.ts';
 import { partnerHandlers } from './partners/handlers.ts';
 import { documentHandlers } from './documents/handlers.ts';
 import { historyHandlers } from './history/handlers.ts';
@@ -120,6 +122,8 @@ export function grantsHandlers(
     ...entryHandlers(deps),
     ...documentHandlers(deps),
     ...historyHandlers(deps),
+    ...colleagueHandlers(deps),
+    ...variationRequestHandlers(deps),
   };
   return { ...handlers, ...programmeFileHandlers(deps, handlers) };
 }

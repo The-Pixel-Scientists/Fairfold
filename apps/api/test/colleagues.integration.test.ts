@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Colleagues on an application, handing it over, and a grantee asking to
+// change their grant (#242, migration 0340), through the whole API against
+// the test database, as app_api. The applicant invites a colleague by email;
+// they accept in the portal and work on the application with their own
+// sign-in, but submitting stays with those allowed to speak for the
+// organisation. A colleague asks to take it over and staff approve; the last
+// applicant stays on. A grantee asks for more time, and staff answer with a
+// reply that reaches them as a message. The audit holds ids and states,
+// never an address or the words of an ask.
+
+import { randomUUID } from 'node:crypto';
+
+import type {
+  ApplicationColleagues,
+  ColleagueInvitationList,
+  HandoverQueue,
+  SubmissionColleagues,
+  VariationRequestList,
+} from '@pixel-scientists/grants/contracts';
+import {
+  colleagueMessages,
+  standingRefusals,
+  variationRequestMessages,
+} from '@pixel-scientists/grants/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { complete } from './applications-api.ts';
+import { accepted } from './decisions-api.ts';
+import { startMessagesApi, type MessagesApi } from './messages-api.ts';
+import { answer, type Problem } from './programme-api.ts';
+import { addMember, type Member } from './settings-api.ts';
+
+vi.setConfig({ testTimeout: 60_000 });
+
+let t: MessagesApi;
+/** Two people at ann's organisation, signed in with their own addresses. */
+let bea: Member;
+let dan: Member;
+
+const withEmail = async (name: string): Promise<Member> => ({
+  ...(await addMember(t.tenantA, 'portal', 'applicant')),
+  email: `${name}-${randomUUID()}@example.org`,
+});
+
+beforeAll(async () => {
+  t = await startMessagesApi('41540');
+  bea = await withEmail('bea');
+  dan = await withEmail('dan');
+}, 60_000);
+
+afterAll(async () => {
+  // Answering an ask queues the message's email; no worker runs here.
+  await t.rows("DELETE FROM pgboss.job WHERE name = 'grants.message_notification'");
+  await t.close();
+});
+
+const mine = (id: string, tail = '') => `/portal/applications/${id}${tail}`;
+
+/** The address a member signs in with; ann's is the test sessions' own. */
+const emailOf = (member: Member) => member.email ?? 'jo@example.org';
+
+const refused = async (
+  response: ReturnType<typeof t.send>,
+  detail: string,
+  status = 409,
+): Promise<void> => {
+  const answered = await response;
+  expect(answered.statusCode, answered.body).toBe(status);
+  expect(answered.json<Problem>().detail).toBe(detail);
+};
+
+/** Invites `member` onto ann's application and has them accept; answers the colleague's id. */
+async function joined(applicationId: string, member: Member, maySubmit = false) {
+  const invited = await answer<ApplicationColleagues>(
+    t.send(t.ann, 'POST', mine(applicationId, '/colleagues'), {
+      email: emailOf(member),
+      maySubmit,
+    }),
+  );
+  const { invitations } = await answer<ColleagueInvitationList>(
+    t.send(member, 'GET', '/portal/colleague-invitations'),
+  );
+  const invitation = invitations.find((one) => one.applicationId === applicationId);
+  if (invitation === undefined) throw new Error('The invitation is not waiting.');
+  await answer(
+    t.send(member, 'POST', '/portal/colleague-invitations', {
+      invitationId: invitation.id,
+      accept: true,
+    }),
+  );
+  const colleague = invited.colleagues.at(-1);
+  if (colleague === undefined) throw new Error('No colleague.');
+  return colleague.id;
+}
+
+describe('colleagues on an application', () => {
+  it('lets an invited colleague work on the application and keeps submitting to those allowed', async () => {
+    const round = await t.reviewRound();
+    const draft = await t.aDraft(t.ann, round.open.round.id);
+    const sent = t.sent.length;
+    const colleagueId = await joined(draft.id, bea);
+    // The invitation went by email, to the address and nowhere else.
+    const address = emailOf(bea);
+    const email = t.sent.slice(sent).find((one) => one.to === address);
+    expect(email?.text).toContain('/applications');
+
+    const read = await answer<ApplicationColleagues>(
+      t.send(bea, 'GET', mine(draft.id, '/colleagues')),
+    );
+    expect(read.you).toEqual({ role: 'colleague', maySubmit: false });
+    expect(read.colleagues).toMatchObject([
+      { id: colleagueId, state: 'working', email: null, you: true },
+    ]);
+
+    // Bea reads and saves the draft, but may not submit it or invite anyone.
+    const application = await answer<{ answersVersion: number }>(
+      t.send(bea, 'GET', mine(draft.id)),
+    );
+    await answer(
+      t.send(bea, 'PUT', mine(draft.id, '/answers'), {
+        basedOn: application.answersVersion,
+        answers: complete,
+      }),
+    );
+    const saved = await answer<{ answersVersion: number }>(t.send(bea, 'GET', mine(draft.id)));
+    await refused(
+      t.send(bea, 'POST', mine(draft.id, '/submit'), { basedOn: saved.answersVersion }),
+      standingRefusals.notToSubmit,
+    );
+    await refused(
+      t.send(bea, 'POST', mine(draft.id, '/colleagues'), { email: 'x@example.org' }),
+      standingRefusals.notApplicant,
+    );
+
+    // Let them submit, and they do.
+    await answer(
+      t.send(t.ann, 'PUT', mine(draft.id, `/colleagues/${colleagueId}`), { maySubmit: true }),
+    );
+    await answer(t.send(bea, 'POST', mine(draft.id, '/submit'), { basedOn: saved.answersVersion }));
+
+    // Another tenant's applicant learns nothing.
+    expect((await t.send(t.cat, 'GET', mine(draft.id, '/colleagues'))).statusCode).toBe(404);
+    // Someone not on it learns nothing either.
+    expect((await t.send(dan, 'GET', mine(draft.id))).statusCode).toBe(404);
+
+    const events = await t.rows<{ action: string; changes: object }>(
+      `SELECT action, changes FROM app.audit_event
+        WHERE entity_id = $1 AND action LIKE 'grants.application.colleague_%' ORDER BY occurred_at, id`,
+      [draft.id],
+    );
+    expect(events.map(({ action }) => action)).toEqual([
+      'grants.application.colleague_invited',
+      'grants.application.colleague_joined',
+      'grants.application.colleague_changed',
+    ]);
+    expect(JSON.stringify(events)).not.toContain('@');
+  });
+
+  it('refuses the applicant themselves, a second invitation to one address, and an individual', async () => {
+    const round = await t.reviewRound();
+    const draft = await t.aDraft(t.ann, round.open.round.id);
+    await refused(
+      t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), { email: emailOf(t.ann) }),
+      colleagueMessages.yourself,
+    );
+    await answer(
+      t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), { email: 'Someone@Example.org' }),
+    );
+    await refused(
+      t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), { email: 'someone@example.org' }),
+      colleagueMessages.already,
+    );
+  });
+
+  it('lets a colleague decline, and leave', async () => {
+    const round = await t.reviewRound();
+    const draft = await t.aDraft(t.ann, round.open.round.id);
+    await answer(t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), { email: emailOf(dan) }));
+    const { invitations } = await answer<ColleagueInvitationList>(
+      t.send(dan, 'GET', '/portal/colleague-invitations'),
+    );
+    const invitation = invitations.find((one) => one.applicationId === draft.id);
+    const after = await answer<ColleagueInvitationList>(
+      t.send(dan, 'POST', '/portal/colleague-invitations', {
+        invitationId: invitation?.id,
+        accept: false,
+      }),
+    );
+    expect(after.invitations.some((one) => one.applicationId === draft.id)).toBe(false);
+    expect((await t.send(dan, 'GET', mine(draft.id))).statusCode).toBe(404);
+
+    const colleagueId = await joined(draft.id, bea);
+    await answer(t.send(bea, 'DELETE', mine(draft.id, `/colleagues/${colleagueId}`)));
+    expect((await t.send(bea, 'GET', mine(draft.id))).statusCode).toBe(404);
+  });
+});
+
+describe('handing an application over', () => {
+  it('lets a colleague ask, staff approve, and keeps the last applicant on', async () => {
+    const made = await t.submitted();
+    const colleagueId = await joined(made.id, bea);
+    const asked = await answer<ApplicationColleagues>(
+      t.send(bea, 'POST', mine(made.id, '/handover')),
+    );
+    expect(asked.handover).toMatchObject({ byYou: true });
+    await refused(
+      t.send(bea, 'POST', mine(made.id, '/handover')),
+      colleagueMessages.handoverWaiting,
+    );
+
+    const queue = await answer<HandoverQueue>(
+      t.send(t.managerA, 'GET', '/console/application-handovers'),
+    );
+    const waiting = queue.handovers.find((one) => one.applicationId === made.id);
+    expect(waiting).toMatchObject({ submitted: true, from: 'Ada' });
+    await answer(
+      t.send(t.managerA, 'POST', `/console/application-handovers/${waiting?.id ?? ''}`, {
+        approve: true,
+      }),
+    );
+
+    const now = await answer<ApplicationColleagues>(
+      t.send(bea, 'GET', mine(made.id, '/colleagues')),
+    );
+    expect(now.you).toEqual({ role: 'applicant', maySubmit: true });
+    expect(now.colleagues).toMatchObject([{ name: 'Ada', maySubmit: true, state: 'working' }]);
+    expect(now.colleagues.some((one) => one.id === colleagueId)).toBe(false);
+
+    const staff = await answer<SubmissionColleagues>(
+      t.send(t.managerA, 'GET', `/console/submissions/${made.id}/colleagues`),
+    );
+    expect(staff.handovers).toMatchObject([{ state: 'approved' }]);
+    // Ann still reads the application as a colleague, and may no longer invite.
+    expect((await t.send(t.ann, 'GET', mine(made.id))).statusCode).toBe(200);
+    await refused(
+      t.send(t.ann, 'POST', mine(made.id, '/colleagues'), { email: 'x@example.org' }),
+      standingRefusals.notApplicant,
+    );
+
+    // Staff move it back, without an ask.
+    await answer(
+      t.send(t.managerA, 'POST', `/console/submissions/${made.id}/applicant`, {
+        colleagueId: now.colleagues[0]?.id,
+      }),
+    );
+    const back = await answer<ApplicationColleagues>(
+      t.send(t.ann, 'GET', mine(made.id, '/colleagues')),
+    );
+    expect(back.you.role).toBe('applicant');
+  });
+});
+
+describe('asking to change a grant', () => {
+  it('takes an ask once the award is released and gives the grantee the reply', async () => {
+    const made = await t.submitted();
+    await t.recorded(made.id, accepted(25_000));
+    const before = await answer<VariationRequestList>(
+      t.send(t.ann, 'GET', mine(made.id, '/variation-requests')),
+    );
+    expect(before).toMatchObject({ open: false, mayAsk: true, requests: [] });
+    const ask = {
+      kind: 'time',
+      details: 'The roofer cannot start until the spring.',
+      proposedEndOn: '2027-09-30',
+    };
+    await refused(
+      t.send(t.ann, 'POST', mine(made.id, '/variation-requests'), ask),
+      variationRequestMessages.notOpen,
+    );
+    await answer(t.release(made.round.open.round.id));
+
+    const asked = await answer<VariationRequestList>(
+      t.send(t.ann, 'POST', mine(made.id, '/variation-requests'), ask),
+    );
+    expect(asked.requests).toMatchObject([
+      {
+        kind: 'time',
+        state: 'waiting',
+        details: ask.details,
+        proposedEndOn: '2027-09-30',
+        by: null,
+      },
+    ]);
+    await refused(
+      t.send(t.ann, 'POST', mine(made.id, '/variation-requests'), ask),
+      variationRequestMessages.waiting,
+    );
+
+    const staff = await answer<VariationRequestList>(
+      t.send(t.managerA, 'GET', `/console/submissions/${made.id}/variation-requests`),
+    );
+    const request = staff.requests[0];
+    expect(request).toMatchObject({ by: 'Ada', details: ask.details });
+    await answer(
+      t.send(
+        t.managerA,
+        'POST',
+        `/console/submissions/${made.id}/variation-requests/${request?.id ?? ''}`,
+        { outcome: 'declined', reply: 'We need the work done by June.' },
+      ),
+    );
+    const answered = await answer<VariationRequestList>(
+      t.send(t.ann, 'GET', mine(made.id, '/variation-requests')),
+    );
+    expect(answered.requests).toMatchObject([
+      { state: 'declined', reply: 'We need the work done by June.' },
+    ]);
+    expect((await t.applicantThread(made.id)).messages.at(-1)?.body).toContain('We cannot agree');
+
+    const events = await t.rows<{ action: string; changes: object }>(
+      `SELECT action, changes FROM app.audit_event
+        WHERE entity_id = $1 AND action LIKE 'grants.application.variation_ask%'
+        ORDER BY occurred_at, id`,
+      [made.id],
+    );
+    expect(events.map(({ action }) => action)).toEqual([
+      'grants.application.variation_asked',
+      'grants.application.variation_ask_answered',
+    ]);
+    expect(JSON.stringify(events)).not.toContain('roofer');
+  });
+});

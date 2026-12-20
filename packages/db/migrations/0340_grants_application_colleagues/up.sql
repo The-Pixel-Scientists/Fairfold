@@ -46,7 +46,7 @@ CREATE TABLE grants.application_colleague (
   invited_by uuid NOT NULL,
   invited_at timestamptz NOT NULL DEFAULT now(),
   accepted_at timestamptz,
-  ending text CHECK (ending IN ('declined', 'withdrawn', 'removed', 'left')),
+  ending text CHECK (ending IN ('declined', 'withdrawn', 'removed', 'left', 'took_over')),
   ended_at timestamptz,
   ended_by uuid,
   UNIQUE (tenant_id, id),
@@ -54,7 +54,9 @@ CREATE TABLE grants.application_colleague (
   -- Waiting: an address and no person. Accepted: a person and no address.
   -- Ended: no address, and a person only if they had accepted. Declined and
   -- withdrawn (taken back) end a waiting invitation; left and removed end a
-  -- colleague's place, and removed may also end a waiting one.
+  -- colleague's place, and removed may also end a waiting one. took_over
+  -- ends the place of a colleague who became the applicant.
+  -- A last applicant who stays on is added accepted, with no address.
   CONSTRAINT application_colleague_state CHECK (
     (ending IS NULL) = (ended_at IS NULL)
     AND (ended_by IS NULL OR ended_at IS NOT NULL)
@@ -66,7 +68,8 @@ CREATE TABLE grants.application_colleague (
     END
     AND (ending IS DISTINCT FROM 'declined' OR accepted_at IS NULL)
     AND (ending IS DISTINCT FROM 'withdrawn' OR accepted_at IS NULL)
-    AND (ending IS DISTINCT FROM 'left' OR accepted_at IS NOT NULL)),
+    AND (ending IS DISTINCT FROM 'left' OR accepted_at IS NOT NULL)
+    AND (ending IS DISTINCT FROM 'took_over' OR accepted_at IS NOT NULL)),
   FOREIGN KEY (tenant_id, application_id)
     REFERENCES grants.application (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, person_id) REFERENCES party.person (tenant_id, id) ON DELETE RESTRICT,
@@ -108,8 +111,17 @@ DECLARE
 BEGIN
   IF TG_OP = 'INSERT' THEN
     NEW.invited_at := pg_catalog.now();
-    NEW.accepted_at := NULL;
-    NEW.person_id := NULL;
+    NEW.ending := NULL;
+    NEW.ended_at := NULL;
+    NEW.ended_by := NULL;
+    -- An invitation waits for an address. A row that names its person is
+    -- the last applicant staying on after a handover: accepted as it is made.
+    IF NEW.person_id IS NULL THEN
+      NEW.accepted_at := NULL;
+    ELSE
+      NEW.accepted_at := NEW.invited_at;
+      NEW.email := NULL;
+    END IF;
   ELSE
     -- A party merge moves the person on its own, whatever the row's state
     -- (ADR 0025); grants refuses a merge that would put a person on an
@@ -160,9 +172,14 @@ $function$;
 CREATE TRIGGER check_application_colleague BEFORE INSERT OR UPDATE
   ON grants.application_colleague
   FOR EACH ROW EXECUTE FUNCTION grants.check_application_colleague();
+-- An erased person is never put on an application, nor their place changed
+-- (ADR 0027); the address belongs to whoever accepts it.
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id, email
+  ON grants.application_colleague
+  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('person_id');
 
 GRANT SELECT,
-      INSERT (tenant_id, application_id, email, may_submit, invited_by),
+      INSERT (tenant_id, application_id, email, may_submit, person_id, invited_by),
       UPDATE (person_id, may_submit, ending, ended_by)
    ON grants.application_colleague TO app_api;
 -- A subject access request, which the worker answers, lists what a person worked on.

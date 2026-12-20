@@ -114,6 +114,9 @@ describe('grants re-point conflicts', () => {
     expect(grantsRepointConflicts).toEqual({
       liveApplicationInRound: 'module_refused',
       submittedApplicationSnapshot: 'module_refused',
+      // A person merge that would put one person on an application twice,
+      // as its applicant and a colleague or as two colleagues (#242).
+      bothOnOneApplication: 'module_refused',
     });
   });
 });
