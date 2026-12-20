@@ -3,6 +3,7 @@
 // The addresses of the assure pages, inside the funder's address.
 
 export const ASSURE_PATH = '/assure';
+export const MATCHES_PATH = '/assure/matches';
 
 export const organisationLookupsPath = (organisationId: string) =>
   `/assure/organisations/${organisationId}`;

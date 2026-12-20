@@ -15,7 +15,7 @@ import type { ReactNode } from 'react';
 import { listScreeningRuns } from '../contracts/index.ts';
 import type { RiskRating, ScreeningRun } from '../contracts/index.ts';
 import { loadLookups, loadMatches, loadOrganisationRisk, loadVisits } from './loaders.ts';
-import { ASSURE_PATH, organisationLookupsPath, visitPath } from './paths.ts';
+import { MATCHES_PATH, organisationLookupsPath, visitPath } from './paths.ts';
 import { age, isStale, ratingTones, registryWords, statusWords, visitTypeWords } from './words.ts';
 
 export interface OrganisationChecksProps {
@@ -177,7 +177,7 @@ async function loadChecks(key: string): Promise<readonly Row[]> {
         </Tag>
       ),
       age: oldest === undefined ? null : age(oldest.raisedAt),
-      to: `${ASSURE_PATH}/matches`,
+      to: MATCHES_PATH,
     });
   }
 
