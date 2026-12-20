@@ -139,6 +139,8 @@ export const grantsTables = {
       commitment_id: column('uuid', 'grants.decision.id', ...released),
       due_on: column('date', 'grants.payment.due_on'),
       amount_minor: column('bigint', 'grants.payment.amount_minor'),
+      // The award's currency, which is its round's, as in `commitment`.
+      currency: column('text', 'grants.round.currency'),
       // liability, or contingent on the condition.
       basis: column('text', 'grants.payment.basis'),
       // What a contingent instalment depends on; null for a liability.
@@ -148,6 +150,10 @@ export const grantsTables = {
       paid_on: nullable('date', 'grants.payment.paid_on'),
       // When it was sent to Payments; null if it was not.
       sent_at: nullable('timestamptz', 'grants.payment.requested_at'),
+      // The day it was paid, whichever way: the day staff recorded on the
+      // grant, or the day the bank paid it through Payments. Null until then.
+      // Money paid over time is reported on this column.
+      settled_on: nullable('date', 'grants.payment.paid_on', 'finance.payment_request.paid_on'),
       position: column('integer', 'grants.payment.position'),
     },
   },

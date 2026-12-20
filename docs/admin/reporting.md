@@ -42,6 +42,22 @@ A report grouped by month, quarter or year alone shows its figures over time:
 a column for each period, oldest on the left, with a row in the table for
 every period from the first to the latest, including the ones where nothing
 happened. Months and years are counted in your funder's time zone.
+A report over time can also be grouped by **Currency**, as long as every
+row it reads is in the same currency.
+
+### Money paid to grantees
+
+To report what has actually been paid, read the **Grants payment** table,
+add up **Sum of amount** and group by **Settled on, by quarter** (or month,
+or year) and **Currency**. **Settled on** is the day an instalment was paid,
+whichever way it went out: the day someone marked it paid on the grant, or,
+for an instalment sent to Payments, the day the bank paid it. Instalments
+not yet paid have no settled date and are left out of the periods.
+
+The **Finance payment** table holds only what was sent to Payments, with its
+own **Paid on**. Use it to report on payment runs and the bank, not on
+everything paid to grantees, because instalments marked paid on the grant
+never reach it.
 
 Every change to a report is kept. Its history shows what changed, by whom and
 when.

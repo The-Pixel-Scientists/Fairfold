@@ -135,10 +135,12 @@ const grantsContract = defineDataContract('grants', 1, {
     commitment_id: 'internal',
     due_on: 'internal',
     amount_minor: 'internal',
+    currency: 'public',
     basis: 'internal',
     condition: 'internal',
     paid_on: 'internal',
     sent_at: 'internal',
+    settled_on: 'internal',
     position: 'internal',
   },
   grants_agreement: {
