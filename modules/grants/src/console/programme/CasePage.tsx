@@ -34,6 +34,7 @@ import type {
   ProgrammeCase,
   ProgrammeCaseChoices,
 } from '../../contracts/index.ts';
+import { formatDate } from '../assessment/words.ts';
 import { loadCasePage } from './loaders.ts';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
 import { PROGRAMMES_PATH, programmePath } from './paths.ts';
@@ -302,7 +303,7 @@ function CaseForm({
           <option value="">None</option>
           {decisions.map((decision) => (
             <option key={decision.id} value={decision.id}>
-              {decision.title} ({decision.board}, {decision.decidedOn})
+              {decision.title} ({decision.board}, {formatDate(decision.decidedOn)})
             </option>
           ))}
         </Select>

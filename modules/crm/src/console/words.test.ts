@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildRequest, noFilters } from './search.ts';
-import { formatDay, formatMoment, personName } from './words.ts';
+import { fieldValueWords, formatDay, formatMoment, personName } from './words.ts';
 
 describe('buildRequest', () => {
   it('sends only the term when no filter is chosen', () => {
@@ -44,5 +44,22 @@ describe('dates and names', () => {
     expect(personName({ givenName: null, familyName: null, email: 'sam@example.org' })).toBe(
       'sam@example.org',
     );
+  });
+});
+
+describe('fieldValueWords', () => {
+  it('reads a legal form and a country as words, not codes', () => {
+    expect(fieldValueWords('organisation.legal_form', 'unincorporated_group')).toBe(
+      'Unincorporated group or club',
+    );
+    expect(fieldValueWords('organisation.address_country_code', 'GB')).toBe('United Kingdom');
+  });
+
+  it('leaves other details, and codes it has no words for, as they are', () => {
+    expect(fieldValueWords('organisation.name', 'unincorporated_group')).toBe(
+      'unincorporated_group',
+    );
+    expect(fieldValueWords('organisation.legal_form', 'something_new')).toBe('something_new');
+    expect(fieldValueWords('organisation.address_country_code', 'Elsewhere')).toBe('Elsewhere');
   });
 });

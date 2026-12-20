@@ -86,6 +86,7 @@ spec:
                   value: {{ .Values.backup.keyId | quote }}
                 - name: TPS_BACKUP_SCRATCH_DIR
                   value: /tmp
+                {{- include "tps.backupCaEnv" . | nindent 16 }}
                 # The AWS CLI keeps a cache under the home folder.
                 - name: HOME
                   value: /tmp

@@ -67,6 +67,11 @@ Set up
 
 Run
   status                           Show each service and whether the API is ready
+  check [--quiet] [--skip-backup]  Check services, the API, the certificate, the last backup and
+                                   restore drill, and free disk space; exits 1 if any fails.
+                                   Run it from cron or a timer: with --quiet it prints only
+                                   failures. Limits: --certificate-days 14, --backup-hours 26,
+                                   --disk-percent 85
   create-tenant (same options as first-run)
                                    Add another organisation
   upgrade --version vX.Y.Z [--without-backup]
@@ -342,7 +347,7 @@ cmd_pull() {
   registry=$(setting TPS_RELEASE_REGISTRY "ghcr.io/$(printf '%s' "$repository" | tr '[:upper:]' '[:lower:]')")
   for image in "${IMAGES[@]}"; do
     tag="$registry/$image:$version"
-    docker pull --quiet "$tag" >/dev/null || die "Could not pull $tag. Check the version and your network."
+    docker pull --quiet "$tag" >/dev/null || die "Could not pull $tag. Check the version and your network. A release whose notes begin \"This release has no published images\" cannot be installed: choose a later one."
     reference=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" |
       grep -E "^$registry/$image@sha256:[0-9a-f]{64}$" | head -n 1) ||
       die "Docker did not record a digest for $tag."
@@ -532,12 +537,138 @@ cmd_backup() {
   require_settings
   backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
   load_secrets
+  local record
+  record=$(mktemp)
+  # The job's output still goes to the terminal; its last line, the run
+  # record, is kept in backups.log once it succeeds, for ./fairfold check.
   if [ ${#now[@]} -eq 0 ]; then
-    compose_quiet run --rm --no-deps backup
+    compose_quiet run --rm --no-deps backup | tee "$record" || { rm -f "$record"; return 1; }
   else
     # The image's own command, with --now: a snapshot even if tonight's has run.
-    compose_quiet run --rm --no-deps backup node infra/backup/src/main.ts --now
+    compose_quiet run --rm --no-deps backup node infra/backup/src/main.ts --now | tee "$record" ||
+      { rm -f "$record"; return 1; }
   fi
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(tail -n 1 "$record")" >>"$here/backups.log"
+  rm -f "$record"
+}
+
+# Hours since the time at the start of a log file's last line, or nothing.
+hours_since_last() { # file
+  local stamp
+  [ -s "$1" ] || return 0
+  stamp=$(tail -n 1 "$1" | cut -d' ' -f1)
+  stamp=$(date -u -d "$stamp" +%s 2>/dev/null) || return 0
+  printf '%s' $((($(date -u +%s) - stamp) / 3600))
+}
+
+cmd_check() {
+  local quiet=false skip_backup=false certificate_days=14 backup_hours=26 drill_days=92 disk_percent=85
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --quiet) quiet=true; shift ;;
+      --skip-backup) skip_backup=true; shift ;;
+      --certificate-days) certificate_days=${2:-}; shift 2 ;;
+      --backup-hours) backup_hours=${2:-}; shift 2 ;;
+      --disk-percent) disk_percent=${2:-}; shift 2 ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  local limit
+  for limit in "$certificate_days" "$backup_hours" "$disk_percent"; do
+    [[ "$limit" =~ ^[0-9]+$ ]] || die "Give each limit as a whole number."
+  done
+  require_settings
+  load_secrets
+  local failed=0
+  ok() { [ "$quiet" = true ] || printf 'ok    %s\n' "$*"; }
+  bad() { printf 'FAIL  %s\n' "$*"; failed=$((failed + 1)); }
+
+  # Every long-running service is running and, where it has a health check,
+  # healthy. A one-off job (migrate, storage-bucket) has exited with 0.
+  local service state health code unwell=()
+  # A bar, not a tab: read collapses runs of whitespace, so an empty Health
+  # would shift ExitCode into it.
+  while IFS='|' read -r service state health code; do
+    [ -n "$service" ] || continue
+    if [ "$state" = running ]; then
+      [ -z "$health" ] || [ "$health" = healthy ] || unwell+=("$service ($health)")
+    elif [ "$state" != exited ] || [ "$code" != 0 ]; then
+      unwell+=("$service ($state)")
+    fi
+  done < <(compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}')
+  if [ ${#unwell[@]} -gt 0 ]; then
+    bad "Services: ${unwell[*]}. See ./fairfold status."
+  elif ! grep -qx api <<<"$(compose ps --services --status running)"; then
+    bad "Services: Fairfold is not running. Start it with ./fairfold up."
+  else
+    ok "Services: all running."
+  fi
+  if compose exec -T api node --eval \
+    "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" \
+    >/dev/null 2>&1; then
+    ok "API: ready."
+  else
+    bad "API: not ready. See ./fairfold compose logs api"
+  fi
+
+  # The certificate both host names are served with.
+  local certificate expires
+  certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
+  if [ ! -f "$certificate" ]; then
+    bad "Certificate: none at $certificate."
+  else
+    expires=$(openssl x509 -noout -enddate -in "$certificate" 2>/dev/null | cut -d= -f2)
+    if [ -z "$expires" ]; then
+      bad "Certificate: openssl cannot read $certificate."
+    elif openssl x509 -noout -checkend $((certificate_days * 86400)) -in "$certificate" >/dev/null; then
+      ok "Certificate: expires $expires."
+    else
+      bad "Certificate: expires $expires, within $certificate_days days. Renew it (./fairfold certificate renew for Let's Encrypt)."
+    fi
+  fi
+
+  # The newest backup this script recorded, and the newest restore drill.
+  local age
+  if [ "$skip_backup" = true ]; then
+    ok "Backups: not checked (--skip-backup)."
+  elif ! backup_configured; then
+    bad "Backups: not set up. See docs/self-hosting/backup-and-restore.md."
+  else
+    age=$(hours_since_last "$here/backups.log")
+    if [ -z "$age" ]; then
+      bad "Backups: none recorded yet. Run ./fairfold backup, and nightly from cron or a timer."
+    elif [ "$age" -gt "$backup_hours" ]; then
+      bad "Backups: the last one finished $age hours ago. Check the nightly job and ./fairfold backup."
+    else
+      ok "Backups: the last one finished $age hours ago."
+    fi
+    age=$(hours_since_last "$here/restore-drills.log")
+    if [ -z "$age" ]; then
+      bad "Restore drill: never run. See docs/self-hosting/backup-and-restore.md."
+    elif [ "$age" -gt $((drill_days * 24)) ]; then
+      bad "Restore drill: the last one was $((age / 24)) days ago. Run one at least every three months."
+    else
+      ok "Restore drill: the last one was $((age / 24)) days ago."
+    fi
+  fi
+
+  # Free space where the kit and Docker keep their data.
+  local folder used
+  for folder in "$here" "$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)"; do
+    [ -d "$folder" ] || continue
+    used=$(df -P "$folder" | awk 'NR == 2 { sub(/%/, "", $5); print $5 }')
+    if [ "${used:-0}" -ge "$disk_percent" ]; then
+      bad "Disk: $folder is $used% full."
+    else
+      ok "Disk: $folder is $used% full."
+    fi
+  done
+
+  if [ "$failed" -gt 0 ]; then
+    say "$failed check(s) failed."
+    return 1
+  fi
+  [ "$quiet" = true ] || say "Every check passed."
 }
 
 cmd_upgrade() {
@@ -645,6 +776,7 @@ main() {
       [ $# -eq 0 ] || die "status takes no options."
       cmd_status
       ;;
+    check) cmd_check "$@" ;;
     upgrade) cmd_upgrade "$@" ;;
     rollback) cmd_rollback ;;
     backup) cmd_backup "$@" ;;

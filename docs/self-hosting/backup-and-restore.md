@@ -4,11 +4,11 @@ Fairfold holds applications, decisions and personal data, so an install
 needs backups before anyone enters real data, and a restore you have timed.
 What that looks like depends on where it runs:
 
-| Where it runs                     | Backups                                                                       | Restore drill                                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| One server with Compose           | The off-site backup job, nightly, to an S3-compatible bucket with object lock | `./fairfold restore-drill`                                                                      |
-| Kubernetes with your own database | The same job, as the chart's nightly CronJob (`backup.enabled`)               | `infra/compose/selfhost/restore-drill.sh`, run in the backup image against a throwaway database |
-| Google Cloud                      | Cloud SQL's 35 daily backups and 7 days of point-in-time recovery             | `infra/terraform/gcp/database/restore-drill.sh`                                                 |
+| Where it runs                     | Backups                                                                       | Restore drill                                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| One server with Compose           | The off-site backup job, nightly, to an S3-compatible bucket with object lock | `./fairfold restore-drill`                                                                  |
+| Kubernetes with your own database | The same job, as the chart's nightly CronJob (`backup.enabled`)               | The chart's `restore-drill` CronJob (`backup.drill.enabled`), run by hand or on a timetable |
+| Google Cloud                      | Cloud SQL's 35 daily backups and 7 days of point-in-time recovery             | `infra/terraform/gcp/database/restore-drill.sh`                                             |
 
 On Google Cloud, Cloud SQL cannot give the backup job's role the exemption
 from row-level security it needs, so for v1.0 Cloud SQL's own backups are
@@ -149,6 +149,36 @@ throwaway database when it ends. It prints how long it took and adds a line
 to `restore-drills.log`. The throwaway database holds up to 16 GB in
 memory by default; for a larger database, set `TPS_DRILL_DATABASE_SIZE` in
 `fairfold.env` and make sure the server has the memory.
+
+### On Kubernetes
+
+Turn on the chart's drill with `backup.drill.enabled: true`, `images.postgres`
+(the official PostgreSQL image by digest, at your live database's major
+version or later) and `secrets.drillIdentity`, a Secret holding one private
+key from escrow under `value`. It needs a `backup` image from the release
+after v0.10.0, which carries the drill's script.
+
+Bash, with `kubectl` pointed at the cluster:
+
+```bash
+kubectl create secret generic tps-drill-identity --namespace <namespace> \
+  --from-file=value=/tmp/backup-key.txt && shred -u /tmp/backup-key.txt
+helm upgrade fairfold infra/helm --namespace <namespace> --values my-values.yaml
+kubectl create job --namespace <namespace> --from=cronjob/restore-drill restore-drill-1
+kubectl wait --namespace <namespace> --for=condition=complete job/restore-drill-1 --timeout=2h
+kubectl logs --namespace <namespace> job/restore-drill-1 --container drill
+```
+
+The drill's pod runs its own throwaway PostgreSQL beside it, on loopback,
+with its data in a scratch volume (`backup.drill.databaseSize`, 16 GiB by
+default) that goes with the pod. It sets up the roles, then does what the
+Compose kit's drill does and prints the same lines. Its network policy lets
+it reach the backup store alone, never the live database or file store. The
+CronJob is suspended, so it runs only when you start it, unless you set
+`backup.drill.schedule` (such as `'0 4 1 * *'` for the first of each month).
+Time it from `kubectl get job restore-drill-1` (its start and completion
+times), and delete the identity Secret afterwards if your escrow rules do
+not allow a private key to stay in the cluster.
 
 ### On Google Cloud
 

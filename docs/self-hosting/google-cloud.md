@@ -73,7 +73,20 @@ point-in-time recovery are the backups for v1.0. Keep
 ## 3. First organisation
 
 Run the `tenant-create` job as the services root's README shows, with your
-organisation's slug, name, administrator and tools.
+organisation's slug, name, administrator and tools. Name every tool you
+want with `--modules`: with none, every tool is off.
+
+Bash, with `gcloud` signed in:
+
+```bash
+gcloud run jobs execute tps-<environment>-<cell>-tenant-create --region=<region> --wait \
+  --args='^;^--slug;harbour-trust;--name;Harbour Trust;--admin-email;alex@harbourtrust.org.uk;--modules;grants'
+```
+
+The organisation is made before its administrator's invitation is sent,
+and a first invitation cannot be sent again yet, so check the relay first:
+send yourself a message from the relay with the same login and sender, and
+read the job's log afterwards for the invitation.
 
 ## 4. Restore drill
 

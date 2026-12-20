@@ -130,6 +130,11 @@ Only then does it write the digest into `fairfold.env`. From then on every
 container runs that digest, never a tag, so nothing changes under you until
 you upgrade.
 
+Pick a release from the [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases)
+whose notes do not begin "This release has no published images". A few
+early pre-releases (v0.4.0, v0.5.0 and v0.7.0 to v0.9.0) have no images,
+because their release run failed; `pull` cannot fetch them.
+
 If any check fails, nothing is pinned. Do not work around it: tell us
 (see `SECURITY.md`).
 
@@ -243,6 +248,7 @@ Bash, on the server, in the kit folder:
 | Command                               | What it does                                               |
 | ------------------------------------- | ---------------------------------------------------------- |
 | `./fairfold status`                   | Each service's state, and whether the API is ready         |
+| `./fairfold check`                    | The checks below, for monitoring                           |
 | `./fairfold compose logs api`         | The API's log; any Compose command works after `compose`   |
 | `./fairfold create-tenant ...`        | Another organisation, with the same options as `first-run` |
 | `./fairfold backup`                   | An off-site backup now                                     |
@@ -252,6 +258,30 @@ Bash, on the server, in the kit folder:
 
 Always go through `./fairfold`, not `docker compose` directly: the script
 hands Compose the secrets, which never sit in a file Compose reads.
+
+## Keep an eye on it
+
+`./fairfold check` checks that every service is running and healthy, the
+API is ready, the certificate has more than 14 days left, the last backup
+finished within 26 hours, a restore drill has run in the last three months,
+and the kit's and Docker's disks are under 85% full. It prints one line per
+check and exits 1 if any fails. Change a limit with `--certificate-days`,
+`--backup-hours` or `--disk-percent`; `--skip-backup` leaves out the two
+backup checks while you have none set up.
+
+Run it from cron with `--quiet`, which prints only failures, so cron mails
+you only when something is wrong (set `MAILTO` at the top of the crontab
+to an address the server can send to).
+
+Bash, on the server (`crontab -e`, one line):
+
+```bash
+*/15 * * * * cd /opt/fairfold/release/infra/compose/selfhost && ./fairfold check --quiet
+```
+
+It sees what the server sees. Add an outside check too, such as an uptime
+service that loads both host names every few minutes, so you hear when the
+whole server is down.
 
 ## What runs
 

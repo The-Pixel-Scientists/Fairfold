@@ -17,6 +17,8 @@ import type {
 } from '@pixel-scientists/party/contracts';
 import type { TagTone } from '@pixel-scientists/ui';
 
+import { fieldValueWords } from '../words.ts';
+
 export const CHANGES_PATH = '/crm/change-requests';
 export const changePath = (requestId: string) => `${CHANGES_PATH}/${requestId}`;
 
@@ -41,7 +43,7 @@ export function fieldValues(details: OrganisationDetails): Record<string, string
   const address = details.registeredAddress;
   return {
     'organisation.name': details.name,
-    'organisation.legal_form': details.legalForm,
+    'organisation.legal_form': fieldValueWords('organisation.legal_form', details.legalForm),
     'organisation.address_line1': address.line1,
     'organisation.address_line2': address.line2 ?? '',
     'organisation.address_town': address.town,

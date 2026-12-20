@@ -15,6 +15,10 @@ images:
   edge: { repository: '', digest: '' }
   # backup runs the nightly backup CronJob. Set it with backup.enabled.
   # backup: { repository: '', digest: '' }
+  # postgres runs the restore drill's throwaway database. Set it with
+  # backup.drill.enabled: the official image, by digest, at the live
+  # database's major version or later.
+  # postgres: { repository: docker.io/library/postgres, digest: '' }
 
 # Names of existing image pull Secrets, for a registry that needs a login.
 imagePullSecrets: []
@@ -50,6 +54,11 @@ storage:
   bucket: ''
   accessKeyIds: { write: '', read: '', scanner: '', removal: '' }
   networkPolicy: {}
+  # true when the store's certificate comes from the authority in
+  # extraCaCertificates rather than a public one. The API and worker trust
+  # that authority anyway; the backup job's S3 client is told to, for this
+  # store alone.
+  privateCa: false
 
 # The mail relay, over STARTTLS or TLS. A login is optional: set user and
 # secrets.smtpPassword together.
@@ -133,6 +142,10 @@ secrets:
   # backup store, and one with read access to the file store's clean/ prefix.
   backupStoreCredentials: ''
   backupSourceCredentials: ''
+  # The restore drill's age identity (private key), used once
+  # backup.drill.enabled is true. Keep it in this Secret only while you
+  # drill, if your escrow rules allow it in the cluster at all.
+  drillIdentity: ''
 
 # Public forms' browser check (ADR 0036), used once the forms keys are set:
 # its difficulty in leading zero bits, 8 to 24, and whether a response may be
@@ -205,6 +218,8 @@ backup:
     region: ''
     bucket: ''
     networkPolicy: {}
+    # As storage.privateCa, for the backup store.
+    privateCa: false
   # The id of the key version the recipients belong to, such as backup-1.
   keyId: ''
   recipients: { configMap: '', key: recipients.txt }
@@ -214,6 +229,46 @@ backup:
   resources:
     requests: { cpu: 250m, memory: 256Mi }
     limits: { cpu: '1', memory: 1Gi }
+  # The restore drill (docs/self-hosting/backup-and-restore.md): a CronJob,
+  # suspended unless a schedule is set, that fetches the newest snapshot,
+  # checks every file's hash, restores it into a throwaway PostgreSQL in its
+  # own pod and counts the rows by organisation. It reaches the backup store
+  # alone, never the live database or file store. Run it by hand with
+  #   kubectl create job --from=cronjob/restore-drill restore-drill-1
+  # It needs images.postgres and secrets.drillIdentity, the age identity
+  # (private key) of the key version to test, and backup images from the
+  # release after v0.10.0, which carry the drill's script.
+  drill:
+    enabled: false
+    # Cron, in UTC, to drill on a timetable, such as '0 4 1 * *' for the
+    # first of each month. Empty: by hand only.
+    schedule: ''
+    # Room for the restored database, and for the dump and largest file.
+    databaseSize: 16Gi
+    scratchSize: 8Gi
+    activeDeadlineSeconds: 21600
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: '1', memory: 2Gi }
+
+# The first organisation and its administrator, as `./fairfold first-run`
+# makes them: a Job that checks mail to the administrator, then creates the
+# organisation and sends the invitation. Turn it on for one `helm upgrade`,
+# read its log, then turn it off again, which removes the Job: it cannot run
+# twice for one slug, and Kubernetes refuses a change to a Job that exists.
+firstRun:
+  enabled: false
+  # The organisation's address in the console: https://<console>/<slug>.
+  slug: ''
+  name: ''
+  adminEmail: ''
+  # The tools to switch on (packages/domain/src/modules.ts), such as grants.
+  modules: [grants]
+  # Send a check to adminEmail first, and stop if the relay refuses it.
+  mailCheck: true
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: '1', memory: 512Mi }
 
 migrate:
   resources:
