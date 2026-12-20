@@ -58,10 +58,9 @@ for a form anyone can answer). The database sets the end date when the
 response is sent, and nobody can change it afterwards. See
 [Publish a form](publishing.md).
 
-Today, nothing deletes a response when its date passes. The platform's
-routine that removes expired data does not cover forms yet. Until it does, the
-operator must delete expired responses, and you should not tell people they
-are deleted automatically.
+Each night the platform's retention job deletes the responses whose date has
+passed, with their answers, and records how many it deleted in the audit log.
+Nobody needs to delete them by hand.
 
 When a person asks for their data or to be erased, the platform's own
 request process applies, and the database has a forms step that clears a

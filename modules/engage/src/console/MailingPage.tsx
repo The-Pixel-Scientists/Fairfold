@@ -27,13 +27,17 @@ import {
   createTemplate,
   getFormReplies,
   getMailing as getMailingAgain,
+  MAX_RETRIES,
   removeMailing,
+  retryableFailures,
+  retryMailing,
   sendMailing,
   UNSUBSCRIBE_WINDOW_DAYS,
 } from '../contracts/index.ts';
 import type { AudienceEstimate, DeliveryOutcome, Mailing } from '../contracts/index.ts';
 import { hasAudience, loadEstimate, loadMailingPage } from './loaders.ts';
 import type { MailingPageData } from './loaders.ts';
+import { MailingRecipients } from './MailingRecipients.tsx';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
 import { editMailingPath, ENGAGE_PATH, TEMPLATES_PATH } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -183,7 +187,7 @@ function Replies({ mailing, onRemind }: { mailing: Mailing; onRemind: (() => voi
   );
 }
 
-type Asking = 'send' | 'cancel' | 'remove' | 'template' | 'remind' | null;
+type Asking = 'send' | 'cancel' | 'retry' | 'remove' | 'template' | 'remind' | null;
 
 /** A value for a date-and-time box, in the browser's own time zone. */
 const localInput = (time: Date) => {
@@ -312,6 +316,15 @@ function MailingView({ initial }: { initial: MailingPageData }) {
   const going = mailing.state === 'queued' || mailing.state === 'sending';
   // Queued with a time to send: the worker moves it on to sending when the time comes.
   const later = mailing.state === 'queued' && mailing.sendAfter !== null;
+  // A sent mailing whose emails failed may try them again, a few times.
+  const retryable = mailing.outcomes
+    .filter(
+      ({ state, code }) =>
+        state === 'failed' && (retryableFailures as readonly (string | null)[]).includes(code),
+    )
+    .reduce((total, { people: count }) => total + count, 0);
+  const canRetry =
+    send && mailing.state === 'sent' && retryable > 0 && mailing.retries < MAX_RETRIES;
   const ready = mailing.subject !== '' && mailing.body !== '' && hasAudience(mailing);
   const params = { mailingId: mailing.id };
   const close = () => {
@@ -382,6 +395,15 @@ function MailingView({ initial }: { initial: MailingPageData }) {
                 }}
               >
                 Stop sending
+              </Button>
+            )}
+            {canRetry && (
+              <Button
+                onClick={() => {
+                  setAsking('retry');
+                }}
+              >
+                Try failed emails again
               </Button>
             )}
           </>
@@ -461,6 +483,14 @@ function MailingView({ initial }: { initial: MailingPageData }) {
           <Outcomes mailing={mailing} />
         </Section>
       )}
+      {!draft && (
+        <Section title="Who it went to">
+          <MailingRecipients
+            mailingId={mailing.id}
+            version={`${mailing.state}:${String(mailing.retries)}:${String(mailing.deliveries.pending)}`}
+          />
+        </Section>
+      )}
       {!draft && mailing.formId !== null && (
         <Section title="Answers to the form">
           <Replies
@@ -524,6 +554,18 @@ function MailingView({ initial }: { initial: MailingPageData }) {
           onClose={close}
           action={async () => {
             setMailing(await call(cancelMailing, { params }));
+            close();
+          }}
+        />
+      )}
+      {asking === 'retry' && (
+        <ConfirmDialog
+          title="Try the failed emails again?"
+          description={`${people(retryable)} whose email could not be sent ${retryable === 1 ? 'is' : 'are'} tried again. Each person is checked again as it sends, so anyone who has since changed their mind is left out. You can do this ${String(MAX_RETRIES - mailing.retries)} more ${MAX_RETRIES - mailing.retries === 1 ? 'time' : 'times'}.`}
+          submit="Try again"
+          onClose={close}
+          action={async () => {
+            setMailing(await call(retryMailing, { params }));
             close();
           }}
         />

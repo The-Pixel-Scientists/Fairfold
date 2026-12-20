@@ -15,6 +15,8 @@ export const engageAuditActions = defineAuditActions('engage', [
   // A member asked for the mailing to go to its audience.
   'engage.mailing.queued',
   'engage.mailing.cancelled',
+  // A member asked a sent mailing to try its failed emails again.
+  'engage.mailing.retried',
   'engage.mailing_template.created',
   'engage.mailing_template.changed',
   'engage.mailing_template.removed',

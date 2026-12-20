@@ -38,6 +38,8 @@ export const reasonsFor = (kind: PartyKind): readonly DismissReason[] =>
 /** One thing a merge moves, singular and plural. */
 const things: Record<string, readonly [string, string]> = {
   'crm.list_member': ['list membership', 'list memberships'],
+  'crm.list': ['shared list membership', 'shared list memberships'],
+  'assure.duplicate_flag': ['possible duplicate flag', 'possible duplicate flags'],
   'crm.interaction': ['timeline entry', 'timeline entries'],
   'crm.external_reference': ['link to another system', 'links to other systems'],
   'grants.application': ['application', 'applications'],

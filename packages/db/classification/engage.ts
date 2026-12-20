@@ -51,6 +51,7 @@ export const engage = {
     completed_at: internal,
     send_after: internal,
     form_id: internal,
+    retries: internal,
     ...times,
     created_by: internal,
     updated_by: internal,
@@ -71,6 +72,7 @@ export const engage = {
     state: internal,
     code: internal,
     attempted_at: internal,
+    retries: internal,
     ...times,
   },
   'engage.story': {

@@ -156,6 +156,17 @@ variable "smtp" {
   }
 }
 
+variable "sanctions_list_url" {
+  description = "The UK Sanctions List CSV link from GOV.UK, which the worker downloads each morning (ADR 0031). Empty: no list, and every screening run says so."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.sanctions_list_url == "" || startswith(var.sanctions_list_url, "https://")
+    error_message = "sanctions_list_url must be an https address, or empty."
+  }
+}
+
 variable "worker_memory" {
   description = "Memory of the worker's one instance: 1Gi for staging and production; 512Mi for a demo."
   type        = string

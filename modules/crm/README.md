@@ -20,7 +20,6 @@ The [guides](docs/index.md) say which jobs have a screen today.
 
 ## What comes later
 
-- Undoing a merge.
 - Links to other systems, such as Twenty or Salesforce.
 - Sending its own tables to the warehouse.
 

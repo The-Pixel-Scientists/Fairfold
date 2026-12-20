@@ -3,15 +3,21 @@
 The warehouse is the shared store the tools feed so a funder can report across
 them. This page says what forms sends it.
 
-## Today: nothing
+## What it sends
 
-Forms has no data contract yet. In the platform's list of data contracts, the
-slot for forms is empty, so forms adds no table and no column to the
-warehouse, and a warehouse load that names forms is refused. This page lists
-no columns because there are none to list.
+Forms has data contract version 1 (`packages/domain/src/warehouse/registry.ts`).
+The snapshot carries three tables, each column classified internal, and
+leaves all three out for a funder with forms switched off:
 
-What is built is the rule that will decide which answers a contribution may
-carry. It lives in `modules/forms/src/server/warehouse.ts`.
+| Table            | Columns                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| `forms_form`     | id, title, who may answer, opens and closes, archived, created                             |
+| `forms_response` | id, form, version, route, the person who answered when signed in, sent                     |
+| `forms_answer`   | one row per answer that may leave: response, form, question id, question, its level, value |
+
+Only sent responses go, and none marked as spam. An answer goes as text: a
+number or yes or no as written, and choices, amounts, addresses and tables as
+JSON.
 
 ## The rule
 
@@ -24,16 +30,16 @@ An answer may leave only if all of these are true:
 
 Everything else stays behind: **Personal** and **Special category** answers,
 answers to hidden questions, anything that is not a question on the form. A
-response's respondent person id, the respondent reference and its hash, the
-idempotency key, the browser check and the spam reason are not answers, and
-the rule never lets them through. A response marked as spam is meant to stay
-out.
+response's respondent reference and its hash, the idempotency key, the
+browser check and the spam reason are not answers and never leave. The person
+who answered while signed in is named by id in `forms_response` only, for
+joining to the shared record's own tables.
 
 Every classification has a decision in the code, so adding a new level without
 deciding fails the build and the test beside it.
 
 In the feedback templates, the rating and yes or no answers are **Internal**
-and could be sent. The comment answers are **Personal** and could not.
+and are sent. The comment answers are **Personal** and are not.
 
 ## How you can check this
 
@@ -43,12 +49,9 @@ and could be sent. The comment answers are **Personal** and could not.
   `forms.form_version`, `forms.response` and `forms.respondent_token`. A
   response's answers are classified question by question from the version it
   pinned, with special category as the highest level any answer can have.
-- The slot: `dataContracts.forms` in `packages/domain/src/warehouse/registry.ts`
-  is `null` until forms has a contract.
+- The contract: `dataContracts.forms` in
+  `packages/domain/src/warehouse/registry.ts`, and what fills it in
+  `apps/api/src/modules/forms-warehouse.ts`.
 
-When forms gets a contract, this page will list each table it contributes to
-with its columns, types, sources, classifications and the data-contract
-version.
-
-Only the snapshot feed is planned for the first version of forms. A feed that
-updates as responses arrive comes later.
+Only the snapshot feed carries forms today. A feed that updates as responses
+arrive comes later.

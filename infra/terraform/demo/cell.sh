@@ -25,6 +25,7 @@
 #               on those names, and it prints the DNS records they need
 #   open        let anyone with the addresses in; close shuts them again
 #   tenant      a funder: --slug, --name and --admin-email, as tenant:create
+#   mail-test   send one message through the relay: --to <address>
 #   seed-image  build the demo seed image with Cloud Build (persona sign-in)
 #   seed        fill the database from the demo seed image, once
 #   wipe        empty the database: the demo seed's reset with personas,
@@ -90,6 +91,8 @@ services_inputs() {
     exit 1
   fi
   export TF_VAR_smtp="$TPS_DEMO_SMTP"
+  # The sanctions list's CSV link, for screening to have a list (README.md).
+  export TF_VAR_sanctions_list_url="${TPS_DEMO_SANCTIONS_LIST_URL:-}"
   export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
   if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
     export TF_VAR_domains="$TPS_DEMO_DOMAINS"
@@ -239,6 +242,12 @@ case $step in
     shift
     for arg in "$@"; do args="$args,$arg"; done
     gcloud run jobs execute "$NAME-tenant-create" --region="$REGION" --wait --args="$args"
+    ;;
+  mail-test)
+    shift
+    to=${2:-}
+    [ "${1:-}" = "--to" ] && [ -n "$to" ] || { echo 'Give --to <address>.' >&2; exit 2; }
+    gcloud run jobs execute "$NAME-mail-test" --region="$REGION" --wait --args="--to,$to"
     ;;
   seed-image)
     # The demo seed image (ADR 0005: never a release image), built from this

@@ -4,7 +4,9 @@
 // grants allow, a mailing leaves draft only when it is complete and then
 // moves one way and keeps its words, only a draft is removed, deliveries
 // are added only to a queued mailing, an outcome is recorded once, and the
-// worker reads and moves on, and nothing else.
+// worker reads and moves on, and nothing else. A sent mailing's failed
+// deliveries go back to waiting only when the mailing is tried again
+// (migration 0360).
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -188,5 +190,74 @@ describe('a delivery', () => {
       return found;
     });
     expect(answers).toEqual([CHECK, CHECK, CHECK, [true, true], STAYS, DENIED]);
+  });
+
+  it('goes back to waiting only when it failed and its sent mailing is tried again', async () => {
+    const [mailing, failed, sent] = await asMigratorIn(tenant.id, async (client) => {
+      const queued = await insertRow(client, 'engage.mailing', queuedRow(tenant, parts.member));
+      const ids = [];
+      for (const person of [await addPerson(client, tenant), await addPerson(client, tenant)]) {
+        ids.push(await insertRow(client, 'engage.delivery', deliveryRow(tenant, queued, person)));
+      }
+      await client.query(
+        `UPDATE engage.delivery SET state = 'failed', code = 'timeout' WHERE id = $1`,
+        [ids[0]],
+      );
+      await client.query(`UPDATE engage.delivery SET state = 'sent' WHERE id = $1`, [ids[1]]);
+      await client.query(`UPDATE engage.mailing SET state = 'sent' WHERE id = $1`, [queued]);
+      return [queued, ...ids];
+    });
+    const answers = await asRoleIn('app_api', tenant.id, async (client) => {
+      const back = `UPDATE engage.delivery SET state = 'pending', code = NULL, retries = retries + 1 WHERE id = $1`;
+      const mailingTo = (state: string, retries: string) =>
+        outcome(
+          client,
+          `UPDATE engage.mailing SET state = $2, retries = ${retries} WHERE id = $1`,
+          [mailing, state],
+        );
+      const found: unknown[] = [
+        // Not while the mailing is still sent.
+        await outcome(client, back, [failed]),
+        // Sent again only by counting a try, and one at once.
+        await mailingTo('sending', 'retries'),
+        await mailingTo('sent', 'retries + 1'),
+        await mailingTo('sending', 'retries + 2'),
+      ];
+      await client.query(
+        `UPDATE engage.mailing SET state = 'sending', retries = retries + 1 WHERE id = $1`,
+        [mailing],
+      );
+      // A delivery that was sent never goes back; a failed one does, once at a time.
+      found.push(await outcome(client, back, [sent]));
+      found.push(
+        await outcome(
+          client,
+          `UPDATE engage.delivery SET state = 'pending', code = NULL, retries = retries + 2 WHERE id = $1`,
+          [failed],
+        ),
+      );
+      await client.query(back, [failed]);
+      const { rows } = await client.query<{ state: string; waiting: boolean; retries: number }>(
+        `SELECT state, attempted_at IS NULL AS waiting, retries FROM engage.delivery WHERE id = $1`,
+        [failed],
+      );
+      found.push(rows[0]);
+      const { rows: mailings } = await client.query<{ open: boolean; retries: number }>(
+        `SELECT completed_at IS NULL AS open, retries FROM engage.mailing WHERE id = $1`,
+        [mailing],
+      );
+      found.push(mailings[0]);
+      return found;
+    });
+    expect(answers).toEqual([
+      STAYS,
+      STAYS,
+      STAYS,
+      CHECK,
+      STAYS,
+      STAYS,
+      { state: 'pending', waiting: true, retries: 1 },
+      { open: true, retries: 1 },
+    ]);
   });
 });

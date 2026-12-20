@@ -18,6 +18,7 @@ export interface EngageDelivery {
   id: Generated<string>;
   mailing_id: string;
   person_id: string;
+  retries: Generated<number>;
   state: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -70,6 +71,7 @@ export interface EngageMailing {
   purpose: string | null;
   queued_at: Timestamp | null;
   queued_by: string | null;
+  retries: Generated<number>;
   send_after: Timestamp | null;
   state: Generated<string>;
   subject: Generated<string>;

@@ -72,9 +72,10 @@ against the release you run.
   answered, and the service still starts.
 - Embedding on your own website is not available yet. See
   [Embed a form](embedding.md).
-- Forms does not send any data to the warehouse yet. See
+- Forms sends the warehouse its forms, their sent responses and the answers
+  to public and internal questions. See
   [What reaches the warehouse](warehouse-data-contract.md).
-- Expired responses are not deleted automatically yet. See
+- A nightly job deletes responses past their end date. See
   [Responses and totals](responses-and-totals.md).
 
 ## Guides

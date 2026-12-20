@@ -19,7 +19,7 @@
 
 import { createHash, createHmac } from 'node:crypto';
 
-import { closeMergedFlags } from '@pixel-scientists/assure/server';
+import { closeMergedFlags, reopenMergedFlags } from '@pixel-scientists/assure/server';
 import {
   crmRoutes,
   declareCrmSubscriptions,
@@ -148,6 +148,9 @@ const jobRequest = (tx: PartyRequest['tx']): PartyRequest => ({
   membership: { id: '' },
 });
 
+/** Assure's duplicate flags, which a merge closes and its undo reopens. */
+const FLAG_TABLE = 'assure.duplicate_flag';
+
 export const crmComposition: ModuleFactory = ({
   platform,
   settings,
@@ -172,13 +175,39 @@ export const crmComposition: ModuleFactory = ({
       mergeParties: async (request, input) => {
         const outcome = await merges().mergeParties(request, input);
         if (!outcome.merged) return outcome;
-        // The contract's re-point has no member to close assure's flags as, so it is done here.
+        // The contract's re-point has no member to close assure's flags as, so it is done here,
+        // and the merge record keeps which it closed for an undo to reopen.
         const closed = await closeMergedFlags(request.tx, input.loserId, request.membership.id);
         if (closed.length === 0) return outcome;
-        const assure = { ...outcome.counts.assure, 'assure.duplicate_flag': closed.length };
+        const assure = { ...outcome.counts.assure, [FLAG_TABLE]: closed.length };
+        return {
+          ...outcome,
+          counts: { ...outcome.counts, assure },
+          rows: [
+            ...outcome.rows,
+            ...closed.map((rowId) => ({
+              module: 'assure' as const,
+              table: FLAG_TABLE,
+              rowId,
+              change: 'link_ended' as const,
+            })),
+          ],
+        };
+      },
+      unmergeParties: async (request, input) => {
+        const isFlag = (row: (typeof input.rows)[number]) =>
+          row.module === 'assure' && row.table === FLAG_TABLE && row.change === 'link_ended';
+        const flags = input.rows.filter(isFlag).map(({ rowId }) => rowId);
+        const outcome = await merges().unmergeParties(request, {
+          ...input,
+          rows: input.rows.filter((row) => !isFlag(row)),
+        });
+        if (!outcome.unmerged || flags.length === 0) return outcome;
+        const reopened = await reopenMergedFlags(request.tx, flags, request.membership.id);
+        if (reopened.length === 0) return outcome;
+        const assure = { ...outcome.counts.assure, [FLAG_TABLE]: reopened.length };
         return { ...outcome, counts: { ...outcome.counts, assure } };
       },
-      unmergeParties: (request, input) => merges().unmergeParties(request, input),
       duplicateCandidates: (request, partyId) => merges().duplicateCandidates(request, partyId),
       resolveParty: (request, partyId) => merges().resolveParty(request, partyId),
     },

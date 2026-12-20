@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# The worker, the migrate, prepare and tenant-create jobs, from the API's image
-# by digest, each as its own service account, with all their traffic leaving
-# through the cell's VPC and no ingress. The worker is a worker pool, not a
+# The worker, the migrate, prepare, tenant-create and mail-test jobs, from
+# the API's image by digest, each as its own service account, with all their
+# traffic leaving through the cell's VPC and no ingress. The worker is a worker pool, not a
 # service: it opens no port (ADR 0009), and a service must answer on one to
 # start. The jobs run only when an operator, or for migrate the release
 # pipeline, executes them.
@@ -166,6 +166,75 @@ resource "google_cloud_run_v2_job" "tenant_create" {
       containers {
         image   = var.images.api
         command = ["node", "apps/api/src/operator/create-tenant.ts"]
+
+        resources {
+          limits = { cpu = "1", memory = "512Mi" }
+        }
+
+        dynamic "env" {
+          for_each = local.env["operator"]
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
+
+        dynamic "volume_mounts" {
+          for_each = local.mounts["operator"]
+          content {
+            name       = volume_mounts.key
+            mount_path = "/run/secrets/${volume_mounts.key}"
+          }
+        }
+      }
+
+      dynamic "volumes" {
+        for_each = local.mounts["operator"]
+        content {
+          name = volumes.key
+          secret {
+            secret = google_secret_manager_secret.secret[volumes.key].secret_id
+            items {
+              version = volumes.value.version
+              path    = "value"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.reader]
+}
+
+# The operator's mail check (`node apps/api/src/operator/mail-test.ts --to
+# <address>`): one plain message through the cell's relay, with the
+# operator's settings, so a relay can be checked before anyone is invited or
+# a mailing is sent. Same account, secrets and network as tenant-create; not
+# retried, so one run sends at most one message.
+resource "google_cloud_run_v2_job" "mail_test" {
+  name     = "${local.name}-mail-test"
+  location = local.region
+
+  template {
+    task_count = 1
+
+    template {
+      service_account = google_service_account.workload["operator"].email
+      max_retries     = 0
+      timeout         = "120s"
+
+      vpc_access {
+        network_interfaces {
+          network    = data.google_compute_network.vpc.id
+          subnetwork = data.google_compute_subnetwork.run.id
+        }
+        egress = local.egress
+      }
+
+      containers {
+        image   = var.images.api
+        command = ["node", "apps/api/src/operator/mail-test.ts"]
 
         resources {
           limits = { cpu = "1", memory = "512Mi" }
