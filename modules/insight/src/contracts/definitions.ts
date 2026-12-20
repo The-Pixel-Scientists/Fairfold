@@ -9,7 +9,9 @@
 //
 // - A warehouse report reads one table of the warehouse model, whose columns
 //   are public or internal by their data contract, and counts or adds up
-//   its rows, grouped and filtered by its columns.
+//   its rows, grouped and filtered by its columns. A date or time column can
+//   also be grouped by its month, quarter or year, written `month.<column>`,
+//   so a report can show a figure over time.
 // - An equality monitoring report counts one question's answers (its
 //   source), broken down by at most one dimension and filtered by at most
 //   one equality, each from a fixed list (ADR 0032).
@@ -43,6 +45,24 @@ export const reportOperators = [
 /** A measure: `count`, or a function then a column, such as `sum.amount_minor`. */
 const MEASURE = /^(?:count|(?:sum|min|max|average)\.[a-z][a-z0-9_]{0,62})$/;
 const COLUMN = /^[a-z][a-z0-9_]{0,62}$/;
+/** A group: a column, or a date or time column by its month, quarter or year. */
+const GROUP = /^(?:(?:month|quarter|year)\.)?[a-z][a-z0-9_]{0,62}$/;
+
+/** The periods of time a date or time column can be grouped by, shortest first. */
+export const timeBuckets = ['month', 'quarter', 'year'] as const;
+
+export type TimeBucket = (typeof timeBuckets)[number];
+
+/** The column types a report can group by month, quarter or year. */
+export const timeColumnTypes: readonly string[] = ['date', 'timestamptz'];
+
+/** A group's column and, where it groups a date by a period of time, that period. */
+export function groupOf(group: string): { column: string; bucket: TimeBucket | null } {
+  const [first = '', second] = group.split('.');
+  return second === undefined
+    ? { column: first, bucket: null }
+    : { column: second, bucket: first as TimeBucket };
+}
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
 /** An item's id: a uuid in lower case, as config diff paths take it. */
@@ -67,7 +87,7 @@ const warehouseShape = {
   ...fields,
   source: z.enum(warehouseTableNames),
   measures: z.record(itemIdSchema, z.string().regex(MEASURE)),
-  groupBy: z.record(itemIdSchema, z.string().regex(COLUMN)),
+  groupBy: z.record(itemIdSchema, z.string().regex(GROUP)),
   filters: z.record(
     itemIdSchema,
     z.strictObject({
@@ -104,10 +124,17 @@ const warehouseInputSchema = z
     const columns: Readonly<Record<string, unknown>> = warehouseTables[source].columns;
     return [
       ...Object.values(measures).map((measure) => measure.split('.')[1]),
-      ...Object.values(groupBy),
+      ...Object.values(groupBy).map((group) => groupOf(group).column),
       ...Object.values(filters).map(({ field }) => field),
     ].every((column) => column === undefined || Object.hasOwn(columns, column));
-  }, says(insightMessages.columns));
+  }, says(insightMessages.columns))
+  .refine(({ source, groupBy }) => {
+    const columns: Readonly<Record<string, { type: string }>> = warehouseTables[source].columns;
+    return Object.values(groupBy).every((group) => {
+      const { column, bucket } = groupOf(group);
+      return bucket === null || timeColumnTypes.includes(columns[column]?.type ?? '');
+    });
+  }, says(insightMessages.timeGroup));
 
 /** Making or changing a report. The kind of an existing report cannot change. */
 export const reportDefinitionInputSchema = z.discriminatedUnion('kind', [

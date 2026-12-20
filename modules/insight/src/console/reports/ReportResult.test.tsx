@@ -43,6 +43,7 @@ const result = (rows: ReportResult['rows'], grouped = true): ReportResult => ({
   ],
   rows,
   truncated: false,
+  names: {},
 });
 
 describe('a warehouse report’s figures', () => {
@@ -114,5 +115,64 @@ describe('money in a warehouse report (#244)', () => {
     );
     expect(screen.getByText('644,700.00')).toBeTruthy();
     expect(screen.getByText(/Group by currency to keep them apart/)).toBeTruthy();
+  });
+});
+
+describe('a report over time and by record (#244)', () => {
+  it('draws a figure by month as columns over time, each month in words', () => {
+    render(
+      <WarehouseResult
+        report={{
+          ...report,
+          name: 'Applications by month',
+          groupBy: { [id(3)]: 'month.submitted_at' },
+        }}
+        result={result([
+          ['2026-03', 4],
+          ['2026-04', 0],
+          ['2026-05', 9],
+        ])}
+      />,
+    );
+    const chart = screen.getByRole('list', { name: /Applications by month: How many over time/ });
+    expect(within(chart).getByText('March 2026: 4')).toBeTruthy();
+    expect(within(chart).getByText('April 2026: 0')).toBeTruthy();
+    expect(screen.getByText('Mar 2026')).toBeTruthy();
+    // Under the last column, and in the table.
+    expect(screen.getAllByText('May 2026')).toHaveLength(2);
+    const table = screen.getByRole('table', { name: 'Applications by month: figures' });
+    expect(
+      within(table).getByRole('columnheader', { name: 'Submitted at, by month' }),
+    ).toBeTruthy();
+    expect(within(table).getByText('May 2026')).toBeTruthy();
+  });
+
+  it('names a quarter by its months', () => {
+    render(
+      <WarehouseResult
+        report={{ ...report, groupBy: { [id(3)]: 'quarter.committed_on' } }}
+        chart={false}
+        result={result([['2026-Q1', 3]])}
+      />,
+    );
+    expect(screen.getByText('January to March 2026')).toBeTruthy();
+  });
+
+  it('shows a programme by the name the result gives it, and an unnamed id as it is', () => {
+    render(
+      <WarehouseResult
+        report={{ ...report, groupBy: { [id(3)]: 'programme_id' } }}
+        chart={false}
+        result={{
+          ...result([
+            [id(20), 5],
+            [id(21), 2],
+          ]),
+          names: { [id(3)]: { [id(20)]: 'Young Makers Fund' } },
+        }}
+      />,
+    );
+    expect(screen.getByText('Young Makers Fund')).toBeTruthy();
+    expect(screen.getByText(id(21))).toBeTruthy();
   });
 });

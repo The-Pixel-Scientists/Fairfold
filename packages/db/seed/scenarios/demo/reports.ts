@@ -3,7 +3,8 @@
 // The demo funder's saved reports and one dashboard shared with everyone, so
 // Reporting opens on something to run rather than an empty list. Each report
 // reads one warehouse table, as the report builder would save it, with its
-// first configuration version; the dashboard puts three of them side by side.
+// first configuration version. The dashboard leads with what was decided,
+// the awards by programme and how many were made each quarter (#244).
 
 import { randomUUID } from 'node:crypto';
 
@@ -49,6 +50,22 @@ const reports: readonly DemoReport[] = [
     groupBy: ['status', 'currency'],
   },
   {
+    key: 'awards_programme',
+    name: 'Awards by programme',
+    description: 'Grants released, counted and totalled for each programme, in each currency.',
+    source: 'commitment',
+    measures: ['count', 'sum.amount_minor'],
+    groupBy: ['programme_id', 'currency'],
+  },
+  {
+    key: 'awards_time',
+    name: 'Awards made, by quarter',
+    description: 'How many grants were released in each quarter, from the first to the latest.',
+    source: 'commitment',
+    measures: ['count'],
+    groupBy: ['quarter.committed_on'],
+  },
+  {
     key: 'organisations',
     name: 'Organisations by legal form',
     description: 'The organisations on record, by the kind of body each one is.',
@@ -61,10 +78,24 @@ const reports: readonly DemoReport[] = [
 /** The dashboard's tiles: a report by key, and how it is shown. */
 const tiles: readonly { report: string; chart: 'bar' | 'table' }[] = [
   { report: 'outcomes', chart: 'bar' },
-  { report: 'applications', chart: 'table' },
+  { report: 'awards_programme', chart: 'bar' },
+  { report: 'awards_time', chart: 'bar' },
   { report: 'payments', chart: 'table' },
+  { report: 'applications', chart: 'table' },
   { report: 'organisations', chart: 'bar' },
 ];
+
+/**
+ * A report's items under new ids, in the order given. A report keeps its
+ * items in the order of their ids, as the database sorts a document's keys,
+ * so a chart's first measure is the one listed first.
+ */
+function inOrder(values: readonly string[]): Record<string, string> {
+  const ids = values.map(() => randomUUID()).sort();
+  const items: Record<string, string> = {};
+  for (const [index, value] of values.entries()) items[ids[index] ?? randomUUID()] = value;
+  return items;
+}
 
 export async function writeReports(writer: PartWriter): Promise<void> {
   await backdated(
@@ -89,8 +120,8 @@ async function writeSaved(writer: PartWriter): Promise<void> {
   const ids = new Map<string, string>();
   for (const [index, report] of reports.entries()) {
     const saved = savedAt(index);
-    const measures = Object.fromEntries(report.measures.map((measure) => [randomUUID(), measure]));
-    const groupBy = Object.fromEntries(report.groupBy.map((column) => [randomUUID(), column]));
+    const measures = inOrder(report.measures);
+    const groupBy = inOrder(report.groupBy);
     const id = await insert('insight.report_definition', {
       tenant_id: tenantId,
       kind: 'warehouse',
@@ -138,7 +169,8 @@ async function writeSaved(writer: PartWriter): Promise<void> {
   const dashboard = await insert('insight.dashboard', {
     tenant_id: tenantId,
     name: 'Grant-making at a glance',
-    description: 'Where applications stand, what has been paid, and who we fund.',
+    description:
+      'What we decided, where the money went and how that has changed, what has been paid, and who we fund.',
     shared_with: 'everyone',
     ...by,
     created_at: savedAt(reports.length),

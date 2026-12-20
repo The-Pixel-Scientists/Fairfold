@@ -5,11 +5,13 @@
 
 import { modules, type ModuleId } from '@pixel-scientists/domain/platform';
 
+import { groupOf } from '../contracts/index.ts';
 import type {
   MonitoringBreakdown,
   PublicationKind,
   PublicationState,
   ReportKind,
+  TimeBucket,
 } from '../contracts/index.ts';
 
 const MONTHS = [
@@ -78,6 +80,39 @@ export function moduleName(module: string): string {
  */
 export function columnWords(column: string): string {
   return column.replace(/_minor$/, '').replaceAll('_', ' ');
+}
+
+/** A group in words: `outcome` is "Outcome", `month.submitted_at` is "Submitted at, by month". */
+export function groupWords(group: string): string {
+  const { column, bucket } = groupOf(group);
+  const words = plainName(columnWords(column));
+  return bucket === null ? words : `${words}, by ${bucket}`;
+}
+
+/**
+ * A period of time as a report groups it, in words: `2026-03` is "March
+ * 2026", `2026-Q1` is "January to March 2026" and `2026` is "2026".
+ */
+export function periodWords(period: string, bucket: TimeBucket): string {
+  const year = period.slice(0, 4);
+  if (bucket === 'year') return year;
+  if (bucket === 'quarter') {
+    const quarter = Number(period.slice(6));
+    const first = MONTHS[(quarter - 1) * 3];
+    const last = MONTHS[(quarter - 1) * 3 + 2];
+    return first === undefined || last === undefined ? period : `${first} to ${last} ${year}`;
+  }
+  const month = MONTHS[Number(period.slice(5)) - 1];
+  return month === undefined ? period : `${month} ${year}`;
+}
+
+/** A period's short name under a chart's column: "Mar 2026", "Q1 2026", "2026". */
+export function periodShort(period: string, bucket: TimeBucket): string {
+  const year = period.slice(0, 4);
+  if (bucket === 'year') return year;
+  if (bucket === 'quarter') return `Q${period.slice(6)} ${year}`;
+  const month = MONTHS[Number(period.slice(5)) - 1];
+  return month === undefined ? period : `${month.slice(0, 3)} ${year}`;
 }
 
 /** Whether a measure such as `sum.amount_minor` adds up money kept in minor units. */

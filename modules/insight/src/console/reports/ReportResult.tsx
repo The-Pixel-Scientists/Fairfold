@@ -4,8 +4,16 @@ import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import { DataTable } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import type { ReportDefinition, ReportResult } from '../../contracts/index.ts';
-import { columnWords, isMinorUnits, measureWords, plainName } from '../format.ts';
+import { groupOf } from '../../contracts/index.ts';
+import type { ReportDefinition, ReportResult, TimeBucket } from '../../contracts/index.ts';
+import {
+  groupWords,
+  isMinorUnits,
+  measureWords,
+  plainName,
+  periodShort,
+  periodWords,
+} from '../format.ts';
 
 type Cell = ReportResult['rows'][number][number];
 interface Line {
@@ -27,6 +35,34 @@ const STORED_CHOICE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 const showGroup = (value: Cell): string =>
   typeof value === 'string' && STORED_CHOICE.test(value) ? plainName(value) : show(value);
 
+/**
+ * A group's value as a person reads it: a period of time in words, a
+ * programme, round or organisation by the name the result gives it, and
+ * anything else as showGroup has it.
+ */
+function groupCell(
+  report: ReportDefinition,
+  result: ReportResult,
+  itemId: string,
+  value: Cell,
+): string {
+  const groups: Record<string, string> = report.groupBy;
+  const { bucket } = groupOf(groups[itemId] ?? '');
+  if (bucket !== null && typeof value === 'string') return periodWords(value, bucket);
+  const name = typeof value === 'string' ? result.names[itemId]?.[value] : undefined;
+  return name ?? showGroup(value);
+}
+
+/** The period of time a result is grouped by, where that is its only group. */
+export function timeBucketOf(report: ReportDefinition, result: ReportResult): TimeBucket | null {
+  const groups: Record<string, string> = report.groupBy;
+  const grouped = result.columns.filter(({ role }) => role === 'group');
+  const [only] = grouped;
+  return grouped.length === 1 && only !== undefined
+    ? groupOf(groups[only.itemId] ?? '').bucket
+    : null;
+}
+
 /** A measure's value: money kept in minor units shown in major units, with pence. */
 const showMeasure = (value: Cell, measure: string, currency?: Cell): string =>
   typeof value === 'number' && isMinorUnits(measure)
@@ -47,6 +83,8 @@ export const MAX_BARS = 25;
 export interface Bar {
   label: string;
   value: number;
+  /** A period of time's short name, for under a column of a chart over time. */
+  short?: string;
 }
 
 /**
@@ -63,13 +101,76 @@ export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | 
     if (typeof value !== 'number') return [];
     const measures: Record<string, string> = report.measures;
     const measure = measures[result.columns[measureAt]?.itemId ?? ''] ?? 'count';
+    const bucket = timeBucketOf(report, result);
+    const first = cells[groupAt[0] ?? 0];
     return [
       {
-        label: groupAt.map((index) => showGroup(cells[index] ?? null)).join(', '),
+        label: groupAt
+          .map((index) =>
+            groupCell(report, result, result.columns[index]?.itemId ?? '', cells[index] ?? null),
+          )
+          .join(', '),
         value: isMinorUnits(measure) ? value / 100 : value,
+        ...(bucket !== null && typeof first === 'string'
+          ? { short: periodShort(first, bucket) }
+          : {}),
       },
     ];
   });
+}
+
+/** The most columns a chart over time draws: the latest, where there are more. */
+export const MAX_COLUMNS = 60;
+
+/**
+ * A figure over time, as columns in the order the periods came, oldest on the
+ * left. Each column carries its period and figure in words for a screen
+ * reader and on hover; the first and last periods name the axis.
+ */
+export function Columns({ label, bars }: { label: string; bars: readonly Bar[] }) {
+  const shown = bars.slice(-MAX_COLUMNS);
+  const most = Math.max(1, ...shown.map(({ value }) => Math.abs(value)));
+  const first = shown[0];
+  const last = shown.at(-1);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted tabular-nums">
+        {`Highest: ${most.toLocaleString('en-GB')}`}
+      </p>
+      <ol aria-label={label} className="flex h-40 items-end gap-px border-b border-edge">
+        {shown.map((bar, index) => {
+          const words = `${bar.label}: ${bar.value.toLocaleString('en-GB')}`;
+          return (
+            <li
+              key={index}
+              className="flex h-full min-w-0 flex-1 flex-col justify-end"
+              title={words}
+            >
+              <span className="sr-only">{words}</span>
+              <span
+                aria-hidden="true"
+                className="w-full rounded-t-sm bg-accent"
+                style={{
+                  height: `${String(Math.max(bar.value === 0 ? 0 : 1, (Math.abs(bar.value) / most) * 100))}%`,
+                }}
+              />
+            </li>
+          );
+        })}
+      </ol>
+      {first !== undefined && last !== undefined && (
+        <p aria-hidden="true" className="flex justify-between gap-4 text-sm text-muted">
+          <span>{first.short ?? first.label}</span>
+          {shown.length > 1 && <span>{last.short ?? last.label}</span>}
+        </p>
+      )}
+      {bars.length > MAX_COLUMNS && (
+        <p className="text-sm text-muted">
+          {`The chart shows the latest ${String(MAX_COLUMNS)}. The table has them all.`}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -109,6 +210,24 @@ export function Bars({ label, bars }: { label: string; bars: readonly Bar[] }) {
   );
 }
 
+/** A result's chart: columns over time where it is grouped by a period alone, bars by group otherwise. */
+export function Chart({
+  report,
+  result,
+  bars,
+}: {
+  report: ReportDefinition;
+  result: ReportResult;
+  bars: readonly Bar[];
+}) {
+  const measure = measureLabel(report, result);
+  return timeBucketOf(report, result) === null ? (
+    <Bars label={`${report.name}: ${measure} by group`} bars={bars} />
+  ) : (
+    <Columns label={`${report.name}: ${measure} over time`} bars={bars} />
+  );
+}
+
 /** What a measure column is called, for a chart's label. */
 export function measureLabel(report: ReportDefinition, result: ReportResult): string {
   const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
@@ -140,13 +259,13 @@ export function WarehouseResult({
     key: itemId,
     header:
       role === 'group'
-        ? plainName(columnWords(groups[itemId] ?? ''))
+        ? groupWords(groups[itemId] ?? '')
         : measureName(measures[itemId] ?? 'count'),
     rowHeader: index === 0,
     align: role === 'measure' ? 'end' : 'start',
     cell: (line) =>
       role === 'group'
-        ? showGroup(line.cells[index] ?? null)
+        ? groupCell(report, result, itemId, line.cells[index] ?? null)
         : showMeasure(
             line.cells[index] ?? null,
             measures[itemId] ?? 'count',
@@ -156,9 +275,7 @@ export function WarehouseResult({
   const bars = chart ? barsOf(report, result) : null;
   return (
     <div className="flex flex-col gap-4">
-      {bars !== null && bars.length > 1 && (
-        <Bars label={`${report.name}: ${measureLabel(report, result)} by group`} bars={bars} />
-      )}
+      {bars !== null && bars.length > 1 && <Chart report={report} result={result} bars={bars} />}
       <DataTable
         caption={`${report.name}: figures`}
         captionHidden={captionHidden}

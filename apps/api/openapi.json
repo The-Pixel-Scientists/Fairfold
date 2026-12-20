@@ -318939,7 +318939,7 @@
                         },
                         "additionalProperties": {
                           "type": "string",
-                          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                          "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
                         }
                       },
                       "filters": {
@@ -319140,7 +319140,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -319646,7 +319646,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -320093,7 +320093,7 @@
                         },
                         "additionalProperties": {
                           "type": "string",
-                          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                          "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
                         }
                       },
                       "filters": {
@@ -320294,7 +320294,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -320756,7 +320756,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -321230,9 +321230,26 @@
                         "items": { "type": ["string", "number", "boolean", "null"] }
                       }
                     },
-                    "truncated": { "type": "boolean" }
+                    "truncated": { "type": "boolean" },
+                    "names": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "additionalProperties": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "additionalProperties": { "type": "string", "maxLength": 300 }
+                      }
+                    }
                   },
-                  "required": ["run", "columns", "rows", "truncated"],
+                  "required": ["run", "columns", "rows", "truncated", "names"],
                   "additionalProperties": false
                 }
               }

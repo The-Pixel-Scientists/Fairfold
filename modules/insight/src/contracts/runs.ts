@@ -41,6 +41,12 @@ export const reportResultSchema = z.object({
     .array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()])))
     .max(MAX_REPORT_ROWS),
   truncated: z.boolean(),
+  /**
+   * Names for the record ids in a group column, by the column's item id and
+   * then the id, such as a programme's title for its id, so the result
+   * reads in words. Only records whose names are not personal data.
+   */
+  names: z.record(idSchema, z.record(idSchema, z.string().max(300))),
 });
 
 export type ReportResult = z.infer<typeof reportResultSchema>;
