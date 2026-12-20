@@ -6,7 +6,7 @@
 // party through `PartyReads` and changes a party only through party's merge
 // contract.
 
-import type { ModuleId } from '@pixel-scientists/domain/platform';
+import { todayIn, type ModuleId } from '@pixel-scientists/domain/platform';
 import type {
   PartyAuditAction,
   PartyKind,
@@ -144,6 +144,16 @@ export function crmDb(tx: Tx) {
 }
 
 export type CrmDb = ReturnType<typeof crmDb>;
+
+/** Today's date, `YYYY-MM-DD`, where the funder is, not in UTC (#239). */
+export async function funderToday(db: CrmDb, now: Date = new Date()): Promise<string> {
+  const row = await db
+    .$extendTables<{ 'app.tenant': { id: string; timezone: string } }>()
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirst();
+  return todayIn(row?.timezone ?? 'Europe/London', now);
+}
 
 type Action = CrmAuditAction | PartyAuditAction;
 

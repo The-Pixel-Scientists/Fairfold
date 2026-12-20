@@ -44,6 +44,7 @@ import type { Args, GrantsDependencies, SentPaymentState } from '../programme/co
 import type { Tx } from '../programme/tables.ts';
 import { readCountries, replaceCountries } from './countries.ts';
 import { financeDb, minor } from './tables.ts';
+import { funderToday } from '@pixel-scientists/db';
 
 type Submission = { params: { submissionId: string } };
 type Instalment = { params: { submissionId: string; paymentId: string } };
@@ -105,7 +106,7 @@ export function financeHandlers(
             committedMinor: line.contractedMinor ?? line.plannedMinor,
             actualMinor: line.actualMinor,
           })),
-          new Date().toISOString().slice(0, 10),
+          await funderToday(tx),
         ),
       },
     };

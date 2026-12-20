@@ -24,7 +24,15 @@ import {
   type RelationshipList,
   type ShippedRelationshipKind,
 } from '../contracts/index.ts';
-import { iso, isTaken, type Args, type CrmDependencies, type Tx } from './context.ts';
+import {
+  crmDb,
+  funderToday,
+  iso,
+  isTaken,
+  type Args,
+  type CrmDependencies,
+  type Tx,
+} from './context.ts';
 
 type RelationshipTables = {
   'crm.relationship_kind': {
@@ -134,7 +142,7 @@ export function relationshipHandlers(deps: CrmDependencies) {
         )
       ).map((kind) => [kind.id, kind.label]),
     );
-    const day = new Date(deps.now?.() ?? Date.now()).toISOString().slice(0, 10);
+    const day = await funderToday(crmDb(tx), new Date(deps.now?.() ?? Date.now()));
     return rows.map((row, index) => {
       const other = others[index] ?? { id: row.to_party_id, kind: 'organisation' as const };
       const startsOn = dateText(row.starts_on);

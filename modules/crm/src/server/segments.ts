@@ -27,6 +27,7 @@ import {
   iso,
   isRefusedByRule,
   isTaken,
+  funderToday,
   nextCursor,
   PAGE,
   readCursor,
@@ -81,7 +82,7 @@ async function crmMatches(
     }
     case 'relationship': {
       const custom = /^[0-9a-f]{8}-/.test(value);
-      const day = new Date().toISOString().slice(0, 10);
+      const day = await funderToday(db);
       const rows = await db
         .selectFrom('crm.relationship')
         .select(['from_party_id', 'to_party_id'])
