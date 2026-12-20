@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { monitoringTemplate } from '@pixel-scientists/grants/contracts';
+import { labelledProblem } from '@pixel-scientists/ui';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -153,7 +154,7 @@ describe('the equality monitoring form', () => {
     const group = screen.getByRole('group', { name: first.label });
     expect(group.getAttribute('aria-describedby')).toBe(message.id);
     expect(group.contains(screen.getByRole('checkbox', { name: first.label }))).toBe(true);
-    expect(announced()).toContain(`${first.label}: ${message.textContent}`);
+    expect(announced()).toContain(labelledProblem(first.label, message.textContent));
   });
 
   it('starts from the template when the draft holds application questions', async () => {

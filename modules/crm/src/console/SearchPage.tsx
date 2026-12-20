@@ -3,7 +3,6 @@
 import {
   Button,
   DataTable,
-  EmptyState,
   ErrorSummary,
   FormField,
   Input,
@@ -20,6 +19,7 @@ import { useLayoutEffect, useState } from 'react';
 
 import type { PartySearchPage } from '../contracts/index.ts';
 import { search } from './loaders.ts';
+import { Overview } from './Overview.tsx';
 import { organisationPath, personPath } from './paths.ts';
 import { buildRequest, forget, noFilters, recall, remember } from './search.ts';
 import type { Filters } from './search.ts';
@@ -172,9 +172,7 @@ export default function SearchPage() {
         {results === null ? '' : countWords(results.length, nextCursor !== null)}
       </p>
       {results === null ? (
-        <EmptyState title="Search to find a record">
-          <p>Enter at least 2 characters of a name, email address or number, then search.</p>
-        </EmptyState>
+        <Overview />
       ) : (
         <div
           onClickCapture={() => {

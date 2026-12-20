@@ -42,6 +42,25 @@ const routes: readonly RouteDefinition[] = [
 
 type Handler = (body: unknown) => { status: number; body?: unknown };
 
+/** What the search page opens on before a search; answered for every test and not counted as sent. */
+const opening: Record<string, { status: number; body?: unknown }> = {
+  'GET /console/crm/overview': {
+    status: 200,
+    body: {
+      organisations: 0,
+      people: 0,
+      recentlyOpened: [],
+      recentlyChanged: [],
+      myLists: [],
+      mySegments: [],
+    },
+  },
+  'GET /console/organisation-change-requests?state=pending': {
+    status: 200,
+    body: { requests: [], pending: 0 },
+  },
+};
+
 /** Answers fetch for the keys given and records every request, so nothing unexpected is sent. */
 function stubFetch(handlers: Record<string, Handler | { status: number; body?: unknown }>) {
   const sent: { key: string; body: unknown }[] = [];
@@ -50,6 +69,15 @@ function stubFetch(handlers: Record<string, Handler | { status: number; body?: u
     vi.fn((url: string, init: RequestInit) => {
       const key = `${init.method ?? 'GET'} ${url.replace(/^\/api/, '')}`;
       const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+      const opened = opening[key];
+      if (opened !== undefined && handlers[key] === undefined) {
+        return Promise.resolve(
+          new Response(JSON.stringify(opened.body), {
+            status: opened.status,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
       sent.push({ key, body });
       const handler = handlers[key];
       if (handler === undefined) return Promise.reject(new Error(`Unexpected request: ${key}`));
