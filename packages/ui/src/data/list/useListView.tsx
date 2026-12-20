@@ -60,6 +60,12 @@ export interface ListViewOptions<Row> {
   csv?: readonly ListCsvColumn<Row>[];
   /** The file name without its extension. The date is added. */
   fileName?: string;
+  /**
+   * For a page that shows more than one list: what this one is called there,
+   * such as "Coming up", and the prefix that keeps its search, filters, sort
+   * and page apart from the others' in the address, such as `past`.
+   */
+  among?: { title: string; scope: string };
 }
 
 export interface ListView<Row> {
@@ -124,19 +130,21 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
   const location = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(location.search);
+  const scope = options.among?.scope;
+  const key = (name: string) => (scope === undefined ? name : `${scope}.${name}`);
 
-  const q = params.get('q') ?? '';
+  const q = params.get(key('q')) ?? '';
   const chosen = new Map<string, string>();
   for (const filter of filters) {
-    const value = params.get(filter.key);
+    const value = params.get(key(filter.key));
     if (value !== null && filter.options.some((option) => option.value === value)) {
       chosen.set(filter.key, value);
     }
   }
-  const sortKey = params.get('sort');
+  const sortKey = params.get(key('sort'));
   const sort: SortState | undefined =
     sortKey !== null && Object.hasOwn(sorts, sortKey)
-      ? { key: sortKey, direction: params.get('dir') === 'desc' ? 'descending' : 'ascending' }
+      ? { key: sortKey, direction: params.get(key('dir')) === 'desc' ? 'descending' : 'ascending' }
       : defaultSort;
 
   const words = fold(q).split(/\s+/).filter(Boolean);
@@ -159,7 +167,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
         );
 
   const pages = Math.max(1, Math.ceil(ordered.length / pageSize));
-  const asked = Number.parseInt(params.get('page') ?? '1', 10);
+  const asked = Number.parseInt(params.get(key('page')) ?? '1', 10);
   const page = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), pages) : 1;
   const shown = ordered.slice((page - 1) * pageSize, page * pageSize);
   const narrowed = q !== '' || chosen.size > 0;
@@ -167,11 +175,11 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
   /** Goes to the same page with these parameters changed; null takes one off. */
   const go = (change: Record<string, string | null>, keepPage = false) => {
     const next = new URLSearchParams(location.search);
-    for (const [key, value] of Object.entries(change)) {
-      if (value === null || value === '') next.delete(key);
-      else next.set(key, value);
+    for (const [name, value] of Object.entries(change)) {
+      if (value === null || value === '') next.delete(key(name));
+      else next.set(key(name), value);
     }
-    if (!keepPage) next.delete('page');
+    if (!keepPage) next.delete(key('page'));
     const text = next.toString();
     navigate(`${location.pathname}${text === '' ? '' : `?${text}`}`, { replace: true });
   };
@@ -199,6 +207,11 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
       key={q}
       q={q}
       search={search}
+      searchName={
+        options.among === undefined
+          ? undefined
+          : `Search ${noun.other}: ${options.among.title.toLocaleLowerCase('en-GB')}`
+      }
       filters={filters}
       chosen={chosen}
       go={go}
@@ -212,7 +225,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
             fileName={options.fileName ?? slug(noun.other)}
             csv={csv}
             rows={ordered}
-            filters={[...chosen].map(([key, value]) => `${key}=${value}`)}
+            filters={[...chosen].map(([name, value]) => `${name}=${value}`)}
             searched={q !== ''}
           />
         )
@@ -223,7 +236,11 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
   const pager =
     pages <= 1 ? null : (
       <nav
-        aria-label={`Pages of ${noun.other}`}
+        aria-label={
+          options.among === undefined
+            ? `Pages of ${noun.other}`
+            : `Pages of ${noun.other}: ${options.among.title.toLocaleLowerCase('en-GB')}`
+        }
         className="flex flex-wrap items-center gap-4 text-body"
       >
         {page > 1 && (
@@ -258,6 +275,8 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
 interface ToolbarProps<Row> {
   q: string;
   search: ListViewOptions<Row>['search'];
+  /** Names the search when the page has more than one. */
+  searchName: string | undefined;
   filters: readonly ListFilter<Row>[];
   chosen: ReadonlyMap<string, string>;
   go: (change: Record<string, string | null>) => void;
@@ -270,6 +289,7 @@ interface ToolbarProps<Row> {
 function Toolbar<Row>({
   q,
   search,
+  searchName,
   filters,
   chosen,
   go,
@@ -287,6 +307,7 @@ function Toolbar<Row>({
           {search !== undefined && (
             <form
               role="search"
+              aria-label={searchName}
               className="flex max-w-full min-w-0 items-end gap-2"
               onSubmit={(event) => {
                 event.preventDefault();

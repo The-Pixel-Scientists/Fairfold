@@ -120,6 +120,37 @@ describe('the events list', () => {
     );
   });
 
+  it('searches each list on its own', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...session(),
+      [api.list]: ok({
+        figures: {
+          upcoming: 1,
+          heldLastYear: 1,
+          attendedLastYear: 1,
+          peopleLastYear: 1,
+          turnoutPercent: 100,
+        },
+        events: [
+          { ...held, id: uuid(9), title: 'Spring briefing', startsOn: '2999-03-01', endsOn: null },
+          held,
+        ],
+      }),
+    });
+    openConsole('/northfield/communications/events');
+    expect(await heading('Events')).toBeTruthy();
+
+    const search = screen.getByRole('search', { name: 'Search events: coming up' });
+    expect(screen.getByRole('search', { name: 'Search events: held and cancelled' })).toBeTruthy();
+    await user.type(within(search).getByRole('searchbox'), 'nothing like it');
+    await user.click(within(search).getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('0 events of 1 match')).toBeTruthy();
+    const past = screen.getByRole('table', { name: 'Held and cancelled' });
+    expect(within(past).getAllByRole('row')[1]?.textContent).toContain('Grantee convening');
+  });
+
   it('says what to do when there are none, and hides the controls from a reader', async () => {
     stubApi({
       ...session({ roles: ['analyst'] }),

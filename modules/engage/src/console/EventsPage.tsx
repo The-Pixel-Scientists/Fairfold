@@ -91,6 +91,7 @@ function EventTable({ caption, rows }: { caption: string; rows: readonly EventSu
   const columns = useColumns();
   const view = useListView({
     list: caption === 'Coming up' ? 'events_coming' : 'events_past',
+    among: { title: caption, scope: caption === 'Coming up' ? 'coming' : 'past' },
     noun: { one: 'event', other: 'events' },
     rows,
     search: {
