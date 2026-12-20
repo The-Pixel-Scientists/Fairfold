@@ -175,7 +175,7 @@ function Content({ initial }: { initial: PublicationRun }) {
           { term: 'Kind', value: publicationKindLabels[run.kind] },
           { term: 'Period', value: period(run) },
           { term: 'State', value: stateWords(run, who) },
-          { term: 'Prepared by', value: who(run.preparedByMembershipId) },
+          { term: 'Prepared by', value: who(run.preparedByMembershipId, run.preparedByName) },
           { term: 'Prepared on', value: formatDate(run.createdAt, timeZone) },
         ]}
       />

@@ -43,19 +43,25 @@ export function selectRuns(tx: Tx) {
 
 type Row = Awaited<ReturnType<ReturnType<typeof selectRuns>['executeTakeFirstOrThrow']>>;
 
-const toRun = (row: Row): PublicationRun => ({
-  id: row.id,
-  kind: row.kind as PublicationKind,
-  periodStart: row.period_start,
-  periodEnd: row.period_end,
-  state: row.state as PublicationState,
-  outputFileId: row.output_file_id,
-  errorCode: row.error_code,
-  preparedByMembershipId: row.prepared_by,
-  createdAt: iso(row.created_at),
-  submittedByMembershipId: row.submitted_by,
-  submittedAt: row.submitted_at === null ? null : iso(row.submitted_at),
-});
+type Names = ReadonlyMap<string, string | null>;
+
+const toRun =
+  (names: Names) =>
+  (row: Row): PublicationRun => ({
+    id: row.id,
+    kind: row.kind as PublicationKind,
+    periodStart: row.period_start,
+    periodEnd: row.period_end,
+    state: row.state as PublicationState,
+    outputFileId: row.output_file_id,
+    errorCode: row.error_code,
+    preparedByMembershipId: row.prepared_by,
+    preparedByName: names.get(row.prepared_by) ?? null,
+    createdAt: iso(row.created_at),
+    submittedByMembershipId: row.submitted_by,
+    submittedByName: row.submitted_by === null ? null : (names.get(row.submitted_by) ?? null),
+    submittedAt: row.submitted_at === null ? null : iso(row.submitted_at),
+  });
 
 /** What a run's audit event records: the run's own fields, never its output. */
 export const runChanges = (
@@ -89,14 +95,32 @@ export interface Requester {
 export interface RunDependencies extends Pick<InsightDependencies, 'notFound' | 'refuse'> {
   /** Sends the preparation job for a run, in the request's transaction. The payload is the run's id. */
   readonly sendPrepareJob: (tx: Tx, runId: string, requester: Requester) => Promise<void>;
+  /** The names of members by membership id, as their records hold them now (#286). */
+  readonly memberNames: (
+    tx: Tx,
+    membershipIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
 }
 
 export function runHandlers(deps: RunDependencies) {
+  /** The runs, with the names of who prepared and submitted each. */
+  async function named(tx: Tx, rows: readonly Row[]): Promise<PublicationRun[]> {
+    const names = await deps.memberNames(
+      tx,
+      rows.flatMap((row) =>
+        row.submitted_by === null ? [row.prepared_by] : [row.prepared_by, row.submitted_by],
+      ),
+    );
+    return rows.map(toRun(names));
+  }
+
   async function readRun(tx: Tx, runId: string, lock = false): Promise<PublicationRun> {
     const query = selectRuns(tx).where('id', '=', runId);
     const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    return toRun(row);
+    const [run] = await named(tx, [row]);
+    if (run === undefined) throw deps.notFound();
+    return run;
   }
 
   async function listPublicationRuns({ tx }: Args<unknown>): Promise<PublicationRunList> {
@@ -105,7 +129,7 @@ export function runHandlers(deps: RunDependencies) {
       .orderBy('id', 'desc')
       .limit(MAX_LISTED)
       .execute();
-    return { runs: rows.map(toRun) };
+    return { runs: await named(tx, rows) };
   }
 
   async function getPublicationRun({

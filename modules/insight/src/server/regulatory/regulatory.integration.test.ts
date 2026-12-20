@@ -55,6 +55,9 @@ const handlers = regulatoryHandlers({
     sentFor.push(requester);
     return Promise.resolve();
   },
+  // Who has a name, as a stand-in for the platform's lookup (#286).
+  memberNames: (_tx, ids) =>
+    Promise.resolve(new Map(ids.map((id) => [id, `Member ${id.slice(0, 4)}`] as const))),
 });
 
 /** What the stand-ins answer, and what they were asked. */
@@ -313,7 +316,9 @@ describe('preparing a run', () => {
       outputFileId: null,
       errorCode: null,
       preparedByMembershipId: a.member,
+      preparedByName: `Member ${a.member.slice(0, 4)}`,
       submittedByMembershipId: null,
+      submittedByName: null,
     });
     expect(sent).toEqual([run.id]);
     expect(sentFor).toEqual([{ membershipId: a.member, requestId }]);

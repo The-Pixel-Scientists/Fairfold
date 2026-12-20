@@ -73,6 +73,8 @@ export const approvalRequestSchema = z.strictObject({
   approvals: z.int().min(0).max(MAX_APPROVERS),
   /** The membership that asked. */
   requestedBy: idSchema,
+  /** Their name as their record holds it now; null where none is on record (#286). */
+  requestedByName: z.string().nullable(),
   requestedAt: time,
   /** Overdue once past; it stays pending. */
   dueAt: time.nullable(),
@@ -85,6 +87,8 @@ export type ApprovalRequest = z.infer<typeof approvalRequestSchema>;
 
 export const approvalDecisionSchema = z.strictObject({
   decidedBy: idSchema,
+  /** Their name as their record holds it now; null where none is on record (#286). */
+  decidedByName: z.string().nullable(),
   outcome: z.enum(decisionOutcomes),
   /** Set on a rejection. */
   reasonCode: rejectionReasonSchema.nullable(),

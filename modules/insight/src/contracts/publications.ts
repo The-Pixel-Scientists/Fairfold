@@ -47,8 +47,12 @@ export const publicationRunSchema = z.object({
     .regex(/^[a-z_]+$/)
     .nullable(),
   preparedByMembershipId: idSchema,
+  /** Their name as their record holds it now; null where none is on record (#286). */
+  preparedByName: z.string().nullable(),
   createdAt: z.iso.datetime(),
   submittedByMembershipId: idSchema.nullable(),
+  /** Their name as their record holds it now; null where none is on record or not submitted. */
+  submittedByName: z.string().nullable(),
   submittedAt: z.iso.datetime().nullable(),
 });
 

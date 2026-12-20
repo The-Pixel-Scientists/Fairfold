@@ -65,6 +65,7 @@ import { settingsTables } from '../platform/settings/tables.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
 import { jobActor } from '../worker/job-actor.ts';
+import { memberNames } from '../platform/members/names.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
 import { grantsWarehouseWithPayments } from './grants-warehouse.ts';
@@ -209,6 +210,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
         { singletonOn: ['runId'] },
       );
     },
+    memberNames,
   });
 
   const prepare = preparePublication({

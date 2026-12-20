@@ -65,7 +65,10 @@ function Inbox() {
             {
               key: 'by',
               header: 'Requested by',
-              cell: ({ requestedBy }) => (requestedBy === selfId ? 'You' : 'A colleague'),
+              cell: ({ requestedBy, requestedByName }) =>
+                requestedBy === selfId
+                  ? 'You'
+                  : (requestedByName ?? 'A colleague with no name on record'),
             },
             {
               key: 'at',

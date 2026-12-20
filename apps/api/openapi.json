@@ -2701,6 +2701,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "requestedByName": { "type": ["string", "null"] },
                           "requestedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -2751,6 +2752,7 @@
                           "requiredApprovals",
                           "approvals",
                           "requestedBy",
+                          "requestedByName",
                           "requestedAt",
                           "dueAt",
                           "closedAt",
@@ -3006,6 +3008,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "requestedByName": { "type": ["string", "null"] },
                     "requestedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3055,6 +3058,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "decidedByName": { "type": ["string", "null"] },
                           "outcome": { "type": "string", "enum": ["approve", "reject"] },
                           "reasonCode": {
                             "anyOf": [
@@ -3077,7 +3081,13 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           }
                         },
-                        "required": ["decidedBy", "outcome", "reasonCode", "decidedAt"],
+                        "required": [
+                          "decidedBy",
+                          "decidedByName",
+                          "outcome",
+                          "reasonCode",
+                          "decidedAt"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3094,6 +3104,7 @@
                     "requiredApprovals",
                     "approvals",
                     "requestedBy",
+                    "requestedByName",
                     "requestedAt",
                     "dueAt",
                     "closedAt",
@@ -3351,6 +3362,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "requestedByName": { "type": ["string", "null"] },
                     "requestedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3400,6 +3412,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "decidedByName": { "type": ["string", "null"] },
                           "outcome": { "type": "string", "enum": ["approve", "reject"] },
                           "reasonCode": {
                             "anyOf": [
@@ -3422,7 +3435,13 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           }
                         },
-                        "required": ["decidedBy", "outcome", "reasonCode", "decidedAt"],
+                        "required": [
+                          "decidedBy",
+                          "decidedByName",
+                          "outcome",
+                          "reasonCode",
+                          "decidedAt"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3439,6 +3458,7 @@
                     "requiredApprovals",
                     "approvals",
                     "requestedBy",
+                    "requestedByName",
                     "requestedAt",
                     "dueAt",
                     "closedAt",
@@ -3764,6 +3784,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "requestedByName": { "type": ["string", "null"] },
                     "requestedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3813,6 +3834,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "decidedByName": { "type": ["string", "null"] },
                           "outcome": { "type": "string", "enum": ["approve", "reject"] },
                           "reasonCode": {
                             "anyOf": [
@@ -3835,7 +3857,13 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           }
                         },
-                        "required": ["decidedBy", "outcome", "reasonCode", "decidedAt"],
+                        "required": [
+                          "decidedBy",
+                          "decidedByName",
+                          "outcome",
+                          "reasonCode",
+                          "decidedAt"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3852,6 +3880,7 @@
                     "requiredApprovals",
                     "approvals",
                     "requestedBy",
+                    "requestedByName",
                     "requestedAt",
                     "dueAt",
                     "closedAt",
@@ -4161,6 +4190,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "requestedByName": { "type": ["string", "null"] },
                     "requestedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -4210,6 +4240,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "decidedByName": { "type": ["string", "null"] },
                           "outcome": { "type": "string", "enum": ["approve", "reject"] },
                           "reasonCode": {
                             "anyOf": [
@@ -4232,7 +4263,13 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           }
                         },
-                        "required": ["decidedBy", "outcome", "reasonCode", "decidedAt"],
+                        "required": [
+                          "decidedBy",
+                          "decidedByName",
+                          "outcome",
+                          "reasonCode",
+                          "decidedAt"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -4249,6 +4286,7 @@
                     "requiredApprovals",
                     "approvals",
                     "requestedBy",
+                    "requestedByName",
                     "requestedAt",
                     "dueAt",
                     "closedAt",
@@ -331677,6 +331715,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "preparedByName": { "type": ["string", "null"] },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -331692,6 +331731,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "submittedByName": { "type": ["string", "null"] },
                           "submittedAt": {
                             "anyOf": [
                               {
@@ -331712,8 +331752,10 @@
                           "outputFileId",
                           "errorCode",
                           "preparedByMembershipId",
+                          "preparedByName",
                           "createdAt",
                           "submittedByMembershipId",
+                          "submittedByName",
                           "submittedAt"
                         ],
                         "additionalProperties": false
@@ -331996,6 +332038,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "preparedByName": { "type": ["string", "null"] },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -332011,6 +332054,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "submittedByName": { "type": ["string", "null"] },
                     "submittedAt": {
                       "anyOf": [
                         {
@@ -332031,8 +332075,10 @@
                     "outputFileId",
                     "errorCode",
                     "preparedByMembershipId",
+                    "preparedByName",
                     "createdAt",
                     "submittedByMembershipId",
+                    "submittedByName",
                     "submittedAt"
                   ],
                   "additionalProperties": false
@@ -332328,6 +332374,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "preparedByName": { "type": ["string", "null"] },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -332343,6 +332390,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "submittedByName": { "type": ["string", "null"] },
                     "submittedAt": {
                       "anyOf": [
                         {
@@ -332363,8 +332411,10 @@
                     "outputFileId",
                     "errorCode",
                     "preparedByMembershipId",
+                    "preparedByName",
                     "createdAt",
                     "submittedByMembershipId",
+                    "submittedByName",
                     "submittedAt"
                   ],
                   "additionalProperties": false
@@ -332616,6 +332666,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "preparedByName": { "type": ["string", "null"] },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -332631,6 +332682,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "submittedByName": { "type": ["string", "null"] },
                     "submittedAt": {
                       "anyOf": [
                         {
@@ -332651,8 +332703,10 @@
                     "outputFileId",
                     "errorCode",
                     "preparedByMembershipId",
+                    "preparedByName",
                     "createdAt",
                     "submittedByMembershipId",
+                    "submittedByName",
                     "submittedAt"
                   ],
                   "additionalProperties": false
