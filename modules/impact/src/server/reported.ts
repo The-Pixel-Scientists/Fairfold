@@ -18,6 +18,8 @@ import {
   MAX_FIGURE_EVIDENCE,
   type ApplicantFigures,
   type FigureQuestion,
+  type GrantFigures,
+  type GrantFiguresQuery,
   type IndicatorUnit,
   type ReportableIndicator,
   type ReportedFigure,
@@ -461,6 +463,60 @@ export function reportedHandlers(deps: ImpactDependencies) {
     };
   }
 
+  /** One grant's figures across every framework, each with its framework and indicator named (#275). */
+  async function listGrantFigures({
+    tx,
+    input,
+  }: Args<{ query: GrantFiguresQuery }>): Promise<GrantFigures> {
+    const db = impactDb(tx);
+    const rows = await selectFigures(db)
+      .where('f.application_id', '=', input.query.applicationId)
+      .orderBy('f.period_end', 'desc')
+      .orderBy('f.created_at', 'desc')
+      .limit(MAX_LISTED_FIGURES)
+      .execute();
+    if (rows.length === 0) return { figures: [] };
+    const frameworkIds = [...new Set(rows.map((row) => row.framework_id))];
+    const frameworks = new Map(
+      (
+        await db
+          .selectFrom('impact.framework')
+          .select(['id', 'name'])
+          .where('id', 'in', frameworkIds)
+          .execute()
+      ).map((row) => [row.id, row.name]),
+    );
+    const indicators = new Map(
+      (
+        await db
+          .selectFrom('impact.indicator')
+          .select(['framework_id', 'id', 'name', 'unit', 'unit_label'])
+          .where('framework_id', 'in', frameworkIds)
+          .execute()
+      ).map((row) => [`${row.framework_id}:${row.id}`, row]),
+    );
+    const evidence = await evidenceOf(
+      db,
+      rows.map((row) => row.id),
+    );
+    return {
+      figures: rows.map((row) => {
+        const { evidence: files, ...shown } = toFigure(row, evidence.get(row.id) ?? []);
+        const indicator = indicators.get(`${row.framework_id}:${row.indicator_id}`);
+        return {
+          ...shown,
+          evidenceCount: files.length,
+          framework: { id: row.framework_id, name: frameworks.get(row.framework_id) ?? '' },
+          indicator: {
+            name: indicator?.name ?? '',
+            unit: (indicator?.unit ?? 'number') as IndicatorUnit,
+            unitLabel: indicator?.unit_label ?? '',
+          },
+        };
+      }),
+    };
+  }
+
   /** A figure staff may still review, locked. */
   async function waitingFigure(tx: Tx, figureId: string) {
     const row = await selectFigures(impactDb(tx))
@@ -584,6 +640,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
     removeFigureEvidence,
     downloadFigureEvidence,
     listReportedFigures,
+    listGrantFigures,
     acceptFigure,
     queryFigure,
     downloadReportedEvidence,

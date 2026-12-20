@@ -1073,6 +1073,7 @@ export function composeModules(
       route(impactRoutes.removeFigureEvidence, impact.removeFigureEvidence),
       route(impactRoutes.downloadFigureEvidence, impact.downloadFigureEvidence),
       route(impactRoutes.listReportedFigures, impact.listReportedFigures),
+      route(impactRoutes.listGrantFigures, impact.listGrantFigures),
       route(impactRoutes.acceptFigure, impact.acceptFigure),
       route(impactRoutes.queryFigure, impact.queryFigure),
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),

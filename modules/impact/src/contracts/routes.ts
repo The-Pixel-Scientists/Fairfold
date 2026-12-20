@@ -37,6 +37,8 @@ import {
 import {
   applicantFiguresSchema,
   figureQuestionSchema,
+  grantFiguresQuerySchema,
+  grantFiguresSchema,
   reportedFigureInputSchema,
   reportedFigureListSchema,
   reportedFigureQuerySchema,
@@ -392,6 +394,16 @@ export const listReportedFigures = defineRoute({
   responses: { 200: reportedFigureListSchema },
 });
 
+export const listGrantFigures = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/grant-figures',
+  outside: { carries: 'personal', tool: 'list_grant_figures' },
+  summary: "List the figures one grant's grantee reported, across every framework, latest first",
+  query: grantFiguresQuerySchema,
+  responses: { 200: grantFiguresSchema },
+});
+
 export const acceptFigure = defineRoute({
   ...record,
   ...figure,
@@ -453,6 +465,7 @@ export const impactRoutes = {
   removeFigureEvidence,
   downloadFigureEvidence,
   listReportedFigures,
+  listGrantFigures,
   acceptFigure,
   queryFigure,
   downloadReportedEvidence,

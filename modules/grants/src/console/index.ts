@@ -354,3 +354,6 @@ export {
   OrganisationPartnershipsPanel,
   PersonPartnershipsPanel,
 } from './partners/OrganisationPartnerships.tsx';
+
+export { GrantExtensions } from './extensions.tsx';
+export type { GrantExtension, GrantPartProps } from './extensions.tsx';

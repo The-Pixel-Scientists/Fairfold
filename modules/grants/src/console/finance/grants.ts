@@ -246,9 +246,12 @@ export function stepsFor(grant: Grant, today: string): Step[] {
 }
 
 /** A payment's state in words, as the grant's schedule shows it. */
-export function paymentWords(payment: Payment, today: string): { text: string; tone: TagTone } {
+export function paymentWords(
+  payment: Payment,
+  today: string,
+): { text: string; tone: TagTone; on?: string } {
   if (payment.paidOn !== null)
-    return { text: `Paid ${formatDate(payment.paidOn)}`, tone: 'success' };
+    return { text: 'Paid', tone: 'success', on: formatDate(payment.paidOn) };
   if (payment.sent !== null) {
     return payment.sent.status === 'cancelled'
       ? { text: 'Cancelled in Payments', tone: 'danger' }

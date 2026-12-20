@@ -4,8 +4,9 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { consoleSession, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+import { SESSION } from '../programme/fixtures.ts';
 import { detail, ids, manager, ok, uuid } from './fixtures.ts';
 
 setUpConsoleTests();
@@ -119,96 +120,100 @@ describe('the grants register', () => {
   });
 });
 
+/** What a grant's page reads, for the grant made on `one`. */
+function grantStubs() {
+  const base = `/console/submissions/${one.id}`;
+  return {
+    [`GET ${base}`]: ok(one),
+    [`GET ${base}/award`]: ok({
+      currency: 'GBP',
+      awardMinor: 1_200_000,
+      decidedMinor: 1_000_000,
+      financeReference: null,
+      repaidMinor: 0,
+      writtenBackMinor: 0,
+      stillToPayMinor: 0,
+      repayments: [],
+      released: true,
+      paidMinor: 600_000,
+      budgetUnderspendMinor: 0,
+      agreement: {
+        id: uuid(801),
+        terms: 'Terms',
+        state: 'accepted',
+        offeredAt: '2026-12-01T10:00:00.000Z',
+        acceptedAt: '2026-12-03T10:00:00.000Z',
+      },
+      conditions: [],
+      reports: [
+        { id: uuid(821), title: 'First year report', dueOn: '2027-01-31', state: 'submitted' },
+      ],
+      variations: [],
+      closeout: null,
+      closeBlockers: ['reports_open'],
+    }),
+    [`GET ${base}/payments`]: ok({
+      currency: 'GBP',
+      awardMinor: 1_200_000,
+      paymentsOn: true,
+      changes: 'by_variation',
+      payments: [
+        {
+          id: uuid(811),
+          dueOn: '2026-12-15',
+          amountMinor: 600_000,
+          basis: 'liability',
+          condition: '',
+          paidOn: '2026-12-14',
+          sent: null,
+          held: null,
+        },
+        {
+          id: uuid(812),
+          dueOn: '2099-06-15',
+          amountMinor: 600_000,
+          basis: 'liability',
+          condition: '',
+          paidOn: null,
+          sent: null,
+          held: null,
+        },
+      ],
+      totals: { scheduledMinor: 1_200_000, paidMinor: 600_000, unscheduledMinor: 0 },
+    }),
+    [`GET ${base}/budget`]: ok({
+      currency: 'GBP',
+      lines: [],
+      totals: { plannedMinor: 0, contractedMinor: 0, actualMinor: 0, underspendMinor: 0 },
+    }),
+    [`GET ${base}/progress-reports`]: ok({
+      reports: [
+        {
+          id: uuid(821),
+          title: 'First year report',
+          dueOn: '2027-01-31',
+          state: 'submitted',
+          step: 'to_review',
+          submittedAt: '2027-01-30T10:00:00.000Z',
+          opensOn: '2027-01-17',
+          writable: false,
+          returnNotes: [],
+          daysLate: 0,
+          reminders: 0,
+          remindedAt: null,
+          body: 'It went well.',
+          definition: null,
+          answers: {},
+          reviewedAt: null,
+        },
+      ],
+    }),
+  };
+}
+
 describe('a grant’s page', () => {
   it('leads with its figures and what needs doing, then its payments and reports', async () => {
-    const base = `/console/submissions/${one.id}`;
-    stubApi({
-      ...manager(),
-      [`GET ${base}`]: ok(one),
-      [`GET ${base}/award`]: ok({
-        currency: 'GBP',
-        awardMinor: 1_200_000,
-        decidedMinor: 1_000_000,
-        financeReference: null,
-        repaidMinor: 0,
-        writtenBackMinor: 0,
-        stillToPayMinor: 0,
-        repayments: [],
-        released: true,
-        paidMinor: 600_000,
-        budgetUnderspendMinor: 0,
-        agreement: {
-          id: uuid(801),
-          terms: 'Terms',
-          state: 'accepted',
-          offeredAt: '2026-12-01T10:00:00.000Z',
-          acceptedAt: '2026-12-03T10:00:00.000Z',
-        },
-        conditions: [],
-        reports: [
-          { id: uuid(821), title: 'First year report', dueOn: '2027-01-31', state: 'submitted' },
-        ],
-        variations: [],
-        closeout: null,
-        closeBlockers: ['reports_open'],
-      }),
-      [`GET ${base}/payments`]: ok({
-        currency: 'GBP',
-        awardMinor: 1_200_000,
-        paymentsOn: true,
-        changes: 'by_variation',
-        payments: [
-          {
-            id: uuid(811),
-            dueOn: '2026-12-15',
-            amountMinor: 600_000,
-            basis: 'liability',
-            condition: '',
-            paidOn: '2026-12-14',
-            sent: null,
-            held: null,
-          },
-          {
-            id: uuid(812),
-            dueOn: '2099-06-15',
-            amountMinor: 600_000,
-            basis: 'liability',
-            condition: '',
-            paidOn: null,
-            sent: null,
-            held: null,
-          },
-        ],
-        totals: { scheduledMinor: 1_200_000, paidMinor: 600_000, unscheduledMinor: 0 },
-      }),
-      [`GET ${base}/budget`]: ok({
-        currency: 'GBP',
-        lines: [],
-        totals: { plannedMinor: 0, contractedMinor: 0, actualMinor: 0, underspendMinor: 0 },
-      }),
-      [`GET ${base}/progress-reports`]: ok({
-        reports: [
-          {
-            id: uuid(821),
-            title: 'First year report',
-            dueOn: '2027-01-31',
-            state: 'submitted',
-            step: 'to_review',
-            submittedAt: '2027-01-30T10:00:00.000Z',
-            opensOn: '2027-01-17',
-            writable: false,
-            returnNotes: [],
-            daysLate: 0,
-            reminders: 0,
-            remindedAt: null,
-            body: 'It went well.',
-            definition: null,
-            answers: {},
-            reviewedAt: null,
-          },
-        ],
-      }),
-    });
+    stubApi({ ...manager(), ...grantStubs() });
     openConsole(`/northfield/grants/${one.id}`);
 
     expect(
@@ -223,9 +228,49 @@ describe('a grant’s page', () => {
       within(steps).getByRole('link', { name: 'Review the report' }).getAttribute('href'),
     ).toBe(`/northfield/submissions/${one.id}#reports`);
     const payments = screen.getByRole('table', { name: 'Payment schedule' });
-    expect(within(payments).getByText('Paid 14 December 2026')).toBeTruthy();
+    expect(within(payments).getByText('Paid')).toBeTruthy();
+    expect(within(payments).getByText('14 December 2026')).toBeTruthy();
     expect(within(payments).getByText('Scheduled')).toBeTruthy();
     // One in the menu, one in the breadcrumbs.
     expect(screen.getAllByRole('link', { name: 'Grants' })).toHaveLength(2);
+  });
+  it('shows what the grantee reported to Impact, when Impact is on (#275)', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'impact'] })),
+      ...grantStubs(),
+      [`GET /console/grant-figures?applicationId=${one.id}`]: ok({
+        figures: [
+          {
+            id: uuid(901),
+            frameworkId: uuid(902),
+            indicatorId: uuid(903),
+            applicationId: one.id,
+            programmeId: ids.programme,
+            periodStart: '2026-07-01',
+            periodEnd: '2026-09-30',
+            value: 34,
+            note: '',
+            state: 'submitted',
+            question: '',
+            resultId: null,
+            reportedAt: '2026-10-02T10:00:00.000Z',
+            updatedAt: '2026-10-02T10:00:00.000Z',
+            evidenceCount: 0,
+            framework: { id: uuid(902), name: 'Connected communities' },
+            indicator: { name: 'Devices lent or given', unit: 'count', unitLabel: 'devices' },
+          },
+        ],
+      }),
+    });
+    openConsole(`/northfield/grants/${one.id}`);
+
+    const figures = await screen.findByRole('table', { name: 'Figures the grantee reported' });
+    expect(within(figures).getByText('Devices lent or given')).toBeTruthy();
+    expect(within(figures).getByText('34 devices')).toBeTruthy();
+    expect(within(figures).getByText('Waiting for you')).toBeTruthy();
+    expect(
+      within(figures).getByRole('link', { name: 'Connected communities' }).getAttribute('href'),
+    ).toBe(`/northfield/impact/${uuid(902)}`);
+    expect(screen.getByText(/1 is waiting for you on the framework's page/)).toBeTruthy();
   });
 });

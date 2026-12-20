@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What the other tools add to a grant's page in Grants (#275). Grants cannot
+// import them, so the console, which may, hands their panels to its pages.
+// Each panel shows only while its tool is on for the funder and the member
+// may read what it shows; otherwise nothing is asked of the API.
+
+import { moduleOn } from '@pixel-scientists/domain/platform';
+import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { GrantExtensions } from '@pixel-scientists/grants/console';
+import type { GrantExtension, GrantPartProps } from '@pixel-scientists/grants/console';
+import { GrantFiguresPanel } from '@pixel-scientists/impact/console';
+import { hasPermission, useSession } from '@pixel-scientists/ui';
+import type { RouteDefinition } from '@pixel-scientists/ui';
+import { lazy } from 'react';
+import type { ComponentType } from 'react';
+
+import type { NavigationSession } from '../shell/navigation.ts';
+
+function onlyWhen(
+  module: SwitchableModuleId,
+  permission: string,
+  Part: ComponentType<GrantPartProps>,
+): ComponentType<GrantPartProps> {
+  function Allowed(props: GrantPartProps) {
+    const { state } = useSession();
+    if (state.status !== 'ready') return null;
+    const modules = (state.session as NavigationSession).modules;
+    const may =
+      moduleOn(module, modules?.includes(module)) && hasPermission(state.session, permission);
+    return may ? <Part {...props} /> : null;
+  }
+  Allowed.displayName = `When(${module}, ${permission})`;
+  return Allowed;
+}
+
+/** What the console adds to a grant's page, in the order it shows. */
+export const grantExtensions: readonly GrantExtension[] = [
+  {
+    key: 'impact',
+    Panels: onlyWhen('impact', 'impact.frameworks.read', GrantFiguresPanel),
+  },
+];
+
+/** Grants' pages, each given what the other tools add to a grant. */
+export function withGrantExtensions(routes: readonly RouteDefinition[]): RouteDefinition[] {
+  return routes.map(({ component, load, ...route }) => {
+    // Made once for each page, as toolRoutes makes its pages.
+    const Page = load === undefined ? component : lazy(load);
+    function ExtendedPage() {
+      return (
+        <GrantExtensions value={grantExtensions}>
+          <Page />
+        </GrantExtensions>
+      );
+    }
+    return { ...route, load: () => Promise.resolve({ default: ExtendedPage }) };
+  });
+}

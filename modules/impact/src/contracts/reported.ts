@@ -117,6 +117,28 @@ export const reportedFigureListSchema = z.object({
 
 export type ReportedFigureList = z.infer<typeof reportedFigureListSchema>;
 
+/** One grant's figures, across every framework, for its page in Grants (#275). */
+export const grantFiguresQuerySchema = z.strictObject({ applicationId: idSchema });
+
+export type GrantFiguresQuery = z.infer<typeof grantFiguresQuerySchema>;
+
+export const grantFiguresSchema = z.object({
+  /** Latest period first; at most the most staff's list holds. */
+  figures: z.array(
+    reportedFigureSchema.omit({ evidence: true }).extend({
+      evidenceCount: z.int().min(0),
+      framework: z.object({ id: idSchema, name: z.string() }),
+      indicator: z.object({
+        name: z.string(),
+        unit: z.enum(indicatorUnits),
+        unitLabel: z.string(),
+      }),
+    }),
+  ),
+});
+
+export type GrantFigures = z.infer<typeof grantFiguresSchema>;
+
 /** Staff's question, sent back with the figure. */
 export const figureQuestionSchema = z.strictObject({
   question: paragraphs(2000).refine((value) => value !== '', says(impactMessages.question)),

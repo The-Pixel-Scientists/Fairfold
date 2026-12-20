@@ -222,9 +222,11 @@ describe('what needs doing on a grant', () => {
 
 describe('words on the grant page', () => {
   it('says where each payment stands', () => {
-    expect(paymentWords(payment(1, { paidOn: '2027-04-02' }), TODAY).text).toBe(
-      'Paid 2 April 2027',
-    );
+    expect(paymentWords(payment(1, { paidOn: '2027-04-02' }), TODAY)).toEqual({
+      text: 'Paid',
+      tone: 'success',
+      on: '2 April 2027',
+    });
     expect(
       paymentWords(payment(1, { sent: { status: 'in_run', at: '2027-05-01T09:00:00Z' } }), TODAY)
         .text,

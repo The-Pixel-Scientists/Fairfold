@@ -53,6 +53,7 @@ import {
 import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
+import { withGrantExtensions } from './grants/extensions.tsx';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 
@@ -78,7 +79,7 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
 export const tenantRoutes: readonly RouteDefinition[] = [
   ...memberRoutes([
     { path: '/', title: 'Home', load: () => import('./home/HomePage.tsx') },
-    ...grantsRoutes,
+    ...withGrantExtensions(grantsRoutes),
     ...toolRoutes('crm', withCrmExtensions(crmConsoleRoutes)),
     ...assureConsoleRoutes,
     ...toolRoutes('forms', formsRoutes),
