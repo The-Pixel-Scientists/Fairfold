@@ -230,7 +230,8 @@ function Form({ dpia }: { dpia: Dpia | null }) {
                 }}
               />
             </FormField>
-            {saved !== null && (
+            {/* A signed-off DPIA reopens as a draft when saved, so it offers no status to pick. */}
+            {signable && (
               <FormField label="Status" id="status" error={form.errorFor('status')}>
                 <Select
                   name="status"
