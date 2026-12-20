@@ -19,6 +19,7 @@ export const insightMessages = {
   columns: 'Choose columns from the table the report reads.',
   measures: 'Choose from 1 to 10 things to count or add up.',
   groupBy: 'Choose up to 3 columns to group by.',
+  timeGroup: 'Group by month, quarter or year only a column that holds a date or a time.',
   filters: 'Choose up to 10 filters.',
   oneBreakdown: 'Choose one breakdown at most.',
   oneFilter: 'Choose one filter at most.',

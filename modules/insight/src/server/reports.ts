@@ -10,6 +10,7 @@
 // log.
 
 import {
+  groupOf,
   insightRefusals,
   MAX_REPORT_ROWS,
   type ReportKind,
@@ -27,7 +28,10 @@ import {
 } from './context.ts';
 import { inputOf, readDefinitionRow } from './definitions.ts';
 import { serverRefusals } from './messages.ts';
+import { namesOf, namesRecords } from './names.ts';
 import { insertRun } from './run-log.ts';
+import { timeZone } from './schedules.ts';
+import { bucketOf, periodsBetween } from './time-groups.ts';
 
 type Value = string | number | boolean | null;
 
@@ -142,9 +146,10 @@ export function reportHandlers(deps: InsightDependencies) {
     if (source.status === 'off') throw deps.refuse(409, serverRefusals.sourceOff);
     if (source.status === 'unavailable') throw deps.refuse(409, serverRefusals.sourceUnavailable);
     const { measures, groupBy, filters } = definition;
+    const groups = Object.values(groupBy).map(groupOf);
     const used = [
       ...Object.values(measures).flatMap((measure) => measure.split('.').slice(1)),
-      ...Object.values(groupBy),
+      ...groups.map(({ column }) => column),
       ...Object.values(filters).map(({ field }) => field),
     ];
     if (used.some((column) => !source.columns.includes(column))) {
@@ -154,18 +159,48 @@ export function reportHandlers(deps: InsightDependencies) {
     const kept = source.rows.filter((row) =>
       Object.values(filters).every((filter) => passes(cell(row, filter.field), filter)),
     );
-    const groupColumns = Object.values(groupBy);
-    const groups = new Map<string, { values: Value[]; rows: WarehouseRow[] }>();
+    const zone = groups.some(({ bucket }) => bucket !== null) ? await timeZone(tx) : 'UTC';
+    const grouped = new Map<string, { values: Value[]; rows: WarehouseRow[]; gap?: true }>();
     for (const row of kept) {
-      const values = groupColumns.map((column) => cell(row, column));
+      const values = groups.map(({ column, bucket }) =>
+        bucket === null ? cell(row, column) : bucketOf(cell(row, column), bucket, zone),
+      );
       const key = JSON.stringify(values);
-      const group = groups.get(key) ?? { values, rows: [] };
+      const group = grouped.get(key) ?? { values, rows: [] };
       group.rows.push(row);
-      groups.set(key, group);
+      grouped.set(key, group);
     }
     // With no grouping the whole table is one group, which is there even when it holds no rows.
-    if (groupColumns.length === 0 && groups.size === 0) groups.set('[]', { values: [], rows: [] });
-    const ordered = [...groups.values()].sort((a, b) => byGroup(a.values, b.values));
+    if (groups.length === 0 && grouped.size === 0) grouped.set('[]', { values: [], rows: [] });
+    // Grouped by time alone, every period from the first to the last has its row,
+    // so a figure over time shows the months nothing happened in as nothing.
+    const [only] = groups;
+    if (groups.length === 1 && only?.bucket !== null && only?.bucket !== undefined) {
+      const periods = [...grouped.values()].flatMap(({ values: [period] }) =>
+        typeof period === 'string' ? [period] : [],
+      );
+      for (const period of periodsBetween(periods, only.bucket, MAX_REPORT_ROWS)) {
+        const key = JSON.stringify([period]);
+        if (!grouped.has(key)) grouped.set(key, { values: [period], rows: [], gap: true });
+      }
+    }
+    const ordered = [...grouped.values()].sort((a, b) => byGroup(a.values, b.values));
+    const shown = ordered.slice(0, MAX_REPORT_ROWS);
+
+    // Programmes, rounds and organisations by name as well as id.
+    const names: Record<string, Record<string, string>> = {};
+    for (const [index, [itemId, group]] of Object.entries(groupBy).entries()) {
+      const { column, bucket } = groupOf(group);
+      if (bucket !== null || !namesRecords(column)) continue;
+      const ids = new Set(
+        shown.flatMap(({ values }) => {
+          const value = values[index];
+          return typeof value === 'string' ? [value] : [];
+        }),
+      );
+      const found = await namesOf(deps, tx, column, ids);
+      if (Object.keys(found).length > 0) names[itemId] = found;
+    }
 
     const runId = await insertRun(tx, {
       reportId,
@@ -186,13 +221,15 @@ export function reportHandlers(deps: InsightDependencies) {
         ...Object.keys(groupBy).map((itemId) => ({ itemId, role: 'group' as const })),
         ...Object.keys(measures).map((itemId) => ({ itemId, role: 'measure' as const })),
       ],
-      rows: ordered
-        .slice(0, MAX_REPORT_ROWS)
-        .map(({ values, rows }) => [
-          ...values,
-          ...Object.values(measures).map((measure) => measureOf(measure, rows)),
-        ]),
+      rows: shown.map(({ values, rows, gap }) => [
+        ...values,
+        // A period nothing happened in adds up to nothing, not to an unknown.
+        ...Object.values(measures).map((measure) =>
+          gap === true && measure.startsWith('sum.') ? 0 : measureOf(measure, rows),
+        ),
+      ]),
       truncated: ordered.length > MAX_REPORT_ROWS,
+      names,
     };
   }
 

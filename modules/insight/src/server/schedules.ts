@@ -28,8 +28,8 @@ type PlatformTables = {
 
 const db = (tx: Tx) => insightDb(tx).$extendTables<PlatformTables>();
 
-/** The funder's time zone, which a schedule's hour is on. */
-async function timeZone(tx: Tx): Promise<string> {
+/** The funder's time zone, which a schedule's hour and a report's months are on. */
+export async function timeZone(tx: Tx): Promise<string> {
   const tenant = await db(tx).selectFrom('app.tenant').select('timezone').executeTakeFirst();
   return tenant?.timezone ?? 'Europe/London';
 }

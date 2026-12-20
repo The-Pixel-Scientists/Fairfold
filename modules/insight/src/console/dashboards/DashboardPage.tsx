@@ -19,7 +19,7 @@ import { deleteDashboard, loadDashboard, loadReport, runWarehouseReport } from '
 import { formatDate } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { LinkButton } from '../parts.tsx';
-import { Bars, barsOf, measureLabel, WarehouseResult } from '../reports/ReportResult.tsx';
+import { barsOf, Chart, WarehouseResult } from '../reports/ReportResult.tsx';
 import { sharedWith } from './words.ts';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
@@ -37,7 +37,7 @@ function Figures({ tile }: { tile: Tile }) {
       {([report, result]) => {
         const bars = tile.chart === 'bar' ? barsOf(report, result) : null;
         return bars !== null && bars.length > 0 ? (
-          <Bars label={`${report.name}: ${measureLabel(report, result)} by group`} bars={bars} />
+          <Chart report={report} result={result} bars={bars} />
         ) : (
           <WarehouseResult report={report} result={result} chart={false} captionHidden />
         );

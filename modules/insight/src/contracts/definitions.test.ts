@@ -44,6 +44,24 @@ describe('a report definition', () => {
     expect(parse({ ...warehouse, source: 'monitoring_response' })).toBe(false);
   });
 
+  it('groups a date or a time by month, quarter or year, and nothing else by a span', () => {
+    expect(parse({ ...warehouse, groupBy: { [a]: 'month.committed_on' } })).toBe(true);
+    expect(parse({ ...warehouse, groupBy: { [a]: 'quarter.committed_on' } })).toBe(true);
+    expect(parse({ ...warehouse, groupBy: { [a]: 'year.committed_on' } })).toBe(true);
+    expect(
+      parse({
+        ...warehouse,
+        source: 'grants_application',
+        measures: { [a]: 'count' },
+        filters: {},
+        groupBy: { [a]: 'month.submitted_at' },
+      }),
+    ).toBe(true);
+    expect(parse({ ...warehouse, groupBy: { [a]: 'month.currency' } })).toBe(false);
+    expect(parse({ ...warehouse, groupBy: { [a]: 'week.committed_on' } })).toBe(false);
+    expect(parse({ ...warehouse, groupBy: { [a]: 'month.nowhere' } })).toBe(false);
+  });
+
   it('takes a monitoring report with one breakdown and one filter at most, from fixed lists', () => {
     expect(parse(monitoring)).toBe(true);
     expect(parse({ ...monitoring, groupBy: {}, filters: {} })).toBe(true);
