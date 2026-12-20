@@ -12,6 +12,7 @@ import type { ExpressionBuilder } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { PersonName } from '@pixel-scientists/party/contracts';
 import {
+  applicantsMatching,
   contactDetails,
   organisationDetails,
   organisationNames,
@@ -50,7 +51,23 @@ const STATUSES = Object.keys(submissionStatuses) as [
   ...(keyof typeof submissionStatuses)[],
 ];
 
-type Filters = Omit<SubmissionQuery, 'cursor'>;
+type Filters = Omit<SubmissionQuery, 'cursor' | 'q'> & {
+  /** A search: its words, and the applicants whose names or identifiers match them. */
+  readonly named?: { readonly words: string; readonly applicants: readonly string[] };
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+/** The filters with a search's words looked up: in applicants' names, identifiers and import references. */
+async function lookedUp(
+  tx: Tx,
+  { q, ...filters }: Omit<SubmissionQuery, 'cursor'>,
+): Promise<Filters> {
+  const words = q?.trim() ?? '';
+  if (words === '') return filters;
+  return { ...filters, named: { words, applicants: await applicantsMatching(tx, words) } };
+}
 
 /** Submissions with their round, programme and stage, narrowed by the filters. */
 function matching(tx: Tx, filters: Filters) {
@@ -74,6 +91,45 @@ function matching(tx: Tx, filters: Filters) {
   if (filters.eligibility !== undefined) {
     const outcome = filters.eligibility;
     query = query.where((eb) => eb(latestEligibility(eb), '=', outcome));
+  }
+  const sent = filters.outcome;
+  if (sent === 'none') {
+    query = query.where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('grants.decision as d')
+            .select('d.id')
+            .whereRef('d.application_id', '=', 'a.id')
+            .where('d.released_at', 'is not', null),
+        ),
+      ),
+    );
+  } else if (sent !== undefined) {
+    query = query.where((eb) =>
+      eb.and([
+        eb(latestDecision(eb).select('d.outcome'), '=', sent),
+        eb(latestDecision(eb).select('d.released_at'), 'is not', null),
+      ]),
+    );
+  }
+  const named = filters.named;
+  if (named !== undefined) {
+    query = query.where((eb) =>
+      eb.or([
+        ...(named.applicants.length > 0
+          ? [
+              eb(
+                eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'),
+                'in',
+                named.applicants,
+              ),
+            ]
+          : []),
+        eb('a.external_reference', 'ilike', `%${escapeLike(named.words)}%`),
+        ...(UUID.test(named.words) ? [eb('a.id', '=', named.words.toLowerCase())] : []),
+      ]),
+    );
   }
   return query;
 }
@@ -185,8 +241,9 @@ function toSummary(
  */
 export async function readSubmissions(
   tx: Tx,
-  { cursor, ...filters }: SubmissionQuery,
+  { cursor, ...asked }: SubmissionQuery,
 ): Promise<SubmissionPage | null> {
+  const filters = await lookedUp(tx, asked);
   let query = matching(tx, filters)
     .select(summaryColumns)
     .select((eb) => latestEligibility(eb).as('eligibility'))

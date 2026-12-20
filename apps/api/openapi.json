@@ -103491,6 +103491,23 @@
           { "schema": { "type": "string" }, "in": "query", "name": "late", "required": false },
           {
             "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                { "type": "string", "enum": ["none"] }
+              ]
+            },
+            "in": "query",
+            "name": "outcome",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "maxLength": 100 },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
@@ -203689,6 +203706,16 @@
                               },
                               "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                               "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                              "outcome": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["accepted", "waitlisted", "declined"]
+                                  },
+                                  { "type": "string", "enum": ["none"] }
+                                ]
+                              },
+                              "q": { "type": "string", "maxLength": 100 },
                               "organisationId": {
                                 "type": "string",
                                 "format": "uuid",
@@ -204022,6 +204049,13 @@
                       },
                       "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                       "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                      "outcome": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                          { "type": "string", "enum": ["none"] }
+                        ]
+                      },
+                      "q": { "type": "string", "maxLength": 100 },
                       "organisationId": {
                         "type": "string",
                         "format": "uuid",
@@ -204157,6 +204191,13 @@
                         },
                         "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                         "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                        "outcome": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                            { "type": "string", "enum": ["none"] }
+                          ]
+                        },
+                        "q": { "type": "string", "maxLength": 100 },
                         "organisationId": {
                           "type": "string",
                           "format": "uuid",
@@ -204549,6 +204590,13 @@
                         },
                         "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                         "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                        "outcome": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                            { "type": "string", "enum": ["none"] }
+                          ]
+                        },
+                        "q": { "type": "string", "maxLength": 100 },
                         "organisationId": {
                           "type": "string",
                           "format": "uuid",
@@ -204877,6 +204925,13 @@
                       },
                       "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                       "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                      "outcome": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                          { "type": "string", "enum": ["none"] }
+                        ]
+                      },
+                      "q": { "type": "string", "maxLength": 100 },
                       "organisationId": {
                         "type": "string",
                         "format": "uuid",
@@ -205012,6 +205067,13 @@
                         },
                         "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                         "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                        "outcome": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                            { "type": "string", "enum": ["none"] }
+                          ]
+                        },
+                        "q": { "type": "string", "maxLength": 100 },
                         "organisationId": {
                           "type": "string",
                           "format": "uuid",

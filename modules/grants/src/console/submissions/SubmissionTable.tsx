@@ -58,7 +58,7 @@ function columns(
       header: 'Status and next step',
       cell: (submission) => (
         <div className="flex flex-col items-start gap-1">
-          <StatusTag status={submission.status} />
+          <StatusTag status={submission.status} decision={submission.decision} />
           <span className="max-w-48 min-w-32 text-sm whitespace-normal text-muted">
             {nextStep(submission, outcomeWord)}
           </span>

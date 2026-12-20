@@ -471,6 +471,53 @@ export function decodeCursor(cursor: string): string | null {
     : null;
 }
 
+/** The most applicants a search of names returns, enough for any list filter. */
+export const MAX_NAMED_APPLICANTS = 2000;
+
+/**
+ * Organisations whose name holds the words, or with an identifier that is
+ * them (a charity number, say), and people whose name holds them, for
+ * another tool's list to filter on. Merged and erased records are left out.
+ */
+export async function applicantsMatching(tx: Tx, search: string): Promise<readonly string[]> {
+  const words = search.trim();
+  if (words === '') return [];
+  const pattern = `%${escapeLike(words)}%`;
+  const db = partyDb(tx);
+  const organisations = await db
+    .selectFrom('party.organisation as o')
+    .innerJoin('party.party as p', 'p.id', 'o.id')
+    .select('o.id')
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .where((eb) =>
+      eb.or([
+        eb('o.name', 'ilike', pattern),
+        eb.exists(
+          eb
+            .selectFrom('party.organisation_identifier as i')
+            .select('i.id')
+            .whereRef('i.organisation_id', '=', 'o.id')
+            .where('i.identifier', 'in', identifierCandidates(words)),
+        ),
+      ]),
+    )
+    .orderBy('o.id')
+    .limit(MAX_NAMED_APPLICANTS)
+    .execute();
+  const people = await db
+    .selectFrom('party.person as r')
+    .innerJoin('party.party as p', 'p.id', 'r.id')
+    .select('r.id')
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .where((eb) =>
+      eb(eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']), 'ilike', pattern),
+    )
+    .orderBy('r.id')
+    .limit(MAX_NAMED_APPLICANTS)
+    .execute();
+  return [...organisations, ...people].map((row) => row.id);
+}
+
 /**
  * A page of organisations by name, searched by name or identifier. Returns
  * null if the cursor does not name an organisation in this tenant.

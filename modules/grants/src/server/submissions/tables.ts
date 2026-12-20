@@ -68,6 +68,8 @@ export type SubmissionTables = {
     created_by: string | null;
     updated_by: string | null;
     organisation_snapshot_id: string | null;
+    /** An application's id in the system it was imported from (migration 0289). */
+    external_reference: string | null;
   };
   'grants.decision': {
     id: string;
