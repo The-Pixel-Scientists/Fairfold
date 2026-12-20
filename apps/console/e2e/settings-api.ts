@@ -109,6 +109,7 @@ export async function stubSettings(
         Object.assign(funder, body);
         return ok(body);
       },
+      'GET /console/settings/days-off': () => ok({ dates: [] }),
       'GET /console/settings/theme': () => ok(tokens(funder)),
       'PUT /console/settings/theme': (body) => {
         Object.assign(funder, body);

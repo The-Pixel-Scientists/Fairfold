@@ -110,14 +110,45 @@ describe('the events list', () => {
     const figures = screen.getByRole('group', { name: 'Events at a glance' });
     expect(figures.textContent).toContain('96');
     expect(figures.textContent).toContain('81%');
-    const coming = screen.getByRole('table', { name: 'Coming up' });
+    const coming = screen.getByRole('table', { name: 'Events coming up' });
     expect(within(coming).getAllByRole('row')[1]?.textContent).toContain('Spring briefing');
     expect(within(coming).getAllByRole('row')[1]?.textContent).toContain('12 of 40');
-    const past = screen.getByRole('table', { name: 'Held and cancelled' });
+    const past = screen.getByRole('table', { name: 'Events held and cancelled' });
     expect(within(past).getAllByRole('row')[1]?.textContent).toContain('Grantee convening');
     expect(screen.getByRole('link', { name: 'New event' }).getAttribute('href')).toBe(
       '/northfield/communications/events/new',
     );
+  });
+
+  it('searches each list on its own', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...session(),
+      [api.list]: ok({
+        figures: {
+          upcoming: 1,
+          heldLastYear: 1,
+          attendedLastYear: 1,
+          peopleLastYear: 1,
+          turnoutPercent: 100,
+        },
+        events: [
+          { ...held, id: uuid(9), title: 'Spring briefing', startsOn: '2999-03-01', endsOn: null },
+          held,
+        ],
+      }),
+    });
+    openConsole('/northfield/communications/events');
+    expect(await heading('Events')).toBeTruthy();
+
+    const search = await screen.findByRole('search', { name: 'Search events: coming up' });
+    expect(screen.getByRole('search', { name: 'Search events: held and cancelled' })).toBeTruthy();
+    await user.type(within(search).getByRole('searchbox'), 'nothing like it');
+    await user.click(within(search).getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('0 events of 1 match')).toBeTruthy();
+    const past = screen.getByRole('table', { name: 'Events held and cancelled' });
+    expect(within(past).getAllByRole('row')[1]?.textContent).toContain('Grantee convening');
   });
 
   it('says what to do when there are none, and hides the controls from a reader', async () => {
@@ -202,5 +233,10 @@ describe('an event', () => {
     expect(await heading('Grantee convening')).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Who is coming and who came' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add a person|Change|Take in/ })).toBeNull();
+    // An analyst cannot open CRM records, so the names lead nowhere they would be turned away.
+    const table = screen.getByRole('table', { name: 'People recorded against this event' });
+    expect(within(table).getByText('Ada Synthetic')).toBeTruthy();
+    expect(within(table).getByText('Harbour Trust')).toBeTruthy();
+    expect(within(table).queryByRole('link')).toBeNull();
   });
 });

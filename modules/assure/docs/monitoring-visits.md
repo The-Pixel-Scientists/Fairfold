@@ -51,13 +51,17 @@ a short caption.
 - A file is scanned before anyone can open it.
 - Only a file that has passed its scan, and is not used anywhere else, can be
   linked to a visit. A file that is still being scanned, or has failed its
-  scan, cannot be linked. The software says "A file can't be added" and asks you
-  to upload it again.
+  scan, cannot be linked. The software says why the file was not added.
 - Each time someone downloads a file, an audit event records it.
 
-The console cannot add evidence yet. There is no **Add evidence** button, and
-an open visit shows how many files are linked and says adding more is not
-available yet. A visit can hold up to 20 files.
+To add a file, open the visit, or start a new one, and choose a file under
+**Add a file** in the **Evidence** panel. Its caption starts as the file's
+name; change it to say what the file shows. The file is "not saved yet" until
+you save the visit. Choose **Remove file** to take one off. A visit can hold
+up to 20 files, each a PDF, a Word or OpenDocument file, a spreadsheet, or a
+JPEG or PNG image, up to 10 MB.
+
+Once saved, each file's name is a link that downloads it.
 
 ## Photos, safeguarding and sensitive details
 

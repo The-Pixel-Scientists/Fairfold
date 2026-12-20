@@ -17,6 +17,10 @@ Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
 - Advisory flags for possible duplicate applications.
 - Due diligence checklists, versioned and answered for each application.
 - Monitoring visit records, with follow-up and evidence.
+- Files for a visit's evidence and a checklist's file questions, added and
+  opened from the console (#263).
+- Dismissing a duplicate flag with a reason, and linking a register officer
+  to a person, from the console.
 
 ### Security
 

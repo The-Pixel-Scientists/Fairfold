@@ -18,7 +18,7 @@ const hidden = { suppressed: true } as const;
 const report = monitoringReportSchema.parse({
   ...ids,
   reportVersion: 2,
-  question: 'disability',
+  question: 'f_disability',
   breakdown: null,
   filter: null,
   disclosureRule: { version: 3, threshold: 10, minimumGroup: 20 },
@@ -41,7 +41,7 @@ describe('MonitoringTable', () => {
     render(<MonitoringTable report={report} title="Disability monitoring" />);
 
     const table = screen.getByRole('table', {
-      name: 'Disability monitoring: Disability, disclosure rule version 3',
+      name: 'Disability monitoring: Do you consider yourself to be disabled? (disclosure rule version 3)',
     });
     expect(within(table).getByRole('columnheader', { name: 'Answer' }).getAttribute('scope')).toBe(
       'col',

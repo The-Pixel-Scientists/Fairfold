@@ -173,6 +173,22 @@ describe('who may reach the privacy routes', () => {
 });
 
 describe('rights requests', () => {
+  it('moves a due date past the funder’s own days off, as past a weekend', async () => {
+    const tenant = await createTestTenant();
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    await switchModule(tenant, 'privacy');
+    // Due on Thursday 10 December; with that day and Friday off, on Monday 14 December.
+    await answer(
+      send(admin, 'PUT', '/console/settings/days-off', { dates: ['2026-12-10', '2026-12-11'] }),
+    );
+
+    const created = await answer<Created & { clock: unknown }>(
+      send(admin, 'POST', '/console/rights-requests', requestBody(await person(tenant))),
+      201,
+    );
+    expect(created.clock).toEqual({ state: 'running', dueOn: '2026-12-14' });
+  });
+
   it('logs a request once for a repeated key, with the due date from the fixed clock, audited for the person', async () => {
     const subject = await person(tenantA);
     const key = randomUUID();

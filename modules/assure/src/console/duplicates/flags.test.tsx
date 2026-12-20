@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { id, open, session, stubFetch } from '../harness.test.tsx';
@@ -38,7 +39,7 @@ describe('duplicate flags panel', () => {
     expect(await screen.findByText('Has a similar name to another record')).toBeTruthy();
     expect(screen.getByText('Shares a contact email or phone with another record')).toBeTruthy();
     expect(screen.getByText(/Nothing has been blocked or held/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /merge|verify|link|dismiss/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /merge|verify|link/i })).toBeNull();
   });
 
   it('links to the CRM duplicates list only for someone who reviews them there', async () => {
@@ -87,5 +88,46 @@ describe('duplicate flags panel', () => {
     open(`/assure/applications/${APPLICATION}`, session(undefined, []));
     expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
     expect(sent).toEqual([]);
+  });
+
+  it('dismisses a flag with a reason, and shows it as dismissed without a way to dismiss it again', async () => {
+    const user = userEvent.setup();
+    const dismissed = {
+      ...flag(10, 'similar_name'),
+      dismissal: {
+        reason: 'different_organisation',
+        dismissedAt: '2026-12-02T09:30:00.000Z',
+        dismissedBy: id(40),
+      },
+    };
+    const sent = stubFetch({
+      [FLAGS]: { status: 200, body: { flags: [flag(10, 'similar_name')] } },
+      [CHECKLISTS]: { status: 200, body: { checklists: [] } },
+      [`POST /console/duplicate-flags/${id(10)}/dismissal`]: { status: 200, body: dismissed },
+    });
+    open(`/assure/applications/${APPLICATION}`, session(['assure.duplicates.review']));
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Dismiss flag: Has a similar name to another record',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Dismiss flag' }));
+    expect(
+      await within(dialog).findByRole('link', { name: 'Choose why this flag is not a problem.' }),
+    ).toBeTruthy();
+    expect(sent.some(({ key }) => key.startsWith('POST'))).toBe(false);
+
+    await user.click(within(dialog).getByLabelText('They are different organisations'));
+    await user.click(within(dialog).getByRole('button', { name: 'Dismiss flag' }));
+
+    expect(await screen.findByText('Flag dismissed.')).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('POST'))?.body).toEqual({
+      reason: 'different_organisation',
+    });
+    expect(screen.getByText('Dismissed')).toBeTruthy();
+    expect(screen.getByText(/^They are different organisations, /)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Dismiss flag/ })).toBeNull();
   });
 });

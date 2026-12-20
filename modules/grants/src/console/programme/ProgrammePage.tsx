@@ -90,7 +90,7 @@ function RoundTable({ rounds, programmeId }: { rounds: readonly Round[]; program
   });
   return (
     <DataTable
-      caption="Rounds"
+      caption="Rounds, one row for each round"
       captionHidden
       columns={roundColumns}
       rows={sorted}
@@ -154,7 +154,7 @@ function OutcomeEmails({ programmeId }: { programmeId: string }) {
       <WhenLoaded state={state} label="Loading emails" retry={retry}>
         {(templates) => (
           <DataTable
-            caption="Outcome emails"
+            caption="Outcome emails, one row for each email"
             captionHidden
             columns={emailColumns}
             rows={emailRows(templates)}

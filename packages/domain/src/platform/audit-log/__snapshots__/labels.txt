@@ -40,6 +40,7 @@ platform.question.retired: Question retired
 platform.question.restored: Question restored
 platform.currencies.updated: Currencies updated
 platform.exchange_rate.recorded: Exchange rate recorded
+platform.days_off.updated: Days off updated
 platform.task.added: Task added
 platform.task.changed: Task changed
 platform.file.uploaded: File uploaded

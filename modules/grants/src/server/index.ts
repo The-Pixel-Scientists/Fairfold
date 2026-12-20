@@ -4,7 +4,7 @@
 // apps/api/src/modules.ts alone, which registers the routes.
 // `grantsSubjectRules` is for the platform's audit writer alone. `grantsWarehouse`
 // feeds the warehouse snapshot. `grantsSubjectData` serves subject access.
-// `grantsErasure` serves erasure. `grantsRepoint` is grants' entry in the party re-point registry, registered whether or not a tenant has grants on. `readApplicantContact` is for assure's duplicate flags. `grantsTimelineReads` is for crm's timeline. `monitoringCounts` serves insight's reports. `publicationThreeSixtyGiving` and `publicationFigures` serve insight's publication preparation job. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78), and `csvExportHandlers` and `makeCsvExport` the saved view CSV export (S12-49).
+// `grantsErasure` serves erasure. `grantsRepoint` is grants' entry in the party re-point registry, registered whether or not a tenant has grants on. `readApplicantContact` is for assure's duplicate flags. `grantsTimelineReads` is for crm's timeline. `monitoringCounts` and `monitoringRounds` serve insight's reports. `publicationThreeSixtyGiving` and `publicationFigures` serve insight's publication preparation job. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78), and `csvExportHandlers` and `makeCsvExport` the saved view CSV export (S12-49).
 
 export {
   grantsHandlers,
@@ -69,7 +69,12 @@ export { programmeExists, programmeTitles } from './programme/read.ts';
 // For a module that keeps an application's id, such as impact: the programme of a submission the tenant has.
 export { submissionProgramme } from './submissions/programme.ts';
 export { grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';
-export { monitoringCounts, type MonitoringCounts } from './monitoring/aggregate.ts';
+export {
+  monitoringCounts,
+  monitoringRounds,
+  type MonitoringCounts,
+  type MonitoringRounds,
+} from './monitoring/aggregate.ts';
 export {
   publicationFigures,
   publicationThreeSixtyGiving,

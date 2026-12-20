@@ -62,6 +62,25 @@ never reach it.
 Every change to a report is kept. Its history shows what changed, by whom and
 when.
 
+## Count equality monitoring answers
+
+An equality monitoring report counts the answers to one monitoring question
+in one round, and hides every group too small to show. Making one needs the
+role that sets up reports; running it needs the role that may see monitoring
+totals.
+
+1. Under **Reports**, choose **Create report**, then **Equality monitoring
+   report**.
+2. Give it a **Name**.
+3. In **Question**, choose the question, such as **What is your age?**.
+4. In **Round**, choose the round. Only rounds with an equality monitoring
+   form are listed; a round's form is chosen on the round's page.
+5. Save it, then choose **Run report**. It counts nothing until the round has
+   closed, and shows no figures for a round with too few answers.
+
+A report cannot yet break the answers down by outcome or stage, or count
+more than one round.
+
 ## Dashboards
 
 A dashboard puts several saved reports on one page, so the figures you check

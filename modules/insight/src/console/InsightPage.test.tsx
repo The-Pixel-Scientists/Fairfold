@@ -295,6 +295,71 @@ describe('insight reports', () => {
   });
 });
 
+describe('making an equality monitoring report', () => {
+  const ROUND = '66666666-6666-4666-8666-666666666666';
+  const rounds = {
+    status: 200,
+    body: {
+      rounds: [
+        {
+          id: ROUND,
+          title: 'Spring 2027',
+          programmeTitle: 'Community Spaces Fund',
+          closesAt: '2027-04-12T11:00:00.000Z',
+        },
+      ],
+    },
+  };
+
+  it('picks a question by its words and a round by its title, and sends one round filter', async () => {
+    const sent = stubApi({
+      'GET /api/console/monitoring-rounds': rounds,
+      'POST /api/console/reports': { status: 201, body: monitoringDefinition },
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: monitoringDefinition },
+      [`GET /api/console/reports/${REPORT}/schedule`]: { status: 200, body: { schedule: null } },
+    });
+    openInsight('?view=report-new');
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Name'), 'Age of applicants');
+    await user.click(screen.getByLabelText('Equality monitoring report'));
+    await user.selectOptions(await screen.findByLabelText('Question'), 'What is your age?');
+    await user.selectOptions(
+      await screen.findByLabelText('Round'),
+      'Community Spaces Fund: Spring 2027',
+    );
+    await user.click(screen.getByRole('button', { name: 'Create report' }));
+
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key === 'POST /api/console/reports')).toBe(true);
+    });
+    const body = sent.find(({ key }) => key === 'POST /api/console/reports')?.body as {
+      source: string;
+      groupBy: object;
+      filters: Record<string, unknown>;
+    };
+    expect(body.source).toBe('f_agegroup');
+    expect(body.groupBy).toEqual({});
+    expect(Object.values(body.filters)).toEqual([{ field: 'round', operator: 'eq', value: ROUND }]);
+  });
+
+  it('asks for a question and a round before sending anything', async () => {
+    const sent = stubApi({ 'GET /api/console/monitoring-rounds': rounds });
+    openInsight('?view=report-new');
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Name'), 'Age of applicants');
+    await user.click(screen.getByLabelText('Equality monitoring report'));
+    await screen.findByLabelText('Round');
+    await user.click(screen.getByRole('button', { name: 'Create report' }));
+
+    const summary = await screen.findByRole('alert');
+    expect(summary.textContent).toContain('Choose a question.');
+    expect(summary.textContent).toContain('Choose a round.');
+    expect(sent.filter(({ key }) => key.startsWith('POST'))).toEqual([]);
+  });
+});
+
 describe('insight publication runs', () => {
   it('records the submission after step-up, sending no member, name, tenant or time', async () => {
     let attempts = 0;

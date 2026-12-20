@@ -68,8 +68,7 @@ tables. The person table holds no names or contact details. See
 
 ## What it leaves out for now
 
-Staff editing of organisations and people, merging duplicates, staff
-verification of an identifier, more relationship types, more consent
-channels, a snapshot of an organisation's details at the time of an
-application, and subject access and erasure. See
-[what the first release leaves out](../../../docs/demo/mvp1-known-gaps.md).
+The first release left out staff editing, merging duplicates, verifying an
+identifier, and subject access and erasure. CRM has built all of them since.
+What is still to do is in
+[what v1.0 leaves out](../../../docs/demo/mvp1-known-gaps.md).

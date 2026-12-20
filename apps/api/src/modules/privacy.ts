@@ -29,6 +29,7 @@ import {
 
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
+import { daysOffOf } from '../platform/days-off.ts';
 import { readErasureRequestHandler, requestErasureHandler } from '../platform/erasure/request.ts';
 import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
@@ -37,8 +38,8 @@ import type { ModuleFactory } from './types.ts';
 
 /**
  * The module composed with `now` as the server clock every deadline is judged
- * by, so a test can fix it. Bank holidays have no tenant source on main, so
- * only weekends move a due date.
+ * by, so a test can fix it. A due date moves past a weekend and past the
+ * funder's own days off (migration 0380).
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
@@ -48,7 +49,8 @@ export const privacyCompositionAt =
       refuse: platform.refuse,
       tenantTimeZone: platform.tenantTimeZone,
       now,
-      nonWorkingDates: () => Promise.resolve(new Set<string>()),
+      nonWorkingDates: async (tx: TenantTransaction, tenant: string) =>
+        new Set(await daysOffOf(tx, tenant)),
     };
     const handlers = privacyHandlers(deps);
     const overview = overviewHandlers({ ...deps, consent: partyConsentCounts });

@@ -15,15 +15,50 @@ const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
 const dateFromNow = (days: number) => daysFromNow(days).toISOString().slice(0, 10);
 
 /**
- * A request's statutory due date, as Data Protection's clock works it out:
- * the same date next month (or that month's last day), moved off a weekend.
- * The demo funder records no bank holidays, so weekends are the only days off.
+ * The demo funder's days off: the bank holidays in England and Wales from
+ * 2026 to 2028, as its administrator would record them in settings.
  */
-export function dueOneMonthAfter(receivedOn: string): string {
+export const demoDaysOff: readonly string[] = [
+  '2026-01-01',
+  '2026-04-03',
+  '2026-04-06',
+  '2026-05-04',
+  '2026-05-25',
+  '2026-08-31',
+  '2026-12-25',
+  '2026-12-28',
+  '2027-01-01',
+  '2027-03-26',
+  '2027-03-29',
+  '2027-05-03',
+  '2027-05-31',
+  '2027-08-30',
+  '2027-12-27',
+  '2027-12-28',
+  '2028-01-03',
+  '2028-04-14',
+  '2028-04-17',
+  '2028-05-01',
+  '2028-05-29',
+  '2028-08-28',
+  '2028-12-25',
+  '2028-12-26',
+];
+
+/**
+ * A request's statutory due date, as Data Protection's clock works it out:
+ * the same date next month (or that month's last day), moved on past a
+ * weekend or one of the funder's days off.
+ */
+export function dueOneMonthAfter(
+  receivedOn: string,
+  daysOff: ReadonlySet<string> = new Set(demoDaysOff),
+): string {
   const [year, month, day] = receivedOn.split('-').map(Number) as [number, number, number];
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const due = new Date(Date.UTC(year, month, Math.min(day, lastDay)));
-  while ([0, 6].includes(due.getUTCDay())) due.setUTCDate(due.getUTCDate() + 1);
+  const off = () => [0, 6].includes(due.getUTCDay()) || daysOff.has(due.toISOString().slice(0, 10));
+  while (off()) due.setUTCDate(due.getUTCDate() + 1);
   return due.toISOString().slice(0, 10);
 }
 
@@ -117,6 +152,10 @@ export async function writePrivacy(writer: PartWriter): Promise<void> {
   const { client, insert, tenantId } = writer;
   const lead = writer.member('data_protection_lead');
   const by = { created_by: lead, updated_by: lead };
+  await client.query('UPDATE app.tenant SET days_off = $1::date[] WHERE id = $2', [
+    demoDaysOff,
+    tenantId,
+  ]);
 
   const processorIds: string[] = [];
   for (const [name, service, country, signed, safeguard] of processors) {

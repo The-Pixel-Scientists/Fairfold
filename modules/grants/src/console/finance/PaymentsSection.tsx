@@ -444,7 +444,7 @@ function PaymentsView({
         <p className="text-body text-muted">No payments are scheduled yet.</p>
       ) : (
         <DataTable
-          caption="Payments"
+          caption="Payments, one row for each payment"
           captionHidden
           columns={
             canSend

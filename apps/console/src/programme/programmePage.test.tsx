@@ -36,7 +36,7 @@ describe('a programme page', () => {
     );
     expect(await screen.findByText(/Funds repairs, equipment and running costs/)).toBeTruthy();
 
-    const rounds = await screen.findByRole('table', { name: 'Rounds' });
+    const rounds = await screen.findByRole('table', { name: 'Rounds, one row for each round' });
     const row = within(nth(within(rounds).getAllByRole('row'), 1));
     expect(row.getByRole('link', { name: 'Autumn 2026' }).getAttribute('href')).toBe(
       `/northfield/rounds/${round.id}`,
@@ -46,7 +46,9 @@ describe('a programme page', () => {
     expect(row.getByText('£150,000')).toBeTruthy();
     expect(row.getByText('£5,000 to £25,000')).toBeTruthy();
 
-    const emails = await screen.findByRole('table', { name: 'Outcome emails' });
+    const emails = await screen.findByRole('table', {
+      name: 'Outcome emails, one row for each email',
+    });
     expect(within(emails).getByRole('rowheader', { name: 'Accepted' })).toBeTruthy();
     expect(
       within(emails).getByText('{{programme_title}}: we are offering you a grant'),
@@ -89,10 +91,14 @@ describe('a programme page', () => {
     await open();
 
     expect(await screen.findByText('The service is busy. Try again in a minute.')).toBeTruthy();
-    expect(await screen.findByRole('table', { name: 'Outcome emails' })).toBeTruthy();
+    expect(
+      await screen.findByRole('table', { name: 'Outcome emails, one row for each email' }),
+    ).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Configuration history' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('table', { name: 'Rounds' })).toBeTruthy();
+    expect(
+      await screen.findByRole('table', { name: 'Rounds, one row for each round' }),
+    ).toBeTruthy();
   });
 
   it('keeps the title in place while the programme loads, and asks the API only for what the person may read', async () => {

@@ -18,6 +18,8 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
   and a template.
 - Records of processing generated from how every tool classifies its data.
 - A person's consent history.
+- A request's due date moves on past the days off a funder records in
+  settings, such as bank holidays, as well as weekends.
 
 ### Changed
 

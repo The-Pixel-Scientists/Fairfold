@@ -91,6 +91,7 @@ function EventTable({ caption, rows }: { caption: string; rows: readonly EventSu
   const columns = useColumns();
   const view = useListView({
     list: caption === 'Coming up' ? 'events_coming' : 'events_past',
+    among: { title: caption, scope: caption === 'Coming up' ? 'coming' : 'past' },
     noun: { one: 'event', other: 'events' },
     rows,
     search: {
@@ -130,7 +131,7 @@ function EventTable({ caption, rows }: { caption: string; rows: readonly EventSu
     <div className="flex flex-col gap-4">
       {view.toolbar}
       <DataTable
-        caption={caption}
+        caption={`Events ${caption.toLocaleLowerCase('en-GB')}`}
         captionHidden
         columns={columns}
         rows={view.rows}

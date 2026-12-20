@@ -15,6 +15,8 @@ setUpConsoleTests();
 const SETTINGS = 'GET /console/settings';
 const SAVE = 'PUT /console/settings';
 const PUBLIC = 'GET /public/tenants/northfield';
+const DAYS_OFF = 'GET /console/settings/days-off';
+const SAVE_DAYS_OFF = 'PUT /console/settings/days-off';
 const saved = { name: 'Northfield Foundation', timeZone: 'Europe/London', fiscalYearStartMonth: 4 };
 
 const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Funder name' });
@@ -23,7 +25,12 @@ const monthField = () =>
   screen.getByRole<HTMLSelectElement>('combobox', { name: 'Financial year starts in' });
 
 async function openGeneral(handlers: Record<string, Parameters<typeof stubApi>[0][string]> = {}) {
-  const sent = stubApi({ [SESSION]: ok(administrator()), [SETTINGS]: ok(saved), ...handlers });
+  const sent = stubApi({
+    [SESSION]: ok(administrator()),
+    [SETTINGS]: ok(saved),
+    [DAYS_OFF]: ok({ dates: [] }),
+    ...handlers,
+  });
   openConsole('/northfield/settings');
   await heading('General settings');
   await screen.findByRole('textbox', { name: 'Funder name' });
@@ -60,6 +67,7 @@ describe('the general settings page', { timeout: 20_000 }, () => {
     let reads = 0;
     stubApi({
       [SESSION]: ok(administrator()),
+      [DAYS_OFF]: ok({ dates: [] }),
       [SETTINGS]: () => {
         reads += 1;
         return reads === 1 ? problem(500, messages.serviceFailed) : ok(saved);
@@ -151,6 +159,7 @@ describe('the general settings page', { timeout: 20_000 }, () => {
     stubApi({
       [SESSION]: ok(administrator()),
       [SETTINGS]: ok(saved),
+      [DAYS_OFF]: ok({ dates: [] }),
       'GET /console/settings/theme': ok({
         brandColour: '#1f4bb8',
         preset: 'standard',
@@ -164,5 +173,50 @@ describe('the general settings page', { timeout: 20_000 }, () => {
 
     expect(await heading('Look and logo')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('adds a day off, saving the whole list in date order, and says so', async () => {
+    const user = userEvent.setup();
+    const sent = await openGeneral({
+      [DAYS_OFF]: ok({ dates: ['2099-12-28'] }),
+      [SAVE_DAYS_OFF]: (body) => ok({ dates: (body as { dates: string[] }).dates.toSorted() }),
+    });
+    const daysOff = screen.getByRole('region', { name: 'Days off' });
+    expect(await within(daysOff).findByText('Monday 28 December 2099')).toBeTruthy();
+
+    const group = within(daysOff).getByRole('group', { name: /Add a day off/ });
+    await user.type(within(group).getByLabelText('Day'), '25');
+    await user.type(within(group).getByLabelText('Month'), '12');
+    await user.type(within(group).getByLabelText('Year'), '2099');
+    await user.click(within(daysOff).getByRole('button', { name: 'Add day off' }));
+
+    await waitFor(() => {
+      expect(within(daysOff).getByRole('status').textContent).toBe(
+        'Friday 25 December 2099 added.',
+      );
+    });
+    expect(sent.find(({ key }) => key === SAVE_DAYS_OFF)?.body).toEqual({
+      dates: ['2099-12-28', '2099-12-25'],
+    });
+    expect(within(daysOff).getByText('Friday 25 December 2099')).toBeTruthy();
+  });
+
+  it('removes a day off', async () => {
+    const user = userEvent.setup();
+    const sent = await openGeneral({
+      [DAYS_OFF]: ok({ dates: ['2099-12-25', '2099-12-28'] }),
+      [SAVE_DAYS_OFF]: (body) => ok(body),
+    });
+    const daysOff = screen.getByRole('region', { name: 'Days off' });
+    await user.click(
+      await within(daysOff).findByRole('button', { name: 'Remove Friday 25 December 2099' }),
+    );
+
+    await waitFor(() => {
+      expect(within(daysOff).queryByText('Friday 25 December 2099')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === SAVE_DAYS_OFF)?.body).toEqual({
+      dates: ['2099-12-28'],
+    });
   });
 });
