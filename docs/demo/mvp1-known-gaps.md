@@ -54,9 +54,9 @@ and open on a funder that has switched them on (see
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to, by design. Exports now expire after 7 days (see
   below). Requests arrive by hand, not from the applicant portal; nothing
-  reminds anyone of a deadline except the overview; and the request clock
-  knows weekends but not bank holidays, because a funder has nowhere to
-  record its days off yet.
+  reminds anyone of a deadline except the overview. The request clock counts
+  weekends and the days off a funder records in settings; the demo funder has
+  the bank holidays in England and Wales.
 - **Reporting.** Reports, dashboards, the snapshot, scheduled feeds to a
   funder's own warehouse and the prepared files for regulators work. A named
   person must still check and submit each file, by design. The demo seeds no
