@@ -25,7 +25,8 @@ import { useEffect, useRef, useState } from 'react';
 import { assureMessages, visitTypes } from '../../contracts/index.ts';
 import type { Visit } from '../../contracts/index.ts';
 import { Gate, useParam } from '../Gate.tsx';
-import { changeVisit, loadVisit, recordVisit } from '../loaders.ts';
+import { AddFile } from '../files/AddFile.tsx';
+import { changeVisit, loadVisit, recordVisit, sendVisitFile, visitFileHref } from '../loaders.ts';
 import { VISITS_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
 import { formatDay, visitTypeWords } from '../words.ts';
 import { RecordPicker } from './RecordPicker.tsx';
@@ -33,7 +34,27 @@ import type { Found } from './RecordPicker.tsx';
 
 const FINDINGS_LIMIT = 10_000;
 const ACTION_LIMIT = 300;
+const CAPTION_LIMIT = 200;
+const MAX_EVIDENCE = 20;
+const EVIDENCE_HINT =
+  'A PDF, Word or OpenDocument file, a spreadsheet, or a JPEG or PNG image, up to 10 MB. Get consent before adding a photo of anyone.';
 const FIELDS = ['organisationId', 'visitedOn', 'type', 'attendeePersonIds', 'findings'] as const;
+
+interface Evidence {
+  fileId: string;
+  caption: string;
+  /** Null where the file has been erased. */
+  name: string | null;
+  /** Whether the visit as saved holds it, so it can be downloaded. */
+  saved: boolean;
+}
+
+/** A first caption from the file's name: no extension, at most the caption's length. */
+const captionFrom = (name: string) =>
+  (name.replace(/\.[^.]+$/, '').trim() || name).slice(0, CAPTION_LIMIT).trim();
+
+const evidenceOf = (visit: Visit | null): Evidence[] =>
+  (visit?.evidence ?? []).map((item) => ({ ...item, saved: true }));
 
 interface FollowUp {
   action: string;
@@ -41,9 +62,11 @@ interface FollowUp {
   done: boolean;
 }
 
-const fieldsFor = (followUps: readonly FollowUp[]) => [
+const fieldsFor = (followUps: readonly FollowUp[], evidence: readonly Evidence[]) => [
   ...FIELDS,
   ...followUps.map((_, index) => `followUps.${String(index)}.action`),
+  'evidence',
+  ...evidence.map((_, index) => `evidence.${String(index)}.caption`),
 ];
 
 function Chosen({ found, empty }: { found: Found | null; empty: string }) {
@@ -64,19 +87,22 @@ function Form({ visit }: { visit: Visit | null }) {
   );
   const [findings, setFindings] = useState(visit?.findings ?? '');
   const [followUps, setFollowUps] = useState<readonly FollowUp[]>(visit?.followUps ?? []);
+  const [evidence, setEvidence] = useState<readonly Evidence[]>(() => evidenceOf(visit));
   const [done, setDone] = useState<Visit | null>(null);
   const retryKey = useRef<string | undefined>(undefined);
   const confirmation = useRef<HTMLHeadingElement>(null);
   const [said, setSaid] = useState('');
   const dirty =
-    done === null && (visit === null ? findings !== '' || organisation !== null : false);
+    done === null &&
+    (evidence.some(({ saved }) => !saved) ||
+      (visit === null ? findings !== '' || organisation !== null : false));
 
   useLeaveGuard(dirty);
   useEffect(() => {
     if (done !== null) confirmation.current?.focus();
   }, [done]);
 
-  const form = useSubmit(fieldsFor(followUps), async () => {
+  const form = useSubmit(fieldsFor(followUps, evidence), async () => {
     if (type === '') {
       throw new ProblemError(400, 'Check the visit details and try again.', {
         errors: [{ field: 'body.type', message: assureMessages.visitType }],
@@ -89,10 +115,12 @@ function Form({ visit }: { visit: Visit | null }) {
       attendeePersonIds: attendees.map(({ id }) => id),
       findings,
       followUps: followUps.map((entry) => ({ ...entry, action: entry.action.trim() })),
-      evidence: [...(visit?.evidence ?? [])],
+      evidence: evidence.map(({ fileId, caption }) => ({ fileId, caption: caption.trim() })),
     };
     if (visit !== null) {
-      setDone(await changeVisit(visit.id, shape));
+      const changed = await changeVisit(visit.id, shape);
+      setEvidence(evidenceOf(changed));
+      setDone(changed);
       return;
     }
     try {
@@ -108,6 +136,11 @@ function Form({ visit }: { visit: Visit | null }) {
       throw error;
     }
   });
+
+  const setCaption = (index: number, caption: string) => {
+    retryKey.current = undefined;
+    setEvidence(evidence.map((entry, at) => (at === index ? { ...entry, caption } : entry)));
+  };
 
   const setFollowUp = (index: number, next: FollowUp) => {
     retryKey.current = undefined;
@@ -294,11 +327,81 @@ function Form({ visit }: { visit: Visit | null }) {
           </Button>
         </div>
       </Panel>
-      {visit !== null && visit.evidence.length > 0 && (
-        <Panel title="Evidence">
-          <p>{`${String(visit.evidence.length)} ${visit.evidence.length === 1 ? 'file is' : 'files are'} linked to this visit. Adding more files is not available yet.`}</p>
-        </Panel>
-      )}
+      <Panel title="Evidence">
+        <p className="text-body text-muted">
+          Files such as a photo or a signed note, each with a short caption. Each file is checked
+          for viruses as it is added, and is kept with the visit when you save.
+        </p>
+        {evidence.length > 0 && (
+          <ul role="list" className="flex flex-col gap-3">
+            {evidence.map((entry, index) => {
+              const at = `evidence.${String(index)}.caption`;
+              const name = entry.name ?? 'A file that has been erased';
+              return (
+                <li
+                  key={entry.fileId}
+                  className="flex flex-col gap-2 rounded-lg border border-divider p-3"
+                >
+                  <p className="text-body">
+                    {visit !== null && entry.saved && entry.name !== null ? (
+                      <a
+                        className="text-ink underline decoration-current/45 underline-offset-[0.22em]"
+                        href={visitFileHref(visit.id, entry.fileId)}
+                      >
+                        {name}
+                      </a>
+                    ) : (
+                      <span className="text-ink">
+                        {entry.saved ? name : `${name} (not saved yet)`}
+                      </span>
+                    )}
+                  </p>
+                  <FormField
+                    label={`Caption for file ${String(index + 1)}`}
+                    id={at}
+                    hint={`${String(entry.caption.length)} of ${String(CAPTION_LIMIT)} characters.`}
+                    error={form.errorFor(at)}
+                  >
+                    <Input
+                      value={entry.caption}
+                      maxLength={CAPTION_LIMIT}
+                      onChange={(event) => {
+                        setCaption(index, event.target.value);
+                      }}
+                    />
+                  </FormField>
+                  <div>
+                    <Button
+                      onClick={() => {
+                        retryKey.current = undefined;
+                        setEvidence(evidence.filter((_, position) => position !== index));
+                      }}
+                    >
+                      {`Remove file ${String(index + 1)}`}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {evidence.length < MAX_EVIDENCE ? (
+          <AddFile
+            label="Add a file"
+            hint={EVIDENCE_HINT}
+            send={sendVisitFile}
+            onAdded={(file) => {
+              retryKey.current = undefined;
+              setEvidence([
+                ...evidence,
+                { fileId: file.id, caption: captionFrom(file.name), name: file.name, saved: false },
+              ]);
+            }}
+          />
+        ) : (
+          <p className="text-body text-muted">{`A visit holds up to ${String(MAX_EVIDENCE)} files. Remove one to add another.`}</p>
+        )}
+      </Panel>
       <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           {visit === null ? 'Record visit' : 'Save changes'}

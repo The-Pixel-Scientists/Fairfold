@@ -28,6 +28,8 @@ import {
   assureSubjectData,
   createRegistryAdapters,
   duplicateHandlers,
+  isChecklistFile,
+  isVisitEvidence,
   REFRESH_QUEUE,
   registersOff,
   registryHandlers,
@@ -39,6 +41,7 @@ import {
   screeningJob,
   submissionSubscriber,
   templateHandlers,
+  uploadedFile,
   visitHandlers,
   type PartyReader,
   type QueueRefresh,
@@ -53,6 +56,7 @@ import {
   type Queue,
 } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { defineSubscriptions } from '@pixel-scientists/domain/events';
 import { applicationSubmitted } from '@pixel-scientists/grants/contracts';
 import {
@@ -65,6 +69,8 @@ import { createPartyMerges, partyNames, partyRepoint } from '@pixel-scientists/p
 import { z } from 'zod';
 
 import { recordAudit, type JobActor } from '../audit/writer.ts';
+import type { MemberContext } from '../context.ts';
+import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
@@ -165,6 +171,42 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     digest: (text) => createHash('sha256').update(text).digest('hex'),
   });
 
+  /** Stores a file a visit or checklist will link, scanned first (ADR 0030); the save links it. */
+  const storeFile = async ({
+    context,
+    input,
+  }: {
+    context: MemberContext;
+    input: { body: { name: string; bytes: Uint8Array } };
+  }) => {
+    const stored = await context.files.store({
+      name: input.body.name,
+      bytes: input.body.bytes,
+      allowedTypes: fileTypes,
+      maxBytes: MAX_FILE_BYTES,
+    });
+    if ('refusal' in stored) {
+      // Answered after the commit, so the refused file's row and audit event are kept.
+      const message = fileRefusalMessages[stored.refusal];
+      context.afterCommit(() => Promise.reject(platform.refuse(400, message)));
+      return undefined as never;
+    }
+    return stored.file;
+  };
+  const replayUpload = async ({
+    tx,
+    context,
+    id,
+  }: {
+    tx: TenantTransaction;
+    context: MemberContext;
+    id: string | null;
+  }) => {
+    const file = await uploadedFile(tx, platform.created(id), context.membership.id);
+    if (file === null) throw platform.notFound();
+    return file;
+  };
+
   const routes: Route[] = [
     route(assureRoutes.listOrganisationLookups, registry.listOrganisationLookups),
     // The first answer has no id of its own to read again, so a repeat answers as the queue does.
@@ -198,12 +240,24 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     route(assureRoutes.listApplicationChecklists, responses.listApplicationChecklists),
     route(assureRoutes.getChecklistResponse, responses.getChecklistResponse),
     route(assureRoutes.saveChecklistResponse, responses.saveChecklistResponse),
+    route(assureRoutes.uploadChecklistFile, storeFile, { replay: replayUpload }),
+    route(assureRoutes.downloadChecklistFile, async ({ tx, context, input }) => {
+      const { fileId, ...key } = input.params;
+      if (!(await isChecklistFile(tx, key, fileId))) throw platform.notFound();
+      return context.files.send(fileId, { audit: true });
+    }),
     route(assureRoutes.listVisits, visits.listVisits),
     route(assureRoutes.createVisit, visits.createVisit, {
       replay: ({ tx, id }) => visits.replayVisit({ tx, id: platform.created(id) }),
     }),
     route(assureRoutes.getVisit, visits.getVisit),
     route(assureRoutes.updateVisit, visits.updateVisit),
+    route(assureRoutes.uploadVisitFile, storeFile, { replay: replayUpload }),
+    route(assureRoutes.downloadVisitEvidence, async ({ tx, context, input }) => {
+      const { visitId, fileId } = input.params;
+      if (!(await isVisitEvidence(tx, visitId, fileId))) throw platform.notFound();
+      return context.files.send(fileId, { audit: true });
+    }),
     route(assureRoutes.getRiskSettings, risk.getRiskSettings),
     route(assureRoutes.setRiskSettings, risk.setRiskSettings),
     route(assureRoutes.getApplicationRisk, risk.getApplicationRisk),

@@ -22,7 +22,7 @@ import {
   type AssureDb,
   type ChecklistDependencies,
 } from './context.ts';
-import { FILES_NOT_READY, filesReady } from './files.ts';
+import { FILES_NOT_READY, fileViews, filesReady } from './files.ts';
 import { isComplete } from './items.ts';
 import { currentVersions, toVersion, versionColumns } from './templates.ts';
 
@@ -68,6 +68,7 @@ export function responseHandlers(deps: ChecklistDependencies) {
       .where('r.checklist_id', '=', current.checklist_id)
       .executeTakeFirst();
     const answers: Answers = { ...(stored?.answers as Answers | undefined) };
+    let fileIds: string[] = [];
     if (stored !== undefined) {
       const files = await db
         .selectFrom('assure.checklist_response_file')
@@ -83,7 +84,9 @@ export function responseHandlers(deps: ChecklistDependencies) {
           fileIds: [...(held?.kind === 'file' ? held.fileIds : []), fileId],
         };
       }
+      fileIds = files.map(({ file_id: id }) => id);
     }
+    const views = await fileViews(db, fileIds);
     const version = toVersion(stored ?? current);
     return {
       responseId: stored?.response_id ?? null,
@@ -92,6 +95,10 @@ export function responseHandlers(deps: ChecklistDependencies) {
         applicationId,
         version,
         answers,
+        files: fileIds.flatMap((id) => {
+          const view = views.get(id);
+          return view === undefined ? [] : [view];
+        }),
         complete: isComplete(version.items, new Set(Object.keys(answers))),
         savedAt: stored === undefined ? null : iso(stored.updated_at),
       },

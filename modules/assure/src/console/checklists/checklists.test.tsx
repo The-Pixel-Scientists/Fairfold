@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { id, open, problem, session, stubFetch } from '../harness.test.tsx';
+import { id, open, problem, session, stubFetch, stubUploads } from '../harness.test.tsx';
 
 const CHECKLIST = id(1);
 const APPLICATION = id(2);
@@ -163,6 +163,7 @@ describe('checklist answers', () => {
       item(12, 'Notes', 'short_text'),
     ]),
     answers: {},
+    files: [],
     complete: false,
     savedAt: null,
   };
@@ -214,5 +215,71 @@ describe('checklist answers', () => {
     await waitFor(() => {
       expect(screen.getByText('Complete')).toBeTruthy();
     });
+  });
+
+  it('takes a file for a file question, lists it by name and saves its id', async () => {
+    const user = userEvent.setup();
+    const held = id(20);
+    const added = id(21);
+    const view = (fileId: string, name: string) => ({
+      id: fileId,
+      name,
+      type: 'application/pdf',
+      bytes: 1024,
+      uploadedAt: published,
+    });
+    const answered = {
+      checklistId: CHECKLIST,
+      applicationId: APPLICATION,
+      version: version(1, 3, [item(13, 'Safeguarding policy', 'file')]),
+      answers: { [id(13)]: { kind: 'file', fileIds: [held] } },
+      files: [view(held, 'Policy 2025.pdf')],
+      complete: true,
+      savedAt: published,
+    };
+    const sent = stubFetch({
+      [`GET /console/applications/${APPLICATION}/checklists`]: {
+        status: 200,
+        body: {
+          checklists: [
+            {
+              checklistId: CHECKLIST,
+              name: 'Governance checks',
+              versionId: id(3),
+              complete: true,
+              savedAt: published,
+            },
+          ],
+        },
+      },
+      [`GET ${RESPONSE}`]: { status: 200, body: answered },
+      [`PUT ${RESPONSE}`]: {
+        status: 200,
+        body: {
+          ...answered,
+          answers: { [id(13)]: { kind: 'file', fileIds: [held, added] } },
+          files: [view(held, 'Policy 2025.pdf'), view(added, 'Policy 2026.pdf')],
+        },
+      },
+    });
+    const uploads = stubUploads({ status: 201, body: view(added, 'Policy 2026.pdf') });
+    open(`/assure/applications/${APPLICATION}`, session(['assure.checklists.complete']));
+
+    const link = await screen.findByRole('link', { name: 'Policy 2025.pdf' });
+    expect(link.getAttribute('href')).toBe(`/api${RESPONSE}/files/${held}`);
+    await user.upload(
+      screen.getByLabelText('Add a file for Safeguarding policy'),
+      new File(['%PDF'], 'Policy 2026.pdf', { type: 'application/pdf' }),
+    );
+    expect(await screen.findByText('Policy 2026.pdf (not saved yet)')).toBeTruthy();
+    expect(uploads.map(({ url }) => url)).toEqual(['/api/console/checklist-files']);
+    await user.click(screen.getByRole('button', { name: 'Save answers' }));
+
+    expect(await screen.findByText('Answers saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({
+      versionId: id(3),
+      answers: { [id(13)]: { kind: 'file', fileIds: [held, added] } },
+    });
+    expect(await screen.findByRole('link', { name: 'Policy 2026.pdf' })).toBeTruthy();
   });
 });

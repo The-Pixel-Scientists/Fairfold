@@ -72,6 +72,7 @@ const response = {
   applicationId: application,
   version: versionOne,
   answers: {},
+  files: [],
   complete: false,
   savedAt: null,
 };

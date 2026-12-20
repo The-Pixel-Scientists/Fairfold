@@ -3,7 +3,7 @@
 // What each page reads from the API. A record the member may not see reads
 // the same as one that is not there, so the page cannot say which it is.
 
-import { call, ProblemError } from '@pixel-scientists/domain/api';
+import { apiBasePath, call, ProblemError, upload } from '@pixel-scientists/domain/api';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 
 import {
@@ -28,6 +28,8 @@ import {
   publishChecklistVersion,
   saveChecklistResponse,
   updateVisit,
+  uploadChecklistFile,
+  uploadVisitFile,
   listLookupOfficers,
   listOrganisationLookups,
   listScreeningMatches,
@@ -204,3 +206,20 @@ export async function loadOverview(can: { screening: boolean; checks: boolean; v
 }
 
 export type Overview = Awaited<ReturnType<typeof loadOverview>>;
+
+/** Uploads a file for a visit's evidence; saving the visit links it. */
+export const sendVisitFile = (file: File) => upload(uploadVisitFile, {}, file);
+
+/** Uploads a file to answer a checklist's file question; saving the answers links it. */
+export const sendChecklistFile = (file: File) => upload(uploadChecklistFile, {}, file);
+
+/** Where a visit's saved evidence file downloads from. */
+export const visitFileHref = (visitId: string, fileId: string) =>
+  `${apiBasePath}/console/visits/${visitId}/evidence/${fileId}`;
+
+/** Where a saved checklist answer's file downloads from. */
+export const checklistFileHref = (
+  key: { applicationId: string; checklistId: string },
+  fileId: string,
+) =>
+  `${apiBasePath}/console/applications/${key.applicationId}/checklists/${key.checklistId}/files/${fileId}`;
