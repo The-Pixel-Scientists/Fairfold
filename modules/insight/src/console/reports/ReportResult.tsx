@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import { DataTable } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -27,9 +28,14 @@ const showGroup = (value: Cell): string =>
   typeof value === 'string' && STORED_CHOICE.test(value) ? plainName(value) : show(value);
 
 /** A measure's value: money kept in minor units shown in major units, with pence. */
-const showMeasure = (value: Cell, measure: string): string =>
+const showMeasure = (value: Cell, measure: string, currency?: Cell): string =>
   typeof value === 'number' && isMinorUnits(measure)
-    ? (value / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    ? typeof currency === 'string' && isCurrency(currency) && Number.isInteger(value)
+      ? formatMoney({ amountMinor: value, currency })
+      : (value / 100).toLocaleString('en-GB', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
     : show(value);
 
 /** A measure such as `sum.amount_minor` in words: "Sum of amount"; `count` is "How many". */
@@ -125,6 +131,11 @@ export function WarehouseResult({
 }) {
   const groups: Record<string, string> = report.groupBy;
   const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
+  // Money is shown in its currency when the report is grouped by one (#244).
+  const currencyAt = result.columns.findIndex(
+    ({ itemId, role }) => role === 'group' && groups[itemId] === 'currency',
+  );
+  const addsMoney = Object.values(measures).some(isMinorUnits);
   const columns: Column<Line>[] = result.columns.map(({ itemId, role }, index) => ({
     key: itemId,
     header:
@@ -136,7 +147,11 @@ export function WarehouseResult({
     cell: (line) =>
       role === 'group'
         ? showGroup(line.cells[index] ?? null)
-        : showMeasure(line.cells[index] ?? null, measures[itemId] ?? 'count'),
+        : showMeasure(
+            line.cells[index] ?? null,
+            measures[itemId] ?? 'count',
+            currencyAt === -1 ? undefined : line.cells[currencyAt],
+          ),
   }));
   const bars = chart ? barsOf(report, result) : null;
   return (
@@ -152,6 +167,12 @@ export function WarehouseResult({
         rowKey={(line) => String(line.index)}
         empty={<p>This report found no rows. Check its filters, then run it again.</p>}
       />
+      {addsMoney && currencyAt === -1 && (
+        <p className="text-body text-muted">
+          Amounts in different currencies are added together here. Group by currency to keep them
+          apart and show each one.
+        </p>
+      )}
       {result.truncated && (
         <p className="text-body text-muted">Only the first 1,000 rows are shown.</p>
       )}

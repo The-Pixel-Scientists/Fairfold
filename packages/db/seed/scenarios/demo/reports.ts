@@ -46,7 +46,7 @@ const reports: readonly DemoReport[] = [
     description: 'Payments to grantees, counted and totalled by where each one is.',
     source: 'finance_payment',
     measures: ['count', 'sum.amount_minor'],
-    groupBy: ['status'],
+    groupBy: ['status', 'currency'],
   },
   {
     key: 'organisations',

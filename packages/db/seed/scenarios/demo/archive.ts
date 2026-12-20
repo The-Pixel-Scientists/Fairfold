@@ -507,6 +507,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       definition: definition.data,
       published_at: new Date(round.opensAt.getTime() - DAY),
       published_by: manager,
+      created_at: new Date(round.opensAt.getTime() - 8 * DAY),
+      updated_at: new Date(round.opensAt.getTime() - DAY),
     });
     const span = round.closesAt.getTime() - round.opensAt.getTime();
     const decidedAt = new Date(round.closesAt.getTime() + 35 * DAY);
