@@ -16,6 +16,20 @@ export const signalWords = {
   name_and_organisation: 'Similar name at the same organisation',
 } as const satisfies Record<DuplicateSignal, string>;
 
+/** A weaker signal that a stronger one already says, so it is not listed twice. */
+const coveredBy: Partial<Record<DuplicateSignal, readonly DuplicateSignal[]>> = {
+  name: ['name_and_postcode', 'name_and_organisation'],
+  claimed_identifier: ['verified_identifier'],
+};
+
+/** Why two records match, in words, leaving out what a stronger reason already says. */
+export function matchWords(signals: readonly DuplicateSignal[]): string {
+  return signals
+    .filter((signal) => !(coveredBy[signal] ?? []).some((stronger) => signals.includes(stronger)))
+    .map((signal) => signalWords[signal])
+    .join(', ');
+}
+
 export const bandWords = {
   high: 'Strong match',
   medium: 'Likely match',

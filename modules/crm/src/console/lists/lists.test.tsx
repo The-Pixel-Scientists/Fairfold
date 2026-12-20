@@ -103,6 +103,7 @@ describe('list members', () => {
 
   it('adds searched records and removes a member, with terms and ids in the body only', async () => {
     const sent = stubFetch({
+      [`GET /console/crm/lists/${LIST}`]: { status: 200, body: list },
       [`GET /console/crm/lists/${LIST}/members`]: { status: 200, body: members },
       [`GET /console/crm/organisations/${ADA}`]: {
         status: 200,
@@ -136,6 +137,7 @@ describe('list members', () => {
     open(`/crm/lists/${LIST}`, manager);
 
     expect(await screen.findByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: list.name })).toBeTruthy();
     await user.type(screen.getByLabelText('Search'), 'Riverside');
     await user.click(screen.getByRole('button', { name: 'Search records' }));
     await user.click(await screen.findByRole('checkbox', { name: 'Select Riverside Club' }));
@@ -161,6 +163,7 @@ describe('list members', () => {
 
   it('offers no add or remove to a member who cannot manage lists', async () => {
     stubFetch({
+      [`GET /console/crm/lists/${LIST}`]: { status: 200, body: list },
       [`GET /console/crm/lists/${LIST}/members`]: { status: 200, body: members },
       [`GET /console/crm/organisations/${ADA}`]: {
         status: 200,
@@ -170,6 +173,30 @@ describe('list members', () => {
     open(`/crm/lists/${LIST}`, session([]));
     expect(await screen.findByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove from list' })).toBeNull();
+    expect(screen.queryByText('Add records to this list')).toBeNull();
+  });
+
+  it('names an archived list as archived and offers no adding to it', async () => {
+    stubFetch({
+      [`GET /console/crm/lists/${LIST}`]: {
+        status: 200,
+        body: {
+          ...list,
+          description: 'Groups in the heritage cohort.',
+          archivedAt: '2026-11-19T10:00:00.000Z',
+        },
+      },
+      [`GET /console/crm/lists/${LIST}/members`]: { status: 200, body: members },
+      [`GET /console/crm/organisations/${ADA}`]: {
+        status: 200,
+        body: organisationRecord('Riverside Trust'),
+      },
+    });
+    open(`/crm/lists/${LIST}`, manager);
+    expect(await screen.findByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: list.name })).toBeTruthy();
+    expect(screen.getByText('Archived')).toBeTruthy();
+    expect(screen.getByText(/Groups in the heritage cohort\./)).toBeTruthy();
     expect(screen.queryByText('Add records to this list')).toBeNull();
   });
 });

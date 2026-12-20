@@ -298,6 +298,7 @@ export const crmComposition: ModuleFactory = ({
     }),
     route(crmRoutes.updateList, handlers.updateList),
     route(crmRoutes.archiveList, handlers.archiveList),
+    route(crmRoutes.getList, handlers.getList),
     route(crmRoutes.listMembers, handlers.listMembers),
     // A repeat changes nothing, which is what a replay answers: nothing was changed again.
     route(crmRoutes.addMembers, handlers.addMembers, {

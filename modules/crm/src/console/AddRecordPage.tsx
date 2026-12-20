@@ -25,7 +25,7 @@ import { addRecord, findSimilarRecords } from '../contracts/index.ts';
 import type { NewRecord, SimilarRecord } from '../contracts/index.ts';
 import { emptyOrganisation, organisationBody, OrganisationFields } from './ChangeDetails.tsx';
 import type { OrganisationField, OrganisationValues } from './ChangeDetails.tsx';
-import { signalWords } from './duplicates/words.ts';
+import { matchWords } from './duplicates/words.ts';
 import { Needs } from './Needs.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 
@@ -208,9 +208,7 @@ function AddRecord({ kind }: { kind: 'organisation' | 'person' }) {
                 {similar.map((record) => (
                   <li key={record.id} className="flex flex-col">
                     <Link to={recordPath(record)}>{record.label}</Link>
-                    <span className="text-sm text-muted">
-                      {record.signals.map((signal) => signalWords[signal]).join(', ')}
-                    </span>
+                    <span className="text-sm text-muted">{matchWords(record.signals)}</span>
                   </li>
                 ))}
               </ul>

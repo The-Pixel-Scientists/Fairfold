@@ -169,6 +169,9 @@ export function listHandlers(deps: CrmDependencies) {
     return readList(db, listId);
   }
 
+  const getList = ({ tx, input }: Args<{ params: { listId: string } }>) =>
+    readList(crmDb(tx), input.params.listId);
+
   async function listMembers({
     tx,
     input,
@@ -287,6 +290,7 @@ export function listHandlers(deps: CrmDependencies) {
     createList,
     updateList,
     archiveList,
+    getList,
     listMembers,
     addMembers,
     removeMembers,

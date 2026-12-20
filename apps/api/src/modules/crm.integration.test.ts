@@ -298,6 +298,11 @@ describe('lists', () => {
     expect(await events(tenantA, 'crm.list.created')).toContainEqual(
       expect.objectContaining({ entity_id: list.id }),
     );
+    const opened = await answer<{ name: string; members: number; archivedAt: string | null }>(
+      send(managerA, 'GET', `/console/crm/lists/${list.id}`),
+    );
+    expect(opened).toMatchObject({ name: body.name, members: 0, archivedAt: null });
+    expect((await send(managerB, 'GET', `/console/crm/lists/${list.id}`)).statusCode).toBe(404);
 
     const members = `/console/crm/lists/${list.id}/members`;
     const change = { partyIds: [harbour] };

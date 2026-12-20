@@ -72,6 +72,7 @@ describe('crm routes', () => {
           "GET /console/crm/merges/:mergeRecordId crm.records.read",
           "GET /console/crm/parties/:partyId/merges crm.records.read",
           "GET /console/crm/lists crm.records.read",
+          "GET /console/crm/lists/:listId crm.records.read",
           "POST /console/crm/lists crm.lists.manage",
           "PATCH /console/crm/lists/:listId crm.lists.manage",
           "POST /console/crm/lists/:listId/archive crm.lists.manage",

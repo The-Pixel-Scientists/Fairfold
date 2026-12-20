@@ -135,6 +135,15 @@ export const listLists = defineRoute({
   responses: { 200: listPageSchema },
 });
 
+export const getList = defineRoute({
+  ...read,
+  ...list,
+  method: 'GET',
+  path: '/console/crm/lists/:listId',
+  summary: 'Read a list: its name, description, member count and whether it is archived',
+  responses: { 200: listSchema },
+});
+
 export const createList = defineRoute({
   ...manage,
   method: 'POST',
@@ -199,6 +208,7 @@ export const removeMembers = defineRoute({
 
 export const listRoutes = {
   listLists,
+  getList,
   createList,
   updateList,
   archiveList,

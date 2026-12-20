@@ -70,6 +70,7 @@ export {
   createList,
   listInputSchema,
   listLists,
+  getList,
   listMembers,
   listPageSchema,
   listRoutes,
