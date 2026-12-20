@@ -21,6 +21,16 @@ export interface ErrorSummaryProps {
 }
 
 /**
+ * A question's label and its problem as one line of the summary, such as
+ * "Your postcode: Enter a postcode". A label that ends in its own
+ * punctuation, as a question does, takes no colon after it.
+ */
+export function labelledProblem(label: string, message: string): string {
+  const trimmed = label.trimEnd();
+  return /[?!.:]$/u.test(trimmed) ? `${trimmed} ${message}` : `${trimmed}: ${message}`;
+}
+
+/**
  * Lists everything wrong with a form, at the top of the form. When errors
  * first appear it takes focus, so a screen reader reads it straight away.
  * Each message links to its field, and activating it moves focus there.

@@ -8,12 +8,15 @@
 import {
   governanceMessages,
   MAX_REGISTER,
+  OVERVIEW_MEETINGS,
   TERM_WARNING_DAYS,
   type AttendanceInput,
   type AttendanceStatus,
   type BoardAttendance,
   type DecisionRegister,
+  type GovernanceOverview,
   type MeetingAttendance,
+  type OverviewMeeting,
   type RegisterQuery,
   type TermsEnding,
 } from '../contracts/index.ts';
@@ -303,7 +306,82 @@ export function oversightHandlers(deps: GovernanceDependencies) {
     };
   }
 
+  /** The next meetings, the meetings still to finish and this year's counts (#243). */
+  async function getGovernanceOverview({ tx }: Args<unknown>): Promise<GovernanceOverview> {
+    const day = await today(tx);
+    const db = governanceDb(tx);
+    const meetings = db
+      .selectFrom('governance.meeting as m')
+      .innerJoin('governance.board as b', 'b.id', 'm.board_id')
+      .select((eb) => [
+        'm.id',
+        'm.board_id',
+        'b.name as board_name',
+        'm.title',
+        eb.cast<string>('m.held_on', 'text').as('held_on'),
+        'm.status',
+        eb
+          .selectFrom('governance.decision_record as d')
+          .select(eb.fn.countAll<string>().as('count'))
+          .whereRef('d.meeting_id', '=', 'm.id')
+          .as('decisions'),
+      ]);
+    // Held, or planned for a day now past, and not cancelled: its decisions
+    // and minutes are still open until the minutes are approved.
+    const unfinished = meetings
+      .where('m.status', '!=', 'cancelled')
+      .where('m.minutes_approved_at', 'is', null)
+      .where((eb) => eb.or([eb('m.status', '=', 'held'), eb('m.held_on', '<', day)]));
+    const yearStart = `${day.slice(0, 4)}-01-01`;
+    const [upcoming, open, openCount, year] = await Promise.all([
+      meetings
+        .where('m.status', '=', 'planned')
+        .where('m.held_on', '>=', day)
+        .orderBy('m.held_on')
+        .orderBy('m.id')
+        .limit(OVERVIEW_MEETINGS)
+        .execute(),
+      unfinished.orderBy('m.held_on').orderBy('m.id').limit(OVERVIEW_MEETINGS).execute(),
+      db
+        .selectFrom('governance.meeting as m')
+        .select((eb) => eb.fn.countAll<string>().as('count'))
+        .where('m.status', '!=', 'cancelled')
+        .where('m.minutes_approved_at', 'is', null)
+        .where((eb) => eb.or([eb('m.status', '=', 'held'), eb('m.held_on', '<', day)]))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom('governance.meeting as m')
+        .leftJoin('governance.decision_record as d', 'd.meeting_id', 'm.id')
+        .select((eb) => [
+          eb.fn.count<string>('m.id').distinct().as('meetings'),
+          eb.fn.count<string>('d.id').as('decisions'),
+        ])
+        .where('m.status', '=', 'held')
+        .where('m.held_on', '>=', yearStart)
+        .where('m.held_on', '<=', day)
+        .executeTakeFirstOrThrow(),
+    ]);
+    const line = (row: (typeof upcoming)[number]): OverviewMeeting => ({
+      id: row.id,
+      boardId: row.board_id,
+      boardName: row.board_name,
+      title: row.title,
+      heldOn: row.held_on,
+      status: row.status as OverviewMeeting['status'],
+      decisionCount: Number(row.decisions ?? 0),
+    });
+    return {
+      today: day,
+      upcoming: upcoming.map(line),
+      unfinished: open.map(line),
+      unfinishedCount: Number(openCount.count),
+      meetingsThisYear: Number(year.meetings),
+      decisionsThisYear: Number(year.decisions),
+    };
+  }
+
   return {
+    getGovernanceOverview,
     getDecisionRegister,
     getMeetingAttendance,
     setMeetingAttendance,

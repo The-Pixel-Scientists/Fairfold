@@ -31,7 +31,7 @@ export async function filterByRoundAndStatus(page: Page): Promise<void> {
   await page.getByRole('combobox', { name: 'Round' }).selectOption({ label: 'Autumn 2026' });
   await expect(page).toHaveURL(/\?roundId=[0-9a-f-]+$/);
   await page.getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Submitted' });
-  await expect(page).toHaveURL(/\?roundId=[0-9a-f-]+&status=submitted$/);
+  await expect(page).toHaveURL(/\?roundId=[0-9a-f-]+&status=submitted&outcome=none$/);
   await expect(page.getByRole('combobox', { name: 'Round' })).toHaveValue(/.+/);
   await expect(submissionRows(page).first()).toBeVisible();
 }

@@ -45,7 +45,7 @@ describe('check your answers', () => {
       .map((link) => [link.textContent, link.getAttribute('href')?.replace('/northfield', '')]);
     expect(links).toEqual([
       [
-        'Do you have a website?: Choose an answer to this question.',
+        'Do you have a website? Choose an answer to this question.',
         `/applications/${APPLICATION_ID}/sections/s_about#f_haveweb`,
       ],
       [

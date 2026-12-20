@@ -153,6 +153,43 @@ describe('listing submissions', () => {
     expect((await list(`?${round}&eligibility=eligible`)).total).toBe(1);
   });
 
+  it('filters by the outcome sent and searches applicant names and references (#245)', async () => {
+    const { open } = await aRound();
+    const [a, b, c] = [await submitted(open), await submitted(open), await submitted(open)];
+    const decide = (id: string, outcome: string, released: boolean) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        client.query(
+          `INSERT INTO grants.decision
+             (tenant_id, application_id, outcome, recorded_by, released_at, released_by,
+              created_by, updated_by)
+           VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END, CASE WHEN $5 THEN $4::uuid END,
+                   $4, $4)`,
+          [t.tenantA.id, id, outcome, t.managerA.membershipId, released],
+        ),
+      );
+    await decide(a, 'declined', true);
+    await decide(b, 'waitlisted', false);
+    await t.rows('UPDATE grants.application SET external_reference = $2 WHERE id = $1', [
+      c,
+      'OLD-REF-0042',
+    ]);
+
+    const ids = async (query: string) => (await list(query)).submissions.map(({ id }) => id).sort();
+    const round = `roundId=${open.round.id}`;
+    expect(await ids(`?${round}&outcome=declined`)).toEqual([a]);
+    expect(await ids(`?${round}&outcome=waitlisted`)).toEqual([]);
+    expect(await ids(`?${round}&outcome=none`)).toEqual([b, c].sort());
+    expect(await ids(`?${round}&q=ref-0042`)).toEqual([c]);
+    expect(await ids(`?${round}&q=${a}`)).toEqual([a]);
+    expect(await ids(`?${round}&q=nobody%20by%20this%20name`)).toEqual([]);
+    const [first] = (await list(`?${round}`)).submissions;
+    const name = first?.organisation.name ?? '';
+    expect(name).not.toBe('');
+    expect(await ids(`?${round}&q=${encodeURIComponent(name.slice(2, 9))}`)).toEqual(
+      [a, b, c].sort(),
+    );
+  });
+
   it('refuses answer fields, sorting and unknown keys', async () => {
     for (const query of ['?f_title=x', '?sort=organisation', '?search=Northfield', '?answers=x']) {
       expect((await t.send(t.managerA, 'GET', listPath(query))).statusCode, query).toBe(400);

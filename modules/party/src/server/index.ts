@@ -27,6 +27,7 @@ export {
   type PersonLabel,
 } from './people.ts';
 export {
+  applicantsMatching,
   organisationDetails,
   organisationName,
   organisationNames,

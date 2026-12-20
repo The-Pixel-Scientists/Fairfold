@@ -3,8 +3,9 @@
 // A list of conditions that must all hold, each a sentence of three parts:
 // what it reads, how it tests it, and what against. The parts offered suit
 // one another: a drop-down question offers its own choices, an amount is
-// entered in pounds and kept in pence.
+// entered in its currency's main unit and kept in its minor unit.
 
+import { formatMoney, minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
 import { Button, FormField, Input, Select } from '@pixel-scientists/ui';
 
 import { conditionTests, MAX_CONDITIONS, type FlowCondition } from '../../contracts/index.ts';
@@ -27,9 +28,14 @@ function grouped(readables: readonly Readable[]) {
 }
 
 /** The value box that suits what the condition reads. */
+/** The currency's sign, as amounts show it: "£", "€", "JP¥". */
+const signOf = (currency: Currency) =>
+  formatMoney({ amountMinor: 0, currency }).replace(/[\d.,\s]/g, '');
+
 export function ValueControl({
   kind,
   choices,
+  currency = 'GBP',
   value,
   onChange,
   label: text,
@@ -37,6 +43,8 @@ export function ValueControl({
 }: {
   kind: Readable['kind'];
   choices: Readable['choices'];
+  /** What an amount is in (#238). */
+  currency?: Currency;
   value: FlowCondition['value'] | string[];
   onChange: (value: string | number | boolean) => void;
   label: string;
@@ -76,29 +84,38 @@ export function ValueControl({
           </Select>
         </FormField>
       );
-    case 'money':
+    case 'money': {
+      const scale = 10 ** minorDigitsOf(currency);
+      const sign = signOf(currency);
       return (
         <FormField
-          label={hideLabel ? <span className="sr-only">{text} in pounds</span> : `${text} (£)`}
+          label={
+            hideLabel ? (
+              <span className="sr-only">{`${text} in ${currency}`}</span>
+            ) : (
+              `${text} (${sign})`
+            )
+          }
         >
           <div className="flex items-center gap-1.5">
             <span aria-hidden="true" className="text-muted">
-              £
+              {sign}
             </span>
             <Input
               type="number"
               min={0}
-              step="0.01"
+              step={scale === 1 ? '1' : String(1 / scale)}
               inputMode="decimal"
-              value={typeof value === 'number' ? value / 100 : ''}
+              value={typeof value === 'number' ? value / scale : ''}
               onChange={(event) => {
-                const pounds = Number.parseFloat(event.currentTarget.value);
-                onChange(Number.isFinite(pounds) ? Math.max(0, Math.round(pounds * 100)) : 0);
+                const major = Number.parseFloat(event.currentTarget.value);
+                onChange(Number.isFinite(major) ? Math.max(0, Math.round(major * scale)) : 0);
               }}
             />
           </div>
         </FormField>
       );
+    }
     case 'number':
       return (
         <FormField label={label}>
@@ -150,11 +167,13 @@ export interface ConditionListProps {
 }
 
 export function ConditionList({ conditions, onChange, readables, name, add }: ConditionListProps) {
-  const groups = grouped(readables);
+  // Something that can never match is not offered for a new condition (#237).
+  const offered = readables.filter((item) => item.unavailable === undefined);
+  const groups = grouped(offered);
   const change = (index: number, next: FlowCondition) => {
     onChange(conditions.map((condition, at) => (at === index ? next : condition)));
   };
-  const first = readables[0];
+  const first = offered[0];
 
   return (
     <div className="flex flex-col gap-3">
@@ -198,6 +217,9 @@ export function ConditionList({ conditions, onChange, readables, name, add }: Co
                     {readable === undefined && (
                       <option value={key}>No longer on the form or in your fields</option>
                     )}
+                    {readable?.unavailable !== undefined && (
+                      <option value={key}>{readable.label}</option>
+                    )}
                     {groups.map(([group, items]) => (
                       <optgroup key={group} label={group}>
                         {items.map((item) => (
@@ -229,6 +251,7 @@ export function ConditionList({ conditions, onChange, readables, name, add }: Co
                     <ValueControl
                       kind={readable.kind}
                       choices={readable.choices}
+                      currency={readable.currency}
                       value={condition.value}
                       label={`Condition ${number} value`}
                       hideLabel
@@ -238,6 +261,9 @@ export function ConditionList({ conditions, onChange, readables, name, add }: Co
                     />
                   )}
                 </div>
+                {readable?.unavailable !== undefined && (
+                  <p className="text-body text-danger">{readable.unavailable}</p>
+                )}
               </li>
             );
           })}

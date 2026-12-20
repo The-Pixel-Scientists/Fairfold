@@ -21,7 +21,7 @@ import type { Match, MatchDecision } from '../contracts/index.ts';
 import { DecisionDialog } from './DecisionDialog.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadMatch } from './loaders.ts';
-import { ASSURE_PATH } from './paths.ts';
+import { MATCHES_PATH } from './paths.ts';
 import {
   entryKindWords,
   formatDay,
@@ -112,7 +112,7 @@ function Loaded({ match }: { match: Match }) {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Possible matches', to: ASSURE_PATH }, { label: 'Match' }]}
+        breadcrumbs={[{ label: 'Possible matches', to: MATCHES_PATH }, { label: 'Match' }]}
         title="Possible match"
         eyebrow={<Tag tone={status === 'open' ? 'info' : 'neutral'}>{statusLabel(status)}</Tag>}
         description={`Raised ${formatMoment(match.raisedAt)}. Name similarity ${percent(match.similarity)}.`}

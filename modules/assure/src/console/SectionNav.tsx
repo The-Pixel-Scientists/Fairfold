@@ -5,32 +5,42 @@ import { Link, useCan } from '@pixel-scientists/ui';
 import {
   ASSURE_PATH,
   CHECKLISTS_PATH,
+  MATCHES_PATH,
   CHECKS_PATH,
   RISK_PATH,
   VISIT_CALENDAR_PATH,
   VISITS_PATH,
 } from './paths.ts';
 
-export type Section = 'matches' | 'checks' | 'checklists' | 'visits' | 'calendar' | 'risk';
+export type Section =
+  'overview' | 'matches' | 'checks' | 'checklists' | 'visits' | 'calendar' | 'risk';
 
 /**
  * The due diligence section's lists, each only for members who may use it.
- * The console's menu opens the possible matches, so without these links a
- * member has no way from there to the checklists or the visits.
+ * The console's menu opens the overview, which links to each list.
  */
 export function SectionNav({ current }: { current: Section }) {
+  const screening = useCan('assure.screening.read');
+  const checks = useCan('assure.checklists.complete');
+  const visits = useCan('assure.visits.manage');
   const links: readonly { section: Section; label: string; to: string; shown: boolean }[] = [
+    {
+      section: 'overview',
+      label: 'Overview',
+      to: ASSURE_PATH,
+      shown: screening || checks || visits,
+    },
     {
       section: 'matches',
       label: 'Possible matches',
-      to: ASSURE_PATH,
-      shown: useCan('assure.screening.read'),
+      to: MATCHES_PATH,
+      shown: screening,
     },
     {
       section: 'checks',
       label: 'Checks',
       to: CHECKS_PATH,
-      shown: useCan('assure.checklists.complete'),
+      shown: checks,
     },
     {
       section: 'checklists',
@@ -38,12 +48,12 @@ export function SectionNav({ current }: { current: Section }) {
       to: CHECKLISTS_PATH,
       shown: useCan('assure.checklists.manage'),
     },
-    { section: 'visits', label: 'Visits', to: VISITS_PATH, shown: useCan('assure.visits.manage') },
+    { section: 'visits', label: 'Visits', to: VISITS_PATH, shown: visits },
     {
       section: 'calendar',
       label: 'Visit calendar',
       to: VISIT_CALENDAR_PATH,
-      shown: useCan('assure.visits.manage'),
+      shown: visits,
     },
     {
       section: 'risk',

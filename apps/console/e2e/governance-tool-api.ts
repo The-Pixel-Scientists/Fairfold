@@ -88,6 +88,14 @@ export async function stubGovernance(
     [`GET /console/boards/${boardId}/attendance`]: () =>
       ok({ since: '2025-12-01', held: 0, people: [] }),
     'GET /console/terms-ending': ok({ seats: [] }),
+    'GET /console/governance-overview': ok({
+      today: '2026-12-03',
+      upcoming: [],
+      unfinished: [],
+      unfinishedCount: 0,
+      meetingsThisYear: 0,
+      decisionsThisYear: 0,
+    }),
     [`POST /console/boards/${boardId}/members`]: (body) => {
       const member = {
         ...(body as Row),

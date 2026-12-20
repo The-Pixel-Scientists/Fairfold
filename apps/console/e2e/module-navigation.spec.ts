@@ -17,7 +17,7 @@ const sections = ['Programmes', 'CRM', 'Due Diligence', 'Forms', 'Reporting', 'D
 /** The heading of the page each tool's section opens. */
 const landings: Record<string, string> = {
   CRM: 'Organisations and people',
-  'Due Diligence': 'Possible matches',
+  'Due Diligence': 'Due diligence',
   Forms: 'Forms',
   'Data Protection': 'Data protection overview',
   Reporting: 'Reports',
@@ -26,7 +26,7 @@ const permissions = [
   'grants.programmes.manage',
   'crm.records.read',
   'assure.lookup.read',
-  // The landing page of due diligence is the screening queue, which has its own permission.
+  // Due diligence opens on what waits in screening, which has its own permission.
   'assure.screening.read',
   'forms.forms.manage',
   'privacy.requests.manage',

@@ -1029,4 +1029,55 @@ describe('governance across every group', () => {
       ).seats.some(({ boardName }) => boardName === board.name),
     ).toBe(false);
   });
+
+  it("opens on the next meetings, the meetings still to finish and this year's counts (#243)", async () => {
+    type Line = { id: string; boardName: string; status: string; decisionCount: number };
+    type Overview = {
+      upcoming: Line[];
+      unfinished: Line[];
+      unfinishedCount: number;
+      meetingsThisYear: number;
+      decisionsThisYear: number;
+    };
+    const overview = () =>
+      answer<Overview>(send('GET', '/console/governance-overview', undefined, analyst), 200);
+    const before = await overview();
+
+    const board = await aBoard();
+    const next = await aMeeting(board.id, { heldOn: fromToday(0), title: 'Next meeting' });
+    // Planned for a day long gone and never marked held: still to finish.
+    const forgotten = await aMeeting(board.id, { heldOn: '2000-01-04' });
+    const cancelled = await aMeeting(board.id, { heldOn: '2000-01-03' });
+    await answer(
+      send(
+        'PUT',
+        `${MEETINGS}/${cancelled.id}`,
+        held(cancelled, { heldOn: '2000-01-03', status: 'cancelled', minutes: '' }),
+      ),
+    );
+    const today = await aMeeting(board.id, { heldOn: fromToday(0) });
+    await answer(send('PUT', `${MEETINGS}/${today.id}`, held(today, { heldOn: fromToday(0) })));
+    await answer(send('POST', DECISIONS, decisionBody(board.id, today.id)), 201);
+
+    const after = await overview();
+    expect(after.upcoming.find(({ id }) => id === next.id)).toMatchObject({
+      boardName: board.name,
+      status: 'planned',
+      decisionCount: 0,
+    });
+    expect(after.unfinished[0]).toMatchObject({ id: forgotten.id, status: 'planned' });
+    expect(after.unfinished.some(({ id }) => id === cancelled.id)).toBe(false);
+    expect(after.unfinishedCount).toBe(before.unfinishedCount + 2);
+    expect(after.meetingsThisYear).toBe(before.meetingsThisYear + 1);
+    expect(after.decisionsThisYear).toBe(before.decisionsThisYear + 1);
+
+    // Approving the minutes finishes the meeting.
+    await answer(send('POST', `${MEETINGS}/${today.id}/approve-minutes`));
+    expect((await overview()).unfinishedCount).toBe(before.unfinishedCount + 1);
+    expect(
+      (
+        await answer<Overview>(t.send(t.managerB, 'GET', '/console/governance-overview'), 200)
+      ).unfinished.some(({ boardName }) => boardName === board.name),
+    ).toBe(false);
+  });
 });

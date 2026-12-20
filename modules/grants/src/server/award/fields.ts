@@ -8,6 +8,7 @@
 // back finds its values again.
 
 import {
+  currencyOf,
   CustomValueError,
   fieldsFor,
   mergeCustomValues,
@@ -27,7 +28,7 @@ import type { MessageDependencies } from '../messages/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
 type FieldTables = {
-  'app.tenant': { id: string; custom_fields: unknown };
+  'app.tenant': { id: string; custom_fields: unknown; base_currency: string };
   'grants.application': {
     id: string;
     status: string;
@@ -57,6 +58,15 @@ export async function tenantFields(tx: Tx) {
   return readCustomFields(row?.custom_fields);
 }
 
+/** The funder's base currency, which its money fields are in (#238). */
+export async function baseCurrency(tx: Tx) {
+  const row = await fieldsDb(tx)
+    .selectFrom('app.tenant')
+    .select('base_currency')
+    .executeTakeFirst();
+  return currencyOf(row?.base_currency ?? 'GBP');
+}
+
 export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refuse'>) {
   async function stored(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -71,7 +81,11 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
 
   async function view(tx: Tx, custom: unknown): Promise<CustomFieldValues> {
     const all = await tenantFields(tx);
-    return { fields: fieldsFor(all, 'grant'), values: shownCustomValues(all, 'grant', custom) };
+    return {
+      fields: fieldsFor(all, 'grant'),
+      values: shownCustomValues(all, 'grant', custom),
+      currency: await baseCurrency(tx),
+    };
   }
 
   async function getSubmissionFields({ tx, input }: NoteArgs<Submission>) {
@@ -124,6 +138,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
       stored: row.custom,
       fields: fieldsFor(all, 'programme'),
       values: shownCustomValues(all, 'programme', row.custom),
+      currency: await baseCurrency(tx),
     };
   }
 
@@ -131,8 +146,8 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
     tx,
     input,
   }: NoteArgs<Programme>): Promise<CustomFieldValues> {
-    const { fields, values } = await programmeView(tx, input.params.programmeId);
-    return { fields, values };
+    const { fields, values, currency } = await programmeView(tx, input.params.programmeId);
+    return { fields, values, currency };
   }
 
   async function updateProgrammeFields({
@@ -161,8 +176,8 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
         changes: { 'grants.programme.custom': {} },
       });
     }
-    const { fields, values } = await programmeView(tx, programmeId);
-    return { fields, values };
+    const { fields, values, currency } = await programmeView(tx, programmeId);
+    return { fields, values, currency };
   }
 
   async function getFormFieldLibrary({ tx }: NoteArgs<object>) {

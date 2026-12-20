@@ -201,6 +201,32 @@ describe('the frameworks list', () => {
     );
   });
 
+  it('leads with progress on the active framework changed last, and figures waiting (#243)', async () => {
+    stubApi({
+      ...session(),
+      ...pageReads(),
+      [api.list]: ok({
+        frameworks: [
+          {
+            id: FRAMEWORK,
+            name: 'Wellbeing',
+            description: '',
+            outcomeCount: 1,
+            indicatorCount: 2,
+            version: 2,
+            archivedAt: null,
+            updatedAt: stamp,
+          },
+        ],
+      }),
+    });
+    openConsole('/northfield/impact');
+
+    expect(await screen.findByRole('table', { name: 'Progress by indicator' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Wellbeing' })[0]?.getAttribute('href')).toBe(page);
+    expect(screen.getByRole('heading', { level: 2, name: 'All frameworks' })).toBeTruthy();
+  });
+
   it('says what to do next when there are none, and hides the controls from a reader', async () => {
     stubApi({ ...session({ roles: ['analyst'] }), [api.list]: ok({ frameworks: [] }) });
     openConsole('/northfield/impact');

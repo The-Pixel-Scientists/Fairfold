@@ -63,6 +63,7 @@ import {
   meetingAttendanceSchema,
   registerQuerySchema,
   termsEndingSchema,
+  governanceOverviewSchema,
 } from './oversight.ts';
 import {
   meetingInputSchema,
@@ -436,6 +437,14 @@ export const listTermsEnding = defineRoute({
   responses: { 200: termsEndingSchema },
 });
 
+export const getGovernanceOverview = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/governance-overview',
+  summary: "Read the next meetings, the meetings still to finish and this year's counts",
+  responses: { 200: governanceOverviewSchema },
+});
+
 export const governanceRoutes = {
   listBoards,
   getBoard,
@@ -474,5 +483,6 @@ export const governanceRoutes = {
   setMeetingAttendance,
   getBoardAttendance,
   listTermsEnding,
+  getGovernanceOverview,
   ...meetingTaskRoutes,
 } as const;

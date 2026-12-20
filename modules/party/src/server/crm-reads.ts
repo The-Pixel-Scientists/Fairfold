@@ -77,6 +77,7 @@ type Tables = {
     address_country_code: string;
     website: string | null;
     custom: unknown;
+    updated_at: Date;
   };
   'party.organisation_identifier': {
     id: string;
@@ -290,6 +291,35 @@ async function findPeople(tx: Tx, q: Query) {
 }
 
 export const partyReadsForCrm = {
+  /** How many active organisations and people the tenant holds. */
+  async counts(tx: Tx): Promise<{ readonly organisations: number; readonly people: number }> {
+    const rows = await db(tx)
+      .selectFrom('party.party')
+      .select((eb) => ['kind', eb.fn.countAll<string>().as('count')])
+      .where('status', '=', 'active')
+      .groupBy('kind')
+      .execute();
+    const of = (kind: PartyKind) => Number(rows.find((row) => row.kind === kind)?.count ?? 0);
+    return { organisations: of('organisation'), people: of('person') };
+  },
+
+  /** Active organisations whose record changed most recently, newest first. */
+  async recentlyChangedOrganisations(
+    tx: Tx,
+    limit: number,
+  ): Promise<readonly { readonly id: string; readonly name: string; readonly changedAt: Date }[]> {
+    const rows = await db(tx)
+      .selectFrom('party.organisation as o')
+      .innerJoin('party.party as p', 'p.id', 'o.id')
+      .select(['o.id', 'o.name', 'o.updated_at'])
+      .where('p.status', '=', 'active')
+      .orderBy('o.updated_at', 'desc')
+      .orderBy('o.id')
+      .limit(limit)
+      .execute();
+    return rows.map((row) => ({ id: row.id, name: row.name, changedAt: row.updated_at }));
+  },
+
   async facts(tx: Tx, ids: readonly string[]): Promise<readonly Facts[]> {
     if (ids.length === 0) return [];
     return db(tx)

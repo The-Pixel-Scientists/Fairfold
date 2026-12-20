@@ -17,28 +17,37 @@ import { useTenantSlug } from '../tenant.ts';
 import { FunderList } from './FunderList.tsx';
 
 /**
- * The header's account area: the funder's logo or name, who is signed in (by
+ * The funder's logo, or its name when it has none. It stays in the header on
+ * a phone, where the account area folds behind the Menu button.
+ */
+export function FunderMark({ session }: { session: SessionData }) {
+  const slug = useTenantSlug();
+  const { tenant, version } = useTenantLook();
+  return (
+    <TenantLogo
+      slug={slug}
+      name={tenant?.name ?? session.activeMembership?.tenant.name ?? slug}
+      hasLogo={tenant?.theme.hasLogo ?? false}
+      version={version}
+    />
+  );
+}
+
+/**
+ * The header's account area: who is signed in (by
  * name, or by address where their record has none), a
  * way to switch to another funder (only for someone who has more than one)
  * and "Sign out".
  */
 export function AccountControls({ session }: { session: SessionData }) {
   const { signOut } = useSession();
-  const slug = useTenantSlug();
-  const { tenant, version } = useTenantLook();
   const [switching, setSwitching] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const others = session.memberships.filter(({ id }) => id !== session.activeMembership?.id);
 
   return (
     <>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
-        <TenantLogo
-          slug={slug}
-          name={tenant?.name ?? session.activeMembership?.tenant.name ?? slug}
-          hasLogo={tenant?.theme.hasLogo ?? false}
-          version={version}
-        />
+      <p className="text-body">
         <span className="text-muted [overflow-wrap:anywhere]" title={session.user.email}>
           {session.user.name ?? session.user.email}
         </span>

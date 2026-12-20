@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ErrorSummary } from './ErrorSummary.tsx';
+import { ErrorSummary, labelledProblem } from './ErrorSummary.tsx';
 import type { ErrorSummaryItem } from './ErrorSummary.tsx';
 import { FormField, Input } from './FormField.tsx';
 
@@ -123,5 +123,16 @@ describe('ErrorSummary', () => {
   it('accepts a title of its own', () => {
     render(<ErrorSummary errors={errors} title="Fix these before you continue" />);
     expect(screen.getByRole('alert', { name: 'Fix these before you continue' })).toBeTruthy();
+  });
+});
+
+describe('labelledProblem', () => {
+  it('puts a colon after a label, and none after a question mark', () => {
+    expect(labelledProblem('Your postcode', 'Enter a postcode')).toBe(
+      'Your postcode: Enter a postcode',
+    );
+    expect(labelledProblem('What did you learn?', 'Choose an answer')).toBe(
+      'What did you learn? Choose an answer',
+    );
   });
 });

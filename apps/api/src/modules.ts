@@ -1100,6 +1100,7 @@ export function composeModules(
       route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance),
       route(governanceRoutes.getBoardAttendance, governance.getBoardAttendance),
       route(governanceRoutes.listTermsEnding, governance.listTermsEnding),
+      route(governanceRoutes.getGovernanceOverview, governance.getGovernanceOverview),
       ...recordTaskRouteList(
         { list: governanceRoutes.listMeetingTasks, add: governanceRoutes.addMeetingTask },
         'meetingId',

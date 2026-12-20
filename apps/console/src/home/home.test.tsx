@@ -85,7 +85,8 @@ describe('the console home', () => {
 
     expect(await screen.findByText('Nothing is waiting for you')).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Grants at a glance' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'Go to' })).toBeTruthy();
+    // The menu lists every page, so Home does not list them again (#246).
+    expect(screen.queryByRole('region', { name: 'Go to' })).toBeNull();
   });
 
   it('tells a due diligence officer which checks have expired or are running out', async () => {

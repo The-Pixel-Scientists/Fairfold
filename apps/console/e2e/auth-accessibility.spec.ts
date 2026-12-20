@@ -302,6 +302,7 @@ const screens: Screen[] = [
     open: async (page) => {
       await stubSignedIn(page, { memberships: [northfield, eastmere] });
       await page.goto('/northfield/');
+      await unfoldAccount(page);
       await expect(page.getByRole('button', { name: 'Switch funder' })).toBeVisible();
     },
   },
@@ -310,6 +311,7 @@ const screens: Screen[] = [
     open: async (page) => {
       await stubSignedIn(page, { memberships: [northfield, eastmere] });
       await page.goto('/northfield/');
+      await unfoldAccount(page);
       await page.getByRole('button', { name: 'Switch funder' }).click();
       await expect(page.getByRole('dialog', { name: 'Switch funder' })).toBeVisible();
     },
@@ -323,6 +325,7 @@ const screens: Screen[] = [
         { 'POST /auth/switch-tenant': problem(403, 'You cannot switch to this funder.') },
       );
       await page.goto('/northfield/');
+      await unfoldAccount(page);
       await page.getByRole('button', { name: 'Switch funder' }).click();
       await page.getByRole('button', { name: 'Switch to Eastmere Trust' }).click();
       await expect(page.getByRole('alert')).toContainText('You cannot switch to this funder.');
@@ -351,6 +354,13 @@ const screens: Screen[] = [
     },
   },
 ];
+
+/** Below tablet width the account sits behind the Menu button with the menu; open it. */
+async function unfoldAccount(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+}
 
 for (const variant of variants) {
   test.describe(`at ${variant.name}`, () => {

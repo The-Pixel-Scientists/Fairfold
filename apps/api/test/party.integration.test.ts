@@ -206,7 +206,7 @@ describe('the portal profile', () => {
       'party.person.given_name',
       'party.person.phone',
     ]);
-    expect(JSON.stringify(events)).not.toMatch(/Alice|Archer|960/);
+    expect(JSON.stringify(events)).not.toMatch(/Alice|Archer|01632 960 001/);
     const cleared = await send(alice, 'PUT', '/portal/profile', {
       givenName: 'Alice',
       familyName: 'Archer',

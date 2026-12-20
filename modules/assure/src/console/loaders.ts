@@ -164,3 +164,43 @@ export const rate = (organisationId: string, rating: RiskRating) =>
 
 export const loadCheckQueue = (status?: CheckStatus) =>
   call(listChecks, { query: status === undefined ? {} : { status } });
+
+/** The local date `days` from today, as `YYYY-MM-DD`. */
+export function dayFromToday(days: number, now: Date = new Date()): string {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
+/** How far ahead the overview looks for visits, and how far back for visits still to write up. */
+export const VISITS_AHEAD = 90;
+
+/** What waits across screening, checks and visits (#243), each part only for a member who may see it. */
+export async function loadOverview(can: { screening: boolean; checks: boolean; visits: boolean }) {
+  const today = dayFromToday(0);
+  const [matches, checks, ahead, behind] = await Promise.all([
+    can.screening ? call(listScreeningMatches, { query: { status: 'open' } }) : null,
+    can.checks ? call(listChecks, { query: { status: 'expiring' } }) : null,
+    can.visits
+      ? call(listVisits, { query: { from: today, to: dayFromToday(VISITS_AHEAD) } })
+      : null,
+    can.visits
+      ? call(listVisits, { query: { from: dayFromToday(-VISITS_AHEAD), to: dayFromToday(-1) } })
+      : null,
+  ]);
+  return {
+    today,
+    matches:
+      matches === null ? null : { open: matches.matches.length, more: matches.nextCursor !== null },
+    checks,
+    upcoming:
+      ahead === null
+        ? null
+        : ahead.visits
+            .filter((visit) => visit.planned)
+            .toSorted((a, b) => a.visitedOn.localeCompare(b.visitedOn)),
+    unwritten: behind === null ? null : behind.visits.filter((visit) => visit.planned),
+  };
+}
+
+export type Overview = Awaited<ReturnType<typeof loadOverview>>;

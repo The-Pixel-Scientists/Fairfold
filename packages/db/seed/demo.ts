@@ -39,6 +39,7 @@ import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
+import { writeAudits } from './scenarios/demo/audits.ts';
 import { writeLifecycle } from './scenarios/demo/lifecycle.ts';
 import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
@@ -96,6 +97,7 @@ export async function writeDemo(
     await writeOwnFields(writer);
     await writeDemoFlow(writer);
     await writeDepth(writer);
+    await writeAudits(writer);
     await writeLifecycle(writer);
     await client.query('COMMIT');
   } catch (error) {

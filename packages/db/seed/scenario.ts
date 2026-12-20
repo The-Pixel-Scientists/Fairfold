@@ -488,6 +488,9 @@ async function writeApplications(
     definition: parsed.data,
     published_at: new Date(opens.getTime() - DAY),
     published_by: manager,
+    // Written the week before and last saved when published, not on the day the seed ran (#244).
+    created_at: new Date(opens.getTime() - 8 * DAY),
+    updated_at: new Date(opens.getTime() - DAY),
   });
   for (const name of round.reviewers ?? []) {
     await insert('grants.reviewer', {

@@ -27,6 +27,7 @@ import {
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
+import { funderToday } from '@pixel-scientists/db';
 
 const MAX_LISTED = 500;
 
@@ -152,17 +153,8 @@ export function requestHandlers(deps: FinanceDependencies) {
     input,
   }: Args<{ query: PaymentLedgerQuery }>): Promise<PaymentLedger> {
     const db = financeDb(tx);
-    const { today } = await db
-      .selectNoFrom((eb) =>
-        eb
-          .fn<string>('to_char', [
-            eb.fn('timezone', [eb.val('UTC'), eb.fn('now', [])]),
-            eb.val('YYYY-MM-DD'),
-          ])
-          .as('today'),
-      )
-      .executeTakeFirstOrThrow();
-    const to = input.query.to ?? today;
+    // The funder's own today, not UTC's (#239).
+    const to = input.query.to ?? (await funderToday(tx));
     const from = input.query.from ?? monthStart(to, 11);
     const { payee } = input.query;
 

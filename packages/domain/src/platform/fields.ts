@@ -25,7 +25,7 @@
 
 import { z } from 'zod';
 
-import { formatMoney } from './money.ts';
+import { currencySchema, formatMoney, type Currency } from './money.ts';
 
 /** The kinds of value a field holds, with the words the settings page shows. */
 export const customFieldTypes = {
@@ -325,13 +325,20 @@ export function shownCustomValues(
   );
 }
 
-/** A value in words, as a list or an export shows it. */
-export function customValueWords(field: CustomField, value: CustomValue | undefined): string {
+/**
+ * A value in words, as a list or an export shows it. A money field is in the
+ * funder's base currency (#238), which the record's answer carries.
+ */
+export function customValueWords(
+  field: CustomField,
+  value: CustomValue | undefined,
+  currency: Currency = 'GBP',
+): string {
   if (value === undefined || value === null) return '';
   const label = (key: string) => field.options.find((option) => option.key === key)?.label ?? key;
   if (field.type === 'yes_no') return value === true ? 'Yes' : 'No';
   if (field.type === 'money' && typeof value === 'number') {
-    return formatMoney({ amountMinor: value, currency: 'GBP' });
+    return formatMoney({ amountMinor: value, currency });
   }
   if ((field.type === 'choice' || field.type === 'select') && typeof value === 'string') {
     return label(value);
@@ -344,6 +351,8 @@ export function customValueWords(field: CustomField, value: CustomValue | undefi
 export const customFieldValuesSchema = z.object({
   fields: z.array(customFieldSchema),
   values: customValuesSchema,
+  /** The funder's base currency, which money fields are in (#238). */
+  currency: currencySchema,
 });
 
 export type CustomFieldValues = z.infer<typeof customFieldValuesSchema>;
