@@ -505,6 +505,27 @@ describe('merge', () => {
     expect(await flagsOf(tenantB, [theirFlag])).toEqual([
       { id: theirFlag, dismiss_reason: null, dismissed_by: null },
     ]);
+
+    // Undoing the merge reopens the flags it closed, and only those.
+    const kept = await flag(tenantA, managerA, survivor, third);
+    await rowsOf(
+      tenantA,
+      `UPDATE assure.duplicate_flag SET dismiss_reason = 'merged', dismissed_by = $2, updated_by = $2
+        WHERE id = $1`,
+      [kept, managerA.membershipId],
+    );
+    const undone = await answer<{ counts: Record<string, unknown> }>(
+      send(managerA, 'POST', `/console/crm/merges/${record.id}/reversal`, undefined, {
+        recent: true,
+      }),
+      201,
+    );
+    expect(undone.counts['assure']).toMatchObject({ 'assure.duplicate_flag': 2 });
+    expect(await flagsOf(tenantA, flags)).toEqual(
+      flags.sort().map((id) => ({ id, dismiss_reason: null, dismissed_by: null })),
+    );
+    // A flag the merge did not close stays as it is.
+    expect((await flagsOf(tenantA, [kept]))[0]?.dismiss_reason).toBe('merged');
   });
 
   it('answers two previews of the same pair asked at the same moment', async () => {

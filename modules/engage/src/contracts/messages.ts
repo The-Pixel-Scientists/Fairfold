@@ -54,6 +54,10 @@ export const engageRefusals = {
   notSetUp:
     "This server is not set up to send marketing email, so the mailing can't be sent. Ask whoever runs it to set the unsubscribe and suppression secrets.",
   notSending: "This mailing isn't waiting to send, so there is nothing to cancel.",
+  notFinished: 'Only a mailing that has finished sending can try its failed emails again.',
+  nothingFailed: 'No email in this mailing failed in a way that trying again could fix.',
+  retriedEnough:
+    "This mailing's failed emails have been tried again three times. Check the mail server's settings, then make a new mailing for the people it missed.",
   noAudience:
     'Choose who the mailing goes to and what they agreed to hear about, then check who it would reach.',
   noOne: 'No one is in this audience yet, so there is no one to send the mailing to.',

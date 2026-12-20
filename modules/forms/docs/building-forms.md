@@ -17,14 +17,14 @@ form, read "applicant" as "the person answering".
 Each form says what it is for, so a long list of forms stays readable and
 reports can count like with like. The shipped kinds are:
 
-| Kind | Use it for |
-| --- | --- |
-| Feedback survey | Asking grantees, applicants or event guests how it went |
-| Survey or consultation | Wider questions to a community or sector |
-| Registration | Sign-ups for events, briefings or webinars |
-| Enquiry | Questions sent to the team, such as a pre-application enquiry |
-| Expression of interest | A short first stage before a full application |
-| Other form | Anything else |
+| Kind                   | Use it for                                                    |
+| ---------------------- | ------------------------------------------------------------- |
+| Feedback survey        | Asking grantees, applicants or event guests how it went       |
+| Survey or consultation | Wider questions to a community or sector                      |
+| Registration           | Sign-ups for events, briefings or webinars                    |
+| Enquiry                | Questions sent to the team, such as a pre-application enquiry |
+| Expression of interest | A short first stage before a full application                 |
+| Other form             | Anything else                                                 |
 
 An admin can rename any kind under **Settings**, **Wording**, in the group
 **Kinds of form**. You change a form's kind later in **Form settings**.

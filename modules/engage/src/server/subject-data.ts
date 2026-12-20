@@ -32,6 +32,7 @@ export const subjectTables: Readonly<
       'state',
       'code',
       'attempted_at',
+      'retries',
       'created_at',
       'updated_at',
     ],

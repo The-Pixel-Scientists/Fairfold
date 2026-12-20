@@ -34,6 +34,7 @@ const draft = {
   queuedAt: null,
   sendAfter: null,
   completedAt: null,
+  retries: 0,
   createdAt: stamp,
   updatedAt: stamp,
   reactions: { unsubscribed: 0, bounced: 0 },
@@ -74,6 +75,8 @@ const api = {
   update: `PUT /console/mailings/${MAILING}`,
   send: `POST /console/mailings/${MAILING}/send`,
   cancel: `POST /console/mailings/${MAILING}/cancel`,
+  retry: `POST /console/mailings/${MAILING}/retry`,
+  deliveries: `GET /console/mailings/${MAILING}/deliveries`,
   remove: `DELETE /console/mailings/${MAILING}`,
   templates: 'GET /console/mailing-templates',
   createTemplate: 'POST /console/mailing-templates',
@@ -315,6 +318,112 @@ describe('a mailing that was sent', () => {
     expect(reasons.textContent).not.toContain('rejected_by_server');
     expect(screen.queryByRole('button', { name: /Send|Stop|Remove/ })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
+  });
+
+  it('lists who it went to by name, and filters by what happened', async () => {
+    const user = userEvent.setup();
+    const delivery = {
+      id: uuid(20),
+      personId: uuid(21),
+      state: 'sent',
+      code: null,
+      attemptedAt: stamp,
+      retries: 0,
+      name: 'Asha Patel',
+      current: true,
+    };
+    stubApi({
+      ...session(),
+      [api.read]: ok(sentMailing),
+      [api.options]: ok(options),
+      [api.deliveries]: ok({
+        deliveries: [
+          delivery,
+          { ...delivery, id: uuid(22), personId: uuid(23), name: null, current: false },
+        ],
+        nextCursor: null,
+      }),
+      [`${api.deliveries}?state=failed`]: ok({
+        deliveries: [
+          {
+            ...delivery,
+            id: uuid(24),
+            name: 'Ben Okafor',
+            state: 'failed',
+            code: 'timeout',
+            retries: 1,
+          },
+        ],
+        nextCursor: null,
+      }),
+    });
+    openConsole(page);
+
+    const table = await screen.findByRole('table', {
+      name: 'People and what happened to their email',
+    });
+    expect(within(table).getByRole('link', { name: 'Asha Patel' })).toBeTruthy();
+    expect(table.textContent).toContain('No name on record');
+    await user.selectOptions(screen.getByLabelText('Show'), 'Could not be sent');
+    expect(await screen.findByText('Ben Okafor')).toBeTruthy();
+    expect(screen.getByText('1 time')).toBeTruthy();
+  });
+
+  it('tries the failed emails again after a question', async () => {
+    const user = userEvent.setup();
+    const failed = {
+      ...sentMailing,
+      deliveries: { pending: 0, sent: 40, skipped: 3, failed: 2 },
+      outcomes: [
+        { state: 'sent', code: null, people: 40 },
+        { state: 'skipped', code: 'no_consent', people: 3 },
+        { state: 'failed', code: 'timeout', people: 2 },
+      ],
+    };
+    const sent = stubApi({
+      ...session(),
+      [api.read]: ok(failed),
+      [api.options]: ok(options),
+      [api.deliveries]: ok({ deliveries: [], nextCursor: null }),
+      [api.retry]: ok({
+        ...failed,
+        state: 'sending',
+        completedAt: null,
+        retries: 1,
+        deliveries: { pending: 2, sent: 40, skipped: 3, failed: 0 },
+        outcomes: [
+          { state: 'sent', code: null, people: 40 },
+          { state: 'skipped', code: 'no_consent', people: 3 },
+          { state: 'pending', code: null, people: 2 },
+        ],
+      }),
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Try failed emails again' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Try the failed emails again?' });
+    expect(dialog.textContent).toContain('2 people');
+    await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('This mailing is going out')).toBeTruthy();
+    expect(sent.some(({ key }) => key === api.retry)).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Try failed emails again' })).toBeNull();
+  });
+
+  it('offers no second try for an address that was refused, or to a reader', async () => {
+    stubApi({
+      ...session({ roles: ['analyst'] }),
+      [api.read]: ok({
+        ...sentMailing,
+        outcomes: [{ state: 'failed', code: 'timeout', people: 1 }],
+      }),
+      [api.options]: ok(options),
+      [api.deliveries]: ok({ deliveries: [], nextCursor: null }),
+    });
+    openConsole(page);
+
+    expect(await heading('Spring news')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try failed emails again' })).toBeNull();
   });
 
   it('cannot be edited by its address', async () => {

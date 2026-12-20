@@ -225,7 +225,7 @@ export function createPartyMerges({
         const result =
           repoint.module === 'party'
             ? await restoreParty(tx, back, membership.id)
-            : await repoint.restore(tx, back);
+            : await repoint.restore(tx, { ...back, membershipId: membership.id });
         if (!result.ok) {
           stopped.conflict = result.conflict;
           throw new Error('A module refused the unmerge.');

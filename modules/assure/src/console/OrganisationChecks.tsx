@@ -5,14 +5,26 @@
 // missing check shows before anyone relies on it. Register lookups, the
 // newest sanctions screening, possible matches still to decide and the latest
 // monitoring visit each show only to a member who may read them. Nothing here
-// says a match is a sanction: a member decides on the match's own page.
+// says a match is a sanction: a member decides on the match's own page. A
+// member who may run screening can start it here; the worker screens and the
+// panel shows the run as under way until it is done.
 
 import { call } from '@pixel-scientists/domain/api';
-import { DataTable, Link, Panel, Tag, useCan, useLoad, useWording } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  Link,
+  Panel,
+  Tag,
+  asProblem,
+  useCan,
+  useLoad,
+  useWording,
+} from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { listScreeningRuns } from '../contracts/index.ts';
+import { listScreeningRuns, startScreeningRun } from '../contracts/index.ts';
 import type { RiskRating, ScreeningRun } from '../contracts/index.ts';
 import { loadLookups, loadMatches, loadOrganisationRisk, loadVisits } from './loaders.ts';
 import { ASSURE_PATH, organisationLookupsPath, visitPath } from './paths.ts';
@@ -243,17 +255,55 @@ export function OrganisationChecksPanel({ organisationId }: OrganisationChecksPr
   };
   const words = useWording();
   const names = { low: words('risk.low'), medium: words('risk.medium'), high: words('risk.high') };
-  const { state } = useLoad(loadChecks, JSON.stringify({ ...reads, names }));
+  const canScreen = useCan('assure.screening.run') && reads.screening;
+  const [screening, setScreening] = useState<'idle' | 'busy' | 'started'>('idle');
+  const [failed, setFailed] = useState<string | null>(null);
+  const { state, retry } = useLoad(loadChecks, JSON.stringify({ ...reads, names }));
   if (state.status !== 'ready' || state.value.length === 0) return null;
+
+  function screenNow() {
+    setScreening('busy');
+    setFailed(null);
+    call(startScreeningRun, { params: { partyId: organisationId } }).then(
+      () => {
+        setScreening('started');
+        retry();
+      },
+      (error: unknown) => {
+        setScreening('idle');
+        setFailed(asProblem(error)?.detail ?? 'Screening could not be started. Try again.');
+      },
+    );
+  }
+
   return (
     <Panel
       title="Due diligence"
       actions={
-        reads.lookups ? (
-          <Link to={organisationLookupsPath(organisationId)}>Registry details</Link>
+        reads.lookups || canScreen ? (
+          <span className="flex flex-wrap items-center gap-3">
+            {canScreen && (
+              <Button onClick={screenNow} disabled={screening === 'busy'}>
+                {screening === 'busy' ? 'Starting screening' : 'Screen now'}
+              </Button>
+            )}
+            {reads.lookups && (
+              <Link to={organisationLookupsPath(organisationId)}>Registry details</Link>
+            )}
+          </span>
         ) : undefined
       }
     >
+      <p role="status" className={screening === 'started' ? 'text-body text-muted' : 'sr-only'}>
+        {screening === 'started'
+          ? 'Screening has started. The result shows here once it has finished; check back in a minute.'
+          : ''}
+      </p>
+      {failed !== null && (
+        <p role="alert" className="text-danger">
+          {failed}
+        </p>
+      )}
       <DataTable
         caption="Due diligence checks on this organisation"
         captionHidden

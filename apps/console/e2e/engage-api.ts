@@ -143,6 +143,7 @@ export async function stubEngage(
       : {
           formId: null,
           ...mailing,
+          retries: 0,
           sendAfter: null,
           reactions: { unsubscribed: 0, bounced: 0 },
           ...counted(),
@@ -188,6 +189,36 @@ export async function stubEngage(
       return ok(full());
     },
     [`GET /console/mailings/${mailingId}/audience`]: ok(estimate),
+    // Who it went to: two synthetic people once it has gone, whatever the filter.
+    [`GET /console/mailings/${mailingId}/deliveries`]: () =>
+      ok({
+        deliveries:
+          mailing?.state === 'sent'
+            ? [
+                {
+                  id: uuid(7),
+                  personId: uuid(8),
+                  name: 'Ada Synthetic',
+                  current: true,
+                  state: 'sent',
+                  code: null,
+                  attemptedAt: STAMP,
+                  retries: 0,
+                },
+                {
+                  id: uuid(9),
+                  personId: uuid(10),
+                  name: 'Bryn Synthetic',
+                  current: true,
+                  state: 'skipped',
+                  code: 'no_consent',
+                  attemptedAt: STAMP,
+                  retries: 0,
+                },
+              ]
+            : [],
+        nextCursor: null,
+      }),
     [`POST /console/mailings/${mailingId}/send`]: () => {
       if (mailing !== null) mailing = { ...mailing, state: 'queued', queuedAt: STAMP };
       return ok(full());

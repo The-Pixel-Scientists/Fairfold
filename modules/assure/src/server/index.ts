@@ -18,7 +18,8 @@
 // monitoring visit routes and `riskHandlers` the risk signal, rating and
 // check queue routes. `assureRepoint` is assure's entry in the party
 // re-point registry, registered whether or not a tenant has assure on, and
-// `closeMergedFlags` closes a merged party's open duplicate flags.
+// `closeMergedFlags` closes a merged party's open duplicate flags, and
+// `reopenMergedFlags` reopens them when the merge is undone.
 
 export {
   createRegistryAdapters,
@@ -82,5 +83,5 @@ export {
   type RiskDependencies,
 } from './risk/index.ts';
 export { assureErasure } from './erasure.ts';
-export { assureRepoint, closeMergedFlags } from './party-repoint.ts';
+export { assureRepoint, closeMergedFlags, reopenMergedFlags } from './party-repoint.ts';
 export { assureSubjectData } from './subject-data.ts';

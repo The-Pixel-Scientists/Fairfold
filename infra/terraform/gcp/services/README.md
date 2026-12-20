@@ -13,6 +13,7 @@ mount, each with its own service account
 | `worker`        | Cloud Run worker pool, API image, one instance                      | `app_worker` and `app_queue` | None                                              |
 | `migrate`       | Cloud Run job, API image                                            | `migrator`                   | None; an operator or the release pipeline runs it |
 | `tenant-create` | Cloud Run job, API image, as `operator`                             | `app_worker`                 | None; an operator runs it                         |
+| `mail-test`     | Cloud Run job, API image, as `operator`                             | `app_worker`                 | None; an operator runs it                         |
 | `prepare`       | Cloud Run job, API image, as the database root's `db-admin` account | The admin role, by IAM       | None; an operator runs it                         |
 
 The worker is a worker pool because it opens no port, and a Cloud Run
@@ -166,6 +167,21 @@ For more than one tool, whose list has commas, use the `^;^` form below:
 command's output is in the execution's log. It takes the API image when this
 root is applied, not at each promotion, so re-apply after copying a release's
 digests into `TF_VAR_images`.
+
+## Check the mail relay
+
+The `mail-test` job sends one plain message through the cell's relay, with
+the same settings the API and the invitations use. Run it after setting the
+`smtp-password` secret and before inviting anyone:
+
+```sh
+gcloud run jobs execute tps-staging-uk-mail-test --region=europe-west2 --wait \
+  --args='--to,you@example.org'
+```
+
+Its log says only whether the relay took the message and, if not, a failure
+code such as `auth_failed`, never the relay's own words. The message should arrive
+within a minute and not in junk.
 
 ## The demo layout
 

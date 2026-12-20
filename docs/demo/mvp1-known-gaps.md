@@ -34,8 +34,8 @@ CRM, Due Diligence, Forms, Data Protection and Reporting are served by the API
 and open on a funder that has switched them on (see
 [the demo guide](mvp1-demo.md#the-wave-1-tools)). They are not finished:
 
-- **CRM.** Any merge can be undone, but a list membership or duplicate flag
-  the merge closed stays closed. Importing
+- **CRM.** Any merge can be undone, and undoing it puts back the list
+  memberships and reopens the possible-duplicate flags it closed. Importing
   organisations or people from a CSV file works, from
   **Import records** in the CRM section, and so does changing a record's
   details, or adding, verifying or removing an identifier, from its page. A
@@ -43,14 +43,15 @@ and open on a funder that has switched them on (see
   verification first.
 - **Due Diligence.** The worker now downloads the sanctions list each morning
   and loads it as a new version, but only where `TPS_SANCTIONS_LIST_URL` is
-  set, and the demo sets none, so every run there still records "no list".
+  set. The demo cell takes it as `TPS_DEMO_SANCTIONS_LIST_URL`; until that
+  is set there, every run records "no list".
   It reads the official UK Sanctions List CSV as published, so an operator
   can point it at the CSV link on GOV.UK. Do not rely on screening to clear
   anyone. Registry lookups
   work only for a register whose key the operator has set.
-- **Forms.** Forms and their submitted responses reach the warehouse
-  snapshot, but the answers do not yet: each is classified question by
-  question, and sending only the public and internal ones is still to build.
+- **Forms.** Forms, their submitted responses and the answers to public
+  and internal questions reach the warehouse snapshot; personal answers stay
+  out. A form cannot yet be embedded on a funder's own website.
 - **Data Protection.** The tool answers requests and runs erasure only when a
   named person chooses to, by design. Exports now expire after 7 days (see
   below). Requests arrive by hand, not from the applicant portal; nothing
@@ -75,8 +76,10 @@ there are thinner than they look:
   details: the API seals them with a key the demo's data never holds. Add
   them as the grant manager, approve them as the administrator, and the
   rest of a payment run follows.
-- **Communications.** The mailing marked as sent was never sent. The hosted demo
-  has no mail relay, so a new mailing ends with every delivery failed.
+- **Communications.** The mailing marked as sent was never sent. Until the
+  hosted demo's relay password is set (see the demo cell's guide), a new
+  mailing ends with every delivery failed; once it is, **Try failed emails
+  again** sends them.
 - **Integrations.** The API client's secret was shown to no one, so it
   cannot be used; make a new client to try the API. No webhook is set up,
   so the demo calls no outside address.

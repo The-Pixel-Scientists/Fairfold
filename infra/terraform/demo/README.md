@@ -102,6 +102,50 @@ administrator whose email you can read:
 bash infra/terraform/demo/cell.sh tenant --slug northfield --name 'Northfield Community Trust' --admin-email <address>
 ```
 
+### Mail through Google Workspace
+
+If the organisation running the demo has Google Workspace, its SMTP relay
+service needs no new provider. In the Admin console, under Apps > Google
+Workspace > Gmail > Routing > SMTP relay service, add a setting with allowed
+senders "Only addresses in my domains", "Require SMTP Authentication" and
+"Require TLS encryption" on. Make an app password for the sending account
+(it needs 2-Step Verification), then:
+
+```sh
+export TPS_DEMO_SMTP='{ host = "smtp-relay.gmail.com", port = 587, tls = "starttls", user = "<sending account>", from = "<address in the Workspace domain>" }'
+bash infra/terraform/demo/cell.sh secrets    # asks for the app password if none is stored
+bash infra/terraform/demo/cell.sh services
+bash infra/terraform/demo/cell.sh mail-test --to <your address>
+```
+
+If the secret already holds a password, such as a placeholder, `secrets`
+keeps it: add the app password as a new version of
+`tps-staging-uk-smtp-password` instead (`gcloud secrets versions add`). The
+services read it when an instance starts, so it applies once the demo has
+been quiet long enough to stop, or at once after
+`gcloud run services update tps-staging-uk-console --region=europe-west1 --update-labels=mail=1`
+(and the same for `tps-staging-uk-portal`). The `mail-test` job reads it
+afresh each run. Its log says whether the relay took the message, or gives a
+failure code: `auth_failed` means the account or app password is wrong, and
+`connection_failed` or `timeout` that the relay could not be reached.
+
+### A sanctions list for screening
+
+Due Diligence screens names against the UK Sanctions List, which the worker
+downloads each morning from the address it is given. Without one, every
+screening run on the demo says it had no list. Copy the CSV link from
+GOV.UK's [The UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
+page, then before the services step:
+
+```sh
+export TPS_DEMO_SANCTIONS_LIST_URL='<the CSV link>'
+```
+
+The demo's worker runs only while someone is using the console, so the
+first download comes on the first morning it is awake; until then a run
+says it had no list. The list is about 50 MB and the worker holds it while it
+reads it, so watch the console service's memory after the first download.
+
 ### On your own domain
 
 Cloud Run's domain mapping is free, and Google issues and renews the
