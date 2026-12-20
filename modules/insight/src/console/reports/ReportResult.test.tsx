@@ -147,6 +147,57 @@ describe('a report over time and by record (#244)', () => {
     expect(within(table).getByText('May 2026')).toBeTruthy();
   });
 
+  it('draws money paid by quarter in one currency as columns over time, in that currency (#272)', () => {
+    const paid: ReportDefinition = {
+      ...report,
+      name: 'Paid to grantees, by quarter',
+      source: 'grants_payment',
+      measures: { [id(2)]: 'sum.amount_minor' },
+      groupBy: { [id(3)]: 'quarter.settled_on', [id(4)]: 'currency' },
+    };
+    const columns = [
+      { itemId: id(3), role: 'group' as const },
+      { itemId: id(4), role: 'group' as const },
+      { itemId: id(2), role: 'measure' as const },
+    ];
+    render(
+      <WarehouseResult
+        report={paid}
+        result={{
+          ...result([]),
+          columns,
+          rows: [
+            ['2026-Q1', 'GBP', 12_500_000],
+            ['2026-Q2', 'GBP', 4_000_000],
+          ],
+        }}
+      />,
+    );
+    const chart = screen.getByRole('list', { name: /Paid to grantees, by quarter: .* over time/ });
+    expect(within(chart).getByText('January to March 2026, GBP: 125,000')).toBeTruthy();
+    expect(screen.getByText('£125,000')).toBeTruthy();
+    expect(screen.getByText('Q2 2026')).toBeTruthy();
+  });
+
+  it('draws bars, not columns over time, when the periods hold more than one currency', () => {
+    const bars = barsOf(
+      { ...report, groupBy: { [id(3)]: 'quarter.settled_on', [id(4)]: 'currency' } },
+      {
+        ...result([]),
+        columns: [
+          { itemId: id(3), role: 'group' as const },
+          { itemId: id(4), role: 'group' as const },
+          { itemId: id(2), role: 'measure' as const },
+        ],
+        rows: [
+          ['2026-Q1', 'GBP', 1],
+          ['2026-Q1', 'EUR', 2],
+        ],
+      },
+    );
+    expect(bars?.map(({ short }) => short)).toEqual([undefined, undefined]);
+  });
+
   it('names a quarter by its months', () => {
     render(
       <WarehouseResult

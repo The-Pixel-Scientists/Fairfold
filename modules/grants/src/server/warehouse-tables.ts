@@ -299,12 +299,15 @@ export const grantsModuleTables: Pick<
       .$extendTables<Sources>()
       .selectFrom('grants.payment as p')
       .innerJoin('grants.decision as d', 'd.application_id', 'p.application_id')
+      .innerJoin('grants.application as a', 'a.id', 'p.application_id')
+      .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .select((eb) => [
         'p.id',
         'p.application_id',
         'd.id as commitment_id',
         eb.cast<string>('p.due_on', 'text').as('due_on'),
         'p.amount_minor',
+        'r.currency',
         'p.basis',
         'p.condition',
         eb.cast<string | null>('p.paid_on', 'text').as('paid_on'),
@@ -323,10 +326,14 @@ export const grantsModuleTables: Pick<
       commitment_id: row.commitment_id,
       due_on: row.due_on,
       amount_minor: Number(row.amount_minor),
+      currency: row.currency,
       basis: row.basis,
       condition: row.condition === '' ? null : row.condition,
       paid_on: row.paid_on,
       sent_at: isoOrNull(row.requested_at),
+      // Payments holds the day the bank paid an instalment sent to it, so
+      // the platform fills that in (apps/api/src/modules/grants-warehouse.ts).
+      settled_on: row.requested_at === null ? row.paid_on : null,
       position: row.position,
     }));
   },

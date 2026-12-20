@@ -47,7 +47,6 @@ import {
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 import {
-  grantsWarehouse,
   monitoringCounts,
   publicationFigures,
   publicationThreeSixtyGiving,
@@ -67,11 +66,12 @@ import { route } from '../routes/register.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
+import { grantsWarehouseWithPayments } from './grants-warehouse.ts';
 import type { ModuleFactory } from './types.ts';
 
 const contributions: readonly Contribution[] = [
   partyWarehouse,
-  grantsWarehouse,
+  grantsWarehouseWithPayments,
   formsWarehouse,
   impactWarehouse,
   financeWarehouse,

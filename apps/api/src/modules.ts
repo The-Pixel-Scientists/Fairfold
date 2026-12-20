@@ -73,7 +73,6 @@ import {
   grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
-  grantsWarehouse,
   programmeExists,
   programmeTitles,
   grantLabels,
@@ -161,6 +160,7 @@ import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
+import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
@@ -407,7 +407,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
-  warehouse: [partyWarehouse, grantsWarehouse, impactWarehouse],
+  warehouse: [partyWarehouse, grantsWarehouseWithPayments, impactWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
   repoints: [partyRepoint, grantsRepoint, governanceRepoint],
   taskOwners: [
