@@ -30,6 +30,7 @@ import {
 } from '../paths.ts';
 import { dateOf, deadlineOf, hasMoreTime } from './format.ts';
 import { GrantLink, hasGrant } from './grantLink.tsx';
+import { Invitations } from './invitations.tsx';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyScreen, Block } from './parts.tsx';
 import { StatusTag } from './status.tsx';
@@ -248,6 +249,12 @@ function Card({ application, status, onWithdrawn }: CardProps) {
       </dl>
       <div className="flex flex-col gap-4 border-t border-divider pt-4">
         {notes[status] && <p className="max-w-prose text-body text-muted">{notes[status]}</p>}
+        {application.yourPart?.part === 'colleague' && (
+          <p className="max-w-prose text-body text-muted">
+            You are working on this as a colleague
+            {application.yourPart.maySubmit ? ', and you can submit for the organisation.' : '.'}
+          </p>
+        )}
         {(action || canWithdraw(status) || status !== 'in_progress') && (
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {granted && <GrantLink applicationId={application.id} of={nameOf(application)} />}
@@ -263,7 +270,7 @@ function Card({ application, status, onWithdrawn }: CardProps) {
             {status !== 'in_progress' && (
               <MessagesLink applicationId={application.id} of={nameOf(application)} />
             )}
-            {canWithdraw(status) && (
+            {canWithdraw(status) && application.yourPart?.maySubmit !== false && (
               <Withdraw application={application} onWithdrawn={onWithdrawn} />
             )}
           </div>
@@ -355,7 +362,12 @@ function List() {
       read={read}
       retry={retry}
     >
-      {(list) => <Applications {...list} />}
+      {(list) => (
+        <>
+          <Invitations onAccepted={retry} />
+          <Applications {...list} />
+        </>
+      )}
     </ReadPage>
   );
 }

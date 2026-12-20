@@ -22,6 +22,7 @@ import {
   countriesPath,
   eligibilityPath,
   messagesPath,
+  peoplePath,
   sectionPath,
 } from '../paths.ts';
 import { deadlineOf, hasMoreTime } from './format.ts';
@@ -231,6 +232,24 @@ function overviewView(loaded: ApplicationWithFiles): View {
         <Block title="Sections">
           <TaskList label="Application sections" items={items} />
         </Block>
+
+        {application.appliesAs !== 'individual' && (
+          <Block title="Who is working on this">
+            <p className="max-w-prose text-body text-ink [overflow-wrap:anywhere]">
+              {application.yourPart?.part === 'colleague'
+                ? `You are working on this as a colleague at ${application.organisation.name}.`
+                : `Invite colleagues at ${application.organisation.name} to work on this with their own sign-in.`}
+            </p>
+            <div>
+              <Link
+                to={peoplePath(application.id)}
+                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+              >
+                See who is working on this
+              </Link>
+            </div>
+          </Block>
+        )}
 
         <Block title="When you have finished">
           <p className="max-w-prose text-body text-ink">

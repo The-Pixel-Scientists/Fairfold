@@ -21,6 +21,7 @@ import {
 } from '../../contracts/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
 import { countriesRequestOf, readCountries } from '../finance/countries.ts';
+import { colleagueOf, standingsOf, type Standing } from '../colleagues/standing.ts';
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
@@ -130,9 +131,11 @@ function toSummary(
   names: ReadonlyMap<string, string>,
   decision: ApplicantDecision | undefined,
   closing: Closing,
+  standing: Standing | undefined,
 ): ApplicationSummary {
   return {
     id: row.id,
+    ...(standing === undefined ? {} : { yourPart: standing }),
     round: {
       id: row.round_id,
       title: row.round_title,
@@ -160,12 +163,18 @@ function toSummary(
   };
 }
 
-/** The applicant's applications, the most recently changed first. */
+/** The applications the caller works on, as applicant or colleague, the most recently changed first. */
 export async function readApplications(tx: Tx, userId: string): Promise<ApplicationSummary[]> {
   const personId = await personIdForUser(tx, userId);
   if (personId === null) return [];
-  const rows = await summaryRows(applicationsDb(tx))
-    .where('a.applicant_person_id', '=', personId)
+  const db = applicationsDb(tx);
+  const rows = await summaryRows(db)
+    .where((eb) =>
+      eb.or([
+        eb('a.applicant_person_id', '=', personId),
+        eb('a.id', 'in', colleagueOf(db, personId)),
+      ]),
+    )
     .orderBy('a.updated_at', 'desc')
     .orderBy('a.id')
     .execute();
@@ -180,8 +189,9 @@ export async function readApplications(tx: Tx, userId: string): Promise<Applicat
     organisationId: row.organisation_id,
     applicationId: row.id,
   }));
+  const standings = await standingsOf(tx, rows, personId);
   return closings.map(({ item, closing }) =>
-    toSummary(item, first, names, decisions.get(item.id), closing),
+    toSummary(item, first, names, decisions.get(item.id), closing, standings.get(item.id)),
   );
 }
 
@@ -226,7 +236,7 @@ export async function roundHasMonitoring(tx: Tx, roundId: string): Promise<boole
   return (round?.monitoring_form_version_id ?? null) !== null;
 }
 
-/** One of the applicant's applications, or undefined where it is not theirs. */
+/** One of the applications the caller works on, or undefined where they do not. */
 export async function readApplication(
   tx: Tx,
   userId: string,
@@ -234,11 +244,17 @@ export async function readApplication(
 ): Promise<Application | undefined> {
   const personId = await personIdForUser(tx, userId);
   if (personId === null) return undefined;
-  const row = await summaryRows(applicationsDb(tx))
+  const db = applicationsDb(tx);
+  const row = await summaryRows(db)
     .innerJoin('grants.form_version as f', 'f.id', 'a.form_version_id')
     .select(['a.answers', 'a.answers_version', 'a.withdrawn_at', 'f.id as form_id', 'f.definition'])
     .where('a.id', '=', applicationId)
-    .where('a.applicant_person_id', '=', personId)
+    .where((eb) =>
+      eb.or([
+        eb('a.applicant_person_id', '=', personId),
+        eb('a.id', 'in', colleagueOf(db, personId)),
+      ]),
+    )
     .executeTakeFirst();
   const definition = definitionOf(row?.definition ?? null);
   if (row === undefined || definition === null) return undefined;
@@ -252,8 +268,9 @@ export async function readApplication(
     organisationId: row.organisation_id,
     applicationId: row.id,
   });
+  const standing = (await standingsOf(tx, [row], personId)).get(row.id);
   return {
-    ...toSummary(row, first, names, decision, closing),
+    ...toSummary(row, first, names, decision, closing, standing),
     form: { id: row.form_id, definition },
     answers: projectedAnswers(definition, answers, 'applicant'),
     answersVersion: row.answers_version,

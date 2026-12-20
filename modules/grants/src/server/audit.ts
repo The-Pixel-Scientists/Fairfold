@@ -229,4 +229,20 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.history_import.mapping_changed': history,
   'grants.history_import.checked': history,
   'grants.history_import.loaded': history,
+  // Colleagues, handovers and a grantee's variation asks: the entity is the
+  // application, so the subject is its applicant.
+  'grants.application.colleague_invited': application,
+  'grants.application.colleague_changed': application,
+  'grants.application.colleague_removed': application,
+  'grants.application.colleague_joined': application,
+  'grants.application.colleague_declined': application,
+  'grants.application.colleague_left': application,
+  'grants.application.handover_asked': application,
+  'grants.application.handover_withdrawn': application,
+  'grants.application.handover_approved': application,
+  'grants.application.handover_declined': application,
+  'grants.application.applicant_moved': application,
+  'grants.application.variation_asked': application,
+  'grants.application.variation_ask_withdrawn': application,
+  'grants.application.variation_ask_answered': application,
 };

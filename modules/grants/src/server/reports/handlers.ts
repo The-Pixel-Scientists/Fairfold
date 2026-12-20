@@ -23,6 +23,7 @@ import {
 import { messages } from '@pixel-scientists/domain/platform';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
+import { requireMaySubmit } from '../colleagues/standing.ts';
 import { applicantNames } from '../applicants.ts';
 import type {
   ApplicantReport,
@@ -663,6 +664,7 @@ export function reportHandlers(
   ): Promise<ApplicantReport> {
     const { tx, context } = args;
     const { application, personId, row } = await openReport(args);
+    await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const answers = checked(row, args.input.body.answers, 'submit');
     const messageId = await writeMessage(args, application.id, {
       side: 'applicant',
@@ -687,7 +689,8 @@ export function reportHandlers(
       definition: definitionOf(row),
       answers,
       applicationId: application.id,
-      personId,
+      // The person's own fields are the applicant's, whoever on the grant sends the report.
+      personId: application.applicantPersonId,
     });
     await context.audit.record({
       action: 'grants.application.progress_report_submitted',

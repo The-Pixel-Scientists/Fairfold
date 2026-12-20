@@ -30,6 +30,7 @@ import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { fullName, peopleByMembership } from '../submissions/read.ts';
 import type { ApplicationArgs, ApplicationDependencies, ApplicationParams } from './context.ts';
+import { requireMaySubmit } from '../colleagues/standing.ts';
 import { lockOwn, refusals } from './lock.ts';
 import { answersWithFiles, ownApplication } from './read.ts';
 import { applicationsDb } from './tables.ts';
@@ -231,6 +232,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     const { userId } = context.session;
     const { applicationId } = input.params;
     const application = await lockOwn(tx, deps, userId, applicationId);
+    await requireMaySubmit(tx, deps, applicationId, userId);
     if (!application.inRevision) throw deps.refuse(409, revisionMessages.applicantNotOpen);
     if (application.answersVersion !== input.body.basedOn) {
       throw deps.refuse(409, refusals.stale);

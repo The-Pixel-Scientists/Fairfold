@@ -114,6 +114,21 @@ type ApplicationTables = {
     to_stage_id: string;
     moved_by: string;
   };
+  // Colleagues on an application (#242, migration 0381).
+  'grants.application_colleague': {
+    tenant_id: string;
+    id: Generated<string>;
+    application_id: string;
+    email: string | null;
+    may_submit: Generated<boolean>;
+    person_id: Generated<string | null>;
+    invited_by: string;
+    invited_at: Generated<Date>;
+    accepted_at: Generated<Date | null>;
+    ending: Generated<'declined' | 'withdrawn' | 'removed' | 'left' | null>;
+    ended_at: Generated<Date | null>;
+    ended_by: Generated<string | null>;
+  };
   'grants.application_revision': {
     tenant_id: string;
     id: Generated<string>;

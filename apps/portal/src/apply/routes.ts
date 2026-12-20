@@ -23,6 +23,8 @@ import {
   SPEND_PATH,
   FIGURES_PATH,
   GRANT_PATH,
+  PEOPLE_PATH,
+  CHANGES_PATH,
   MONITORING_PATH,
   OUTCOME_PATH,
   PROGRAMMES_PATH,
@@ -178,5 +180,17 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Your figures',
     params: application,
     load: () => import('./FiguresPage.tsx'),
+  },
+  {
+    path: PEOPLE_PATH,
+    title: 'Who is working on this',
+    params: application,
+    load: () => import('./PeoplePage.tsx'),
+  },
+  {
+    path: CHANGES_PATH,
+    title: 'Changes to your grant',
+    params: application,
+    load: () => import('./ChangesPage.tsx'),
   },
 ];

@@ -14,12 +14,14 @@ import {
   getApplicantSpend,
   getApplication,
   listApplicantReports,
+  listApplicantVariationRequests,
 } from '@pixel-scientists/grants/contracts';
 import type {
   ApplicantAgreement,
   ApplicantReport,
   ApplicantSpend,
   Application,
+  VariationRequestList,
 } from '@pixel-scientists/grants/contracts';
 import { formatFigure, getApplicantFigures } from '@pixel-scientists/impact/contracts';
 import type { ApplicantFigures } from '@pixel-scientists/impact/contracts';
@@ -32,6 +34,8 @@ import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
 import {
   agreementPath,
+  changesPath,
+  peoplePath,
   figuresPath,
   outcomePath,
   reportPath,
@@ -54,6 +58,7 @@ interface Loaded {
   agreement: ApplicantAgreement | null;
   spend: ApplicantSpend | null;
   figures: ApplicantFigures | null;
+  changes: VariationRequestList | null;
 }
 
 type Word = ReturnType<typeof useWording>;
@@ -387,8 +392,31 @@ function Figures({
   );
 }
 
+/** A grantee's asks to change the grant: how many wait, and the way to ask (#242). */
+function Changes({
+  application,
+  changes,
+}: {
+  application: Application;
+  changes: VariationRequestList;
+}) {
+  const waiting = changes.requests.filter(({ state }) => state === 'waiting').length;
+  return (
+    <Block title="Changes to your grant">
+      <p className="max-w-prose text-body text-ink">
+        {waiting > 0
+          ? `${String(waiting)} ${waiting === 1 ? 'ask is' : 'asks are'} with the funder.`
+          : 'Need more time, to move money between budget lines, or another change? Ask the funder.'}
+      </p>
+      <Onward to={changesPath(application.id)}>
+        {changes.open && changes.mayAsk ? 'Ask for a change' : 'See your asks'}
+      </Onward>
+    </Block>
+  );
+}
+
 function grantView(loaded: Loaded, word: Word): View {
-  const { application, reports, agreement, spend, figures } = loaded;
+  const { application, reports, agreement, spend, figures, changes } = loaded;
   const title = word('award.overview');
   const stats = headline(loaded);
   const showFigures =
@@ -440,6 +468,9 @@ function grantView(loaded: Loaded, word: Word): View {
           </Block>
         )}
         {showFigures && <Figures application={application} figures={figures} />}
+        {changes !== null && (changes.open || changes.requests.length > 0) && (
+          <Changes application={application} changes={changes} />
+        )}
         <Block title="Your application">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
@@ -457,6 +488,14 @@ function grantView(loaded: Loaded, word: Word): View {
               </Link>
             )}
             <MessagesLink applicationId={application.id} />
+            {application.appliesAs !== 'individual' && (
+              <Link
+                to={peoplePath(application.id)}
+                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+              >
+                Who is working on this
+              </Link>
+            )}
           </div>
         </Block>
       </>
@@ -469,14 +508,15 @@ function Grant() {
   const word = useWording();
   const read = useCallback(async (): Promise<Loaded> => {
     const params = { applicationId };
-    const [application, reports, agreement, spend, figures] = await Promise.all([
+    const [application, reports, agreement, spend, figures, changes] = await Promise.all([
       callApi(getApplication, { params }),
       maybe(async () => (await callApi(listApplicantReports, { params })).reports),
       maybe(() => callApi(getApplicantAgreement, { params })),
       maybe(() => callApi(getApplicantSpend, { params })),
       maybe(() => callApi(getApplicantFigures, { params })),
+      maybe(() => callApi(listApplicantVariationRequests, { params })),
     ]);
-    return { application, reports, agreement, spend, figures };
+    return { application, reports, agreement, spend, figures, changes };
   }, [applicationId]);
   const { read: loaded, retry } = useRead(read);
   const view = useCallback((data: Loaded) => grantView(data, word), [word]);

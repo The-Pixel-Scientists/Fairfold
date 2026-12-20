@@ -34,6 +34,7 @@ import {
 } from '../../contracts/index.ts';
 import type { GrantQuery, GrantRegister, GrantRow } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
+import { AsksLink } from '../colleagues/AsksLink.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { useCaseOfficerWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
@@ -470,6 +471,7 @@ function Grants() {
       <PageHeader
         title="Grants"
         description="Every grant you have made: what it is worth, what has been paid, what is due next and what is late. Open a grant to see it whole."
+        actions={<AsksLink />}
       />
       <WhenLoaded state={state} label="Loading the grants" retry={retry}>
         {(register) => <Register query={query} register={register} />}

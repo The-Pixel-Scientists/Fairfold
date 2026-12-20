@@ -90,6 +90,7 @@ const run = {
   approval: approval(2),
   releaseProblem: 'approval_needed',
   fileSha256: null,
+  people: { madeBy: 'Ann Example', approvedBy: [], releasedBy: null, paidBy: null },
 };
 
 const version = (n: number, status: string, change: Record<string, unknown> = {}) => ({

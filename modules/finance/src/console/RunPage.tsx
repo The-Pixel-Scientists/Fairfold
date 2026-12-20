@@ -328,6 +328,12 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
   );
 }
 
+/** "Ann", "Ann and Bea", "Ann, Bea and Cal". */
+const listOf = (names: readonly string[]): string =>
+  names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
+
 function Run({ loaded }: { loaded: PaymentRun }) {
   const [run, setRun] = useState(loaded);
   const stepUp = useStepUp();
@@ -335,14 +341,19 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const newAccounts = run.items.filter((item) => item.newAccount).length;
   const open = run.status !== 'paid' && run.status !== 'cancelled';
 
+  const { people } = run;
+  const by = (name: string | null) => (name === null ? '' : ` by ${name}`);
   const facts: SummaryItem[] = [
-    { term: 'Made', value: formatTime(run.createdAt) },
+    { term: 'Made', value: `${formatTime(run.createdAt)}${by(people.madeBy)}` },
+    ...(people.approvedBy.length === 0
+      ? []
+      : [{ term: 'Approved by', value: listOf(people.approvedBy) }]),
     ...(run.releasedAt === null
       ? []
       : [
           {
             term: 'Payment file released',
-            value: `${formatTime(run.releasedAt)}${run.releaseCount > 1 ? ` (${String(run.releaseCount)} times in all)` : ''}`,
+            value: `${formatTime(run.releasedAt)}${by(people.releasedBy)}${run.releaseCount > 1 ? ` (${String(run.releaseCount)} times in all)` : ''}`,
           },
         ]),
     ...(run.fileSha256 === null
@@ -353,7 +364,14 @@ function Run({ loaded }: { loaded: PaymentRun }) {
             value: <code className="font-mono text-sm break-all">{run.fileSha256}</code>,
           },
         ]),
-    ...(run.paidOn === null ? [] : [{ term: 'Paid on', value: formatDate(run.paidOn) }]),
+    ...(run.paidOn === null
+      ? []
+      : [
+          {
+            term: 'Paid on',
+            value: `${formatDate(run.paidOn)}${people.paidBy === null ? '' : `, recorded by ${people.paidBy}`}`,
+          },
+        ]),
   ];
 
   return (

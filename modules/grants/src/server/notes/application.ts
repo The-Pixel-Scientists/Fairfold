@@ -7,6 +7,14 @@
 import type { Tx } from '../programme/tables.ts';
 import { noteDb } from './tables.ts';
 
+type Colleagues = {
+  'grants.application_colleague': {
+    application_id: string;
+    person_id: string | null;
+    ending: string | null;
+  };
+};
+
 export interface SubmittedApplication {
   readonly id: string;
   readonly applicantPersonId: string;
@@ -19,6 +27,7 @@ export interface SubmittedApplication {
 export async function submittedApplication(
   tx: Tx,
   applicationId: string,
+  /** With `applicantPersonId`, only an application that person works on, as applicant or colleague (#242). */
   options: { applicantPersonId?: string; lock?: boolean } = {},
 ): Promise<SubmittedApplication | undefined> {
   let query = noteDb(tx)
@@ -26,8 +35,17 @@ export async function submittedApplication(
     .select(['id', 'applicant_person_id'])
     .where('id', '=', applicationId)
     .where('status', '<>', 'draft');
-  if (options.applicantPersonId !== undefined) {
-    query = query.where('applicant_person_id', '=', options.applicantPersonId);
+  const personId = options.applicantPersonId;
+  if (personId !== undefined) {
+    const colleagues = tx
+      .$extendTables<Colleagues>()
+      .selectFrom('grants.application_colleague')
+      .select('application_id')
+      .where('person_id', '=', personId)
+      .where('ending', 'is', null);
+    query = query.where((eb) =>
+      eb.or([eb('applicant_person_id', '=', personId), eb('id', 'in', colleagues)]),
+    );
   }
   const row = await (options.lock === true ? query.forNoKeyUpdate() : query).executeTakeFirst();
   return row === undefined ? undefined : { id: row.id, applicantPersonId: row.applicant_person_id };

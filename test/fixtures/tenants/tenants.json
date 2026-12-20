@@ -102,7 +102,9 @@
     "documentId": "@absent",
     "revisionId": "@absent",
     "repaymentId": "@absent",
-    "kindId": "@absent"
+    "kindId": "@absent",
+    "colleagueId": "@absent",
+    "handoverId": "@absent"
   },
   "console": {
     "teamPath": "/team",

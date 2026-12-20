@@ -10,6 +10,7 @@
 // the row.
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
+import { personIdForUser } from '@pixel-scientists/party/server';
 import {
   cleanAnswers,
   validateAnswers,
@@ -56,6 +57,7 @@ export interface MonitoringArgs {
       }): Promise<void>;
       read(event: { readonly action: GrantsAuditAction; readonly entityId: string }): Promise<void>;
     };
+    readonly session: { readonly userId: string };
   };
   readonly input: { readonly params: { readonly applicationId: string } };
 }
@@ -67,14 +69,20 @@ export interface SaveArgs extends Omit<MonitoringArgs, 'input'> {
 const column = (name: string) => `grants.monitoring_response.${name}`;
 
 export function monitoringHandlers(deps: MonitoringDependencies) {
-  /** Monitoring is after submission only: a draft, or no such application, is a 404. */
-  async function requireSubmitted(tx: Tx, applicationId: string) {
+  /**
+   * Monitoring is after submission only, and the answers are the applicant's own: a draft, a
+   * colleague on the application (#242) and no such application are each a 404.
+   */
+  async function requireSubmitted(tx: Tx, applicationId: string, userId: string) {
     const application = await monitoringDb(tx)
       .selectFrom('grants.application')
-      .select(['id', 'round_id', 'organisation_id', 'status'])
+      .select(['id', 'round_id', 'organisation_id', 'status', 'applicant_person_id'])
       .where('id', '=', applicationId)
       .executeTakeFirst();
     if (application === undefined || application.status === 'draft') throw deps.notFound();
+    if (application.applicant_person_id !== (await personIdForUser(tx, userId))) {
+      throw deps.notFound();
+    }
     return application;
   }
 
@@ -103,9 +111,16 @@ export function monitoringHandlers(deps: MonitoringDependencies) {
 
   async function getMonitoringForm({
     tx,
+    context,
     input,
-  }: Pick<MonitoringArgs, 'tx' | 'input'>): Promise<MonitoringForm> {
-    const application = await requireSubmitted(tx, input.params.applicationId);
+  }: Pick<MonitoringArgs, 'tx' | 'input'> & {
+    readonly context: Pick<MonitoringArgs['context'], 'session'>;
+  }): Promise<MonitoringForm> {
+    const application = await requireSubmitted(
+      tx,
+      input.params.applicationId,
+      context.session.userId,
+    );
     const form = await roundForm(tx, application);
     const timing = await monitoringTiming(
       tx,
@@ -137,7 +152,7 @@ export function monitoringHandlers(deps: MonitoringDependencies) {
   }: SaveArgs): Promise<MonitoringResponse> {
     const { applicationId } = input.params;
     const { formVersionId, answers, privacyNoticeVersion } = input.body;
-    const application = await requireSubmitted(tx, applicationId);
+    const application = await requireSubmitted(tx, applicationId, context.session.userId);
     const form = await roundForm(tx, application);
     if (formVersionId !== form.formVersionId) {
       throw deps.refuse(409, monitoringMessages.formChanged);
@@ -196,7 +211,7 @@ export function monitoringHandlers(deps: MonitoringDependencies) {
     input,
   }: MonitoringArgs): Promise<MonitoringAnswer> {
     const { applicationId } = input.params;
-    await requireSubmitted(tx, applicationId);
+    await requireSubmitted(tx, applicationId, context.session.userId);
     const row = await monitoringDb(tx)
       .selectFrom('grants.monitoring_response as m')
       .innerJoin('grants.form_version as f', 'f.id', 'm.form_version_id')
@@ -232,7 +247,7 @@ export function monitoringHandlers(deps: MonitoringDependencies) {
     input,
   }: MonitoringArgs): Promise<undefined> {
     const { applicationId } = input.params;
-    await requireSubmitted(tx, applicationId);
+    await requireSubmitted(tx, applicationId, context.session.userId);
     const removed = await monitoringDb(tx)
       .deleteFrom('grants.monitoring_response')
       .where('application_id', '=', applicationId)

@@ -83,6 +83,21 @@ export interface GrantsApplication {
   withdrawn_at: Timestamp | null;
 }
 
+export interface GrantsApplicationColleague {
+  accepted_at: Timestamp | null;
+  application_id: string;
+  email: string | null;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  ending: string | null;
+  id: Generated<string>;
+  invited_at: Generated<Timestamp>;
+  invited_by: string;
+  may_submit: Generated<boolean>;
+  person_id: string | null;
+  tenant_id: string;
+}
+
 export interface GrantsApplicationCountry {
   application_id: string;
   country_code: string;
@@ -101,6 +116,18 @@ export interface GrantsApplicationFile {
   field_id: string;
   file_id: string;
   id: Generated<string>;
+  tenant_id: string;
+}
+
+export interface GrantsApplicationHandover {
+  application_id: string;
+  colleague_id: string;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  requested_at: Generated<Timestamp>;
+  requested_by: string | null;
+  state: Generated<string>;
   tenant_id: string;
 }
 
@@ -922,12 +949,31 @@ export interface GrantsVariation {
   tenant_id: string;
 }
 
+export interface GrantsVariationRequest {
+  application_id: string;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  kind: string;
+  message_id: string;
+  proposed_award_minor: Int8 | null;
+  proposed_end_on: Timestamp | null;
+  reply_message_id: string | null;
+  requested_at: Generated<Timestamp>;
+  requested_by: string;
+  state: Generated<string>;
+  tenant_id: string;
+  variation_id: string | null;
+}
+
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.agreement': GrantsAgreement;
   'grants.application': GrantsApplication;
+  'grants.application_colleague': GrantsApplicationColleague;
   'grants.application_country': GrantsApplicationCountry;
   'grants.application_file': GrantsApplicationFile;
+  'grants.application_handover': GrantsApplicationHandover;
   'grants.application_label': GrantsApplicationLabel;
   'grants.application_message': GrantsApplicationMessage;
   'grants.application_note': GrantsApplicationNote;
@@ -987,4 +1033,5 @@ export interface DB {
   'grants.stage_transition': GrantsStageTransition;
   'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;
+  'grants.variation_request': GrantsVariationRequest;
 }

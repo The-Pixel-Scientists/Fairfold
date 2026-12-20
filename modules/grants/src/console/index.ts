@@ -214,6 +214,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./history/HistoryImportPage.tsx'),
   },
   {
+    path: '/applicant-asks',
+    title: 'Asks from applicants',
+    load: () => import('./colleagues/ApplicantAsksPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,

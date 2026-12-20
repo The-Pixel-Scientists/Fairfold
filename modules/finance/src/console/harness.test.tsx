@@ -123,6 +123,7 @@ export const run = (overrides: Record<string, unknown> = {}) => ({
   approval: null,
   releaseProblem: 'approval_needed',
   fileSha256: null,
+  people: { madeBy: 'Ann Example', approvedBy: [], releasedBy: null, paidBy: null },
   ...overrides,
 });
 

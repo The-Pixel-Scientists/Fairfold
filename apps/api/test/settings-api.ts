@@ -29,6 +29,8 @@ export interface Member {
   readonly membershipId: string;
   readonly tenant: TestTenant;
   readonly app: 'console' | 'portal';
+  /** The address the session gives, where a test needs one; jo@example.org otherwise. */
+  readonly email?: string;
 }
 
 export type Method = 'GET' | 'PUT' | 'PATCH' | 'DELETE';

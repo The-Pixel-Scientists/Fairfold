@@ -42,6 +42,7 @@ import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
 import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
+import { ColleaguesPanel } from '../colleagues/ColleaguesPanel.tsx';
 import { EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
@@ -178,6 +179,7 @@ function Detail({ submissionId }: { submissionId: string }) {
                 record="this application"
               />
               <RevisionsPanel submission={submission} />
+              <ColleaguesPanel submissionId={submission.id} />
               <AdjustmentsPanel submission={submission} />
               <SubmissionFields submissionId={submission.id} />
               <ReminderHistory load={loadSubmissionReminders} id={submission.id} />

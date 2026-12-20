@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   approval,
   id,
+  ME,
   open,
   PAYEE,
   request,
@@ -26,7 +27,7 @@ const reader = session([]);
 const summary = (whole: ReturnType<typeof run>) =>
   Object.fromEntries(
     Object.entries(whole).filter(
-      ([key]) => !['items', 'approval', 'releaseProblem', 'fileSha256'].includes(key),
+      ([key]) => !['items', 'approval', 'releaseProblem', 'fileSha256', 'people'].includes(key),
     ),
   );
 
@@ -55,6 +56,45 @@ describe('the payments page', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Make a payment run' })).toBeNull();
+  });
+
+  it('heads the page with figures and the steps waiting on the reader', async () => {
+    stubFetch(
+      listApi(
+        [
+          request(10),
+          request(11, { payable: false, dueOn: '2026-01-05', payeeName: 'Mill Lane Arts' }),
+        ],
+        [
+          summary(run({ status: 'submitted', createdBy: id(901), totalMinor: 120_000 })),
+          summary(run({ id: id(21), status: 'submitted', createdBy: ME })),
+          summary(
+            run({ id: id(22), status: 'paid', paidOn: new Date().toISOString().slice(0, 10) }),
+          ),
+        ],
+      ),
+    );
+    open('/payments', session(['finance.payment_runs.approve', 'finance.payees.read']));
+    const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    expect(within(figures).getByText('£5,000')).toBeTruthy();
+    expect(within(figures).getByText('2 payments, 1 ready to pay')).toBeTruthy();
+    expect(within(figures).getByText('1 payment past the due date')).toBeTruthy();
+    expect(within(figures).getByText('£3,700')).toBeTruthy();
+    expect(within(figures).getByText('2 runs')).toBeTruthy();
+    // Only the run someone else made waits on this approver.
+    const approve = screen.getAllByText(/^Approve the payment run made/);
+    expect(approve).toHaveLength(1);
+    expect(screen.getByText('One payee has no bank details in use')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open the run' }).getAttribute('href')).toContain(
+      `/payments/runs/${RUN}`,
+    );
+  });
+
+  it('shows a reader the figures but no steps', async () => {
+    stubFetch(listApi([request(10)], [summary(run({ status: 'submitted', createdBy: id(901) }))]));
+    open('/payments', reader);
+    expect(await screen.findByRole('group', { name: 'Payment figures' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'What needs doing' })).toBeNull();
   });
 
   it('lets a preparer cancel a waiting payment', async () => {
@@ -147,6 +187,12 @@ describe('a payment run', () => {
       createdBy: id(901),
       approval: approval({ status: 'approved', approvals: 2, canDecide: false }),
       releaseProblem: null,
+      people: {
+        madeBy: 'Ann Example',
+        approvedBy: ['Bea Example', 'Cal Example'],
+        releasedBy: null,
+        paidBy: null,
+      },
     });
     const released = {
       ...approved,
@@ -154,6 +200,7 @@ describe('a payment run', () => {
       releasedAt: '2026-12-02T09:00:00.000Z',
       releaseCount: 1,
       fileSha256: 'ab'.repeat(32),
+      people: { ...approved.people, releasedBy: 'Dee Example' },
     };
     let reads = 0;
     const sent = stubFetch({
@@ -164,7 +211,12 @@ describe('a payment run', () => {
       },
       [`POST /runs/${RUN}/paid`]: {
         status: 200,
-        body: { ...released, status: 'paid', paidOn: '2026-12-03' },
+        body: {
+          ...released,
+          status: 'paid',
+          paidOn: '2026-12-03',
+          people: { ...released.people, paidBy: 'Dee Example' },
+        },
       },
     });
     const saved: string[] = [];
@@ -195,6 +247,9 @@ describe('a payment run', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Year' }), '2026');
     await userEvent.click(screen.getByRole('button', { name: 'Record as paid' }));
     expect(await screen.findByText('Payment run recorded as paid.')).toBeTruthy();
+    expect(screen.getByText('Bea Example and Cal Example')).toBeTruthy();
+    expect(screen.getByText(/^2 December 2026.* by Dee Example$/)).toBeTruthy();
+    expect(screen.getByText('3 December 2026, recorded by Dee Example')).toBeTruthy();
     expect(sent.at(-1)).toEqual({ key: `POST /runs/${RUN}/paid`, body: { paidOn: '2026-12-03' } });
     expect(screen.getByRole('link', { name: 'Remittance advice' }).getAttribute('href')).toBe(
       `/payments/runs/${RUN}/remittance`,

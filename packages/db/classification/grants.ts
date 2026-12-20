@@ -622,6 +622,52 @@ export const grants = {
     closed_by: internal,
     answers_version_after: internal,
   },
+  // Colleagues on an application (0381): a waiting invitation's address is
+  // personal and is cleared once it is accepted or ended; from then on the
+  // person's id names who it was. Handovers and a grantee's variation
+  // requests hold ids, kinds, dates, amounts and states; the grantee's words
+  // and the staff reply are messages on the application's thread.
+  'grants.application_colleague': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    email: personal,
+    may_submit: internal,
+    person_id: internal,
+    invited_by: internal,
+    invited_at: internal,
+    accepted_at: internal,
+    ending: internal,
+    ended_at: internal,
+    ended_by: internal,
+  },
+  'grants.application_handover': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    colleague_id: internal,
+    state: internal,
+    requested_by: internal,
+    requested_at: internal,
+    decided_by: internal,
+    decided_at: internal,
+  },
+  'grants.variation_request': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    kind: internal,
+    proposed_end_on: internal,
+    proposed_award_minor: internal,
+    message_id: internal,
+    requested_by: internal,
+    requested_at: internal,
+    state: internal,
+    reply_message_id: internal,
+    variation_id: internal,
+    decided_by: internal,
+    decided_at: internal,
+  },
   'grants.spend_report': {
     tenant_id: internal,
     id: internal,
@@ -936,6 +982,9 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.finance_reference': throughApplication,
   'grants.repayment': throughApplication,
   'grants.application_task': throughApplication,
+  'grants.application_colleague': { kind: 'party', column: 'person_id' },
+  'grants.application_handover': throughApplication,
+  'grants.variation_request': throughApplication,
   // grants.label, grants.saved_view, grants.reminder_setting,
   // grants.audit_sample, grants.programme_case, grants.round_entry and
   // grants.task_template are configuration, about no subject.
@@ -1066,6 +1115,15 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.finance_reference': application('grant_monitoring', 'contract'),
   'grants.repayment': application('grant_monitoring', 'contract'),
   'grants.application_task': application('grant_applications', 'contract'),
+  'grants.application_colleague': application('grant_applications', 'contract', [
+    'applicant',
+    'applicant_contact',
+  ]),
+  'grants.application_handover': application('grant_applications', 'contract', [
+    'applicant',
+    'applicant_contact',
+  ]),
+  'grants.variation_request': application('grant_monitoring', 'contract'),
   'grants.task_template': setUp,
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {
