@@ -7,6 +7,8 @@
 # dump and the key snapshot into the throwaway drill-postgres, and counts the
 # rows of every table with forced row-level security, by tenant. It never
 # writes to the live database or store. As infra/backup/test/restore.sh does.
+# The Helm chart's restore-drill CronJob runs it too, from the backup image,
+# with its throwaway server in the same pod (TPS_DRILL_HOST=127.0.0.1).
 
 set -eu
 
@@ -69,9 +71,10 @@ rm -f "$work/dump.age"
 fetch "$(field 'm.keySnapshot.key')" "$work/keys.age"
 decrypt "$work/keys.age" "$work/keys"
 
-printf 'drill-postgres:5432:tps:postgres:%s\n' "$(cat "$TPS_DRILL_POSTGRES_PASSWORD_FILE")" >"$work/pgpass"
+host=${TPS_DRILL_HOST:-drill-postgres}
+printf '%s:5432:tps:postgres:%s\n' "$host" "$(cat "$TPS_DRILL_POSTGRES_PASSWORD_FILE")" >"$work/pgpass"
 export PGPASSFILE="$work/pgpass"
-target='host=drill-postgres port=5432 dbname=tps user=postgres sslmode=disable'
+target="host=$host port=5432 dbname=tps user=postgres sslmode=disable"
 bin=/usr/lib/postgresql/17/bin
 
 # The backup image's client is PostgreSQL 17, newer than the server, as

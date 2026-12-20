@@ -168,20 +168,7 @@ each Secret holds its value under `value`.
   value: {{ .Values.storage.accessKeyIds.scanner | quote }}
 - name: TPS_STORAGE_SCANNER_SECRET_ACCESS_KEY_FILE
   value: /run/secrets/storage_scanner_secret_key
-- name: TPS_SMTP_HOST
-  value: {{ .Values.smtp.host | quote }}
-- name: TPS_SMTP_PORT
-  value: {{ .Values.smtp.port | quote }}
-- name: TPS_SMTP_TLS
-  value: {{ .Values.smtp.tls | quote }}
-- name: TPS_SMTP_FROM
-  value: {{ .Values.smtp.from | quote }}
-{{- if .Values.smtp.user }}
-- name: TPS_SMTP_USER
-  value: {{ .Values.smtp.user | quote }}
-- name: TPS_SMTP_PASSWORD_FILE
-  value: /run/secrets/smtp_password
-{{- end }}
+{{ include "tps.smtpEnv" . }}
 - name: TPS_CLAMD_HOST
   value: {{ .Values.clamd.host | quote }}
 - name: TPS_CLAMD_PORT
@@ -197,4 +184,55 @@ each Secret holds its value under `value`.
   value: {{ .Values.subjectKekVersion | quote }}
 - name: TPS_PORTAL_ORIGIN
   value: {{ include "tps.origin" (dict "root" . "host" .Values.hosts.portal) | quote }}
+{{- end }}
+
+{{/* The mail relay. */}}
+{{- define "tps.smtpEnv" -}}
+- name: TPS_SMTP_HOST
+  value: {{ .Values.smtp.host | quote }}
+- name: TPS_SMTP_PORT
+  value: {{ .Values.smtp.port | quote }}
+- name: TPS_SMTP_TLS
+  value: {{ .Values.smtp.tls | quote }}
+- name: TPS_SMTP_FROM
+  value: {{ .Values.smtp.from | quote }}
+{{- if .Values.smtp.user }}
+- name: TPS_SMTP_USER
+  value: {{ .Values.smtp.user | quote }}
+- name: TPS_SMTP_PASSWORD_FILE
+  value: /run/secrets/smtp_password
+{{- end }}
+{{- end }}
+
+{{/* The operator commands (apps/api/src/operator/), as app_worker, as compose.yaml's operator service. */}}
+{{- define "tps.operatorEnv" -}}
+{{ include "tps.databaseEnv" . }}
+{{ include "tps.smtpEnv" . }}
+- name: TPS_CONSOLE_ORIGIN
+  value: {{ include "tps.origin" (dict "root" . "host" .Values.hosts.console) | quote }}
+- name: TPS_PORTAL_ORIGIN
+  value: {{ include "tps.origin" (dict "root" . "host" .Values.hosts.portal) | quote }}
+- name: TPS_DB_APP_WORKER_PASSWORD_FILE
+  value: /run/secrets/app_worker_password
+{{- end }}
+
+{{/*
+A store behind a private certificate authority, for the backup job and the
+restore drill. The AWS CLI trusts a bundle given to it in place of its own
+list, so each store takes the extra certificates only where it says it
+needs them (privateCa).
+*/}}
+{{- define "tps.backupCaEnv" -}}
+{{- if .Values.extraCaCertificates.configMap }}
+- name: NODE_EXTRA_CA_CERTS
+  value: /etc/tps/ca/extra.crt
+{{- end }}
+{{- if .Values.backup.store.privateCa }}
+- name: TPS_BACKUP_STORE_CA_FILE
+  value: /etc/tps/ca/extra.crt
+{{- end }}
+{{- if .Values.storage.privateCa }}
+- name: TPS_STORAGE_CA_FILE
+  value: /etc/tps/ca/extra.crt
+{{- end }}
 {{- end }}

@@ -7,6 +7,9 @@ keeps a record of each job and gives no legal advice.
 
 ## What the first release includes
 
+- An overview of what is open and due: requests by days left, breaches by
+  the step they wait for, impact assessments due for review, and consent
+  over time.
 - Rights requests with their deadlines: one month, extensions, and stopping
   the clock while you wait for the person.
 - Exporting or erasing a person's data across every tool, each started by a
@@ -14,8 +17,8 @@ keeps a record of each job and gives no legal advice.
 - A breach log with the 72-hour clock, and a record of who was told.
 - Data protection impact assessments: screening, assessment, sign-off and a
   template.
-- Records of processing, generated from the classification map, with your
-  own activities and processors added.
+- Records of processing, generated from the classification map and shown
+  tool by tool, with your own activities and processors added.
 - A person's consent history, read from the shared record.
 
 ## What comes later
@@ -23,7 +26,10 @@ keeps a record of each job and gives no legal advice.
 - People sending a request through the applicant portal. Until then you log
   each request by hand.
 - Statutory retention periods for privacy records.
-- Reminders about request, breach and review deadlines.
+- Reminders about request, breach and review deadlines. Until then the
+  overview shows what is due first.
+- Bank holidays and other days off in the request clock. Until a funder can
+  record them, only a weekend moves a due date.
 
 ## Switching it on
 

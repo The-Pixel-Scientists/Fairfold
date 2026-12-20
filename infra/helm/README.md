@@ -24,6 +24,11 @@ share a namespace.
 | `portal`  | portal  | The applicant portal's web server                                                                                                                                      |
 | `edge`    | edge    | The reverse proxy from `infra/proxy/`: TLS, HSTS, compression, logs, rate limits and the one upload route ([ADR 0030](../../docs/adr/0030-files-and-reverse-proxy.md)) |
 
+Three more are off until you turn them on: the nightly `backup` CronJob and
+its `restore-drill` CronJob (below), and the `first-run` Job, which makes
+the first organisation ([Kubernetes](../../docs/self-hosting/kubernetes.md),
+step 4).
+
 Every pod runs as user and group 1000 with a read-only root file system, no
 capabilities, no privilege escalation, the runtime's default seccomp profile
 and no service account token. Each has a service account of its own with no
@@ -59,24 +64,24 @@ it in `values.yaml` under `secrets`. Each holds its value under the key
 `value`, except `edgeTls`, which is a `kubernetes.io/tls` Secret. The schema
 refuses an install that leaves one out, except the optional ones below.
 
-| Value                     | Mounted by      | What it is                                                        |
-| ------------------------- | --------------- | ----------------------------------------------------------------- |
-| `databaseAdminPassword`   | migrate         | The superuser's password, or the managed admin's                  |
-| `migratorPassword`        | migrate         | The `migrator` role's password                                    |
-| `appApiPassword`          | migrate, api    | The `app_api` role's password                                     |
-| `appAuthPassword`         | migrate, api    | The `app_auth` role's password                                    |
-| `appWorkerPassword`       | migrate, worker | The `app_worker` role's password                                  |
-| `appQueuePassword`        | migrate, worker | The `app_queue` role's password                                   |
-| `backupReaderPassword`    | migrate, backup | The `backup_reader` role's password                               |
-| `authSecret`              | api             | Seals sessions and tokens; at least 32 random bytes               |
-| `requestLimitKey`         | api             | Keys the request limit counters                                   |
-| `subjectKek`              | api, worker     | Wraps each data subject's key; its version is `subjectKekVersion` |
-| `storageWriteSecretKey`   | api, worker     | The write key pair's secret                                       |
-| `storageReadSecretKey`    | api, worker     | The read key pair's secret                                        |
-| `storageScannerSecretKey` | api, worker     | The scanner key pair's secret                                     |
-| `storageRemovalSecretKey` | worker          | The removal key pair's secret                                     |
-| `smtpPassword`            | api, worker     | Only with `smtp.user`, for a relay that needs a login             |
-| `edgeTls`                 | edge            | The certificate and key for the two host names                    |
+| Value                     | Mounted by                 | What it is                                                                                                |
+| ------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `databaseAdminPassword`   | migrate                    | The superuser's password, or the managed admin's. The restore drill also uses it for its throwaway server |
+| `migratorPassword`        | migrate                    | The `migrator` role's password                                                                            |
+| `appApiPassword`          | migrate, api               | The `app_api` role's password                                                                             |
+| `appAuthPassword`         | migrate, api               | The `app_auth` role's password                                                                            |
+| `appWorkerPassword`       | migrate, worker, first-run | The `app_worker` role's password                                                                          |
+| `appQueuePassword`        | migrate, worker            | The `app_queue` role's password                                                                           |
+| `backupReaderPassword`    | migrate, backup            | The `backup_reader` role's password                                                                       |
+| `authSecret`              | api                        | Seals sessions and tokens; at least 32 random bytes                                                       |
+| `requestLimitKey`         | api                        | Keys the request limit counters                                                                           |
+| `subjectKek`              | api, worker                | Wraps each data subject's key; its version is `subjectKekVersion`                                         |
+| `storageWriteSecretKey`   | api, worker                | The write key pair's secret                                                                               |
+| `storageReadSecretKey`    | api, worker                | The read key pair's secret                                                                                |
+| `storageScannerSecretKey` | api, worker                | The scanner key pair's secret                                                                             |
+| `storageRemovalSecretKey` | worker                     | The removal key pair's secret                                                                             |
+| `smtpPassword`            | api, worker, first-run     | Only with `smtp.user`, for a relay that needs a login                                                     |
+| `edgeTls`                 | edge                       | The certificate and key for the two host names                                                            |
 
 Each pod mounts only its own, as files under `/run/secrets`, readable by
 group 1000 and no one else. A Secret per value means a node only ever holds
@@ -256,10 +261,45 @@ The schema refuses `backup.enabled` while any of these is missing.
 largest encrypted dump or file. Its own network policy lets it reach the
 database, the file store and the backup store alone.
 
+A store whose certificate comes from your own certificate authority needs
+`storage.privateCa: true` or `backup.store.privateCa: true`, with that
+authority in `extraCaCertificates`. The job's S3 client then trusts that
+authority for that store alone (`TPS_STORAGE_CA_FILE` or
+`TPS_BACKUP_STORE_CA_FILE`), since a bundle given to it replaces its own list.
+
+## Restore drill
+
+With `backup.drill.enabled` as well, the chart adds a `restore-drill`
+CronJob, suspended unless `backup.drill.schedule` is set. Each run fetches
+the newest complete snapshot, checks every file's hash against its
+manifest, restores the dump and the key snapshot into a throwaway
+PostgreSQL and counts the rows of every tenant table by organisation, as
+`./fairfold restore-drill` does. The throwaway server is a sidecar in the
+same pod, on loopback, with its data in an emptyDir of
+`backup.drill.databaseSize`; an init container runs the roles script on it
+first. Its network policy lets it reach the backup store alone.
+
+It needs `images.postgres` (the official image by digest), a `backup` image
+from the release after v0.10.0, and `secrets.drillIdentity`, a Secret
+holding the private key under test. The schema refuses it otherwise, and
+without `backup.enabled`. The drill's pod mounts the migrate job's database
+passwords, which its roles script sets on the throwaway server, the backup
+store's credentials and the identity.
+
+## First organisation
+
+With `firstRun.enabled`, the chart adds a `first-run` Job, as app_worker:
+an init container sends a check to `firstRun.adminEmail` and the Job stops
+if the relay refuses it; then the organisation `firstRun.slug` is created
+with the tools in `firstRun.modules`, and its administrator invited. Its
+network policy lets it reach the database and the mail relay alone. Turn it
+off once it has run: a Job cannot be changed, and a slug is used once.
+
 ## Tests
 
 `infra/helm/ci/test.sh` runs the CI job's steps: lint, render, schema
 checks, kubeconform and Trivy, then an install and an upgrade on kind with
-images from a local registry, and checks of the secret mounts and network
-policies from inside the pods. `infra/helm/ci/` also holds the kind
+images from a local registry, checks of the secret mounts and network
+policies from inside the pods, and the `first-run` Job against the CI mail
+catcher. `infra/helm/ci/` also holds the kind
 configuration, the CI values and the test-only services.

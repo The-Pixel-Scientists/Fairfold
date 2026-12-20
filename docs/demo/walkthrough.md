@@ -1,6 +1,6 @@
 # A walk through the demo, persona by persona
 
-This is the script for showing Fairfold to a funder. It follows the six people
+This is the script for showing Fairfold to a funder. It follows the seven people
 on the demo's sign-in page through a normal week at Hollinsea Community
 Foundation, an invented funder. Everything in it, people, groups and money,
 is invented.
@@ -22,8 +22,9 @@ To run it on your own machine rather than the hosted demo, see
 3. **Hannah** checks the groups behind the applications, visits grantees and
    approves payments.
 4. **Maeve** runs the account: the team, the menu, data protection.
-5. **Jordan** is an applicant with a grant and a new application on the go.
-6. **Mark** was turned down, and finds out why and what to do next.
+5. **Imogen** builds the reports and prepares the files the funder publishes.
+6. **Jordan** is an applicant with a grant and a new application on the go.
+7. **Mark** was turned down, and finds out why and what to do next.
 
 Sign in by choosing **Sign in as** under a persona. No password is needed. To
 switch persona, sign out and choose **Choose another persona**.
@@ -147,10 +148,37 @@ Maeve looks after the team, the tools, the look and the settings.
 
 - Rights requests by days left, breaches by the step they wait for, impact
   assessments due for review, and consent over time.
+- The open access request is due a calendar month after it arrived, moved
+  off a weekend, as the clock counts it. The breach was assessed the next
+  morning as unlikely to risk anyone, so nothing is overdue: the log says
+  there is no need to tell the regulator.
+
+![The generated record of processing, folded by tool with its counts](walkthrough/maeve-processing.webp)
+
+- **Records of processing** keeps the funder's own activities and processors
+  first. After them comes the record generated from how every field is
+  classified, folded by tool: open one to see its tables, or download the
+  whole register as a CSV file.
 
 ![The audit log](walkthrough/maeve-audit-log.webp)
 
 - Who did what, and when, for everything that changes data or settings.
+
+## Imogen Shaw, analyst
+
+Imogen builds the reports and dashboards the rest of the team reads, and
+prepares the files a funder publishes.
+
+![The reports, which anyone who reads reports can open](walkthrough/imogen-reports.webp)
+
+- A report shows its figures as soon as it opens. **Create report** picks
+  what to count, how to group it and whether to chart it; **Dashboards**
+  puts saved reports side by side.
+- **Publication runs** prepares a 360Giving file of the funder's grants, or
+  draft figures for its accounts or annual return, for a named person to
+  check and submit. Nothing is sent anywhere by Fairfold.
+- **Data contracts** says, tool by tool, what reaches the reporting
+  warehouse and what never does.
 
 ## Jordan Heslop, applicant
 

@@ -41,9 +41,17 @@ function BreachDetail({
 
   const { icoNotification, subjectNotification, assessments } = breach;
   const open = icoNotification === null;
-  const passed = open && deadlinePassed(breach.becameAwareAt, now);
+  // The current assessment is the last one recorded.
+  const icoNeeded = assessments.at(-1)?.notifyIco ?? null;
+  const notNeeded = open && icoNeeded === false;
+  const passed = open && !notNeeded && deadlinePassed(breach.becameAwareAt, now);
   const countdown = breachClockText(
-    { becameAwareAt: breach.becameAwareAt, icoNotified: !open, late: breach.clock.late },
+    {
+      becameAwareAt: breach.becameAwareAt,
+      icoNotified: !open,
+      icoNeeded,
+      late: breach.clock.late,
+    },
     now,
     zone,
   );
@@ -81,10 +89,14 @@ function BreachDetail({
         {announcement}
       </p>
       <Notice
-        tone={passed ? 'danger' : open ? 'warning' : 'success'}
-        title={open ? '72-hour clock' : 'The ICO has been told'}
+        tone={passed ? 'danger' : open && !notNeeded ? 'warning' : 'success'}
+        title={notNeeded ? 'Nothing to report' : open ? '72-hour clock' : 'The ICO has been told'}
       >
-        <p>{countdown}</p>
+        <p>
+          {notNeeded
+            ? 'The current assessment says there is no need to tell the ICO. Add an assessment if that changes.'
+            : countdown}
+        </p>
       </Notice>
       <Panel title="What happened">
         <SummaryList

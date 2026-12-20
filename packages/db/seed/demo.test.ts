@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
@@ -131,5 +132,16 @@ describe('the demo progress report form', () => {
         'submit',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('a demo rights request’s due date', () => {
+  it.each([
+    ['2026-12-08', '2027-01-08'],
+    ['2026-12-17', '2027-01-18'],
+    ['2027-01-31', '2027-03-01'],
+    ['2027-03-31', '2027-04-30'],
+  ])('received on %s is due on %s, as the clock counts it', (received, due) => {
+    expect(dueOneMonthAfter(received)).toBe(due);
   });
 });

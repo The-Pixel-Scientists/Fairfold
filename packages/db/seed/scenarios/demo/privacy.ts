@@ -8,10 +8,24 @@
 // companies. Every time is counted from the day the seed runs.
 
 import type { PartWriter } from '../wave1/write.ts';
+import { backdated } from './desk.ts';
 
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
 const dateFromNow = (days: number) => daysFromNow(days).toISOString().slice(0, 10);
+
+/**
+ * A request's statutory due date, as Data Protection's clock works it out:
+ * the same date next month (or that month's last day), moved off a weekend.
+ * The demo funder records no bank holidays, so weekends are the only days off.
+ */
+export function dueOneMonthAfter(receivedOn: string): string {
+  const [year, month, day] = receivedOn.split('-').map(Number) as [number, number, number];
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const due = new Date(Date.UTC(year, month, Math.min(day, lastDay)));
+  while ([0, 6].includes(due.getUTCDay())) due.setUTCDate(due.getUTCDate() + 1);
+  return due.toISOString().slice(0, 10);
+}
 
 const processors = [
   ['Fellstone Hosting Ltd', 'Hosts Fairfold and its database in the UK', 'GB', -400, null],
@@ -209,14 +223,18 @@ export async function writePrivacy(writer: PartWriter): Promise<void> {
         created_by: lead,
       });
     }
-    // Signed off now (the database stamps the time), for review in a year.
+    // Signed off two months ago, for review a year after that. The database
+    // stamps a sign-off with the time it happens, so its check is held off
+    // while the seed writes the earlier time.
     if (dpia.signedOff) {
-      await client.query(
-        `UPDATE privacy.dpia
-            SET status = 'signed_off', signed_off_by = $1, signed_off_at = now(), review_on = $2
-          WHERE id = $3`,
-        [lead, dateFromNow(365), id],
-      );
+      await backdated(client, [['privacy.dpia', 'check_dpia']], async () => {
+        await client.query(
+          `UPDATE privacy.dpia
+              SET status = 'signed_off', signed_off_by = $1, signed_off_at = $2, review_on = $3
+            WHERE id = $4`,
+          [lead, daysFromNow(-60), dateFromNow(305), id],
+        );
+      });
     }
   }
 
@@ -266,7 +284,7 @@ export async function writePrivacy(writer: PartWriter): Promise<void> {
       channel: request.channel,
       summary: request.summary,
       identity_check: request.identity,
-      due_on: dateFromNow(request.days + 30),
+      due_on: dueOneMonthAfter(dateFromNow(request.days)),
       ...by,
     });
     for (const [title, module, due, done] of request.tasks) {
@@ -299,14 +317,18 @@ export async function writePrivacy(writer: PartWriter): Promise<void> {
     recorded_by: lead,
     updated_by: lead,
   });
-  await insert('privacy.breach_assessment', {
-    tenant_id: tenantId,
-    breach_id: breachId,
-    risk_level: 'unlikely',
-    notify_ico: false,
-    notify_subjects: false,
-    rationale:
-      'Contact details only, three people, a known recipient who confirmed deletion. Logged, not reported.',
-    assessed_by: lead,
+  // Assessed the next morning, well inside the 72 hours.
+  await backdated(client, [['privacy.breach_assessment', 'set_created_at']], async () => {
+    await insert('privacy.breach_assessment', {
+      tenant_id: tenantId,
+      breach_id: breachId,
+      risk_level: 'unlikely',
+      notify_ico: false,
+      notify_subjects: false,
+      rationale:
+        'Contact details only, three people, a known recipient who confirmed deletion. Logged, not reported.',
+      assessed_by: lead,
+      created_at: daysFromNow(-18),
+    });
   });
 }

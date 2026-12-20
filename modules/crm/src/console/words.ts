@@ -3,7 +3,7 @@
 // Kinds, statuses, fields and dates in the words the screens use.
 
 import { modules } from '@pixel-scientists/domain/platform';
-import { schemeLabel } from '@pixel-scientists/party/contracts';
+import { legalForms, schemeLabel } from '@pixel-scientists/party/contracts';
 import type { IdentifierScheme, ValueHistoryField } from '@pixel-scientists/party/contracts';
 
 import type {
@@ -52,6 +52,23 @@ export const fieldWords = {
   'person.email': 'Email address',
   'person.phone': 'Phone number',
 } as const satisfies Record<ValueHistoryField, string>;
+
+const regionNames = new Intl.DisplayNames('en-GB', { type: 'region' });
+
+/**
+ * A detail's value as a person reads it: a legal form's words and a
+ * country's name rather than the codes the record keeps. Anything else, or a
+ * code with no words, is shown as it is.
+ */
+export function fieldValueWords(fieldId: ValueHistoryField, value: string): string {
+  if (fieldId === 'organisation.legal_form') {
+    return (legalForms as Readonly<Record<string, string>>)[value] ?? value;
+  }
+  if (fieldId === 'organisation.address_country_code' && /^[A-Z]{2}$/.test(value)) {
+    return regionNames.of(value) ?? value;
+  }
+  return value;
+}
 
 export const schemeWords = (scheme: IdentifierScheme): string => schemeLabel(scheme);
 

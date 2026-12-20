@@ -645,6 +645,59 @@ jobs:
             echo "$address runs $TAG."
           done
 
+  # A release whose images did not publish must say so, or a self-hoster
+  # picks it from the releases page and `./fairfold pull` fails (#231). This
+  # puts a notice at the top of the release's notes when the build fails and
+  # takes it away when a later run of the same tag succeeds. A tag with no
+  # release yet is left alone, and the run summary says so.
+  mark:
+    name: Say on the release whether its images published
+    needs: build
+    if: always() && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # Edits this tag's release notes; no other write.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.build.result }}
+    steps:
+      - name: Add or remove the notice
+        run: |
+          if ! notes=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null); then
+            echo "There is no release for $TAG yet, so nothing was marked. Images: $RESULT." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          start='<!-- fairfold:no-images -->'
+          end='<!-- /fairfold:no-images -->'
+          # The notes without any earlier notice.
+          # Notes edited on the website end their lines with CR LF.
+          clean=$(awk -v start="$start" -v end="$end" '
+            { sub(/\r$/, "") }
+            $0 == start { skip = 1; next }
+            skip && $0 == end { skip = 0; dropblank = 1; next }
+            skip { next }
+            dropblank && $0 == "" { dropblank = 0; next }
+            { dropblank = 0; print }' <<< "$notes")
+          if [ "$RESULT" = success ]; then
+            [ "$clean" = "$notes" ] && exit 0
+            printf '%s\n' "$clean" > "$RUNNER_TEMP/notes.md"
+            echo "Images published: took the no-images notice off $TAG." >> "$GITHUB_STEP_SUMMARY"
+          else
+            run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            {
+              echo "$start"
+              echo "> [!WARNING]"
+              echo "> **This release has no published images.** [Its release run]($run) did not finish, so the self-hosting kit cannot install it (\`./fairfold pull\` fails). Install the newest release that does not carry this notice. This notice goes when a run of $TAG succeeds."
+              echo "$end"
+              echo
+              printf '%s\n' "$clean"
+            } > "$RUNNER_TEMP/notes.md"
+            echo "Images did not publish ($RESULT): marked $TAG's release." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+
   cli:
     name: Build, sign and attest the cli
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'cli-v')

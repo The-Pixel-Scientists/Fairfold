@@ -32,7 +32,7 @@ Last updated 19 December 2026.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
-invented funder, where you sign in with one click as one of six people.
+invented funder, where you sign in with one click as one of seven people.
 Everything in it is made up, and it is wiped every night.
 
 ## Releases to v1.0

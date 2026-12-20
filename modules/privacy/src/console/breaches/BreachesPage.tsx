@@ -77,7 +77,8 @@ export function BreachesPage() {
                 {
                   key: 'ico',
                   header: 'ICO',
-                  cell: (row) => (row.icoNotified ? 'Told' : 'Not told'),
+                  cell: (row) =>
+                    row.icoNotified ? 'Told' : row.icoNeeded === false ? 'Not needed' : 'Not told',
                 },
                 {
                   key: 'clock',
@@ -87,6 +88,7 @@ export function BreachesPage() {
                       {
                         becameAwareAt: row.becameAwareAt,
                         icoNotified: row.icoNotified,
+                        icoNeeded: row.icoNeeded,
                         late: row.clock.late,
                       },
                       now,

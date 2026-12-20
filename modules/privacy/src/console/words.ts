@@ -275,12 +275,22 @@ export function clockText(
 const HOUR = 3_600_000;
 
 /** The ICO clock for an open breach, or what happened, in words. Updates with `now`. */
+/**
+ * The 72-hour clock in words. `icoNeeded` is what the current assessment
+ * says (null before there is one): once it says the ICO need not be told,
+ * the clock no longer counts down or reads as overdue.
+ */
 export function breachClockText(
-  breach: Pick<Breach, 'becameAwareAt'> & { icoNotified: boolean; late: boolean },
+  breach: Pick<Breach, 'becameAwareAt'> & {
+    icoNotified: boolean;
+    late: boolean;
+    icoNeeded?: boolean | null;
+  },
   now: string,
   timeZone: string,
 ): string {
   if (breach.icoNotified) return breach.late ? 'ICO told after the deadline' : 'ICO told';
+  if (breach.icoNeeded === false) return 'No need to tell the ICO';
   const { deadline, hoursRemaining } = breachClock(breach.becameAwareAt, null, now);
   const passed = Date.parse(now) > Date.parse(deadline);
   if (!passed) {

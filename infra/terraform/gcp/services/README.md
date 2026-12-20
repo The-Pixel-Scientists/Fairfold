@@ -154,8 +154,12 @@ inside the cell, as `app_worker`, with the arguments you give it:
 
 ```sh
 gcloud run jobs execute tps-staging-uk-tenant-create --region=europe-west2 --wait \
-  --args='--slug,harbour-trust,--name,Harbour Trust,--admin-email,admin@example.org'
+  --args='--slug,harbour-trust,--name,Harbour Trust,--admin-email,admin@example.org,--modules,grants'
 ```
+
+`--modules` lists the tools to switch on; with none, every tool is off.
+For more than one tool, whose list has commas, use the `^;^` form below:
+`--args='^;^--slug;harbour-trust;--name;Harbour Trust;--admin-email;admin@example.org;--modules;grants,crm'`.
 
 `--args` splits on commas; for a name with a comma, start the value with
 `^;^` and separate with semicolons instead. The job is not retried, and the
