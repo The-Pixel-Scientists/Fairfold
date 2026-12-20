@@ -184,8 +184,12 @@ refuses "${backup[@]}" --set backup.drill.schedule=monthly
 refuses --set backup.drill.enabled=true
 refuses "${backup[@]}" --set backup.store.privateCa=true --set extraCaCertificates.configMap=
 refuses --set storage.privateCa=true --set extraCaCertificates.configMap=
+# Rendered to a file first: grep --quiet stops reading at the first match, and
+# under pipefail the helm it hung up on then fails the check now and then.
 helm template tps "$chart" --values "$values" --kube-version "$oldest" "${backup[@]}" \
-  --set backup.store.privateCa=true | grep --quiet 'TPS_BACKUP_STORE_CA_FILE' \
+  --set backup.store.privateCa=true > "$work/rendered-private-ca.yaml" \
+  || fail 'The schema refused a privateCa backup store.'
+grep --quiet 'TPS_BACKUP_STORE_CA_FILE' "$work/rendered-private-ca.yaml" \
   || fail 'The backup job does not trust the extra CAs for a privateCa store.'
 # The first organisation needs its slug, name, address and a tool.
 first_run=(--set firstRun.enabled=true --set firstRun.slug=ci-trust
