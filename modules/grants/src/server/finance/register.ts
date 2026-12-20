@@ -17,7 +17,13 @@ import {
 } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
-import type { GrantQuery, GrantRegister, GrantRow, GrantStatus } from '../../contracts/index.ts';
+import type {
+  GrantQuery,
+  GrantRegister,
+  GrantRow,
+  GrantStatus,
+  GrantYears,
+} from '../../contracts/index.ts';
 import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
@@ -27,7 +33,12 @@ import type { Tx } from '../programme/tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 
 type RegisterTables = {
-  'grants.history_payment': { application_id: string; amount_minor: string; currency: string };
+  'grants.history_payment': {
+    application_id: string;
+    amount_minor: string;
+    currency: string;
+    paid_on: string;
+  };
   'grants.decision': {
     application_id: string;
     outcome: string;
@@ -109,6 +120,8 @@ interface Built {
   readonly programmeId: string;
   readonly officerId: string | null;
   readonly dueSoonMinor: number;
+  /** Each payment made on the grant, with the day it was paid, for the years view (#281). */
+  readonly payments: readonly { paidOn: string; amountMinor: number; currency: GrantRow['currency'] }[];
 }
 
 const byNextPayment = (a: Built, b: Built) =>
@@ -250,7 +263,12 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         // Payments another system made before Fairfold (#215) count as paid.
         db
           .selectFrom('grants.history_payment')
-          .select(['application_id', 'amount_minor', 'currency'])
+          .select((eb) => [
+            'application_id',
+            'amount_minor',
+            'currency',
+            eb.cast<string>('paid_on', 'text').as('paid_on'),
+          ])
           .where('application_id', 'in', ids)
           .execute(),
         // The grant's case officer today, where one is named on the grant (#241).
@@ -301,15 +319,15 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       const own = paymentsOf.get(decision.id) ?? [];
       const paid = own.filter((row) => paidOn(row) !== null);
       const unpaid = own.filter((row) => paidOn(row) === null);
+      const before = earlier.filter((row) => row.application_id === decision.id);
       const paidMinor =
         sum(paid.map((row) => Number(row.amount_minor))) +
         sum(
-          earlier
-            .filter(
-              (row) => row.application_id === decision.id && row.currency === decision.currency,
-            )
+          before
+            .filter((row) => row.currency === decision.currency)
             .map((row) => Number(row.amount_minor)),
         );
+      const currency = currencyOf(decision.currency ?? 'GBP');
       const isClosed = closed.has(decision.id);
       const agreement = agreementOf.get(decision.id);
       const status: GrantStatus = isClosed
@@ -328,6 +346,19 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       return {
         programmeId: decision.programme_id,
         officerId,
+        payments: [
+          ...paid.map((row) => ({
+            paidOn: paidOn(row) ?? '',
+            amountMinor: Number(row.amount_minor),
+            currency,
+          })),
+          // An earlier system's payment keeps its own currency (#215).
+          ...before.map((row) => ({
+            paidOn: row.paid_on,
+            amountMinor: Number(row.amount_minor),
+            currency: currencyOf(row.currency),
+          })),
+        ],
         dueSoonMinor: isClosed
           ? 0
           : sum(unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor))),
@@ -340,7 +371,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           programme: { id: decision.programme_id, title: decision.programme_title },
           round: { id: decision.round_id, title: decision.round_title },
           status,
-          currency: currencyOf(decision.currency ?? 'GBP'),
+          currency,
           awardMinor,
           paidMinor,
           remainingMinor: isClosed ? 0 : Math.max(0, awardMinor - paidMinor),
@@ -423,5 +454,45 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
-  return { listGrants };
+  /**
+   * What the funder awarded and paid each calendar year (#281), by the same
+   * rules as the programme dashboard's years: an award in the year it was
+   * decided, at its current amount, and a payment in the year it was paid.
+   */
+  async function getGrantYears({ tx }: Args<unknown>): Promise<GrantYears> {
+    const grants = await allGrants(tx, fieldsFor(await tenantFields(tx), 'grant'));
+    const converter = await baseConverter(tx);
+    const inBase = (amountMinor: number, currency: GrantRow['currency']) =>
+      converter.toBase({ amountMinor, currency })?.amountMinor ?? 0;
+    const years = new Map<number, { awarded: number; awardedMinor: number; paidMinor: number }>();
+    const yearOf = (year: number) => {
+      const found = years.get(year);
+      if (found !== undefined) return found;
+      const made = { awarded: 0, awardedMinor: 0, paidMinor: 0 };
+      years.set(year, made);
+      return made;
+    };
+    for (const { row, payments } of grants) {
+      const year = yearOf(new Date(row.decidedAt).getUTCFullYear());
+      year.awarded += 1;
+      year.awardedMinor += inBase(row.awardMinor, row.currency);
+      for (const payment of payments) {
+        if (payment.paidOn === '') continue;
+        yearOf(Number(payment.paidOn.slice(0, 4))).paidMinor += inBase(
+          payment.amountMinor,
+          payment.currency,
+        );
+      }
+    }
+    return {
+      currency: converter.base,
+      years: [...years.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([year, figures]) => ({ year, ...figures })),
+      // Read last: toBase above notes each currency it had no rate for.
+      missingRates: [...converter.missing],
+    };
+  }
+
+  return { listGrants, getGrantYears };
 }
