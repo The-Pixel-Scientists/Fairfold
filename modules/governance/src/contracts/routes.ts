@@ -441,7 +441,7 @@ export const getGovernanceOverview = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/governance-overview',
-  summary: 'Read the next meetings, the meetings still to finish and this year\'s counts',
+  summary: "Read the next meetings, the meetings still to finish and this year's counts",
   responses: { 200: governanceOverviewSchema },
 });
 

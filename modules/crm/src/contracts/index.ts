@@ -227,12 +227,7 @@ export {
   type RelationshipList,
   type ShippedRelationshipKind,
 } from './relationships.ts';
-export {
-  crmOverviewSchema,
-  getCrmOverview,
-  OVERVIEW_SIZE,
-  type CrmOverview,
-} from './overview.ts';
+export { crmOverviewSchema, getCrmOverview, OVERVIEW_SIZE, type CrmOverview } from './overview.ts';
 export { crmRoutes } from './routes.ts';
 export { cursorSchema, isPersonal, PAGE_SIZE, pageQuerySchema } from './schemas.ts';
 export {
