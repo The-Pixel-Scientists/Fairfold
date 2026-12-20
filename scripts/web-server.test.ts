@@ -406,12 +406,14 @@ describe('createWebServer with an API', () => {
   });
 
   it('answers 502 with the security headers when the API does not answer', async () => {
-    const closed = createServer();
-    const closedPort = await listen(closed);
-    await new Promise((resolve) => closed.close(resolve));
+    // An API that hangs up on every connection. A port closed after use is not
+    // safe here: another test in the run can take it and answer, or hang.
+    const refusing = createServer();
+    refusing.on('connection', (socket) => socket.destroy());
+    const refusingPort = await listen(refusing);
     const down = createWebServer(
       join(folder, 'dist'),
-      apiOrigin(`http://127.0.0.1:${String(closedPort)}`),
+      apiOrigin(`http://127.0.0.1:${String(refusingPort)}`),
     );
     await listen(down);
     try {
@@ -421,6 +423,7 @@ describe('createWebServer with an API', () => {
       expect(answer.headers['content-security-policy']).toContain("default-src 'self'");
     } finally {
       await new Promise((resolve) => down.close(resolve));
+      await new Promise((resolve) => refusing.close(resolve));
     }
   });
 });
@@ -750,13 +753,15 @@ describe('the embed host', () => {
     answers.set('movedfield', { status: 302, body: '' });
     answers.set('dropfield', 'drop');
     answers.set('slowfield', 'hang');
-    const closed = createServer();
-    const closedPort = await listen(closed);
-    await new Promise((resolve) => closed.close(resolve));
+    // An API that hangs up on every connection, rather than a port closed after
+    // use, which another test in the run can take and answer on.
+    const refusing = createServer();
+    refusing.on('connection', (socket) => socket.destroy());
+    const refusingPort = await listen(refusing);
     const down = createEmbedServer(
       embedFolder,
       EMBED,
-      apiOrigin(`http://127.0.0.1:${String(closedPort)}`),
+      apiOrigin(`http://127.0.0.1:${String(refusingPort)}`),
     );
     const downPort = await listen(down);
 
@@ -775,6 +780,7 @@ describe('the embed host', () => {
       }
     } finally {
       await new Promise((resolve) => down.close(resolve));
+      await new Promise((resolve) => refusing.close(resolve));
     }
   }, 10_000);
 
