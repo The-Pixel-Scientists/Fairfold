@@ -61,6 +61,7 @@ x-smtp: &smtp
   TPS_SMTP_PORT: ${TPS_SMTP_PORT:-587}
   TPS_SMTP_TLS: ${TPS_SMTP_TLS:-starttls}
   TPS_SMTP_FROM: ${TPS_SMTP_FROM:?Set TPS_SMTP_FROM in fairfold.env}
+  TPS_SMTP_SKIP_TEST_DOMAINS: ${TPS_SMTP_SKIP_TEST_DOMAINS:-1}
   TPS_SMTP_USER: ${TPS_SMTP_USER:-}
   # Set by ./fairfold when secrets/smtp_password exists, else empty.
   TPS_SMTP_PASSWORD_FILE: ${TPS_SMTP_PASSWORD_FILE:-}

@@ -102,6 +102,25 @@ administrator whose email you can read:
 bash infra/terraform/demo/cell.sh tenant --slug northfield --name 'Northfield Community Trust' --admin-email <address>
 ```
 
+### Mail through Postmark
+
+A Postmark server per install keeps its mail apart from your own. Add the
+sending domain under Sender Signatures and put its DKIM TXT record and its
+Return-Path CNAME (`pm-bounces` to `pm.mtasv.net`) at the domain's DNS host.
+Postmark sends only to your verified domains until the account is approved.
+Then make an SMTP token under the server's transactional stream > Settings:
+its Access Key is the user and its Secret Key the password.
+
+```sh
+export TPS_DEMO_SMTP='{ host = "smtp.postmarkapp.com", port = 587, tls = "starttls", user = "<Access Key>", from = "noreply@<verified domain>" }'
+bash infra/terraform/demo/cell.sh secrets    # asks for the Secret Key if none is stored
+bash infra/terraform/demo/cell.sh services
+```
+
+The demo seed's people have addresses at `.example` domains. A cell never
+hands those to the relay (`TPS_SMTP_SKIP_TEST_DOMAINS`), so they cost no
+sends and cause no bounces.
+
 ### Mail through Google Workspace
 
 If the organisation running the demo has Google Workspace, its SMTP relay

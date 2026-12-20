@@ -196,6 +196,8 @@ each Secret holds its value under `value`.
   value: {{ .Values.smtp.tls | quote }}
 - name: TPS_SMTP_FROM
   value: {{ .Values.smtp.from | quote }}
+- name: TPS_SMTP_SKIP_TEST_DOMAINS
+  value: {{ ternary "1" "0" (ne .Values.smtp.skipTestDomains false) | quote }}
 {{- if .Values.smtp.user }}
 - name: TPS_SMTP_USER
   value: {{ .Values.smtp.user | quote }}
