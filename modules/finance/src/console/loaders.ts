@@ -18,6 +18,7 @@ import type {
   PaymentRunInput,
   PaymentRunQuery,
   ReferenceSubject,
+  ReturnInput,
   VerificationMethod,
 } from '../contracts/index.ts';
 
@@ -58,6 +59,10 @@ export const markRunPaid = (runId: string, paidOn: string) =>
 export const cancelRun = (runId: string) => call(routes.cancelPaymentRun, { params: { runId } });
 export const cancelRequest = (requestId: string) =>
   call(routes.cancelPaymentRequest, { params: { requestId } });
+export const returnRequest = (requestId: string, body: ReturnInput) =>
+  call(routes.returnPaymentRequest, { params: { requestId }, body });
+export const undoReturn = (requestId: string) =>
+  call(routes.undoPaymentReturn, { params: { requestId } });
 
 export const proposeDetails = (partyId: string, body: BankDetailsInput) =>
   call(routes.proposeBankDetails, { params: { partyId }, body });

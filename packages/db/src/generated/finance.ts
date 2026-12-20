@@ -74,6 +74,7 @@ export interface FinanceLedgerLayout {
 }
 
 export interface FinancePaymentRequest {
+  again_of: string | null;
   amount_minor: Int8;
   base_amount_minor: Int8;
   base_currency: string;
@@ -87,6 +88,11 @@ export interface FinancePaymentRequest {
   rate: Numeric | null;
   requested_at: Generated<Timestamp>;
   requested_by: string;
+  returned_at: Timestamp | null;
+  returned_by: string | null;
+  returned_note: Generated<string>;
+  returned_on: Timestamp | null;
+  returned_reason: string | null;
   source_id: string;
   source_kind: string;
   source_module: string;

@@ -28,6 +28,7 @@ import {
   type Tx,
 } from './context.ts';
 import { funderToday } from '@pixel-scientists/db';
+import { noReturns, returnFacts, returnHandlers, type ReturnFacts } from './returns.ts';
 
 const MAX_LISTED = 500;
 
@@ -48,6 +49,10 @@ interface RequestRow {
   readonly requested_at: Date;
   readonly run_id: string | null;
   readonly payable: boolean;
+  readonly again_of: string | null;
+  readonly returned_on: string | null;
+  readonly returned_reason: string | null;
+  readonly returned_note: string;
 }
 
 /** The requests' rows with the run each is in and whether its payee can be paid now. */
@@ -72,6 +77,10 @@ function select(tx: Tx) {
       'r.requested_at',
       'i.run_id',
       eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'),
+      'r.again_of',
+      eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
+      'r.returned_reason',
+      'r.returned_note',
     ]);
 }
 
@@ -99,7 +108,11 @@ export function monthsBetween(from: string, to: string): string[] {
   return months;
 }
 
-const toRequest = (row: RequestRow, names: ReadonlyMap<string, string>): PaymentRequest => ({
+const toRequest = (
+  row: RequestRow,
+  names: ReadonlyMap<string, string>,
+  returns: ReturnFacts = noReturns,
+): PaymentRequest => ({
   id: row.id,
   payeePartyId: row.payee_party_id,
   payeeName: names.get(row.payee_party_id) ?? '',
@@ -118,6 +131,8 @@ const toRequest = (row: RequestRow, names: ReadonlyMap<string, string>): Payment
   paidOn: row.paid_on,
   payable: row.payable,
   requestedAt: iso(row.requested_at),
+  cameBack: returns.cameBack.get(row.id) ?? null,
+  paysAgain: returns.paysAgain.get(row.id) ?? null,
 });
 
 export function requestHandlers(deps: FinanceDependencies) {
@@ -137,13 +152,16 @@ export function requestHandlers(deps: FinanceDependencies) {
       query = query.where('r.status', '=', status);
     }
     const rows = await query.orderBy('r.due_on').orderBy('r.id').limit(MAX_LISTED).execute();
-    const names = await deps.payeeNames(
-      tx,
-      rows.map((row) => row.payee_party_id),
-    );
+    const [names, returns] = await Promise.all([
+      deps.payeeNames(
+        tx,
+        rows.map((row) => row.payee_party_id),
+      ),
+      returnFacts(tx, rows),
+    ]);
     return {
       currency: (await baseOf(tx)).base,
-      requests: rows.map((row) => toRequest(row, names)),
+      requests: rows.map((row) => toRequest(row, names, returns)),
     };
   }
 
@@ -167,21 +185,42 @@ export function requestHandlers(deps: FinanceDependencies) {
         // payments in different currencies cannot be added up as they stand.
         eb.fn.sum<string>('r.base_amount_minor').as('paid_minor'),
       ])
-      .where('r.status', '=', 'paid')
+      // What came back from the bank went out all the same (#285).
+      .where('r.status', 'in', ['paid', 'returned'])
       // ISO dates compare as text in the same order as dates.
       .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '>=', from))
       .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '<=', to))
       .groupBy('month');
     if (payee !== undefined) byMonth = byMonth.where('r.payee_party_id', '=', payee);
+    // What the bank sent back, by the month it came back.
+    let backByMonth = db
+      .selectFrom('finance.payment_request as r')
+      .select((eb) => [
+        eb.fn<string>('to_char', ['r.returned_on', eb.val('YYYY-MM')]).as('month'),
+        eb.fn.countAll<string>().as('returned'),
+        eb.fn.sum<string>('r.base_amount_minor').as('returned_minor'),
+      ])
+      .where('r.status', '=', 'returned')
+      .where((eb) => eb(eb.cast<string>('r.returned_on', 'text'), '>=', from))
+      .where((eb) => eb(eb.cast<string>('r.returned_on', 'text'), '<=', to))
+      .groupBy('month');
+    if (payee !== undefined) backByMonth = backByMonth.where('r.payee_party_id', '=', payee);
+    const [paidRows, backRows] = await Promise.all([byMonth.execute(), backByMonth.execute()]);
     const counted = new Map(
-      (await byMonth.execute()).map((row) => [
+      paidRows.map((row) => [
         row.month,
         { payments: Number(row.payments), paidMinor: Number(row.paid_minor) },
       ]),
     );
+    const cameBack = new Map(
+      backRows.map((row) => [
+        row.month,
+        { returned: Number(row.returned), returnedMinor: Number(row.returned_minor) },
+      ]),
+    );
 
     let listed = select(tx)
-      .where('r.status', '=', 'paid')
+      .where('r.status', 'in', ['paid', 'returned'])
       // ISO dates compare as text in the same order as dates.
       .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '>=', from))
       .where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '<=', to));
@@ -192,13 +231,17 @@ export function requestHandlers(deps: FinanceDependencies) {
       .limit(MAX_LEDGER_ROWS + 1)
       .execute();
     const shown = rows.slice(0, MAX_LEDGER_ROWS);
-    const names = await deps.payeeNames(
-      tx,
-      shown.map((row) => row.payee_party_id),
-    );
+    const [names, returns] = await Promise.all([
+      deps.payeeNames(
+        tx,
+        shown.map((row) => row.payee_party_id),
+      ),
+      returnFacts(tx, shown),
+    ]);
     const months = monthsBetween(from, to).map((month) => ({
       month,
       ...(counted.get(month) ?? { payments: 0, paidMinor: 0 }),
+      returnedMinor: cameBack.get(month)?.returnedMinor ?? 0,
     }));
     return {
       currency: (await baseOf(tx)).base,
@@ -207,9 +250,11 @@ export function requestHandlers(deps: FinanceDependencies) {
       totals: {
         payments: months.reduce((sum, month) => sum + month.payments, 0),
         paidMinor: months.reduce((sum, month) => sum + month.paidMinor, 0),
+        returned: [...cameBack.values()].reduce((sum, month) => sum + month.returned, 0),
+        returnedMinor: months.reduce((sum, month) => sum + month.returnedMinor, 0),
       },
       months,
-      payments: shown.map((row) => toRequest(row, names)),
+      payments: shown.map((row) => toRequest(row, names, returns)),
       truncated: rows.length > MAX_LEDGER_ROWS,
     };
   }
@@ -225,11 +270,25 @@ export function requestHandlers(deps: FinanceDependencies) {
     if (found.status !== 'requested') throw refuse('requestClosed');
     if (found.run_id !== null) throw refuse('requestInRun');
     await cancel(tx, context, { id: requestId, payeePartyId: found.payee_party_id }, refuse);
-    const row = await select(tx).where('r.id', '=', requestId).executeTakeFirstOrThrow();
-    return toRequest(row, await deps.payeeNames(tx, [row.payee_party_id]));
+    return readRequest(tx, requestId);
   }
 
-  return { listPaymentRequests, listPaymentLedger, cancelPaymentRequest };
+  /** One request as the routes answer it, with its return. */
+  async function readRequest(tx: Tx, requestId: string): Promise<PaymentRequest> {
+    const row = await select(tx).where('r.id', '=', requestId).executeTakeFirstOrThrow();
+    const [names, returns] = await Promise.all([
+      deps.payeeNames(tx, [row.payee_party_id]),
+      returnFacts(tx, [row]),
+    ]);
+    return toRequest(row, names, returns);
+  }
+
+  return {
+    listPaymentRequests,
+    listPaymentLedger,
+    cancelPaymentRequest,
+    ...returnHandlers(deps, readRequest),
+  };
 }
 
 async function cancel(
@@ -276,6 +335,8 @@ export interface PaymentState {
   readonly status: PaymentRequestStatus;
   /** `YYYY-MM-DD`, once the bank has paid. */
   readonly paidOn: string | null;
+  /** `YYYY-MM-DD`: where the request pays again a payment the bank sent back, the day it came back (#285). */
+  readonly cameBackOn: string | null;
 }
 
 type Caller = Pick<FinanceContext, 'audit' | 'membership'>;
@@ -306,7 +367,8 @@ export const financePayments = {
       .where('source_module', '=', ask.source.module)
       .where('source_kind', '=', ask.source.kind)
       .where('source_id', '=', ask.source.id)
-      .where('status', '<>', 'cancelled')
+      // A request that came back from the bank is paid again by another (#285).
+      .where('status', 'not in', ['cancelled', 'returned'])
       .executeTakeFirst();
     if (existing !== undefined) return { requestId: existing.id, created: false };
     // The base amount is fixed now, at the rate in use today (#144).
@@ -363,7 +425,7 @@ export const financePayments = {
       .where('r.source_module', '=', source.module)
       .where('r.source_kind', '=', source.kind)
       .where('r.source_id', '=', source.id)
-      .where('r.status', '<>', 'cancelled')
+      .where('r.status', 'not in', ['cancelled', 'returned'])
       .executeTakeFirst();
     if (found === undefined) return 'none';
     if (found.status === 'paid') return 'paid';
@@ -385,12 +447,18 @@ export const financePayments = {
       .where('r.source_module', '=', source.module)
       .where('r.source_kind', '=', source.kind)
       .where('r.source_id', 'in', [...new Set(sourceIds)])
-      .where('r.status', '<>', 'cancelled')
+      .where('r.status', 'not in', ['cancelled', 'returned'])
       .execute();
+    const { paysAgain } = await returnFacts(tx, rows);
     return new Map(
       rows.map((row) => [
         row.source_id,
-        { requestId: row.id, status: statusOf(row), paidOn: row.paid_on },
+        {
+          requestId: row.id,
+          status: statusOf(row),
+          paidOn: row.paid_on,
+          cameBackOn: paysAgain.get(row.id)?.cameBackOn ?? null,
+        },
       ]),
     );
   },

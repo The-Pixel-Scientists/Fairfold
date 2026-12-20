@@ -45,9 +45,13 @@ export const grantsPayments: GrantsPayments = {
   async states(tx, paymentIds) {
     const states = await financePayments.states(tx, SOURCE, paymentIds);
     return new Map(
-      [...states].map(([id, { status, paidOn }]) => [
+      [...states].map(([id, { status, paidOn, cameBackOn }]) => [
         id,
-        { status: status === 'paid' || status === 'in_run' ? status : 'waiting', paidOn },
+        {
+          status: status === 'paid' || status === 'in_run' ? status : 'waiting',
+          paidOn,
+          cameBackOn,
+        },
       ]),
     );
   },

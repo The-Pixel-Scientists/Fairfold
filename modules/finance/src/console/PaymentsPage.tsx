@@ -26,7 +26,12 @@ import { formatTime } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { useState } from 'react';
 
-import { financeRoutes, paymentRunGroups, paymentRunStatuses } from '../contracts/index.ts';
+import {
+  financeRoutes,
+  paymentRunGroups,
+  paymentRunStatuses,
+  returnReasons,
+} from '../contracts/index.ts';
 import type {
   PaymentRequest,
   PaymentRunGroup,
@@ -225,7 +230,17 @@ function Payments({
       header: 'Payee',
       rowHeader: true,
       sortable: true,
-      cell: (request) => <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>,
+      cell: (request) => (
+        <>
+          <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+          {request.paysAgain !== null && (
+            <span className="block max-w-80 text-sm whitespace-normal text-muted">
+              Came back on {formatDate(request.paysAgain.cameBackOn)}:{' '}
+              {returnReasons[request.paysAgain.reason].toLowerCase()}
+            </span>
+          )}
+        </>
+      ),
     },
     { key: 'for', header: 'For', cell: (request) => sourceWords(request.source) },
     { key: 'due', header: 'Due', sortable: true, cell: (request) => formatDate(request.dueOn) },
@@ -250,10 +265,13 @@ function Payments({
       key: 'ready',
       header: 'Bank details',
       cell: (request) =>
-        request.payable ? (
-          <Tag tone="success">Ready to pay</Tag>
-        ) : (
+        !request.payable ? (
           <Tag tone="warning">None in use</Tag>
+        ) : request.paysAgain?.sameDetails === true ? (
+          // The details the bank sent it back from are still the ones in use (#285).
+          <Tag tone="warning">Same details it came back from</Tag>
+        ) : (
+          <Tag tone="success">Ready to pay</Tag>
         ),
     },
     {

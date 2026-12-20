@@ -53,8 +53,10 @@ then add it to the record you keep.
 
 **Payments made** lists every payment the bank paid between the dates, by
 the date paid, and every repayment a grantee made in those dates, by the date
-the money arrived, as a negative amount. A day's payments come before its
-repayments. **Commitments due** lists every instalment of an
+the money arrived, as a negative amount. A payment the bank sent back stays
+on the day it was paid, and has a line of its own, "Returned", on the day it
+came back, as a negative amount, so your finance system can reverse it. A
+day's payments come before what came back that day. **Commitments due** lists every instalment of an
 accepted grant that is due between the dates and not yet paid, by the date
 due. A grant that is closed drops out.
 
@@ -76,10 +78,10 @@ Payee reference, Grant reference, Payment reference and Payment id.
 | Column | What it holds |
 | --- | --- |
 | Date | The date paid for a payment, the date due for a commitment. |
-| Type | "Payment", "Repayment" or "Commitment". |
+| Type | "Payment", "Returned" for a payment the bank sent back, "Repayment" or "Commitment". |
 | Due date | When the payment was or is due. |
-| Paid date | When the bank paid it, or the repayment arrived. Empty for a commitment. |
-| Amount | In pounds with two decimals, or in pence, as chosen. A repayment is negative. |
+| Paid date | When the bank paid it, or the money came back or the repayment arrived. Empty for a commitment. |
+| Amount | In pounds with two decimals, or in pence, as chosen. A return or a repayment is negative. |
 | Currency | The three-letter currency code, such as GBP. |
 | Payee | The name of the organisation or person paid. |
 | Payee id | Fairfold's id for the payee. |
@@ -90,7 +92,7 @@ Payee reference, Grant reference, Payment reference and Payment id.
 | Payment id | Fairfold's id for the payment. Empty for a commitment not yet sent. |
 | Payment reference | Your finance system's code for the payment, or the reference recorded with a repayment. |
 | Basis | "Liability" or "Contingent" for a commitment. Empty for a payment. |
-| Status | "Paid", "Received" for a repayment, or where a commitment stands: "Not sent", "Waiting" or "In a payment run". |
+| Status | "Paid", "Came back" for a return, "Received" for a repayment, or where a commitment stands: "Not sent", "Waiting" or "In a payment run". |
 
 A column is empty where it does not apply, or where no reference is saved
 yet. Fairfold's ids never change, so they are the safest thing to match on

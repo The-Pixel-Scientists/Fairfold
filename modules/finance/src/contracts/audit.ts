@@ -20,6 +20,9 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.bank_details.viewed',
   'finance.payment_request.created',
   'finance.payment_request.cancelled',
+  // A paid payment the bank sent back, and a return recorded in error undone (#285).
+  'finance.payment_request.returned',
+  'finance.payment_request.return_undone',
   'finance.payment_run.created',
   'finance.payment_run.submitted',
   // The payment file made and downloaded: the event holds its SHA-256.

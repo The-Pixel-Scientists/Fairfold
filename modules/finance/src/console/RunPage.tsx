@@ -13,11 +13,14 @@ import {
   DateInput,
   Dialog,
   ErrorSummary,
+  FormField,
   formatTime,
+  Input,
   Link,
   Notice,
   PageHeader,
   Panel,
+  Select,
   Stats,
   SummaryList,
   Tag,
@@ -29,10 +32,11 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, SummaryItem } from '@pixel-scientists/ui';
+import { ProblemError } from '@pixel-scientists/domain/api';
 import { useState } from 'react';
 
-import { paymentRunStatuses } from '../contracts/index.ts';
-import type { PaymentRun, PaymentRunItem } from '../contracts/index.ts';
+import { financeMessages, paymentRunStatuses, returnReasons } from '../contracts/index.ts';
+import type { PaymentRun, PaymentRunItem, ReturnReason } from '../contracts/index.ts';
 import { saveText } from './download.ts';
 import { RunHistory } from './History.tsx';
 import {
@@ -42,7 +46,9 @@ import {
   markRunPaid,
   rejectRun,
   releaseRun,
+  returnRequest,
   submitRun,
+  undoReturn,
 } from './loaders.ts';
 import { PAYMENTS_PATH, payeePath, remittancePath } from './paths.ts';
 import { runTones } from './PaymentsPage.tsx';
@@ -62,16 +68,69 @@ import {
   today,
 } from './words.ts';
 
-const itemColumnsIn = (currency: string): readonly Column<PaymentRunItem>[] => [
+/** What to do about a paid payment: say it came back, or undo that. */
+interface Returns {
+  /** Whether the member may record returns: those who record runs paid. */
+  canReturn: boolean;
+  ask: (item: PaymentRunItem) => void;
+  undo: (item: PaymentRunItem) => void;
+}
+
+/** Where a payment of a paid run stands: paid, or sent back by the bank (#285). */
+function PaidState({ item, returns }: { item: PaymentRunItem; returns: Returns }) {
+  const back = item.cameBack;
+  return (
+    <span className="flex flex-col items-start gap-1">
+      {back === null ? <Tag tone="success">Paid</Tag> : <Tag tone="warning">Came back</Tag>}
+      {returns.canReturn && back === null && (
+        <Button
+          variant="quiet"
+          onClick={() => {
+            returns.ask(item);
+          }}
+        >
+          It came back<span className="sr-only">: {item.payeeName}</span>
+        </Button>
+      )}
+      {returns.canReturn && back !== null && back.againId !== null && (
+        <Button
+          variant="quiet"
+          onClick={() => {
+            returns.undo(item);
+          }}
+        >
+          Undo<span className="sr-only">: {item.payeeName} came back</span>
+        </Button>
+      )}
+    </span>
+  );
+}
+
+const itemColumnsIn = (
+  currency: string,
+  returns: Returns | null,
+): readonly Column<PaymentRunItem>[] => [
   {
     key: 'payee',
     header: 'Payee',
     rowHeader: true,
     cell: (item) => (
-      <span className="flex flex-wrap items-center gap-2">
-        <Link to={payeePath(item.payeePartyId)}>{item.payeeName}</Link>
-        {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
-      </span>
+      <>
+        <span className="flex flex-wrap items-center gap-2">
+          <Link to={payeePath(item.payeePartyId)}>{item.payeeName}</Link>
+          {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
+        </span>
+        {item.cameBack !== null && (
+          <span className="block max-w-80 text-sm whitespace-normal text-muted">
+            Came back on {formatDate(item.cameBack.on)}:{' '}
+            {returnReasons[item.cameBack.reason].toLowerCase()}
+            {item.cameBack.note === '' ? '' : `. ${item.cameBack.note.replace(/\.$/u, '')}`}.{' '}
+            {item.cameBack.againId === null
+              ? 'Not waiting to be paid again.'
+              : 'Waiting to be paid again.'}
+          </span>
+        )}
+      </>
     ),
   },
   { key: 'account', header: 'Account', cell: (item) => ending(item.accountLast4) },
@@ -83,7 +142,120 @@ const itemColumnsIn = (currency: string): readonly Column<PaymentRunItem>[] => [
     align: 'end',
     cell: (item) => pounds(item.amountMinor, currency),
   },
+  ...(returns === null
+    ? []
+    : [
+        {
+          key: 'state',
+          header: 'State',
+          cell: (item: PaymentRunItem) => <PaidState item={item} returns={returns} />,
+        },
+      ]),
 ];
+
+const RETURN_FIELDS = ['returnedOn', 'reason', 'note'] as const;
+
+/** Records that the bank sent one payment back, which asks for it to be paid again. */
+function ReturnDialog({
+  item,
+  paidOn,
+  onClose,
+  onReturned,
+  stepUp,
+}: {
+  item: PaymentRunItem | null;
+  paidOn: string;
+  onClose: () => void;
+  onReturned: (item: PaymentRunItem) => void;
+  stepUp: StepUp;
+}) {
+  const [returnedOn, setReturnedOn] = useState<string | null>(today());
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  // The answers live here, not in the dialog, so a round trip to confirm sign-in keeps them.
+  const form = useSubmit(RETURN_FIELDS, async () => {
+    if (item === null) return;
+    if (!Object.hasOwn(returnReasons, reason)) {
+      throw new ProblemError(400, financeMessages.returnReason, {
+        errors: [{ field: 'reason', message: financeMessages.returnReason }],
+      });
+    }
+    const done = await stepUp.run(() =>
+      returnRequest(item.requestId, {
+        returnedOn: returnedOn ?? '',
+        reason: reason as ReturnReason,
+        note,
+      }),
+    );
+    if (done === null) return;
+    onReturned(item);
+    setReason('');
+    setNote('');
+  });
+  return (
+    <Dialog
+      open={item !== null && !stepUp.asking}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title="Record a payment that came back"
+      description={`The bank sent back ${item === null ? 'this payment' : `${pounds(item.amountMinor)} to ${item.payeeName}`}. It goes back to waiting, so the next run pays it again. Check the payee's bank details first if they were the problem.`}
+    >
+      <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        <DateInput
+          legend="When did the money come back?"
+          hint={`On or after ${formatDate(paidOn)}, the day it was paid.`}
+          id="returnedOn"
+          value={returnedOn ?? ''}
+          error={form.errorFor('returnedOn')}
+          onChange={setReturnedOn}
+        />
+        <FormField
+          label="Why did the bank send it back?"
+          id="reason"
+          error={form.errorFor('reason')}
+        >
+          <Select
+            name="reason"
+            value={reason}
+            onChange={(event) => {
+              setReason(event.target.value);
+            }}
+          >
+            <option value="">Choose a reason</option>
+            {(Object.entries(returnReasons) as [ReturnReason, string][]).map(([code, words]) => (
+              <option key={code} value={code}>
+                {words}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <FormField
+          label="Note (optional)"
+          hint="What the bank said, in a few words. Leave out account numbers."
+          id="note"
+          error={form.errorFor('note')}
+        >
+          <Input
+            name="note"
+            value={note}
+            maxLength={500}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        </FormField>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+            Record it came back
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
 
 interface StepProps {
   run: PaymentRun;
@@ -340,6 +512,25 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const action = useAction(stepUp);
   const newAccounts = run.items.filter((item) => item.newAccount).length;
   const open = run.status !== 'paid' && run.status !== 'cancelled';
+  const canRelease = useCan('finance.payment_runs.release');
+  const [returning, setReturning] = useState<PaymentRunItem | null>(null);
+  const cameBack = run.items.filter((item) => item.cameBack !== null);
+  const returns: Returns | null =
+    run.status === 'paid'
+      ? {
+          canReturn: canRelease,
+          ask: setReturning,
+          undo: (item) =>
+            void action.run(
+              async () => {
+                await undoReturn(item.requestId);
+                setRun(await loadRun(run.id));
+              },
+              () =>
+                `The return of ${item.payeeName}'s payment is undone. It counts as paid again, and the payment made again is cancelled.`,
+            ),
+        }
+      : null;
 
   const { people } = run;
   const by = (name: string | null) => (name === null ? '' : ` by ${name}`);
@@ -386,6 +577,18 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         items={[
           { label: 'Payments', value: run.itemCount },
           { label: 'Total', value: pounds(run.totalMinor, run.currency) },
+          ...(cameBack.length === 0
+            ? []
+            : [
+                {
+                  label: 'Came back',
+                  value: pounds(
+                    cameBack.reduce((sum, item) => sum + item.amountMinor, 0),
+                    run.currency,
+                  ),
+                  detail: `${paymentsCount(cameBack.length)}, to be paid again`,
+                },
+              ]),
           ...(run.approval === null
             ? []
             : [
@@ -424,7 +627,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <DataTable
           caption="What this run pays"
           captionHidden
-          columns={itemColumnsIn(run.currency)}
+          columns={itemColumnsIn(run.currency, returns)}
           rows={run.items}
           rowKey={(item) => item.requestId}
         />
@@ -433,6 +636,26 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <SummaryList items={facts} />
       </Panel>
       <RunHistory runId={run.id} />
+      {run.paidOn !== null && (
+        <ReturnDialog
+          item={returning}
+          paidOn={run.paidOn}
+          stepUp={stepUp}
+          onClose={() => {
+            setReturning(null);
+          }}
+          onReturned={(item) => {
+            setReturning(null);
+            void action.run(
+              () => loadRun(run.id),
+              (reloaded) => {
+                setRun(reloaded);
+                return `${item.payeeName}'s payment is recorded as come back. It is waiting to be paid again.`;
+              },
+            );
+          }}
+        />
+      )}
       {stepUp.dialog}
     </>
   );

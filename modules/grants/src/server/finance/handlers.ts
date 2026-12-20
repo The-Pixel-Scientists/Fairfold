@@ -163,6 +163,7 @@ export function financeHandlers(
                 // No request left in Payments means Payments cancelled it.
                 status: sentStatus(state),
                 at: row.requested_at.toISOString(),
+                cameBackOn: state?.cameBackOn ?? null,
               },
         held: waiting && !closed ? heldBy(row.id) : null,
       };

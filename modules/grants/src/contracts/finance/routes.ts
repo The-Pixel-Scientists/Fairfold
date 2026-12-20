@@ -262,6 +262,8 @@ export const paymentSchema = z.object({
     .object({
       status: z.enum(Object.keys(sentStatuses) as [SentStatus, ...SentStatus[]]),
       at: z.iso.datetime(),
+      /** The day the bank sent an earlier payment of it back, while Payments pays it again (#285). */
+      cameBackOn: z.iso.date().nullable().default(null),
     })
     .nullable(),
   /**

@@ -314,6 +314,80 @@ describe('a payment run', () => {
     );
   });
 
+  it('records a payment the bank sent back, and undoes it (#285)', async () => {
+    const paid = run({
+      status: 'paid',
+      createdBy: id(901),
+      paidOn: '2026-12-03',
+      releaseProblem: null,
+      releasedAt: '2026-12-02T09:00:00.000Z',
+      releaseCount: 1,
+    });
+    const [item] = paid.items;
+    if (item === undefined) throw new Error('The run has no payment.');
+    const back = {
+      ...paid,
+      items: [
+        {
+          ...item,
+          cameBack: { on: today(), reason: 'account_closed', note: '', againId: id(11) },
+        },
+      ],
+    };
+    let reads = 0;
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: () => ({ status: 200, body: [paid, back, paid][reads++] ?? paid }),
+      [`GET /runs/${RUN}/history`]: { status: 200, body: { events: [], nextCursor: null } },
+      [`POST /requests/${id(10)}/return`]: {
+        status: 200,
+        body: {
+          returned: request(10, { status: 'returned', paidOn: '2026-12-03' }),
+          again: request(11),
+        },
+      },
+      [`POST /requests/${id(10)}/return/undo`]: {
+        status: 200,
+        body: request(10, { status: 'paid', paidOn: '2026-12-03' }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, releaser);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'It came back: Riverside Trust' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Record a payment that came back' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Record it came back' }));
+    expect(
+      await within(dialog).findAllByText('Choose why the bank sent the payment back.'),
+    ).not.toHaveLength(0);
+    await userEvent.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Why did the bank send it back?' }),
+      'account_closed',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Record it came back' }));
+    expect(
+      await screen.findByText(
+        "Riverside Trust's payment is recorded as come back. It is waiting to be paid again.",
+      ),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST /requests/${id(10)}/return`)?.body).toEqual({
+      returnedOn: today(),
+      reason: 'account_closed',
+      note: '',
+    });
+    expect(screen.getByText('Came back', { selector: 'span' })).toBeTruthy();
+    expect(
+      screen.getByText(/^Came back on .*: the account is closed\. Waiting to be paid again\.$/u),
+    ).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo: Riverside Trust came back' }));
+    expect(
+      await screen.findByText(
+        "The return of Riverside Trust's payment is undone. It counts as paid again, and the payment made again is cancelled.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'It came back: Riverside Trust' })).toBeTruthy();
+  });
+
   it('asks before cancelling a run whose payment file is saved, and keeps it on second thoughts', async () => {
     const released = run({
       status: 'released',

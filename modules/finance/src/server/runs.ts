@@ -48,6 +48,7 @@ import {
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
+import { returnFacts } from './returns.ts';
 import { paymentFile, referenceOf, type PaymentLine } from './payment-file.ts';
 
 /** The stored statuses each of the list's filters takes in. */
@@ -213,15 +214,26 @@ export function runHandlers(deps: FinanceDependencies) {
         'r.source_module',
         'r.source_kind',
         'r.source_id',
+        'r.status',
+        'r.again_of',
+        eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
+        'r.returned_reason',
+        'r.returned_note',
       ])
       .where('i.run_id', '=', runId)
       .orderBy('r.due_on')
       .orderBy('i.request_id')
       .execute();
-    const names = await deps.payeeNames(
-      tx,
-      rows.map((row) => row.payee_party_id),
-    );
+    const [names, returns] = await Promise.all([
+      deps.payeeNames(
+        tx,
+        rows.map((row) => row.payee_party_id),
+      ),
+      returnFacts(
+        tx,
+        rows.map((row) => ({ ...row, id: row.request_id })),
+      ),
+    ]);
     return rows.map((row) => ({
       requestId: row.request_id,
       payeePartyId: row.payee_party_id,
@@ -232,6 +244,7 @@ export function runHandlers(deps: FinanceDependencies) {
       reference: referenceOf(row.request_id),
       newAccount: row.new_account,
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
+      cameBack: returns.cameBack.get(row.request_id) ?? null,
     }));
   }
 

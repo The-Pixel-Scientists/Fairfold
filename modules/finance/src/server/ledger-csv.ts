@@ -13,6 +13,7 @@ import type { LedgerColumn, LedgerLayout, LedgerRow } from '../contracts/index.t
 
 const statusWords: Record<LedgerRow['status'], string> = {
   paid: 'Paid',
+  came_back: 'Came back',
   received: 'Received',
   not_sent: 'Not sent',
   waiting: 'Waiting',
@@ -21,6 +22,7 @@ const statusWords: Record<LedgerRow['status'], string> = {
 
 const kindWords: Record<LedgerRow['kind'], string> = {
   payment: 'Payment',
+  returned: 'Returned',
   repayment: 'Repayment',
   commitment: 'Commitment',
 };
