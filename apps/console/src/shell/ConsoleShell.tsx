@@ -58,12 +58,8 @@ export function ConsoleShell({ session, children }: { session: SessionData; chil
       homeHref="/"
       areaName="Staff console"
       navigation={groups.length > 0 ? <Navigation groups={groups} /> : undefined}
-      actions={
-        <>
-          <GlobalSearch session={session} />
-          <AccountControls session={session} />
-        </>
-      }
+      actions={<GlobalSearch session={session} />}
+      account={<AccountControls session={session} />}
     >
       {children}
     </AppShell>

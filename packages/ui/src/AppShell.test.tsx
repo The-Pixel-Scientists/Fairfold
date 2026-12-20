@@ -225,6 +225,48 @@ describe('AppShell', () => {
     expect(menu.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('folds the account behind the same Menu button on a phone, after the button, and keeps the actions in view', async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell
+        productName="Fairfold"
+        navigation={navigation}
+        actions={<input aria-label="Search" />}
+        account={<a href="#security">Account security</a>}
+      >
+        <h1>Programmes</h1>
+      </AppShell>,
+    );
+
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    const account = screen.getByText('Account security').parentElement as HTMLElement;
+    const search = screen.getByRole('textbox', { name: 'Search' });
+    expect(menu.getAttribute('aria-controls')?.split(' ')).toContain(account.id);
+    expect(account.className).toMatch(/(^| )hidden( |$)/);
+    expect(account.className).toContain('md:flex');
+    expect(search.closest('.hidden')).toBeNull();
+    expect(menu.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(menu);
+    expect(account.className).not.toMatch(/(^| )hidden( |$)/);
+    const link = screen.getByRole('link', { name: 'Account security' });
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+    });
+    await user.click(link);
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps the account in the header without navigation, with no Menu button', () => {
+    render(
+      <AppShell productName="Fairfold" account={<a href="#security">Account security</a>}>
+        <h1>Programmes</h1>
+      </AppShell>,
+    );
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    expect(screen.getByText('Account security').closest('.hidden')).toBeNull();
+  });
+
   it('has no Menu button without navigation', () => {
     render(
       <AppShell productName="Fairfold">
