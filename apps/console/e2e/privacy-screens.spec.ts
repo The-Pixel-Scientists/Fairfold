@@ -641,6 +641,7 @@ function processingAnswers(): Record<string, Handler> {
 function consentAnswers(): Record<string, Handler> {
   const entry = (state: string, version: string, recordedAt: string) => ({
     purpose: 'future_funding',
+    purposeLabel: 'Future funding opportunities',
     channel: 'email',
     state,
     privacyNoticeVersion: version,
