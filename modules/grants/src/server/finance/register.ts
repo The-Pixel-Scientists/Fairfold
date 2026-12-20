@@ -121,7 +121,11 @@ interface Built {
   readonly officerId: string | null;
   readonly dueSoonMinor: number;
   /** Each payment made on the grant, with the day it was paid, for the years view (#281). */
-  readonly payments: readonly { paidOn: string; amountMinor: number; currency: GrantRow['currency'] }[];
+  readonly payments: readonly {
+    paidOn: string;
+    amountMinor: number;
+    currency: GrantRow['currency'];
+  }[];
 }
 
 const byNextPayment = (a: Built, b: Built) =>
