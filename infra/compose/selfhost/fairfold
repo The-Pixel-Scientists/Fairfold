@@ -586,14 +586,16 @@ cmd_check() {
   # Every long-running service is running and, where it has a health check,
   # healthy. A one-off job (migrate, storage-bucket) has exited with 0.
   local service state health code unwell=()
-  while IFS=$'\t' read -r service state health code; do
+  # A bar, not a tab: read collapses runs of whitespace, so an empty Health
+  # would shift ExitCode into it.
+  while IFS='|' read -r service state health code; do
     [ -n "$service" ] || continue
     if [ "$state" = running ]; then
       [ -z "$health" ] || [ "$health" = healthy ] || unwell+=("$service ($health)")
     elif [ "$state" != exited ] || [ "$code" != 0 ]; then
       unwell+=("$service ($state)")
     fi
-  done < <(compose ps --all --format '{{.Service}}\t{{.State}}\t{{.Health}}\t{{.ExitCode}}')
+  done < <(compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}')
   if [ ${#unwell[@]} -gt 0 ]; then
     bad "Services: ${unwell[*]}. See ./fairfold status."
   elif ! grep -qx api <<<"$(compose ps --services --status running)"; then
