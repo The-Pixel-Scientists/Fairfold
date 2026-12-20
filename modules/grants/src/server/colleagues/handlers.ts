@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Colleagues on an application, and handing one over (#242, migration 0340),
+// Colleagues on an application, and handing one over (#242, migration 0363),
 // matched with their contracts in apps/api/src/modules.ts. The applicant
 // invites a colleague by email; whoever signs in to the portal with that
 // address accepts or declines. The acting person always comes from the

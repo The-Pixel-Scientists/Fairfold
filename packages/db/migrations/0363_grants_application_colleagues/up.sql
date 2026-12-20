@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0340, up: colleagues on an application, handing an application
+-- Migration 0363, up: colleagues on an application, handing an application
 -- over, and a grantee asking for a variation from the portal (#242).
 --
 -- An application belonged to the one person who started it. Now that

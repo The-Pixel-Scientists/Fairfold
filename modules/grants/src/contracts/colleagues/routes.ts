@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Colleagues on an application, and handing one over (#242, migration 0340).
+// Colleagues on an application, and handing one over (#242, migration 0363).
 //
 // - The applicant invites a colleague at the organisation by email, and says
 //   whether they may also submit. The invitation waits for whoever signs in to

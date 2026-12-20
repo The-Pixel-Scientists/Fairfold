@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Who works on an application (#242, migration 0340): its applicant, and the
+// Who works on an application (#242, migration 0363): its applicant, and the
 // colleagues they invited who accepted and have not left. Each of them reaches
 // the application in the portal, and the applicant's routes read and change
 // it alike. Speaking for the organisation (submitting, sending changes,

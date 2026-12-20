@@ -622,7 +622,7 @@ export const grants = {
     closed_by: internal,
     answers_version_after: internal,
   },
-  // Colleagues on an application (0340): a waiting invitation's address is
+  // Colleagues on an application (0363): a waiting invitation's address is
   // personal and is cleared once it is accepted or ended; from then on the
   // person's id names who it was. Handovers and a grantee's variation
   // requests hold ids, kinds, dates, amounts and states; the grantee's words

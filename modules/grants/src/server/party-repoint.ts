@@ -8,7 +8,7 @@
 // (migration 0289) do, as do the individuals' applications it hosts
 // (migration 0290); either's places as a partner (migration
 // 0283) move too, and a person's places as a colleague on an application
-// (migration 0340), unless both people work on one application. Only the
+// (migration 0363), unless both people work on one application. Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
