@@ -6,6 +6,7 @@ import {
   Notice,
   Panel,
   SummaryList,
+  Link,
   Tag,
   WhenLoaded,
   asProblem,
@@ -20,7 +21,8 @@ import type {
   OrganisationLookups,
   Registry,
 } from '../contracts/index.ts';
-import { loadLookups, loadOfficers, refreshLookup } from './loaders.ts';
+import { linkOfficer, loadLookups, loadOfficers, refreshLookup } from './loaders.ts';
+import { RecordPicker, type Found } from './visits/RecordPicker.tsx';
 import {
   formatDay,
   formatMoment,
@@ -46,6 +48,110 @@ interface Waiting {
   /** The fetched time when the refresh was asked for, which changes when it is done. */
   since: string | null;
   polls: number;
+}
+
+/**
+ * One officer or trustee. A sanctions match on an officer can only be decided
+ * as not a match until the officer is linked to the person they are, so a
+ * member who may link does it here, after checking the person in the records.
+ */
+function OfficerItem({
+  officer,
+  onLinked,
+}: {
+  officer: LookupOfficer;
+  onLinked: (officer: LookupOfficer) => void;
+}) {
+  const canLink = useCan('assure.lookup.link');
+  const readsCrm = useCan('crm.records.read');
+  const [linking, setLinking] = useState(false);
+  const [chosen, setChosen] = useState<Found | null>(null);
+  const [problem, setProblem] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function link(person: Found) {
+    if (pending) return;
+    setPending(true);
+    setProblem('');
+    try {
+      onLinked(await linkOfficer(officer.id, person.id));
+      setLinking(false);
+      setChosen(null);
+    } catch (error) {
+      setProblem(asProblem(error)?.detail ?? UNEXPECTED);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <li className="flex flex-col gap-2">
+      <span>
+        {officer.name} <span className="text-muted">({officerRoleWords[officer.role]})</span>
+        {officer.personId !== null && (
+          <>
+            {' '}
+            <Tag tone="success">Linked to a person</Tag>{' '}
+            {readsCrm && (
+              <Link to={`/crm/people/${officer.personId}`}>
+                Open the record <span className="sr-only">{`for ${officer.name}`}</span>
+              </Link>
+            )}
+          </>
+        )}
+      </span>
+      {officer.personId === null && canLink && !linking && (
+        <div>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setLinking(true);
+            }}
+          >
+            Link to a person <span className="sr-only">{`: ${officer.name}`}</span>
+          </Button>
+        </div>
+      )}
+      {linking && (
+        <div className="flex w-full max-w-prose flex-col gap-2 rounded-lg border border-divider p-3">
+          <RecordPicker
+            label={`Who is ${officer.name}?`}
+            hint="Search your records by name. Check it is the same person before you link them: a link lets a sanctions match on this officer be decided against them."
+            module="crm"
+            kind="crm.person"
+            onPick={setChosen}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              aria-disabled={chosen === null || pending || undefined}
+              onClick={() => {
+                if (chosen === null) {
+                  setProblem('Choose the person this officer is.');
+                  return;
+                }
+                void link(chosen);
+              }}
+            >
+              {chosen === null ? 'Link' : `Link to ${chosen.label}`}
+            </Button>
+            <Button
+              onClick={() => {
+                setLinking(false);
+                setChosen(null);
+                setProblem('');
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+          <p role="alert" className="text-danger empty:hidden">
+            {problem}
+          </p>
+        </div>
+      )}
+    </li>
+  );
 }
 
 function Officers({ snapshot }: { snapshot: LookupSnapshot }) {
@@ -83,10 +189,13 @@ function Officers({ snapshot }: { snapshot: LookupSnapshot }) {
           ) : (
             <ul className="flex flex-col gap-1" aria-label={`Officers and trustees from ${label}`}>
               {officers.map((officer) => (
-                <li key={officer.id}>
-                  {officer.name}{' '}
-                  <span className="text-muted">({officerRoleWords[officer.role]})</span>
-                </li>
+                <OfficerItem
+                  key={officer.id}
+                  officer={officer}
+                  onLinked={(linked) => {
+                    setOfficers(officers.map((other) => (other.id === linked.id ? linked : other)));
+                  }}
+                />
               ))}
             </ul>
           ))}

@@ -102,8 +102,8 @@ notes in your own case file.
   or removed. To change your mind, record a new decision. The newest decision is
   the match's status, and every earlier one stays in the **Decisions** table.
 - A match on an officer who is not yet linked to a person can only be decided
-  as Not a match. Another outcome needs the officer linked to a person first.
-  The console has no screen for linking yet.
+  as Not a match. Another outcome needs the officer linked to a person first:
+  see [Link an officer to a person](registry-lookups.md#link-an-officer-to-a-person).
 - Once you decide Not a match, later runs do not raise the same listed entry
   again for the same name, unless the listed entry has changed.
 - Deciding does not tell the applicant, reject them or stop a payment.

@@ -17,6 +17,7 @@ import {
   createChecklist,
   createVisit,
   decideScreeningMatch,
+  dismissDuplicateFlag,
   getChecklist,
   getChecklistResponse,
   getScreeningMatch,
@@ -30,6 +31,7 @@ import {
   updateVisit,
   uploadChecklistFile,
   uploadVisitFile,
+  linkLookupOfficer,
   listLookupOfficers,
   listOrganisationLookups,
   listScreeningMatches,
@@ -55,6 +57,10 @@ export const loadLookups = (organisationId: string) =>
 
 export const loadOfficers = (snapshotId: string) =>
   call(listLookupOfficers, { params: { snapshotId } });
+
+/** Links a register's officer to the person in your records they are. */
+export const linkOfficer = (officerId: string, personId: string) =>
+  call(linkLookupOfficer, { params: { officerId }, body: { personId } });
 
 /** Retrying with the key a failure gave sends the same request once, not twice. */
 export const refreshLookup = (
@@ -84,6 +90,10 @@ export async function loadMatch(matchId: string) {
 /** The body holds an outcome and a reason, and nothing else: the member comes from the session. */
 export const decideMatch = (matchId: string, body: { outcome: string; reason: string }) =>
   call(decideScreeningMatch, { params: { matchId }, body });
+
+/** Dismisses a duplicate flag with a reason, answering the flag as dismissed. */
+export const dismissFlag = (flagId: string, reason: string) =>
+  call(dismissDuplicateFlag, { params: { flagId }, body: { reason } });
 
 export const loadFlags = (applicationId: string) =>
   call(listApplicationDuplicateFlags, { params: { applicationId } });

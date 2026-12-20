@@ -5,12 +5,12 @@ you can read it beside the application. It never decides anything.
 
 ## Which registers are covered
 
-| Register           | Covers                              |
-| ------------------ | ----------------------------------- |
-| Charity Commission | Charities in England and Wales      |
-| Companies House    | Companies in the UK                 |
-| OSCR               | Charities in Scotland               |
-| CCNI               | Charities in Northern Ireland       |
+| Register           | Covers                         |
+| ------------------ | ------------------------------ |
+| Charity Commission | Charities in England and Wales |
+| Companies House    | Companies in the UK            |
+| OSCR               | Charities in Scotland          |
+| CCNI               | Charities in Northern Ireland  |
 
 In this release, lookups work for the Charity Commission and Companies House.
 OSCR and CCNI are not available yet.
@@ -52,6 +52,23 @@ number on the organisation record, then refresh.
 Choose **Show** followed by the number of officers and trustees. The panel
 lists each name with a role: Trustee, Director, Secretary, Person with
 significant control or Other role. It shows names and roles only.
+
+### Link an officer to a person
+
+You need "Link registry officers to people". A sanctions match on an officer
+can only be decided as Not a match until the officer is linked to the person
+they are in your records.
+
+1. Open the list of officers and trustees.
+2. Choose **Link to a person** beside the officer.
+3. Search your records by name and choose the person. Check it is the same
+   person first.
+4. Choose **Link to** followed by their name. The officer then shows
+   **Linked to a person**, with **Open the record** if you can read CRM
+   records.
+
+A link cannot be changed once made. It is recorded in the audit log under
+your name, with the person as the subject.
 
 Officers' and trustees' names are personal data. Opening the list is recorded
 in the audit log, so open it only when you need it. A registered address can

@@ -181,6 +181,66 @@ describe('registry panel', () => {
     expect(screen.getByText('Ada Example')).toBeTruthy();
   });
 
+  it('links an officer to a person once chosen, and then says they are linked', async () => {
+    const user = userEvent.setup();
+    const person = id(50);
+    const sent = stubFetch({
+      [LOOKUPS]: {
+        status: 200,
+        body: {
+          snapshots: [
+            {
+              ...snapshot(new Date().toISOString()),
+              details: { ...snapshot('x').details, officerCount: 1 },
+            },
+          ],
+          notSetUp: [],
+        },
+      },
+      [`GET /console/lookups/${id(10)}/officers`]: {
+        status: 200,
+        body: { officers: [{ id: id(40), name: 'Ada Example', role: 'trustee', personId: null }] },
+      },
+      'POST /console/search': {
+        status: 200,
+        body: {
+          audience: 'staff',
+          groups: [
+            {
+              module: 'crm',
+              more: false,
+              results: [{ kind: 'crm.person', id: person, label: 'Ada Example' }],
+            },
+          ],
+        },
+      },
+      [`POST /console/lookup-officers/${id(40)}/link`]: {
+        status: 200,
+        body: { id: id(40), name: 'Ada Example', role: 'trustee', personId: person },
+      },
+    });
+    open(
+      `/assure/organisations/${ORGANISATION}`,
+      session(['assure.lookup.read', 'assure.lookup.link']),
+    );
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Show 1 officer or trustee from Charity Commission',
+      }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: /^Link to a person\b.*Ada Example/ }),
+    );
+    await user.type(screen.getByRole('combobox', { name: /Who is Ada Example/ }), 'Ada Ex');
+    await user.click(await screen.findByRole('option', { name: /Ada Example/ }));
+    await user.click(screen.getByRole('button', { name: 'Link to Ada Example' }));
+
+    expect(await screen.findByText('Linked to a person')).toBeTruthy();
+    expect(sent.find(({ key }) => key.endsWith('/link'))?.body).toEqual({ personId: person });
+    expect(screen.queryByRole('button', { name: /Link to a person/ })).toBeNull();
+  });
+
   it('says in words that a lookup is out of date', async () => {
     stubFetch({
       [LOOKUPS]: {
