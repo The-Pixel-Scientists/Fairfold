@@ -13,7 +13,7 @@
 // the kind of account, the bank's country, the IBAN, the BIC and any
 // national bank code. A UK line leaves them empty but for kind and country.
 
-import { minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
+import { csvCell, minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
 
 export interface PaymentLine {
   readonly kind: 'uk' | 'iban' | 'international';
@@ -45,13 +45,6 @@ const HEADER = [
   'bic',
   'bank_code',
 ] as const;
-
-const FORMULA = /^[=+\-@\t\r]/;
-
-function cell(value: string): string {
-  const safe = FORMULA.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
 
 /** Pence as pounds with two decimal places, with no rounding to go wrong. */
 export function pounds(amountMinor: number): string {
@@ -89,7 +82,7 @@ export function paymentFile(lines: readonly PaymentLine[], currency: Currency = 
       line.bic,
       line.bankCode,
     ]
-      .map(cell)
+      .map(csvCell)
       .join(','),
   );
   return `${[HEADER.join(','), ...rows].join('\r\n')}\r\n`;

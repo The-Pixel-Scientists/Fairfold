@@ -71,7 +71,7 @@ export function PersonApplicationsPanel({ personId }: PersonApplicationsProps) {
       header: 'Where it stands',
       cell: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <StatusTag status={row.status} />
+          <StatusTag status={row.status} decision={row.decision} />
           <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
             {nextStep(row, outcomeWord)}
           </span>

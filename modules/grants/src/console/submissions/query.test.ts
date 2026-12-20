@@ -3,7 +3,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { submissionQuerySchema } from '../../contracts/index.ts';
-import { callQuery, isFiltered, searchOf, withCursor, withFilter } from './query.ts';
+import {
+  callQuery,
+  filtersInUse,
+  isFiltered,
+  searchOf,
+  statusChange,
+  statusChoiceOf,
+  withCursor,
+  withFilter,
+} from './query.ts';
 
 const ROUND = '11111111-2222-4333-8444-555555555555';
 const STAGE = '66666666-7777-4888-8999-000000000000';
@@ -102,5 +111,22 @@ describe('callQuery', () => {
     });
     expect(callQuery({ late: false })).toEqual({ late: 'false' });
     expect(callQuery({ status: 'withdrawn' })).toEqual({ status: 'withdrawn' });
+  });
+});
+
+describe('the Status choice (#245)', () => {
+  it('reads "Submitted" as no decision sent, an outcome as sent, and withdrawn as itself', () => {
+    expect(statusChange('submitted')).toEqual({ status: 'submitted', outcome: 'none' });
+    expect(statusChange('declined')).toEqual({ status: undefined, outcome: 'declined' });
+    expect(statusChange('withdrawn')).toEqual({ status: 'withdrawn', outcome: undefined });
+    expect(statusChange('')).toEqual({ status: undefined, outcome: undefined });
+    for (const choice of ['submitted', 'accepted', 'withdrawn', ''] as const) {
+      expect(statusChoiceOf(withFilter({}, statusChange(choice)))).toBe(choice);
+    }
+  });
+
+  it('counts the filters in use for the Filters button, status and outcome as one', () => {
+    expect(filtersInUse({})).toBe(0);
+    expect(filtersInUse({ status: 'submitted', outcome: 'none', q: 'Allotment' })).toBe(2);
   });
 });

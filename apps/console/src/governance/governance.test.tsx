@@ -151,11 +151,21 @@ const api = {
 
 const noAttendance = { since: '2025-12-01', held: 0, people: [] };
 
+const quietOverview = {
+  today: '2026-12-03',
+  upcoming: [],
+  unfinished: [],
+  unfinishedCount: 0,
+  meetingsThisYear: 0,
+  decisionsThisYear: 0,
+};
+
 const session = (roles: readonly string[] = ['tenant_admin']) => ({
   'GET /auth/session': ok(
     consoleSession({ modules: ['grants', 'governance'], roles: [...roles] as never }),
   ),
   'GET /console/terms-ending': ok({ seats: [] }),
+  'GET /console/governance-overview': ok(quietOverview),
   [`GET /console/boards/${BOARD}/attendance`]: ok(noAttendance),
   [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people: [] }),
 });
@@ -607,6 +617,74 @@ describe('governance across every group', () => {
     expect(screen.getByRole('link', { name: 'Decision register' }).getAttribute('href')).toBe(
       '/northfield/governance/decisions',
     );
+  });
+
+  it("leads the landing page with the next meeting, the meetings to finish and this year's decisions (#243)", async () => {
+    stubApi({
+      ...session(),
+      [api.boards]: ok({ boards: [board] }),
+      'GET /console/governance-overview': ok({
+        today: '2026-12-03',
+        upcoming: [
+          {
+            id: uuid(40),
+            boardId: BOARD,
+            boardName: 'Trustees',
+            title: 'Winter board meeting',
+            heldOn: '2026-12-10',
+            status: 'planned',
+            decisionCount: 0,
+          },
+        ],
+        unfinished: [
+          {
+            id: MEETING,
+            boardId: BOARD,
+            boardName: 'Trustees',
+            title: 'Autumn board meeting',
+            heldOn: '2026-11-20',
+            status: 'held',
+            decisionCount: 3,
+          },
+          {
+            id: uuid(41),
+            boardId: BOARD,
+            boardName: 'Trustees',
+            title: 'Grants panel catch-up',
+            heldOn: '2026-11-02',
+            status: 'planned',
+            decisionCount: 0,
+          },
+        ],
+        unfinishedCount: 4,
+        meetingsThisYear: 5,
+        decisionsThisYear: 21,
+      }),
+    });
+    openConsole('/northfield/governance');
+
+    const glance = await screen.findByRole('group', { name: 'Governance at a glance' });
+    expect(glance.textContent).toContain('Next meeting10 December 2026Trustees');
+    expect(glance.textContent).toContain('Meetings to finish4');
+    expect(glance.textContent).toContain('Decisions this year21At 5 meetings since 1 January');
+
+    const unfinished = screen.getByRole('table', { name: 'Meetings to finish' });
+    expect(
+      within(unfinished).getByRole('row', { name: /Autumn board meeting/ }).textContent,
+    ).toContain('Approve the minutes');
+    expect(
+      within(unfinished).getByRole('row', { name: /Grants panel catch-up/ }).textContent,
+    ).toContain('Mark as held or cancelled');
+    expect(screen.getByText(/These are the oldest 2; 2 more wait after them/)).toBeTruthy();
+    expect(
+      within(unfinished).getByRole('link', { name: 'Autumn board meeting' }).getAttribute('href'),
+    ).toBe(`/northfield/governance/meetings/${MEETING}`);
+
+    const next = screen.getByRole('table', { name: 'Next meetings' });
+    expect(within(next).getByRole('row', { name: /Winter board meeting/ }).textContent).toContain(
+      'In 7 days',
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Boards and groups' })).toBeTruthy();
   });
 
   it('lists every decision of every group, searchable, with counts at the top', async () => {

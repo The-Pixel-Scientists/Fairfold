@@ -12,11 +12,14 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useCallback, useState } from 'react';
 
-import type { FrameworkList } from '../contracts/index.ts';
-import { loadFrameworks } from './loaders.ts';
+import type { FrameworkList, FrameworkSummary } from '../contracts/index.ts';
+import { loadFramework, loadFrameworks, loadSummary } from './loaders.ts';
 import { Gate, LinkButton } from './Page.tsx';
 import { frameworkPath, NEW_FRAMEWORK_PATH } from './paths.ts';
+import { ProgressSection } from './Progress.tsx';
+import { ReportedSection } from './ReportedSection.tsx';
 import { formatDay } from './words.ts';
 
 type Row = FrameworkList['frameworks'][number];
@@ -101,6 +104,47 @@ function FrameworkTable({ frameworks }: { frameworks: readonly Row[] }) {
   );
 }
 
+/** The framework and how it stands, for the top of the landing page. */
+async function loadLead(frameworkId: string) {
+  const [framework, summary] = await Promise.all([
+    loadFramework(frameworkId),
+    loadSummary(frameworkId),
+  ]);
+  return { framework, summary };
+}
+
+/**
+ * The landing page leads with the framework last changed: progress against
+ * its targets, and grantees' figures waiting to be accepted (#243).
+ */
+function Lead({ frameworkId }: { frameworkId: string }) {
+  const { state, retry } = useLoad(loadLead, frameworkId);
+  const canRecord = useCan('impact.results.manage');
+  const [summary, setSummary] = useState<FrameworkSummary | null>(null);
+  const accepted = useCallback(async () => {
+    setSummary(await loadSummary(frameworkId));
+  }, [frameworkId]);
+  return (
+    <WhenLoaded state={state} label="Loading progress" retry={retry}>
+      {({ framework, summary: first }) => (
+        <div className="flex flex-col gap-stack">
+          <p className="text-body text-muted">
+            Progress on <Link to={frameworkPath(framework.id)}>{framework.name}</Link>, the
+            framework changed most recently.
+          </p>
+          <ProgressSection framework={framework} summary={summary ?? first} />
+          <ReportedSection framework={framework} canChange={canRecord} accepted={accepted} />
+        </div>
+      )}
+    </WhenLoaded>
+  );
+}
+
+const leadOf = (frameworks: readonly Row[]): Row | undefined =>
+  frameworks
+    .filter((row) => row.archivedAt === null)
+    .toSorted((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))[0];
+
 function Frameworks() {
   const { state, retry } = useLoad(loadFrameworks);
   const manage = useCan('impact.frameworks.manage');
@@ -131,7 +175,20 @@ function Frameworks() {
               </p>
             </EmptyState>
           ) : (
-            <FrameworkTable frameworks={frameworks} />
+            <>
+              {leadOf(frameworks) !== undefined && (
+                <Lead frameworkId={leadOf(frameworks)?.id ?? ''} />
+              )}
+              <section aria-labelledby="impact-frameworks" className="flex flex-col gap-4">
+                <h2
+                  id="impact-frameworks"
+                  className="text-lg font-semibold tracking-tight text-ink"
+                >
+                  All frameworks
+                </h2>
+                <FrameworkTable frameworks={frameworks} />
+              </section>
+            </>
           )
         }
       </WhenLoaded>

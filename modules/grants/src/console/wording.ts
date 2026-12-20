@@ -26,3 +26,8 @@ export function useReviewKindLabel(): (kind: string, name?: string | null) => st
     [word],
   );
 }
+
+/** What the funder calls a grant's case officer, such as "Grants officer". */
+export function useCaseOfficerWord(): string {
+  return useWording()('grant_role.case_officer');
+}

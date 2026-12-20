@@ -23,14 +23,25 @@ export function useParam(name: string): string {
 
 /** The page for someone who can set up programmes. Anyone else is told so, under the page's own title. */
 export function ManagePage({ title, children }: { title: string; children: ReactNode }) {
-  if (useCan('grants.programmes.manage')) {
+  const word = useWording();
+  const canManage = useCan('grants.programmes.manage');
+  // An administrator who follows a link here can give the role to themselves.
+  const runsTeam = useCan('platform.members.manage');
+  if (canManage) {
     return <div className="flex flex-col gap-stack">{children}</div>;
   }
   return (
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot set up programmes">
-        <p>Ask an administrator at your funder to give you access.</p>
+        {runsTeam ? (
+          <p>
+            None of your roles lets you. The {word('role.programme_manager')} role does: add it to
+            yourself, or to whoever should set this up, on the <Link to="/team">Team</Link> page.
+          </p>
+        ) : (
+          <p>Ask an administrator at your funder to give you access.</p>
+        )}
       </EmptyState>
     </div>
   );

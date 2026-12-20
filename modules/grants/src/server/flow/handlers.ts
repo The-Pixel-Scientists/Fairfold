@@ -23,7 +23,7 @@ import {
   type SubmissionFlow,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
-import { tenantFields } from '../award/fields.ts';
+import { baseCurrency, tenantFields } from '../award/fields.ts';
 import { recordConfig } from '../programme/change.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { readRound } from '../programme/read.ts';
@@ -338,7 +338,7 @@ export function flowHandlers(deps: FlowDependencies) {
 
   async function getFlowOptions({ tx, input }: FlowArgs<RoundParams>): Promise<FlowOptions> {
     const { roundId } = input.params;
-    await round(tx, roundId);
+    const found = await round(tx, roundId);
     const questions = await latestQuestions(tx, roundId);
     const fields = await tenantFields(tx);
     const readers = await deps.membersWith(tx, 'grants.applications.read');
@@ -367,6 +367,9 @@ export function flowHandlers(deps: FlowDependencies) {
         .sort((a, b) => a.name.localeCompare(b.name, 'en-GB')),
       teams: targets.teams,
       labels: targets.labels,
+      currency: found.budget.currency,
+      baseCurrency: await baseCurrency(tx),
+      budgetLines: found.budgetRequest !== 'none',
     };
   }
 

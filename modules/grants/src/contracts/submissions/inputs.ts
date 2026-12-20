@@ -9,6 +9,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { eligibilityOutcomeSchema, submissionStatusSchema } from '../applications/lists.ts';
+import { outcomeSchema } from '../programme/lists.ts';
 import { programmeMessages, says } from '../programme/messages.ts';
 import { submissionCursorSchema } from './answers.ts';
 
@@ -20,6 +21,13 @@ export const submissionQuerySchema = z.strictObject({
   status: submissionStatusSchema.optional(),
   eligibility: eligibilityOutcomeSchema.optional(),
   late: z.stringbool().optional(),
+  /**
+   * The outcome of the decision sent to the applicant, or `none` for those
+   * with no decision sent yet (#245).
+   */
+  outcome: z.union([outcomeSchema, z.literal('none')]).optional(),
+  /** Words in the applicant's name, an organisation identifier, or a reference from an import (#245). */
+  q: z.string().trim().max(100).optional(),
   /** One organisation's submissions, for its record in CRM. */
   organisationId: idSchema.optional(),
   /** The submissions one person made as the applicant, for their record in CRM. */

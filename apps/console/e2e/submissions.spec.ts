@@ -89,6 +89,23 @@ test.describe('working through submissions', () => {
     await expect(submissionRows(page)).toHaveCount(50);
   });
 
+  test('folds the filters behind a Filters button on a phone, with how many are in use', async ({
+    page,
+  }) => {
+    await stubSubmissions(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/northfield/submissions?status=submitted&outcome=none');
+    const button = page.getByRole('button', { name: 'Filters (1 in use)' });
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('combobox', { name: 'Status' })).toBeHidden();
+    // Folded, the filters leave the list starting on the first screen.
+    await expect(page.getByText(/^Showing \d+ on this page/)).toBeInViewport();
+
+    await button.click();
+    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('submitted');
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible();
+  });
+
   test('returns to where the person was in a long list, with its filters', async ({ page }) => {
     await stubSubmissions(page);
     await page.setViewportSize({ width: 1280, height: 600 });

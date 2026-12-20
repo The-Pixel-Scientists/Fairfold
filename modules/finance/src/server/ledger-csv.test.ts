@@ -86,7 +86,11 @@ describe('the ledger export file', () => {
     for (const lead of ['=', '+', '-', '@', '\t', '\r']) {
       expect(csvField(`${lead}1+1`).replace(/^"/, '').startsWith("'")).toBe(true);
     }
+    for (const lead of [' =', '\uFF1D', '\uFF0B', '\uFF0D', '\uFF20']) {
+      expect(csvField(`${lead}1+1`).startsWith("'")).toBe(true);
+    }
     expect(csvField('-12.50', true)).toBe('-12.50');
+    expect(csvField('-1+1', true)).toBe("'-1+1");
     expect(csvField('Plain')).toBe('Plain');
   });
 

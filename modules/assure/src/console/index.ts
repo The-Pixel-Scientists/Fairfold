@@ -78,7 +78,7 @@ export const assureConsoleRoutes: readonly RouteDefinition[] = [
 ];
 
 /** Loads the page when the section is first opened, so none of it is in the console's main code. */
-export default lazy(() => import('./MatchesPage.tsx'));
+export default lazy(() => import('./OverviewPage.tsx'));
 
 export { LazyRegistryPanel as RegistryPanel } from './LazyRegistryPanel.tsx';
 export {

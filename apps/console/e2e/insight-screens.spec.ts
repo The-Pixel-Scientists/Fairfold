@@ -229,7 +229,7 @@ test.describe('insight reports', () => {
     page,
   }) => {
     const { sent } = await stub(page);
-    await open(page);
+    await open(page, '?view=reports');
     await page.getByRole('link', { name: 'Disability monitoring' }).click();
     await h1(page, 'Disability monitoring').waitFor();
     await page.getByRole('button', { name: 'Run report' }).dblclick();
@@ -375,6 +375,18 @@ test.describe('insight data contracts', () => {
   });
 });
 
+test.describe('opening Reporting from the menu (#243)', () => {
+  test('opens the dashboard shared with everyone, and Back leaves Reporting', async ({ page }) => {
+    await stub(page);
+    await page.goto('/northfield/');
+    await open(page);
+    await h1(page, 'Board pack figures').waitFor();
+    await expect(page).toHaveURL(new RegExp(`view=dashboard&id=${DASHBOARD}`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/northfield\/$/);
+  });
+});
+
 test.describe('insight switched off', () => {
   test('shows the not-found page and makes no insight request', async ({ page }) => {
     const sent = await stubSignedIn(
@@ -390,7 +402,11 @@ test.describe('insight switched off', () => {
 });
 
 const screens: { name: string; search: string; ready: (page: Page) => Promise<void> }[] = [
-  { name: 'the report list', search: '', ready: (page) => h1(page, 'Reports').waitFor() },
+  {
+    name: 'the report list',
+    search: '?view=reports',
+    ready: (page) => h1(page, 'Reports').waitFor(),
+  },
   {
     name: 'a monitoring report with its chart',
     search: `?view=report&id=${REPORT}`,

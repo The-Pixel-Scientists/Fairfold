@@ -10,6 +10,7 @@
 // person's request releases anything.
 
 import type { ReleaseInput, ReleaseResult, EmailDelivery } from '../../contracts/index.ts';
+import { giveFirstCaseOfficers } from '../award/first-officer.ts';
 import { publishDecisionReleased } from '../events/index.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
@@ -113,15 +114,11 @@ export function releaseHandlers(deps: DecisionDependencies) {
           },
         );
       }
-      await makeTemplateTasks(
-        tx,
-        deps.tasks,
-        context.audit,
-        'award_released',
-        decisions
-          .filter((decision) => decision.outcome === 'accepted')
-          .map((decision) => decision.application_id),
-      );
+      const awards = decisions
+        .filter((decision) => decision.outcome === 'accepted')
+        .map((decision) => decision.application_id);
+      await giveFirstCaseOfficers(tx, context.audit, awards, actor);
+      await makeTemplateTasks(tx, deps.tasks, context.audit, 'award_released', awards);
       const emails = await db
         .insertInto('grants.decision_email')
         .values((eb) =>

@@ -71,3 +71,48 @@ describe('a warehouse report’s figures', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 });
+
+describe('money in a warehouse report (#244)', () => {
+  const payments: ReportDefinition = {
+    ...report,
+    name: 'Payments by status',
+    source: 'finance_payment',
+    measures: { [id(2)]: 'sum.amount_minor' },
+    groupBy: { [id(3)]: 'status', [id(4)]: 'currency' },
+  };
+  const status = { itemId: id(3), role: 'group' as const };
+  const amount = { itemId: id(2), role: 'measure' as const };
+  const columns = [status, { itemId: id(4), role: 'group' as const }, amount];
+
+  it('shows each sum in the currency of its row when grouped by currency', () => {
+    render(
+      <WarehouseResult
+        report={payments}
+        chart={false}
+        result={{
+          ...result([]),
+          columns,
+          rows: [
+            ['paid', 'GBP', 64_470_000],
+            ['paid', 'EUR', 1_250_050],
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText('£644,700')).toBeTruthy();
+    expect(screen.getByText('€12,500.50')).toBeTruthy();
+    expect(screen.queryByText(/added together/)).toBeNull();
+  });
+
+  it('says that currencies are added together when the report is not grouped by one', () => {
+    render(
+      <WarehouseResult
+        report={{ ...payments, groupBy: { [id(3)]: 'status' } }}
+        chart={false}
+        result={{ ...result([['paid', 64_470_000]]), columns: [status, amount] }}
+      />,
+    );
+    expect(screen.getByText('644,700.00')).toBeTruthy();
+    expect(screen.getByText(/Group by currency to keep them apart/)).toBeTruthy();
+  });
+});

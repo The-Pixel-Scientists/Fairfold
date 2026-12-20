@@ -14,7 +14,7 @@
 // Exporting is a read of payees' names, so it is audited with its counts.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { currencySchema } from '@pixel-scientists/domain/platform';
+import { currencySchema, moneySchema } from '@pixel-scientists/domain/platform';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
@@ -192,7 +192,8 @@ export const ledgerExportSchema = z.object({
   /** The file itself, laid out as the funder chose. */
   csv: z.string(),
   rows: z.array(ledgerRowSchema),
-  totalMinor: z.int(),
+  /** The rows' sum in each currency they are in, by currency code (#238). */
+  totals: z.array(moneySchema),
   /** Whether more rows matched than MAX_EXPORT_ROWS: shorten the span. */
   truncated: z.boolean(),
 });

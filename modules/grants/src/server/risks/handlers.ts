@@ -26,6 +26,7 @@ import type { MessageDependencies } from '../messages/context.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { funderToday } from '@pixel-scientists/db';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
 type Generated<T> = {
@@ -364,7 +365,7 @@ export function riskHandlers(
       ),
     ]);
     const orgNames = organisations;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = await funderToday(tx);
     const all = risks.flatMap((risk): RiskRow[] => {
       const [current, previous] = latest.get(risk.id) ?? [];
       if (current === undefined) return [];

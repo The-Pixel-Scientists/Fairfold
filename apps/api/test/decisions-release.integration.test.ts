@@ -218,6 +218,45 @@ describe('releasing', () => {
     });
   });
 
+  it('makes the owner of each released award its case officer, unless one is named (#241)', async () => {
+    const { roundId, a, b, c } = await aRound();
+    for (const id of [a, b, c]) {
+      await answer(
+        t.send(t.managerA, 'PUT', `/console/submissions/${id}/owner`, {
+          ownerId: t.managerA.membershipId,
+        }),
+      );
+    }
+    await t.recorded(a, accepted(15_000));
+    await t.recorded(b, declined);
+    await t.recorded(c, accepted(9_000));
+    await t.rows(
+      `INSERT INTO grants.grant_role
+         (tenant_id, application_id, role, membership_id, starts_on, created_by)
+       VALUES ($1, $2, 'case_officer', $3, '2026-12-01', $3)`,
+      [t.tenantA.id, c, t.managerA.membershipId],
+    );
+
+    await answer<ReleaseResult>(t.release(roundId));
+
+    const roles = await t.rows<{ application_id: string; created_by: string }>(
+      `SELECT application_id, created_by FROM grants.grant_role
+        WHERE application_id = ANY($1) AND role = 'case_officer' AND ends_on IS NULL
+        ORDER BY application_id`,
+      [[a, b, c]],
+    );
+    expect(roles.map((role) => role.application_id).sort()).toEqual([a, c].sort());
+    expect(roles.find((role) => role.application_id === a)?.created_by).toBe(
+      t.managerA.membershipId,
+    );
+    const events = await t.rows<{ entity_id: string }>(
+      `SELECT entity_id FROM app.audit_event
+        WHERE action = 'grants.application.role_changed' AND entity_id = ANY($1)`,
+      [[a, b, c]],
+    );
+    expect(events.map((event) => event.entity_id)).toEqual([a]);
+  });
+
   it('releases the chosen decisions only, all or none', async () => {
     const { roundId, a, b, c } = await aRound();
     await t.recorded(a, waitlisted);

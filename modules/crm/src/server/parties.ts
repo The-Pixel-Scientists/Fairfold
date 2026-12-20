@@ -70,6 +70,13 @@ export interface PartyScan {
 }
 
 export interface PartyReads {
+  /** How many active organisations and people the tenant holds. */
+  counts(tx: Tx): Promise<{ readonly organisations: number; readonly people: number }>;
+  /** Active organisations whose record changed most recently, newest first. */
+  recentlyChangedOrganisations(
+    tx: Tx,
+    limit: number,
+  ): Promise<readonly { readonly id: string; readonly name: string; readonly changedAt: Date }[]>;
   /** Kind and status of each party in the tenant; an id that is not there is left out. */
   facts(tx: Tx, ids: readonly string[]): Promise<readonly PartyFacts[]>;
   /** Best match first, at most `limit`, in the tenant only. */
