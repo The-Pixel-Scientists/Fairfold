@@ -14,7 +14,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { MonitoringReport, ReportDefinition, ReportResult } from '../../contracts/index.ts';
 import { archiveReport, loadReport, runEqualityReport, runWarehouseReport } from '../api.ts';
@@ -94,6 +94,19 @@ function Content({ initial }: { initial: ReportDefinition }) {
       running.current = false;
     }
   }
+
+  // A warehouse report shows its figures on opening: they are counts of
+  // data with nothing personal in it. An equality monitoring report still
+  // waits for the button, because each run is a counted, audited look at
+  // special category data.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || report.kind !== 'warehouse' || !canRun) return;
+    opened.current = true;
+    void run();
+    // Once, on opening; the button runs it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function archive() {
     try {

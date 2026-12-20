@@ -97,6 +97,17 @@ export const demoPersonas = [
     summary:
       'Checks the groups behind applications, visits grantees and follows up what they still owe.',
   },
+  {
+    id: 'analyst',
+    path: '/insight',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'imogen.shaw@hollinsea.example',
+    name: 'Imogen Shaw',
+    title: 'Analyst',
+    summary:
+      'Builds the reports and dashboards the team reads, and prepares the open data file of grants for a named person to check and publish.',
+  },
 ] as const satisfies readonly DemoPersona[];
 
 export type DemoPersonaId = (typeof demoPersonas)[number]['id'];

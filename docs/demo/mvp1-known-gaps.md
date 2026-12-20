@@ -52,9 +52,16 @@ and open on a funder that has switched them on (see
   snapshot, but the answers do not yet: each is classified question by
   question, and sending only the public and internal ones is still to build.
 - **Data Protection.** The tool answers requests and runs erasure only when a
-  named person chooses to. Exports now expire after 7 days (see below).
-- **Reporting.** The snapshot and the prepared files for regulators work. A
-  named person must still check and submit each file.
+  named person chooses to, by design. Exports now expire after 7 days (see
+  below). Requests arrive by hand, not from the applicant portal; nothing
+  reminds anyone of a deadline except the overview; and the request clock
+  knows weekends but not bank holidays, because a funder has nowhere to
+  record its days off yet.
+- **Reporting.** Reports, dashboards, the snapshot, scheduled feeds to a
+  funder's own warehouse and the prepared files for regulators work. A named
+  person must still check and submit each file, by design. The demo seeds no
+  equality monitoring answers, so its monitoring reports have nothing to
+  count: the wave 1 scenario (`pnpm db:seed wave1`) has them.
 - **Across the tools.** Consent-checked sending is used by Communications
   alone, and Payments is the one tool with an approval workflow.
 

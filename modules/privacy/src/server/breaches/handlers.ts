@@ -171,17 +171,19 @@ export function breachHandlers(deps: PrivacyDependencies) {
     );
     const now = deps.now();
     return {
-      breaches: items.map((row) => ({
-        id: row.id,
-        becameAwareAt: iso(row.became_aware_at),
-        dataCategories: row.data_categories as DataCategory[],
-        specialCategory: isSpecial(row.data_categories),
-        clock: clockOf(row, now),
-        riskLevel:
-          (assessments.findLast((assessment) => assessment.breach_id === row.id)?.risk_level as
-            Assessment['riskLevel'] | undefined) ?? null,
-        icoNotified: row.ico_notified_at !== null,
-      })),
+      breaches: items.map((row) => {
+        const latest = assessments.findLast((assessment) => assessment.breach_id === row.id);
+        return {
+          id: row.id,
+          becameAwareAt: iso(row.became_aware_at),
+          dataCategories: row.data_categories as DataCategory[],
+          specialCategory: isSpecial(row.data_categories),
+          clock: clockOf(row, now),
+          riskLevel: (latest?.risk_level as Assessment['riskLevel'] | undefined) ?? null,
+          icoNeeded: latest?.notify_ico ?? null,
+          icoNotified: row.ico_notified_at !== null,
+        };
+      }),
       nextCursor,
     };
   }

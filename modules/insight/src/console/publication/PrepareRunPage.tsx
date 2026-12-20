@@ -83,7 +83,7 @@ export default function PrepareRunPage() {
         <DateInput
           legend="Period start"
           id="periodStart"
-          hint="For example 1 4 2027."
+          hint="The first day the file or figures cover, such as the start of your financial year."
           error={form.errorFor('periodStart')}
           value={start}
           onChange={setStart}

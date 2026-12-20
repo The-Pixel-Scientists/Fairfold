@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, Link, PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { DataTable, EmptyState, Link, PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { PublicationRun } from '../../contracts/index.ts';
@@ -47,7 +47,18 @@ export default function RunListPage() {
             columns={columns}
             rows={runs}
             rowKey={(run) => run.id}
-            empty={<p>There are no runs yet. Choose "Prepare a run" to make the first.</p>}
+            empty={
+              <EmptyState
+                title="No runs yet"
+                action={<LinkButton to={insightPath('publication-new')}>Prepare a run</LinkButton>}
+              >
+                <p>
+                  A run gathers the figures for a period into a file to publish, such as your grants
+                  for 360Giving, or a draft for your accounts or annual return. You check it, then
+                  submit it yourself.
+                </p>
+              </EmptyState>
+            }
           />
         )}
       </WhenLoaded>

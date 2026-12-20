@@ -10,7 +10,9 @@ submits. It never sends data anywhere by itself.
 - Data contract pages, which say what each tool may add to the warehouse.
 - The warehouse snapshot: a file you download and load into a separate
   database.
-- Reports on the warehouse, which analysts set up and run.
+- Reports on the warehouse, which analysts set up and anyone who reads
+  reports opens: a warehouse report shows its figures as it opens, and can
+  be emailed weekly or monthly. Dashboards put saved reports side by side.
 - Fair-funding monitoring reports from equality monitoring answers, counted
   inside the console with small numbers hidden.
 - Preparing 360Giving files, a draft of the SORP grant-making note and annual
@@ -18,10 +20,13 @@ submits. It never sends data anywhere by itself.
 - Starter dashboards in an optional BI service, run beside the platform
   ([BI service](../../infra/bi/README.md)).
 
+Keeping a funder's own warehouse (BigQuery or PostgreSQL) up to date hourly
+or daily is a platform feature on the **Data** page
+([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), not part of this tool.
+
 ## What comes later
 
-- Loading the warehouse on a schedule, or adding to it as records change.
-  Each load replaces the last.
+- Adding to the warehouse as records change. Each load replaces the last.
 - Personal data in the warehouse, which a funder would have to choose.
 
 ## Switching it on

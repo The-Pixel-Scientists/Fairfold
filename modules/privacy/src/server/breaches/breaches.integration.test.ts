@@ -133,10 +133,11 @@ describe('createBreach and getBreach', () => {
     expect(result.breaches.map(({ id }) => id)).toEqual([newer.id, older.id]);
     expect(result.breaches[1]).toMatchObject({
       riskLevel: 'high_risk',
+      icoNeeded: true,
       icoNotified: false,
       clock: { hoursRemaining: 0, late: true },
     });
-    expect(result.breaches[0]).toMatchObject({ riskLevel: null });
+    expect(result.breaches[0]).toMatchObject({ riskLevel: null, icoNeeded: null });
     expect(JSON.stringify(result)).not.toContain(DESCRIPTION);
   });
 });

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { modules } from '@pixel-scientists/domain/platform';
 import { Button, DataTable, EmptyState, PageHeader, Panel } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -15,7 +14,6 @@ import { usePages, useRead, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import {
   basisWords,
-  categoryWords,
   formatDate,
   safeguardWords,
   todayIn,
@@ -23,6 +21,7 @@ import {
   conditionWords,
 } from '../words.ts';
 import { ActivityDialog } from './ActivityDialog.tsx';
+import { GeneratedRecord } from './GeneratedRecord.tsx';
 import { ProcessorDialog } from './ProcessorDialog.tsx';
 import { downloadRegister } from './register.ts';
 
@@ -37,9 +36,6 @@ const loadProcessors = (cursor: string | undefined) =>
   call(listProcessors, { query: cursor === undefined ? {} : { cursor } }).then(
     ({ processors, nextCursor }) => ({ items: processors, next: nextCursor }),
   );
-
-const retentionText = ({ rule, days }: { rule: string; days: number | null }) =>
-  `${rule.replaceAll('_', ' ')}, ${days === null ? 'no fixed period' : `${String(days)} days`}`;
 
 const words = (values: readonly string[], list: Readonly<Record<string, string>>) =>
   values.map((value) => list[value] ?? value).join(', ');
@@ -68,7 +64,7 @@ export function ProcessingPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Records of processing"
-        description="What personal data you hold, why, on what lawful basis, for how long, and who processes it. The record below is generated from how every field is classified. Add the activities and processors it cannot know, and download the whole register to share with your trustees or the ICO."
+        description="What personal data you hold, why, on what lawful basis, for how long, and who processes it. Keep your own activities and processors here; the generated record after them comes from how every field is classified. Download the whole register to share with your trustees or the ICO."
       />
       <p role="status" className="font-medium text-success empty:hidden">
         {saved}
@@ -78,80 +74,6 @@ export function ProcessingPage() {
           {problem}
         </p>
       )}
-      <Panel
-        title="Generated record"
-        actions={
-          <Button
-            aria-disabled={downloading || undefined}
-            onClick={() => {
-              if (downloading) return;
-              setDownloading(true);
-              setProblem('');
-              downloadRegister(todayIn(new Date().toISOString(), zone))
-                .catch(() => {
-                  setProblem('The register was not downloaded. Try again.');
-                })
-                .finally(() => {
-                  setDownloading(false);
-                });
-            }}
-          >
-            Download the register (CSV)
-          </Button>
-        }
-      >
-        <Reading state={record.state} label="Loading the record" retry={record.reload} inline>
-          {({ generatedAt, tables }) => (
-            <div className="flex flex-col gap-2">
-              <p className="text-body text-muted">
-                Read only. Generated on {formatDate(todayIn(generatedAt, zone))}.
-              </p>
-              <DataTable
-                caption="Record of processing, one row for each table"
-                captionHidden
-                rows={tables}
-                rowKey={(row) => row.table}
-                columns={[
-                  { key: 'table', header: 'Table', rowHeader: true, cell: (row) => row.table },
-                  { key: 'tool', header: 'Tool', cell: (row) => modules[row.module].label },
-                  {
-                    key: 'category',
-                    header: 'Kinds of data',
-                    cell: (row) => words(row.dataCategories, categoryWords) || 'Not set',
-                  },
-                  {
-                    key: 'sensitivity',
-                    header: 'Sensitivity',
-                    cell: (row) => row.sensitivity.replaceAll('_', ' '),
-                  },
-                  {
-                    key: 'retention',
-                    header: 'Retention',
-                    cell: (row) => retentionText(row.retention),
-                  },
-                  {
-                    key: 'subject',
-                    header: 'Reaches a person through',
-                    cell: (row) => row.subjectPaths.join(', ') || 'Not about a person',
-                  },
-                  { key: 'purpose', header: 'Purpose', cell: (row) => row.purpose || 'Not set' },
-                  {
-                    key: 'basis',
-                    header: 'Lawful basis',
-                    cell: (row) =>
-                      row.legalBasis === null ? 'Not set' : basisWords[row.legalBasis],
-                  },
-                  {
-                    key: 'processors',
-                    header: 'Processors',
-                    cell: (row) => row.processorIds.map(processorName).join(', ') || 'None',
-                  },
-                ]}
-              />
-            </div>
-          )}
-        </Reading>
-      </Panel>
       <Panel
         title="Processing activities"
         actions={
@@ -351,6 +273,39 @@ export function ProcessingPage() {
                 </div>
               )}
             </>
+          )}
+        </Reading>
+      </Panel>
+      <Panel
+        title="Generated record"
+        actions={
+          <Button
+            aria-disabled={downloading || undefined}
+            onClick={() => {
+              if (downloading) return;
+              setDownloading(true);
+              setProblem('');
+              downloadRegister(todayIn(new Date().toISOString(), zone))
+                .catch(() => {
+                  setProblem('The register was not downloaded. Try again.');
+                })
+                .finally(() => {
+                  setDownloading(false);
+                });
+            }}
+          >
+            Download the register (CSV)
+          </Button>
+        }
+      >
+        <Reading state={record.state} label="Loading the record" retry={record.reload} inline>
+          {({ generatedAt, tables }) => (
+            <div className="flex flex-col gap-2">
+              <p className="text-body text-muted">
+                Read only. Generated on {formatDate(todayIn(generatedAt, zone))}.
+              </p>
+              <GeneratedRecord tables={tables} processorName={processorName} />
+            </div>
           )}
         </Reading>
       </Panel>
