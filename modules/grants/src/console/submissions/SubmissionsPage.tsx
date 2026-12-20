@@ -36,6 +36,7 @@ import type { OwnerMode } from './views/OwnerDialog.tsx';
 import type { LabelMode } from './views/LabelDialog.tsx';
 import { LABELS_PATH } from './views/paths.ts';
 import { searchOf, withCursor, withFilter } from './query.ts';
+import { AsksLink } from '../colleagues/AsksLink.tsx';
 import { ReadPage } from './ReadPage.tsx';
 import { SubmissionTable } from './SubmissionTable.tsx';
 import { useSubmissionPage } from './useSubmissionPage.ts';
@@ -301,6 +302,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
                 </Link>
               </>
             )}
+            <AsksLink />
             {canManage && (
               <Link to={LABELS_PATH} className={buttonClassName()}>
                 Labels
