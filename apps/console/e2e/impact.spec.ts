@@ -61,6 +61,14 @@ test.describe('outcomes frameworks', () => {
     await resultDialog.getByLabel('Period starts').fill('2026-04-01');
     await resultDialog.getByLabel('Period ends').fill('2026-06-30');
     await resultDialog.getByLabel('Result (walks)', { exact: true }).fill('30');
+    await resultDialog.getByLabel('Add a file').setInputFiles({
+      name: 'Walk_register.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+    });
+    // The file's name, without its type, is its first caption.
+    await expect(resultDialog.getByLabel('Caption for file 1')).toHaveValue('Walk register');
+    await expect(resultDialog.getByText('Added when you save')).toBeVisible();
     await resultDialog.getByRole('button', { name: 'Record result' }).click();
     await expect(resultDialog).toBeHidden();
 
@@ -70,7 +78,13 @@ test.describe('outcomes frameworks', () => {
     await expect(progress.getByRole('row', { name: /Walks led/ })).toContainText('25% of the way');
     expect(
       impact.sent.find(({ key }) => key === 'POST /console/indicator-results')?.body,
-    ).toMatchObject({ value: 30, programmeId: programme.id, applicationId: null });
+    ).toMatchObject({
+      value: 30,
+      programmeId: programme.id,
+      applicationId: null,
+      evidence: [{ fileId: '00000000-0000-4000-8000-000000000040', caption: 'Walk register' }],
+    });
+    await expect(results.getByRole('row', { name: /Walks led/ })).toContainText('1 file');
     expect(
       impact.sent.find(({ key }) => key === 'POST /console/indicator-targets')?.body,
     ).toMatchObject({ target: 120, programmeId: programme.id });

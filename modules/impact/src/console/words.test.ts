@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { IndicatorUnit } from '../contracts/index.ts';
 import {
+  captionFrom,
   figureLabel,
   figureText,
   formatDay,
@@ -103,5 +104,15 @@ describe('periods', () => {
     expect(formatPeriod('2026-04-01', '2027-03-31')).toBe('1 April 2026 to 31 March 2027');
     expect(formatDay('2026-04-01T23:30:00.000Z')).toBe('1 April 2026');
     expect(formatDay('soon')).toBe('soon');
+  });
+});
+
+describe('a first caption for an evidence file', () => {
+  it("is the file's name without its type, with underscores as spaces", () => {
+    expect(captionFrom('Attendance summary.pdf')).toBe('Attendance summary');
+    expect(captionFrom('Walk_register_2026.xlsx')).toBe('Walk register 2026');
+    expect(captionFrom('.pdf')).toBe('.pdf');
+    expect(captionFrom('Notes')).toBe('Notes');
+    expect(captionFrom(`${'a'.repeat(250)}.pdf`)).toHaveLength(200);
   });
 });
