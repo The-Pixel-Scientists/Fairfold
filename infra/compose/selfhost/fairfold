@@ -342,7 +342,7 @@ cmd_pull() {
   registry=$(setting TPS_RELEASE_REGISTRY "ghcr.io/$(printf '%s' "$repository" | tr '[:upper:]' '[:lower:]')")
   for image in "${IMAGES[@]}"; do
     tag="$registry/$image:$version"
-    docker pull --quiet "$tag" >/dev/null || die "Could not pull $tag. Check the version and your network."
+    docker pull --quiet "$tag" >/dev/null || die "Could not pull $tag. Check the version and your network. A release whose notes begin \"This release has no published images\" cannot be installed: choose a later one."
     reference=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" |
       grep -E "^$registry/$image@sha256:[0-9a-f]{64}$" | head -n 1) ||
       die "Docker did not record a digest for $tag."

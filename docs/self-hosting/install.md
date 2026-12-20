@@ -130,6 +130,11 @@ Only then does it write the digest into `fairfold.env`. From then on every
 container runs that digest, never a tag, so nothing changes under you until
 you upgrade.
 
+Pick a release from the [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases)
+whose notes do not begin "This release has no published images". A few
+early pre-releases (v0.4.0, v0.5.0 and v0.7.0 to v0.9.0) have no images,
+because their release run failed; `pull` cannot fetch them.
+
 If any check fails, nothing is pinned. Do not work around it: tell us
 (see `SECURITY.md`).
 
