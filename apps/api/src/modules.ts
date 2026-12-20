@@ -153,6 +153,7 @@ import { listTeamNames } from './platform/teams/read.ts';
 import { listRoutes } from './platform/lists/index.ts';
 import { questionBankRoutes } from './platform/questions/index.ts';
 import { currencyRoutes } from './platform/currencies.ts';
+import { daysOffRoutes } from './platform/days-off.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
@@ -595,6 +596,7 @@ export function composeModules(
       ...listRoutes,
       ...questionBankRoutes,
       ...currencyRoutes,
+      ...daysOffRoutes,
       ...publicRoutes(inputs.publicTenants, inputs.log),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),

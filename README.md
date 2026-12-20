@@ -45,7 +45,7 @@ on synthetic data and is switched on in the demo. v1.0 is a signed release
 that an organisation can install on its own servers and domain. Live use
 with real personal data follows independent security and accessibility
 testing. Every gap we know about is listed in
-[what the first release leaves out](docs/demo/mvp1-known-gaps.md).
+[what v1.0 leaves out](docs/demo/mvp1-known-gaps.md).
 
 The [roadmap](docs/ROADMAP.md) has a release every week or so until then.
 After v1.0, the other tools follow in two more waves through 2027. Each has

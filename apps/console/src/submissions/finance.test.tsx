@@ -173,7 +173,9 @@ describe('a submission’s budget and payments', () => {
     expect(panel.getByRole('group', { name: 'Budget totals' }).textContent).toContain(
       'Underspend£500',
     );
-    const payments = await panel.findByRole('table', { name: 'Payments' });
+    const payments = await panel.findByRole('table', {
+      name: 'Payments, one row for each payment',
+    });
     expect(rowsOf(payments)).toEqual([
       '15 April 2027£6,000Liability14 April 2027',
       '15 October 2027£4,000ContingentProgress report acceptedNot yet',
@@ -241,7 +243,7 @@ describe('a submission’s budget and payments', () => {
       [`PUT ${PAYMENTS}`]: ok({ ...schedule, paymentsOn: true, payments: [paid, sentTo] }),
     });
     const { user, panel } = await openTab();
-    const table = await panel.findByRole('table', { name: 'Payments' });
+    const table = await panel.findByRole('table', { name: 'Payments, one row for each payment' });
     // Only the payment not yet made can be sent.
     expect(within(table).getAllByRole('button')).toHaveLength(1);
     await user.click(
@@ -256,9 +258,9 @@ describe('a submission’s budget and payments', () => {
     await user.click(panel.getByRole('button', { name: /^Condition met, send/ }));
 
     await panel.findByText('Sent to Payments.');
-    expect(rowsOf(panel.getByRole('table', { name: 'Payments' }))[1]).toContain(
-      'Not yetWaiting to be paid',
-    );
+    expect(
+      rowsOf(panel.getByRole('table', { name: 'Payments, one row for each payment' }))[1],
+    ).toContain('Not yetWaiting to be paid');
     expect(
       panel.getByRole('button', { name: 'Take back: the payment due 15 October 2027' }),
     ).toBeDefined();

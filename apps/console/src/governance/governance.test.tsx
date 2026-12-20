@@ -189,7 +189,7 @@ describe('the boards list', () => {
     openConsole('/northfield/governance');
 
     expect(await heading('Governance')).toBeTruthy();
-    const table = await screen.findByRole('table', { name: 'Boards and groups' });
+    const table = await screen.findByRole('table', { name: 'Boards and groups, one row for each' });
     const row = within(table).getByRole('row', { name: /Grants panel/ }).textContent;
     expect(row).toContain('Panel');
     expect(row).toContain('Trustees');
@@ -720,7 +720,7 @@ describe('governance across every group', () => {
     expect(glance.textContent).toContain('Meetings to finish4');
     expect(glance.textContent).toContain('Decisions this year21At 5 meetings since 1 January');
 
-    const unfinished = screen.getByRole('table', { name: 'Meetings to finish' });
+    const unfinished = screen.getByRole('table', { name: 'Meetings to finish, oldest first' });
     expect(
       within(unfinished).getByRole('row', { name: /Autumn board meeting/ }).textContent,
     ).toContain('Approve the minutes');
@@ -732,7 +732,7 @@ describe('governance across every group', () => {
       within(unfinished).getByRole('link', { name: 'Autumn board meeting' }).getAttribute('href'),
     ).toBe(`/northfield/governance/meetings/${MEETING}`);
 
-    const next = screen.getByRole('table', { name: 'Next meetings' });
+    const next = screen.getByRole('table', { name: 'Next meetings, soonest first' });
     expect(within(next).getByRole('row', { name: /Winter board meeting/ }).textContent).toContain(
       'In 7 days',
     );

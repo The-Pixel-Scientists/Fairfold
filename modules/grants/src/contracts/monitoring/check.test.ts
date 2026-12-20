@@ -4,6 +4,9 @@ import {
   classificationOf,
   definitionProblems,
   formDefinitionSchema,
+  monitoringQuestions,
+  monitoringTemplate,
+  preferNotToSay,
   type FormDefinition,
   type FormField,
 } from '@pixel-scientists/domain/forms';
@@ -11,7 +14,6 @@ import { describe, expect, it } from 'vitest';
 
 import { monitoringDefinitionProblems } from './check.ts';
 import { monitoringMessages as m } from './messages.ts';
-import { monitoringQuestions, monitoringTemplate, preferNotToSay } from './questions.ts';
 
 /** A form of one question: the set's ethnic group question with `change` applied. */
 function withField(change: (field: FormField) => FormField): FormDefinition {

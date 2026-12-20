@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { heading, ids, ok, programme, round, SESSION } from '../programme/fixtures.ts';
-import { consoleSession, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 setUpConsoleTests();
@@ -151,5 +151,16 @@ describe('grants history', () => {
     stubApi({ [SESSION]: ok(consoleSession()) });
     openConsole('/northfield/history');
     await screen.findByText('You cannot load grants history');
+  });
+
+  it('keeps its heading when the imports cannot be read', async () => {
+    stubApi({
+      ...admin(),
+      'GET /console/history-imports': problem(503, 'The service is busy.'),
+    });
+    openConsole('/northfield/history');
+    await heading('Grants history');
+    await screen.findByText('The service is busy.');
+    expect(screen.queryByRole('button', { name: 'Load a file' })).toBeNull();
   });
 });

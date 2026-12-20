@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { id, open, session, stubFetch } from '../harness.test.tsx';
+import { id, open, session, stubFetch, stubUploads } from '../harness.test.tsx';
 
 const VISIT = id(5);
 const ORGANISATION = id(1);
@@ -129,6 +129,92 @@ describe('visit form', () => {
     expect(
       await screen.findByRole('link', { name: /Choose how the visit took place/ }),
     ).toBeTruthy();
+  });
+
+  it('adds a file to the evidence with a caption from its name, and saves both files', async () => {
+    const user = userEvent.setup();
+    const held = id(20);
+    const added = id(21);
+    const saved = {
+      ...record,
+      attendeePersonIds: [],
+      findings: 'Records in order.',
+      followUps: [],
+      evidence: [{ fileId: held, caption: 'The hall', name: 'hall.jpg' }],
+      recordedAt: stamp,
+      updatedAt: stamp,
+    };
+    const sent = stubFetch({
+      [`GET /console/visits/${VISIT}`]: { status: 200, body: saved },
+      [`PUT /console/visits/${VISIT}`]: {
+        status: 200,
+        body: {
+          ...saved,
+          evidence: [
+            ...saved.evidence,
+            { fileId: added, caption: 'Signed note', name: 'Signed note.pdf' },
+          ],
+        },
+      },
+    });
+    const uploads = stubUploads({
+      status: 201,
+      body: {
+        id: added,
+        name: 'Signed note.pdf',
+        type: 'application/pdf',
+        bytes: 1024,
+        uploadedAt: stamp,
+      },
+    });
+    open(`/assure/visits/${VISIT}`);
+
+    const link = await screen.findByRole('link', { name: 'hall.jpg' });
+    expect(link.getAttribute('href')).toBe(`/api/console/visits/${VISIT}/evidence/${held}`);
+    await user.upload(
+      screen.getByLabelText('Add a file'),
+      new File(['%PDF'], 'Signed note.pdf', { type: 'application/pdf' }),
+    );
+    expect(await screen.findByText('Signed note.pdf (not saved yet)')).toBeTruthy();
+    expect(uploads.map(({ url }) => url)).toEqual(['/api/console/visit-files']);
+    expect(screen.getByRole('textbox', { name: /Caption for file 2/ })).toHaveProperty(
+      'value',
+      'Signed note',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Changes saved')).toBeTruthy();
+    const body = sent.find(({ key }) => key === `PUT /console/visits/${VISIT}`)?.body;
+    expect(body).toMatchObject({
+      evidence: [
+        { fileId: held, caption: 'The hall' },
+        { fileId: added, caption: 'Signed note' },
+      ],
+    });
+    expect(await screen.findByRole('link', { name: 'Signed note.pdf' })).toBeTruthy();
+  });
+
+  it('says why a file was not added', async () => {
+    const user = userEvent.setup();
+    stubFetch({});
+    stubUploads({
+      status: 400,
+      body: {
+        type: 'about:blank',
+        title: 'Bad Request',
+        status: 400,
+        detail: 'This type of file cannot be added.',
+        requestId: id(30),
+      },
+    });
+    open('/assure/visits/new');
+    await user.upload(
+      await screen.findByLabelText('Add a file'),
+      new File(['a,b'], 'names.csv', { type: 'text/csv' }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This type of file cannot be added.',
+    );
   });
 
   it('shows not found without the visits permission', async () => {

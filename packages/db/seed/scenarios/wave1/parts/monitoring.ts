@@ -36,7 +36,7 @@ export const PRIVACY_NOTICE_VERSION = 'monitoring-2026-1';
 
 type Choice = readonly [value: string, label: string];
 
-/** A question from grants' monitoring question set, as modules/grants/src/contracts/monitoring/questions.ts words it. */
+/** A question from grants' monitoring question set, as packages/domain/src/forms/monitoring.ts words it. */
 const question = (id: string, label: string, choices: readonly Choice[]) => ({
   id,
   type: 'single_choice',

@@ -117,15 +117,19 @@ describe('due diligence overview (#243)', () => {
     expect(glance.textContent).toContain('Next visit');
     expect(glance.textContent).toContain('Riverside Lunch Club');
 
-    const next = screen.getByRole('table', { name: 'Next visits' });
+    const next = screen.getByRole('table', { name: 'Next visits, one row for each visit' });
     const rows = within(next).getAllByRole('row').slice(1);
     expect(rows[0]?.textContent).toContain('Riverside Lunch Club');
     expect(rows[0]?.textContent).toContain('In 7 days');
     expect(rows[1]?.textContent).toContain('Later Lunch Club');
 
-    const unwritten = screen.getByRole('table', { name: 'Visits to write up' });
+    const unwritten = screen.getByRole('table', {
+      name: 'Visits to write up, one row for each visit',
+    });
     expect(within(unwritten).getByRole('link', { name: 'Moorland Men’s Shed' })).toBeTruthy();
-    const checks = screen.getByRole('table', { name: 'Checks running out soon' });
+    const checks = screen.getByRole('table', {
+      name: 'Checks running out soon, one row for each check',
+    });
     expect(within(checks).getByRole('link', { name: 'Harbour Trust' }).getAttribute('href')).toBe(
       `/assure/applications/${id(10)}`,
     );
@@ -138,7 +142,9 @@ describe('due diligence overview (#243)', () => {
 
   it('asks only for what the member may see', async () => {
     const sent = stub(['assure.visits.manage']);
-    expect(await screen.findByRole('table', { name: 'Next visits' })).toBeTruthy();
+    expect(
+      await screen.findByRole('table', { name: 'Next visits, one row for each visit' }),
+    ).toBeTruthy();
     expect(screen.queryByText('Possible matches to review')).toBeNull();
     expect(new Set(sent)).toEqual(new Set(['/console/visits']));
   });

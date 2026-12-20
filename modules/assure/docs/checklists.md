@@ -71,6 +71,9 @@ You need "Complete due diligence checklists".
    - **Yes or no**: Yes, No or Not applicable.
    - **Date**.
    - **Short text**: up to 500 characters.
+   - **File**: choose a file under **Add a file**. It is checked for viruses
+     as it uploads, then listed by name as "not saved yet". Add up to 10
+     files, and choose **Remove** to take one off.
 5. Choose **Save answers**. The panel says "Answers saved."
 
 The panel shows **Complete** when every required item is answered, otherwise
@@ -79,7 +82,10 @@ The panel shows **Complete** when every required item is answered, otherwise
 Once an application has answers, it keeps answering the version it started on.
 A newer version does not change those questions.
 
-File answers are not available yet. Do not attach files to a checklist.
+A file can be a PDF, a Word or OpenDocument file, a spreadsheet, or a JPEG or
+PNG image, up to 10 MB. Once the answers are saved, each file's name is a link
+that downloads it, and every download is recorded in the audit log. A file
+that fails its virus check is not added.
 
 Answers are personal data. Keep to what the check needs, and keep health and
 other sensitive details out of short text answers.

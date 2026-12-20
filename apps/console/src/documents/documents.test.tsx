@@ -38,7 +38,9 @@ describe('documents', () => {
 
     const figures = await screen.findByRole('group', { name: 'Historic files' });
     expect(within(figures).getByText('1,200')).toBeTruthy();
-    const table = screen.getByRole('table', { name: 'Historic file imports' });
+    const table = screen.getByRole('table', {
+      name: 'Historic file imports, one row for each import',
+    });
     expect(
       within(table)
         .getByRole('link', { name: 'Files from our old grants system' })

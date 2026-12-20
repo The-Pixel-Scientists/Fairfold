@@ -12,13 +12,19 @@ import type { AssureAuditAction } from '../../contracts/index.ts';
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
 
-/** The file columns a link is checked against (ADR 0030). */
+/** The file columns a link is checked against and a file is shown by (ADR 0030). */
 export type FileTables = {
   'app.file': {
     id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    created_by: string;
+    created_at: Date;
     scan_state: string;
     linked_at: Date | null;
     erased_at: Date | null;
+    job_output: boolean;
   };
 };
 

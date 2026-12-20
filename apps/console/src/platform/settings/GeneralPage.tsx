@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
+import { DaysOffSection } from './DaysOffSection.tsx';
 import { useTenantLook } from './look.tsx';
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
@@ -165,11 +166,12 @@ function General() {
   );
 }
 
-/** The funder's name, time zone and financial year. */
+/** The funder's name, time zone, financial year and days off. */
 export default function GeneralPage() {
   return (
     <SettingsFrame title="General settings">
       <General />
+      <DaysOffSection />
     </SettingsFrame>
   );
 }

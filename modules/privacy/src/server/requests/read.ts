@@ -37,7 +37,7 @@ export async function clockEnv(
     zone,
     now,
     today: calendarDateIn(iso(now), zone),
-    nonWorkingDates: await deps.nonWorkingDates(tx),
+    nonWorkingDates: await deps.nonWorkingDates(tx, context.session.tenant),
   };
 }
 

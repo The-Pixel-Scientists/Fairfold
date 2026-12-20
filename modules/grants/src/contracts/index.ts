@@ -307,7 +307,11 @@ export {
   type RoundMonitoringFormInput,
 } from './monitoring/inputs.ts';
 export { monitoringMessages, type MonitoringMessage } from './monitoring/messages.ts';
-export { monitoringQuestions, monitoringTemplate, preferNotToSay } from './monitoring/questions.ts';
+export {
+  monitoringQuestions,
+  monitoringTemplate,
+  preferNotToSay,
+} from '@pixel-scientists/domain/forms';
 export {
   getMonitoringForm,
   getMonitoringResponse,

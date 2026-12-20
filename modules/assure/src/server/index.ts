@@ -16,7 +16,9 @@
 // `templateHandlers` and `responseHandlers` serve the checklist routes,
 // `duplicateHandlers` the duplicate flag routes and `visitHandlers` the
 // monitoring visit routes and `riskHandlers` the risk signal, rating and
-// check queue routes. `assureRepoint` is assure's entry in the party
+// check queue routes. `uploadedFile`, `isVisitEvidence` and `isChecklistFile`
+// serve the visit and checklist file routes, which apps/api answers with the
+// file service. `assureRepoint` is assure's entry in the party
 // re-point registry, registered whether or not a tenant has assure on, and
 // `closeMergedFlags` closes a merged party's open duplicate flags, and
 // `reopenMergedFlags` reopens them when the merge is undone.
@@ -64,8 +66,11 @@ export {
   type SubmissionJob,
 } from './screening/index.ts';
 export {
+  isChecklistFile,
+  isVisitEvidence,
   responseHandlers,
   templateHandlers,
+  uploadedFile,
   type Applicant,
   type ChecklistContext,
   type ChecklistDependencies,

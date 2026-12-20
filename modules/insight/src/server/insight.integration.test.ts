@@ -29,7 +29,13 @@ import {
   monitoringReportSchema,
   type ReportDefinitionInput,
 } from '../contracts/index.ts';
-import type { InsightContext, MonitoringCounts, Tx, WarehouseRead } from './context.ts';
+import type {
+  InsightContext,
+  MonitoringCounts,
+  MonitoringRoundList,
+  Tx,
+  WarehouseRead,
+} from './context.ts';
 import { insightHandlers } from './index.ts';
 import { serverRefusals } from './messages.ts';
 import { insightRefusals } from '../contracts/index.ts';
@@ -59,11 +65,15 @@ const handlers = insightHandlers({
     asked.push([...roundIds]);
     return Promise.resolve(answer);
   },
+  monitoringRounds: () => Promise.resolve(roundList),
   warehouseRows: (_tx, table) => {
     tablesAsked.push(table);
     return Promise.resolve(otherTables[table] ?? warehouse);
   },
 });
+
+/** What the stand-in for grants lists as the rounds with a monitoring form. */
+let roundList: MonitoringRoundList = { status: 'grants_off' };
 
 interface Staff {
   readonly tenant: TestTenant;
@@ -378,6 +388,34 @@ describe('the disclosure rule', () => {
       ),
     ).rejects.toThrow(/disclosure_rule_minimum_group_floor/);
     expect(await call(a, 'getDisclosureRule').run()).toMatchObject({ threshold: 10 });
+  });
+});
+
+describe('the rounds a monitoring report can count', () => {
+  it('lists grants’ rounds as titles, and none when grants is off', async () => {
+    roundList = {
+      status: 'listed',
+      rounds: [
+        {
+          id: round,
+          title: 'Spring 2027',
+          programmeTitle: 'Community Spaces Fund',
+          closesAt: new Date('2027-04-12T11:00:00Z'),
+        },
+      ],
+    };
+    expect(await call(a, 'listMonitoringRounds').run()).toEqual({
+      rounds: [
+        {
+          id: round,
+          title: 'Spring 2027',
+          programmeTitle: 'Community Spaces Fund',
+          closesAt: '2027-04-12T11:00:00.000Z',
+        },
+      ],
+    });
+    roundList = { status: 'grants_off' };
+    expect(await call(a, 'listMonitoringRounds').run()).toEqual({ rounds: [] });
   });
 });
 

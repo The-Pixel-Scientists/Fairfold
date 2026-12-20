@@ -17,7 +17,12 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { MAX_FILES_PER_FIELD } from '@pixel-scientists/domain/files';
+import {
+  fileTypes,
+  fileViewSchema,
+  MAX_FILE_BYTES,
+  MAX_FILES_PER_FIELD,
+} from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 import { assureMessages, says } from './messages.ts';
@@ -129,6 +134,8 @@ export const checklistResponseSchema = z.strictObject({
   applicationId: idSchema,
   version: checklistVersionSchema,
   answers: z.record(idSchema, answerSchema),
+  /** The files the answers hold, with their names, in the order they were added. */
+  files: z.array(fileViewSchema),
   complete: z.boolean(),
   savedAt: timestampSchema.nullable(),
 });
@@ -227,6 +234,25 @@ export const saveChecklistResponse = defineRoute({
   responses: { 200: checklistResponseSchema },
 });
 
+export const uploadChecklistFile = defineRoute({
+  ...complete,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/checklist-files',
+  summary: "Upload a file to answer a checklist's file question, scanned before it is stored",
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: fileViewSchema },
+});
+
+export const downloadChecklistFile = defineRoute({
+  ...complete,
+  params: z.strictObject({ applicationId: idSchema, checklistId: idSchema, fileId: idSchema }),
+  method: 'GET',
+  path: '/console/applications/:applicationId/checklists/:checklistId/files/:fileId',
+  summary: "Download a file from an application's checklist answers, recording the read",
+  responses: { 200: { raw: fileTypes } },
+});
+
 export const checklistRoutes = {
   listChecklists,
   getChecklist,
@@ -235,4 +261,6 @@ export const checklistRoutes = {
   listApplicationChecklists,
   getChecklistResponse,
   saveChecklistResponse,
+  uploadChecklistFile,
+  downloadChecklistFile,
 } as const;

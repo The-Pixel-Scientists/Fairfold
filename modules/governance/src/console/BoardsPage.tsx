@@ -255,7 +255,7 @@ function UnfinishedSection({ overview }: { overview: GovernanceOverview }) {
           : ''}
       </p>
       <DataTable
-        caption="Meetings to finish"
+        caption="Meetings to finish, oldest first"
         captionHidden
         columns={unfinishedColumns}
         rows={overview.unfinished}
@@ -270,7 +270,7 @@ function UpcomingSection({ overview }: { overview: GovernanceOverview }) {
   return (
     <Section title="Next meetings">
       <DataTable
-        caption="Next meetings"
+        caption="Next meetings, soonest first"
         captionHidden
         columns={upcomingColumns(overview.today)}
         rows={overview.upcoming}
@@ -355,7 +355,7 @@ function Boards() {
             ) : (
               <Section title="Boards and groups">
                 <DataTable
-                  caption="Boards and groups"
+                  caption="Boards and groups, one row for each"
                   captionHidden
                   columns={columns(boards)}
                   rows={boards}

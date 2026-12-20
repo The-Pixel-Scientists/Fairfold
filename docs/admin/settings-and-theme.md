@@ -20,6 +20,21 @@ The page has these sections: **General**, **Look**, **Wording**, **Menu**,
 A name must contain at least one letter or number, and at most 100 characters.
 It cannot contain line breaks or hidden characters.
 
+## Record your days off
+
+Bank holidays and any other day your organisation is closed. A deadline
+counted in working days moves past them as it moves past a weekend: today
+that is a data protection request's deadline. Fairfold has no country's
+holidays built in, so add your own a year or two ahead.
+
+1. Choose **Settings**, then **General**.
+2. Under **Days off**, enter a date in **Add a day off** and choose **Add day
+   off**. It is saved at once.
+3. To take one off the list, choose **Remove** beside it.
+
+Days that have passed stay on the list, so a deadline already counted across
+one does not move. A funder keeps at most 400 days off.
+
 ## Use your own words
 
 Fairfold ships with everyday words for roles, decisions and statuses. Every

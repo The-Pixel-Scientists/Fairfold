@@ -85,3 +85,41 @@ describe('harness', () => {
     expect(id(7)).toBe('00000000-0000-4000-8000-000000000007');
   });
 });
+
+/**
+ * Replaces the XMLHttpRequest a file upload goes through: each upload is
+ * answered at once with `reply`. Returns the uploads sent, by URL and file.
+ */
+export function stubUploads(reply: { status: number; body: unknown }) {
+  const sent: { url: string; file: File }[] = [];
+  vi.stubGlobal(
+    'XMLHttpRequest',
+    class {
+      status = 0;
+      responseText = '';
+      responseURL = '';
+      url = '';
+      readonly upload = { onprogress: null };
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onabort: (() => void) | null = null;
+      open(_method: string, url: string) {
+        this.url = url;
+      }
+      setRequestHeader() {
+        return undefined;
+      }
+      abort() {
+        this.onabort?.();
+      }
+      send(file: File) {
+        sent.push({ url: this.url, file });
+        this.status = reply.status;
+        this.responseText = JSON.stringify(reply.body);
+        this.responseURL = `${window.location.origin}${this.url}`;
+        queueMicrotask(() => this.onload?.());
+      }
+    },
+  );
+  return sent;
+}

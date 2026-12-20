@@ -143,8 +143,12 @@ const states: State[] = [
     stub: (page) => stubProgrammes(page, configured()),
     open: async (page) => {
       await page.goto(`/northfield/programmes/${ids.programme}`);
-      await expect(page.getByRole('table', { name: 'Rounds' })).toBeVisible();
-      await expect(page.getByRole('table', { name: 'Outcome emails' })).toBeVisible();
+      await expect(
+        page.getByRole('table', { name: 'Rounds, one row for each round' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('table', { name: 'Outcome emails, one row for each email' }),
+      ).toBeVisible();
       await expect(page.getByRole('region', { name: 'Configuration history' })).toContainText(
         'Created',
       );

@@ -7,8 +7,11 @@ privately, releases them to the applicants, and exports the result. It is on by
 default, and a funder's administrator can switch it off for that funder. Its
 data stays and comes back when it is switched on again.
 
-This page describes what is built in the first release. For a walk through it
-on a laptop, see [the demo script](../../../docs/demo/mvp1-demo.md).
+This page describes what the first release built, in October 2026. Much has
+been added since, from messaging and board packs to flows and currencies: the
+[module readme](../README.md) and the [roadmap](../../../docs/ROADMAP.md) say
+what. For a walk through it on a laptop, see
+[the demo script](../../../docs/demo/mvp1-demo.md).
 
 ## What a funder can do
 
@@ -120,7 +123,5 @@ applicant's autosaves are not: submission is.
 
 ## What it leaves out for now
 
-Messaging, notes, saved views, owners and labels; reminders; CSV export and
-board packs; scheduled and incremental feeds; exporting and importing a
-programme's configuration; browsing programmes before signing in. See
-[what the first release leaves out](../../../docs/demo/mvp1-known-gaps.md).
+Most of what the first release left out is built now. What is still to do is
+in [what v1.0 leaves out](../../../docs/demo/mvp1-known-gaps.md).

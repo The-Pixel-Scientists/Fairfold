@@ -127,6 +127,8 @@ export const app = {
     // The currency totals are given in, and those the funder awards in (#144).
     base_currency: internal,
     award_currencies: internal,
+    // Bank holidays and other days the funder is closed, which working-day deadlines skip.
+    days_off: internal,
   },
   'app.membership': {
     tenant_id: internal,

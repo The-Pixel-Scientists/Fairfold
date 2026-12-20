@@ -3,7 +3,7 @@
 // What each page reads from the API. A record the member may not see reads
 // the same as one that is not there, so the page cannot say which it is.
 
-import { call, ProblemError } from '@pixel-scientists/domain/api';
+import { apiBasePath, call, ProblemError, upload } from '@pixel-scientists/domain/api';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 
 import {
@@ -17,6 +17,7 @@ import {
   createChecklist,
   createVisit,
   decideScreeningMatch,
+  dismissDuplicateFlag,
   getChecklist,
   getChecklistResponse,
   getScreeningMatch,
@@ -28,6 +29,9 @@ import {
   publishChecklistVersion,
   saveChecklistResponse,
   updateVisit,
+  uploadChecklistFile,
+  uploadVisitFile,
+  linkLookupOfficer,
   listLookupOfficers,
   listOrganisationLookups,
   listScreeningMatches,
@@ -53,6 +57,10 @@ export const loadLookups = (organisationId: string) =>
 
 export const loadOfficers = (snapshotId: string) =>
   call(listLookupOfficers, { params: { snapshotId } });
+
+/** Links a register's officer to the person in your records they are. */
+export const linkOfficer = (officerId: string, personId: string) =>
+  call(linkLookupOfficer, { params: { officerId }, body: { personId } });
 
 /** Retrying with the key a failure gave sends the same request once, not twice. */
 export const refreshLookup = (
@@ -82,6 +90,10 @@ export async function loadMatch(matchId: string) {
 /** The body holds an outcome and a reason, and nothing else: the member comes from the session. */
 export const decideMatch = (matchId: string, body: { outcome: string; reason: string }) =>
   call(decideScreeningMatch, { params: { matchId }, body });
+
+/** Dismisses a duplicate flag with a reason, answering the flag as dismissed. */
+export const dismissFlag = (flagId: string, reason: string) =>
+  call(dismissDuplicateFlag, { params: { flagId }, body: { reason } });
 
 export const loadFlags = (applicationId: string) =>
   call(listApplicationDuplicateFlags, { params: { applicationId } });
@@ -204,3 +216,20 @@ export async function loadOverview(can: { screening: boolean; checks: boolean; v
 }
 
 export type Overview = Awaited<ReturnType<typeof loadOverview>>;
+
+/** Uploads a file for a visit's evidence; saving the visit links it. */
+export const sendVisitFile = (file: File) => upload(uploadVisitFile, {}, file);
+
+/** Uploads a file to answer a checklist's file question; saving the answers links it. */
+export const sendChecklistFile = (file: File) => upload(uploadChecklistFile, {}, file);
+
+/** Where a visit's saved evidence file downloads from. */
+export const visitFileHref = (visitId: string, fileId: string) =>
+  `${apiBasePath}/console/visits/${visitId}/evidence/${fileId}`;
+
+/** Where a saved checklist answer's file downloads from. */
+export const checklistFileHref = (
+  key: { applicationId: string; checklistId: string },
+  fileId: string,
+) =>
+  `${apiBasePath}/console/applications/${key.applicationId}/checklists/${key.checklistId}/files/${fileId}`;

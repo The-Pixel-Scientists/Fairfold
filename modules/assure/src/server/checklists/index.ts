@@ -5,6 +5,7 @@
 // list, read and save an application's answers, for apps/api/src/modules/assure.ts
 // alone, which passes in what the platform gives a handler.
 
+export { isChecklistFile, isVisitEvidence, uploadedFile } from './files.ts';
 export { responseHandlers } from './responses.ts';
 export { templateHandlers } from './templates.ts';
 export type { Applicant, ChecklistContext, ChecklistDependencies } from './context.ts';
