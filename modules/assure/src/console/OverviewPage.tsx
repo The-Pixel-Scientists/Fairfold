@@ -172,7 +172,7 @@ function Waiting({ overview }: { overview: Overview }) {
             date if the visit moved.
           </p>
           <DataTable
-            caption="Visits to write up"
+            caption="Visits to write up, one row for each visit"
             captionHidden
             columns={unwrittenColumns}
             rows={unwritten.slice(0, SHOWN)}
@@ -188,7 +188,7 @@ function Waiting({ overview }: { overview: Overview }) {
             </p>
           ) : (
             <DataTable
-              caption="Next visits"
+              caption="Next visits, one row for each visit"
               captionHidden
               columns={upcomingColumns(overview.today)}
               rows={upcoming.slice(0, SHOWN)}
@@ -200,7 +200,7 @@ function Waiting({ overview }: { overview: Overview }) {
       {checks !== null && checks.checks.length > 0 && (
         <Section title="Checks running out soon" more={<Link to={CHECKS_PATH}>All checks</Link>}>
           <DataTable
-            caption="Checks running out soon"
+            caption="Checks running out soon, one row for each check"
             captionHidden
             columns={checkColumns}
             rows={checks.checks.slice(0, SHOWN)}

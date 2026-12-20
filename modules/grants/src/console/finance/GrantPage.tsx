@@ -381,7 +381,7 @@ function VariationsPanel({ grant }: { grant: Grant }) {
   return (
     <Panel title="Variations" actions={manage(grant.submission.id, 'finance', 'the variations')}>
       <DataTable
-        caption="Variations"
+        caption="Variations, one row for each variation"
         captionHidden
         columns={columns}
         rows={grant.award.variations}

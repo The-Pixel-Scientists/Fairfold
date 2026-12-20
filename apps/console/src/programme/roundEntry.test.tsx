@@ -101,7 +101,7 @@ describe('who can apply to a round', () => {
     });
     expect(within(figures).getByText('Only organisations you invite')).toBeTruthy();
     expect(within(figures).getByText('Declined organisations wait 12 months')).toBeTruthy();
-    const table = screen.getByRole('table', { name: 'Invitations' });
+    const table = screen.getByRole('table', { name: 'Invitations, one row for each invitation' });
     expect(within(table).getByRole('rowheader', { name: 'Riverside Lunch Club' })).toBeTruthy();
     expect(
       screen.getByRole('heading', { level: 2, name: 'Accepted in Expressions of interest 2026' }),

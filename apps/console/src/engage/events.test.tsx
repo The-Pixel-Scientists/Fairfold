@@ -110,10 +110,10 @@ describe('the events list', () => {
     const figures = screen.getByRole('group', { name: 'Events at a glance' });
     expect(figures.textContent).toContain('96');
     expect(figures.textContent).toContain('81%');
-    const coming = screen.getByRole('table', { name: 'Coming up' });
+    const coming = screen.getByRole('table', { name: 'Events coming up' });
     expect(within(coming).getAllByRole('row')[1]?.textContent).toContain('Spring briefing');
     expect(within(coming).getAllByRole('row')[1]?.textContent).toContain('12 of 40');
-    const past = screen.getByRole('table', { name: 'Held and cancelled' });
+    const past = screen.getByRole('table', { name: 'Events held and cancelled' });
     expect(within(past).getAllByRole('row')[1]?.textContent).toContain('Grantee convening');
     expect(screen.getByRole('link', { name: 'New event' }).getAttribute('href')).toBe(
       '/northfield/communications/events/new',
@@ -147,7 +147,7 @@ describe('the events list', () => {
     await user.click(within(search).getByRole('button', { name: 'Search' }));
 
     expect(await screen.findByText('0 events of 1 match')).toBeTruthy();
-    const past = screen.getByRole('table', { name: 'Held and cancelled' });
+    const past = screen.getByRole('table', { name: 'Events held and cancelled' });
     expect(within(past).getAllByRole('row')[1]?.textContent).toContain('Grantee convening');
   });
 

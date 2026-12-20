@@ -131,7 +131,7 @@ function EventTable({ caption, rows }: { caption: string; rows: readonly EventSu
     <div className="flex flex-col gap-4">
       {view.toolbar}
       <DataTable
-        caption={caption}
+        caption={`Events ${caption.toLocaleLowerCase('en-GB')}`}
         captionHidden
         columns={columns}
         rows={view.rows}

@@ -65,7 +65,7 @@ function EventsTable({ list, showPerson }: { list: AttendanceList; showPerson: b
     <div className="flex flex-col gap-3">
       <p className="text-body text-muted">{summaryText(list)}</p>
       <DataTable
-        caption="Events"
+        caption="Events, one row for each event"
         captionHidden
         columns={columns}
         rows={list.entries}

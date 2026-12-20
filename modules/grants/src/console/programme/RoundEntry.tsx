@@ -362,7 +362,7 @@ function Invitations({
         </p>
       )}
       <DataTable
-        caption="Invitations"
+        caption="Invitations, one row for each invitation"
         captionHidden
         columns={columns}
         rows={entry.invitations}
