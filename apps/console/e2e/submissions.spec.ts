@@ -98,7 +98,8 @@ test.describe('working through submissions', () => {
     const button = page.getByRole('button', { name: 'Filters (1 in use)' });
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('combobox', { name: 'Status' })).toBeHidden();
-    await expect(submissionRows(page).first()).toBeInViewport();
+    // Folded, the filters leave the list starting on the first screen.
+    await expect(page.getByText(/^Showing \d+ on this page/)).toBeInViewport();
 
     await button.click();
     await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('submitted');
