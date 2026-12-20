@@ -17,12 +17,12 @@ import type { ProgrammeDashboard } from '../../contracts/index.ts';
 import { programmePath, PROGRAMMES_PATH } from '../programme/paths.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
+import { AwardedPaidYears } from './AwardedPaidYears.tsx';
 import { loadProgrammeDashboard, percent, roundRows } from './dashboards.ts';
 import { pounds } from './drafts.ts';
 import { dashboardPath } from './paths.ts';
 
 type RoundRow = ReturnType<typeof roundRows>[number];
-type YearRow = ProgrammeDashboard['years'][number];
 
 const roundColumns: readonly Column<RoundRow>[] = [
   {
@@ -48,18 +48,6 @@ const roundColumns: readonly Column<RoundRow>[] = [
     align: 'end',
     cell: (row) => pounds(row.awardedMinor),
   },
-];
-
-const yearColumns: readonly Column<YearRow>[] = [
-  { key: 'year', header: 'Year', rowHeader: true, cell: (row) => String(row.year) },
-  { key: 'grants', header: 'Grants made', align: 'end', cell: (row) => row.awarded },
-  {
-    key: 'awarded',
-    header: 'Awarded',
-    align: 'end',
-    cell: (row) => pounds(row.awardedMinor),
-  },
-  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor) },
 ];
 
 function Figures({ dashboard }: { dashboard: ProgrammeDashboard }) {
@@ -160,62 +148,6 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
   );
 }
 
-function YearsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
-  const { years } = dashboard;
-  if (years.length === 0) return null;
-  const max = Math.max(1, ...years.map((row) => Math.max(row.awardedMinor, row.paidMinor)));
-  const latest = years.at(-1);
-  return (
-    <ChartPanel
-      title="Awarded and paid each year"
-      takeaway={
-        latest === undefined
-          ? ''
-          : `In ${String(latest.year)} the programme awarded ${pounds(latest.awardedMinor)} and paid ${pounds(latest.paidMinor)}.`
-      }
-      summary={`Paired bars for ${String(years.length)} years. ${years
-        .map(
-          (row) =>
-            `${String(row.year)}: ${pounds(row.awardedMinor)} awarded, ${pounds(row.paidMinor)} paid`,
-        )
-        .join('. ')}.`}
-      footnote="Awards count in the year of the decision and payments in the year they were paid, so a year can pay out more than it awarded."
-      numbers={
-        <DataTable
-          caption="Awarded and paid each year"
-          captionHidden
-          columns={yearColumns}
-          rows={years}
-          rowKey={(row) => String(row.year)}
-        />
-      }
-    >
-      <HorizontalBars
-        series={[
-          { name: 'Awarded', fill: 'fill-edge' },
-          { name: 'Paid', fill: 'fill-accent' },
-        ]}
-        max={max}
-        rows={years.map((row) => ({
-          key: String(row.year),
-          label: (
-            <>
-              <span className="font-medium">{String(row.year)}</span>
-              <span className="block text-sm text-muted tabular-nums">
-                {`${String(row.awarded)} ${row.awarded === 1 ? 'grant' : 'grants'}`}
-              </span>
-            </>
-          ),
-          values: [
-            { value: row.awardedMinor, text: pounds(row.awardedMinor) },
-            { value: row.paidMinor, text: pounds(row.paidMinor) },
-          ],
-        }))}
-      />
-    </ChartPanel>
-  );
-}
-
 function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
   const { state, retry } = useLoad(loadProgrammeDashboard, programmeId);
   const loaded = state.status === 'ready' ? state.value : null;
@@ -243,7 +175,11 @@ function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
             <div className="flex flex-col gap-8">
               <Figures dashboard={dashboard} />
               <RoundsPanel dashboard={dashboard} />
-              <YearsPanel dashboard={dashboard} />
+              <AwardedPaidYears
+                years={dashboard.years}
+                money={(minor) => pounds(minor)}
+                who="the programme"
+              />
             </div>
           )
         }

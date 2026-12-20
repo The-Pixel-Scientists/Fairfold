@@ -15,6 +15,7 @@ import type { SessionData } from '@pixel-scientists/ui';
 
 import { isCurrency, minorDigitsOf, moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
 import type { NavigationSession } from '../shell/navigation.ts';
 import { HOME_DASHBOARDS, loadHome } from './home.ts';
@@ -123,6 +124,15 @@ function Grants({ home }: { home: Home }) {
           )}
           .
         </p>
+      )}
+      {home.years !== null && home.years.length > 1 && (
+        <AwardedPaidYears
+          title="Awarded and paid in recent years"
+          headingLevel="h3"
+          years={home.years}
+          money={(minor) => pounds(minor, home.currency)}
+          who="you"
+        />
       )}
     </section>
   );

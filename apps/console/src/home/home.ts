@@ -12,8 +12,13 @@ import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
-import { getLadder, listGrants, listReviews } from '@pixel-scientists/grants/contracts';
-import type { GrantTotals } from '@pixel-scientists/grants/contracts';
+import {
+  getGrantYears,
+  getLadder,
+  listGrants,
+  listReviews,
+} from '@pixel-scientists/grants/contracts';
+import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards } from '@pixel-scientists/insight/contracts';
 import {
   getBreachOverview,
@@ -45,6 +50,8 @@ export interface Home {
   grants: GrantTotals | null;
   /** The funder's base currency, which the grant totals are in (#144). */
   currency: string;
+  /** What the funder awarded and paid in each recent year, oldest first (#281). */
+  years: GrantYears['years'] | null;
   /** The member's own live grants, when they are grants officer on any. */
   mine: { grants: number; late: number } | null;
   /** The dashboards the member may open, latest changed first, for a member who reads reports. */
@@ -58,6 +65,9 @@ export interface HomeDashboard {
   description: string | null;
   tiles: number;
 }
+
+/** The most years the home charts; the grants register has the rest. */
+export const HOME_YEARS = 5;
 
 /** The most dashboards the home names; the rest are a link away. */
 export const HOME_DASHBOARDS = 4;
@@ -93,6 +103,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     dpias,
     governance,
     dashboards,
+    years,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -125,6 +136,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       ? settle(callApi(getGovernanceOverview, {}))
       : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
+    readsGrants ? settle(callApi(getGrantYears, {})) : null,
   ]);
 
   const tasks: Task[] = [];
@@ -368,6 +380,11 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
     grants: all?.totals ?? null,
     currency: all?.currency ?? 'GBP',
+    // Only years in the same currency as the totals above them.
+    years:
+      years === null || years.currency !== (all?.currency ?? years.currency)
+        ? null
+        : years.years.slice(-HOME_YEARS),
     mine:
       mine === null || mine.totals.grants === 0
         ? null

@@ -44,6 +44,16 @@ describe('the console home', () => {
       'GET /console/grants': ok(totals(8, { live: 7 })),
       'GET /console/grants?status=live&officer=me': ok(totals(3)),
       'GET /console/grants?status=live&officer=me&late=yes': ok(totals(1)),
+      'GET /console/grant-years': ok({
+        currency: 'GBP',
+        missingRates: [],
+        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026].map((year) => ({
+          year,
+          awarded: year - 2018,
+          awardedMinor: (year - 2018) * 1_000_000,
+          paidMinor: (year - 2019) * 900_000,
+        })),
+      }),
     });
     openConsole('/northfield/');
 
@@ -69,6 +79,17 @@ describe('the console home', () => {
       '/northfield/grants?officer=me&status=live',
     );
     expect(screen.getByRole('link', { name: '1 has a late report' })).toBeTruthy();
+
+    // The last five years of money in and out, under the totals (#281).
+    const years = within(
+      await screen.findByRole('region', { name: 'Awarded and paid in recent years' }),
+    );
+    expect(years.getByRole('heading', { level: 3 })).toBeTruthy();
+    expect(years.getByText('In 2026 you awarded £80,000 and paid £63,000.')).toBeTruthy();
+    const chart = years.getByRole('img').getAttribute('aria-label') ?? '';
+    expect(chart).toContain('Paired bars for 5 years.');
+    expect(chart).toContain('2022: £40,000 awarded, £27,000 paid');
+    expect(chart).not.toContain('2021');
   });
 
   it('says when nothing is waiting, and leaves out a part it cannot read', async () => {
