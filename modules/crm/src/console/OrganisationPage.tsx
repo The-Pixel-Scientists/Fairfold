@@ -6,7 +6,6 @@ import {
   CustomFieldsPanel,
   Button,
   DataTable,
-  Link,
   NotFoundPage,
   PageHeader,
   Panel,
@@ -24,22 +23,22 @@ import { useState } from 'react';
 
 import { crmRoutes } from '../contracts/index.ts';
 import { AddIdentifierForm, OrganisationDetailsForm } from './ChangeDetails.tsx';
+import { ContactsPanel } from './ContactsPanel.tsx';
 import { ExternalReferences } from './ExternalReferences.tsx';
 import { useOrganisationExtensions } from './extensions.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { IdentifierActions } from './IdentifierActions.tsx';
 import { loadOrganisation, loadOrganisationFields, saveOrganisationFields } from './loaders.ts';
 import { Merges } from './Merges.tsx';
-import { CRM_PATH, organisationPath, personPath } from './paths.ts';
+import { CRM_PATH, organisationPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
 import { Timeline } from './Timeline.tsx';
 import { ValueHistory } from './ValueHistory.tsx';
-import { personName, schemeWords } from './words.ts';
+import { schemeWords } from './words.ts';
 
 type Identifier = ConsoleOrganisation['identifiers'][number];
-type Contact = ConsoleOrganisation['contacts'][number];
 
 const identifierColumns: readonly Column<Identifier>[] = [
   { key: 'scheme', header: 'Register', rowHeader: true, cell: (row) => schemeWords(row.scheme) },
@@ -65,16 +64,6 @@ const identifierColumns: readonly Column<Identifier>[] = [
       </Tag>
     ),
   },
-];
-
-const contactColumns: readonly Column<Contact>[] = [
-  {
-    key: 'name',
-    header: 'Contact',
-    rowHeader: true,
-    cell: (row) => <Link to={personPath(row.personId)}>{personName(row)}</Link>,
-  },
-  { key: 'email', header: 'Email address', cell: (row) => row.email },
 ];
 
 type Editing = 'details' | 'identifier' | null;
@@ -268,16 +257,11 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   />
                 )}
               </Panel>
-              <Panel title="Contacts">
-                <DataTable
-                  caption="Contacts of this organisation"
-                  captionHidden
-                  columns={contactColumns}
-                  rows={organisation.contacts}
-                  rowKey={(row) => row.personId}
-                  empty={<p className="text-muted">This organisation has no contacts yet.</p>}
-                />
-              </Panel>
+              <ContactsPanel
+                organisation={organisation}
+                may={may && editing === null && record.status === 'active'}
+                onChanged={changing.saved}
+              />
               <ExternalReferences
                 partyId={organisation.id}
                 kind="organisation"

@@ -62,7 +62,16 @@ const organisation = {
       countryCode: 'GB',
     },
     website: null,
-    contacts: [{ personId: sam, givenName: 'Sam', familyName: 'Patel', email: 'sam@example.org' }],
+    contacts: [
+      {
+        personId: sam,
+        givenName: 'Sam',
+        familyName: 'Patel',
+        email: 'sam@example.org',
+        relationshipId: '00000000-0000-4000-8000-000000000999',
+        startsOn: null,
+      },
+    ],
   },
   lists: [],
   externalReferences: [],

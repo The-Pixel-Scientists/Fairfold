@@ -78,16 +78,17 @@ restore button, so make a new list if you need one.
 
 The fields you can filter on are:
 
-| Field | Comparisons | Value |
-| --- | --- | --- |
-| Kind | is | Organisation or Person |
-| Status | is, is not | Active, Archived, Merged or Erased |
-| Legal form | is, is not | A legal form from the shared list |
-| Identifier register | has, does not have, has verified | A register, such as a charity or company register |
-| List | is, is not | One of your lists |
-| Interaction | has, does not have | Note, call, meeting or email |
-| Last interaction | is before, is after | A date |
-| Created | is before, is after | A date |
+| Field               | Comparisons                      | Value                                                             |
+| ------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| Kind                | is                               | Organisation or Person                                            |
+| Status              | is, is not                       | Active, Archived, Merged or Erased                                |
+| Legal form          | is, is not                       | A legal form from the shared list                                 |
+| Identifier register | has, does not have, has verified | A register, such as a charity or company register                 |
+| List                | is, is not                       | One of your lists                                                 |
+| Interaction         | has, does not have               | Note, call, meeting or email                                      |
+| Last interaction    | is before, is after              | A date                                                            |
+| Relationship        | has, does not have               | A kind of relationship, such as Trustee. Only current links count |
+| Created             | is before, is after              | A date                                                            |
 
 The list is closed on purpose. No filter reads a name, an email address or any
 other personal detail, so a segment cannot be used to pick people by who they
@@ -127,15 +128,15 @@ If two people change the same segment at once, the second save is refused with
 
 ## Errors you may see
 
-| Message | What to do |
-| --- | --- |
-| Enter a name for the list. | Type a name. |
-| Enter a name for the segment. | Type a name. |
-| Add between 1 and 10 filters. | Keep at least one filter and no more than ten. |
-| Choose a field to filter on from the list. | Pick a field from the menu. |
-| Choose a comparison that works with this field. | Pick a comparison the field allows. |
+| Message                                                                       | What to do                                           |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Enter a name for the list.                                                    | Type a name.                                         |
+| Enter a name for the segment.                                                 | Type a name.                                         |
+| Add between 1 and 10 filters.                                                 | Keep at least one filter and no more than ten.       |
+| Choose a field to filter on from the list.                                    | Pick a field from the menu.                          |
+| Choose a comparison that works with this field.                               | Pick a comparison the field allows.                  |
 | Choose or enter a value that fits this field, such as a date like 2026-11-16. | Pick a value, or enter the date as year, month, day. |
-| Add up to 500 records at a time. Choose fewer records, then add them. | Tick fewer records. |
+| Add up to 500 records at a time. Choose fewer records, then add them.         | Tick fewer records.                                  |
 
 ## Rules restated
 
