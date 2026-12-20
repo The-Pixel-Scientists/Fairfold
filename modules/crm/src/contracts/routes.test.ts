@@ -52,6 +52,8 @@ describe('crm routes', () => {
           "GET /console/crm/people/:personId crm.records.read",
           "GET /console/crm/parties/:partyId/timeline crm.records.read",
           "POST /console/crm/parties/:partyId/interactions crm.records.manage",
+          "POST /console/crm/new-records/similar crm.records.manage",
+          "POST /console/crm/new-records crm.records.manage",
           "GET /console/crm/parties/:partyId/external-references crm.records.read",
           "POST /console/crm/parties/:partyId/external-references crm.records.manage",
           "DELETE /console/crm/parties/:partyId/external-references/:referenceId crm.records.manage",
@@ -108,7 +110,7 @@ describe('crm routes', () => {
 
   it('make every create and every queued job idempotent', () => {
     const creates = routes.filter((route) => 201 in route.responses || 202 in route.responses);
-    expect(creates.map((route) => route.path)).toHaveLength(11);
+    expect(creates.map((route) => route.path)).toHaveLength(12);
     for (const route of creates) expect(route.idempotent, route.path).toBe(true);
   });
 

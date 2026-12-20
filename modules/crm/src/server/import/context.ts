@@ -8,6 +8,7 @@
 
 import type {
   DuplicateCandidate,
+  NewPartyPermission,
   OrganisationInput,
   PartyKind,
 } from '@pixel-scientists/party/contracts';
@@ -35,7 +36,11 @@ export interface ImportDependencies {
      * Creates the record for `by`, as staff's own: identifiers unverified, no contact link,
      * consent, preference or account. It writes no audit event; the caller does.
      */
-    create(tx: Tx, party: NewParty, by: { readonly membershipId: string }): Promise<string>;
+    create(
+      tx: Tx,
+      party: NewParty,
+      by: { readonly membershipId: string; readonly permission?: NewPartyPermission },
+    ): Promise<string>;
   };
   /** Sends the parse job in the request's transaction, for the job's own id and nothing else. */
   readonly queueParse: (

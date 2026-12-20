@@ -29,6 +29,9 @@ const notBuilt = [
   ...Object.keys(importRoutes),
   ...Object.keys(mailLogRoutes),
   ...Object.keys(organisationTaskRoutes),
+  // crmNewRecordHandlers answers these, with party's new-record contract.
+  'findSimilarRecords',
+  'addRecord',
 ];
 
 describe('crm routes', () => {
@@ -59,6 +62,7 @@ describe('crm routes', () => {
       'crmImportHandlers',
       'crmImportParser',
       'crmMailLogHandlers',
+      'crmNewRecordHandlers',
       'crmRepoint',
       'crmSubjectData',
       'crmTimelineEvents',
@@ -66,6 +70,16 @@ describe('crm routes', () => {
       'newMailLogToken',
       'organisationTasks',
     ]);
+  });
+});
+
+describe('crm new-record routes', () => {
+  it('answers finding similar records and adding one, and replays an add', () => {
+    const adding = server.crmNewRecordHandlers(
+      {} as server.CrmDependencies,
+      {} as server.NewRecordParties,
+    );
+    expect(Object.keys(adding).sort()).toEqual(['addRecord', 'findSimilarRecords', 'replayRecord']);
   });
 });
 

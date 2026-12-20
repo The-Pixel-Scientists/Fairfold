@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Records staff add that do not exist yet, for crm's import (ADR 0025): the
+// Records staff add that do not exist yet, for crm's import and by hand (ADR 0025): the
 // duplicate check for such a record and the staff create, in the caller's
 // request or job transaction, so row-level security keeps both inside the
 // tenant. Both re-validate the record with the contract's schema. The check
 // stores, links and flags nothing, and reads only what the worker may read
 // (a verified identifier by its time, not its verifier). The create runs as
 // the named member, whom the database is asked about again: a member who is
-// no longer active, or who lost `crm.imports.run`, creates nothing. It
+// no longer active, or who lost the permission the caller checked
+// (`crm.imports.run` for an import, `crm.records.manage` by hand), creates nothing. It
 // writes no audit event; the caller writes party's created action.
 
 import type { Id } from '@pixel-scientists/domain';
@@ -16,9 +17,11 @@ import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platfo
 
 import {
   duplicateThresholds,
+  newPartyPermissions,
   newPartySchema,
   newPartyTerms,
   type NewParty,
+  type NewPartyPermission,
   type PartyNewRecords,
 } from '../contracts/index.ts';
 import { NOT_GONE, rankMatches, type Match } from './duplicates.ts';
@@ -95,7 +98,11 @@ function checked(party: unknown, { invalid }: NewRecordDependencies): NewParty {
 }
 
 /** Whether the member is active and holds the permission, as the database knows them now. */
-async function mayCreate(db: PartyDb, membershipId: string): Promise<boolean> {
+async function mayCreate(
+  db: PartyDb,
+  membershipId: string,
+  permission: NewPartyPermission,
+): Promise<boolean> {
   const member = await db
     .selectFrom('app.membership')
     .select(['status', 'roles'])
@@ -103,8 +110,9 @@ async function mayCreate(db: PartyDb, membershipId: string): Promise<boolean> {
     .executeTakeFirst();
   return (
     member?.status === 'active' &&
+    newPartyPermissions.includes(permission) &&
     permissionsFor(member.roles, 'console', funderRolesFrom(await tenantRoleRows(db))).includes(
-      newPartyTerms.create.permission,
+      permission,
     )
   );
 }
@@ -127,7 +135,8 @@ export function partyNewRecords(deps: NewRecordDependencies): PartyNewRecords<Tx
     async create(tx, party, by) {
       const record = checked(party, deps);
       const db = partyDb(tx);
-      if (!(await mayCreate(db, by.membershipId))) throw deps.forbidden();
+      const permission = by.permission ?? newPartyTerms.create.permission;
+      if (!(await mayCreate(db, by.membershipId, permission))) throw deps.forbidden();
 
       const actor = { created_by: by.membershipId, updated_by: by.membershipId };
       const row = await db

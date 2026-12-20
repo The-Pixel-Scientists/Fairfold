@@ -32,6 +32,17 @@ const compareParams: SearchSchema<Params> = {
 
 export const crmConsoleRoutes: readonly RouteDefinition[] = [
   {
+    path: '/crm/add-organisation',
+    title: 'Add an organisation',
+    load: () =>
+      import('./AddRecordPage.tsx').then((page) => ({ default: page.AddOrganisationPage })),
+  },
+  {
+    path: '/crm/add-person',
+    title: 'Add a person',
+    load: () => import('./AddRecordPage.tsx').then((page) => ({ default: page.AddPersonPage })),
+  },
+  {
     path: '/crm/organisations/:organisationId',
     title: 'Organisation',
     params: ids,

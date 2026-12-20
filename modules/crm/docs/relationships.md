@@ -47,7 +47,7 @@ panel.
 
 ## Add a relationship
 
-You need the right "Record interactions and external references". A
+You need the right "Add organisations and people, record interactions and external references". A
 programme manager holds it.
 
 1. Open the record the relationship starts from. To record a trustee, open the

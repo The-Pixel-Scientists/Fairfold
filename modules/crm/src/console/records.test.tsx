@@ -6,6 +6,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AddOrganisationPage, AddPersonPage } from './AddRecordPage.tsx';
 import { forget } from './search.ts';
 import { instantIn, localNow } from './Timeline.tsx';
 import OrganisationPage from './OrganisationPage.tsx';
@@ -39,6 +40,8 @@ const routes: readonly RouteDefinition[] = [
     component: OrganisationPage,
   },
   { path: '/crm/people/:personId', title: 'Person', component: PersonPage },
+  { path: '/crm/add-organisation', title: 'Add an organisation', component: AddOrganisationPage },
+  { path: '/crm/add-person', title: 'Add a person', component: AddPersonPage },
 ];
 
 type Handler = (body: unknown) => { status: number; body?: unknown };
@@ -546,6 +549,90 @@ describe('person', () => {
       `/crm/organisations/${id(1)}`,
     );
     expect(await screen.findByText(/Nothing has happened with this record yet/)).toBeTruthy();
+  });
+});
+
+describe('adding a record by hand', () => {
+  const managing = () => session({ permissions: ['crm.records.read', 'crm.records.manage'] });
+
+  it('offers the two ways to add a record only to a member who may change records', async () => {
+    stubFetch({});
+    const { unmount } = open('/crm', managing());
+    const link = await screen.findByRole('link', { name: 'Add an organisation' });
+    expect(link.getAttribute('href')).toBe('/crm/add-organisation');
+    expect(screen.getByRole('link', { name: 'Add a person' })).toBeTruthy();
+    unmount();
+
+    open('/crm');
+    await screen.findByRole('heading', { name: 'Organisations and people' });
+    expect(screen.queryByRole('link', { name: 'Add an organisation' })).toBeNull();
+  });
+
+  it('shows the people like a new one first, then adds them anyway and opens the record', async () => {
+    const sent = stubFetch({
+      'POST /console/crm/new-records/similar': {
+        status: 200,
+        body: {
+          similar: [{ id: id(3), kind: 'person', label: 'Ada Lovelace', signals: ['email'] }],
+        },
+      },
+      'POST /console/crm/new-records': { status: 201, body: { id: id(4), kind: 'person' } },
+      [`GET /console/crm/people/${id(4)}`]: { status: 404 },
+    });
+    open('/crm/add-person', managing());
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Given name'), 'Ada');
+    await user.type(screen.getByLabelText('Family name'), 'King');
+    await user.type(screen.getByLabelText('Email address'), 'ada@example.org');
+    await user.click(screen.getByRole('button', { name: 'Add the person' }));
+
+    const similar = await screen.findByRole('region', { name: 'One record looks like this one' });
+    expect(within(similar).getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href')).toBe(
+      `/crm/people/${id(3)}`,
+    );
+    expect(within(similar).getByText('Same email address')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === 'POST /console/crm/new-records')).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Add the person anyway' }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/crm/people/${id(4)}`);
+    });
+    const added = sent.find(({ key }) => key === 'POST /console/crm/new-records');
+    expect(added?.body).toEqual({
+      kind: 'person',
+      input: { givenName: 'Ada', familyName: 'King', email: 'ada@example.org' },
+    });
+  });
+
+  it('puts a missing detail on its field before asking, then adds an organisation like no other', async () => {
+    const sent = stubFetch({
+      'POST /console/crm/new-records/similar': { status: 200, body: { similar: [] } },
+      'POST /console/crm/new-records': { status: 201, body: { id: id(5), kind: 'organisation' } },
+      [`GET /console/crm/organisations/${id(5)}`]: { status: 404 },
+    });
+    open('/crm/add-organisation', managing());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add the organisation' }));
+    expect(await screen.findAllByText('Enter the name of the organisation.')).not.toHaveLength(0);
+    expect(sent).toHaveLength(0);
+
+    await user.type(screen.getByLabelText('Name'), 'Mill Lane Trust');
+    await user.type(screen.getByLabelText('Address line 1'), '1 Mill Lane');
+    await user.type(screen.getByLabelText('Town or city'), 'Northfield');
+    await user.type(screen.getByLabelText('Postcode'), 'NF1 3QR');
+    await user.click(screen.getByRole('button', { name: 'Add the organisation' }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/crm/organisations/${id(5)}`);
+    });
+    expect(sent.filter(({ key }) => key === 'POST /console/crm/new-records/similar')).toHaveLength(
+      1,
+    );
+    const added = sent.find(({ key }) => key === 'POST /console/crm/new-records')?.body as {
+      input: { name: string; identifiers: unknown[]; registeredAddress: { countryCode: string } };
+    };
+    expect(added.input.name).toBe('Mill Lane Trust');
+    expect(added.input.identifiers).toEqual([]);
+    expect(added.input.registeredAddress.countryCode).toBe('GB');
   });
 });
 

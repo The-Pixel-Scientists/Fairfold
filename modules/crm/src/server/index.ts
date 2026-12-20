@@ -35,6 +35,7 @@ export {
 export type { CrmContext, CrmDependencies } from './context.ts';
 export { crmErasure } from './erasure.ts';
 export { mailLogAddress, newMailLogToken, type MailLogDependencies } from './mail-log.ts';
+export { crmNewRecordHandlers, type NewRecordParties } from './new-records.ts';
 export { crmRepoint } from './repoint.ts';
 export {
   importHandlers as crmImportHandlers,
