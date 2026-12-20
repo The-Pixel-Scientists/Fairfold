@@ -68,6 +68,9 @@ smtp:
   tls: starttls
   from: ''
   user: ''
+  # Mail to domains reserved for tests and examples counts as sent but never
+  # reaches the relay, which could only bounce it.
+  skipTestDomains: true
   networkPolicy: {}
 
 # clamd, with ADR 0047's limits.

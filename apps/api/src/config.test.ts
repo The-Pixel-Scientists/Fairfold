@@ -504,6 +504,19 @@ describe('the mail server', () => {
     expect(loadConfig({ ...development, ...login }, readFile).smtp.auth?.user).toBe('mailer');
   });
 
+  it('skips mail to test domains only when told to', () => {
+    expect(loadConfig(deployed, readFile).smtp.skipTestDomains).toBeUndefined();
+    expect(
+      loadConfig({ ...deployed, TPS_SMTP_SKIP_TEST_DOMAINS: '0' }, readFile).smtp.skipTestDomains,
+    ).toBeUndefined();
+    expect(
+      loadConfig({ ...deployed, TPS_SMTP_SKIP_TEST_DOMAINS: '1' }, readFile).smtp.skipTestDomains,
+    ).toBe(true);
+    expect(problemsOf({ ...deployed, TPS_SMTP_SKIP_TEST_DOMAINS: 'yes' })).toEqual([
+      'TPS_SMTP_SKIP_TEST_DOMAINS must be 1 or 0.',
+    ]);
+  });
+
   it('refuses a sender address that is not an address, or holds a line break', () => {
     for (const from of ['grants', 'a@b.c\r\nBcc: x@y.z', 'grants@example.org\n', ' a@b.org']) {
       expect(problemsOf({ ...deployed, TPS_SMTP_FROM: from }), from).toEqual([
