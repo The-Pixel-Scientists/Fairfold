@@ -250,7 +250,14 @@ describe('organisation', () => {
       registeredAddress: address,
       website: null,
       contacts: [
-        { personId: id(2), givenName: 'Sam', familyName: 'Patel', email: 'sam@example.org' },
+        {
+          personId: id(2),
+          givenName: 'Sam',
+          familyName: 'Patel',
+          email: 'sam@example.org',
+          relationshipId: id(3),
+          startsOn: null,
+        },
       ],
     },
     lists: [],

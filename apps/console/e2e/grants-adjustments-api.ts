@@ -227,7 +227,9 @@ export async function stubGrants(page: Page, options: GrantsOptions = {}): Promi
         countryCode: 'GB',
       },
       website: null,
-      contacts: [{ ...contact, email: 'sam@example.org' }],
+      contacts: [
+        { ...contact, email: 'sam@example.org', relationshipId: uuid(4001), startsOn: null },
+      ],
     }),
     [`GET ${roundPath}/assisted-applications`]: () =>
       ok({

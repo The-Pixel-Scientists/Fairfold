@@ -12,13 +12,13 @@ guide says what "verified" means, who may verify, and what changes afterwards.
 
 The registers CRM understands are:
 
-| Code | Register |
-| --- | --- |
+| Code     | Register                                |
+| -------- | --------------------------------------- |
 | `GB-CHC` | Registered charity in England and Wales |
-| `GB-SC` | Registered charity in Scotland |
-| `GB-NIC` | Registered charity in Northern Ireland |
+| `GB-SC`  | Registered charity in Scotland          |
+| `GB-NIC` | Registered charity in Northern Ireland  |
 | `GB-COH` | Company registered with Companies House |
-| `GB-MPR` | Society on the Mutuals Public Register |
+| `GB-MPR` | Society on the Mutuals Public Register  |
 
 CRM checks the shape of each number. The check for the Mutuals Public Register
 is loose, because its numbers have changed form over the years. A shape check
@@ -30,8 +30,9 @@ A member with the right "Edit organisations and people, verify identifiers and
 record relationships". A programme manager holds it. The verifier is always the
 signed-in member. A request cannot name someone else.
 
-The console has no verify button yet. Verification is an API route on the
-organisation: "Record that you checked an identifier against its register".
+On the organisation's page, each unverified identifier has a **Verify**
+button. The API route is "Record that you checked an identifier against its
+register".
 
 ## Check before you verify
 
@@ -42,8 +43,14 @@ organisation: "Record that you checked an identifier against its register".
    Companies House or the FCA's Mutuals Public Register.
 3. Search by the number. Check that the register's name and address match the
    organisation.
-4. Only then call the verify route. If they do not match, leave the number
-   unverified and correct the record.
+4. Only then choose **Verify** beside the number. The dialog asks you to
+   verify it only once you have found it on the register and it belongs to
+   this organisation. Choose **Yes, I checked it**. The page says "Identifier
+   verified."
+
+If they do not match, leave the number unverified and correct the record:
+choose **Remove** beside it, then **Add identifier** with the right number. See
+[Edit a record](people-and-organisations.md#edit-a-record).
 
 CRM does not look numbers up for you.
 

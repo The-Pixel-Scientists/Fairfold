@@ -7,22 +7,19 @@ You need the right "Import organisations and people", and CRM must be switched
 on for your funder. Starting and confirming an import ask you to confirm it is
 you.
 
-## What has a screen today
+## Start an import
 
-The screen shows the check and the confirm steps. It does not yet show the
-upload step.
+1. Choose **Import records** in the CRM section.
+2. Under **What does the file hold?**, choose **Organisations** or **People**.
+3. Under **CSV file**, choose the file.
+4. Leave **The first row names the columns, so it is not imported** ticked if
+   your file has a header row, as the templates do.
+5. Under **Which column holds each field?**, check each field. CRM guesses
+   from the first row. A field you set to **Not in the file** stays blank.
+6. Choose **Upload and check the file**.
 
-| Step                                                      | Screen | API route |
-| --------------------------------------------------------- | ------ | --------- |
-| 1. Upload the file and say which column holds which field | No     | Yes       |
-| 2. Wait for the check, then read each row's errors        | Yes    | Yes       |
-| 3. Confirm                                                | Yes    | Yes       |
-
-To start an import, your operator or developer sends the file to the platform's
-file service and waits for its virus check to pass. They then start the import
-with the file's id, the kind of record, whether the first row is a header, and
-a column number for each field. The screen for an import is at
-`/crm/imports/<import id>`.
+The file is checked for viruses and stored, and the import's own page opens.
+Every step also has an API route.
 
 ## Get the template
 
