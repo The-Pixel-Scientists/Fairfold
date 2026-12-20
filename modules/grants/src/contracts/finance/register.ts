@@ -147,3 +147,34 @@ export const listGrants = defineRoute({
   query: grantQuerySchema,
   responses: { 200: grantRegisterSchema },
 });
+
+/** Each programme's grants, live grants, awarded and paid, for the programmes list (#277). */
+export const programmeFiguresSchema = z.object({
+  /** The funder's base currency, which the amounts are in. */
+  currency: currencySchema,
+  /** Currencies with no exchange rate recorded yet, whose grants are left out of the amounts. */
+  missingRates: z.array(currencySchema),
+  /** Only programmes with a grant made; the same grants the register lists. */
+  programmes: z.array(
+    z.object({
+      id: idSchema,
+      grants: z.int(),
+      live: z.int(),
+      awardedMinor: z.int(),
+      paidMinor: z.int(),
+    }),
+  ),
+});
+
+export type ProgrammeFigures = z.infer<typeof programmeFiguresSchema>;
+
+export const getProgrammeFigures = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/programme-figures',
+  summary: "Each programme's grants, live grants, and what it has awarded and paid",
+  responses: { 200: programmeFiguresSchema },
+});

@@ -274,6 +274,7 @@ describe('an award after it is made', () => {
       grants: {
         id: string;
         organisation: { id: string };
+        programme: { id: string };
         status: string;
         awardMinor: number;
         paidMinor: number;
@@ -296,6 +297,34 @@ describe('an award after it is made', () => {
     });
     expect(register.totals.grants).toBeGreaterThanOrEqual(1);
     expect(register.totals.paidMinor).toBeGreaterThanOrEqual(1_500_000);
+
+    // The programmes list adds up the same grants, programme by programme (#277).
+    const programmeId = row?.programme.id ?? '';
+    const ofProgramme = await answer<Register & { totals: { live: number } }>(
+      t.send(t.managerA, 'GET', `/console/grants?programme=${programmeId}`),
+    );
+    const figures = await answer<{
+      currency: string;
+      programmes: {
+        id: string;
+        grants: number;
+        live: number;
+        awardedMinor: number;
+        paidMinor: number;
+      }[];
+    }>(t.send(t.managerA, 'GET', '/console/programme-figures'));
+    expect(figures.currency).toBe('GBP');
+    expect(figures.programmes.find((found) => found.id === programmeId)).toEqual({
+      id: programmeId,
+      grants: ofProgramme.totals.grants,
+      live: ofProgramme.totals.live,
+      awardedMinor: ofProgramme.totals.awardedMinor,
+      paidMinor: ofProgramme.totals.paidMinor,
+    });
+    const elsewhere = await answer<{ programmes: { id: string }[] }>(
+      t.send(t.managerB, 'GET', '/console/programme-figures'),
+    );
+    expect(elsewhere.programmes.map((found) => found.id)).not.toContain(programmeId);
 
     // One organisation's grants, as its record in CRM shows them.
     const organisationId = row?.organisation.id ?? '';

@@ -12,6 +12,7 @@ import {
   getEmailTemplates,
   getProgramme,
   getProgrammeCase,
+  getProgrammeFigures,
   getProgrammeFields,
   getProgrammeHistory,
   getReminderSetting,
@@ -29,6 +30,10 @@ import {
 import type { ProgrammeCaseInput } from '../../contracts/index.ts';
 
 export const loadProgrammes = () => call(listProgrammes, {});
+
+/** What each programme has awarded and paid, for a member who may read grants; null otherwise. */
+export const loadProgrammeFigures = (mayRead: boolean) =>
+  mayRead ? call(getProgrammeFigures, {}) : Promise.resolve(null);
 
 export const loadProgramme = (programmeId: string) =>
   call(getProgramme, { params: { programmeId } });
