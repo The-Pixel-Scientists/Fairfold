@@ -42,7 +42,10 @@ being planned.
   one link that does it: chase late reports, review a report, release a
   decision, make a payment run.
 - **Your grants** gives the headline figures: live grants, awarded, paid,
-  still to pay and late reports.
+  still to pay and late reports. Under them, **Awarded and paid in recent
+  years** charts the last five years across every programme, with the
+  numbers a click away. The **Grants** page has the same chart for every
+  year.
 - Point out that every figure is a link to the list behind it.
 
 ### Submissions and one submission
