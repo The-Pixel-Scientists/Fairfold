@@ -239483,9 +239483,15 @@
             "required": true
           },
           {
-            "schema": { "type": "string", "enum": ["submitted", "queried", "accepted"] },
+            "schema": { "type": "string", "enum": ["submitted", "queried", "accepted", "open"] },
             "in": "query",
             "name": "state",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+            "in": "query",
+            "name": "cursor",
             "required": false
           }
         ],
@@ -239621,9 +239627,39 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "counts": {
+                      "default": { "submitted": 0, "queried": 0, "accepted": 0 },
+                      "type": "object",
+                      "properties": {
+                        "submitted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "queried": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "accepted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["submitted", "queried", "accepted"],
+                      "additionalProperties": false
+                    },
+                    "nextCursor": {
+                      "default": null,
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+                        { "type": "null" }
+                      ]
                     }
                   },
-                  "required": ["figures"],
+                  "required": ["figures", "counts", "nextCursor"],
                   "additionalProperties": false
                 }
               }

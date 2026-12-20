@@ -233,6 +233,32 @@ describe("a grantee's figures", () => {
       165,
     );
 
+    // Accepted, it leaves those waiting on someone, and counts among those accepted (#291).
+    type Listed = {
+      figures: { id: string }[];
+      counts: { submitted: number; queried: number; accepted: number };
+      nextCursor: string | null;
+    };
+    const open = await answer<Listed>(
+      t.send(t.managerA, 'GET', `${REPORTED}?frameworkId=${grant.frameworkId}&state=open`),
+    );
+    expect(open).toEqual({
+      figures: [],
+      counts: { submitted: 0, queried: 0, accepted: 1 },
+      nextCursor: null,
+    });
+    const done = await answer<Listed>(
+      t.send(t.managerA, 'GET', `${REPORTED}?frameworkId=${grant.frameworkId}&state=accepted`),
+    );
+    expect(done.figures.map(({ id }) => id)).toEqual([reported.id]);
+    const stale = await t.send(
+      t.managerA,
+      'GET',
+      `${REPORTED}?frameworkId=${grant.frameworkId}&cursor=bm9uc2Vuc2U`,
+    );
+    expect(stale.statusCode).toBe(400);
+    expect(stale.json<Problem>().detail).toBe(impactRefusals.page);
+
     // An accepted figure never changes, from either side.
     for (const attempt of [
       t.send(t.ann, 'PUT', mine(grant.id, `/${reported.id}`), { value: 1, note: '' }, 'portal'),

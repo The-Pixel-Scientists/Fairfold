@@ -91,7 +91,7 @@ const api = {
   notes: `GET /console/outcome-frameworks/${FRAMEWORK}/learning-notes`,
   programmes: 'GET /console/outcome-programmes',
   results: `GET /console/indicator-results?frameworkId=${FRAMEWORK}`,
-  reported: `GET /console/reported-figures?frameworkId=${FRAMEWORK}`,
+  reported: `GET /console/reported-figures?frameworkId=${FRAMEWORK}&state=open`,
   createFramework: 'POST /console/outcome-frameworks',
   createTarget: 'POST /console/indicator-targets',
   createResult: 'POST /console/indicator-results',
@@ -399,6 +399,11 @@ describe('a framework', () => {
       grant: 'Harbour Walkers, Spring 2026',
       ...change,
     });
+    const countsOf = (all: readonly { state: string }[]) => ({
+      submitted: all.filter(({ state }) => state === 'submitted').length,
+      queried: all.filter(({ state }) => state === 'queried').length,
+      accepted: all.filter(({ state }) => state === 'accepted').length,
+    });
     let figures = [
       reported(50),
       reported(51, { periodStart: '2026-10-01', periodEnd: '2027-03-31' }),
@@ -406,7 +411,17 @@ describe('a framework', () => {
     const sent = stubApi({
       ...session(),
       ...pageReads(),
-      [api.reported]: () => ok({ figures }),
+      // Opens on the figures waiting on someone, with counts over them all (#291).
+      [api.reported]: () =>
+        ok({
+          figures: figures.filter(({ state }) => state !== 'accepted'),
+          counts: countsOf(figures),
+          nextCursor: null,
+        }),
+      [`GET /console/reported-figures?frameworkId=${FRAMEWORK}`]: () =>
+        ok({ figures: figures.slice(0, 1), counts: countsOf(figures), nextCursor: 'next' }),
+      [`GET /console/reported-figures?frameworkId=${FRAMEWORK}&cursor=next`]: () =>
+        ok({ figures: figures.slice(1), counts: countsOf(figures), nextCursor: null }),
       [`POST /console/reported-figures/${uuid(50)}/accept`]: () => {
         figures = figures.map((item) =>
           item.id === uuid(50) ? { ...item, state: 'accepted', resultId: uuid(70) } : item,
@@ -427,7 +442,13 @@ describe('a framework', () => {
     await user.click(
       within(section).getByRole('button', { name: /^Accept Walks led, 1 April 2026/ }),
     );
-    expect(await within(section).findByText('Accepted')).toBeTruthy();
+    // Accepted, it leaves the figures waiting on someone.
+    expect(
+      await within(section).findByText(
+        '1 figure. Of all of them, 1 waiting for you, 0 asked the grantee and 1 accepted.',
+      ),
+    ).toBeTruthy();
+    expect(within(section).getAllByText('Harbour Walkers, Spring 2026')).toHaveLength(1);
     expect(sent.filter(({ key }) => key === api.summary).length).toBeGreaterThan(1);
 
     await user.click(within(section).getByRole('button', { name: /^Ask the grantee about/ }));
@@ -440,6 +461,17 @@ describe('a framework', () => {
     expect(
       sent.find(({ key }) => key === `POST /console/reported-figures/${uuid(51)}/query`)?.body,
     ).toEqual({ question: 'Which walks were these?' });
+
+    // Every figure, a page at a time.
+    await user.selectOptions(within(section).getByRole('combobox', { name: 'Show' }), 'all');
+    expect(
+      await within(section).findByText(
+        'The latest 1 of 2 figures. Of all of them, 0 waiting for you, 1 asked the grantee and 1 accepted.',
+      ),
+    ).toBeTruthy();
+    await user.click(within(section).getByRole('button', { name: 'Show more figures' }));
+    expect(await within(section).findAllByText('Harbour Walkers, Spring 2026')).toHaveLength(2);
+    expect(within(section).queryByRole('button', { name: 'Show more figures' })).toBeNull();
   });
 
   it('gives a reader no controls to change anything', async () => {

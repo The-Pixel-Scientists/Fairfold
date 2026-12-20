@@ -13,6 +13,7 @@ import { fileTypes, fileRefusalMessages, MAX_FILE_BYTES } from '@pixel-scientist
 import type { FileView } from '@pixel-scientists/domain/files';
 
 import {
+  FIGURES_PAGE_SIZE,
   impactMessages,
   impactRefusals,
   MAX_FIGURE_EVIDENCE,
@@ -39,6 +40,7 @@ import {
   type Tx,
 } from './context.ts';
 import { readFrameworkRow, writeChecks } from './read.ts';
+import { decodeCursor, encodeCursor } from './results.ts';
 
 export interface Grant {
   readonly params: { readonly applicationId: string };
@@ -440,26 +442,61 @@ export function reportedHandlers(deps: ImpactDependencies) {
     tx,
     input,
   }: Args<{ query: ReportedFigureQuery }>): Promise<ReportedFigureList> {
-    const { frameworkId, state } = input.query;
+    const { frameworkId, state, cursor } = input.query;
     if ((await readFrameworkRow(tx, frameworkId)) === undefined) throw deps.notFound();
+    const after = cursor === undefined ? undefined : decodeCursor(cursor);
+    if (after === null) throw deps.refuse(400, impactRefusals.page);
     const db = impactDb(tx);
     let query = selectFigures(db).where('f.framework_id', '=', frameworkId);
-    if (state !== undefined) query = query.where('f.state', '=', state);
-    const rows = await query
-      .orderBy('f.period_end', 'desc')
-      .orderBy('f.created_at', 'desc')
-      .limit(MAX_LISTED_FIGURES)
-      .execute();
+    if (state === 'open') query = query.where('f.state', 'in', ['submitted', 'queried']);
+    else if (state !== undefined) query = query.where('f.state', '=', state);
+    if (after !== undefined) {
+      query = query.where((eb) =>
+        eb.or([
+          eb(eb.cast<string>('f.period_end', 'text'), '<', after.periodEnd),
+          eb.and([
+            eb(eb.cast<string>('f.period_end', 'text'), '=', after.periodEnd),
+            eb('f.id', '<', after.id),
+          ]),
+        ]),
+      );
+    }
+    const [rows, counted] = await Promise.all([
+      query
+        .orderBy('f.period_end', 'desc')
+        .orderBy('f.id', 'desc')
+        .limit(FIGURES_PAGE_SIZE + 1)
+        .execute(),
+      db
+        .selectFrom('impact.reported_figure')
+        .select(['state', (eb) => eb.fn.countAll<string>().as('count')])
+        .where('framework_id', '=', frameworkId)
+        .groupBy('state')
+        .execute(),
+    ]);
+    const page = rows.slice(0, FIGURES_PAGE_SIZE);
+    const last = page.at(-1);
     const evidence = await evidenceOf(
       db,
-      rows.map((row) => row.id),
+      page.map((row) => row.id),
     );
-    const grants = await deps.grantLabels(tx, [...new Set(rows.map((row) => row.application_id))]);
+    const grants = await deps.grantLabels(tx, [...new Set(page.map((row) => row.application_id))]);
+    const count = (of: ReportedState) =>
+      Number(counted.find((row) => row.state === of)?.count ?? 0);
     return {
-      figures: rows.map((row) => ({
+      figures: page.map((row) => ({
         ...toFigure(row, evidence.get(row.id) ?? []),
         grant: grants.get(row.application_id) ?? '',
       })),
+      counts: {
+        submitted: count('submitted'),
+        queried: count('queried'),
+        accepted: count('accepted'),
+      },
+      nextCursor:
+        rows.length > FIGURES_PAGE_SIZE && last !== undefined
+          ? encodeCursor(last.period_end, last.id)
+          : null,
     };
   }
 

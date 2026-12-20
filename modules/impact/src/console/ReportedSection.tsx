@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The figures grantees sent from the portal against this framework's
-// indicators, latest period first. A member who records results accepts a
+// indicators, latest period first, a page at a time. The list opens on those
+// waiting on someone, staff or the grantee (#291). A member who records results accepts a
 // figure, which records it as a result from the grantee's report, or sends
 // it back with a question. An accepted figure is listed as it was accepted.
 
@@ -12,6 +13,7 @@ import {
   FormField,
   LoadingState,
   LongText,
+  Select,
   Tag,
   Textarea,
   useSubmit,
@@ -24,12 +26,34 @@ import {
   listReportedFigures,
   queryFigure,
 } from '../contracts/index.ts';
-import type { Framework, ReportedFigureList, ReportedState } from '../contracts/index.ts';
+import type {
+  Framework,
+  ReportedFigureList,
+  ReportedShow,
+  ReportedState,
+} from '../contracts/index.ts';
 import { FormDialog, Section } from './Page.tsx';
 import { topField } from './problems.ts';
 import { formatFigure, formatPeriod } from './words.ts';
 
 type Figure = ReportedFigureList['figures'][number];
+
+/** What the list can show, in the words of its choice. */
+const shows = {
+  open: 'Waiting on someone',
+  submitted: 'Waiting for you',
+  queried: 'Asked the grantee',
+  accepted: 'Accepted',
+  all: 'Every figure',
+} as const satisfies Record<ReportedShow | 'all', string>;
+
+type Show = keyof typeof shows;
+
+const figuresCount = (count: number) => `${String(count)} ${count === 1 ? 'figure' : 'figures'}`;
+
+/** "3 waiting for you, 1 asked the grantee and 40 accepted". */
+const countWords = (counts: ReportedFigureList['counts']) =>
+  `${String(counts.submitted)} waiting for you, ${String(counts.queried)} asked the grantee and ${String(counts.accepted)} accepted`;
 
 const stateTags = {
   submitted: { tone: 'info', words: 'Waiting for you' },
@@ -104,6 +128,9 @@ export function ReportedSection({
   accepted: () => Promise<void>;
 }) {
   const [figures, setFigures] = useState<Figure[] | null>(null);
+  const [counts, setCounts] = useState<ReportedFigureList['counts'] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [show, setShow] = useState<Show>('open');
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState<Figure | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -113,10 +140,14 @@ export function ReportedSection({
 
   useEffect(() => {
     let current = true;
-    call(listReportedFigures, { query: { frameworkId: framework.id } }).then(
+    call(listReportedFigures, {
+      query: { frameworkId: framework.id, ...(show === 'all' ? {} : { state: show }) },
+    }).then(
       (list) => {
         if (!current) return;
         setFigures(list.figures);
+        setCounts(list.counts);
+        setNext(list.nextCursor);
         setProblem(null);
       },
       (error: unknown) => {
@@ -126,7 +157,34 @@ export function ReportedSection({
     return () => {
       current = false;
     };
-  }, [framework.id, reads]);
+  }, [framework.id, reads, show]);
+
+  async function more() {
+    if (next === null) return;
+    try {
+      const list = await call(listReportedFigures, {
+        query: {
+          frameworkId: framework.id,
+          ...(show === 'all' ? {} : { state: show }),
+          cursor: next,
+        },
+      });
+      setFigures((shown) => [...(shown ?? []), ...list.figures]);
+      setCounts(list.counts);
+      setNext(list.nextCursor);
+    } catch (error) {
+      setProblem(words(error));
+    }
+  }
+
+  const total =
+    counts === null
+      ? 0
+      : show === 'open'
+        ? counts.submitted + counts.queried
+        : show === 'all'
+          ? counts.submitted + counts.queried + counts.accepted
+          : counts[show];
 
   const refresh = () => {
     setReads((count) => count + 1);
@@ -152,8 +210,39 @@ export function ReportedSection({
           {problem}
         </p>
       )}
+      {counts !== null && counts.submitted + counts.queried + counts.accepted > 0 && (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <FormField id="figures-show" label="Show" className="w-72">
+            <Select
+              value={show}
+              onChange={(event) => {
+                setShow(event.currentTarget.value as Show);
+              }}
+            >
+              {(Object.entries(shows) as [Show, string][]).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <p className="text-body text-muted" role="status">
+            {figures === null || figures.length >= total
+              ? `${figuresCount(total)}. Of all of them, ${countWords(counts)}.`
+              : `The latest ${String(figures.length)} of ${figuresCount(total)}. Of all of them, ${countWords(counts)}.`}
+          </p>
+        </div>
+      )}
       {figures === null ? (
         problem === null && <LoadingState label="Loading grantees' figures" />
+      ) : figures.length === 0 &&
+        counts !== null &&
+        counts.submitted + counts.queried + counts.accepted > 0 ? (
+        <p className="text-body text-muted">
+          {show === 'open'
+            ? 'Nothing is waiting on anyone. Choose Every figure to see those accepted.'
+            : 'No figures match.'}
+        </p>
       ) : figures.length === 0 ? (
         <EmptyState title="No figures from grantees yet">
           <p>
@@ -227,6 +316,17 @@ export function ReportedSection({
             );
           })}
         </ul>
+      )}
+      {next !== null && (
+        <div>
+          <Button
+            onClick={() => {
+              void more();
+            }}
+          >
+            Show more figures
+          </Button>
+        </div>
       )}
       {asking !== null && (
         <QuestionDialog

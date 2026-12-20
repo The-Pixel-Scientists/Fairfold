@@ -101,6 +101,7 @@ export {
   withdrawFigure,
 } from './routes.ts';
 export {
+  FIGURES_PAGE_SIZE,
   MAX_FIGURE_EVIDENCE,
   applicantFiguresSchema,
   figureQuestionSchema,
@@ -112,6 +113,7 @@ export {
   reportedFigureQuerySchema,
   reportedFigureSchema,
   reportedFigureUpdateSchema,
+  reportedShows,
   reportedStates,
   type ApplicantFigures,
   type FigureQuestion,
@@ -123,6 +125,7 @@ export {
   type GrantFiguresQuery,
   type ReportedFigureQuery,
   type ReportedFigureUpdate,
+  type ReportedShow,
   type ReportedState,
 } from './reported.ts';
 export {
