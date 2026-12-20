@@ -1131,6 +1131,7 @@ export function awardHandlers(
         dueOn: payment.dueOn,
         amountMinor: payment.amountMinor,
         paid: payment.paidOn !== null,
+        cameBackOn: payment.paidOn === null ? (payment.sent?.cameBackOn ?? null) : null,
       })),
       closed: await isClosed(tx, applicationId),
     };

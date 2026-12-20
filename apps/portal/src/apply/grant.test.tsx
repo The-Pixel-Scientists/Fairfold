@@ -228,6 +228,24 @@ describe('the grant page', () => {
     expect(screen.queryByRole('heading', { name: 'Figures' })).toBeNull();
   });
 
+  it('says when the grantee’s bank sent a payment back, to be paid again (#285)', async () => {
+    open(`${home}/grant`, {
+      [`GET ${base}/agreement`]: ok(
+        agreement({
+          payments: [
+            { dueOn: '2026-11-01', amountMinor: 425_000, paid: false, cameBackOn: '2026-11-06' },
+          ],
+        }),
+      ),
+    });
+    expect(await screen.findByText('Your bank sent it back')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Your bank sent it back on 6 November 2026. It will be paid again. If your bank details have changed, tell the funder.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('puts an agreement waiting to be accepted first in what to do', async () => {
     open(`${home}/grant`, {
       [`GET ${base}/agreement`]: ok(

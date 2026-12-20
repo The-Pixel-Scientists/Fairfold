@@ -314,9 +314,20 @@ function Payments({
             <Row
               key={`${payment.dueOn}-${String(index)}`}
               title={pounds(payment.amountMinor, agreement.currency)}
-              detail={`${payment.paid ? 'Was due' : 'Due'} ${dateWords(payment.dueOn)}`}
+              detail={
+                payment.cameBackOn === null
+                  ? `${payment.paid ? 'Was due' : 'Due'} ${dateWords(payment.dueOn)}`
+                  : `Your bank sent it back on ${dateWords(payment.cameBackOn)}. It will be paid again. If your bank details have changed, tell the funder.`
+              }
               tag={
-                payment.paid ? <Tag tone="success">Paid</Tag> : <Tag tone="neutral">To come</Tag>
+                payment.paid ? (
+                  <Tag tone="success">Paid</Tag>
+                ) : payment.cameBackOn !== null ? (
+                  // The grantee's bank sent it back, and the funder pays it again (#285).
+                  <Tag tone="warning">Your bank sent it back</Tag>
+                ) : (
+                  <Tag tone="neutral">To come</Tag>
+                )
               }
             />
           ))}
