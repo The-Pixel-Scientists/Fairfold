@@ -80,6 +80,23 @@ never reaches the timeline. Where you may open the application, the item has an
 
 Choose **Show more of the timeline** to read on.
 
+### Add a note, call or meeting
+
+You need the right "Record interactions and external references", and the
+record must be active.
+
+1. On the record's **Timeline**, choose **Add a note, call or meeting**.
+2. Choose what it was: a note, a call, a meeting or an email.
+3. Check **When it happened**. It starts at now, in your funder's time zone,
+   and cannot be in the future.
+4. Write **What happened**, up to 2,000 characters. Colleagues who can open the
+   record will read it.
+5. Choose **Save to the timeline**.
+
+The item goes to the top of the timeline straight away, marked as from CRM.
+Items cannot be changed or removed once saved, and they move with the record if
+it is merged.
+
 ## Follow a merged record
 
 If you open the address of a record that was merged, CRM takes you to the record

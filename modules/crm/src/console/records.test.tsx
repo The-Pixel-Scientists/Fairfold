@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forget } from './search.ts';
+import { instantIn, localNow } from './Timeline.tsx';
 import OrganisationPage from './OrganisationPage.tsx';
 import PersonPage from './PersonPage.tsx';
 import SearchPage from './SearchPage.tsx';
@@ -379,6 +380,62 @@ describe('organisation', () => {
     expect(link.getAttribute('href')).toBe(`/submissions/${id(11)}`);
   });
 
+  it('records a call on the timeline for a member who may change records', async () => {
+    const sent = stubFetch({
+      [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
+      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: timeline },
+      [`POST /console/crm/parties/${id(1)}/interactions`]: (body) => ({
+        status: 201,
+        body: {
+          id: id(12),
+          ...(body as { kind: string; occurredAt: string; summary: string }),
+          module: 'crm',
+          source: null,
+          recordedBy: id(13),
+          loggedEmailId: null,
+        },
+      }),
+    });
+    open(
+      `/crm/organisations/${id(1)}`,
+      session({ permissions: ['crm.records.read', 'crm.records.manage'] }),
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add a note, call or meeting' }));
+    const form = screen.getByRole('form', { name: 'Record on the timeline' });
+
+    await user.click(within(form).getByRole('button', { name: 'Save to the timeline' }));
+    expect(within(form).getByText('Write what happened.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key.startsWith('POST'))).toHaveLength(0);
+
+    await user.click(within(form).getByRole('radio', { name: /Call/ }));
+    await user.type(within(form).getByLabelText(/What happened/), 'Asked about the spring round.');
+    await user.click(within(form).getByRole('button', { name: 'Save to the timeline' }));
+
+    expect(await screen.findByText('Call saved to the timeline.')).toBeTruthy();
+    const posted = sent.find(({ key }) => key.startsWith('POST'))?.body as {
+      kind: string;
+      summary: string;
+      occurredAt: string;
+    };
+    expect(posted.kind).toBe('call');
+    expect(posted.summary).toBe('Asked about the spring round.');
+    expect(posted.occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/);
+    const table = screen.getByRole('table', { name: 'Timeline of this record' });
+    expect(within(table).getByText('Asked about the spring round.')).toBeTruthy();
+    expect(screen.queryByRole('form', { name: 'Record on the timeline' })).toBeNull();
+  });
+
+  it('offers no way to record on the timeline to a member who only reads', async () => {
+    stubFetch({
+      [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
+      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: timeline },
+    });
+    open(`/crm/organisations/${id(1)}`);
+    await screen.findByRole('table', { name: 'Timeline of this record' });
+    expect(screen.queryByRole('button', { name: 'Add a note, call or meeting' })).toBeNull();
+  });
+
   it('shows value history to a member who can manage records', async () => {
     stubFetch({
       [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
@@ -489,5 +546,14 @@ describe('person', () => {
       `/crm/organisations/${id(1)}`,
     );
     expect(await screen.findByText(/Nothing has happened with this record yet/)).toBeTruthy();
+  });
+});
+
+describe('times on the timeline form', () => {
+  it("reads a local time in the funder's zone, in summer and winter", () => {
+    expect(instantIn('2026-07-01T09:30', 'Europe/London')).toBe('2026-07-01T08:30:00.000Z');
+    expect(instantIn('2026-12-07T09:30', 'Europe/London')).toBe('2026-12-07T09:30:00.000Z');
+    expect(instantIn('2026-12-07', 'Europe/London')).toBeNull();
+    expect(localNow('Europe/London', new Date('2026-07-01T08:30:00Z'))).toBe('2026-07-01T09:30');
   });
 });
