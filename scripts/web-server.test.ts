@@ -146,6 +146,22 @@ describe('createWebServer', () => {
     expect(robots.headers['cache-control']).toBe('no-cache');
   });
 
+  it('answers an unchanged file with an empty 304, and a changed one in full (#240)', async () => {
+    const robots = await get('/robots.txt');
+    const etag = robots.headers['etag'];
+    expect(etag).toMatch(/^"[\w-]{32}"$/);
+
+    const again = await ask(port, '/robots.txt', { 'if-none-match': `W/${String(etag)}` });
+    expect(again.status).toBe(304);
+    expect(again.body).toBe('');
+    expect(again.headers['etag']).toBe(etag);
+    expect(again.headers['cache-control']).toBe('no-cache');
+
+    const other = await ask(port, '/robots.txt', { 'if-none-match': '"not-this-one"' });
+    expect(other.status).toBe(200);
+    expect(other.body).toBe(robots.body);
+  });
+
   it('answers 404 for a missing file rather than sending the page', async () => {
     const answer = await get('/assets/missing-9z8y.js');
     expect(answer.status).toBe(404);

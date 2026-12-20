@@ -256,6 +256,51 @@ describe('the logo', () => {
   });
 });
 
+describe('what a browser may keep (#240)', () => {
+  it.each(['', '/theme.css', '/logo'])(
+    'lets a browser keep %s for five minutes, and answers a matching ETag with an empty 304',
+    async (suffix) => {
+      const first = await get(`${themed.slug}${suffix}`);
+      expect(first.statusCode).toBe(200);
+      expect(first.headers['cache-control']).toBe('public, max-age=300');
+      const etag = first.headers['etag'];
+      expect(etag).toMatch(/^"[\w-]{32}"$/);
+
+      const again = await api.inject({
+        url: `/api/public/tenants/${themed.slug}${suffix}`,
+        headers: { 'if-none-match': `W/"other", ${String(etag)}` },
+      });
+      expect(again.statusCode).toBe(304);
+      expect(again.body).toBe('');
+      expect(again.headers['etag']).toBe(etag);
+      expect(again.headers['content-type']).toBeUndefined();
+
+      const changed = await api.inject({
+        url: `/api/public/tenants/${themed.slug}${suffix}`,
+        headers: { 'if-none-match': '"something-else"' },
+      });
+      expect(changed.statusCode).toBe(200);
+      expect(changed.rawPayload.equals(first.rawPayload)).toBe(true);
+    },
+  );
+
+  it('keeps no-store on a missing funder and on the reads that are not its look', async () => {
+    for (const suffix of ['', '/theme.css', '/logo']) {
+      const missing = await get(`${suspended.slug}${suffix}`);
+      expect(missing.headers['cache-control']).toBe('no-store');
+      expect(missing.headers['etag']).toBeUndefined();
+    }
+    const rounds = await get(`${themed.slug}/rounds`);
+    expect(rounds.headers['cache-control']).toBe('no-store');
+  });
+
+  it('gives a new ETag when the look changes', async () => {
+    const before = (await get(`${tokened.slug}/theme.css`)).headers['etag'];
+    const other = (await get(`${stale.slug}/theme.css`)).headers['etag'];
+    expect(before).not.toBe(other);
+  });
+});
+
 describe('a tenant that cannot be shown', () => {
   const unknown = testSlug();
 
