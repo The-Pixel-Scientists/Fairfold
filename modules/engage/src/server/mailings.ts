@@ -76,11 +76,26 @@ export function mailingHandlers(deps: EngageDependencies) {
   }
 
   async function listAudienceOptions({ tx }: Args<unknown>): Promise<AudienceOptions> {
-    const [audiences, forms] = await Promise.all([
+    const [audiences, forms, purposes] = await Promise.all([
       deps.audiences.options(tx),
       deps.forms.options(tx),
+      deps.audiences.purposes(tx),
     ]);
-    return { ...audiences, forms: [...forms] };
+    return {
+      ...audiences,
+      forms: [...forms],
+      purposes: purposes.map(({ key, label, archived }) => ({ key, label, archived })),
+    };
+  }
+
+  /** Refuses a purpose people can no longer agree to. */
+  async function checkPurpose(tx: Tx, purpose: string | null): Promise<void> {
+    if (purpose === null) return;
+    const found = (await deps.audiences.purposes(tx)).find(({ key }) => key === purpose);
+    if (found !== undefined && !found.archived) return;
+    throw deps.refuse(400, engageRefusals.purposeNotOffered, [
+      { field: 'body.purpose', message: engageRefusals.purposeNotOffered },
+    ]);
   }
 
   /** Refuses a form a mailing may not ask people to answer. */
@@ -124,6 +139,7 @@ export function mailingHandlers(deps: EngageDependencies) {
   }: Args<{ body: MailingInput }>): Promise<Mailing> {
     const { name, subject, body, audience, purpose, formId } = input.body;
     await checkForm(tx, formId);
+    await checkPurpose(tx, purpose);
     const row = await engageDb(tx)
       .insertInto('engage.mailing')
       .values((eb) => ({
@@ -156,6 +172,7 @@ export function mailingHandlers(deps: EngageDependencies) {
     if (Object.keys(changes).length === 0) return toMailing(tx, before);
     const { name, subject, body, audience, purpose, formId } = input.body;
     if (formId !== before.form_id) await checkForm(tx, formId);
+    if (purpose !== before.purpose) await checkPurpose(tx, purpose);
     const row = await engageDb(tx)
       .updateTable('engage.mailing')
       .set({

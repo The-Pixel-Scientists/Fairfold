@@ -462,6 +462,7 @@ export interface AppTeamMember {
 export interface AppTenant {
   award_currencies: Generated<string[]>;
   base_currency: Generated<string>;
+  consent_purposes: Generated<Json>;
   created_at: Generated<Timestamp>;
   custom_fields: Generated<Json>;
   default_stages: Generated<Json>;

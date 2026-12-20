@@ -10,7 +10,7 @@
 // never holds one long transaction, and a cancelled one stops at the next
 // batch.
 
-import type { ConsentPurpose, MessageKind } from '@pixel-scientists/party/contracts';
+import type { MessageKind } from '@pixel-scientists/party/contracts';
 
 import { engageDb, type Tx } from './context.ts';
 import { readMailingRow } from './read.ts';
@@ -88,7 +88,7 @@ export function mailingSender(sendChecked: SendChecked) {
     for (const delivery of waiting.slice(0, SEND_BATCH)) {
       const result = await sendChecked(tx, {
         personId: delivery.person_id,
-        message: { kind: 'marketing', purpose: mailing.purpose as ConsentPurpose },
+        message: { kind: 'marketing', purpose: mailing.purpose },
         subject: mailing.subject,
         text: mailing.body,
         portalSlug,

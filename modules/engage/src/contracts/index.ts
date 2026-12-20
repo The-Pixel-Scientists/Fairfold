@@ -51,6 +51,7 @@ export {
   audienceEstimateSchema,
   audienceKinds,
   audienceOptionsSchema,
+  purposeOptionSchema,
   audienceSchema,
   deliveryCountsSchema,
   deliveryOutcomeSchema,

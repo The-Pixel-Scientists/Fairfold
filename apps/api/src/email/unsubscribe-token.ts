@@ -5,7 +5,7 @@
 // from a secret for the purpose `unsubscribe`. A random 96-bit nonce; the
 // format and key versions travel in clear as associated data, so a changed
 // byte anywhere fails the tag. The plaintext holds ids and codes only: the
-// tenant, person, consent purpose and channel, the keyed hash of the address
+// tenant, person, the funder's consent purpose key and the channel code, the keyed hash of the address
 // the message went to (so the public route can record the suppression without
 // reading a tenant table), and the issue date. Never an address, name or
 // tenant slug. It is valid for 24 months, and a key version
@@ -15,22 +15,26 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
 
 import { idSchema } from '@pixel-scientists/domain';
+import { consentPurposeKeySchema } from '@pixel-scientists/domain/platform';
 import { unsubscribeTokenSchema } from '@pixel-scientists/party/contracts';
 
 import type { AddressHash } from './suppression-hash.ts';
 
-const FORMAT = 1;
+/** Format 2 holds the purpose's key; format 1 held its place in a list of one, `future_funding`. */
+const FORMAT = 2;
+const FIRST_FORMAT = 1;
+const FIRST_PURPOSES = ['future_funding'] as const;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
 const HEADER_BYTES = 2;
 const HASH_BYTES = 32;
 const MAX_AGE_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 
-/** Purposes and channels by position in the token, so only a code travels. */
-const PURPOSES = ['future_funding'] as const;
+/** Channels by position in the token, so only a code travels. */
 const CHANNELS = ['email', 'sms', 'phone', 'post'] as const;
 
-export type UnsubscribePurpose = (typeof PURPOSES)[number];
+/** A key from the funder's consent purposes. */
+export type UnsubscribePurpose = string;
 export type UnsubscribeChannel = (typeof CHANNELS)[number];
 
 export interface UnsubscribeTarget {
@@ -79,7 +83,7 @@ const plaintext = (target: UnsubscribeTarget, issuedAt: Date): Buffer =>
     [
       target.tenantId,
       target.personId,
-      PURPOSES.indexOf(target.purpose),
+      target.purpose,
       CHANNELS.indexOf(target.channel),
       target.address?.hash.toString('base64url') ?? '',
       target.address?.keyVersion ?? '',
@@ -97,7 +101,7 @@ export function signUnsubscribeToken(
   if (
     !idSchema.safeParse(target.tenantId).success ||
     !idSchema.safeParse(target.personId).success ||
-    !PURPOSES.includes(target.purpose) ||
+    !consentPurposeKeySchema.safeParse(target.purpose).success ||
     !CHANNELS.includes(target.channel) ||
     !isAddress(target.address, target.channel)
   ) {
@@ -124,7 +128,8 @@ export function verifyUnsubscribeToken(
   if (bytes.length < HEADER_BYTES + NONCE_BYTES + TAG_BYTES + 1) return undefined;
   const header = bytes.subarray(0, HEADER_BYTES);
   const key = keys.keys.get(header[1] ?? 0);
-  if (header[0] !== FORMAT || key === undefined) return undefined;
+  const format = header[0];
+  if ((format !== FORMAT && format !== FIRST_FORMAT) || key === undefined) return undefined;
   const nonce = bytes.subarray(HEADER_BYTES, HEADER_BYTES + NONCE_BYTES);
   const sealed = bytes.subarray(HEADER_BYTES + NONCE_BYTES, bytes.length - TAG_BYTES);
   let opened: string;
@@ -146,7 +151,7 @@ export function verifyUnsubscribeToken(
   const target = {
     tenantId,
     personId,
-    purpose: PURPOSES[Number(purpose)],
+    purpose: format === FIRST_FORMAT ? FIRST_PURPOSES[Number(purpose)] : purpose,
     channel: CHANNELS[Number(channel)],
     address,
   };
@@ -155,6 +160,7 @@ export function verifyUnsubscribeToken(
     !idSchema.safeParse(target.tenantId).success ||
     !idSchema.safeParse(target.personId).success ||
     target.purpose === undefined ||
+    !consentPurposeKeySchema.safeParse(target.purpose).success ||
     target.channel === undefined ||
     !isAddress(target.address, target.channel) ||
     !Number.isFinite(issuedAt) ||

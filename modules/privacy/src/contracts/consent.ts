@@ -22,6 +22,8 @@ export const consentHistorySchema = z.strictObject({
   entries: z.array(
     z.strictObject({
       purpose: consentPurposeSchema,
+      /** The funder's name for the purpose now. */
+      purposeLabel: z.string(),
       channel: consentChannelSchema,
       state: consentStateSchema,
       privacyNoticeVersion: z.string(),

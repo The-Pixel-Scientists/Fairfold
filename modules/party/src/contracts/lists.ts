@@ -5,6 +5,8 @@
 
 import { z } from 'zod';
 
+import { consentPurposeKeySchema } from '@pixel-scientists/domain/platform';
+
 import { choice, partyMessages } from './messages.ts';
 
 /** An organisation's legal form, with the words the apps show for it. */
@@ -49,16 +51,14 @@ export const relationshipTypeRules = {
   { readonly label: string; readonly from: PartyKind; readonly to: PartyKind }
 >;
 
-/** What a person agrees to be contacted about. */
-export const consentPurposes = ['future_funding'] as const;
+/**
+ * What a person agrees to be contacted about: a key from the funder's own
+ * consent purposes (packages/domain/src/platform/consent-purposes.ts), which
+ * the server checks against the tenant's list before it writes one.
+ */
+export type ConsentPurpose = string;
 
-export type ConsentPurpose = (typeof consentPurposes)[number];
-
-export const consentPurposeSchema = z.enum(consentPurposes);
-
-export const consentPurposeLabels = {
-  future_funding: 'Future funding opportunities',
-} as const satisfies Record<ConsentPurpose, string>;
+export const consentPurposeSchema = consentPurposeKeySchema;
 
 /** Electronic marketing consent is given per channel. */
 export const consentChannels = ['email', 'sms', 'phone', 'post'] as const;

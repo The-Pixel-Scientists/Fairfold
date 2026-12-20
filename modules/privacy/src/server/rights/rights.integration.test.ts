@@ -91,6 +91,7 @@ function fakeRights(tx: Tx, member: string, fail = false): SubjectRights {
         : [
             {
               purpose: 'future_funding',
+              purposeLabel: 'Future funding opportunities',
               channel: 'email',
               state: 'given',
               privacyNoticeVersion: '2026-01',

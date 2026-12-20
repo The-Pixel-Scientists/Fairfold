@@ -23,6 +23,7 @@ import {
   type Profile,
   type ProfileInput,
   changeRequestMessages,
+  partyMessages,
 } from '../contracts/index.ts';
 import {
   consoleOrganisation,
@@ -39,6 +40,7 @@ import {
   personIdForUser,
 } from './people.ts';
 import { changesNeedApproval } from './change-requests.ts';
+import { consentPurposesIn, purposeAllows } from './purposes.ts';
 import { partyDb, type Tx } from './tables.ts';
 
 /** What the platform gives a handler for audit, bound to the request's transaction and actor. */
@@ -169,6 +171,9 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
   }: Args<{ body: ConsentChange }>): Promise<Consent> {
     const personId = await ownPerson(tx, context);
     const { purpose, channel, state, privacyNoticeVersion } = input.body;
+    if (!purposeAllows(await consentPurposesIn(tx), purpose, state)) {
+      throw refuse?.(400, partyMessages.purposeNotOffered) ?? notFound();
+    }
     const row = await partyDb(tx)
       .insertInto('party.consent')
       .values((eb) => ({

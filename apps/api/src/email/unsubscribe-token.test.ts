@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { randomUUID } from 'node:crypto';
+import { createCipheriv, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
@@ -113,9 +113,40 @@ describe('unsubscribe token', () => {
     expect(verifyUnsubscribeToken(keys, token, new Date('2026-12-01T00:00:00Z'))).toBeUndefined();
   });
 
+  it("carries the funder's own purpose key, the longest a key can be", () => {
+    const own = { ...target, purpose: `a${'b'.repeat(39)}` };
+    const token = signUnsubscribeToken(keys, own);
+
+    expect(token).toMatch(/^[A-Za-z0-9_-]{32,512}$/);
+    expect(verifyUnsubscribeToken(keys, token)).toEqual(own);
+  });
+
+  it('still reads a link from before purposes were keys, as the first purpose', () => {
+    // Format 1 held the purpose as its place in a list of one.
+    const header = Buffer.from([1, 1]);
+    const nonce = randomBytes(12);
+    const key = Buffer.from(hkdfSync('sha256', SECRET, '', 'tps-unsubscribe', 32));
+    const cipher = createCipheriv('aes-256-gcm', key, nonce, { authTagLength: 16 });
+    cipher.setAAD(header);
+    const plain = [
+      target.tenantId,
+      target.personId,
+      0,
+      0,
+      address.hash.toString('base64url'),
+      address.keyVersion,
+      Math.floor(Date.now() / 1000),
+    ].join('.');
+    const sealed = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
+    const token = Buffer.concat([header, nonce, sealed, cipher.getAuthTag()]).toString('base64url');
+
+    expect(verifyUnsubscribeToken(keys, token)).toEqual(target);
+  });
+
   it('is never made from a target that is not valid', () => {
     expect(() => signUnsubscribeToken(keys, { ...target, personId: 'not-an-id' })).toThrow();
-    expect(() => signUnsubscribeToken(keys, { ...target, purpose: 'other' as never })).toThrow();
+    expect(() => signUnsubscribeToken(keys, { ...target, purpose: 'Not a key' })).toThrow();
+    expect(() => signUnsubscribeToken(keys, { ...target, purpose: 'a.b' })).toThrow();
     expect(() => signUnsubscribeToken(keys, { ...target, channel: 'fax' as never })).toThrow();
     expect(() => signUnsubscribeToken(keys, { ...target, address: null })).toThrow();
     expect(() =>

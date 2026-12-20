@@ -97,12 +97,13 @@ afterAll(async () => {
 });
 
 describe('partyConsentHistory', { timeout: 30_000 }, () => {
-  it('returns every choice, oldest first, with the five fields and nothing about who recorded it', async () => {
+  it("returns every choice, oldest first, with the five fields, the purpose's name now, and nothing about who recorded it", async () => {
     await consent(a, personA, { state: 'given', recorded_at: '2026-10-01T09:00:00Z' });
     await consent(a, personA, { state: 'withdrawn', recorded_at: '2026-11-01T09:00:00Z' });
     expect(await readHistory(a, personA)).toEqual([
       {
         purpose: 'future_funding',
+        purposeLabel: 'Future funding opportunities',
         channel: 'email',
         state: 'given',
         privacyNoticeVersion: '2026-10.1',
@@ -110,6 +111,7 @@ describe('partyConsentHistory', { timeout: 30_000 }, () => {
       },
       {
         purpose: 'future_funding',
+        purposeLabel: 'Future funding opportunities',
         channel: 'email',
         state: 'withdrawn',
         privacyNoticeVersion: '2026-10.1',

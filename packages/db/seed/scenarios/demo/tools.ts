@@ -450,6 +450,22 @@ We will write again with the date and how to book.
 
 Hollinsea Community Foundation`;
 
+/** The demo funder's consent purposes: the default, and its events. */
+const DEMO_PURPOSES = [
+  {
+    key: 'future_funding',
+    label: 'Future funding opportunities',
+    description: 'News about future funding rounds',
+    archived: false,
+  },
+  {
+    key: 'events',
+    label: 'Events and workshops',
+    description: 'Invitations to our events and workshops',
+    archived: false,
+  },
+];
+
 async function writeCommunications(writer: PartWriter): Promise<void> {
   const { client, insert, tenant, tenantId } = writer;
   const manager = writer.member('programme_manager');
@@ -468,10 +484,31 @@ async function writeCommunications(writer: PartWriter): Promise<void> {
   );
   if (applicants.length < 4) throw new Error('The demo funder has too few applicants to mail.');
 
+  // The funder asks about events too (migration 0362), so the settings page and the mailing form show two purposes.
+  await client.query('UPDATE app.tenant SET consent_purposes = $2 WHERE id = $1', [
+    tenantId,
+    JSON.stringify({ purposes: DEMO_PURPOSES }),
+  ]);
+
   // Most agreed when they applied. The last two never did, and one who agreed has since said no.
+  // Every other one who agreed also wants to hear about events.
   const agreed = applicants.slice(0, -2);
   const withdrew = agreed.at(-1);
   await backdated(client, [], async () => {
+    for (const [index, { id }] of agreed.entries()) {
+      if (index % 2 === 1 || id === withdrew?.id) continue;
+      await insert('party.consent', {
+        tenant_id: tenantId,
+        person_id: id,
+        purpose: 'events',
+        channel: 'email',
+        state: 'given',
+        privacy_notice_version: PRIVACY_NOTICE_VERSION,
+        source: 'staff',
+        recorded_at: daysFromNow(-60 + index),
+        recorded_by: officer,
+      });
+    }
     for (const [index, { id }] of agreed.entries()) {
       await insert('party.consent', {
         tenant_id: tenantId,

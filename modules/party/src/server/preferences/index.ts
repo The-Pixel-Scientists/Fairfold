@@ -12,13 +12,14 @@ import type { DB } from '@pixel-scientists/db/generated/party';
 import type { Id } from '@pixel-scientists/domain';
 
 import {
-  consentPurposes,
+  partyMessages,
   portalConsentChannels,
   type ConsentChange,
   type Preferences,
 } from '../../contracts/index.ts';
 import type { PartyContext } from '../handlers.ts';
 import { ensurePersonForUser, personIdForUser } from '../people.ts';
+import { consentPurposesIn, purposeAllows } from '../purposes.ts';
 import { partyDb, type Tx } from '../tables.ts';
 
 interface Args<I> {
@@ -34,6 +35,7 @@ const kind = (c: { purpose: string; channel: string }): string => `${c.purpose}:
 const CONSENT_FIELDS = ['purpose', 'channel', 'state', 'privacy_notice_version'] as const;
 
 async function readPreferences(tx: Tx, personId: Id | null): Promise<Preferences> {
+  const purposes = await consentPurposesIn(tx);
   const current =
     personId === null
       ? []
@@ -44,18 +46,33 @@ async function readPreferences(tx: Tx, personId: Id | null): Promise<Preferences
           .where('person_id', '=', personId)
           .execute();
   return {
-    preferences: consentPurposes.flatMap((purpose) =>
-      portalConsentChannels.map((channel) => {
+    preferences: purposes.flatMap(({ key: purpose, description, archived }) =>
+      portalConsentChannels.flatMap((channel) => {
         const row = current.find((c) => c.purpose === purpose && c.channel === channel);
         const state: State =
           row === undefined ? null : row.suppressed === true ? 'withdrawn' : (row.state as State);
-        return { purpose, channel, state, recordedAt: row?.recorded_at?.toISOString() ?? null };
+        if (archived && state !== 'given') return [];
+        return [
+          {
+            purpose,
+            description,
+            archived,
+            channel,
+            state,
+            recordedAt: row?.recorded_at?.toISOString() ?? null,
+          },
+        ];
       }),
     ),
   };
 }
 
-export function preferenceHandlers() {
+export interface PreferenceDependencies {
+  /** A change the person can fix, in words that show nothing they sent. */
+  readonly refuse: (status: 400, detail: string) => Error;
+}
+
+export function preferenceHandlers({ refuse }: PreferenceDependencies) {
   async function getPreferences({ tx, context }: Args<unknown>): Promise<Preferences> {
     return readPreferences(tx, await personIdForUser(tx, context.session.userId));
   }
@@ -81,6 +98,9 @@ export function preferenceHandlers() {
       }
     }
     const { purpose, channel, state, privacyNoticeVersion } = input.body;
+    if (!purposeAllows(await consentPurposesIn(tx), purpose, state)) {
+      throw refuse(400, partyMessages.purposeNotOffered);
+    }
     const before = await readPreferences(tx, personId);
     const current = before.preferences.find((p) => kind(p) === kind(input.body));
     if (current?.state === state) return before;

@@ -54,7 +54,7 @@ export function sendingHandlers(deps: EngageDependencies) {
   ): Promise<{ people: readonly string[]; purpose: ConsentPurpose }> {
     const audience = audienceOf(row);
     if (audience === null || row.purpose === null) throw deps.refuse(409, incomplete);
-    const purpose = row.purpose as ConsentPurpose;
+    const purpose = row.purpose;
     const people = await deps.audiences.people(tx, audience, purpose, MAX_RECIPIENTS + 1);
     if (people === null) throw deps.refuse(409, engageRefusals.audienceGone);
     if (people.length > MAX_RECIPIENTS) throw deps.refuse(409, engageRefusals.tooMany);
