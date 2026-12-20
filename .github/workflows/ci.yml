@@ -5,7 +5,9 @@
 # on PostgreSQL 16; end-to-end and axe tests, in shards, against the dev
 # servers and production builds; the stack's release images, with the same
 # tests run against them; licences; pnpm audit; Semgrep; gitleaks; Trivy; and
-# SBOMs from Syft. Every night, `pnpm check` runs on Windows, and the licence
+# SBOMs from Syft. A draft pull request runs the browser tests in Chromium
+# only, on fewer shards; marking it ready for review runs the full set, as
+# does every push to main. Every night, `pnpm check` runs on Windows, and the licence
 # check, pnpm audit and Trivy run again, so a new advisory against an
 # unchanged lockfile is caught.
 #
@@ -20,6 +22,8 @@ name: CI
 
 on:
   pull_request:
+    # ready_for_review runs the full browser set once a draft is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   schedule:
@@ -29,9 +33,14 @@ on:
 permissions:
   contents: read
 
+# Only the newest run for a branch or pull request is worth finishing, so a
+# new push cancels the one in progress, on main as well as on pull requests.
+# The organisation's runners are shared with other repositories, and a run
+# here takes about 35 of them. The nightly run has a group of its own, so a
+# push to main never cancels it and it never cancels a push's run.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
+  cancel-in-progress: true
 
 # A step with no shell runs as `bash -e`, without pipefail, so a failure
 # before a pipe (the stack's specs go through `tee`) would pass.
@@ -164,7 +173,9 @@ jobs:
         run: pnpm test:db
 
   # Playwright splits the specs between the shards, a whole file at a time.
-  # Add a shard when the slowest one passes about 45 minutes.
+  # Add a shard when the slowest one passes about 45 minutes. A draft pull
+  # request leaves out the @a11y specs in Firefox and WebKit, which are about
+  # 44% of the tests, so it runs on six shards, not ten.
   e2e:
     name: End-to-end and accessibility tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     if: github.event_name != 'schedule'
@@ -173,7 +184,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: >-
+          ${{ fromJSON(github.event.pull_request.draft == true && '[1, 2, 3, 4, 5, 6]'
+          || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]') }}
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
       # The development ports (PORT_RANGE in scripts/dev-names.ts) sit inside
@@ -202,6 +215,7 @@ jobs:
       - name: Run the shard's specs against the dev servers, production builds and gallery build
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          TPS_E2E_CHROMIUM_ONLY: ${{ github.event.pull_request.draft == true && '1' || '' }}
         run: pnpm test:e2e --shard="$SHARD"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -217,62 +231,34 @@ jobs:
   # its own stack, a whole file at a time. The manager journeys run in three
   # more parts, one for each scenario they need, so none has to reseed, and
   # the wave 1 journeys in one more, on their own seed (e2e/wave1/). The
-  # release images are scanned once, in the specs' first shard.
+  # release images are scanned once, in the specs' first shard. Every journey
+  # runs again in Firefox and in WebKit (Safari's engine), except on a draft
+  # pull request, which runs them in Chromium only.
   stack:
-    name: Stack in containers, with end-to-end and accessibility tests (${{ matrix.part }})
+    name: >-
+      Stack in containers, with end-to-end and accessibility tests (${{ matrix.part }}${{
+      matrix.browser == 'firefox' && ', Firefox' || matrix.browser == 'webkit' && ', WebKit' || '' }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
+        browser: >-
+          ${{ fromJSON(github.event.pull_request.draft == true && '["chromium"]'
+          || '["chromium", "firefox", "webkit"]') }}
+        part: [manager journeys, review journeys, programme journey, wave 1 journeys]
+        # The first four add a part's settings to it in every browser. The
+        # spec shards match no part above, so each is a job of its own, in
+        # Chromium (no browser means Chromium).
         include:
-          - { part: 'specs, 1 of 3', scenario: configured, shard: 1/3 }
-          - { part: 'specs, 2 of 3', scenario: configured, shard: 2/3 }
-          - { part: 'specs, 3 of 3', scenario: configured, shard: 3/3 }
           - { part: 'manager journeys', scenario: configured, journeys: MANAGER_JOURNEYS }
           - { part: 'review journeys', scenario: applications, journeys: REVIEW_JOURNEYS }
           - { part: 'programme journey', scenario: base, journeys: PROGRAMME_JOURNEY }
           - { part: 'wave 1 journeys', scenario: wave1 }
-          # Every journey again in Firefox and in WebKit (Safari's engine).
-          - {
-              part: 'manager journeys, Firefox',
-              scenario: configured,
-              journeys: MANAGER_JOURNEYS,
-              browser: firefox,
-            }
-          - {
-              part: 'review journeys, Firefox',
-              scenario: applications,
-              journeys: REVIEW_JOURNEYS,
-              browser: firefox,
-            }
-          - {
-              part: 'programme journey, Firefox',
-              scenario: base,
-              journeys: PROGRAMME_JOURNEY,
-              browser: firefox,
-            }
-          - { part: 'wave 1 journeys, Firefox', scenario: wave1, browser: firefox }
-          - {
-              part: 'manager journeys, WebKit',
-              scenario: configured,
-              journeys: MANAGER_JOURNEYS,
-              browser: webkit,
-            }
-          - {
-              part: 'review journeys, WebKit',
-              scenario: applications,
-              journeys: REVIEW_JOURNEYS,
-              browser: webkit,
-            }
-          - {
-              part: 'programme journey, WebKit',
-              scenario: base,
-              journeys: PROGRAMME_JOURNEY,
-              browser: webkit,
-            }
-          - { part: 'wave 1 journeys, WebKit', scenario: wave1, browser: webkit }
+          - { part: 'specs, 1 of 3', scenario: configured, shard: 1/3 }
+          - { part: 'specs, 2 of 3', scenario: configured, shard: 2/3 }
+          - { part: 'specs, 3 of 3', scenario: configured, shard: 3/3 }
     # Patterns that match spec file names. A run whose pattern matches no
     # test fails.
     env:

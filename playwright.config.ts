@@ -12,7 +12,8 @@
 //   console-production, portal-production  production builds, served by
 //                                          scripts/web-server.ts as the release
 //                                          images serve them, under the policy.
-// The @a11y specs also run on the production builds in Firefox and WebKit.
+// The @a11y specs also run on the production builds in Firefox and WebKit,
+// unless TPS_E2E_CHROMIUM_ONLY=1, which CI sets on draft pull requests.
 // Tests tagged @gallery use the development-only component gallery, which
 // production builds leave out: console-gallery runs them, under the policy,
 // against a build made with NODE_ENV=development. The csp-console and
@@ -53,6 +54,7 @@ import { publicKeyHash, STACK_CERTIFICATE } from './scripts/stack.ts';
 const { ports, stackProject } = currentDevNames();
 const ci = Boolean(process.env['CI']);
 const stack = process.env['TPS_E2E_STACK'] === '1';
+const chromiumOnly = process.env['TPS_E2E_CHROMIUM_ONLY'] === '1';
 const stackBrowsers = {
   chromium: 'Desktop Chrome',
   firefox: 'Desktop Firefox',
@@ -181,10 +183,14 @@ const projects = stack
       project('portal', 'portal', ports.portal, { grepInvert: /@api/ }),
       project('console-production', 'console', ports.consoleBuild, withoutStack),
       project('portal-production', 'portal', ports.portalBuild, withoutStack),
-      a11yProject('console', ports.consoleBuild, 'Firefox'),
-      a11yProject('console', ports.consoleBuild, 'WebKit'),
-      a11yProject('portal', ports.portalBuild, 'Firefox'),
-      a11yProject('portal', ports.portalBuild, 'WebKit'),
+      ...(chromiumOnly
+        ? []
+        : [
+            a11yProject('console', ports.consoleBuild, 'Firefox'),
+            a11yProject('console', ports.consoleBuild, 'WebKit'),
+            a11yProject('portal', ports.portalBuild, 'Firefox'),
+            a11yProject('portal', ports.portalBuild, 'WebKit'),
+          ]),
       project('console-gallery', 'console', ports.galleryBuild, { grep: /@gallery/ }),
       project('csp-console', 'console', ports.consoleBuild, policyChecks),
       project('csp-portal', 'portal', ports.portalBuild, policyChecks),
