@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { consentPurposes } from '@pixel-scientists/party/contracts';
+import { DEFAULT_CONSENT_PURPOSE } from '@pixel-scientists/domain/platform';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -30,8 +30,8 @@ const no = () =>
   });
 
 describe('future funding', () => {
-  it('is the only purpose, which the screens rely on until another is added', () => {
-    expect(consentPurposes).toEqual(['future_funding']);
+  it('asks about the default purpose, which every funder starts with', () => {
+    expect(DEFAULT_CONSENT_PURPOSE).toBe('future_funding');
   });
 
   it('asks a yes or no question about email, names the funder, and shows the privacy notice version', async () => {

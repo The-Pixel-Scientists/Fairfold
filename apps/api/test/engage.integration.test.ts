@@ -397,7 +397,9 @@ describe('a draft', () => {
       { name: ' ' },
       { audience: { kind: 'postcode' } },
       { audience: { kind: 'list' } },
+      // A key the funder does not have: the API checks it against the funder's purposes.
       { purpose: 'anything' },
+      { purpose: 'Not a key' },
       { body: 'x'.repeat(20_001) },
     ]) {
       const problem = await answer<Problem>(send('POST', MAILINGS, mailingBody(change)), 400);
@@ -444,9 +446,13 @@ describe('an audience', () => {
     await rowsOf(t.tenantA, 'UPDATE crm.list SET archived_at = now() WHERE id = $1', [archived]);
     const theirs = await aList(t.tenantB, t.managerB, []);
 
-    const { lists } = await answer<{ lists: { id: string; name: string }[] }>(
-      send('GET', '/console/mailing-audiences'),
-    );
+    const { lists, purposes } = await answer<{
+      lists: { id: string; name: string }[];
+      purposes: unknown[];
+    }>(send('GET', '/console/mailing-audiences'));
+    expect(purposes).toEqual([
+      { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+    ]);
     const ids = lists.map(({ id }) => id);
     expect(ids).toContain(list);
     expect(ids).not.toContain(archived);

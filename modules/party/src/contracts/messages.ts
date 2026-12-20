@@ -39,6 +39,8 @@ export const partyMessages = {
     'This number was checked against its register, so it stays. Change the number if it is wrong.',
   suppressionReason:
     'Choose a reason: unsubscribed, bounced, complained, Fundraising Preference Service request or staff entry.',
+  purposeNotOffered:
+    'Choose one of the things this funder offers to contact you about. Refresh the page to see them.',
   skipCode:
     'Choose a reason the message was not sent: no consent, consent withdrawn, suppressed, erased or no address.',
 } as const;

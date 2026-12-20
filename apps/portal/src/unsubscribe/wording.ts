@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { DEFAULT_CONSENT_PURPOSE } from '@pixel-scientists/domain/platform';
 import type { ConsentChannel, ConsentPurpose } from '@pixel-scientists/party/contracts';
-
-/** A new purpose or channel fails the type check until it has words. */
-const purposeWords = {
-  future_funding: 'future funding',
-} as const satisfies Record<ConsentPurpose, string>;
 
 const channelWords = {
   email: 'emails',
@@ -14,7 +10,20 @@ const channelWords = {
   post: 'post',
 } as const satisfies Record<ConsentChannel, string>;
 
-/** "emails about future funding". */
+const oneOf = {
+  email: 'email',
+  sms: 'text message',
+  phone: 'phone call',
+  post: 'letter',
+} as const satisfies Record<ConsentChannel, string>;
+
+/**
+ * "emails about future funding", or "this kind of email" for one of the
+ * funder's own purposes: the link holds no words, and the page shows no
+ * tenant's settings before the person is known.
+ */
 export function whatStops(purpose: ConsentPurpose, channel: ConsentChannel): string {
-  return `${channelWords[channel]} about ${purposeWords[purpose]}`;
+  return purpose === DEFAULT_CONSENT_PURPOSE
+    ? `${channelWords[channel]} about future funding`
+    : `this kind of ${oneOf[channel]}`;
 }

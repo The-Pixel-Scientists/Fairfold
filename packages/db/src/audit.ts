@@ -85,8 +85,8 @@ export function keptChanges(changes: AuditChanges): Record<string, FieldChange> 
  * values, or by the marker for stored tokens that no longer pass. A tenant's
  * own words are recorded as a short list of `key: word`, and its default
  * stages as the list of their names, its menu layout as a short list of
- * changed sections and pages, and its own fields as a short list of changed
- * definitions: all are set-up, never about a person.
+ * changed sections and pages, its own fields as a short list of changed
+ * definitions, and its consent purposes as a short list of changed purposes: all are set-up, never about a person.
  * A role's permissions are kept in full, however many, since who can do what
  * is what an auditor reads a role change for; each must be in the catalogue.
  * An application's countries are kept as the codes taken off or added, each
@@ -99,6 +99,7 @@ const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
   'app.tenant.default_stages': (value) => isShortList(value, STAGE_NAME),
   'app.tenant.navigation': (value) => isShortList(value, NAVIGATION_ENTRY),
   'app.tenant.custom_fields': (value) => isShortList(value, CUSTOM_FIELD_ENTRY),
+  'app.tenant.consent_purposes': (value) => isShortList(value, CONSENT_PURPOSE_ENTRY),
   'app.tenant_role.permissions': (value) =>
     Array.isArray(value) &&
     value.length <= PERMISSIONS.size &&
@@ -116,6 +117,8 @@ const STAGE_NAME = /^.{1,60}$/u;
 const NAVIGATION_ENTRY = /^(?:section|page) [a-z][a-z0-9_]{0,39}: .{1,40}$/u;
 /** `field region: Region (one choice from a list, grant, internal)`: one of the tenant's own fields. */
 const CUSTOM_FIELD_ENTRY = /^field [a-z][a-z0-9_]{1,39}: .{1,160}$/u;
+/** `purpose key: Label`, with ` (archived)` for one no longer offered. */
+const CONSENT_PURPOSE_ENTRY = /^purpose [a-z][a-z0-9_]{1,39}: .{1,150}$/u;
 /** `work GB` or `benefit KE`: a country code named with its list. */
 const COUNTRY_CHANGE = /^(?:work|benefit) [A-Z]{2}$/;
 /** Both lists' worth of countries: 60 each (grants contracts MAX_COUNTRIES). */

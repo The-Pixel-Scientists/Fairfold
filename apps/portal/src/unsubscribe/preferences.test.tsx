@@ -21,6 +21,8 @@ const choices = (state: 'given' | 'withdrawn' | null) => ({
     preferences: [
       {
         purpose: 'future_funding',
+        description: 'News about future funding rounds',
+        archived: false,
         channel: 'email',
         state,
         recordedAt: state === null ? null : '2027-01-04T10:00:00.000Z',

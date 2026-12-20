@@ -105,7 +105,7 @@ type PartyTables = {
     id: Generated<string>;
     tenant_id: string;
     person_id: string;
-    purpose: 'future_funding';
+    purpose: string;
     channel: ConsentChannel;
     state: 'given' | 'withdrawn';
     privacy_notice_version: string;

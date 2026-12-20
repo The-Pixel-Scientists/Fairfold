@@ -90,6 +90,8 @@ export const engageRefusals = {
   formNotOpen:
     'This form is not published for people to answer when signed in. Choose another form, or none.',
   noForm: "This mailing doesn't ask anyone to answer a form.",
+  purposeNotOffered:
+    'People can no longer agree to hear about this. Choose another purpose for the mailing.',
 } as const;
 
 /** How far ahead a mailing may be set to send. */

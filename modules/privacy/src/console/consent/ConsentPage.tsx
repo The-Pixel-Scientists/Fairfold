@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { consentChannelLabels, consentPurposeLabels } from '@pixel-scientists/party/contracts';
+import { consentChannelLabels } from '@pixel-scientists/party/contracts';
 import { DataTable, EmptyState, PageHeader } from '@pixel-scientists/ui';
 
 import { getConsentHistory } from '../../contracts/index.ts';
@@ -47,7 +47,7 @@ export function ConsentPage({ personId }: { personId: string }) {
               {
                 key: 'purpose',
                 header: 'Purpose',
-                cell: (row) => consentPurposeLabels[row.purpose],
+                cell: (row) => row.purposeLabel,
               },
               {
                 key: 'channel',

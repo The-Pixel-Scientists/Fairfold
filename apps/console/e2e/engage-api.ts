@@ -165,6 +165,7 @@ export async function stubEngage(
       lists: [{ id: listId, name: 'Newsletter readers' }],
       segments: [{ id: uuid(3), name: 'Past applicants' }],
       forms: [],
+      purposes: [{ key: 'future_funding', label: 'Future funding opportunities', archived: false }],
     }),
     'GET /console/mailing-templates': ok({ templates: [] }),
     'POST /console/mailings': (body) => {

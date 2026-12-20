@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
+import { consentPurposesSettingSchema } from '../consent-purposes.ts';
 import { customFieldsSchema } from '../fields.ts';
 import { navigationLayoutSchema, navigationSettingsResponseSchema } from '../navigation.ts';
 import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
@@ -98,6 +99,25 @@ export const updateCustomFields = defineRoute({
   summary: "Save the tenant's own fields: their names, types, choices, records and classification",
   body: customFieldsSchema,
   responses: { 200: customFieldsSchema },
+});
+
+export const getConsentPurposes = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/settings/consent-purposes',
+  summary: 'Read what people can agree to be contacted about',
+  responses: { 200: consentPurposesSettingSchema },
+});
+
+/** A saved key stays: archive a purpose rather than removing it. */
+export const updateConsentPurposes = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/settings/consent-purposes',
+  summary:
+    'Save what people can agree to be contacted about: names, descriptions and which are archived',
+  body: consentPurposesSettingSchema,
+  responses: { 200: consentPurposesSettingSchema },
 });
 
 export const getTheme = defineRoute({
@@ -207,6 +227,8 @@ export const settingsRoutes = {
   updateNavigation,
   getCustomFields,
   updateCustomFields,
+  getConsentPurposes,
+  updateConsentPurposes,
   getTheme,
   updateTheme,
   updateThemeTokens,

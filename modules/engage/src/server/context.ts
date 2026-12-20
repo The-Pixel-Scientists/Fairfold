@@ -6,7 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/engage';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { ConsentPurposeDefinition, FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ConsentPurpose, MayContact, MessageKind } from '@pixel-scientists/party/contracts';
 
 import type { Audience, AudienceOptions, EngageAuditAction } from '../contracts/index.ts';
@@ -44,7 +44,9 @@ export interface EngageContext {
  */
 export interface Audiences {
   /** The lists and segments there are to choose from. */
-  options(tx: Tx): Promise<Omit<AudienceOptions, 'forms'>>;
+  options(tx: Tx): Promise<Omit<AudienceOptions, 'forms' | 'purposes'>>;
+  /** The funder's consent purposes, archived ones included, in the order people see them. */
+  purposes(tx: Tx): Promise<readonly ConsentPurposeDefinition[]>;
   /**
    * The people in the audience, each once: everyone who agreed to the
    * purpose, or the people on the list or in the segment with the current

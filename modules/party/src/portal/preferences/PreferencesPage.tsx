@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// "How we contact you": one yes or no choice for each purpose and channel the
-// contract lists, saved one at a time. The person is never named in a request;
+// "How we contact you": one yes or no choice for each purpose the funder
+// offers and each channel, saved one at a time. The person is never named in a request;
 // the server finds them from the session.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
@@ -31,9 +31,9 @@ const options = [
 type Preference = Preferences['preferences'][number];
 
 function Row({ preference }: { preference: Preference }) {
-  const { purpose, channel } = preference;
+  const { purpose, channel, description } = preference;
   const field = `preference-${purpose}-${channel}`;
-  const label = preferenceLabel(purpose, channel);
+  const label = preferenceLabel(description, channel);
   const [saved, setSaved] = useState(preference.state);
   const [choice, setChoice] = useState<string>(preference.state ?? '');
   const [status, setStatus] = useState('');
@@ -65,9 +65,11 @@ function Row({ preference }: { preference: Preference }) {
         name={field}
         legend={label}
         hint={
-          saved === 'withdrawn'
-            ? 'You turned this off. You can turn it back on here.'
-            : 'You can change your choice at any time.'
+          preference.archived
+            ? 'We have stopped sending these. You can still turn this off.'
+            : saved === 'withdrawn'
+              ? 'You turned this off. You can turn it back on here.'
+              : 'You can change your choice at any time.'
         }
         options={options}
         value={choice}
