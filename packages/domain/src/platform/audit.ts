@@ -116,6 +116,8 @@ export const platformAuditActions = defineAuditActions('platform', [
   // Values are currency codes, a rate and its date.
   'platform.currencies.updated',
   'platform.exchange_rate.recorded',
+  // A funder's days off changed. Values are the whole list of dates, before and after.
+  'platform.days_off.updated',
   // A task changed: where it stands, who does it, when it is due (issue 179).
   // Values are ids, statuses and dates, never a title or its detail.
   'platform.task.added',
