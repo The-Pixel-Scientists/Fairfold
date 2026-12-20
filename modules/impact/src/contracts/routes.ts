@@ -11,7 +11,9 @@
 //   set, change and remove targets. Each framework change records a config
 //   version.
 // - Members who record results add, correct and remove results with their
-//   evidence, and add and remove learning notes.
+//   evidence, and add and remove learning notes. Evidence is uploaded first,
+//   scanned and stored unlinked, and a result links it by id when it is
+//   recorded or corrected. Members who view outcomes download it.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -265,6 +267,25 @@ export const removeResult = defineRoute({
   responses: { 204: null },
 });
 
+export const uploadResultEvidence = defineRoute({
+  ...record,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/indicator-evidence-files',
+  summary: "Upload a file to add to a result's evidence, scanned before it is stored",
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: fileViewSchema },
+});
+
+export const downloadResultEvidence = defineRoute({
+  ...read,
+  params: z.strictObject({ resultId: idSchema, fileId: idSchema }),
+  method: 'GET',
+  path: '/console/indicator-results/:resultId/evidence/:fileId',
+  summary: 'Download an evidence file from a result, recording the read',
+  responses: { 200: { raw: fileTypes } },
+});
+
 export const listLearningNotes = defineRoute({
   ...read,
   ...framework,
@@ -419,6 +440,8 @@ export const impactRoutes = {
   createResult,
   updateResult,
   removeResult,
+  uploadResultEvidence,
+  downloadResultEvidence,
   listLearningNotes,
   createLearningNote,
   removeLearningNote,

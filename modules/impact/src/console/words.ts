@@ -84,3 +84,10 @@ export function formatDay(date: string): string {
 
 export const formatPeriod = (start: string, end: string) =>
   `${formatDay(start)} to ${formatDay(end)}`;
+
+/** A file's name without its type, as a first caption: "Attendance summary.pdf" is "Attendance summary". */
+export function captionFrom(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const stem = (dot > 0 ? name.slice(0, dot) : name).replace(/[_]+/g, ' ').trim();
+  return (stem === '' ? name : stem).slice(0, 200).trim();
+}

@@ -72,6 +72,7 @@ export {
   createTarget,
   downloadFigureEvidence,
   downloadReportedEvidence,
+  downloadResultEvidence,
   getApplicantFigures,
   getFramework,
   getFrameworkHistory,
@@ -95,6 +96,7 @@ export {
   reportFigure,
   updateResult,
   updateTarget,
+  uploadResultEvidence,
   withdrawFigure,
 } from './routes.ts';
 export {
