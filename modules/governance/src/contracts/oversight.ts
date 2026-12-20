@@ -16,6 +16,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { memberSchema } from './members.ts';
+import { meetingStatuses } from './meetings.ts';
 import { governanceMessages, says } from './messages.ts';
 import { dateSchema } from './schemas.ts';
 
@@ -137,3 +138,36 @@ export const termsEndingSchema = z.object({
 });
 
 export type TermsEnding = z.infer<typeof termsEndingSchema>;
+
+/** How many meetings the overview lists in each part. */
+export const OVERVIEW_MEETINGS = 5;
+
+const overviewMeetingSchema = z.object({
+  id: idSchema,
+  boardId: idSchema,
+  boardName: z.string(),
+  title: z.string(),
+  heldOn: dateSchema,
+  status: z.enum(meetingStatuses),
+  decisionCount: z.int().min(0),
+});
+
+/**
+ * Governance at a glance (#243): the next meetings, the meetings whose
+ * decisions and minutes still need finishing, and this year's counts.
+ */
+export const governanceOverviewSchema = z.object({
+  /** The funder's today, which every date here is counted from. */
+  today: dateSchema,
+  /** Planned meetings from today on, soonest first. */
+  upcoming: z.array(overviewMeetingSchema),
+  /** Meetings held, or due to have been, whose minutes are not approved, oldest first. */
+  unfinished: z.array(overviewMeetingSchema),
+  unfinishedCount: z.int().min(0),
+  /** Meetings held, and decisions recorded at them, since 1 January. */
+  meetingsThisYear: z.int().min(0),
+  decisionsThisYear: z.int().min(0),
+});
+
+export type GovernanceOverview = z.infer<typeof governanceOverviewSchema>;
+export type OverviewMeeting = GovernanceOverview['upcoming'][number];

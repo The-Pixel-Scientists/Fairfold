@@ -8,6 +8,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   getBoard,
   getBoardAttendance,
+  getGovernanceOverview,
   getMeeting,
   getMeetingAttendance,
   listBoards,
@@ -22,10 +23,14 @@ import {
 
 export const loadBoards = () => call(listBoards, {});
 
-/** The groups, with the open seats whose term of office ends soon or has ended. */
+/** The groups, the next meetings and those still to finish, and the open seats whose term of office ends soon or has ended. */
 export async function loadLanding() {
-  const [{ boards }, { seats }] = await Promise.all([loadBoards(), call(listTermsEnding, {})]);
-  return { boards, seats };
+  const [{ boards }, { seats }, overview] = await Promise.all([
+    loadBoards(),
+    call(listTermsEnding, {}),
+    call(getGovernanceOverview, {}),
+  ]);
+  return { boards, seats, overview };
 }
 
 /** A group with every group (for the one it reports to), its members, its meetings and its decisions. */
