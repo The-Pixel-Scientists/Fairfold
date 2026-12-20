@@ -39,6 +39,8 @@ smtp:
   host: mailpit.tps-fixtures.svc.cluster.local
   port: 1025
   from: no-reply@tps.test
+  # Mailpit catches everything, the .test addresses included.
+  skipTestDomains: false
   networkPolicy: { namespace: tps-fixtures, podLabels: { app: mailpit }, port: 1025 }
 
 clamd:
