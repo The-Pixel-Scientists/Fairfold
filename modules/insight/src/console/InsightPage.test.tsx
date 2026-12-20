@@ -606,6 +606,7 @@ describe('insight dashboards', () => {
         ['Safety', 30],
       ],
       truncated: false,
+      names: {},
     },
   });
 

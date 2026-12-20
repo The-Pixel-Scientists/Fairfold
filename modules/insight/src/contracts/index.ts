@@ -14,17 +14,21 @@ export {
   type DataContractList,
 } from './data-contracts.ts';
 export {
+  groupOf,
   reportDefinitionDiff,
   reportDefinitionInputSchema,
   reportDefinitionListSchema,
   reportDefinitionSchema,
   reportKinds,
   reportOperators,
+  timeBuckets,
+  timeColumnTypes,
   type ReportDefinition,
   type ReportDefinitionChange,
   type ReportDefinitionInput,
   type ReportDefinitionList,
   type ReportKind,
+  type TimeBucket,
 } from './definitions.ts';
 export {
   appliedDisclosureRuleSchema,

@@ -29,11 +29,19 @@ open any saved report. Dashboards are not. Each one says who sees it.
 5. In **Count or add up**, choose from 1 to 10 figures. **How many** counts
    rows. **Sum of amount** and the other sums add up a column. Money is
    stored in pence and shown in pounds.
-6. In **Group by**, choose up to 3 columns to break the figures down.
+6. In **Group by**, choose up to 3 columns to break the figures down. A
+   column that holds a date or a time can also be grouped by month, quarter
+   or year, such as **Committed on, by quarter**.
 7. Save it. The report page shows the figures as a table and a bar chart.
 
 Groups show in words, so a stored value such as `in_review` reads as
-"In review".
+"In review", and a programme, round or organisation shows by its name rather
+than its id. A person is never named in a report.
+
+A report grouped by month, quarter or year alone shows its figures over time:
+a column for each period, oldest on the left, with a row in the table for
+every period from the first to the latest, including the ones where nothing
+happened. Months and years are counted in your funder's time zone.
 
 Every change to a report is kept. Its history shows what changed, by whom and
 when.

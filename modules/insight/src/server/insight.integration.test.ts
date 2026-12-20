@@ -54,6 +54,8 @@ const asked: unknown[][] = [];
 
 /** What the stand-in for the warehouse answers, and the tables it was asked for. */
 let warehouse: WarehouseRead = { status: 'unavailable' };
+/** Tables answered apart from `warehouse`, such as the ones that name records. */
+let otherTables: Partial<Record<string, WarehouseRead>> = {};
 const tablesAsked: string[] = [];
 
 const handlers = insightHandlers({
@@ -66,7 +68,7 @@ const handlers = insightHandlers({
   monitoringRounds: () => Promise.resolve(roundList),
   warehouseRows: (_tx, table) => {
     tablesAsked.push(table);
-    return Promise.resolve(warehouse);
+    return Promise.resolve(otherTables[table] ?? warehouse);
   },
 });
 
@@ -560,6 +562,7 @@ interface Result {
   columns: { itemId: string; role: string }[];
   rows: unknown[][];
   truncated: boolean;
+  names: Record<string, Record<string, string>>;
 }
 
 describe('a warehouse run', () => {
@@ -697,6 +700,75 @@ describe('a warehouse run', () => {
     const response = await long.result();
     expect(response.rows).toHaveLength(1000);
     expect(response.truncated).toBe(true);
+  });
+
+  it('groups a time by month on the funder’s calendar, with a row for each month between', async () => {
+    const t = await staff();
+    warehouse = rowsOf(
+      { id: randomUUID(), submitted_at: '2026-04-10T10:00:00.000Z' },
+      // Half past midnight on 1 July in London, still 30 June in UTC.
+      { id: randomUUID(), submitted_at: '2026-06-30T23:30:00.000Z' },
+      { id: randomUUID(), submitted_at: '2026-04-28T09:00:00.000Z' },
+    );
+    const { result } = await run(t, { groupBy: { [byStatus]: 'month.submitted_at' } });
+    expect((await result()).rows).toEqual([
+      ['2026-04', 2],
+      ['2026-05', 0],
+      ['2026-06', 0],
+      ['2026-07', 1],
+    ]);
+
+    // A date column by quarter and year, as text that sorts in the order it happened.
+    warehouse = rowsOf(
+      { amount_minor: 100, committed_on: '2025-12-31' },
+      { amount_minor: 250, committed_on: '2026-02-01' },
+      { amount_minor: 400, committed_on: '2026-07-15' },
+    );
+    const sum = '00000000-0000-4000-8000-000000000001';
+    const quarters = await run(t, {
+      source: 'commitment',
+      groupBy: { [byStatus]: 'quarter.committed_on' },
+      measures: { [sum]: 'sum.amount_minor' },
+    });
+    expect((await quarters.result()).rows).toEqual([
+      ['2025-Q4', 100],
+      ['2026-Q1', 250],
+      ['2026-Q2', 0],
+      ['2026-Q3', 400],
+    ]);
+    const years = await run(t, {
+      source: 'commitment',
+      groupBy: { [byStatus]: 'year.committed_on' },
+      measures: { [sum]: 'sum.amount_minor' },
+    });
+    expect((await years.result()).rows).toEqual([
+      ['2025', 100],
+      ['2026', 650],
+    ]);
+  });
+
+  it('names the programmes and organisations it groups by, and leaves an unknown id unnamed', async () => {
+    const t = await staff();
+    const [fund, gone, trust] = [randomUUID(), randomUUID(), randomUUID()];
+    warehouse = rowsOf(
+      { programme_id: fund, organisation_id: trust, amount_minor: 100 },
+      { programme_id: gone, organisation_id: trust, amount_minor: 50 },
+    );
+    otherTables = {
+      programme: rowsOf({ id: fund, title: 'Young Makers Fund' }),
+      organisation: rowsOf({ id: trust, name: 'Riverside Community Trust' }),
+    };
+    const byTrust = randomUUID();
+    const { result } = await run(t, {
+      source: 'commitment',
+      groupBy: { [byStatus]: 'programme_id', [byTrust]: 'organisation_id' },
+    });
+    const response = await result();
+    otherTables = {};
+    expect(response.names).toEqual({
+      [byStatus]: { [fund]: 'Young Makers Fund' },
+      [byTrust]: { [trust]: 'Riverside Community Trust' },
+    });
   });
 
   it('is refused for what it cannot read, and a refusal records no run', async () => {
