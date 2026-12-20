@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
 // Demo: more than one person on an application, and a grantee asking for a change.
 //
 // Jordan Heslop's Digital Inclusion grant for Brantmoor Digital Den has a

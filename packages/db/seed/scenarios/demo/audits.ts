@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
 // Demo: a random audit sample, part worked through.
 //
 // The grants team drew six of this year's larger grants to check, by the same
