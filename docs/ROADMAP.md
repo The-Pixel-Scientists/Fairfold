@@ -93,7 +93,7 @@ assessment, whatever the version number says. Whoever hosts an organisation's
 copy of Fairfold holds its certification and assessment; the testing is
 evidence about the software.
 
-[What the first release leaves out](demo/mvp1-known-gaps.md) lists every gap
+[What v1.0 leaves out](demo/mvp1-known-gaps.md) lists every gap
 we know about, in plain words.
 
 ## One tool for any funder
