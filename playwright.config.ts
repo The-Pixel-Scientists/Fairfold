@@ -208,6 +208,14 @@ const webServer = stack
     ];
 
 export default defineConfig({
+  // Off the stack, every spec stubs the API, so the tests in a file share
+  // nothing and can run at once. That lets CI's shards split the tests one
+  // by one rather than a whole file at a time, which left two of ten shards
+  // running close to an hour while the rest took about 30 minutes. A file
+  // that needs its tests in order says so with
+  // test.describe.configure({ mode: 'serial' }).
+  // The stack's specs share one database, so there a file stays together.
+  fullyParallel: !stack,
   forbidOnly: ci,
   retries: ci ? 2 : 0,
   failOnFlakyTests: ci,
