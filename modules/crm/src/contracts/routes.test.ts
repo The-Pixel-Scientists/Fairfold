@@ -47,6 +47,7 @@ describe('crm routes', () => {
       .toMatchInlineSnapshot(`
         [
           "POST /console/crm/search crm.records.read",
+          "GET /console/crm/overview crm.records.read",
           "GET /console/crm/organisations/:organisationId crm.records.read",
           "GET /console/crm/people/:personId crm.records.read",
           "GET /console/crm/parties/:partyId/timeline crm.records.read",

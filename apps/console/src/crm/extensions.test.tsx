@@ -368,9 +368,17 @@ describe("the funder's own fields on an organisation", () => {
       [SESSION]: ok(consoleSession({ modules: ['crm'] })),
       [recordKey]: ok(record),
       [timelineKey]: ok({ interactions: [], nextCursor: null }),
-      [fieldsKey]: ok({ fields: [region, founded], values: { founded: '1998-04-01' } }),
+      [fieldsKey]: ok({
+        fields: [region, founded],
+        values: { founded: '1998-04-01' },
+        currency: 'GBP',
+      }),
       [saveKey]: (body) =>
-        ok({ fields: [region, founded], values: (body as { values: unknown }).values }),
+        ok({
+          fields: [region, founded],
+          values: (body as { values: unknown }).values,
+          currency: 'GBP',
+        }),
     });
     openConsole(page);
 
@@ -394,7 +402,7 @@ describe("the funder's own fields on an organisation", () => {
       [SESSION]: ok(consoleSession({ modules: ['crm'] })),
       [recordKey]: ok(record),
       [timelineKey]: ok({ interactions: [], nextCursor: null }),
-      [fieldsKey]: ok({ fields: [], values: {} }),
+      [fieldsKey]: ok({ fields: [], values: {}, currency: 'GBP' }),
     });
     openConsole(page);
     expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();

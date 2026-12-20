@@ -23,7 +23,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   grantQuerySchema,
@@ -36,6 +36,7 @@ import type { GrantQuery, GrantRegister, GrantRow } from '../../contracts/index.
 import { formatDate } from '../assessment/words.ts';
 import { AsksLink } from '../colleagues/AsksLink.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
+import { useCaseOfficerWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
 import { registerCsv } from './registerCsv.ts';
 import { loadGrants, statusTones } from './grants.ts';
@@ -199,17 +200,28 @@ const columns: readonly Column<GrantRow>[] = [
         </span>
       ),
   },
-  {
-    key: 'officer',
-    header: 'Grants officer',
-    cell: (row) =>
-      row.officer === null ? (
-        <span className="text-muted">Nobody yet</span>
-      ) : (
-        (row.officer.name ?? 'Unnamed member')
-      ),
-  },
 ];
+
+/** The officer column, headed with the funder's own word for the role. */
+function useColumns(): readonly Column<GrantRow>[] {
+  const officer = useCaseOfficerWord();
+  return useMemo(
+    () => [
+      ...columns,
+      {
+        key: 'officer',
+        header: officer,
+        cell: (row: GrantRow) =>
+          row.officer === null ? (
+            <span className="text-muted">Nobody yet</span>
+          ) : (
+            (row.officer.name ?? 'Unnamed member')
+          ),
+      },
+    ],
+    [officer],
+  );
+}
 
 function Filters({ query, register }: { query: GrantQuery; register: GrantRegister }) {
   const navigate = useNavigate();
@@ -365,6 +377,7 @@ const filtered = (query: GrantQuery) =>
 
 function Register({ query, register }: { query: GrantQuery; register: GrantRegister }) {
   const { totals } = register;
+  const shown = useColumns();
   return (
     <div className="flex flex-col gap-5">
       <Stats
@@ -437,7 +450,7 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
           </div>
           <DataTable
             caption="Grants"
-            columns={columns}
+            columns={shown}
             rows={register.grants}
             rowKey={(row) => row.id}
           />

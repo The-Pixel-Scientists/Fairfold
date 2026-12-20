@@ -8,6 +8,7 @@ import type { TagTone } from '@pixel-scientists/ui';
 
 import { eligibilityOutcomes, outcomes, submissionStatuses } from '../../contracts/index.ts';
 import type { EligibilityOutcome, Outcome, SubmissionSummary } from '../../contracts/index.ts';
+import { useOutcomeWord } from '../wording.ts';
 
 const dayFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
@@ -27,7 +28,23 @@ export function formatDay(iso: string): string {
 const statusTones = { submitted: 'info', withdrawn: 'neutral' } as const;
 const eligibilityTones = { eligible: 'success', stopped: 'danger' } as const;
 
-export function StatusTag({ status }: { status: SubmissionSummary['status'] }) {
+const outcomeTones = { accepted: 'success', waitlisted: 'warning', declined: 'neutral' } as const;
+
+/**
+ * Where a submission stands: submitted or withdrawn, and once a decision has
+ * been sent to the applicant, its outcome in the funder's own words (#245).
+ */
+export function StatusTag({
+  status,
+  decision,
+}: {
+  status: SubmissionSummary['status'];
+  decision?: SubmissionSummary['decision'];
+}) {
+  const outcomeWord = useOutcomeWord();
+  if (status === 'submitted' && decision?.released === true) {
+    return <Tag tone={outcomeTones[decision.outcome]}>{outcomeWord(decision.outcome)}</Tag>;
+  }
   return <Tag tone={statusTones[status]}>{submissionStatuses[status]}</Tag>;
 }
 

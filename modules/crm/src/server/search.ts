@@ -33,7 +33,7 @@ const MAX_OFFSET = 1000;
 const ERASED_LABEL = 'Erased record';
 
 /** A label cut to the contract's limit, ending in an ellipsis and never half a character. */
-function clip(label: string): string {
+export function clip(label: string): string {
   if (label.length <= 200) return label;
   const cut = label.slice(0, 199);
   const last = cut.charCodeAt(cut.length - 1);

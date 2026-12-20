@@ -96,9 +96,9 @@ export async function writeDemo(
     await writeOwnFields(writer);
     await writeDemoFlow(writer);
     await writeDepth(writer);
+    await writeAudits(writer);
     await writeLifecycle(writer);
     await writeColleagues(writer);
-    await writeAudits(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

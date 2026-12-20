@@ -24,6 +24,7 @@ import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { funderToday } from '@pixel-scientists/db';
 
 type RegisterTables = {
   'grants.history_payment': { application_id: string; amount_minor: string; currency: string };
@@ -70,7 +71,17 @@ type RegisterTables = {
   'grants.agreement': { application_id: string; state: string };
   'grants.closeout': { application_id: string };
   'grants.application_owner': { application_id: string; membership_id: string };
+  'grants.grant_role': {
+    application_id: string;
+    role: string;
+    membership_id: string;
+    starts_on: string;
+    ends_on: string | null;
+  };
 };
+
+/** The grant role whose holder is the grant's officer on the register (#241). */
+export const CASE_OFFICER = 'case_officer';
 
 const registerDb = (tx: Tx) => tx.$extendTables<RegisterTables>();
 
@@ -149,18 +160,9 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       : deps.payments.states(tx, ids);
   }
 
-  async function today(tx: Tx): Promise<string> {
-    const { day } = await registerDb(tx)
-      .selectNoFrom((eb) =>
-        eb
-          .fn<string>('to_char', [
-            eb.fn('timezone', [eb.val('UTC'), eb.fn('now', [])]),
-            eb.val('YYYY-MM-DD'),
-          ])
-          .as('day'),
-      )
-      .executeTakeFirstOrThrow();
-    return day;
+  /** The funder's own today (#239). */
+  function today(tx: Tx): Promise<string> {
+    return funderToday(tx);
   }
 
   /** Every grant the funder has made, built into rows. */
@@ -191,7 +193,8 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     if (decisions.length === 0) return [];
     const ids = decisions.map((row) => row.id);
 
-    const [variations, payments, reports, agreements, closeouts, owners, day, earlier] =
+    const onDay = await today(tx);
+    const [variations, payments, reports, agreements, closeouts, owners, day, earlier, officers] =
       await Promise.all([
         db
           .selectFrom('grants.variation')
@@ -243,12 +246,24 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           .select(['application_id', 'membership_id'])
           .where('application_id', 'in', ids)
           .execute(),
-        today(tx),
+        Promise.resolve(onDay),
         // Payments another system made before Fairfold (#215) count as paid.
         db
           .selectFrom('grants.history_payment')
           .select(['application_id', 'amount_minor', 'currency'])
           .where('application_id', 'in', ids)
+          .execute(),
+        // The grant's case officer today, where one is named on the grant (#241).
+        db
+          .selectFrom('grants.grant_role')
+          .select(['application_id', 'membership_id'])
+          .where('application_id', 'in', ids)
+          .where('role', '=', CASE_OFFICER)
+          // ISO dates compare as text in the same order as dates.
+          .where((eb) => eb(eb.cast<string>('starts_on', 'text'), '<=', onDay))
+          .where((eb) =>
+            eb.or([eb('ends_on', 'is', null), eb(eb.cast<string>('ends_on', 'text'), '>=', onDay)]),
+          )
           .execute(),
       ]);
 
@@ -266,16 +281,17 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const reportsOf = groupBy(reports, (row) => row.application_id);
     const agreementOf = new Map(agreements.map((row) => [row.application_id, row.state]));
     const closed = new Set(closeouts.map((row) => row.application_id));
-    const ownerOf = new Map(owners.map((row) => [row.application_id, row.membership_id]));
-    const [organisations, officers] = await Promise.all([
+    // After award the officer is the grant's case officer, else whoever owned the submission.
+    const ownerOf = new Map([
+      ...owners.map((row): [string, string] => [row.application_id, row.membership_id]),
+      ...officers.map((row): [string, string] => [row.application_id, row.membership_id]),
+    ]);
+    const [organisations, officerNames] = await Promise.all([
       applicantNames(
         tx,
         decisions.map((row) => row.organisation_id),
       ),
-      namesOf(
-        tx,
-        owners.map((row) => row.membership_id),
-      ),
+      namesOf(tx, [...new Set(ownerOf.values())]),
     ]);
     const names = organisations;
     const soon = addDays(day, 90);
@@ -340,7 +356,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           officer:
             officerId === null
               ? null
-              : { membershipId: officerId, name: officers.get(officerId) ?? null },
+              : { membershipId: officerId, name: officerNames.get(officerId) ?? null },
           decidedAt: decision.recorded_at.toISOString(),
           custom: shownCustomValues(fields, 'grant', decision.custom),
         },

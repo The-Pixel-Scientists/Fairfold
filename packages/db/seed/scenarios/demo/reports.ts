@@ -26,11 +26,11 @@ interface DemoReport {
 const reports: readonly DemoReport[] = [
   {
     key: 'applications',
-    name: 'Applications by status',
-    description: 'Every application, by where it stands now.',
+    name: 'Applications by where they stand',
+    description: 'Every application, by its status and, once sent, the decision on it.',
     source: 'grants_application',
     measures: ['count'],
-    groupBy: ['status'],
+    groupBy: ['status', 'outcome'],
   },
   {
     key: 'outcomes',
@@ -46,7 +46,7 @@ const reports: readonly DemoReport[] = [
     description: 'Payments to grantees, counted and totalled by where each one is.',
     source: 'finance_payment',
     measures: ['count', 'sum.amount_minor'],
-    groupBy: ['status'],
+    groupBy: ['status', 'currency'],
   },
   {
     key: 'organisations',
@@ -60,7 +60,8 @@ const reports: readonly DemoReport[] = [
 
 /** The dashboard's tiles: a report by key, and how it is shown. */
 const tiles: readonly { report: string; chart: 'bar' | 'table' }[] = [
-  { report: 'applications', chart: 'bar' },
+  { report: 'outcomes', chart: 'bar' },
+  { report: 'applications', chart: 'table' },
   { report: 'payments', chart: 'table' },
   { report: 'organisations', chart: 'bar' },
 ];

@@ -11,6 +11,7 @@ import { importRoutes } from './imports.ts';
 import { listRoutes } from './lists.ts';
 import { mailLogRoutes } from './mail-log.ts';
 import { mergeRoutes } from './merge.ts';
+import { getCrmOverview } from './overview.ts';
 import { recordRoutes } from './records.ts';
 import { referenceRoutes } from './references.ts';
 import { relationshipRoutes } from './relationships.ts';
@@ -19,6 +20,7 @@ import { segmentRoutes } from './segments.ts';
 
 export const crmRoutes = {
   searchParties,
+  getCrmOverview,
   ...recordRoutes,
   ...referenceRoutes,
   ...relationshipRoutes,

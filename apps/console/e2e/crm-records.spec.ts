@@ -103,6 +103,25 @@ const history = {
 
 const crmApi: Record<string, Handler> = {
   'POST /console/crm/search': ok({ results, nextCursor: null }),
+  'GET /console/crm/overview': ok({
+    organisations: 1204,
+    people: 3388,
+    recentlyOpened: [
+      {
+        id: trust,
+        kind: 'organisation',
+        label: 'Riverside Trust',
+        openedAt: '2026-11-02T10:00:00.000Z',
+      },
+      { id: sam, kind: 'person', label: 'Sam Patel', openedAt: '2026-11-01T10:00:00.000Z' },
+    ],
+    recentlyChanged: [
+      { id: trust, name: 'Riverside Trust', changedAt: '2026-11-01T09:00:00.000Z' },
+    ],
+    myLists: [],
+    mySegments: [],
+  }),
+  'GET /console/organisation-change-requests': ok({ requests: [], pending: 0 }),
   [`GET /console/crm/organisations/${trust}`]: ok(organisation),
   [`GET /console/crm/organisations/${oldTrust}`]: ok({ state: 'merged', survivorId: trust }),
   [`GET /console/crm/organisations/${missing}`]: problem(404, 'Not found.'),

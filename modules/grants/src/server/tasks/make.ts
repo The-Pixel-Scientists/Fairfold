@@ -14,8 +14,8 @@ import type { GrantsAuditAction, TaskTrigger } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { GrantsTasks } from './context.ts';
 import { tasksDb } from './tables.ts';
-
-const DAY = 24 * 60 * 60 * 1000;
+import { funderToday } from '@pixel-scientists/db';
+import { addDays } from '@pixel-scientists/domain/platform';
 
 interface Audit {
   record(event: {
@@ -37,6 +37,7 @@ export async function makeTemplateTasks(
 ): Promise<number> {
   if (tasks === undefined || applicationIds.length === 0) return 0;
   const db = tasksDb(tx);
+  const today = await funderToday(tx, new Date(now));
   const applications = await db
     .selectFrom('grants.application')
     .select(['id', 'round_id'])
@@ -77,7 +78,8 @@ export async function makeTemplateTasks(
         title: template.title,
         detail: template.detail,
         assigneeId: wanted !== null && can.has(wanted) ? wanted : null,
-        dueOn: new Date(now + template.due_days * DAY).toISOString().slice(0, 10),
+        // Counted from the funder's own today (#239).
+        dueOn: addDays(today, template.due_days),
         createdBy: null,
       });
       await db

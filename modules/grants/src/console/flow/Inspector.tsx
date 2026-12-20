@@ -326,6 +326,7 @@ function ActionEditor({
             <ValueControl
               kind={readable.kind}
               choices={readable.choices}
+              currency={readable.currency}
               value={Array.isArray(action.value) ? null : action.value}
               label="Set it to"
               onChange={(value) => {

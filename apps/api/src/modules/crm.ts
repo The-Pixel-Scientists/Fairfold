@@ -247,6 +247,7 @@ export const crmComposition: ModuleFactory = ({
 
   const routes: Route[] = [
     route(crmRoutes.searchParties, handlers.searchParties),
+    route(crmRoutes.getCrmOverview, handlers.getCrmOverview),
     route(crmRoutes.getOrganisationRecord, handlers.getOrganisationRecord),
     ...recordTaskRouteList(
       { list: crmRoutes.listOrganisationTasks, add: crmRoutes.addOrganisationTask },

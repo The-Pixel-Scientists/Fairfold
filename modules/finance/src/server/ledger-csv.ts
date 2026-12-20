@@ -6,6 +6,8 @@
 // apostrophe, so no spreadsheet runs it as a formula. Each column's meaning
 // is in docs/admin/ledger-export.md.
 
+import { csvCell } from '@pixel-scientists/domain/platform';
+
 import { ledgerColumns } from '../contracts/index.ts';
 import type { LedgerColumn, LedgerLayout, LedgerRow } from '../contracts/index.ts';
 
@@ -78,8 +80,8 @@ function cell(row: LedgerRow, column: LedgerColumn, layout: LedgerLayout): strin
 
 /** A field as it goes in the file: safe from formulas, and quoted where it must be. */
 export function csvField(text: string, numeric = false): string {
-  const safe = !numeric && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  // An amount the export wrote itself, such as -12.50, stays a number for the spreadsheet.
+  return numeric && /^-?\d+(\.\d+)?$/.test(text) ? text : csvCell(text);
 }
 
 /** The export's rows, laid out as the funder chose. */

@@ -106,10 +106,10 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     tx,
     input,
   }: Args<{ params: { organisationId: string } }>): Promise<CustomFieldValues> {
-    const { fields, values } = found(
+    const { fields, values, currency } = found(
       await partyFields(tx, 'organisation', input.params.organisationId),
     );
-    return { fields, values };
+    return { fields, values, currency };
   }
 
   async function getPersonFields({
@@ -118,12 +118,12 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     input,
   }: Args<{ params: { personId: string } }>): Promise<CustomFieldValues> {
     const { personId } = input.params;
-    const { fields, values } = found(await partyFields(tx, 'person', personId));
+    const { fields, values, currency } = found(await partyFields(tx, 'person', personId));
     // The values are the person's personal data, so reading them is a read of the person.
     if (fields.length > 0) {
       await context.audit.read({ action: 'party.person.viewed', entityId: personId });
     }
-    return { fields, values };
+    return { fields, values, currency };
   }
 
   async function updatePersonFields({
@@ -150,8 +150,8 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
         changes: { 'party.person.custom': {} },
       });
     }
-    const { fields, values } = found(await partyFields(tx, 'person', personId));
-    return { fields, values };
+    const { fields, values, currency } = found(await partyFields(tx, 'person', personId));
+    return { fields, values, currency };
   }
 
   async function updateOrganisationFields({

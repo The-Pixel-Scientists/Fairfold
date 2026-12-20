@@ -830,8 +830,15 @@ describe('an instalment of an award', () => {
     interface Export {
       filename: string;
       csv: string;
-      totalMinor: number;
-      rows: { kind: string; grantReference: string | null; status: string; basis: string | null }[];
+      totals: { currency: string; amountMinor: number }[];
+      rows: {
+        kind: string;
+        grantReference: string | null;
+        status: string;
+        basis: string | null;
+        currency: string;
+        amountMinor: number;
+      }[];
     }
     const today = new Date().toISOString().slice(0, 10);
     const grantReference = (reference: string | null, actor = lead) =>
@@ -866,6 +873,14 @@ describe('an instalment of an award', () => {
       call(clerk, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
     );
     expect(payments.filename).toBe(`ledger-payments-${today}-to-${today}.csv`);
+    // One total for each currency in the file, never two added together (#238).
+    const sums = new Map<string, number>();
+    for (const { currency, amountMinor } of payments.rows) {
+      sums.set(currency, (sums.get(currency) ?? 0) + amountMinor);
+    }
+    expect(payments.totals).toEqual(
+      [...sums].map(([currency, amountMinor]) => ({ amountMinor, currency })),
+    );
     // Earlier tests paid other payments today: this grant's is one line of the file.
     expect(payments.csv.startsWith('Date,Type,Amount,Currency,Payee,Payee reference,')).toBe(true);
     expect(payments.csv).toContain(

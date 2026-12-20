@@ -6,6 +6,7 @@ import {
   EmptyState,
   Link,
   PageHeader,
+  Stats,
   Tag,
   useCan,
   useLoad,
@@ -15,11 +16,22 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import type { Board, TermsEnding } from '../contracts/index.ts';
+import type {
+  Board,
+  GovernanceOverview,
+  OverviewMeeting,
+  TermsEnding,
+} from '../contracts/index.ts';
 import { BoardDialog } from './BoardDialog.tsx';
 import { loadLanding } from './loaders.ts';
 import { Gate, LinkButton, None, Section } from './Page.tsx';
-import { boardPath, DELEGATIONS_PATH, INTERESTS_PATH, REGISTER_PATH } from './paths.ts';
+import {
+  boardPath,
+  DELEGATIONS_PATH,
+  INTERESTS_PATH,
+  meetingPath,
+  REGISTER_PATH,
+} from './paths.ts';
 import { formatDay, personWords } from './words.ts';
 
 type Seat = TermsEnding['seats'][number];
@@ -78,6 +90,142 @@ function TermsEndingSection({ seats }: { seats: readonly Seat[] }) {
   );
 }
 
+const DAY = 86_400_000;
+const daysFrom = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
+const plural = (count: number, one: string, many: string) =>
+  `${String(count)} ${count === 1 ? one : many}`;
+
+const meetingColumn: Column<OverviewMeeting> = {
+  key: 'meeting',
+  header: 'Meeting',
+  rowHeader: true,
+  cell: (meeting) => <Link to={meetingPath(meeting.id)}>{meeting.title}</Link>,
+};
+
+const groupColumn: Column<OverviewMeeting> = {
+  key: 'group',
+  header: 'Group',
+  cell: (meeting) => <Link to={boardPath(meeting.boardId)}>{meeting.boardName}</Link>,
+};
+
+const upcomingColumns = (today: string): readonly Column<OverviewMeeting>[] => [
+  meetingColumn,
+  groupColumn,
+  {
+    key: 'date',
+    header: 'Date',
+    cell: (meeting) => {
+      const days = daysFrom(today, meeting.heldOn);
+      return (
+        <span className="flex flex-wrap items-baseline gap-2">
+          {formatDay(meeting.heldOn)}
+          <Tag tone="info">
+            {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${String(days)} days`}
+          </Tag>
+        </span>
+      );
+    },
+  },
+];
+
+const unfinishedColumns: readonly Column<OverviewMeeting>[] = [
+  meetingColumn,
+  groupColumn,
+  { key: 'date', header: 'Date', cell: (meeting) => formatDay(meeting.heldOn) },
+  {
+    key: 'state',
+    header: 'Still to do',
+    cell: (meeting) =>
+      meeting.status === 'held' ? (
+        <Tag tone="warning">Approve the minutes</Tag>
+      ) : (
+        <Tag tone="danger">Mark as held or cancelled</Tag>
+      ),
+  },
+  {
+    key: 'decisions',
+    header: 'Decisions recorded',
+    align: 'end',
+    cell: (meeting) => meeting.decisionCount,
+  },
+];
+
+/** The figures the page leads with. */
+function Glance({ overview, seats }: { overview: GovernanceOverview; seats: readonly Seat[] }) {
+  const next = overview.upcoming[0];
+  return (
+    <Stats
+      label="Governance at a glance"
+      items={[
+        {
+          label: 'Next meeting',
+          value: next === undefined ? 'None planned' : formatDay(next.heldOn),
+          detail: next === undefined ? 'Plan one from its group' : next.boardName,
+        },
+        {
+          label: 'Meetings to finish',
+          value: overview.unfinishedCount,
+          detail:
+            overview.unfinishedCount === 0
+              ? 'Every set of minutes is approved'
+              : 'Decisions and minutes still open',
+        },
+        {
+          label: 'Decisions this year',
+          value: overview.decisionsThisYear,
+          detail: `At ${plural(overview.meetingsThisYear, 'meeting', 'meetings')} since 1 January`,
+        },
+        {
+          label: 'Terms of office ending',
+          value: seats.length,
+          detail: 'Within 90 days, or ended',
+        },
+      ]}
+    />
+  );
+}
+
+/** Meetings held, or due to have been, whose minutes are not approved yet. */
+function UnfinishedSection({ overview }: { overview: GovernanceOverview }) {
+  if (overview.unfinished.length === 0) return null;
+  const more = overview.unfinishedCount - overview.unfinished.length;
+  return (
+    <Section title="Meetings to finish">
+      <p className="text-body text-ink">
+        Record each meeting&apos;s decisions and attendance, then approve its minutes. Once they are
+        approved, the meeting and its decisions are fixed.
+        {more > 0
+          ? ` These are the oldest ${String(overview.unfinished.length)}; ${plural(more, 'more waits', 'more wait')} after them.`
+          : ''}
+      </p>
+      <DataTable
+        caption="Meetings to finish"
+        captionHidden
+        columns={unfinishedColumns}
+        rows={overview.unfinished}
+        rowKey={(meeting) => meeting.id}
+      />
+    </Section>
+  );
+}
+
+function UpcomingSection({ overview }: { overview: GovernanceOverview }) {
+  if (overview.upcoming.length === 0) return null;
+  return (
+    <Section title="Next meetings">
+      <DataTable
+        caption="Next meetings"
+        captionHidden
+        columns={upcomingColumns(overview.today)}
+        rows={overview.upcoming}
+        rowKey={(meeting) => meeting.id}
+      />
+    </Section>
+  );
+}
+
 const columns = (boards: readonly Board[]): readonly Column<Board>[] => [
   {
     key: 'name',
@@ -131,8 +279,15 @@ function Boards() {
         }
       />
       <WhenLoaded state={state} label="Loading boards and groups" retry={retry}>
-        {({ boards, seats }) => (
+        {({ boards, seats, overview }) => (
           <>
+            {boards.length > 0 && (
+              <>
+                <Glance overview={overview} seats={seats} />
+                <UnfinishedSection overview={overview} />
+                <UpcomingSection overview={overview} />
+              </>
+            )}
             <TermsEndingSection seats={seats} />
             {boards.length === 0 ? (
               <EmptyState title="No boards or groups yet">
@@ -143,13 +298,15 @@ function Boards() {
                 </p>
               </EmptyState>
             ) : (
-              <DataTable
-                caption="Boards and groups"
-                captionHidden
-                columns={columns(boards)}
-                rows={boards}
-                rowKey={(row) => row.id}
-              />
+              <Section title="Boards and groups">
+                <DataTable
+                  caption="Boards and groups"
+                  captionHidden
+                  columns={columns(boards)}
+                  rows={boards}
+                  rowKey={(row) => row.id}
+                />
+              </Section>
             )}
             {adding && (
               <BoardDialog

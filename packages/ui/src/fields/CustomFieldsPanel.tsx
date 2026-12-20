@@ -8,6 +8,8 @@
 
 import {
   customValueWords,
+  formatMoney,
+  type Currency,
   MAX_CUSTOM_LONG_TEXT,
   MAX_CUSTOM_TEXT,
   type CustomField,
@@ -54,15 +56,22 @@ const MONTHS = [
 ];
 
 /** A value as the record shows it: a date in words, a number with separators, choices by name. */
-export function shownValue(field: CustomField, value: CustomValue | undefined): string {
+export function shownValue(
+  field: CustomField,
+  value: CustomValue | undefined,
+  currency: Currency = 'GBP',
+): string {
   if (value === undefined || value === null) return '';
   if (field.type === 'date' && typeof value === 'string') {
     const [year, month, day] = value.split('-').map(Number);
     return `${String(day)} ${MONTHS[(month ?? 1) - 1] ?? ''} ${String(year)}`;
   }
   if (field.type === 'number' && typeof value === 'number') return value.toLocaleString('en-GB');
-  return customValueWords(field, value);
+  return customValueWords(field, value, currency);
 }
+
+/** "£1,200.50" or "€1,200.50": the hint for a money field in the funder's base currency. */
+const moneyExample = (currency: Currency) => formatMoney({ amountMinor: 120_050, currency });
 
 type Draft = Record<string, string | string[] | null>;
 
@@ -87,6 +96,7 @@ function draftOf(fields: readonly CustomField[], values: CustomValues): Draft {
 function changeOf(
   fields: readonly CustomField[],
   draft: Draft,
+  currency: Currency,
 ): { values: CustomValues } | { problem: string } {
   const values: Record<string, CustomValue> = {};
   for (const field of fields) {
@@ -102,10 +112,20 @@ function changeOf(
       else return { problem: `${field.label} must be a number, such as 1200` };
     } else if (field.type === 'money') {
       const text =
-        typeof entry === 'string' ? entry.replaceAll(',', '').replace(/^£/, '').trim() : '';
+        // Any currency sign or code typed in front is the panel's own: dropped.
+        typeof entry === 'string'
+          ? entry
+              .replaceAll(',', '')
+              .replace(/^[^\d.]+/, '')
+              .trim()
+          : '';
       if (text === '') values[field.key] = null;
       else if (/^\d+(?:\.\d{1,2})?$/.test(text)) values[field.key] = Math.round(Number(text) * 100);
-      else return { problem: `${field.label} must be an amount in pounds, such as 1200.50` };
+      else {
+        return {
+          problem: `${field.label} must be an amount, such as ${moneyExample(currency)}`,
+        };
+      }
     } else if (field.type === 'date') {
       if (entry !== null && typeof entry === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(entry)) {
         return { problem: `${field.label} must be a real date, such as 1 4 2027` };
@@ -131,10 +151,12 @@ const inputTypes: Partial<Record<CustomField['type'], string>> = {
 function ValueControl({
   field,
   value,
+  currency,
   onChange,
 }: {
   field: CustomField;
   value: string | string[] | null;
+  currency: Currency;
   onChange: (next: string | string[] | null) => void;
 }) {
   const hint = field.help === '' ? undefined : field.help;
@@ -223,7 +245,11 @@ function ValueControl({
     <FormField
       id={boxId(field)}
       label={field.label}
-      hint={field.type === 'money' ? (hint ?? 'In pounds, such as 1200.50') : hint}
+      hint={
+        field.type === 'money'
+          ? (hint ?? `In ${currency}, such as ${moneyExample(currency)}`)
+          : hint
+      }
     >
       <Input
         value={text}
@@ -257,7 +283,7 @@ function FieldsView({
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const { fields, values } = current;
+  const { fields, values, currency } = current;
 
   if (fields.length === 0) return null;
 
@@ -289,7 +315,7 @@ function FieldsView({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            const change = changeOf(fields, draft);
+            const change = changeOf(fields, draft, currency);
             if ('problem' in change) {
               setProblem(change.problem);
               return;
@@ -320,6 +346,7 @@ function FieldsView({
               key={field.key}
               field={field}
               value={draft[field.key] ?? null}
+              currency={currency}
               onChange={(next) => {
                 setDraft({ ...draft, [field.key]: next });
               }}
@@ -344,7 +371,7 @@ function FieldsView({
       ) : (
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(8rem,auto)_1fr]">
           {fields.map((field) => {
-            const shown = shownValue(field, values[field.key]);
+            const shown = shownValue(field, values[field.key], currency);
             return (
               <div key={field.key} className="contents">
                 <dt className="text-body text-muted">{field.label}</dt>

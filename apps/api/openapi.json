@@ -44844,9 +44844,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -45198,9 +45258,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -45517,9 +45637,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -45871,9 +46051,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -103305,6 +103545,23 @@
           { "schema": { "type": "string" }, "in": "query", "name": "late", "required": false },
           {
             "schema": {
+              "anyOf": [
+                { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                { "type": "string", "enum": ["none"] }
+              ]
+            },
+            "in": "query",
+            "name": "outcome",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "maxLength": 100 },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
@@ -128417,9 +128674,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -128771,9 +129088,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -129090,9 +129467,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -129444,9 +129881,69 @@
                           { "type": "null" }
                         ]
                       }
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
                     }
                   },
-                  "required": ["fields", "values"],
+                  "required": ["fields", "values", "currency"],
                   "additionalProperties": false
                 }
               }
@@ -131478,6 +131975,127 @@
                         "additionalProperties": false
                       }
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
+                    },
+                    "baseCurrency": {
+                      "type": "string",
+                      "enum": [
+                        "GBP",
+                        "EUR",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "CHF",
+                        "SEK",
+                        "NOK",
+                        "DKK",
+                        "PLN",
+                        "CZK",
+                        "HUF",
+                        "RON",
+                        "JPY",
+                        "KRW",
+                        "CNY",
+                        "HKD",
+                        "SGD",
+                        "TWD",
+                        "INR",
+                        "PKR",
+                        "BDT",
+                        "LKR",
+                        "NPR",
+                        "MYR",
+                        "IDR",
+                        "PHP",
+                        "THB",
+                        "VND",
+                        "AED",
+                        "SAR",
+                        "QAR",
+                        "ILS",
+                        "TRY",
+                        "EGP",
+                        "MAD",
+                        "NGN",
+                        "GHS",
+                        "KES",
+                        "UGX",
+                        "TZS",
+                        "RWF",
+                        "ETB",
+                        "ZAR",
+                        "ZMW",
+                        "MWK",
+                        "XOF",
+                        "XAF",
+                        "BRL",
+                        "MXN",
+                        "ARS",
+                        "CLP",
+                        "COP",
+                        "PEN"
+                      ]
+                    },
+                    "budgetLines": { "type": "boolean" },
                     "teams": {
                       "type": "array",
                       "items": {
@@ -131516,7 +132134,16 @@
                       }
                     }
                   },
-                  "required": ["questions", "fields", "members", "teams", "labels"],
+                  "required": [
+                    "questions",
+                    "fields",
+                    "members",
+                    "currency",
+                    "baseCurrency",
+                    "budgetLines",
+                    "teams",
+                    "labels"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -209179,6 +209806,16 @@
                               },
                               "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                               "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                              "outcome": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["accepted", "waitlisted", "declined"]
+                                  },
+                                  { "type": "string", "enum": ["none"] }
+                                ]
+                              },
+                              "q": { "type": "string", "maxLength": 100 },
                               "organisationId": {
                                 "type": "string",
                                 "format": "uuid",
@@ -209512,6 +210149,13 @@
                       },
                       "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                       "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                      "outcome": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                          { "type": "string", "enum": ["none"] }
+                        ]
+                      },
+                      "q": { "type": "string", "maxLength": 100 },
                       "organisationId": {
                         "type": "string",
                         "format": "uuid",
@@ -209647,6 +210291,13 @@
                         },
                         "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                         "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                        "outcome": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                            { "type": "string", "enum": ["none"] }
+                          ]
+                        },
+                        "q": { "type": "string", "maxLength": 100 },
                         "organisationId": {
                           "type": "string",
                           "format": "uuid",
@@ -210039,6 +210690,13 @@
                         },
                         "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                         "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                        "outcome": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                            { "type": "string", "enum": ["none"] }
+                          ]
+                        },
+                        "q": { "type": "string", "maxLength": 100 },
                         "organisationId": {
                           "type": "string",
                           "format": "uuid",
@@ -210367,6 +211025,13 @@
                       },
                       "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                       "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                      "outcome": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                          { "type": "string", "enum": ["none"] }
+                        ]
+                      },
+                      "q": { "type": "string", "maxLength": 100 },
                       "organisationId": {
                         "type": "string",
                         "format": "uuid",
@@ -210502,6 +211167,13 @@
                         },
                         "status": { "type": "string", "enum": ["submitted", "withdrawn"] },
                         "eligibility": { "type": "string", "enum": ["eligible", "stopped"] },
+                        "outcome": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["accepted", "waitlisted", "declined"] },
+                            { "type": "string", "enum": ["none"] }
+                          ]
+                        },
+                        "q": { "type": "string", "maxLength": 100 },
                         "organisationId": {
                           "type": "string",
                           "format": "uuid",
@@ -249184,6 +249856,313 @@
         }
       }
     },
+    "/console/governance-overview": {
+      "get": {
+        "summary": "Read the next meetings, the meetings still to finish and this year's counts",
+        "tags": ["Governance"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "today": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "upcoming": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "boardId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "boardName": { "type": "string" },
+                          "title": { "type": "string" },
+                          "heldOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "status": { "type": "string", "enum": ["planned", "held", "cancelled"] },
+                          "decisionCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "boardId",
+                          "boardName",
+                          "title",
+                          "heldOn",
+                          "status",
+                          "decisionCount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "unfinished": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "boardId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "boardName": { "type": "string" },
+                          "title": { "type": "string" },
+                          "heldOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "status": { "type": "string", "enum": ["planned", "held", "cancelled"] },
+                          "decisionCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "boardId",
+                          "boardName",
+                          "title",
+                          "heldOn",
+                          "status",
+                          "decisionCount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "unfinishedCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "meetingsThisYear": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "decisionsThisYear": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "today",
+                    "upcoming",
+                    "unfinished",
+                    "unfinishedCount",
+                    "meetingsThisYear",
+                    "decisionsThisYear"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/board-meetings/{meetingId}/tasks": {
       "get": {
         "summary": "List the tasks on a meeting, open first, with whom one may be given to",
@@ -250051,6 +251030,306 @@
                     }
                   },
                   "required": ["results", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/crm/overview": {
+      "get": {
+        "summary": "Read the record counts, the records you opened last and your lists and segments",
+        "tags": ["CRM"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "organisations": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "recentlyOpened": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "kind": { "type": "string", "enum": ["organisation", "person"] },
+                          "label": { "type": "string" },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": ["id", "kind", "label", "openedAt"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "recentlyChanged": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "changedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": ["id", "name", "changedAt"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "myLists": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": ["id", "name", "updatedAt"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "mySegments": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": ["id", "name", "updatedAt"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "organisations",
+                    "people",
+                    "recentlyOpened",
+                    "recentlyChanged",
+                    "myLists",
+                    "mySegments"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -343020,14 +344299,84 @@
                         "additionalProperties": false
                       }
                     },
-                    "totalMinor": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "GBP",
+                              "EUR",
+                              "USD",
+                              "CAD",
+                              "AUD",
+                              "NZD",
+                              "CHF",
+                              "SEK",
+                              "NOK",
+                              "DKK",
+                              "PLN",
+                              "CZK",
+                              "HUF",
+                              "RON",
+                              "JPY",
+                              "KRW",
+                              "CNY",
+                              "HKD",
+                              "SGD",
+                              "TWD",
+                              "INR",
+                              "PKR",
+                              "BDT",
+                              "LKR",
+                              "NPR",
+                              "MYR",
+                              "IDR",
+                              "PHP",
+                              "THB",
+                              "VND",
+                              "AED",
+                              "SAR",
+                              "QAR",
+                              "ILS",
+                              "TRY",
+                              "EGP",
+                              "MAD",
+                              "NGN",
+                              "GHS",
+                              "KES",
+                              "UGX",
+                              "TZS",
+                              "RWF",
+                              "ETB",
+                              "ZAR",
+                              "ZMW",
+                              "MWK",
+                              "XOF",
+                              "XAF",
+                              "BRL",
+                              "MXN",
+                              "ARS",
+                              "CLP",
+                              "COP",
+                              "PEN"
+                            ]
+                          }
+                        },
+                        "required": ["amountMinor", "currency"],
+                        "additionalProperties": false
+                      }
                     },
                     "truncated": { "type": "boolean" }
                   },
-                  "required": ["filename", "csv", "rows", "totalMinor", "truncated"],
+                  "required": ["filename", "csv", "rows", "totals", "truncated"],
                   "additionalProperties": false
                 }
               }

@@ -175,9 +175,14 @@ function Content({ initial }: { initial: DisclosureRule }) {
 
 export default function DisclosurePage() {
   const { state, retry } = useLoad(loadDisclosureRule);
+  if (state.status === 'ready') return <Content initial={state.value} />;
+  // The page keeps its title while it loads or when it cannot, so it is never untitled.
   return (
-    <WhenLoaded state={state} label="Loading the disclosure rule" retry={retry}>
-      {(rule) => <Content initial={rule} />}
-    </WhenLoaded>
+    <div className="flex flex-col gap-stack">
+      <PageHeader title="Disclosure rule" />
+      <WhenLoaded state={state} label="Loading the disclosure rule" retry={retry}>
+        {(rule: DisclosureRule) => <Content initial={rule} />}
+      </WhenLoaded>
+    </div>
   );
 }

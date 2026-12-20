@@ -317,6 +317,64 @@ describe('detail', () => {
   });
 });
 
+describe('overview (#243)', () => {
+  const viewed = (tenant: TestTenant, member: string, partyId: string, hoursAgo: number) =>
+    insert(tenant, 'app.audit_event', {
+      tenant_id: tenant.id,
+      request_id: randomUUID(),
+      actor_kind: 'user',
+      actor_id: member,
+      action: 'crm.party.viewed',
+      entity_type: 'crm.party',
+      entity_id: partyId,
+      subject_party_id: partyId,
+      changes: '{}',
+      occurred_at: new Date(Date.now() - hoursAgo * 3_600_000),
+    });
+
+  it('opens on the counts, the records this member opened last and their own lists', async () => {
+    const harbour = await org(a, { name: 'Overview Harbour' });
+    const reader = await person(a, { given_name: 'Ottilie', family_name: 'Overview' });
+    const gone = await org(a, { name: 'Overview Archived' });
+    await query(a, "UPDATE party.party SET status = 'archived' WHERE id = $1", [gone]);
+    await viewed(a, memberA, harbour, 3);
+    await viewed(a, memberA, reader, 2);
+    await viewed(a, memberA, gone, 1.5);
+    await viewed(a, memberA, harbour, 1);
+    const list = await asA(({ tx, context }) =>
+      handlers.createList({
+        tx,
+        context,
+        input: { body: { name: `Overview list ${randomUUID()}` } },
+      }),
+    );
+
+    const { overview, events } = await asA(async ({ tx, context, events }) => ({
+      events,
+      overview: await handlers.getCrmOverview({ tx, context, input: {} }),
+    }));
+    expect(overview.recentlyOpened.slice(0, 2)).toEqual([
+      expect.objectContaining({ id: harbour, kind: 'organisation', label: 'Overview Harbour' }),
+      expect.objectContaining({ id: reader, kind: 'person', label: 'Ottilie Overview' }),
+    ]);
+    expect(overview.recentlyOpened.some(({ id }) => id === gone)).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({ read: true, action: 'crm.party.found', subjectPartyId: reader }),
+    );
+    expect(overview.organisations).toBeGreaterThanOrEqual(1);
+    expect(overview.people).toBeGreaterThanOrEqual(1);
+    const changed = overview.recentlyChanged.map(({ changedAt }) => changedAt);
+    expect(changed).toEqual([...changed].sort().reverse());
+    expect(overview.myLists[0]).toMatchObject({ id: list.id });
+
+    const theirs = await asB(({ tx, context }) =>
+      handlers.getCrmOverview({ tx, context, input: {} }),
+    );
+    expect(theirs.recentlyOpened.some(({ id }) => id === harbour)).toBe(false);
+    expect(theirs.myLists.some(({ id }) => id === list.id)).toBe(false);
+  });
+});
+
 describe('duplicates', () => {
   it('lists a pair once with its signal and band, and no value that matched', async () => {
     const [x, y] = [

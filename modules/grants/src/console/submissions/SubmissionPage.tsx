@@ -64,7 +64,7 @@ function About({ submission }: { submission: Submission }) {
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Tag tone="info">{submission.stage.name}</Tag>
-      <StatusTag status={submission.status} />
+      <StatusTag status={submission.status} decision={submission.decision} />
       {submission.late && <Tag tone="warning">Late</Tag>}
       {submission.withApplicant === true && (
         <Tag tone="warning">With the applicant for changes</Tag>

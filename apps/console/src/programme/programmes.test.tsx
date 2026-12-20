@@ -135,6 +135,19 @@ describe('the programmes page', () => {
     expect(await screen.findByRole('table', { name: 'Programmes' })).toBeTruthy();
   });
 
+  it('tells an administrator which role sets up programmes, and where to give it', async () => {
+    stubApi({ [SESSION]: ok(consoleSession({ roles: ['tenant_admin'] })) });
+    openConsole('/northfield/programmes/new');
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'You cannot set up programmes' }),
+    ).toBeTruthy();
+    expect(screen.getByText(/The Programme manager role does/)).toBeTruthy();
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Team' }).getAttribute('href'),
+    ).toBe('/northfield/team');
+  });
+
   it('tells a person without the permission so, without naming a role, and asks the API for nothing', async () => {
     const sent = stubApi({ [SESSION]: ok(consoleSession({ roles: ['reviewer'] })) });
     openConsole('/northfield/programmes/new');

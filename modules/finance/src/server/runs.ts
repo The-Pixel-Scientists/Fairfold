@@ -341,28 +341,55 @@ export function runHandlers(deps: FinanceDependencies) {
     let waiting = db
       .selectFrom('finance.payment_request as r')
       .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
-      .select(['r.id', 'r.payee_party_id', 'r.currency'])
-      .select((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'))
       .where('r.status', '=', 'requested')
       .where('i.run_id', 'is', null);
     if (requestIds !== undefined) waiting = waiting.where('r.id', 'in', requestIds);
     if (dueBy !== undefined) {
       waiting = waiting.where((eb) => eb(eb.cast<string>('r.due_on', 'text'), '<=', dueBy));
     }
-    const found = await waiting
+    const payable = waiting.where((eb) =>
+      eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']),
+    );
+    // A run pays one currency (#144): the one asked for, else that of the soonest payable payment.
+    const currency =
+      input.body.currency ??
+      (
+        await payable
+          .select('r.currency')
+          .orderBy('r.due_on')
+          .orderBy('r.id')
+          .limit(1)
+          .executeTakeFirst()
+      )?.currency ??
+      'GBP';
+    // What can be paid is chosen first and only then limited, so payments
+    // that cannot be paid at the front of the queue never crowd it out (#238).
+    const take = await payable
+      .select(['r.id'])
+      .where('r.currency', '=', currency)
       .orderBy('r.due_on')
       .orderBy('r.id')
       .limit(MAX_RUN_ITEMS)
       .forUpdate('r')
       .execute();
-    // A run pays one currency (#144): the one asked for, else that of the soonest payment.
-    const currency =
-      input.body.currency ?? found.find((request) => request.payable)?.currency ?? 'GBP';
-    const take = found.filter((request) => request.payable && request.currency === currency);
     if (take.length === 0) throw refuse('nothingToPay');
-    const elsewhere = found.filter((request) => request.payable && request.currency !== currency);
+    // What is left out, and why: reported, not locked.
+    const others = await waiting
+      .select(['r.id', 'r.payee_party_id', 'r.currency'])
+      .select((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']).as('payable'))
+      .where((eb) =>
+        eb.or([
+          eb.not(eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id'])),
+          eb('r.currency', '<>', currency),
+        ]),
+      )
+      .orderBy('r.due_on')
+      .orderBy('r.id')
+      .limit(MAX_RUN_ITEMS)
+      .execute();
+    const elsewhere = others.filter((request) => request.payable);
 
-    const held = found.filter((request) => !request.payable);
+    const held = others.filter((request) => !request.payable);
     const approved =
       held.length === 0
         ? []

@@ -5,7 +5,7 @@
 // comes from the grant tool through the platform, with the instalments still
 // to pay (ADR 0016). Exporting reads payees' names, so it is audited.
 
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, totalsByCurrency } from '@pixel-scientists/domain/platform';
 
 import { DEFAULT_LEDGER_LAYOUT, financeRefusals, MAX_EXPORT_ROWS } from '../contracts/index.ts';
 import type {
@@ -359,7 +359,8 @@ export function ledgerHandlers(deps: FinanceDependencies) {
       filename: `ledger-${what}-${from}-to-${to}.csv`,
       csv: ledgerCsv(rows, layout),
       rows,
-      totalMinor: rows.reduce((total, row) => total + row.amountMinor, 0),
+      // One sum for each currency, never minor units of two added together (#238).
+      totals: totalsByCurrency(rows),
       truncated: found.length > MAX_EXPORT_ROWS,
     };
   }

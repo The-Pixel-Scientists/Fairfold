@@ -14,10 +14,12 @@ const FILTER_KEYS = [
   'roundId',
   'stageId',
   'status',
+  'outcome',
   'eligibility',
   'late',
   'organisationId',
   'applicantPersonId',
+  'q',
 ] as const;
 
 type FilterKey = (typeof FILTER_KEYS)[number];
@@ -65,6 +67,40 @@ export function withCursor(query: SubmissionQuery, cursor: string | undefined): 
 /** True when any filter is set. A page of results is not a filter. */
 export function isFiltered(query: SubmissionQuery): boolean {
   return FILTER_KEYS.some((key) => query[key] !== undefined);
+}
+
+/** How many of the filters a person can see on the list are in use, for the Filters button. */
+export function filtersInUse(query: SubmissionQuery): number {
+  const shown = ['programmeId', 'roundId', 'stageId', 'eligibility', 'late', 'q'] as const;
+  const status = query.status !== undefined || query.outcome !== undefined ? 1 : 0;
+  return shown.filter((key) => query[key] !== undefined).length + status;
+}
+
+/**
+ * The one Status choice the list offers, from the address: still waiting,
+ * an outcome sent to the applicant, or withdrawn (#245).
+ */
+export type StatusChoice = '' | 'submitted' | 'withdrawn' | 'accepted' | 'waitlisted' | 'declined';
+
+export function statusChoiceOf(query: SubmissionQuery): StatusChoice {
+  if (query.status === 'withdrawn') return 'withdrawn';
+  if (query.outcome !== undefined && query.outcome !== 'none') return query.outcome;
+  if (query.status === 'submitted') return 'submitted';
+  return '';
+}
+
+/** The filters a Status choice sets: "Submitted" means no decision sent yet. */
+export function statusChange(choice: StatusChoice): FilterChange {
+  switch (choice) {
+    case '':
+      return { status: undefined, outcome: undefined };
+    case 'submitted':
+      return { status: 'submitted', outcome: 'none' };
+    case 'withdrawn':
+      return { status: 'withdrawn', outcome: undefined };
+    default:
+      return { status: undefined, outcome: choice };
+  }
 }
 
 /** What `call()` takes for the list route: the contract's input, where `late` is still text. */

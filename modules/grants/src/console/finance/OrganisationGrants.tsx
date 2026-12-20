@@ -8,6 +8,7 @@
 
 import { DataTable, Link, Panel, Stats, Tag, useLoad } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useMemo } from 'react';
 
 import { grantStatuses } from '../../contracts/index.ts';
 import type {
@@ -21,7 +22,7 @@ import { formatDate } from '../assessment/words.ts';
 import { loadSubmissionPage } from '../submissions/loaders.ts';
 import { SUBMISSIONS_PATH, submissionPath } from '../submissions/paths.ts';
 import { formatDay, nextStep, StatusTag } from '../submissions/words.tsx';
-import { useOutcomeWord } from '../wording.ts';
+import { useCaseOfficerWord, useOutcomeWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
 import { loadGrants, statusTones } from './grants.ts';
 import { GRANTS_PATH, grantPath } from './paths.ts';
@@ -163,21 +164,33 @@ const columns: readonly Column<GrantRow>[] = [
         <span className="whitespace-nowrap">Next {formatDate(row.nextReport.dueOn)}</span>
       ),
   },
-  {
-    key: 'officer',
-    header: 'Grants officer',
-    cell: (row) =>
-      row.officer === null ? (
-        <span className="text-muted">Nobody yet</span>
-      ) : (
-        (row.officer.name ?? 'Unnamed member')
-      ),
-  },
 ];
+
+/** The officer column, headed with the funder's own word for the role. */
+function useColumns(): readonly Column<GrantRow>[] {
+  const officer = useCaseOfficerWord();
+  return useMemo(
+    () => [
+      ...columns,
+      {
+        key: 'officer',
+        header: officer,
+        cell: (row: GrantRow) =>
+          row.officer === null ? (
+            <span className="text-muted">Nobody yet</span>
+          ) : (
+            (row.officer.name ?? 'Unnamed member')
+          ),
+      },
+    ],
+    [officer],
+  );
+}
 
 /** An organisation's grants, newest decision first, for a panel on its record. */
 export function OrganisationGrantsPanel({ organisationId }: OrganisationGrantsProps) {
   const { state } = useLoad(loadFundingOf, organisationId);
+  const shown = useColumns();
   const register = state.status === 'ready' ? state.value.register : null;
   if (register === null || register.totals.grants === 0) return null;
   const more = register.totals.grants - register.grants.length;
@@ -193,7 +206,7 @@ export function OrganisationGrantsPanel({ organisationId }: OrganisationGrantsPr
       <DataTable
         caption="Grants to this organisation"
         captionHidden
-        columns={columns}
+        columns={shown}
         rows={register.grants}
         rowKey={(row) => row.id}
       />
@@ -233,7 +246,7 @@ export function OrganisationApplicationsPanel({ organisationId }: OrganisationGr
       header: 'Where it stands',
       cell: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <StatusTag status={row.status} />
+          <StatusTag status={row.status} decision={row.decision} />
           <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
             {nextStep(row, outcomeWord)}
           </span>

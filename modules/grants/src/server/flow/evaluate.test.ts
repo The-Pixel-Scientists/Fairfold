@@ -73,6 +73,24 @@ describe('arrivalStage', () => {
     expect(arrivalStage(null, ids, facts())).toBeUndefined();
   });
 
+  it('routes on the form’s own amount question in a round with no budget lines (#237)', () => {
+    const byAnswer = flow({
+      arrival: [
+        {
+          id: 'big',
+          when: [{ source: 'answer', ref: 'f_amount', test: 'at_least', value: 1000000 }],
+          to: stages.large,
+        },
+      ],
+    });
+    const ids = Object.values(stages);
+    const asking = (amountMinor: number) => facts({ answers: { f_amount: { amountMinor } } });
+    expect(arrivalStage(byAnswer, ids, asking(1500000))).toBe(stages.large);
+    expect(arrivalStage(byAnswer, ids, asking(999999))).toBeUndefined();
+    // The budget total is unknown without budget lines, so a rule on it never routes.
+    expect(arrivalStage(routed, ids, asking(1500000))).toBeUndefined();
+  });
+
   it('ignores a rule whose stage the round no longer has', () => {
     expect(
       arrivalStage(routed, [stages.received], facts({ amountMinor: 2000000 })),

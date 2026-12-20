@@ -29,8 +29,15 @@ export interface AppShellProps {
   navigation?: ReactNode;
   /** The accessible name of the navigation landmark. Defaults to "Main". */
   navigationLabel?: string;
-  /** Controls at the end of the header, such as account actions. */
+  /** Controls at the end of the header that stay in view on a phone, such as search. */
   actions?: ReactNode;
+  /**
+   * Who is signed in and the account links. With navigation, a narrow screen
+   * folds them behind the Menu button with the navigation, so the header on
+   * a phone is one row and the search; without navigation they sit with the
+   * actions.
+   */
+  account?: ReactNode;
   /** Compact for the console, comfortable for roomier screens. Defaults to compact. */
   density?: 'compact' | 'comfortable';
   /** The page. It goes inside the main landmark. */
@@ -56,25 +63,32 @@ export function AppShell({
   navigation,
   navigationLabel = 'Main',
   actions,
+  account,
   density = 'compact',
   children,
 }: AppShellProps) {
   const hasNavigation = navigation !== undefined && navigation !== null && navigation !== false;
   const navigationId = useId();
+  const accountId = useId();
+  const hasAccount = account !== undefined && account !== null && account !== false;
+  // The account folds with the navigation, so it needs the Menu button to be there.
+  const foldsAccount = hasAccount && hasNavigation;
   const [menuOpen, setMenuOpen] = useState(false);
   const navigationRef = useRef<HTMLElement>(null);
-  // Following a link in the menu, by pointer or by Enter, folds it again.
+  const accountRef = useRef<HTMLDivElement>(null);
+  // Following a link in the menu or the folded account, by pointer or by Enter, folds it again.
   useEffect(() => {
-    const element = navigationRef.current;
-    if (element === null) return;
+    const elements = [navigationRef.current, accountRef.current].filter(
+      (element): element is HTMLElement => element !== null,
+    );
     const fold = (event: Event) => {
       if (event.target instanceof Element && event.target.closest('a') !== null) setMenuOpen(false);
     };
-    element.addEventListener('click', fold);
+    for (const element of elements) element.addEventListener('click', fold);
     return () => {
-      element.removeEventListener('click', fold);
+      for (const element of elements) element.removeEventListener('click', fold);
     };
-  }, [hasNavigation]);
+  }, [hasNavigation, hasAccount]);
   const product = (
     <>
       <ProductMark />
@@ -115,12 +129,12 @@ export function AppShell({
             )}
             {areaName && (
               <>
-                <span aria-hidden="true" className="h-4 w-px bg-edge" />
-                <span className="text-body text-muted">{areaName}</span>
+                <span aria-hidden="true" className="hidden h-4 w-px bg-edge sm:inline" />
+                <span className="hidden text-body text-muted sm:inline">{areaName}</span>
               </>
             )}
           </p>
-          {(actions || hasNavigation) && (
+          {(actions || hasAccount || hasNavigation) && (
             // min-w-0 and max-w-full let long account text shrink inside the
             // header rather than push the controls past the edge of a phone.
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-2">
@@ -129,7 +143,7 @@ export function AppShell({
                 <button
                   type="button"
                   aria-expanded={menuOpen}
-                  aria-controls={navigationId}
+                  aria-controls={foldsAccount ? `${navigationId} ${accountId}` : navigationId}
                   onClick={() => {
                     setMenuOpen((open) => !open);
                   }}
@@ -154,6 +168,20 @@ export function AppShell({
                   </svg>
                   Menu
                 </button>
+              )}
+              {/* After the Menu button, so on a phone it is the next thing after it. */}
+              {hasAccount && (
+                <div
+                  id={accountId}
+                  ref={accountRef}
+                  className={cx(
+                    'min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-2',
+                    foldsAccount && !menuOpen ? 'hidden md:flex' : 'flex',
+                    foldsAccount && 'max-md:basis-full',
+                  )}
+                >
+                  {account}
+                </div>
               )}
             </div>
           )}

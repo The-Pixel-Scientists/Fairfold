@@ -8,6 +8,7 @@ import {
   Stats,
   useLoad,
   useSession,
+  useWording,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
@@ -15,7 +16,6 @@ import type { SessionData } from '@pixel-scientists/ui';
 import { isCurrency, minorDigitsOf, moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 
-import { groupedItems } from '../shell/navigation.ts';
 import type { NavigationSession } from '../shell/navigation.ts';
 import { loadHome } from './home.ts';
 import type { Home, Task } from './home.ts';
@@ -61,6 +61,7 @@ function Tasks({ tasks }: { tasks: readonly Task[] }) {
 }
 
 function Grants({ home }: { home: Home }) {
+  const word = useWording();
   const totals = home.grants;
   if (totals === null) return null;
   return (
@@ -108,7 +109,7 @@ function Grants({ home }: { home: Home }) {
       )}
       {home.mine !== null && (
         <p className="text-body text-muted">
-          You are grants officer on{' '}
+          As {word('grant_role.case_officer')}, you look after{' '}
           <Link to="/grants?officer=me&status=live">
             {home.mine.grants} live grant{home.mine.grants === 1 ? '' : 's'}
           </Link>
@@ -123,38 +124,6 @@ function Grants({ home }: { home: Home }) {
           .
         </p>
       )}
-    </section>
-  );
-}
-
-/** Every page the member can open, by section, for the part of the home below the figures. */
-function Places({ session }: { session: SessionData }) {
-  const groups = groupedItems(session);
-  if (groups.length === 0) return null;
-  return (
-    <section aria-labelledby="home-places" className="flex flex-col gap-3">
-      <h2 id="home-places" className="text-lg font-semibold tracking-tight text-ink">
-        Go to
-      </h2>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
-        {groups.map((group) => (
-          <div
-            key={group.key}
-            className="flex flex-col gap-2 rounded-lg border border-divider bg-surface p-4"
-          >
-            <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">
-              {group.name}
-            </h3>
-            <ul className="flex flex-col gap-1">
-              {group.items.map((item) => (
-                <li key={item.to}>
-                  <Link to={item.to}>{item.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }
@@ -194,7 +163,6 @@ function HomeFor({ session }: { session: SessionData }) {
           </>
         )}
       </WhenLoaded>
-      <Places session={session} />
     </div>
   );
 }

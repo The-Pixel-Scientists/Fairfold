@@ -10,11 +10,13 @@ import {
   getOrganisationHistory,
   getPersonFields,
   getPersonHistory,
+  listChangeRequests,
   updateOrganisationFields,
   updatePersonFields,
 } from '@pixel-scientists/party/contracts';
 
 import {
+  getCrmOverview,
   getOrganisationRecord,
   getPersonRecord,
   getTimeline,
@@ -23,6 +25,15 @@ import {
 import type { PartySearchRequest } from '../contracts/index.ts';
 
 export const NOT_FOUND = { state: 'not_found' } as const;
+
+/** What CRM opens on, with how many organisation changes wait when the member may see them. */
+export async function loadOverview(changes: boolean) {
+  const [overview, pending] = await Promise.all([
+    call(getCrmOverview, {}),
+    changes ? call(listChangeRequests, { query: { state: 'pending' } }) : null,
+  ]);
+  return { overview, pending: pending?.pending ?? null };
+}
 
 async function orNotFound<T>(read: () => Promise<T>): Promise<T | typeof NOT_FOUND> {
   try {

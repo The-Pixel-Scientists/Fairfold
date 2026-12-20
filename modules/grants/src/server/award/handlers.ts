@@ -63,6 +63,7 @@ import type { Tx } from '../programme/tables.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
+import { funderToday } from '@pixel-scientists/db';
 
 type Submission = { params: { submissionId: string } };
 type ConditionParams = { params: { submissionId: string; conditionId: string } };
@@ -322,7 +323,7 @@ export function awardHandlers(
         committedMinor: Number(line.contracted_minor ?? line.planned_minor),
         actualMinor: line.actual_minor === null ? null : Number(line.actual_minor),
       })),
-      new Date().toISOString().slice(0, 10),
+      await funderToday(tx),
     );
     const reports = await db
       .selectFrom('grants.progress_report')
