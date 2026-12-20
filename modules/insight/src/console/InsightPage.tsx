@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EmptyState, Link, useCan, useSearch } from '@pixel-scientists/ui';
+import {
+  EmptyState,
+  Link,
+  LoadingState,
+  useCan,
+  useLoad,
+  useLocation,
+  useNavigate,
+  useSearch,
+} from '@pixel-scientists/ui';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+
+import { loadDashboards } from './api.ts';
 
 import ContractPage from './data-contracts/ContractPage.tsx';
 import ContractsPage from './data-contracts/ContractsPage.tsx';
@@ -87,8 +99,37 @@ function Screen({ view, id, module }: { view: View; id?: string; module?: string
   }
 }
 
+/**
+ * Where the menu link opens Reporting (#243): the dashboard shared with
+ * everyone that was changed last, or the list of reports where there is none.
+ * It goes there in place, so Back leaves Reporting.
+ */
+function Opening() {
+  const { state } = useLoad(loadDashboards);
+  const navigate = useNavigate();
+  const went = useRef(false);
+  useEffect(() => {
+    if (went.current || state.status === 'loading') return;
+    went.current = true;
+    const shared =
+      state.status === 'ready'
+        ? state.value.dashboards
+            .filter((dashboard) => dashboard.sharedWith === 'everyone' && dashboard.tiles > 0)
+            .toSorted((a, b) =>
+              a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,
+            )[0]
+        : undefined;
+    navigate(
+      shared === undefined ? insightPath('reports') : insightPath('dashboard', { id: shared.id }),
+      { replace: true },
+    );
+  }, [navigate, state]);
+  return <LoadingState label="Opening Reporting" />;
+}
+
 /** Insight's screens. The server decides who may do what; this hides what a member lacks. */
 export default function InsightPage() {
+  const bare = useLocation().search === '';
   const address = useSearch(addressSchema);
   const { view, id, module } = address.success ? address.data : { view: 'reports' as const };
   const allowed: Record<Section, boolean> = {
@@ -112,6 +153,7 @@ export default function InsightPage() {
   const opened: View =
     view === 'reports' && !allowed.reports && first !== undefined ? landings[first] : view;
   const section = sections[opened];
+  if (bare && allowed.reports) return <Opening />;
   return (
     <div className="flex flex-col gap-stack">
       <nav aria-label="Insight">
