@@ -367,6 +367,8 @@ export async function consoleOrganisation(
       'party.person.given_name',
       'party.person.family_name',
       'party.person.email',
+      'party.relationship.id as relationship_id',
+      (eb) => eb.cast<string | null>('party.relationship.starts_on', 'text').as('starts_on'),
     ])
     .where('party.relationship.type', '=', 'contact_for')
     .where('party.relationship.object_id', '=', organisationId)
@@ -390,6 +392,8 @@ export async function consoleOrganisation(
       givenName: contact.given_name,
       familyName: contact.family_name,
       email: contact.email,
+      relationshipId: contact.relationship_id,
+      startsOn: contact.starts_on,
     })),
   };
 }

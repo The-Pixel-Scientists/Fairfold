@@ -134,7 +134,10 @@ test.describe('crm: find, compare and merge two organisations', () => {
     await page.goto(`/${slug}/crm`);
     await page.getByRole('searchbox', { name: 'Search', exact: true }).fill(TERM);
     await page.getByRole('button', { name: 'Search records' }).click();
-    await expect(page.getByRole('link', { name: 'The Brinkholt Arts Trust' })).toBeVisible();
+    // Until the results arrive the page shows the overview, whose recent records can name the
+    // same organisation, so look in the results alone.
+    const results = page.getByRole('table', { name: 'Search results' });
+    await expect(results.getByRole('link', { name: 'The Brinkholt Arts Trust' })).toBeVisible();
     expect(page.url()).not.toContain('Brinkholt');
     expect(urls.filter((url) => /brinkholt/i.test(url))).toEqual([]);
   });

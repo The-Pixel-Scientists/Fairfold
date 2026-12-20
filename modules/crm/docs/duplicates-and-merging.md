@@ -68,8 +68,8 @@ duplicates?" with these choices:
 The dialog says "Nothing is merged or changed. These two records are not
 suggested again."
 
-**As built, the button does not work yet.** The screen and the route are in
-place, but the server does not record dismissals. A pair you dismiss comes back.
+The pair leaves the list. CRM keeps the dismissal, with its reason and who
+made it, as the record of what staff decided.
 
 ## Compare two records
 

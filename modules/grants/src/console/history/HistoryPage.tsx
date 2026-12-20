@@ -652,6 +652,17 @@ const loadEverything = () => loadHistoryImports();
 function History() {
   const { state, retry } = useLoad(loadEverything, 'history');
   const [starting, setStarting] = useState(false);
+  // The page keeps its title while it loads or when it cannot, so it is never untitled.
+  if (state.status !== 'ready') {
+    return (
+      <>
+        <PageHeader title="Grants history" />
+        <WhenLoaded state={state} label="Loading grants history" retry={retry}>
+          {() => null}
+        </WhenLoaded>
+      </>
+    );
+  }
   return (
     <WhenLoaded state={state} label="Loading grants history" retry={retry}>
       {({ imports, programmes }) => {

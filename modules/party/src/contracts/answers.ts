@@ -93,6 +93,10 @@ const contactSchema = z.object({
   givenName: z.string().nullable(),
   familyName: z.string().nullable(),
   email: z.string(),
+  /** The "contact for" link, which staff end to take the person's access away. */
+  relationshipId: idSchema,
+  /** When the link began, if anyone said. */
+  startsOn: z.iso.date().nullable(),
 });
 
 /** One organisation on its staff page: its identifiers carry their ids, to verify or remove one. */

@@ -43,7 +43,11 @@ for (const role of consoleRoles.filter((role) => !addOns.includes(role))) {
     const untitled: string[] = [];
     for (const href of hrefs) {
       await menu.locator(`a[href="${href}"]`).first().click();
-      await expect(page).toHaveURL(href);
+      // A tool's landing page may go on to the one page the role can use, as CRM does
+      // for an administrator who only manages email logging, so a page under the link counts.
+      await expect(page).toHaveURL(
+        ({ pathname }) => pathname === href || pathname.startsWith(`${href}/`),
+      );
       // Collected rather than failed at once, so a failure names every link at fault.
       // The previous page's heading can still be there for a moment, so the
       // text is read with a timeout of its own rather than awaited for ever.

@@ -135,6 +135,8 @@ describe("a round's adjustments", () => {
               givenName: 'Sam',
               familyName: 'Patel',
               email: 'sam@example.org',
+              relationshipId: '00000000-0000-4000-8000-000000000999',
+              startsOn: null,
             },
           ],
         }),
