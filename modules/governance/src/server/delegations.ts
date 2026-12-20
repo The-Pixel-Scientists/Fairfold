@@ -4,7 +4,7 @@
 // tool's server calls through the API to ask who may approve an amount
 // (ADR 0016). A rule is held by a role, a team or a board, never by a named
 // person. With no rule for an approval, the answer is the default. A rule
-// past its end date no longer counts (migration 0382).
+// past its end date no longer counts (migration 0383).
 
 import { idSchema } from '@pixel-scientists/domain';
 import { currencyOf, roles } from '@pixel-scientists/domain/platform';

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0382, up: delegated authority that ends.
+-- Migration 0383, up: delegated authority that ends.
 --
 -- A scheme of delegation is usually reviewed each year, and a rule may be
 -- given for a set time. governance.delegation_rule.ends_on is the last day

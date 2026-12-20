@@ -75,7 +75,7 @@ Option 3.
 Aaron decided on 20 December 2026 that delegated authority should be able
 to lapse, since a scheme of delegation is usually reviewed each year.
 
-- A rule may carry `endsOn`, its last day (migration 0382). Most have none.
+- A rule may carry `endsOn`, its last day (migration 0383). Most have none.
 - From the day after, `delegationFor` no longer counts it. Where every rule
   for an approval has ended, the answer is `rules` with none listed, so no
   one may approve it until a rule is renewed. Lapsed authority is not handed
