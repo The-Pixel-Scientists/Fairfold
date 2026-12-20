@@ -57,6 +57,7 @@ export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>
   'engage.mailing.removed': mailing,
   'engage.mailing.queued': mailing,
   'engage.mailing.cancelled': mailing,
+  'engage.mailing.retried': mailing,
   'engage.mailing_template.created': mailing,
   'engage.mailing_template.changed': mailing,
   'engage.mailing_template.removed': mailing,

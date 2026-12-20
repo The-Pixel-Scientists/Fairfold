@@ -17,11 +17,13 @@ import type { ConsentPurpose } from '@pixel-scientists/party/contracts';
 import {
   MAX_PERSON_DELIVERIES,
   MAX_RECIPIENTS,
+  MAX_RETRIES,
+  retryableFailures,
   MAX_SEND_AHEAD_DAYS,
   MIN_SEND_AHEAD_MINUTES,
   engageRefusals,
   type AudienceEstimate,
-  type Delivery,
+  type NamedDelivery,
   type DeliveryPage,
   type DeliveryState,
   type PersonDeliveryList,
@@ -204,6 +206,59 @@ export function sendingHandlers(deps: EngageDependencies) {
     return toMailing(tx, cancelled);
   }
 
+  /**
+   * Puts a sent mailing's failed deliveries back to waiting and asks the
+   * worker to send them again. Only failures trying again could fix go back;
+   * the consent check runs again for each person as it sends, so someone who
+   * withdrew since is left out with the reason.
+   */
+  async function retryMailing({ tx, context, input }: Args<MailingParams>): Promise<Mailing> {
+    const { mailingId } = input.params;
+    const row = await readMailingRow(tx, mailingId, true);
+    if (row === undefined) throw deps.notFound();
+    if (row.state !== 'sent') throw deps.refuse(409, engageRefusals.notFinished);
+    if (row.retries >= MAX_RETRIES) throw deps.refuse(409, engageRefusals.retriedEnough);
+    const db = engageDb(tx);
+    const failed = await db
+      .selectFrom('engage.delivery')
+      .select(['id', 'retries'])
+      .where('mailing_id', '=', mailingId)
+      .where('state', '=', 'failed')
+      .where('code', 'in', [...retryableFailures])
+      .execute();
+    if (failed.length === 0) throw deps.refuse(409, engageRefusals.nothingFailed);
+    if (!deps.canSend) throw deps.refuse(409, engageRefusals.notSetUp);
+
+    await db
+      .updateTable('engage.mailing')
+      .set({ state: 'sending', retries: row.retries + 1, updated_by: context.membership.id })
+      .where('id', '=', mailingId)
+      .execute();
+    await db
+      .updateTable('engage.delivery')
+      .set((eb) => ({ state: 'pending', code: null, retries: eb('retries', '+', 1) }))
+      .where('mailing_id', '=', mailingId)
+      .where('state', '=', 'failed')
+      .where('code', 'in', [...retryableFailures])
+      .where('retries', '<', MAX_RETRIES)
+      .execute();
+    await deps.queueSend(tx, mailingId, {
+      membershipId: context.membership.id,
+      requestId: context.requestId,
+    });
+    await context.audit.record({
+      action: 'engage.mailing.retried',
+      entityId: mailingId,
+      changes: {
+        'engage.mailing.state': { before: 'sent', after: 'sending' },
+        'engage.mailing.retries': { before: row.retries, after: row.retries + 1 },
+      },
+    });
+    const retried = await readMailingRow(tx, mailingId);
+    if (retried === undefined) throw deps.notFound();
+    return toMailing(tx, retried);
+  }
+
   async function listDeliveries({
     tx,
     input,
@@ -221,7 +276,7 @@ export function sendingHandlers(deps: EngageDependencies) {
     if ((await readMailingRow(tx, mailingId)) === undefined) throw deps.notFound();
     const rows = await engageDb(tx)
       .selectFrom('engage.delivery')
-      .select(['id', 'person_id', 'state', 'code', 'attempted_at'])
+      .select(['id', 'person_id', 'state', 'code', 'attempted_at', 'retries'])
       .where('mailing_id', '=', mailingId)
       .$if(state !== undefined, (query) => query.where('state', '=', state as string))
       .$if(cursor !== undefined, (query) => query.where('id', '>', cursor as string))
@@ -229,13 +284,21 @@ export function sendingHandlers(deps: EngageDependencies) {
       .limit(PAGE + 1)
       .execute();
     const page = rows.slice(0, PAGE);
-    const deliveries: Delivery[] = page.map((row) => ({
-      id: row.id,
-      personId: row.person_id,
-      state: row.state as DeliveryState,
-      code: row.code,
-      attemptedAt: row.attempted_at === null ? null : iso(row.attempted_at),
-    }));
+    // Names from the shared record (ADR 0016), read for this page only.
+    const names = await deps.people(tx, [...new Set(page.map((row) => row.person_id))]);
+    const deliveries: NamedDelivery[] = page.map((row) => {
+      const label = names.get(row.person_id);
+      return {
+        id: row.id,
+        personId: row.person_id,
+        state: row.state as DeliveryState,
+        code: row.code,
+        attemptedAt: row.attempted_at === null ? null : iso(row.attempted_at),
+        retries: row.retries,
+        name: label?.name ?? null,
+        current: label?.current ?? false,
+      };
+    });
     return { deliveries, nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null };
   }
 
@@ -274,5 +337,12 @@ export function sendingHandlers(deps: EngageDependencies) {
     };
   }
 
-  return { estimateAudience, sendMailing, cancelMailing, listDeliveries, listPersonDeliveries };
+  return {
+    estimateAudience,
+    sendMailing,
+    cancelMailing,
+    retryMailing,
+    listDeliveries,
+    listPersonDeliveries,
+  };
 }

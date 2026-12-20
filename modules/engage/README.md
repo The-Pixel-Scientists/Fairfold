@@ -58,9 +58,16 @@ them.
   unsubscribe headers mail programs show as a button. Either one withdraws
   the person's agreement for that purpose, so the next mailing leaves them
   out with the reason.
-- **What happened.** Each delivery keeps how it ended: sent, left out with
-  the reason, or failed. The mailing's page counts them by reason and names
-  no one. Deliveries hold a person's id and never an address.
+- **What happened, and to whom.** Each delivery keeps how it ended: sent,
+  left out with the reason, or failed. The mailing's page counts them by
+  reason, and lists who it went to by name from the shared record, filtered
+  by what happened, for anyone who may read mailings. Deliveries hold a
+  person's id and never an address.
+- **A second try.** When the mail server could not be reached, was slow or
+  turned an email away for the moment, a member who may send can try the
+  failed emails again, up to three times. A refused address is never tried
+  again. Each person is checked again as it sends, so someone who withdrew
+  since is left out with the reason.
 - **Stories with consent.** Staff write a story about work the funder
   supports and record, for each person in it, the day they agreed and how.
   A story is published only while everyone recorded against it has consent
@@ -82,8 +89,6 @@ screens work and the send button says why it cannot send.
 
 - Purposes a funder defines for itself. Today a mailing uses the shared
   record's own list of purposes.
-- A second try for an email that failed.
-- The names of the people behind each delivery on the mailing's page.
 - A public page of what a funder funds, on the portal. Published stories
   are ready for it.
 - Pictures in stories.

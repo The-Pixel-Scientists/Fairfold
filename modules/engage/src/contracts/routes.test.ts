@@ -80,6 +80,7 @@ describe('engage routes', () => {
       'engage.mailings.send': [
         'POST /console/mailings/:mailingId/send',
         'POST /console/mailings/:mailingId/cancel',
+        'POST /console/mailings/:mailingId/retry',
       ],
       'engage.stories.manage': [
         'POST /console/stories',

@@ -60,6 +60,7 @@ describe('engage routes', () => {
   it('needs the send permission, not the write one, to send or cancel', () => {
     expect(engageRoutes.sendMailing.permission).toBe('engage.mailings.send');
     expect(engageRoutes.cancelMailing.permission).toBe('engage.mailings.send');
+    expect(engageRoutes.retryMailing.permission).toBe('engage.mailings.send');
   });
 });
 

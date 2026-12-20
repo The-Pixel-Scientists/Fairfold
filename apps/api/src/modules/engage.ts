@@ -194,6 +194,7 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.removeMailing, handlers.removeMailing),
       route(engageRoutes.sendMailing, handlers.sendMailing),
       route(engageRoutes.cancelMailing, handlers.cancelMailing),
+      route(engageRoutes.retryMailing, handlers.retryMailing),
       route(engageRoutes.listTemplates, handlers.listTemplates),
       route(engageRoutes.createTemplate, handlers.createTemplate, {
         replay: async ({ tx, id }) => {

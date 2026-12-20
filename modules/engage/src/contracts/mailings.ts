@@ -108,6 +108,8 @@ const mailingShape = {
   /** When a mailing sent later starts; null for one sent at once, or a draft. */
   sendAfter: timestampSchema.nullable(),
   completedAt: timestampSchema.nullable(),
+  /** How often its failed emails were tried again, up to MAX_RETRIES. */
+  retries: z.number().int().min(0).max(3),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 };
@@ -141,6 +143,24 @@ export const mailingReactionsSchema = z.object({
 });
 
 export type MailingReactions = z.infer<typeof mailingReactionsSchema>;
+
+/** How often a mailing's failed emails may be tried again. */
+export const MAX_RETRIES = 3;
+
+/**
+ * The failures trying again can fix: the mail server could not be reached,
+ * was slow, or turned the message away for the moment. A refused address or a
+ * message the sender would not build fails the same way every time.
+ */
+export const retryableFailures = [
+  'connection_failed',
+  'tls_failed',
+  'timeout',
+  'auth_failed',
+  'rejected',
+  'failed',
+  'not_set_up',
+] as const;
 
 /** Days after a send in which an unsubscribe counts against the mailing. */
 export const UNSUBSCRIBE_WINDOW_DAYS = 30;
@@ -219,7 +239,21 @@ export const deliverySchema = z.object({
   state: z.enum(deliveryStates),
   code: outcomeCodeSchema.nullable(),
   attemptedAt: timestampSchema.nullable(),
+  /** How often a failed email to this person was tried again. */
+  retries: z.number().int().min(0).max(3),
 });
+
+/**
+ * A delivery on the mailing's page, with the person's name from the shared
+ * record: null when there is none, as for an erased person. `current` is
+ * false once the record was merged into another or erased.
+ */
+export const namedDeliverySchema = deliverySchema.extend({
+  name: z.string().nullable(),
+  current: z.boolean(),
+});
+
+export type NamedDelivery = z.infer<typeof namedDeliverySchema>;
 
 export type Delivery = z.infer<typeof deliverySchema>;
 
@@ -229,7 +263,7 @@ export const deliveryQuerySchema = z.strictObject({
 });
 
 export const deliveryPageSchema = z.object({
-  deliveries: z.array(deliverySchema),
+  deliveries: z.array(namedDeliverySchema),
   nextCursor: cursorSchema.nullable(),
 });
 
@@ -244,7 +278,7 @@ export const MAX_PERSON_DELIVERIES = 100;
 /** The mailings sent, or meant, to one person, newest first. */
 export const personDeliveryListSchema = z.object({
   deliveries: z.array(
-    deliverySchema.omit({ personId: true }).extend({
+    deliverySchema.omit({ personId: true, retries: true }).extend({
       mailingId: idSchema,
       mailingName: z.string(),
       subject: z.string(),

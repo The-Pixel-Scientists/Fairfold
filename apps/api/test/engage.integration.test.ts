@@ -59,6 +59,7 @@ interface Mailing {
   queuedAt: string | null;
   sendAfter: string | null;
   completedAt: string | null;
+  retries: number;
   reactions: { unsubscribed: number; bounced: number };
 }
 
@@ -76,7 +77,15 @@ interface Estimate {
 }
 
 interface DeliveryPage {
-  deliveries: { id: string; personId: string; state: string; code: string | null }[];
+  deliveries: {
+    id: string;
+    personId: string;
+    state: string;
+    code: string | null;
+    retries: number;
+    name: string | null;
+    current: boolean;
+  }[];
   nextCursor: string | null;
 }
 
@@ -98,9 +107,13 @@ const settings: ModuleSettings = {
 };
 
 const sent: Email[] = [];
+/** Addresses the mail server turns away, with the failure it gives. */
+const failing = new Map<string, 'timeout' | 'recipient_refused'>();
 const mail: Mail = {
   sender: {
     send: (email) => {
+      const failure = failing.get(email.to);
+      if (failure !== undefined) return Promise.resolve({ sent: false, code: failure });
       sent.push(email);
       return Promise.resolve({ sent: true });
     },
@@ -298,6 +311,7 @@ describe('who may use the mailing routes', () => {
       ['PUT', `${MAILINGS}/${id}`, mailingBody(), 'write'],
       ['POST', `${MAILINGS}/${id}/send`, NOW, 'write'],
       ['POST', `${MAILINGS}/${id}/cancel`, undefined, 'write'],
+      ['POST', `${MAILINGS}/${id}/retry`, undefined, 'write'],
       ['DELETE', `${MAILINGS}/${id}`, undefined, 'write'],
       ['GET', TEMPLATES, undefined, 'read'],
       ['POST', TEMPLATES, templateBody(), 'write'],
@@ -713,6 +727,85 @@ describe('sending', () => {
       400,
     );
     expect(problem.detail).toBe(engageRefusals.page);
+  });
+});
+
+describe('trying failed emails again', () => {
+  it('sends again to those the mail server failed, never to a refused address, and counts each try', async () => {
+    const { agreed, contact, list } = await anAudience();
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+    const notYet = await answer<Problem>(send('POST', `${MAILINGS}/${id}/retry`), 409);
+    expect(notYet.detail).toBe(engageRefusals.notFinished);
+
+    await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`, NOW));
+    failing.set(agreed.email, 'timeout');
+    failing.set(contact.email, 'recipient_refused');
+    await runSend(t.tenantA, id);
+    expect(await read(id)).toMatchObject({
+      state: 'sent',
+      retries: 0,
+      deliveries: { pending: 0, sent: 0, skipped: 2, failed: 2 },
+    });
+    // Each delivery carries the person's name from the shared record.
+    const failedPage = await deliveries(id, '?state=failed');
+    expect(failedPage.deliveries).toHaveLength(2);
+    for (const delivery of failedPage.deliveries) {
+      expect(delivery).toMatchObject({ name: 'Synthetic', current: true, retries: 0 });
+    }
+
+    // A reader may not ask for it.
+    expect((await send('POST', `${MAILINGS}/${id}/retry`, undefined, analyst)).statusCode).toBe(
+      403,
+    );
+    const retried = await answer<Mailing>(send('POST', `${MAILINGS}/${id}/retry`));
+    expect(retried).toMatchObject({
+      state: 'sending',
+      retries: 1,
+      completedAt: null,
+      deliveries: { pending: 1, sent: 0, skipped: 2, failed: 1 },
+    });
+    // The test runs jobs by hand, so the first send's job still waits beside the retry's.
+    expect(await waiting(id)).toHaveLength(2);
+    expect(JSON.stringify(await events(t.tenantA, 'engage.mailing.retried'))).toContain(id);
+
+    failing.clear();
+    await runSend(t.tenantA, id);
+    expect(emailsTo(agreed.email)).toHaveLength(1);
+    expect(emailsTo(contact.email)).toEqual([]);
+    const finished = await read(id);
+    expect(finished).toMatchObject({
+      state: 'sent',
+      retries: 1,
+      deliveries: { pending: 0, sent: 1, skipped: 2, failed: 1 },
+    });
+    expect(finished.completedAt).not.toBeNull();
+    const after = await deliveries(id);
+    const tried = after.deliveries.find(({ personId }) => personId === agreed.id);
+    expect(tried).toMatchObject({ state: 'sent', code: null, retries: 1 });
+    const refused = after.deliveries.find(({ personId }) => personId === contact.id);
+    expect(refused).toMatchObject({ state: 'failed', code: 'recipient_refused', retries: 0 });
+
+    // A refused address is not worth another try, so there is nothing left to try.
+    const nothing = await answer<Problem>(send('POST', `${MAILINGS}/${id}/retry`), 409);
+    expect(nothing.detail).toBe(engageRefusals.nothingFailed);
+  });
+
+  it('stops after three tries', async () => {
+    const { agreed } = await anAudience();
+    const { id } = await aMailing({ audience: { kind: 'everyone' } });
+    await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`, NOW));
+    failing.set(agreed.email, 'timeout');
+    try {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        while ((await read(id)).state !== 'sent') await runSend(t.tenantA, id);
+        if (attempt < 3) await answer<Mailing>(send('POST', `${MAILINGS}/${id}/retry`));
+      }
+    } finally {
+      failing.delete(agreed.email);
+    }
+    expect((await read(id)).retries).toBe(3);
+    const enough = await answer<Problem>(send('POST', `${MAILINGS}/${id}/retry`), 409);
+    expect(enough.detail).toBe(engageRefusals.retriedEnough);
   });
 });
 
