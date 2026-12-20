@@ -1,0 +1,78 @@
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+{{- if .Values.firstRun.enabled -}}
+{{- $c := dict "root" . "component" "first-run" -}}
+{{- $run := .Values.firstRun -}}
+{{- /*
+The first organisation, as `./fairfold first-run` makes it: mail to the
+administrator is checked first (an init container), because the
+organisation is made before its invitation is sent and a first invitation
+cannot be sent again yet (#152); then the organisation is created and its
+administrator invited, as app_worker. Not a hook: it runs once, when an
+upgrade with firstRun.enabled first makes it, and stays for its log until
+firstRun.enabled is turned off again.
+*/ -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: first-run
+  labels:
+    {{- include "tps.labels" $c | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: first-run
+  labels:
+    {{- include "tps.labels" $c | nindent 4 }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "tps.selector" $c | nindent 8 }}
+    spec:
+      {{- include "tps.pod" $c | nindent 6 }}
+      restartPolicy: Never
+      {{- $env := include "tps.operatorEnv" . }}
+      {{- if $run.mailCheck }}
+      initContainers:
+        - name: mail-check
+          image: {{ include "tps.image" .Values.images.api }}
+          command:
+            - node
+            - apps/api/src/operator/mail-test.ts
+            - {{ printf "--to=%s" $run.adminEmail | quote }}
+          {{- include "tps.container" $c | nindent 10 }}
+          env:
+            {{- $env | nindent 12 }}
+          resources:
+            {{- toYaml $run.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "tps.mounts" $c | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: create-tenant
+          image: {{ include "tps.image" .Values.images.api }}
+          command:
+            - node
+            - apps/api/src/operator/create-tenant.ts
+            - {{ printf "--slug=%s" $run.slug | quote }}
+            - {{ printf "--name=%s" $run.name | quote }}
+            - {{ printf "--admin-email=%s" $run.adminEmail | quote }}
+            - {{ printf "--modules=%s" (join "," $run.modules) | quote }}
+          {{- include "tps.container" $c | nindent 10 }}
+          env:
+            {{- $env | nindent 12 }}
+          resources:
+            {{- toYaml $run.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "tps.mounts" $c | nindent 12 }}
+      volumes:
+        {{- include "tps.tmpVolume" $c | nindent 8 }}
+        {{- include "tps.caVolume" $c | nindent 8 }}
+        {{- $files := dict "app_worker_password" "appWorkerPassword" }}
+        {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
+        {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}
+{{- end }}

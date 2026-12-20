@@ -1,0 +1,193 @@
+{{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
+{{- if and .Values.backup.enabled .Values.backup.drill.enabled -}}
+{{- $c := dict "root" . "component" "restore-drill" -}}
+{{- $drill := .Values.backup.drill -}}
+{{- /*
+The restore drill (docs/self-hosting/backup-and-restore.md), as
+`./fairfold restore-drill` runs it: the newest complete snapshot from the
+backup store, every file's hash checked against its manifest, and the dump
+and key snapshot restored into a throwaway PostgreSQL, whose rows are then
+counted by organisation. The throwaway server is a sidecar in the same pod,
+listening on loopback only, with its data in an emptyDir that goes with the
+pod. Its roles come first from the roles script (init container prepare),
+so the dump's grants have roles to land on. The pod reaches the backup
+store alone: never the live database or file store.
+
+A CronJob, suspended unless backup.drill.schedule is set, so that
+`kubectl create job --from=cronjob/restore-drill <name>` runs it by hand.
+*/ -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: restore-drill
+  labels:
+    {{- include "tps.labels" $c | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: restore-drill
+  labels:
+    {{- include "tps.labels" $c | nindent 4 }}
+spec:
+  schedule: {{ $drill.schedule | default "0 4 1 * *" | quote }}
+  suspend: {{ not $drill.schedule }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        {{- include "tps.labels" $c | nindent 8 }}
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ $drill.activeDeadlineSeconds }}
+      template:
+        metadata:
+          labels:
+            {{- include "tps.selector" $c | nindent 12 }}
+        spec:
+          {{- include "tps.pod" $c | nindent 10 }}
+          restartPolicy: Never
+          initContainers:
+            # The throwaway server: a sidecar (restartPolicy Always), which
+            # Kubernetes stops once the drill has finished. It runs as the
+            # image's own postgres user, in group 1000 to read its password.
+            - name: postgres
+              image: {{ include "tps.image" .Values.images.postgres }}
+              restartPolicy: Always
+              args: [-c, listen_addresses=127.0.0.1]
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                runAsUser: 999
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: POSTGRES_USER
+                  value: postgres
+                - name: POSTGRES_PASSWORD_FILE
+                  value: /run/secrets/database_admin_password
+                - name: PGDATA
+                  value: /var/lib/postgresql/data/pgdata
+              startupProbe:
+                exec:
+                  command: [pg_isready, --host=127.0.0.1, --username=postgres, --dbname=postgres]
+                periodSeconds: 2
+                failureThreshold: 150
+              resources:
+                {{- toYaml $drill.resources | nindent 16 }}
+              volumeMounts:
+                - name: data
+                  mountPath: /var/lib/postgresql/data
+                - name: run
+                  mountPath: /var/run/postgresql
+                - name: tmp
+                  mountPath: /tmp
+                - name: secrets
+                  mountPath: /run/secrets
+                  readOnly: true
+            # The roles script, as compose.yaml's drill-prepare service.
+            - name: prepare
+              image: {{ include "tps.image" .Values.images.api }}
+              command: [node, packages/db/scripts/db.ts, prepare]
+              {{- include "tps.container" $c | nindent 14 }}
+              env:
+                - name: TPS_DB_HOST
+                  value: 127.0.0.1
+                - name: TPS_DB_PORT
+                  value: '5432'
+                - name: TPS_DB_NAME
+                  value: tps
+                - name: TPS_DB_TLS
+                  value: disable
+                - name: TPS_DB_SUPERUSER
+                  value: postgres
+                - name: TPS_DB_SUPERUSER_PASSWORD_FILE
+                  value: /run/secrets/database_admin_password
+                - name: TPS_DB_MIGRATOR_PASSWORD_FILE
+                  value: /run/secrets/migrator_password
+                - name: TPS_DB_APP_API_PASSWORD_FILE
+                  value: /run/secrets/app_api_password
+                - name: TPS_DB_APP_WORKER_PASSWORD_FILE
+                  value: /run/secrets/app_worker_password
+                - name: TPS_DB_APP_AUTH_PASSWORD_FILE
+                  value: /run/secrets/app_auth_password
+                - name: TPS_DB_APP_QUEUE_PASSWORD_FILE
+                  value: /run/secrets/app_queue_password
+                - name: TPS_DB_BACKUP_READER_PASSWORD_FILE
+                  value: /run/secrets/backup_reader_password
+              resources:
+                {{- toYaml .Values.migrate.resources | nindent 16 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                - name: secrets
+                  mountPath: /run/secrets
+                  readOnly: true
+          containers:
+            - name: drill
+              image: {{ include "tps.image" .Values.images.backup }}
+              command: [sh, infra/compose/selfhost/restore-drill.sh]
+              {{- include "tps.container" $c | nindent 14 }}
+              env:
+                - name: TPS_DRILL_HOST
+                  value: 127.0.0.1
+                - name: TPS_DRILL_POSTGRES_PASSWORD_FILE
+                  value: /run/secrets/database_admin_password
+                - name: TPS_DRILL_IDENTITY_FILE
+                  value: /run/secrets/drill_identity
+                - name: TPS_BACKUP_STORE_ENDPOINT
+                  value: {{ .Values.backup.store.endpoint | quote }}
+                - name: TPS_BACKUP_STORE_REGION
+                  value: {{ .Values.backup.store.region | quote }}
+                - name: TPS_BACKUP_STORE_BUCKET
+                  value: {{ .Values.backup.store.bucket | quote }}
+                - name: TPS_BACKUP_STORE_CREDENTIALS_FILE
+                  value: /run/secrets/backup_store_credentials
+                {{- if .Values.backup.store.privateCa }}
+                - name: TPS_BACKUP_STORE_CA_FILE
+                  value: /etc/tps/ca/extra.crt
+                {{- end }}
+                # The AWS CLI keeps a cache under the home folder.
+                - name: HOME
+                  value: /tmp
+              resources:
+                {{- toYaml $drill.resources | nindent 16 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                - name: secrets
+                  mountPath: /run/secrets
+                  readOnly: true
+                - name: ca
+                  mountPath: /etc/tps/ca
+                  readOnly: true
+          volumes:
+            - name: data
+              emptyDir:
+                sizeLimit: {{ $drill.databaseSize }}
+            - name: run
+              emptyDir:
+                sizeLimit: 1Mi
+            # The dump and the largest file wait here, decrypted.
+            - name: tmp
+              emptyDir:
+                sizeLimit: {{ $drill.scratchSize }}
+            {{- include "tps.caVolume" $c | nindent 12 }}
+            {{- $files := dict
+                  "database_admin_password" "databaseAdminPassword"
+                  "migrator_password" "migratorPassword"
+                  "app_api_password" "appApiPassword"
+                  "app_worker_password" "appWorkerPassword"
+                  "app_auth_password" "appAuthPassword"
+                  "app_queue_password" "appQueuePassword"
+                  "backup_reader_password" "backupReaderPassword"
+                  "backup_store_credentials" "backupStoreCredentials"
+                  "drill_identity" "drillIdentity" }}
+            {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 12 }}
+{{- end }}

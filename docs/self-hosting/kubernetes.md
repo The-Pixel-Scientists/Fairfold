@@ -83,15 +83,39 @@ names at the edge Service's address.
 
 ## 4. First organisation
 
-Run the operator command once, as a Job or with `kubectl run`, from the api
-image, with the migrate job's database settings, the `app_worker`
-password, `TPS_CONSOLE_ORIGIN` and the `TPS_SMTP_` settings. Check mail
-first with `node apps/api/src/operator/mail-test.ts --to <you>`, then:
+The chart's `first-run` Job does what `./fairfold first-run` does on the
+Compose kit: it sends a check to the administrator's address first and
+stops if the relay refuses it, then creates the organisation and sends the
+administrator's invitation. Add this to your values file:
+
+```yaml
+firstRun:
+  enabled: true
+  slug: harbour-trust
+  name: Harbour Trust
+  adminEmail: alex@harbourtrust.org.uk
+  modules: [grants]
+```
+
+Bash, with `kubectl` pointed at the cluster:
 
 ```bash
-node apps/api/src/operator/create-tenant.ts --slug=harbour-trust \
-  --name="Harbour Trust" --admin-email=alex@harbourtrust.org.uk --modules=grants
+helm upgrade fairfold infra/helm --namespace fairfold --values my-values.yaml
+kubectl wait --namespace fairfold --for=condition=complete job/first-run --timeout=10m
+kubectl logs --namespace fairfold job/first-run --all-containers
 ```
+
+The administrator signs in at `https://<console host>/harbour-trust` from
+the invitation. Then set `firstRun.enabled: false` and run `helm upgrade`
+again, which removes the Job. Leave it on and change a value, and the
+upgrade fails: Kubernetes refuses a change to a Job that exists, and an
+organisation's slug can be used once only. For a second organisation, turn
+it on again with the new slug.
+
+If the check mail does not arrive, nothing was created: fix `smtp` and run
+`helm upgrade` again after deleting the failed Job
+(`kubectl delete job first-run`). Set `firstRun.mailCheck: false` only when
+you have checked the relay another way.
 
 ## 5. Backups
 
@@ -145,9 +169,16 @@ kubectl wait --namespace <namespace> --for=condition=complete job/backup-first -
 kubectl logs --namespace <namespace> job/backup-first
 ```
 
+If the file store or the backup store has a certificate from your own
+certificate authority, put that authority in `extraCaCertificates` and set
+`storage.privateCa: true` or `backup.store.privateCa: true` for the store
+that uses it. The backup job's S3 client then trusts that authority for
+that store alone, and every public one as usual for the other.
+
 With a managed database, use the provider's backups and point-in-time
 restore instead. Either way, run the restore drill as
-[Backups and restores](backup-and-restore.md) describes.
+[Backups and restores](backup-and-restore.md) describes: on Kubernetes, the
+chart's `restore-drill` CronJob does it in a pod of its own.
 
 ## Upgrade
 

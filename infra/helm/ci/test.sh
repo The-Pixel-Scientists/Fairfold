@@ -169,6 +169,36 @@ refuses "${backup[@]}" --set backup.store.endpoint=http://backups.tps.test
 refuses "${backup[@]}" --set secrets.backupSourceCredentials=
 refuses "${backup[@]}" --set-json 'backup.store.networkPolicy={}'
 refuses "${backup[@]}" --set images.backup=null
+# The restore drill, on in backup-values.yaml, needs the backup, its own
+# image and identity; a store marked privateCa needs the extra CAs.
+grep --quiet --line-regexp '  name: restore-drill' "$work/rendered-backup.yaml" \
+  || fail 'The chart did not render the restore drill.'
+jq --exit-status '[.Results[]? | select(.Target == "templates/restore-drill.yaml")] | length == 1' \
+  "$work/trivy-backup.json" > /dev/null || fail 'Trivy did not render the restore drill.'
+if grep --quiet --extended-regexp 'restore-drill|first-run' "$work/rendered.yaml"; then
+  fail 'The chart renders the restore drill or the first-run Job while they are off.'
+fi
+refuses "${backup[@]}" --set images.postgres=null
+refuses "${backup[@]}" --set secrets.drillIdentity=
+refuses "${backup[@]}" --set backup.drill.schedule=monthly
+refuses --set backup.drill.enabled=true
+refuses "${backup[@]}" --set backup.store.privateCa=true --set extraCaCertificates.configMap=
+refuses --set storage.privateCa=true --set extraCaCertificates.configMap=
+helm template tps "$chart" --values "$values" --kube-version "$oldest" "${backup[@]}" \
+  --set backup.store.privateCa=true | grep --quiet 'TPS_BACKUP_STORE_CA_FILE' \
+  || fail 'The backup job does not trust the extra CAs for a privateCa store.'
+# The first organisation needs its slug, name, address and a tool.
+first_run=(--set firstRun.enabled=true --set firstRun.slug=ci-trust
+  --set 'firstRun.name=CI Trust' --set firstRun.adminEmail=admin@ci.test)
+helm template tps "$chart" --values "$values" --kube-version "$oldest" "${first_run[@]}" \
+  > "$work/rendered-first-run.yaml" || fail 'The schema refused the first-run Job.'
+for version in $KUBERNETES_VERSIONS; do
+  kubeconform -strict -summary -kubernetes-version "$version" "$work/rendered-first-run.yaml"
+done
+refuses --set firstRun.enabled=true
+refuses "${first_run[@]}" --set firstRun.adminEmail=nobody
+refuses "${first_run[@]}" --set firstRun.slug=Not_A_Slug
+refuses "${first_run[@]}" --set-json 'firstRun.modules=[]'
 
 echo '--- Start kind with a local registry'
 kind create cluster --name "$cluster" --config infra/helm/ci/kind.yaml --wait 120s
@@ -253,6 +283,7 @@ status=$(printf 'user = "tps-admin:%s"\n' "$(cat "$work/secrets/storage-admin-se
 echo '--- Check the API server accepts the rendered chart'
 kubectl apply --dry-run=server --namespace "$namespace" --filename "$work/rendered.yaml" > /dev/null
 kubectl apply --dry-run=server --namespace "$namespace" --filename "$work/rendered-backup.yaml" > /dev/null
+kubectl apply --dry-run=server --namespace "$namespace" --filename "$work/rendered-first-run.yaml" > /dev/null
 
 echo '--- Install'
 helm install tps "$chart" --namespace "$namespace" --values "$values" "${digests[@]}" \
@@ -375,5 +406,55 @@ echo "migrate job before the upgrade: $before, after: $after"
 [ "$(kubectl get job migrate --namespace "$namespace" --output jsonpath='{.status.succeeded}')" = 1 ] \
   || fail 'The migrate job did not succeed on upgrade.'
 kubectl wait --namespace "$namespace" --for=condition=Available deployment --all --timeout 5m
+
+echo '--- First organisation'
+helm upgrade tps "$chart" --namespace "$namespace" --values "$values" "${digests[@]}" \
+  "${first_run[@]}" --wait --timeout 10m
+kubectl wait --namespace "$namespace" --for=condition=complete job/first-run --timeout 5m \
+  || { kubectl logs --namespace "$namespace" job/first-run --all-containers || true; fail 'The first-run Job did not complete.'; }
+kubectl logs --namespace "$namespace" job/first-run --all-containers
+# The mail check and the invitation, both to the administrator.
+sent=$(docker exec "$cluster-control-plane" curl --silent --max-time 5 --get \
+  --data-urlencode 'query=to:admin@ci.test' "http://$inbox:8025/api/v1/search" | jq '.messages_count')
+[ "${sent:-0}" -ge 2 ] || fail "Mailpit holds $sent messages to the administrator, not the check and the invitation."
+helm upgrade tps "$chart" --namespace "$namespace" --values "$values" "${digests[@]}" \
+  --wait --timeout 10m
+if kubectl get job first-run --namespace "$namespace" > /dev/null 2>&1; then
+  fail 'Turning firstRun off did not remove its Job.'
+fi
+
+# CI has no object-lock store, so the drill cannot fetch a snapshot here.
+# This runs its pod as rendered, with the drill container swapped for a
+# check: the throwaway PostgreSQL starts as a sidecar under the restricted
+# profile, the roles script sets it up over loopback, and the Job ends when
+# the check does, which stops the sidecar.
+echo '--- The restore drill pod'
+drill_postgres=docker.io/library/postgres@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+for name in backup-store-credentials drill-identity; do
+  kubectl create secret generic "tps-$name" --namespace "$namespace" --from-literal=value=unused > /dev/null
+done
+helm template tps "$chart" --values "$values" --namespace "$namespace" --kube-version "$oldest" \
+  "${backup[@]}" "${digests[@]}" --set "images.postgres.digest=${drill_postgres#*@}" \
+  --show-only templates/restore-drill.yaml > "$work/restore-drill.yaml"
+kubectl apply --namespace "$namespace" --filename "$work/restore-drill.yaml" --dry-run=client --output json \
+  | jq --arg image "$drill_postgres" '.items[] | select(.kind == "CronJob") | {
+      apiVersion: "batch/v1", kind: "Job",
+      metadata: { name: "restore-drill-check", labels: .metadata.labels },
+      spec: (.spec.jobTemplate.spec | .template.spec.containers = [{
+        name: "check", image: $image,
+        command: ["sh", "-c", "PGPASSWORD=$(cat /run/secrets/database_admin_password) psql --no-psqlrc --host=127.0.0.1 --username=postgres --dbname=tps --tuples-only --no-align --command=\"SELECT count(*) FROM pg_roles WHERE rolname IN (\u0027migrator\u0027, \u0027app_worker\u0027, \u0027backup_reader\u0027)\""],
+        env: [{ name: "HOME", value: "/tmp" }],
+        securityContext: .template.spec.containers[0].securityContext,
+        resources: .template.spec.containers[0].resources,
+        volumeMounts: [.template.spec.containers[0].volumeMounts[] | select(.name != "ca")]
+      }])
+    }' > "$work/restore-drill-check.json"
+kubectl apply --namespace "$namespace" --filename "$work/restore-drill.yaml" > /dev/null
+kubectl create --namespace "$namespace" --filename "$work/restore-drill-check.json" > /dev/null
+kubectl wait --namespace "$namespace" --for=condition=complete job/restore-drill-check --timeout 5m \
+  || { kubectl logs --namespace "$namespace" job/restore-drill-check --all-containers || true; fail 'The restore drill pod did not run.'; }
+roles=$(kubectl logs --namespace "$namespace" job/restore-drill-check --container check)
+[ "$roles" = 3 ] || fail "The drill's roles script left $roles of the three roles checked."
+echo 'The restore drill pod ran its throwaway database and roles script, and stopped.'
 
 echo 'The chart installed, upgraded and passed every check.'
