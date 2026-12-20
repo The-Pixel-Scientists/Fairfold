@@ -122,6 +122,18 @@ export function formsStore(tx: TenantTransaction): StaffStore {
     eb.fn<Date>('date_trunc', [eb.val('milliseconds'), eb.ref('updated_at')]);
 
   return {
+    async responseCounts(formIds) {
+      if (formIds.length === 0) return new Map();
+      const rows = await db
+        .selectFrom('forms.response')
+        .select((eb) => ['form_id', eb.fn.countAll<string>().as('responses')])
+        .where('form_id', 'in', formIds)
+        .where('status', '=', 'submitted')
+        .where('spam_reason', 'is', null)
+        .groupBy('form_id')
+        .execute();
+      return new Map(rows.map((row) => [row.form_id, Number(row.responses)]));
+    },
     async list({ status, kind, after, limit }) {
       let query = selectForms(db);
       if (kind !== undefined) query = query.where('kind', '=', kind);

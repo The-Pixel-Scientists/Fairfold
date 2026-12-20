@@ -76,6 +76,7 @@ export const summaryOf = (over: Record<string, unknown> = {}) => ({
   status: form.status,
   latestVersion: form.latestVersion,
   updatedAt: form.updatedAt,
+  responses: 0,
   ...over,
 });
 

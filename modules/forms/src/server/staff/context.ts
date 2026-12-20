@@ -69,6 +69,8 @@ export interface StaffStore {
     after: After | null;
     limit: number;
   }): Promise<FormRow[]>;
+  /** How many responses each form has: submitted and not held as spam. A form with none is left out. */
+  responseCounts(formIds: readonly string[]): Promise<Map<string, number>>;
   /** The form, locked until the request ends when asked. */
   find(formId: string, lock?: boolean): Promise<FormRow | undefined>;
   /** Adds a form with its first draft, which holds `definition` or nothing. */

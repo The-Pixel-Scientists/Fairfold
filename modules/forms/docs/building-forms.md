@@ -12,6 +12,9 @@ form, read "applicant" as "the person answering".
    shows it in the **For** column and can be filtered by it.
 4. Choose **Create form**. The builder opens with an empty draft.
 
+The list of forms shows each form's **Responses**: those submitted and not held
+as spam. Choose the number to open the form's responses.
+
 ## Kinds of form
 
 Each form says what it is for, so a long list of forms stays readable and

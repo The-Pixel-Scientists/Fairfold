@@ -217,6 +217,8 @@ const formSummarySchema = classified(
     status: formShape.status,
     latestVersion: formShape.latestVersion,
     updatedAt: formShape.updatedAt,
+    /** Responses submitted and not held as spam, as the form's responses page counts them. */
+    responses: z.number().int().nonnegative(),
   }),
   {
     id: 'internal',
@@ -228,6 +230,7 @@ const formSummarySchema = classified(
     status: 'internal',
     latestVersion: 'internal',
     updatedAt: 'internal',
+    responses: 'internal',
   },
 );
 

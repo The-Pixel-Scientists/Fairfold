@@ -533,6 +533,10 @@ describe('staff reading responses', () => {
     );
     // Every question here is text, so there is nothing to chart.
     expect(summary).toEqual({ responses: 1, more: false, questions: [] });
+    const list = await answer<{ forms: { id: string; responses: number }[] }>(
+      send(t.managerA, 'GET', FORMS),
+    );
+    expect(list.forms.find(({ id }) => id === form.id)?.responses).toBe(1);
     expect(
       await rowsOf(
         t.tenantA,
