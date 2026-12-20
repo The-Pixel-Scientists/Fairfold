@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Names for the record ids a report groups by, so a result reads "Young
+// Makers Fund" rather than an id. Only records whose names are public or
+// internal by their data contract are named: programmes, rounds and
+// organisations. A person is never named here: the warehouse keeps no
+// person's name for a report to read (ADR 0016).
+
+import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
+
+import type { InsightDependencies, Tx } from './context.ts';
+
+/** A column holding a record's id, and the table and column that name that record. */
+const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: string]>> = {
+  programme_id: ['programme', 'title'],
+  round_id: ['grants_round', 'title'],
+  organisation_id: ['organisation', 'name'],
+  host_organisation_id: ['organisation', 'name'],
+};
+
+/** Whether a group column holds ids that this file can name. */
+export const namesRecords = (column: string): boolean => Object.hasOwn(named, column);
+
+/**
+ * The names of `ids` in `column`, by id. A table the funder has switched
+ * off, or a name its data contract keeps back, leaves the ids unnamed.
+ */
+export async function namesOf(
+  deps: Pick<InsightDependencies, 'warehouseRows'>,
+  tx: Tx,
+  column: string,
+  ids: ReadonlySet<string>,
+): Promise<Record<string, string>> {
+  const found = named[column];
+  if (found === undefined || ids.size === 0) return {};
+  const [table, name] = found;
+  const read = await deps.warehouseRows(tx, table);
+  if (read.status !== 'rows' || !read.columns.includes(name)) return {};
+  const names: Record<string, string> = {};
+  for (const row of read.rows) {
+    const id = row['id'];
+    const label = row[name];
+    if (typeof id === 'string' && ids.has(id) && typeof label === 'string' && label !== '') {
+      names[id] = label;
+    }
+  }
+  return names;
+}

@@ -1161,6 +1161,9 @@ describe('how many approvers a step needs', () => {
   let checker: Actor;
   let signerB: Actor;
   let releaserB: Actor;
+  /** The payee, and the run released for it, that the last test carries on with. */
+  let hall: string;
+  let released: Run;
 
   beforeAll(async () => {
     [admin, checker, signerB, releaserB] = await Promise.all([
@@ -1218,7 +1221,7 @@ describe('how many approvers a step needs', () => {
   });
 
   it('lets one approver settle each step: three people in all, and never whoever asked', async () => {
-    const hall = await organisation(tenantB, 'Canalside Village Hall');
+    hall = await organisation(tenantB, 'Canalside Village Hall');
     const version = await ok<Version>(
       call(clerkB, 'POST', `/payees/${hall}/bank-details`, DETAILS),
       201,
@@ -1248,16 +1251,60 @@ describe('how many approvers a step needs', () => {
     );
     await ok(call(clerkB, 'POST', `/runs/${first.id}/cancel`));
 
-    const run = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
-    await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
-    expect(await ok<Run>(call(signerB, 'POST', `/runs/${run.id}/approve`))).toMatchObject({
+    released = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
+    await ok(call(clerkB, 'POST', `/runs/${released.id}/submit`));
+    expect(await ok<Run>(call(signerB, 'POST', `/runs/${released.id}/approve`))).toMatchObject({
       status: 'approved',
       releaseProblem: null,
     });
     const file = await ok<{ releaseCount: number }>(
-      call(releaserB, 'POST', `/runs/${run.id}/release`),
+      call(releaserB, 'POST', `/runs/${released.id}/release`),
     );
     expect(file.releaseCount).toBe(1);
+  });
+
+  it('adds a payment in another currency to the ledger at the rate it was asked for (#238)', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    await ok(call(releaserB, 'POST', `/runs/${released.id}/paid`, { paidOn: today }));
+    // 1,000.00 euros asked for at 0.85: 850.00 in the funder's pounds.
+    const euros = await addRequest(
+      tenantB,
+      hall,
+      { id: clerkB.id, token: clerkB.token },
+      {
+        amount_minor: 100_000,
+        currency: 'EUR',
+        base_currency: 'GBP',
+        rate: '0.85',
+        base_amount_minor: 85_000,
+      },
+    );
+    const run = await ok<Run>(call(clerkB, 'POST', '/runs', { currency: 'EUR' }), 201);
+    expect(run).toMatchObject({ itemCount: 1, totalMinor: 100_000 });
+    await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
+    await ok(call(signerB, 'POST', `/runs/${run.id}/approve`));
+    await ok(call(releaserB, 'POST', `/runs/${run.id}/release`));
+    await ok(call(releaserB, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
+
+    type Ledger = {
+      totals: { payments: number; paidMinor: number };
+      months: { month: string; paidMinor: number }[];
+      payments: {
+        id: string;
+        amountMinor: number;
+        currency: string;
+        base: { amountMinor: number; currency: string; rate: string | null };
+      }[];
+    };
+    const ledger = await ok<Ledger>(call(clerkB, 'GET', '/ledger'));
+    // The sum is in the base currency: 2,500.00 pounds and 850.00, never 2,500 + 1,000.
+    expect(ledger.totals).toEqual({ payments: 2, paidMinor: 335_000 });
+    expect(ledger.months.at(-1)).toMatchObject({ month: today.slice(0, 7), paidMinor: 335_000 });
+    expect(ledger.payments.find(({ id }) => id === euros)).toMatchObject({
+      amountMinor: 100_000,
+      currency: 'EUR',
+      base: { amountMinor: 85_000, currency: 'GBP' },
+    });
   });
 });
 

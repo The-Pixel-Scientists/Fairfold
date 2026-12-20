@@ -21,10 +21,21 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { monitoringBreakdowns, reportKinds } from '../../contracts/index.ts';
+import {
+  monitoringBreakdowns,
+  reportKinds,
+  timeBuckets,
+  timeColumnTypes,
+} from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
 import { createReport, loadReport, updateReport } from '../api.ts';
-import { breakdownLabels, measureWords, plainName, reportKindLabels } from '../format.ts';
+import {
+  breakdownLabels,
+  groupWords,
+  measureWords,
+  plainName,
+  reportKindLabels,
+} from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
@@ -149,7 +160,16 @@ function Form({ before }: { before: ReportDefinition | null }) {
             onValuesChange={(groupBy) => {
               set({ groupBy });
             }}
-            options={columns.map(([name]) => ({ value: name, label: plainName(name) }))}
+            options={columns.flatMap(([name, { type }]) => [
+              { value: name, label: plainName(name) },
+              // A date or time can also be grouped by month, quarter or year, to show a figure over time.
+              ...(timeColumnTypes.includes(type)
+                ? timeBuckets.map((bucket) => ({
+                    value: `${bucket}.${name}`,
+                    label: groupWords(`${bucket}.${name}`),
+                  }))
+                : []),
+            ])}
           />
           {before !== null && (
             <Notice tone="neutral" title="Filters stay as they are">

@@ -7,7 +7,8 @@
 // - three stories, two published with the grantee's consent and one in
 //   draft (engage stories);
 // - a grantee's waiting request to change its organisation's details (0284);
-// - a business case for the Young Makers Fund, still being written (0286);
+// - a business case for the Young Makers Fund (0286), which approvals.ts
+//   puts forward for approval;
 // - due diligence risk settings, and a rating on four organisations (0306);
 // - a register number for each incorporated group that applied in a current
 //   programme, so its Identifiers panel is not empty.

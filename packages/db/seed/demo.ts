@@ -36,8 +36,10 @@ import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
+import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeColleagues } from './scenarios/demo/colleagues.ts';
+import { writeDocumentImport } from './scenarios/demo/documents.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
@@ -98,6 +100,8 @@ export async function writeDemo(
     await writeDepth(writer);
     await writeAudits(writer);
     await writeLifecycle(writer);
+    await writeApprovals(writer);
+    await writeDocumentImport(writer);
     await writeColleagues(writer);
     await client.query('COMMIT');
   } catch (error) {
