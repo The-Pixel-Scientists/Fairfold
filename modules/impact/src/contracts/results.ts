@@ -105,3 +105,26 @@ export const resultPageSchema = z.object({
 });
 
 export type ResultPage = z.infer<typeof resultPageSchema>;
+
+/** The most rows one results export holds; a member narrows a longer one by indicator or programme. */
+export const MAX_RESULT_EXPORT_ROWS = 20000;
+
+/** A framework's results to take out as CSV: all of them, or one indicator's or programme's. */
+export const resultExportQuerySchema = resultQuerySchema.omit({
+  applicationId: true,
+  cursor: true,
+});
+
+export type ResultExportQuery = z.infer<typeof resultExportQuerySchema>;
+
+export const resultExportSchema = z.object({
+  filename: z.string(),
+  /** The file itself, with the platform's CSV escaping. */
+  csv: z.string(),
+  /** How many results the file holds. */
+  count: z.int().min(0),
+  /** Whether more results matched than MAX_RESULT_EXPORT_ROWS: narrow the export. */
+  truncated: z.boolean(),
+});
+
+export type ResultExport = z.infer<typeof resultExportSchema>;

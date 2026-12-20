@@ -28,6 +28,8 @@ import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './fr
 import { programmeChoiceListSchema } from './programmes.ts';
 import { learningNoteInputSchema, learningNoteListSchema, learningNoteSchema } from './notes.ts';
 import {
+  resultExportQuerySchema,
+  resultExportSchema,
   resultInputSchema,
   resultPageSchema,
   resultQuerySchema,
@@ -229,6 +231,15 @@ export const listResults = defineRoute({
   summary: "List a framework's results, latest period first, a page at a time",
   query: resultQuerySchema,
   responses: { 200: resultPageSchema },
+});
+
+export const exportResults = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/indicator-results-export',
+  summary: "Export a framework's results, or one indicator's or programme's, as CSV",
+  query: resultExportQuerySchema,
+  responses: { 200: resultExportSchema },
 });
 
 export const getResult = defineRoute({
@@ -448,6 +459,7 @@ export const impactRoutes = {
   updateTarget,
   removeTarget,
   listResults,
+  exportResults,
   getResult,
   createResult,
   updateResult,

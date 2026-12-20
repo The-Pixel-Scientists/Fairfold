@@ -13,6 +13,8 @@ export {
   figureText,
   formatFigure,
   parseFigure,
+  resultSourceWords,
+  unitWord,
   type Figure,
   type Measure,
 } from './figure-words.ts';
@@ -48,6 +50,9 @@ export {
 export { programmeChoiceListSchema, type ProgrammeChoiceList } from './programmes.ts';
 export {
   MAX_EVIDENCE,
+  MAX_RESULT_EXPORT_ROWS,
+  resultExportQuerySchema,
+  resultExportSchema,
   resultInputSchema,
   resultPageSchema,
   resultQuerySchema,
@@ -55,6 +60,8 @@ export {
   resultSources,
   resultUpdateSchema,
   type Result,
+  type ResultExport,
+  type ResultExportQuery,
   type ResultInput,
   type ResultPage,
   type ResultQuery,
@@ -73,6 +80,7 @@ export {
   downloadFigureEvidence,
   downloadReportedEvidence,
   downloadResultEvidence,
+  exportResults,
   getApplicantFigures,
   getFramework,
   getFrameworkHistory,

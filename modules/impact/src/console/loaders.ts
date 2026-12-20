@@ -8,6 +8,7 @@ import { listSubmissions } from '@pixel-scientists/grants/contracts';
 import type { SubmissionPage } from '@pixel-scientists/grants/contracts';
 
 import {
+  exportResults,
   getFramework,
   getFrameworkRollup,
   getFrameworkSummary,
@@ -33,6 +34,16 @@ export const loadSummary = (frameworkId: string, programmeId = '') =>
   });
 
 export const loadResult = (resultId: string) => call(getResult, { params: { resultId } });
+
+/** The results the section shows, as one CSV file the server makes (#296). */
+export const exportTheResults = (frameworkId: string, indicatorId: string, programmeId: string) =>
+  call(exportResults, {
+    query: {
+      frameworkId,
+      ...(indicatorId === '' ? {} : { indicatorId }),
+      ...(programmeId === '' ? {} : { programmeId }),
+    },
+  });
 
 /** A page of results, latest period first, for one indicator or all, and one programme or all. */
 export const loadResults = (

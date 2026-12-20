@@ -2,7 +2,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
@@ -156,6 +156,26 @@ const submission = {
 };
 
 const page = `/northfield/impact/${FRAMEWORK}`;
+
+/** Catches what the page asks the browser to save, with each file's text. */
+function catchSaves() {
+  const saved: Blob[] = [];
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    saved.push(blob);
+    return `blob:test/${String(saved.length)}`;
+  });
+  URL.revokeObjectURL = vi.fn();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  const text = (blob: Blob) =>
+    new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : '');
+      };
+      reader.readAsText(blob);
+    });
+  return { saved, click, text };
+}
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 describe('the frameworks list', () => {
@@ -295,6 +315,43 @@ describe('a framework', () => {
       baseline: null,
       target: 120,
     });
+  });
+
+  it('downloads the results it shows as one file the server makes (#296)', async () => {
+    const user = userEvent.setup();
+    const { saved, click, text } = catchSaves();
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [`GET /console/indicator-results-export?frameworkId=${FRAMEWORK}`]: ok({
+        filename: 'wellbeing-results.csv',
+        csv: 'Outcome,Indicator\r\nLess isolation,Walks led\r\n',
+        count: 1,
+        truncated: false,
+      }),
+      [`GET /console/indicator-results-export?frameworkId=${FRAMEWORK}&indicatorId=${WALKS}`]: ok({
+        filename: 'wellbeing-results.csv',
+        csv: 'Outcome,Indicator\r\n',
+        count: 20000,
+        truncated: true,
+      }),
+      [`${api.results}&indicatorId=${WALKS}`]: ok({ results: [result], nextCursor: null }),
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Download results' }));
+    expect(await screen.findByText('Downloaded 1 result.')).toBeTruthy();
+    expect(saved).toHaveLength(1);
+    expect(await text(saved[0] ?? new Blob())).toContain('Less isolation,Walks led');
+    expect(click).toHaveBeenCalledTimes(1);
+
+    await user.selectOptions(screen.getByLabelText('Show results for'), WALKS);
+    await user.click(await screen.findByRole('button', { name: 'Download results' }));
+    expect(
+      await screen.findByText('Downloaded the latest 20,000 results, the most one file holds.'),
+    ).toBeTruthy();
+    expect(sent.filter(({ key }) => key.includes('indicator-results-export'))).toHaveLength(2);
+    click.mockRestore();
   });
 
   it('records a result for money in pounds as pence', async () => {
@@ -824,6 +881,31 @@ describe('results across the portfolio', () => {
     own: { value: 10, resultCount: 1 },
   };
   const rollupPage = `${page}/roll-up`;
+
+  it('downloads the roll-up as a line per indicator, then per programme (#296)', async () => {
+    const user = userEvent.setup();
+    const { saved, click, text } = catchSaves();
+    stubApi({
+      ...session({ roles: ['analyst'] }),
+      [api.read]: ok(framework),
+      [api.programmes]: ok(programmes),
+      [rollupApi.rollup]: ok(rollup),
+      [rollupApi.grants(WALKS)]: ok(grants),
+    });
+    openConsole(rollupPage);
+
+    await user.click(await screen.findByRole('button', { name: 'Download roll-up' }));
+    expect(saved).toHaveLength(1);
+    const lines = (await text(saved[0] ?? new Blob())).replace(/^\uFEFF/, '').split('\r\n');
+    expect(lines.slice(0, 5)).toEqual([
+      'Outcome,Indicator,Unit,Programme,Combined figure,Target,Baseline,Progress (%),Grants reporting,Results',
+      'Less isolation,Walks led,count,All programmes,90,120,,75,3,4',
+      'Less isolation,Walks led,count,Digital Inclusion,80,100,,80,3,3',
+      'Less isolation,Walks led,count,The funder’s own,10,20,,50,0,1',
+      'Less isolation,Cost per walk,GBP,All programmes,,,,,0,0',
+    ]);
+    click.mockRestore();
+  });
 
   it('gives the headline figures and the next indicator to look at, outcome by outcome', async () => {
     stubApi({

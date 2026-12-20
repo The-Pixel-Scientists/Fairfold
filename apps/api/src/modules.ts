@@ -1045,6 +1045,7 @@ export function composeModules(
       route(impactRoutes.updateTarget, impact.updateTarget),
       route(impactRoutes.removeTarget, impact.removeTarget),
       route(impactRoutes.listResults, impact.listResults),
+      route(impactRoutes.exportResults, impact.exportResults),
       route(impactRoutes.getResult, impact.getResult),
       route(impactRoutes.createResult, impact.createResult, {
         replay: ({ tx, context, id }) =>

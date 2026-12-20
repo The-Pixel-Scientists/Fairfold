@@ -197,6 +197,7 @@ function everyRoute(made: {
     ['POST', TARGETS, targetBody(f, indicator, period(2030)), 'manage'],
     ['PUT', `${TARGETS}/${made.target}`, { baseline: 1, target: 2 }, 'manage'],
     ['GET', `${RESULTS}?frameworkId=${f}`, undefined, 'read'],
+    ['GET', `${RESULTS}-export?frameworkId=${f}`, undefined, 'read'],
     ['GET', `${RESULTS}/${made.result}`, undefined, 'read'],
     ['POST', RESULTS, resultBody(f, indicator), 'record'],
     ['PUT', `${RESULTS}/${made.result}`, { value: 41, note: '', evidence: [] }, 'record'],
@@ -245,7 +246,7 @@ describe('who may use the impact routes', () => {
     const { made } = await aFrameworkInUse();
     const before = await counts();
     const routes = everyRoute(made);
-    expect(routes).toHaveLength(22);
+    expect(routes).toHaveLength(23);
     for (const [method, url, body] of routes) {
       const reviewer = await send(method, url, body, t.reviewerA);
       expect(reviewer.statusCode, `${method} ${url}`).toBe(403);
@@ -319,7 +320,7 @@ describe('another tenant’s records', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(19);
+    expect(withId).toBe(20);
     expect(await counts()).toEqual(before);
     const listed = await answer<{ frameworks: unknown[] }>(
       send('GET', FRAMEWORKS, undefined, t.managerB),
@@ -917,6 +918,72 @@ describe('a result', () => {
     const stale = await send('GET', `${RESULTS}?frameworkId=${id}&cursor=bm90LWEtY3Vyc29y`);
     expect(stale.statusCode).toBe(400);
     expect(stale.json<Problem>().detail).toBe(impactRefusals.page);
+  });
+
+  it('exports as one CSV with the names of what each is about, and records the read (#296)', async () => {
+    const { id, ids } = await aFramework();
+    const submission = await asMigratorIn(t.tenantA.id, (client) =>
+      addSubmission(client, t.tenantA),
+    );
+    const file = await aFile();
+    await aResult(id, ids.people, {
+      programmeId: submission.programme,
+      applicationId: submission.application,
+      note: '=SUM(A1:A9) came from the register',
+      evidence: [{ fileId: file, caption: 'Register' }],
+      ...period(2027),
+    });
+    await aResult(id, ids.hours, { value: 7.5 });
+    await aResult(id, ids.rate, { value: 62.5 });
+
+    interface Export {
+      filename: string;
+      csv: string;
+      count: number;
+      truncated: boolean;
+    }
+    const exported = (query = '') =>
+      answer<Export>(send('GET', `${RESULTS}-export?frameworkId=${id}${query}`));
+    const all = await exported();
+    expect(all).toMatchObject({ count: 3, truncated: false });
+    expect(all.filename).toMatch(/^community-outcomes-[a-f0-9-]+-results\.csv$/);
+    const lines = all.csv
+      .replace(/^\uFEFF/, '')
+      .trimEnd()
+      .split('\r\n');
+    expect(lines[0]).toBe(
+      'Outcome,Indicator,Unit,Programme,Grant,Period start,Period end,Value,Source,Note,Evidence files,Recorded,Last changed',
+    );
+    expect(lines).toHaveLength(4);
+    // Latest period first: the grantee's figure, then the two of 2026-27 by id.
+    const first = lines[1] ?? '';
+    expect(first).toMatch(
+      /^Better wellbeing,People taking part,people,.+,2027-04-01,2028-03-31,40,/,
+    );
+    expect(first).toContain(",A grantee's report,'=SUM(A1:A9) came from the register,1,");
+    expect(first).toMatch(/,1,\d{4}-\d{2}-\d{2}T[\d:.]+Z,\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+    expect(lines.slice(2).join('\n')).toContain(
+      'New skills,Training hours,hours,All programmes,,2026-04-01,2027-03-31,7.5,Our own measurement,,0,',
+    );
+    expect(lines.slice(2).join('\n')).toContain('Completion rate,%,');
+
+    const hours = await exported(`&indicatorId=${ids.hours}`);
+    expect(hours.count).toBe(1);
+    const programme = await exported(`&programmeId=${submission.programme}`);
+    expect(programme.count).toBe(1);
+
+    const audited = (await events(t.tenantA, 'impact.results.exported')).filter(
+      (row) => row.entity_id === id,
+    );
+    expect(audited).toHaveLength(3);
+
+    const nothing = await aFramework();
+    expect(
+      await answer<Export>(send('GET', `${RESULTS}-export?frameworkId=${nothing.id}`)),
+    ).toMatchObject({ count: 0, truncated: false });
+    expect((await send('GET', `${RESULTS}-export?frameworkId=${randomUUID()}`)).statusCode).toBe(
+      404,
+    );
   });
 });
 

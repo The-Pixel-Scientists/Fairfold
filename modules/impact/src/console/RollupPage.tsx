@@ -6,6 +6,7 @@
 // over time, by programme and by the grants behind it.
 
 import {
+  Button,
   DataTable,
   EmptyState,
   FormField,
@@ -28,10 +29,12 @@ import type {
   IndicatorDirection,
   IndicatorRollup,
 } from '../contracts/index.ts';
+import { saveText } from './download.ts';
 import { loadIndicatorGrants, loadRollup, loadRollupPage } from './loaders.ts';
 import type { RollupPageData } from './loaders.ts';
 import { Gate, None, RowButton, useParam } from './Page.tsx';
 import { frameworkPath, IMPACT_PATH, submissionPath } from './paths.ts';
+import { programmeName, rollupCsv, rollupFileName } from './rollup-csv.ts';
 import { aggregationWords, formatDay, formatFigure, progressPercent } from './words.ts';
 
 type Indicator = Framework['indicators'][string];
@@ -67,11 +70,6 @@ function Progress({ percent }: { percent: number | null }) {
     </span>
   );
 }
-
-const programmeName = (rollup: FrameworkRollup, id: string | null) =>
-  id === null
-    ? 'The funder’s own'
-    : (rollup.programmes.find((programme) => programme.id === id)?.title ?? 'A programme');
 
 /** The one thing to look at first: an indicator with nothing yet, else the furthest behind. */
 function nextLook(framework: Framework, rollup: FrameworkRollup): string | null {
@@ -445,6 +443,21 @@ function RollupView({ initial }: { initial: RollupPageData }) {
         ]}
         title="Results across the portfolio"
         description={`${framework.name}: every result recorded, rolled up by outcome and indicator${scope === undefined ? ' for all programmes' : ` for ${scope}`}.`}
+        actions={
+          rollup.indicators.length > 0 && (
+            <Button
+              onClick={() => {
+                saveText(
+                  rollupFileName(framework.name),
+                  rollupCsv(framework, rollup, scope),
+                  'text/csv',
+                );
+              }}
+            >
+              Download roll-up
+            </Button>
+          )
+        }
       />
       {programmes.length > 0 && (
         <div className="max-w-sm">

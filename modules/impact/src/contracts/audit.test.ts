@@ -25,6 +25,7 @@ it('defines impact’s audit actions, every one impact.*', () => {
     'impact.figure.evidence_removed',
     'impact.figure.accepted',
     'impact.figure.queried',
+    'impact.results.exported',
   ]);
   for (const action of impactAuditActions) expect(isAuditAction(action)).toBe(true);
 });
