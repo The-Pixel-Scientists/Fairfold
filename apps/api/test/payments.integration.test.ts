@@ -603,6 +603,46 @@ describe('payment runs', () => {
     await refused(call(clerk, 'POST', `/requests/${later}/cancel`), 'requestClosed');
   });
 
+  it('list a page at a time, by where they stand, with totals over every match (#276)', async () => {
+    interface RunList {
+      runs: { id: string; status: string; totalMinor: number; currency: string }[];
+      totals: { runs: number; amounts: { currency: string; totalMinor: number }[] };
+      nextCursor: string | null;
+    }
+    const every = await ok<RunList>(call(clerk, 'GET', '/runs'));
+    expect(every.totals.runs).toBe(every.runs.length);
+    expect(every.nextCursor).toBeNull();
+    const paid = await ok<RunList>(call(clerk, 'GET', '/runs?status=paid'));
+    expect(paid.runs.map(({ id }) => id)).toContain(run.id);
+    expect(paid.runs.every(({ status }) => status === 'paid')).toBe(true);
+    expect(paid.totals.runs).toBe(paid.runs.length);
+    expect(paid.totals.amounts).toEqual([
+      {
+        currency: 'GBP',
+        totalMinor: paid.runs.reduce((sum, { totalMinor }) => sum + totalMinor, 0),
+      },
+    ]);
+    const open = await ok<RunList>(call(clerk, 'GET', '/runs?status=open'));
+    expect(open.runs.some(({ status }) => ['paid', 'cancelled'].includes(status))).toBe(false);
+    const cancelled = await ok<RunList>(call(clerk, 'GET', '/runs?status=cancelled'));
+    expect(cancelled.runs.length).toBeGreaterThan(0);
+    expect(cancelled.runs.every(({ status }) => status === 'cancelled')).toBe(true);
+    const future = await ok<RunList>(call(clerk, 'GET', '/runs?status=paid&paidFrom=2999-01-01'));
+    expect(future.totals).toEqual({ runs: 0, amounts: [] });
+    // A page starts after the run its cursor names, newest first.
+    const [newest] = every.runs;
+    if (newest === undefined) throw new Error('No runs to page.');
+    const after = await ok<RunList>(
+      call(clerk, 'GET', `/runs?cursor=${Buffer.from(newest.id).toString('base64url')}`),
+    );
+    expect(after.runs.map(({ id }) => id)).toEqual(every.runs.slice(1).map(({ id }) => id));
+    expect((await call(clerk, 'GET', '/runs?cursor=bm90LWFuLWlk')).status).toBe(400);
+    expect(
+      (await call(clerk, 'GET', `/runs?cursor=${Buffer.from(randomUUID()).toString('base64url')}`))
+        .status,
+    ).toBe(400);
+  });
+
   it("are never another organisation's to read", async () => {
     expect((await call(clerkB, 'GET', `/runs/${run.id}`)).status).toBe(404);
     expect((await ok<{ runs: unknown[] }>(call(clerkB, 'GET', '/runs'))).runs).toEqual([]);

@@ -339740,8 +339740,32 @@
     },
     "/console/payments/runs": {
       "get": {
-        "summary": "List payment runs, newest first",
+        "summary": "List payment runs, newest first, a page at a time",
         "tags": ["Payments"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "enum": ["open", "paid", "cancelled"] },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "in": "query",
+            "name": "paidFrom",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -339891,9 +339915,97 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "runs": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "amounts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "enum": [
+                                  "GBP",
+                                  "EUR",
+                                  "USD",
+                                  "CAD",
+                                  "AUD",
+                                  "NZD",
+                                  "CHF",
+                                  "SEK",
+                                  "NOK",
+                                  "DKK",
+                                  "PLN",
+                                  "CZK",
+                                  "HUF",
+                                  "RON",
+                                  "JPY",
+                                  "KRW",
+                                  "CNY",
+                                  "HKD",
+                                  "SGD",
+                                  "TWD",
+                                  "INR",
+                                  "PKR",
+                                  "BDT",
+                                  "LKR",
+                                  "NPR",
+                                  "MYR",
+                                  "IDR",
+                                  "PHP",
+                                  "THB",
+                                  "VND",
+                                  "AED",
+                                  "SAR",
+                                  "QAR",
+                                  "ILS",
+                                  "TRY",
+                                  "EGP",
+                                  "MAD",
+                                  "NGN",
+                                  "GHS",
+                                  "KES",
+                                  "UGX",
+                                  "TZS",
+                                  "RWF",
+                                  "ETB",
+                                  "ZAR",
+                                  "ZMW",
+                                  "MWK",
+                                  "XOF",
+                                  "XAF",
+                                  "BRL",
+                                  "MXN",
+                                  "ARS",
+                                  "CLP",
+                                  "COP",
+                                  "PEN"
+                                ]
+                              },
+                              "totalMinor": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["currency", "totalMinor"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["runs", "amounts"],
+                      "additionalProperties": false
+                    },
+                    "nextCursor": { "type": ["string", "null"] }
                   },
-                  "required": ["runs"],
+                  "required": ["runs", "totals", "nextCursor"],
                   "additionalProperties": false
                 }
               }

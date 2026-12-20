@@ -435,9 +435,40 @@ export const paymentRunSummarySchema = z.object({
 
 export type PaymentRunSummary = z.infer<typeof paymentRunSummarySchema>;
 
+/** The groups the runs list filters by: open is any run not yet paid or cancelled (#276). */
+export const paymentRunGroups = {
+  open: 'Not yet paid',
+  paid: 'Paid',
+  cancelled: 'Cancelled',
+} as const;
+
+export type PaymentRunGroup = keyof typeof paymentRunGroups;
+
+/** The runs a page of the list holds. */
+export const RUNS_PAGE_SIZE = 50;
+
+export const paymentRunQuerySchema = z.strictObject({
+  status: z.enum(keysOf(paymentRunGroups)).optional(),
+  /** Only runs the bank paid on or after this day. */
+  paidFrom: date.optional(),
+  /** Where the next page starts, from the last page's nextCursor. */
+  cursor: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,200}$/)
+    .optional(),
+});
+
+export type PaymentRunQuery = z.infer<typeof paymentRunQuerySchema>;
+
 export const paymentRunListSchema = z.object({
-  /** Newest first; at most 200. */
+  /** Newest first, a page at a time. */
   runs: z.array(paymentRunSummarySchema),
+  /** Every run the filter matches, not just this page's: how many, and their totals by currency. */
+  totals: z.object({
+    runs: z.int(),
+    amounts: z.array(z.object({ currency: currencySchema, totalMinor: z.int() })),
+  }),
+  nextCursor: z.string().nullable(),
 });
 
 export type PaymentRunList = z.infer<typeof paymentRunListSchema>;

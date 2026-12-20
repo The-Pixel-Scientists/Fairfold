@@ -18,6 +18,7 @@ import { peopleByUserIds } from '@pixel-scientists/party/server';
 import {
   MAX_RUN_ITEMS,
   PAYMENT_RUN_STEP,
+  RUNS_PAGE_SIZE,
   PAYMENT_RUN_WORKFLOW,
   financeRefusals,
   releaseProblems,
@@ -28,7 +29,9 @@ import {
   type PaymentRunCreated,
   type PaymentRunInput,
   type PaymentRunItem,
+  type PaymentRunGroup,
   type PaymentRunList,
+  type PaymentRunQuery,
   type PaymentRunStatus,
   type PaymentRunSummary,
   type ReleaseProblem,
@@ -47,7 +50,22 @@ import {
 } from './context.ts';
 import { paymentFile, referenceOf, type PaymentLine } from './payment-file.ts';
 
-const MAX_LISTED = 200;
+/** The stored statuses each of the list's filters takes in. */
+const groupStatuses: Record<PaymentRunGroup, readonly string[]> = {
+  open: ['draft', 'submitted', 'released'],
+  paid: ['paid'],
+  cancelled: ['cancelled'],
+};
+
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A page's last run, by id: the next page starts after it. */
+const encodeRunCursor = (id: string): string => Buffer.from(id).toString('base64url');
+
+function decodeRunCursor(cursor: string): string | null {
+  const id = Buffer.from(cursor, 'base64url').toString();
+  return ID.test(id) ? id : null;
+}
 
 type RejectionReason = (typeof rejectionReasons)[number];
 
@@ -316,14 +334,72 @@ export function runHandlers(deps: FinanceDependencies) {
     });
   }
 
-  async function listPaymentRuns({ tx, context }: Args<object>): Promise<PaymentRunList> {
-    const rows = await selectRuns(tx)
+  async function listPaymentRuns({
+    tx,
+    context,
+    input,
+  }: Args<{ query: PaymentRunQuery }>): Promise<PaymentRunList> {
+    const { status, paidFrom, cursor } = input.query;
+    const db = financeDb(tx);
+    const after = cursor === undefined ? undefined : decodeRunCursor(cursor);
+    if (after === null) throw deps.refuse(400, financeRefusals.page);
+    const start =
+      after === undefined
+        ? undefined
+        : await db
+            .selectFrom('finance.payment_run')
+            .select(['created_at', 'id'])
+            .where('id', '=', after)
+            .executeTakeFirst();
+    if (start === undefined && after !== undefined) {
+      throw deps.refuse(400, financeRefusals.page);
+    }
+
+    let page = selectRuns(tx);
+    let counted = db
+      .selectFrom('finance.payment_run as r')
+      .leftJoin('finance.payment_run_item as i', 'i.run_id', 'r.id')
+      .select((eb) => [
+        'r.currency',
+        eb.fn.count<string>('r.id').distinct().as('runs'),
+        eb.fn.coalesce(eb.fn.sum<string>('i.amount_minor'), eb.lit(0)).as('total'),
+      ])
+      .groupBy('r.currency');
+    if (status !== undefined) {
+      page = page.where('status', 'in', [...groupStatuses[status]]);
+      counted = counted.where('r.status', 'in', [...groupStatuses[status]]);
+    }
+    if (paidFrom !== undefined) {
+      page = page.where((eb) => eb(eb.cast<string>('paid_on', 'text'), '>=', paidFrom));
+      counted = counted.where((eb) => eb(eb.cast<string>('r.paid_on', 'text'), '>=', paidFrom));
+    }
+    if (start !== undefined) {
+      page = page.where((eb) =>
+        eb.or([
+          eb('created_at', '<', start.created_at),
+          eb.and([eb('created_at', '=', start.created_at), eb('id', '<', start.id)]),
+        ]),
+      );
+    }
+    const rows = await page
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
-      .limit(MAX_LISTED)
+      .limit(RUNS_PAGE_SIZE + 1)
       .execute();
+    const shown = rows.slice(0, RUNS_PAGE_SIZE);
+    const last = shown.at(-1);
+    const totals = await counted.orderBy('r.currency').execute();
     return {
-      runs: (await summaries(tx, context.membership, rows)).map(({ summary }) => summary),
+      runs: (await summaries(tx, context.membership, shown)).map(({ summary }) => summary),
+      totals: {
+        runs: totals.reduce((sum, row) => sum + Number(row.runs), 0),
+        amounts: totals.map((row) => ({
+          currency: currencyOf(row.currency),
+          totalMinor: Number(row.total),
+        })),
+      },
+      nextCursor:
+        rows.length > RUNS_PAGE_SIZE && last !== undefined ? encodeRunCursor(last.id) : null,
     };
   }
 

@@ -76,6 +76,7 @@ export const financeRefusals = {
   paidOnRange:
     'Enter the date the bank paid: on or after the day the file was released, and not in the future.',
   referenceChanged: 'Someone else changed this reference just now. Reload to see it.',
+  page: 'That page of the list is no longer there. Go back to the first page.',
 } as const;
 
 export type FinanceRefusal = keyof typeof financeRefusals;

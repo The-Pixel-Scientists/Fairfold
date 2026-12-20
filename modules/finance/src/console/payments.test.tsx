@@ -17,6 +17,8 @@ import {
   stubFetch,
   version,
 } from './harness.test.tsx';
+import { shift } from './PaymentsOverview.tsx';
+import { today } from './words.ts';
 
 const preparer = session(['finance.payment_runs.prepare']);
 const approver = session(['finance.payment_runs.approve']);
@@ -31,8 +33,38 @@ const summary = (whole: ReturnType<typeof run>) =>
     ),
   );
 
-const listApi = (requests: unknown[], runs: unknown[] = []) => ({
-  'GET /runs': { status: 200, body: { runs } },
+/** A page of runs as the list answers it, with totals over the runs given. */
+const runsPage = (runs: readonly Record<string, unknown>[], nextCursor: string | null = null) => ({
+  status: 200,
+  body: {
+    runs,
+    totals: {
+      runs: runs.length,
+      amounts:
+        runs.length === 0
+          ? []
+          : [
+              {
+                currency: 'GBP',
+                totalMinor: runs.reduce((sum, { totalMinor }) => sum + Number(totalMinor), 0),
+              },
+            ],
+    },
+    nextCursor,
+  },
+});
+
+/** What the page reads: the first page of runs, the open runs, and those paid in the last year. */
+const listApi = (requests: unknown[], runs: readonly Record<string, unknown>[] = []) => ({
+  'GET /runs': runsPage(runs),
+  'GET /runs?status=open': runsPage(
+    runs.filter(({ status }) =>
+      ['draft', 'submitted', 'approved', 'released'].includes(String(status)),
+    ),
+  ),
+  [`GET /runs?status=paid&paidFrom=${shift(today(), -365)}`]: runsPage(
+    runs.filter(({ status }) => status === 'paid'),
+  ),
   'GET /requests?status=waiting': { status: 200, body: { currency: 'GBP', requests } },
 });
 
@@ -95,6 +127,32 @@ describe('the payments page', () => {
     open('/payments', reader);
     expect(await screen.findByRole('group', { name: 'Payment figures' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'What needs doing' })).toBeNull();
+  });
+
+  it('pages the runs and filters them by where they stand (#276)', async () => {
+    const user = userEvent.setup();
+    const first = summary(run({ status: 'paid', paidOn: '2026-12-01' }));
+    const older = summary(run({ id: id(31), status: 'paid', paidOn: '2026-06-01' }));
+    stubFetch({
+      ...listApi([request(10)], [first]),
+      'GET /runs': {
+        ...runsPage([first], 'next-page'),
+        body: { ...runsPage([first], 'next-page').body, totals: { runs: 2, amounts: [] } },
+      },
+      'GET /runs?cursor=next-page': runsPage([older]),
+      'GET /runs?status=cancelled': runsPage([]),
+    });
+    open('/payments', reader);
+    const runs = await screen.findByRole('table', { name: 'Payment runs, newest first' });
+    expect(screen.getByText('The newest 1 of 2 runs')).toBeTruthy();
+    expect(within(runs).getAllByRole('row')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Show more runs' }));
+    await waitFor(() => {
+      expect(within(runs).getAllByRole('row')).toHaveLength(3);
+    });
+    expect(screen.queryByRole('button', { name: 'Show more runs' })).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Show'), 'cancelled');
+    expect(await screen.findByText('No runs match.')).toBeTruthy();
   });
 
   it('lets a preparer cancel a waiting payment', async () => {

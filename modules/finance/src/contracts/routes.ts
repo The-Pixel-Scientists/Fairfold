@@ -46,6 +46,7 @@ import {
   paymentRunCreatedSchema,
   paymentRunInputSchema,
   paymentRunListSchema,
+  paymentRunQuerySchema,
   paymentRunSchema,
   rejectBankDetailsSchema,
   rejectRunSchema,
@@ -199,7 +200,8 @@ export const listPaymentRuns = defineRoute({
   ...readPayments,
   method: 'GET',
   path: '/console/payments/runs',
-  summary: 'List payment runs, newest first',
+  summary: 'List payment runs, newest first, a page at a time',
+  query: paymentRunQuerySchema,
   responses: { 200: paymentRunListSchema },
 });
 

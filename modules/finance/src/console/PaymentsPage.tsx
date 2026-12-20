@@ -7,10 +7,12 @@ import {
   DateInput,
   EmptyState,
   ErrorSummary,
+  FormField,
   Link,
   PageHeader,
   RecordTasksPanel,
   Panel,
+  Select,
   Tag,
   useCan,
   useListView,
@@ -21,11 +23,18 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
+import { ProblemError } from '@pixel-scientists/domain/api';
 import { useState } from 'react';
 
-import { financeRoutes, paymentRunStatuses } from '../contracts/index.ts';
-import type { PaymentRequest, PaymentRunStatus, PaymentRunSummary } from '../contracts/index.ts';
-import { cancelRequest, loadPayments, makeRun } from './loaders.ts';
+import { financeRoutes, paymentRunGroups, paymentRunStatuses } from '../contracts/index.ts';
+import type {
+  PaymentRequest,
+  PaymentRunGroup,
+  PaymentRunList,
+  PaymentRunStatus,
+  PaymentRunSummary,
+} from '../contracts/index.ts';
+import { cancelRequest, loadPayments, loadRuns, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
 import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
@@ -104,10 +113,105 @@ function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
   );
 }
 
+const runsCount = (count: number): string =>
+  `${count.toLocaleString('en-GB')} ${count === 1 ? 'run' : 'runs'}`;
+
+/** Every payment run, newest first, a page at a time, filtered by where it stands (#276). */
+function RunsPanel({ first }: { first: PaymentRunList }) {
+  const [group, setGroup] = useState<PaymentRunGroup | ''>('');
+  const [list, setList] = useState(first);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function read(next: PaymentRunGroup | '', cursor?: string) {
+    setPending(true);
+    try {
+      const page = await loadRuns({
+        ...(next === '' ? {} : { status: next }),
+        ...(cursor === undefined ? {} : { cursor }),
+      });
+      setList((shown) =>
+        cursor === undefined ? page : { ...page, runs: [...shown.runs, ...page.runs] },
+      );
+      setProblem(null);
+    } catch (error) {
+      setProblem(error instanceof ProblemError ? error.detail : 'Something went wrong. Try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (first.totals.runs === 0) {
+    return (
+      <Panel title="Payment runs">
+        <p className="text-body text-muted">No payment runs yet.</p>
+      </Panel>
+    );
+  }
+  return (
+    <Panel title="Payment runs">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <FormField id="runs-status" label="Show" className="w-64">
+          <Select
+            value={group}
+            onChange={(event) => {
+              const value = event.currentTarget.value as PaymentRunGroup | '';
+              setGroup(value);
+              void read(value);
+            }}
+          >
+            <option value="">Every run</option>
+            {Object.entries(paymentRunGroups).map(([key, words]) => (
+              <option key={key} value={key}>
+                {words}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <p className="text-body text-muted" aria-live="polite">
+          {list.runs.length < list.totals.runs
+            ? `The newest ${list.runs.length.toLocaleString('en-GB')} of ${runsCount(list.totals.runs)}`
+            : runsCount(list.totals.runs)}
+        </p>
+      </div>
+      {problem !== null && (
+        <p role="alert" className="mb-4 text-body text-danger">
+          {problem}
+        </p>
+      )}
+      <DataTable
+        caption="Payment runs, newest first"
+        captionHidden
+        columns={runColumns}
+        rows={list.runs}
+        rowKey={(run) => run.id}
+        empty={<p className="text-body text-muted">No runs match.</p>}
+      />
+      {list.nextCursor !== null && (
+        <div className="mt-4">
+          <Button
+            aria-disabled={pending || undefined}
+            onClick={() => {
+              if (!pending && list.nextCursor !== null) void read(group, list.nextCursor);
+            }}
+          >
+            Show more runs
+          </Button>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 function Payments({
   loaded,
 }: {
-  loaded: { runs: PaymentRunSummary[]; requests: PaymentRequest[] };
+  loaded: {
+    runs: PaymentRunList;
+    open: PaymentRunSummary[];
+    paid: PaymentRunList['totals'];
+    requests: PaymentRequest[];
+  };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
   const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
@@ -253,7 +357,7 @@ function Payments({
   return (
     <>
       <Said action={action} />
-      <PaymentsOverview requests={requests} runs={loaded.runs} />
+      <PaymentsOverview requests={requests} runs={loaded.open} paid={loaded.paid} />
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (
@@ -287,19 +391,7 @@ function Payments({
         />
       )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} />}
-      <Panel title="Payment runs">
-        {loaded.runs.length === 0 ? (
-          <p className="text-body text-muted">No payment runs yet.</p>
-        ) : (
-          <DataTable
-            caption="Payment runs, newest first"
-            captionHidden
-            columns={runColumns}
-            rows={loaded.runs}
-            rowKey={(run) => run.id}
-          />
-        )}
-      </Panel>
+      <RunsPanel first={loaded.runs} />
       {stepUp.dialog}
     </>
   );

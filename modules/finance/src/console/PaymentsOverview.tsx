@@ -2,21 +2,22 @@
 //
 // The top of Payments: what is waiting and what has gone out, as figures, and
 // the steps that are waiting on someone, each with the place to take it. Built
-// from what the page already reads (the waiting payments and the runs), so it
-// costs no more requests.
+// from what the page reads: the waiting payments, the runs not yet paid, and
+// the count and totals of the runs paid in the last year, which the server
+// adds up so the figure holds however many runs there are (#276).
 
 import { Link, Notice, Stats, useCan, useSession } from '@pixel-scientists/ui';
 import type { NoticeTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 
-import type { PaymentRequest, PaymentRunSummary } from '../contracts/index.ts';
+import type { PaymentRequest, PaymentRunList, PaymentRunSummary } from '../contracts/index.ts';
 import { PAYEES_PATH, runPath } from './paths.ts';
 import { paymentsCount, pounds, today as todayOnCalendar } from './words.ts';
 
 const DAY = 86_400_000;
 
 /** `date` moved by `days`, both as `2027-02-26`. */
-const shift = (date: string, days: number): string =>
+export const shift = (date: string, days: number): string =>
   new Date(Date.parse(`${date}T00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
 /** Amounts in more than one currency, each in its own: "£1,200.00 and €300.00". */
@@ -43,10 +44,14 @@ interface Step {
 export function PaymentsOverview({
   requests,
   runs,
+  paid,
   now = new Date(),
 }: {
   requests: readonly PaymentRequest[];
+  /** The runs not yet paid or cancelled. */
   runs: readonly PaymentRunSummary[];
+  /** How many runs the bank paid in the last year, and their totals. */
+  paid: PaymentRunList['totals'];
   now?: Date;
 }) {
   const canApprove = useCan('finance.payment_runs.approve');
@@ -63,10 +68,6 @@ export function PaymentsOverview({
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
   const inRun = runs.filter(({ status }) => ['submitted', 'approved', 'released'].includes(status));
-  const yearAgo = shift(today, -365);
-  const paid = runs.filter(
-    (run) => run.status === 'paid' && run.paidOn !== null && run.paidOn >= yearAgo,
-  );
   const runTotals = (list: readonly PaymentRunSummary[]) =>
     amountsIn(list.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })));
 
@@ -139,8 +140,13 @@ export function PaymentsOverview({
           },
           {
             label: 'Paid in the last 12 months',
-            value: runTotals(paid),
-            detail: runsCount(paid.length),
+            value: amountsIn(
+              paid.amounts.map(({ totalMinor, currency }) => ({
+                amountMinor: totalMinor,
+                currency,
+              })),
+            ),
+            detail: runsCount(paid.runs),
           },
         ]}
       />
