@@ -7,6 +7,7 @@ import { useId } from 'react';
 import { conditionAnswers } from './draft.ts';
 import { Settings } from './Settings.tsx';
 import type { Errors } from './Settings.tsx';
+import { useRespondents } from './respondents.tsx';
 
 const same = (a: Condition, b: Condition) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -30,6 +31,7 @@ export function Conditions({
   onChange: (field: FormField) => void;
 }) {
   const hintId = useId();
+  const { many } = useRespondents();
   const { conditions } = field;
   const change = (next: Condition[]) => {
     onChange({ ...field, conditions: next });
@@ -44,7 +46,7 @@ export function Conditions({
   return (
     <Settings heading="Show this question only when…">
       {conditions.length === 0 && (
-        <p className="text-body text-muted">Applicants always see this question.</p>
+        <p className="text-body text-muted">{many} always see this question.</p>
       )}
       {conditions.map((condition, index) => {
         const source = sources.find((item) => item.id === condition.field);

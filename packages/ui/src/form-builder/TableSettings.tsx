@@ -14,6 +14,7 @@ import { MAX_COLUMNS, moved, newColumn, withColumnType } from './draft.ts';
 import type { Column, TableQuestion } from './draft.ts';
 import { Count, Settings } from './Settings.tsx';
 import type { Errors } from './Settings.tsx';
+import { useRespondents } from './respondents.tsx';
 import { columnTypes } from './words.ts';
 
 function ColumnEditor({
@@ -34,6 +35,7 @@ function ColumnEditor({
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
 }) {
+  const { many } = useRespondents();
   const path = `columns.${String(index)}`;
   const id = `field-columns-${String(index)}`;
   const canTotal = column.type === 'number' || column.type === 'currency';
@@ -79,7 +81,7 @@ function ColumnEditor({
           onValuesChange={(values) => {
             onChange({ ...column, required: values.includes('required') });
           }}
-          options={[{ value: 'required', label: 'Applicants must fill this in on every row' }]}
+          options={[{ value: 'required', label: `${many} must fill this in on every row` }]}
           error={errors.get(`${path}.required`)}
         />
         {canTotal && (
@@ -148,6 +150,7 @@ export function TableSettings({
   errors: Errors;
   onChange: (question: TableQuestion) => void;
 }) {
+  const { many } = useRespondents();
   const { columns } = question;
   const limitId = useId();
   const focus = useRef<string | null>(null);
@@ -170,7 +173,7 @@ export function TableSettings({
         <FormField
           id="field-rowNoun"
           label="Name for one row"
-          hint="Write it as one, such as “cost” or “activity”. Applicants see it in “Add another cost”."
+          hint={`Write it as one, such as “cost” or “activity”. ${many} see it in “Add another cost”.`}
           error={errors.get('rowNoun')}
         >
           <Input

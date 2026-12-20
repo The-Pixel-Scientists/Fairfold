@@ -1,8 +1,8 @@
 # Build a form
 
 You build a form in the console under **Forms**. The builder is the one grant
-applications use, so some of its words say "applicants" and "reviewers". In a
-form, read "applicant" as "the person answering".
+applications use, set up for a form: it speaks of the people answering, and
+leaves out the settings only an application needs.
 
 ## Create a form
 
@@ -46,7 +46,7 @@ A form has sections, and each section has questions.
    introduction is optional.
 2. Choose **Add question**. Enter the **Question**, and an optional **Hint**.
 3. Choose the **Type**. The text under the box says what the person does.
-4. Tick **Applicants must answer this question** to make it required.
+4. Tick **People must answer this question** to make it required.
 5. Use the move and remove buttons on a question or section to change the
    order. Removing a section asks you to confirm, because its questions go
    with it.
@@ -73,16 +73,15 @@ Each question has a **Privacy** section with two controls.
 | Personal         | About a named person.                                         |
 | Special category | Sensitive details, such as health or ethnicity.               |
 
-**Who sees the answer** has five choices: **Staff and reviewers**, **Staff
-only, not reviewers**, **Reviewers only, not staff**, **The applicant only**
-and **Only in totals**.
+**Who sees the answer** has two choices: **Staff who read the responses** and
+**Only in totals**. A question imported with one of the application choices,
+such as **Staff only, not reviewers**, keeps it and shows it as a third choice.
 
 What this means in a form:
 
 - The person answering can always see their own answer.
-- Staff read responses through the answers their choice allows. **Staff only,
-  not reviewers** and **Staff and reviewers** both show staff the answer.
-  Forms has no reviewer screens.
+- **Staff who read the responses** shows the answer to staff who may read the
+  form's responses.
 - **Only in totals** means staff never see the answer on a response. A
   special category question must be set to **Only in totals**, and a question
   set to **Only in totals** must be special category. The builder refuses the
@@ -94,9 +93,9 @@ What this means in a form:
   decides what may leave the platform; see
   [What reaches the warehouse](warehouse-data-contract.md).
 
-The builder also shows **Identity field** and eligibility settings. They come
-from grant applications. Forms does not use blind review, and nothing in forms
-turns people away because of an eligibility answer, so leave them alone.
+A form has no blind review and turns nobody away on an answer, so the builder
+does not show the **Blind review** or eligibility settings that application
+forms have.
 
 ## Show or skip a question
 
