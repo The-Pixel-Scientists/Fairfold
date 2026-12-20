@@ -117,7 +117,9 @@ app.note_mention | platform | grant_applications | contract | internal | tenant_
 connect.agent_draft | connect | grant_applications | contract | personal | tenant_lifetime - | other | -
 grants.adjustment | grants | grant_applications | legal_obligation | special_category | tenant_lifetime - | other | grants.adjustment.organisation_id
 grants.application | grants | grant_applications | contract | special_category | tenant_lifetime - | identity,contact,other | grants.application.applicant_person_id
+grants.application_colleague | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.application_colleague.person_id
 grants.application_file | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_file.application_id
+grants.application_handover | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_handover.application_id
 grants.application_message | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_message.application_id
 grants.application_note | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.application_note.application_id
 grants.application_partner | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.application_partner.person_id
@@ -205,6 +207,7 @@ grants.repayment | grants | grant_monitoring | contract | internal | tenant_life
 grants.risk | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk.application_id
 grants.risk_review | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.risk_review.risk_id
 grants.spend_report | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.spend_report.application_id
+grants.variation_request | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.variation_request.application_id
 impact.framework | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.indicator | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 impact.learning_note | impact | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
