@@ -6,7 +6,17 @@
 // holds its permission, and links through to the screen where the work is.
 
 import { call } from '@pixel-scientists/domain/api';
-import { Link, PageHeader, Panel, Stats, Tag, useCan } from '@pixel-scientists/ui';
+import {
+  FormField,
+  Link,
+  PageHeader,
+  Panel,
+  Select,
+  Stats,
+  Tag,
+  useCan,
+} from '@pixel-scientists/ui';
+import { useState } from 'react';
 
 import {
   breachSteps,
@@ -32,7 +42,8 @@ import { dpiaWords, formatDate, formatMoment, kindWords } from '../words.ts';
 const loadRequests = () => call(getRequestOverview, {});
 const loadBreaches = () => call(getBreachOverview, {});
 const loadDpias = () => call(getDpiaOverview, {});
-const loadConsent = () => call(getConsentOverview, {});
+const loadConsent = (purpose: string | null) =>
+  call(getConsentOverview, { query: purpose === null ? {} : { purpose } });
 const nothing = () => Promise.resolve(null);
 
 export const stepWords: Readonly<Record<BreachStep, string>> = {
@@ -214,10 +225,20 @@ function DpiasPart({ overview }: { overview: DpiaOverview }) {
   );
 }
 
+/** The purpose by the funder's own label. */
+const purposeLabel = (overview: ConsentOverview): string =>
+  overview.purposes.find(({ key }) => key === overview.purpose)?.label ?? overview.purpose;
+
 function ConsentPart({ overview }: { overview: ConsentOverview }) {
   const most = Math.max(1, ...overview.months.map((month) => month.holding));
+  const label = purposeLabel(overview);
+  const named = `Consent for ${label}, month by month`;
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-body text-muted">
+        People who agreed to hear from you about {label}. Each month counts who started and who
+        stopped holding it on any channel, so the months add up to the holding.
+      </p>
       <Stats
         label="People holding consent now, by channel"
         items={consentChannels.map((channel) => ({
@@ -227,22 +248,22 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
       />
       <div
         role="region"
-        aria-label="Consent to future funding contact, month by month"
+        aria-label={named}
         tabIndex={0}
         className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <table className="w-full text-body">
-          <caption className="sr-only">Consent to future funding contact, month by month</caption>
+          <caption className="sr-only">{named}</caption>
           <thead>
             <tr className="border-b border-divider text-left text-sm text-muted">
               <th scope="col" className="py-2 pr-4 font-medium">
                 Month
               </th>
               <th scope="col" className="py-2 pr-4 text-right font-medium">
-                Given
+                Started
               </th>
               <th scope="col" className="py-2 pr-4 text-right font-medium">
-                Withdrawn
+                Stopped
               </th>
               <th scope="col" className="py-2 pr-4 text-right font-medium">
                 Holding at the end
@@ -258,8 +279,8 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
                 <th scope="row" className="py-2 pr-4 text-left font-medium text-ink">
                   {monthName(month.month)}
                 </th>
-                <td className="py-2 pr-4 text-right tabular-nums">{month.given}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{month.withdrawn}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{month.started}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{month.stopped}</td>
                 <td className="py-2 pr-4 text-right tabular-nums">{month.holding}</td>
                 <td className="py-2" aria-hidden="true">
                   <div
@@ -286,7 +307,12 @@ export function OverviewPage() {
   const requests = useRead(can.requests ? loadRequests : nothing);
   const breaches = useRead(can.breaches ? loadBreaches : nothing);
   const dpias = useRead(can.dpias ? loadDpias : nothing);
-  const consent = useRead(can.requests ? loadConsent : nothing);
+  const [purpose, setPurpose] = useState<string | null>(null);
+  const consent = useRead(can.requests ? loadConsent : nothing, purpose);
+  // The last purposes read, kept while another purpose loads so the choice stays put.
+  const consentNow = ready(consent.state);
+  const [shown, setShown] = useState<ConsentOverview | null>(null);
+  if (consentNow !== null && consentNow !== shown) setShown(consentNow);
   const next = nextAction({
     requests: ready(requests.state),
     breaches: ready(breaches.state),
@@ -327,7 +353,23 @@ export function OverviewPage() {
         </Panel>
       )}
       {can.requests && (
-        <Panel title="Consent to future funding contact">
+        <Panel title="Consent to be contacted">
+          {shown !== null && shown.purposes.length > 1 && (
+            <FormField id="consent-purpose" label="Purpose">
+              <Select
+                value={purpose ?? shown.purpose}
+                onChange={(event) => {
+                  setPurpose(event.currentTarget.value);
+                }}
+              >
+                {shown.purposes.map((each) => (
+                  <option key={each.key} value={each.key}>
+                    {each.archived ? `${each.label} (no longer offered)` : each.label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
           <Reading state={consent.state} label="Loading consent" retry={consent.reload} inline>
             {(overview) => (overview === null ? null : <ConsentPart overview={overview} />)}
           </Reading>

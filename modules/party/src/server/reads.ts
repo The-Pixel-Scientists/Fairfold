@@ -130,39 +130,16 @@ export const partyNames: PartyNames<Tx> = {
 const CONSENT_CHANNELS = ['email', 'sms', 'phone', 'post'] as const;
 
 /**
- * Counts of consent for privacy's overview (#191): no person leaves here.
- * `recorded` counts choices made in a span; `holding` counts the people whose
- * latest choice on a channel before an instant is given, on any channel and
- * on each.
+ * Counts of consent for privacy's overview (#191, #289), for one purpose: no
+ * person leaves here. A person holds consent at an instant when their latest
+ * choice before it, on at least one channel, is given.
  */
 export const partyConsentCounts = {
-  async recorded(tx: Tx, from: Date, to: Date) {
-    const rows = await partyDb(tx)
-      .selectFrom('party.consent')
-      .select((eb) => ['state', eb.fn.countAll<string>().as('count')])
-      .where('recorded_at', '>=', from)
-      .where('recorded_at', '<', to)
-      .groupBy('state')
-      .execute();
-    const of = (state: string) => Number(rows.find((row) => row.state === state)?.count ?? 0);
-    return { given: of('given'), withdrawn: of('withdrawn') };
-  },
-
-  async holding(tx: Tx, at: Date) {
+  /** People holding consent for `purpose` at `at`: on any channel, and on each. */
+  async holding(tx: Tx, at: Date, purpose: string) {
     const db = partyDb(tx);
-    const latest = db
-      .selectFrom('party.consent')
-      .select(['person_id', 'channel', 'state'])
-      .distinctOn(['person_id', 'purpose', 'channel'])
-      .where('recorded_at', '<', at)
-      .orderBy('person_id')
-      .orderBy('purpose')
-      .orderBy('channel')
-      .orderBy('recorded_at', 'desc')
-      .orderBy('id', 'desc')
-      .as('latest');
     const rows = await db
-      .selectFrom(latest)
+      .selectFrom(latestChoices(tx, at, purpose))
       .select((eb) => [
         'latest.channel',
         eb.fn.count<string>('latest.person_id').distinct().as('people'),
@@ -170,20 +147,61 @@ export const partyConsentCounts = {
       .where('latest.state', '=', 'given')
       .groupBy('latest.channel')
       .execute();
-    const any = await db
-      .selectFrom(latest)
-      .select((eb) => eb.fn.count<string>('latest.person_id').distinct().as('people'))
-      .where('latest.state', '=', 'given')
-      .executeTakeFirstOrThrow();
+    const any = await heldBy(tx, at, purpose);
     const channels = Object.fromEntries(
       CONSENT_CHANNELS.map((channel) => [
         channel,
         Number(rows.find((row) => row.channel === channel)?.people ?? 0),
       ]),
     ) as Record<(typeof CONSENT_CHANNELS)[number], number>;
-    return { any: Number(any.people), channels };
+    return { any: any.size, channels };
+  },
+
+  /**
+   * For each span between consecutive instants, the people who started
+   * holding consent for `purpose` and those who stopped, and how many held
+   * it at the span's end. The holding at a span's start, plus started, less
+   * stopped, is always its holding at the end.
+   */
+  async changes(tx: Tx, instants: readonly Date[], purpose: string) {
+    const held: ReadonlySet<string>[] = [];
+    for (const at of instants) held.push(await heldBy(tx, at, purpose));
+    return held.slice(1).map((after, index) => {
+      const before = held[index] ?? new Set<string>();
+      return {
+        started: [...after].filter((person) => !before.has(person)).length,
+        stopped: [...before].filter((person) => !after.has(person)).length,
+        holding: after.size,
+      };
+    });
   },
 };
+
+/** Each person's latest choice for `purpose` before `at`, on each channel. */
+function latestChoices(tx: Tx, at: Date, purpose: string) {
+  return partyDb(tx)
+    .selectFrom('party.consent')
+    .select(['person_id', 'channel', 'state'])
+    .distinctOn(['person_id', 'channel'])
+    .where('purpose', '=', purpose)
+    .where('recorded_at', '<', at)
+    .orderBy('person_id')
+    .orderBy('channel')
+    .orderBy('recorded_at', 'desc')
+    .orderBy('id', 'desc')
+    .as('latest');
+}
+
+/** The people holding consent for `purpose` at `at`, on any channel. */
+async function heldBy(tx: Tx, at: Date, purpose: string): Promise<ReadonlySet<string>> {
+  const rows = await partyDb(tx)
+    .selectFrom(latestChoices(tx, at, purpose))
+    .select('latest.person_id')
+    .distinct()
+    .where('latest.state', '=', 'given')
+    .execute();
+  return new Set(rows.map((row) => row.person_id));
+}
 
 const DAY_MS = 86_400_000;
 

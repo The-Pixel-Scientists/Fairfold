@@ -209,9 +209,14 @@ export async function stubPrivacy(
         reviews: [],
       }),
       'GET /console/privacy-overview/consent': ok({
+        purpose: 'future_funding',
+        purposes: [
+          { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+          { key: 'events', label: 'Events and workshops', archived: false },
+        ],
         months: [
-          { month: '2026-11', given: 3, withdrawn: 1, holding: 20 },
-          { month: '2026-12', given: 2, withdrawn: 0, holding: 22 },
+          { month: '2026-11', started: 3, stopped: 1, holding: 20 },
+          { month: '2026-12', started: 2, stopped: 0, holding: 22 },
         ],
         channels: { email: 18, sms: 2, phone: 4, post: 6 },
       }),
