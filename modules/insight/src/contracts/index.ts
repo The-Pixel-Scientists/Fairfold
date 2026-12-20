@@ -47,10 +47,12 @@ export {
   monitoringCodeSchema,
   monitoringFilterSchema,
   monitoringReportSchema,
+  monitoringRoundsSchema,
   type MonitoringBreakdown,
   type MonitoringCell,
   type MonitoringFilter,
   type MonitoringReport,
+  type MonitoringRounds,
 } from './monitoring.ts';
 export {
   publicationKinds,
@@ -107,6 +109,7 @@ export {
   listDashboards,
   listDashboardTeams,
   listDataContracts,
+  listMonitoringRounds,
   listPublicationRuns,
   listReportDefinitions,
   markPublicationRunSubmitted,

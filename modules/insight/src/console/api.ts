@@ -18,6 +18,7 @@ import {
   listDashboards,
   listDashboardTeams,
   listDataContracts,
+  listMonitoringRounds,
   listPublicationRuns,
   listReportDefinitions,
   markPublicationRunSubmitted,
@@ -45,6 +46,7 @@ export const loadPublicationRuns = () => call(listPublicationRuns, {});
 export const loadPublicationRun = (runId: string) => call(getPublicationRun, { params: { runId } });
 export const loadDisclosureRule = () => call(getDisclosureRule, {});
 export const loadDataContracts = () => call(listDataContracts, {});
+export const loadMonitoringRounds = () => call(listMonitoringRounds, {});
 
 export const createReport = (body: ReportDefinitionInput) => call(createReportDefinition, { body });
 export const updateReport = (reportId: string, body: ReportDefinitionInput) =>

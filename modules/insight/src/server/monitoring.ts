@@ -13,8 +13,15 @@ import {
   insightRefusals,
   type MonitoringReport,
   type MonitoringBreakdown,
+  type MonitoringRounds,
 } from '../contracts/index.ts';
-import type { Args, InsightDependencies, MonitoringCounts, ReportParams } from './context.ts';
+import {
+  iso,
+  type Args,
+  type InsightDependencies,
+  type MonitoringCounts,
+  type ReportParams,
+} from './context.ts';
 import { appliedRule } from './disclosure.ts';
 import { inputOf, readDefinitionRow } from './definitions.ts';
 import { serverRefusals } from './messages.ts';
@@ -127,5 +134,19 @@ export function monitoringHandlers(deps: InsightDependencies) {
     };
   }
 
-  return { runMonitoringReport };
+  /** The rounds a report can count, for the report form: titles, never answers. */
+  async function listMonitoringRounds({ tx }: Args<unknown>): Promise<MonitoringRounds> {
+    const listed = await deps.monitoringRounds(tx);
+    if (listed.status === 'grants_off') return { rounds: [] };
+    return {
+      rounds: listed.rounds.map((round) => ({
+        id: round.id,
+        title: round.title,
+        programmeTitle: round.programmeTitle,
+        closesAt: iso(round.closesAt),
+      })),
+    };
+  }
+
+  return { runMonitoringReport, listMonitoringRounds };
 }

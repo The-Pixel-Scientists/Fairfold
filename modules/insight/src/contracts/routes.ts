@@ -31,7 +31,7 @@ import {
   reportDefinitionSchema,
 } from './definitions.ts';
 import { disclosureRuleInputSchema, disclosureRuleSchema } from './disclosure.ts';
-import { monitoringReportSchema } from './monitoring.ts';
+import { monitoringReportSchema, monitoringRoundsSchema } from './monitoring.ts';
 import {
   publicationRunInputSchema,
   publicationRunListSchema,
@@ -123,6 +123,14 @@ export const runMonitoringReport = defineRoute({
   path: '/console/reports/:reportId/monitoring-runs',
   summary: 'Run an equality monitoring report, with small numbers suppressed',
   responses: { 200: monitoringReportSchema },
+});
+
+export const listMonitoringRounds = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/monitoring-rounds',
+  summary: 'List the rounds that ask the equality monitoring questions, for a report to count',
+  responses: { 200: monitoringRoundsSchema },
 });
 
 export const getMonitoringReportRun = defineRoute({
@@ -290,6 +298,7 @@ export const insightRoutes = {
   runReport,
   getReportRun,
   runMonitoringReport,
+  listMonitoringRounds,
   getMonitoringReportRun,
   listPublicationRuns,
   preparePublicationRun,

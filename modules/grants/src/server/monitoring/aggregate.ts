@@ -132,3 +132,47 @@ export async function monitoringCounts(
     ),
   };
 }
+
+/** A round whose applicants are asked the monitoring questions, for a report to count. */
+export interface MonitoringRound {
+  readonly id: string;
+  readonly title: string;
+  readonly programmeTitle: string;
+  readonly closesAt: Date;
+}
+
+export type MonitoringRounds =
+  | { readonly status: 'grants_off' }
+  | { readonly status: 'listed'; readonly rounds: readonly MonitoringRound[] };
+
+/**
+ * The rounds with a monitoring form, the latest to close first, for the
+ * insight module's report form. Titles only: no response or count is read.
+ */
+export async function monitoringRounds(tx: Tx): Promise<MonitoringRounds> {
+  const db = monitoringDb(tx);
+  const grants = await db
+    .selectFrom('app.tenant_module')
+    .select('enabled')
+    .where('module', '=', 'grants')
+    .executeTakeFirst();
+  if (grants?.enabled !== true) return { status: 'grants_off' };
+  const rows = await db
+    .selectFrom('grants.round as r')
+    .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+    .select(['r.id', 'r.title', 'r.closes_at', 'p.title as programme_title'])
+    .where('r.monitoring_form_version_id', 'is not', null)
+    .orderBy('r.closes_at', 'desc')
+    .orderBy('r.id')
+    .limit(500)
+    .execute();
+  return {
+    status: 'listed',
+    rounds: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      programmeTitle: row.programme_title,
+      closesAt: row.closes_at,
+    })),
+  };
+}

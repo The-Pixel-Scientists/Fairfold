@@ -3,6 +3,7 @@
 // Dates and words for kinds, states and classes, as docs/CONTENT-STYLE.md
 // writes them: "1 April 2027".
 
+import { monitoringAnswerLabel, monitoringQuestions } from '@pixel-scientists/domain/forms';
 import { modules, type ModuleId } from '@pixel-scientists/domain/platform';
 
 import type {
@@ -65,6 +66,16 @@ export const classLabels = { public: 'Public', internal: 'Internal' } as const;
 export function plainName(name: string): string {
   const words = name.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A monitoring question in its own words, such as "What is your age?" for `f_agegroup`. */
+export function questionWords(question: string): string {
+  return monitoringQuestions.get(question)?.label ?? plainName(question.replace(/^f_/, ''));
+}
+
+/** A monitoring answer in its question's words, such as "25 to 34" for `25_34`. */
+export function answerWords(question: string, option: string): string {
+  return monitoringAnswerLabel(question, option) ?? plainName(option);
 }
 
 /** A module by the name people see in the menu: "Due Diligence", not "Assure". */

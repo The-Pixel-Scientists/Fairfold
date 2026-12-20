@@ -49,6 +49,7 @@ import {
 import {
   grantsWarehouse,
   monitoringCounts,
+  monitoringRounds,
   publicationFigures,
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
@@ -193,6 +194,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
     notFound: platform.notFound,
     refuse: platform.refuse,
     monitoringCounts,
+    monitoringRounds,
     warehouseRows,
   });
   const publications = regulatoryHandlers({
@@ -294,6 +296,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       route(routes.runReport, insight.runReport),
       route(routes.getReportRun, insight.getReportRun),
       route(routes.runMonitoringReport, insight.runMonitoringReport),
+      route(routes.listMonitoringRounds, insight.listMonitoringRounds),
       route(routes.getMonitoringReportRun, insight.getMonitoringReportRun),
       route(routes.listPublicationRuns, publications.listPublicationRuns),
       route(routes.preparePublicationRun, publications.preparePublicationRun, {

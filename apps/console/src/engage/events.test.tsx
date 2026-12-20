@@ -141,7 +141,7 @@ describe('the events list', () => {
     openConsole('/northfield/communications/events');
     expect(await heading('Events')).toBeTruthy();
 
-    const search = screen.getByRole('search', { name: 'Search events: coming up' });
+    const search = await screen.findByRole('search', { name: 'Search events: coming up' });
     expect(screen.getByRole('search', { name: 'Search events: held and cancelled' })).toBeTruthy();
     await user.type(within(search).getByRole('searchbox'), 'nothing like it');
     await user.click(within(search).getByRole('button', { name: 'Search' }));

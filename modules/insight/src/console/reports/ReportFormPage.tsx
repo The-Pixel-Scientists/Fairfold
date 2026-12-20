@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { ProblemError } from '@pixel-scientists/domain/api';
+import { monitoringQuestions } from '@pixel-scientists/domain/forms';
 import { warehouseTableNames } from '@pixel-scientists/domain/warehouse';
 import {
   Button,
@@ -21,10 +23,10 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { monitoringBreakdowns, reportKinds } from '../../contracts/index.ts';
+import { reportKinds } from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
-import { createReport, loadReport, updateReport } from '../api.ts';
-import { breakdownLabels, measureWords, plainName, reportKindLabels } from '../format.ts';
+import { createReport, loadMonitoringRounds, loadReport, updateReport } from '../api.ts';
+import { measureWords, plainName, reportKindLabels } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
@@ -45,6 +47,14 @@ function Form({ before }: { before: ReportDefinition | null }) {
   }, [savedId, navigate]);
 
   const form = useSubmit(FIELDS, async () => {
+    if (draft.kind === 'monitoring' && (draft.source === '' || draft.round === '')) {
+      throw new ProblemError(400, 'Choose what to count and try again.', {
+        errors: [
+          ...(draft.source === '' ? [{ field: 'source', message: 'Choose a question.' }] : []),
+          ...(draft.round === '' ? [{ field: 'filters', message: 'Choose a round.' }] : []),
+        ],
+      });
+    }
     const body = inputOf(draft, before);
     const saved = before === null ? await createReport(body) : await updateReport(before.id, body);
     setSavedId(saved.id);
@@ -52,12 +62,10 @@ function Form({ before }: { before: ReportDefinition | null }) {
 
   const warehouse = draft.kind === 'warehouse';
   const columns = columnsOf(draft.source);
-  const kept =
-    before?.kind === 'monitoring'
-      ? Object.values(before.filters).find(
-          (filter) => filter.field === 'programme' || filter.field === 'round',
-        )
-      : undefined;
+  const dropped =
+    before?.kind === 'monitoring' &&
+    (Object.keys(before.groupBy).length > 0 ||
+      Object.values(before.filters).some((filter) => filter.field !== 'round'));
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-2xl flex-col gap-5">
@@ -159,56 +167,33 @@ function Form({ before }: { before: ReportDefinition | null }) {
         </>
       ) : (
         <>
-          <FormField
-            label="Question code"
-            id="source"
-            hint="Lower case letters, numbers and underscores, such as ethnic_group."
-            error={form.errorFor('source')}
-          >
-            <Input
+          <FormField label="Question" id="source" error={form.errorFor('source')}>
+            <Select
               name="source"
-              spellCheck={false}
               value={draft.source}
               onChange={(event) => {
                 set({ source: event.target.value });
               }}
-            />
-          </FormField>
-          <FormField label="Break down by" id="groupBy" error={form.errorFor('groupBy')}>
-            <Select
-              name="groupBy"
-              value={draft.groupBy[0] ?? ''}
-              onChange={(event) => {
-                set({ groupBy: event.target.value === '' ? [] : [event.target.value] });
-              }}
             >
-              <option value="">Nothing</option>
-              {monitoringBreakdowns.map((breakdown) => (
-                <option key={breakdown} value={breakdown}>
-                  {breakdownLabels[breakdown]}
+              <option value="">Choose a question</option>
+              {[...monitoringQuestions.values()].map((question) => (
+                <option key={question.id} value={question.id}>
+                  {question.label}
                 </option>
               ))}
             </Select>
           </FormField>
-          <FormField
-            label="Financial year"
-            id="filters"
-            optional
-            hint="Count only this year, such as 2027."
+          <RoundField
+            value={draft.round}
             error={form.errorFor('filters')}
-          >
-            <Input
-              name="filters"
-              inputMode="numeric"
-              value={draft.year}
-              onChange={(event) => {
-                set({ year: event.target.value });
-              }}
-            />
-          </FormField>
-          {kept !== undefined && (
-            <Notice tone="neutral" title="One filter stays as it is">
-              This report is filtered by one {kept.field}. Saving keeps that filter.
+            onChange={(round) => {
+              set({ round });
+            }}
+          />
+          {dropped && (
+            <Notice tone="neutral" title="Saving counts one round">
+              This report also had a breakdown or another filter, which reports cannot use yet.
+              Saving keeps the round and drops the rest, so the report can run.
             </Notice>
           )}
         </>
@@ -228,6 +213,56 @@ function Form({ before }: { before: ReportDefinition | null }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The rounds whose applicants are asked the monitoring questions, latest first. */
+function RoundField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error: string | undefined;
+  onChange: (round: string) => void;
+}) {
+  const { state, retry } = useLoad(loadMonitoringRounds);
+  return (
+    <WhenLoaded state={state} label="Loading the rounds" retry={retry}>
+      {({ rounds }) =>
+        rounds.length === 0 && value === '' ? (
+          <Notice tone="neutral" title="No round asks the questions yet">
+            A round's equality monitoring form is chosen on the round's page. Once a round has one,
+            and has closed, a report can count its answers.
+          </Notice>
+        ) : (
+          <FormField
+            label="Round"
+            id="filters"
+            hint="The report counts this round's answers once the round has closed."
+            error={error}
+          >
+            <Select
+              name="filters"
+              value={value}
+              onChange={(event) => {
+                onChange(event.target.value);
+              }}
+            >
+              <option value="">Choose a round</option>
+              {rounds.map((round) => (
+                <option key={round.id} value={round.id}>
+                  {round.programmeTitle}: {round.title}
+                </option>
+              ))}
+              {value !== '' && !rounds.some((round) => round.id === value) && (
+                <option value={value}>A round that no longer asks the questions</option>
+              )}
+            </Select>
+          </FormField>
+        )
+      }
+    </WhenLoaded>
   );
 }
 

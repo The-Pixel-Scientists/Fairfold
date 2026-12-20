@@ -80,6 +80,19 @@ export type MonitoringCounts =
       }[];
     };
 
+/** The rounds a monitoring report can count, as grants lists them. */
+export type MonitoringRoundList =
+  | { readonly status: 'grants_off' }
+  | {
+      readonly status: 'listed';
+      readonly rounds: readonly {
+        readonly id: string;
+        readonly title: string;
+        readonly programmeTitle: string;
+        readonly closesAt: Date;
+      }[];
+    };
+
 /** One row of a warehouse table, by column name. */
 export type WarehouseRow = Readonly<Record<string, string | number | boolean | null>>;
 
@@ -104,6 +117,8 @@ export interface InsightDependencies {
   readonly refuse: (status: 400 | 409, detail: string) => Error;
   /** Grants' own server counts the answers, in the request's transaction (ADR 0016). */
   readonly monitoringCounts: (tx: Tx, roundIds: readonly string[]) => Promise<MonitoringCounts>;
+  /** Grants' rounds with a monitoring form, the latest to close first: titles only. */
+  readonly monitoringRounds: (tx: Tx) => Promise<MonitoringRoundList>;
   /** The warehouse's rows of one table, read in the request's transaction. */
   readonly warehouseRows: (tx: Tx, table: WarehouseTableName) => Promise<WarehouseRead>;
 }

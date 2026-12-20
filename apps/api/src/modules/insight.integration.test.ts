@@ -16,7 +16,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { teamMemberRow, teamRow } from '../../../../packages/db/test/teams/fixtures.ts';
-import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
+import { addRound } from '../../../../packages/db/test/grants/fixtures.ts';
+import {
+  addMember as addTestMember,
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+} from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import { membersWith } from '../platform/members.ts';
 import {
@@ -124,6 +130,7 @@ function everyRoute(reportId: string, runId: string): [Method, string, unknown][
     ['GET', `/console/report-runs/${runId}`, undefined],
     ['POST', `${REPORTS}/${reportId}/monitoring-runs`, undefined],
     ['GET', `/console/monitoring-report-runs/${runId}`, undefined],
+    ['GET', '/console/monitoring-rounds', undefined],
     ['GET', '/console/publication-runs', undefined],
     ['GET', `/console/publication-runs/${runId}`, undefined],
     ['POST', `/console/publication-runs/${runId}/mark-submitted`, undefined],
@@ -138,7 +145,7 @@ describe('who may use the insight routes', () => {
     const report = await aReport();
     const before = await counts();
     const routes = everyRoute(report.id, randomUUID());
-    expect(routes).toHaveLength(15);
+    expect(routes).toHaveLength(16);
 
     for (const [method, url, body] of routes) {
       for (const [who, member] of [
@@ -358,6 +365,46 @@ describe('an equality monitoring report', () => {
     expect(JSON.stringify(audited)).not.toMatch(/f_group/);
     // A warehouse run is not a monitoring run, and the reverse.
     expect((await send('GET', `/console/report-runs/${response.runId}`)).statusCode).toBe(404);
+  });
+
+  it('counts one of the rounds that ask the questions, which the form lists by title', async () => {
+    const empty = await answer<{ rounds: unknown[] }>(send('GET', '/console/monitoring-rounds'));
+    expect(empty.rounds).toEqual([]);
+
+    const round = await asMigratorIn(t.tenantA.id, async (client) => {
+      const id = await addRound(client, t.tenantA);
+      const form = await insertRow(client, 'grants.form_version', {
+        tenant_id: t.tenantA.id,
+        round_id: id,
+        version: 1,
+        definition: { sections: [] },
+        status: 'published',
+        published_at: new Date(),
+        published_by: await addTestMember(client, t.tenantA),
+      });
+      await client.query('UPDATE grants.round SET monitoring_form_version_id = $2 WHERE id = $1', [
+        id,
+        form,
+      ]);
+      return id;
+    });
+    const listed = await answer<{ rounds: unknown[] }>(send('GET', '/console/monitoring-rounds'));
+    expect(listed.rounds).toEqual([
+      {
+        id: round,
+        title: 'Spring 2027',
+        programmeTitle: 'Community Spaces Fund',
+        closesAt: '2027-03-31T11:00:00.000Z',
+      },
+    ]);
+    // A manager who reads reports sees the titles too; the other tenant sees none.
+    expect(
+      (await send('GET', '/console/monitoring-rounds', undefined, t.managerA)).statusCode,
+    ).toBe(200);
+    const other = await answer<{ rounds: unknown[] }>(
+      send('GET', '/console/monitoring-rounds', undefined, analystB),
+    );
+    expect(other.rounds).toEqual([]);
   });
 
   it('is refused while grants is off, and is not run from the reports page', async () => {
