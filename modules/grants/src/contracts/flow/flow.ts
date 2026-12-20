@@ -27,7 +27,11 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { fieldIdSchema } from '@pixel-scientists/domain/forms';
-import { customFieldKeySchema, customValueSchema } from '@pixel-scientists/domain/platform';
+import {
+  currencySchema,
+  customFieldKeySchema,
+  customValueSchema,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** A rule's, path's or action's own id: stable, so a sign-off request can name the path it was for. */
@@ -256,6 +260,16 @@ export const flowOptionsSchema = z.object({
   ),
   /** Members who may read applications, who can own one. */
   members: z.array(z.object({ id: idSchema, name: z.string() })),
+  /** The round's currency, which amounts asked for and answered are in (#238). */
+  currency: currencySchema,
+  /** The funder's base currency, which its own money fields are in. */
+  baseCurrency: currencySchema,
+  /**
+   * Whether the round asks for budget lines, which "the amount asked for"
+   * adds up (#237). Without them the amount is never known: a condition
+   * reads the form's own amount question instead.
+   */
+  budgetLines: z.boolean(),
   teams: z.array(z.object({ id: idSchema, name: z.string(), members: z.int() })),
   labels: z.array(z.object({ id: idSchema, name: z.string() })),
 });

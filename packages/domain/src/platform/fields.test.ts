@@ -121,4 +121,9 @@ describe('mergeCustomValues and customValueWords', () => {
     expect(customValueWords(fields[1] as CustomField, ['north', 'south'])).toBe('North, South');
     expect(customValueWords(fields[2] as CustomField, 120050)).toBe('£1,200.50');
   });
+
+  it("shows money in the funder's base currency when it is not pounds (#238)", () => {
+    expect(customValueWords(fields[2] as CustomField, 120050, 'EUR')).toBe('€1,200.50');
+    expect(customValueWords(fields[2] as CustomField, 1200, 'JPY')).toBe('JP¥1,200');
+  });
 });

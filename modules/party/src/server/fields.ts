@@ -9,6 +9,7 @@
 // and put back finds its values again.
 
 import {
+  currencyOf,
   customValueProblem,
   fieldsFor,
   mergeCustomValues,
@@ -25,7 +26,7 @@ import type { SnapshotContext } from './snapshot.ts';
 import type { Tx } from './tables.ts';
 
 type FieldTables = {
-  'app.tenant': { id: string; custom_fields: unknown };
+  'app.tenant': { id: string; custom_fields: unknown; base_currency: string };
   'party.organisation': {
     id: string;
     custom: { __select__: unknown; __insert__: never; __update__: string };
@@ -77,9 +78,14 @@ export async function partyFields(
   const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
   if (row === undefined) return null;
   const all = await definitions(tx);
+  const tenant = await fieldsDb(tx)
+    .selectFrom('app.tenant')
+    .select('base_currency')
+    .executeTakeFirst();
   return {
     fields: fieldsFor(all, record),
     values: shownCustomValues(all, record, row.custom),
+    currency: currencyOf(tenant?.base_currency ?? 'GBP'),
     stored: row.custom,
   };
 }

@@ -55,7 +55,7 @@ export function registerCsv(register: GrantRegister): string {
       row.reportsLate,
       row.officer?.name ?? '',
       day(row.decidedAt),
-      ...register.fields.map((field) => customValueWords(field, row.custom[field.key])),
+      ...register.fields.map((field) => customValueWords(field, row.custom[field.key], register.currency)),
     ]),
   );
 }

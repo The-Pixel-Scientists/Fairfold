@@ -4,7 +4,7 @@
 // start from, where each stage sits on the canvas, and every rule, path and
 // action in words. Pure, so the page and its tests share it.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 
 import {
   actionKinds,
@@ -31,7 +31,18 @@ export interface Readable {
   readonly group: string;
   readonly kind: ValueKind;
   readonly choices: readonly { readonly value: string; readonly label: string }[];
+  /** The round's currency, which an amount is entered and shown in (#238). */
+  readonly currency: Currency;
+  /**
+   * Why a condition on this can never match in this round, said beside one
+   * already there; it is not offered for a new one (#237).
+   */
+  readonly unavailable?: string;
 }
+
+/** Said beside a condition on the budget total in a round that asks for no budget lines. */
+export const NO_BUDGET_LINES =
+  'This round does not ask for budget lines, so the amount asked for is never known and this never matches. Use the form’s own amount question instead, under Answers on the application form.';
 
 const answerKinds: Record<string, ValueKind> = {
   single_choice: 'choice',
@@ -57,6 +68,7 @@ export const readableKey = (source: string, ref: string) => `${source}:${ref}`;
 
 /** Everything a condition can read for this round, grouped as the picker shows it. */
 export function readables(options: FlowOptions): Readable[] {
+  const { currency } = options;
   return [
     {
       key: readableKey('amount', ''),
@@ -66,6 +78,8 @@ export function readables(options: FlowOptions): Readable[] {
       group: 'The application',
       kind: 'money',
       choices: [],
+      currency,
+      ...(options.budgetLines ? {} : { unavailable: NO_BUDGET_LINES }),
     },
     ...options.questions.map((question): Readable => ({
       key: readableKey('answer', question.id),
@@ -75,6 +89,7 @@ export function readables(options: FlowOptions): Readable[] {
       group: 'Answers on the application form',
       kind: answerKinds[question.type] ?? 'text',
       choices: question.options,
+      currency,
     })),
     ...options.fields.map((field): Readable => ({
       key: readableKey(field.record === 'grant' ? 'grant_field' : 'organisation_field', field.key),
@@ -87,6 +102,7 @@ export function readables(options: FlowOptions): Readable[] {
           : 'Your fields on the organisation',
       kind: fieldKinds[field.type] ?? 'text',
       choices: field.options.map(({ key, label }) => ({ value: key, label })),
+      currency: options.baseCurrency,
     })),
   ];
 }
@@ -152,7 +168,7 @@ function valueWords(condition: FlowCondition, readable: Readable | undefined): s
   if (value === null) return '';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (readable?.kind === 'money' && typeof value === 'number') {
-    return formatMoney({ amountMinor: value, currency: 'GBP' });
+    return formatMoney({ amountMinor: value, currency: readable.currency });
   }
   if (typeof value === 'string') {
     const choice = readable?.choices.find((item) => item.value === value);
