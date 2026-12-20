@@ -29,11 +29,12 @@ down), a grant manager, an assessor, a funder administrator or a due
 diligence officer. Everything in it is made up, and it is wiped every night.
 
 The latest release is
-[v0.4.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.4.0),
-a pre-release for synthetic data only. It adds depth to the tools already
-here: single sign-on, roles each organisation defines, reminders on a
-schedule, written review answers, countries of work and benefit, and the UK
-sanctions list.
+[v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0),
+a pre-release for synthetic data only, and it is what the demo runs. The
+releases since v0.4.0 add depth to every tool rather than new ones:
+dashboards and history over time for programmes, rounds and grants, a
+payments ledger with remittance advice, fields each organisation defines
+for itself, forms built from those fields, and a visual flow designer.
 
 **v1.0 is planned for 8 January 2027**, with a release candidate on
 5 January. It brings no new tools. It is the eleven that are already here,
