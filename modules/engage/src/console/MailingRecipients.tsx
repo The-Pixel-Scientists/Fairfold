@@ -111,7 +111,7 @@ function Rows({ first, query }: { first: DeliveryPage; query: Query }) {
   return (
     <>
       <DataTable
-        caption="Who it went to"
+        caption="People and what happened to their email"
         captionHidden
         columns={columns}
         rows={rows}

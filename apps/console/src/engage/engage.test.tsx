@@ -359,7 +359,9 @@ describe('a mailing that was sent', () => {
     });
     openConsole(page);
 
-    const table = await screen.findByRole('table', { name: 'Who it went to' });
+    const table = await screen.findByRole('table', {
+      name: 'People and what happened to their email',
+    });
     expect(within(table).getByRole('link', { name: 'Asha Patel' })).toBeTruthy();
     expect(table.textContent).toContain('No name on record');
     await user.selectOptions(screen.getByLabelText('Show'), 'Could not be sent');
