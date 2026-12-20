@@ -20,9 +20,9 @@ obligations. For those, read the Office of Financial Sanctions Implementation
   Screening helps a person check; do not rely on it alone to clear an
   applicant.
 - **When it runs.** When an application is submitted, for the applicant
-  organisation. The submission is never held up by it. A run can also be
-  started on demand through the API, for someone who holds "Run sanctions
-  screening". There is no button for this in the console yet.
+  organisation. The submission is never held up by it. Someone who holds
+  "Run sanctions screening" can also start a run from **Screen now** in the
+  Due diligence panel on the organisation's CRM page, or through the API.
 - **What is compared.** Names only: the organisation's name, its registered
   names, its current contacts, and the officers and trustees in its newest
   registry copy. Names are tidied first (capitals, accents, punctuation, titles

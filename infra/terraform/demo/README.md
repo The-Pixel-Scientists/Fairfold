@@ -129,6 +129,23 @@ afresh each run. Its log says whether the relay took the message, or gives a
 failure code: `auth_failed` means the account or app password is wrong, and
 `connection_failed` or `timeout` that the relay could not be reached.
 
+### A sanctions list for screening
+
+Due Diligence screens names against the UK Sanctions List, which the worker
+downloads each morning from the address it is given. Without one, every
+screening run on the demo says it had no list. Copy the CSV link from
+GOV.UK's [The UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
+page, then before the services step:
+
+```sh
+export TPS_DEMO_SANCTIONS_LIST_URL='<the CSV link>'
+```
+
+The demo's worker runs only while someone is using the console, so the
+first download comes on the first morning it is awake; until then a run
+says it had no list. The list is about 50 MB and the worker holds it while it
+reads it, so watch the console service's memory after the first download.
+
 ### On your own domain
 
 Cloud Run's domain mapping is free, and Google issues and renews the

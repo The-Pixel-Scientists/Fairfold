@@ -43,7 +43,8 @@ and open on a funder that has switched them on (see
   verification first.
 - **Due Diligence.** The worker now downloads the sanctions list each morning
   and loads it as a new version, but only where `TPS_SANCTIONS_LIST_URL` is
-  set, and the demo sets none, so every run there still records "no list".
+  set. The demo cell takes it as `TPS_DEMO_SANCTIONS_LIST_URL`; until that
+  is set there, every run records "no list".
   It reads the official UK Sanctions List CSV as published, so an operator
   can point it at the CSV link on GOV.UK. Do not rely on screening to clear
   anyone. Registry lookups
