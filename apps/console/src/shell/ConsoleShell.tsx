@@ -5,7 +5,7 @@ import type { SessionData } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { productName } from '../product.ts';
-import { AccountControls } from './AccountControls.tsx';
+import { AccountControls, FunderMark } from './AccountControls.tsx';
 import { GlobalSearch } from './search/GlobalSearch.tsx';
 import { navLinkClassName } from './navLink.ts';
 import { groupedItems } from './navigation.ts';
@@ -58,7 +58,12 @@ export function ConsoleShell({ session, children }: { session: SessionData; chil
       homeHref="/"
       areaName="Staff console"
       navigation={groups.length > 0 ? <Navigation groups={groups} /> : undefined}
-      actions={<GlobalSearch session={session} />}
+      actions={
+        <>
+          <FunderMark session={session} />
+          <GlobalSearch session={session} />
+        </>
+      }
       account={<AccountControls session={session} />}
     >
       {children}

@@ -40,14 +40,24 @@ for (const role of consoleRoles.filter((role) => !addOns.includes(role))) {
     expect(hrefs.length).toBeGreaterThan(0);
 
     const missing: string[] = [];
+    const untitled: string[] = [];
     for (const href of hrefs) {
       await menu.locator(`a[href="${href}"]`).first().click();
       await expect(page).toHaveURL(href);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      const title = await page.getByRole('heading', { level: 1 }).first().textContent();
-      if (title?.trim() === 'Page not found') missing.push(href);
+      const heading = page.getByRole('heading', { level: 1 }).first();
+      // Collected rather than failed at once, so a failure names every link at fault.
+      const titled = await heading.waitFor({ state: 'visible', timeout: 10_000 }).then(
+        () => true,
+        () => false,
+      );
+      if (!titled) {
+        untitled.push(href);
+        continue;
+      }
+      if ((await heading.textContent())?.trim() === 'Page not found') missing.push(href);
     }
     expect(missing, `menu links for ${role} that lead nowhere`).toEqual([]);
+    expect(untitled, `menu links for ${role} whose page shows no heading`).toEqual([]);
   });
 }
 
