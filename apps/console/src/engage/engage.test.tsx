@@ -64,6 +64,10 @@ const options = {
   lists: [{ id: LIST, name: 'Newsletter readers' }],
   segments: [{ id: SEGMENT, name: 'Past applicants' }],
   forms: [] as { id: string; name: string }[],
+  purposes: [
+    { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+    { key: 'old_news', label: 'Old newsletter', archived: true },
+  ],
 };
 
 const api = {
@@ -241,7 +245,7 @@ describe('a draft', () => {
     stubApi({
       ...session(),
       ...pageReads(),
-      [api.options]: ok({ lists: [], segments: [], forms: [] }),
+      [api.options]: ok({ lists: [], segments: [], forms: [], purposes: options.purposes }),
       [api.estimate]: problem(409, engageRefusals.audienceGone),
     });
     openConsole(page);

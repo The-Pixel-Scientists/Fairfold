@@ -14,6 +14,7 @@ const id = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 
 const entry = {
   purpose: 'future_funding',
+  purposeLabel: 'Future funding opportunities',
   channel: 'email',
   state: 'withdrawn',
   privacyNoticeVersion: '2026-10-01',

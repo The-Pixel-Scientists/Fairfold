@@ -32,6 +32,7 @@ export {
   type PublicEmbedOrigins,
 } from './embed-origins.ts';
 export {
+  getConsentPurposes,
   getCustomFields,
   getLogo,
   getNavigation,
@@ -46,6 +47,7 @@ export {
   removeThemeTokens,
   settingsRoutes,
   switchModule,
+  updateConsentPurposes,
   updateCustomFields,
   updateNavigation,
   updateSettings,

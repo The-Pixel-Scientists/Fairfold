@@ -197,6 +197,16 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
     expect(seen.audit.map((event) => event['action'])).toEqual(['party.suppression.added']);
   });
 
+  it("records the funder's own purpose, as the token named it", async () => {
+    const person = await addConsenting(tenant, false);
+    expect(await unsubscribe({ tenant: tenant.id, person, purpose: 'newsletter' })).toBe(
+      'unsubscribed',
+    );
+    expect((await written(tenant, person)).suppression).toMatchObject([
+      { purpose: 'newsletter', reason: 'unsubscribed' },
+    ]);
+  });
+
   it('accepts post with no hash', async () => {
     const person = await addConsenting(tenant, false);
     expect(
@@ -237,7 +247,7 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
 
   it.each([
     ['no purpose', { purpose: null }],
-    ['an unknown purpose', { purpose: 'newsletter' }],
+    ['a purpose that is not a key', { purpose: 'News letter' }],
     ['no channel', { channel: null }],
     ['an unknown channel', { channel: 'fax' }],
     ['no hash by email', { hash: null, version: null }],

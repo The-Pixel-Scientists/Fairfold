@@ -16,6 +16,7 @@ import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { openDatabase, type ApiDatabase } from '../src/database.ts';
 import { createLogger } from '../src/logger.ts';
+import { ApiError } from '../src/problems.ts';
 import { route } from '../src/routes/register.ts';
 import { switchModule } from './modules-on.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
@@ -78,7 +79,9 @@ beforeAll(async () => {
   carol = await addMember(tenantB, 'portal', 'applicant', 'carol');
   manager = await addMember(tenantA, 'console', 'programme_manager', 'manager');
 
-  const handlers = preferenceHandlers();
+  const handlers = preferenceHandlers({
+    refuse: (status, detail) => new ApiError(status, detail, { reason: 'refused' }),
+  });
   api = await buildApp({
     logger,
     checkDatabase: () => database.check(),
@@ -124,7 +127,16 @@ const choice = (state: 'given' | 'withdrawn', change: Record<string, unknown> = 
 });
 
 const unset = {
-  preferences: [{ purpose: 'future_funding', channel: 'email', state: null, recordedAt: null }],
+  preferences: [
+    {
+      purpose: 'future_funding',
+      description: 'News about future funding rounds',
+      archived: false,
+      channel: 'email',
+      state: null,
+      recordedAt: null,
+    },
+  ],
 };
 
 /** Consent rows and consent audit events of a tenant that a membership wrote, read as the migrator. */
@@ -311,5 +323,53 @@ describe('who may use the routes', () => {
 
     expect(response.statusCode).toBe(200);
     await switchModule(tenantA, 'grants', true);
+  });
+});
+
+describe("the funder's own purposes", () => {
+  it('offers those in use, refuses one it does not offer, and lets a person withdraw from an archived one', async () => {
+    const tenant = await createTestTenant();
+    const frank = await addMember(tenant, 'portal', 'applicant', 'frank');
+    expect((await send(frank, 'PUT', choice('given'))).statusCode).toBe(200);
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE app.tenant SET consent_purposes = $1 WHERE id = $2', [
+        JSON.stringify({
+          purposes: [
+            {
+              key: 'future_funding',
+              label: 'Future funding',
+              description: 'News about future funding rounds',
+              archived: true,
+            },
+            {
+              key: 'events',
+              label: 'Events',
+              description: 'Invitations to our events',
+              archived: false,
+            },
+          ],
+        }),
+        tenant.id,
+      ]),
+    );
+
+    const read = await send(frank, 'GET');
+    expect(read.json()).toMatchObject({
+      preferences: [
+        { purpose: 'future_funding', archived: true, state: 'given' },
+        { purpose: 'events', description: 'Invitations to our events', state: null },
+      ],
+    });
+    expect((await send(frank, 'PUT', choice('given', { purpose: 'events' }))).statusCode).toBe(200);
+    // Neither a purpose the funder does not have nor an archived one can be given.
+    for (const purpose of ['newsletter', 'future_funding']) {
+      expect((await send(frank, 'PUT', choice('given', { purpose }))).statusCode, purpose).toBe(
+        400,
+      );
+    }
+    expect((await send(frank, 'PUT', choice('withdrawn'))).statusCode).toBe(200);
+    expect((await send(frank, 'GET')).json()).toMatchObject({
+      preferences: [{ purpose: 'events', state: 'given' }],
+    });
   });
 });

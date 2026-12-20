@@ -22,14 +22,14 @@ const CONTRACTS = new URL('../../../../modules/engage/src/contracts/index.ts', i
 const PARTY = new URL('../../../../modules/party/src/contracts/index.ts', import.meta.url);
 
 let engage: EngageContracts;
-let purposes: readonly string[];
+let purposeKey: { safeParse(value: unknown): { success: boolean } };
 /** Each check in the schema, by name, as pg_get_constraintdef prints it. */
 let checks: Map<string, string>;
 
 beforeAll(async () => {
   engage = (await import(CONTRACTS.href)) as EngageContracts;
-  ({ consentPurposes: purposes } = (await import(PARTY.href)) as {
-    consentPurposes: readonly string[];
+  ({ consentPurposeSchema: purposeKey } = (await import(PARTY.href)) as {
+    consentPurposeSchema: typeof purposeKey;
   });
   checks = await withClient('app_api', async (client) => {
     const { rows } = await client.query<{ name: string; definition: string }>(
@@ -64,10 +64,13 @@ describe('the engage checks in migration 0173', () => {
     expect(check('mailing_body_check')).toContain(`<= ${String(engage.MAX_BODY)})`);
   });
 
-  it("take each of party's consent purposes as a mailing's purpose", () => {
+  it("take every consent purpose key party takes as a mailing's purpose", () => {
     const pattern = /'(\^[^']+)'::text/.exec(check('mailing_purpose_check'))?.[1];
     expect(pattern).toBeDefined();
-    for (const purpose of purposes) expect(purpose).toMatch(new RegExp(pattern ?? ''));
+    for (const purpose of ['future_funding', 'ab', `a${'b'.repeat(39)}`, 'news_2']) {
+      expect(purposeKey.safeParse(purpose).success, purpose).toBe(true);
+      expect(purpose).toMatch(new RegExp(pattern ?? ''));
+    }
   });
 
   it('take as an outcome code what the contract takes', () => {

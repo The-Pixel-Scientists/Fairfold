@@ -337,7 +337,7 @@ function MailingView({ initial }: { initial: MailingPageData }) {
       ? null
       : (initial.options.forms.find(({ id }) => id === mailing.formId)?.name ??
         'A form that is no longer open');
-  const purpose = purposeLabel(mailing.purpose);
+  const purpose = purposeLabel(mailing.purpose, initial.options);
   const { label, tone } = stateWords[mailing.state];
 
   return (

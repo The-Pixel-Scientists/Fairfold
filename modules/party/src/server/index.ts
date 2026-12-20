@@ -51,7 +51,8 @@ export {
   mayContact,
   mayContactEach,
 } from './contact/index.ts';
-export { preferenceHandlers } from './preferences/index.ts';
+export { preferenceHandlers, type PreferenceDependencies } from './preferences/index.ts';
+export { consentPurposesIn, purposeAllows } from './purposes.ts';
 export { partyReadsForCrm } from './crm-reads.ts';
 export { createPartyMerges } from './merge.ts';
 export { partyNewRecords, type NewRecordDependencies } from './new-records.ts';

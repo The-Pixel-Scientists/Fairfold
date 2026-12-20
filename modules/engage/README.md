@@ -63,6 +63,10 @@ them.
   reason, and lists who it went to by name from the shared record, filtered
   by what happened, for anyone who may read mailings. Deliveries hold a
   person's id and never an address.
+- **The funder's own purposes.** A mailing is about one of the purposes the
+  funder lists under **Settings**, **Contact purposes**, such as future
+  funding or events, and goes only to people who agreed to that one. An
+  archived purpose is no longer offered for a new mailing.
 - **A second try.** When the mail server could not be reached, was slow or
   turned an email away for the moment, a member who may send can try the
   failed emails again, up to three times. A refused address is never tried
@@ -87,8 +91,6 @@ screens work and the send button says why it cannot send.
 
 ## Not built yet
 
-- Purposes a funder defines for itself. Today a mailing uses the shared
-  record's own list of purposes.
 - A public page of what a funder funds, on the portal. Published stories
   are ready for it.
 - Pictures in stories.

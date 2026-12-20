@@ -157,6 +157,19 @@ export {
   type CustomValue,
   type CustomValues,
 } from './fields.ts';
+export {
+  consentPurposeDefinitionSchema,
+  consentPurposeKeySchema,
+  consentPurposeLabel,
+  consentPurposesChangeProblem,
+  consentPurposesSettingSchema,
+  DEFAULT_CONSENT_PURPOSE,
+  defaultConsentPurposes,
+  MAX_CONSENT_PURPOSES,
+  readConsentPurposes,
+  type ConsentPurposeDefinition,
+  type ConsentPurposesSetting,
+} from './consent-purposes.ts';
 export { reservedSlugs, slugPattern, slugSchema } from './tenant.ts';
 export {
   capitalised,

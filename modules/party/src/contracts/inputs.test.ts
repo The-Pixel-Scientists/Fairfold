@@ -162,7 +162,7 @@ describe('profile and consent input', () => {
     for (const change of [
       { channel: 'sms' },
       { state: 'maybe' },
-      { purpose: 'marketing' },
+      { purpose: 'Not a key' },
       { privacyNoticeVersion: '' },
     ]) {
       expect(consentChangeSchema.safeParse({ ...consentChange, ...change }).success).toBe(false);
