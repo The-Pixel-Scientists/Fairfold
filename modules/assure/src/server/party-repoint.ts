@@ -105,3 +105,23 @@ export async function closeMergedFlags(
     .execute();
   return closed.map(({ id }) => id);
 }
+
+/**
+ * Reopens the flags an undone merge had closed, of those given, as the
+ * member undoing it. A flag dismissed for any other reason stays dismissed.
+ */
+export async function reopenMergedFlags(
+  tx: Tx,
+  flagIds: readonly string[],
+  member: string,
+): Promise<readonly string[]> {
+  if (flagIds.length === 0) return [];
+  const reopened = await assureDb(tx)
+    .updateTable('assure.duplicate_flag')
+    .set({ dismiss_reason: null, dismissed_by: null, updated_by: member })
+    .where('id', 'in', [...flagIds])
+    .where('dismiss_reason', '=', 'merged')
+    .returning('id')
+    .execute();
+  return reopened.map(({ id }) => id);
+}

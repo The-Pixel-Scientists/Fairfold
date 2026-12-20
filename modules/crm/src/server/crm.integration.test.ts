@@ -472,6 +472,41 @@ describe('merge', () => {
       record: await handlers.reverseMerge({ tx, context, input: { params: { mergeRecordId } } }),
     }));
 
+  it('puts the loser back on a list the survivor was already on when a merge is undone', async () => {
+    const [loser, survivor] = [await org(a), await org(a)];
+    const list = await asA(({ tx, context }) =>
+      handlers.createList({
+        tx,
+        context,
+        input: { body: { name: `Shared list ${randomUUID()}` } },
+      }),
+    );
+    await asA(({ tx, context }) =>
+      handlers.addMembers({
+        tx,
+        context,
+        input: { params: { listId: list.id }, body: { partyIds: [loser, survivor] } },
+      }),
+    );
+    const record = await merged(loser, survivor);
+    expect(record.counts).toMatchObject({ crm: { 'crm.list': 1 } });
+    const members = () =>
+      query(a, 'SELECT party_id FROM crm.list_member WHERE list_id = $1 ORDER BY party_id', [
+        list.id,
+      ]);
+    expect(await members()).toEqual([{ party_id: survivor }]);
+
+    const { record: undone } = await reverse(record.id);
+    expect(undone.counts).toMatchObject({ crm: { 'crm.list': 1 } });
+    expect(await members()).toEqual([loser, survivor].sort().map((party_id) => ({ party_id })));
+    expect(
+      await query(a, 'SELECT added_by FROM crm.list_member WHERE list_id = $1 AND party_id = $2', [
+        list.id,
+        loser,
+      ]),
+    ).toEqual([{ added_by: memberA }]);
+  });
+
   it("undoes a merge once, moving crm's rows back, and refuses a repeated or an old one", async () => {
     const [loser, survivor, third] = [await org(a), await org(a), await org(a)];
     const note = await insert(a, 'crm.interaction', noteRow(a, loser, memberA));
@@ -767,8 +802,15 @@ describe('crm re-point', () => {
     expect(result).toMatchObject({ ok: true });
     expect(result.ok && result.rows.map((r) => r.table).sort()).toEqual([
       'crm.interaction',
+      'crm.list',
       'crm.list_member',
     ]);
+    // The membership the survivor already had is recorded by its list, for an undo to add back.
+    expect(result.ok && result.rows.find((r) => r.table === 'crm.list')).toEqual({
+      table: 'crm.list',
+      rowId: list.id,
+      change: 'link_ended',
+    });
     expect(
       await query(a, 'SELECT party_id FROM crm.list_member WHERE list_id = $1', [list.id]),
     ).toEqual([{ party_id: survivor }]);

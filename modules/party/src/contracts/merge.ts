@@ -79,6 +79,11 @@ export interface RepointInput {
 /** A reversal moves back exactly the rows the merge recorded for the module. */
 export interface RestoreInput extends RepointInput {
   readonly rows: readonly RepointRow[];
+  /**
+   * The member undoing the merge, for a module that puts back a row the
+   * merge removed and must say who added it.
+   */
+  readonly membershipId?: Id;
 }
 
 export type RepointResult =
