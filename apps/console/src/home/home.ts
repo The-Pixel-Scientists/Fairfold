@@ -12,12 +12,7 @@ import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
-import {
-  getGrantYears,
-  getLadder,
-  listGrants,
-  listReviews,
-} from '@pixel-scientists/grants/contracts';
+import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards } from '@pixel-scientists/insight/contracts';
 import {
@@ -90,10 +85,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     reviews,
     approvals,
     ladder,
-    unsent,
-    all,
-    mine,
-    mineLate,
+    overview,
     payments,
     myTasks,
     checks,
@@ -103,19 +95,14 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     dpias,
     governance,
     dashboards,
-    years,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
       ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
       : null,
     readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
-    readsGrants ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live' } })) : null,
-    readsGrants
-      ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live', late: 'yes' } }))
-      : null,
+    // One read of the register for every grant figure on the page (#294).
+    readsGrants ? settle(callApi(getGrantOverview, {})) : null,
     on('finance') && can('finance.payments.read')
       ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
       : null,
@@ -136,7 +123,6 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       ? settle(callApi(getGovernanceOverview, {}))
       : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
-    readsGrants ? settle(callApi(getGrantYears, {})) : null,
   ]);
 
   const tasks: Task[] = [];
@@ -347,11 +333,11 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       action: 'Review them',
     });
   }
-  if (unsent !== null) {
+  if (overview !== null) {
     add({
       key: 'to_release',
       tone: 'info',
-      count: unsent.totals.grants,
+      count: overview.unreleased,
       one: 'award decision not sent',
       other: 'award decisions not sent',
       detail: 'Awards decided but not yet released to the applicant.',
@@ -378,17 +364,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
 
   return {
     tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
-    grants: all?.totals ?? null,
-    currency: all?.currency ?? 'GBP',
-    // Only years in the same currency as the totals above them.
-    years:
-      years === null || years.currency !== (all?.currency ?? years.currency)
-        ? null
-        : years.years.slice(-HOME_YEARS),
+    grants: overview?.totals ?? null,
+    currency: overview?.currency ?? 'GBP',
+    years: overview === null ? null : overview.years.slice(-HOME_YEARS),
     mine:
-      mine === null || mine.totals.grants === 0
+      overview === null || overview.mine.live === 0
         ? null
-        : { grants: mine.totals.grants, late: mineLate?.totals.grants ?? 0 },
+        : { grants: overview.mine.live, late: overview.mine.late },
     dashboards:
       dashboards === null
         ? null

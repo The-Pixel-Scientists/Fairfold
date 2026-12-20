@@ -9,24 +9,36 @@ import { SESSION, ids, ok } from '../programme/fixtures.ts';
 
 setUpConsoleTests();
 
-const totals = (grants: number, change: Record<string, number> = {}) => ({
+interface Overview {
+  grants?: number;
+  live?: number;
+  unreleased?: number;
+  mine?: { live: number; late: number };
+  years?: { year: number; awarded: number; awardedMinor: number; paidMinor: number }[];
+}
+
+/** Home's grant figures, as GET /console/grant-overview gives them (#294). */
+const overview = ({
+  grants = 8,
+  live = grants,
+  unreleased = 0,
+  mine = { live: 0, late: 0 },
+  years = [],
+}: Overview = {}) => ({
   currency: 'GBP',
   missingRates: [],
   totals: {
     grants,
-    live: grants,
+    live,
     awardedMinor: 6_500_000,
     paidMinor: 2_925_000,
     remainingMinor: 3_575_000,
     dueSoonMinor: 2_570_000,
     reportsLate: 3,
-    ...change,
   },
-  grants: [],
-  page: 1,
-  pages: 1,
-  programmes: [{ id: ids.programme, title: 'Community Fund' }],
-  fields: [],
+  unreleased,
+  mine,
+  years,
 });
 
 const ladder = {
@@ -40,20 +52,20 @@ describe('the console home', () => {
       [SESSION]: ok(consoleSession()),
       'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
       'GET /console/progress-reports': ok(ladder),
-      'GET /console/grants?status=to_release': ok(totals(2)),
-      'GET /console/grants': ok(totals(8, { live: 7 })),
-      'GET /console/grants?status=live&officer=me': ok(totals(3)),
-      'GET /console/grants?status=live&officer=me&late=yes': ok(totals(1)),
-      'GET /console/grant-years': ok({
-        currency: 'GBP',
-        missingRates: [],
-        years: [2020, 2021, 2022, 2023, 2024, 2025, 2026].map((year) => ({
-          year,
-          awarded: year - 2018,
-          awardedMinor: (year - 2018) * 1_000_000,
-          paidMinor: (year - 2019) * 900_000,
-        })),
-      }),
+      'GET /console/grant-overview': ok(
+        overview({
+          grants: 8,
+          live: 7,
+          unreleased: 2,
+          mine: { live: 3, late: 1 },
+          years: [2020, 2021, 2022, 2023, 2024, 2025, 2026].map((year) => ({
+            year,
+            awarded: year - 2018,
+            awardedMinor: (year - 2018) * 1_000_000,
+            paidMinor: (year - 2019) * 900_000,
+          })),
+        }),
+      ),
     });
     openConsole('/northfield/');
 
@@ -97,10 +109,7 @@ describe('the console home', () => {
       [SESSION]: ok(consoleSession()),
       'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
       'GET /console/progress-reports': problem(500, 'Down.'),
-      'GET /console/grants?status=to_release': ok(totals(0)),
-      'GET /console/grants': problem(500, 'Down.'),
-      'GET /console/grants?status=live&officer=me': ok(totals(0)),
-      'GET /console/grants?status=live&officer=me&late=yes': ok(totals(0)),
+      'GET /console/grant-overview': problem(500, 'Down.'),
     });
     openConsole('/northfield/');
 
