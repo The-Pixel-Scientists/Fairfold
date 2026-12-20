@@ -28,6 +28,7 @@ import {
   getFormReplies,
   getMailing as getMailingAgain,
   MAX_RETRIES,
+  withinRetryWindow,
   removeMailing,
   retryableFailures,
   retryMailing,
@@ -324,7 +325,11 @@ function MailingView({ initial }: { initial: MailingPageData }) {
     )
     .reduce((total, { people: count }) => total + count, 0);
   const canRetry =
-    send && mailing.state === 'sent' && retryable > 0 && mailing.retries < MAX_RETRIES;
+    send &&
+    mailing.state === 'sent' &&
+    retryable > 0 &&
+    mailing.retries < MAX_RETRIES &&
+    withinRetryWindow(mailing.completedAt, new Date());
   const ready = mailing.subject !== '' && mailing.body !== '' && hasAudience(mailing);
   const params = { mailingId: mailing.id };
   const close = () => {

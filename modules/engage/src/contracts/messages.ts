@@ -56,6 +56,8 @@ export const engageRefusals = {
   notSending: "This mailing isn't waiting to send, so there is nothing to cancel.",
   notFinished: 'Only a mailing that has finished sending can try its failed emails again.',
   nothingFailed: 'No email in this mailing failed in a way that trying again could fix.',
+  tooLate:
+    'Failed emails can be tried again for 7 days after a mailing finishes. Make a new mailing for the people it missed.',
   retriedEnough:
     "This mailing's failed emails have been tried again three times. Check the mail server's settings, then make a new mailing for the people it missed.",
   noAudience:
