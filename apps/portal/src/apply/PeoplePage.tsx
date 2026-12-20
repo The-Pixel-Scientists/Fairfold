@@ -468,7 +468,7 @@ function People({ application, people: first }: Loaded) {
       </Block>
       {applicant && people.open && people.colleagues.length < MAX_COLLEAGUES && (
         <Block title="Invite a colleague">
-          <p className="max-w-prose text-body text-ink">
+          <p className="max-w-prose text-body text-ink [overflow-wrap:anywhere]">
             Invite someone at {application.organisation.name} to work on this with their own
             sign-in. Everyone sees who changed what. Only you, and anyone you let submit, can send
             it to the funder.
@@ -500,7 +500,9 @@ function view(loaded: Loaded): View {
         loaded.application.appliesAs === 'individual' ? (
           <p>This application is in your own name, so only you can work on it.</p>
         ) : (
-          <p>The people at {loaded.application.organisation.name} working on this application.</p>
+          <p className="[overflow-wrap:anywhere]">
+            The people at {loaded.application.organisation.name} working on this application.
+          </p>
         ),
     },
     body: <People {...loaded} />,

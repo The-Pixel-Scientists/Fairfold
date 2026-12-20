@@ -235,7 +235,7 @@ function overviewView(loaded: ApplicationWithFiles): View {
 
         {application.appliesAs !== 'individual' && (
           <Block title="Who is working on this">
-            <p className="max-w-prose text-body text-ink">
+            <p className="max-w-prose text-body text-ink [overflow-wrap:anywhere]">
               {application.yourPart?.role === 'colleague'
                 ? `You are working on this as a colleague at ${application.organisation.name}.`
                 : `Invite colleagues at ${application.organisation.name} to work on this with their own sign-in.`}
