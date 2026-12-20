@@ -68,8 +68,10 @@ there are thinner than they look:
   details: the API seals them with a key the demo's data never holds. Add
   them as the grant manager, approve them as the administrator, and the
   rest of a payment run follows.
-- **Communications.** The mailing marked as sent was never sent. The hosted demo
-  has no mail relay, so a new mailing ends with every delivery failed.
+- **Communications.** The mailing marked as sent was never sent. Until the
+  hosted demo's relay password is set (see the demo cell's guide), a new
+  mailing ends with every delivery failed; once it is, **Try failed emails
+  again** sends them.
 - **Integrations.** The API client's secret was shown to no one, so it
   cannot be used; make a new client to try the API. No webhook is set up,
   so the demo calls no outside address.
