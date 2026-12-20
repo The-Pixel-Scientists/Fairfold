@@ -133,6 +133,12 @@ An unverified identifier has two buttons:
 
 A verified identifier has neither button. It is a checked fact.
 
+### Add or remove a contact
+
+The **Contacts** panel has **Add a contact**, and **Remove access** beside each
+contact. A contact can act for the organisation in the applicant portal. See
+[Contacts who act for an organisation](relationships.md#contacts-who-act-for-an-organisation).
+
 ### Add a relationship
 
 The **Relationships** panel records trustees, staff, partners, networks and

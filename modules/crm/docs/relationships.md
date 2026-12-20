@@ -7,6 +7,7 @@ record one with its dates, to end it, and to add kinds of your own.
 Fairfold also keeps one link that does a job of its own: **Contact for**, which
 lets a person act for an organisation in the applicant portal. See
 [Contacts who act for an organisation](#contacts-who-act-for-an-organisation).
+The **Relationships** panel does not give anyone access.
 
 ## Kinds of relationship
 
@@ -122,10 +123,10 @@ Each names the member and holds ids, the kind and the dates. None holds a name.
 ## Contacts who act for an organisation
 
 **Contact for** joins a person to an organisation they speak for. It is kept by
-the shared record, not by CRM, and it needs the right "Edit organisations and
-people, verify identifiers and record relationships". The organisation's page
-lists these people under **Contacts**, and a person's page lists them under
-**Contact for**.
+the shared record, not by CRM. Adding or removing one needs the right "Edit
+organisations and people, verify identifiers and record relationships". The
+organisation's page lists these people under **Contacts**, and a person's page
+lists the organisations under **Contact for**.
 
 ### What a contact link controls
 
@@ -139,31 +140,34 @@ applicant portal. They can read and change its details there.
 
 ### Add a person as a contact
 
-The console has no screen for this yet: the **Relationships** panel does not
-add contacts. The route is "Add a person to an organisation, such as its contact". It needs the right "Edit organisations and
-people, verify identifiers and record relationships".
+1. Open the organisation and choose **Add a contact** on the **Contacts**
+   panel. It shows while the organisation is active.
+2. Under **Person**, enter at least 2 characters of a name or an email address
+   and choose **Find**. Then choose the person from **Choose the person**. People
+   who are already contacts are not offered. If no one matches, add the person
+   first.
+3. Optionally enter **Contact since**.
+4. Choose **Add contact**. The page says, for example, "Sam Patel can now act
+   for this organisation in the portal." The person appears under **Contacts**.
 
-1. Open the organisation and check the person's record exists.
-2. Call the route with the person's id, the type `contact_for` and, if you
-   want, a start date such as `2026-11-12`.
-3. Open the organisation. The person appears under **Contacts**.
+Adding a person who is already a current contact changes nothing. A merged or
+erased record cannot be changed: "This record has been merged into another or
+erased, so it can't be changed. Open the record it was merged into."
 
-Adding a person who is already a current contact changes nothing. The route
-answers the relationship that exists. A merged or erased record cannot be
-changed: "This record has been merged into another or erased, so it can't be
-changed. Open the record it was merged into."
+The API route is "Add a person to an organisation, such as its contact".
 
-### End a contact link
+### Remove a contact's access
 
-The console has no screen for this yet. The route is "End a relationship on a
-date; it is kept, never deleted".
+1. On the **Contacts** panel, choose **Remove access** beside the person.
+2. CRM asks first: the person will no longer be able to act for the
+   organisation in the applicant portal, and this happens straight away.
+   Choose **Remove access**.
+3. The page says, for example, "Sam Patel can no longer act for this
+   organisation in the portal." The person leaves **Contacts**. The link stays
+   in the record's history with today's date as its end.
 
-1. Call the route with the relationship's id and an end date such as
-   `2026-12-01`.
-2. The person disappears from **Contacts**. The relationship stays in the
-   record's history.
-
-Three things to know:
+The API route is "End a relationship on a date; it is kept, never deleted".
+Through the API, know that:
 
 - The end date must be the same as or after the start date: "Enter an end date
   that is the same as or after the start date."

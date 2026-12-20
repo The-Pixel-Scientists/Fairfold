@@ -49,16 +49,17 @@ CRM on does not backfill earlier ones.
 
 ## What you can do
 
-| Job                                 | Guide                                                      |
-| ----------------------------------- | ---------------------------------------------------------- |
-| Find a record and read its page     | [Find and read records](people-and-organisations.md)       |
-| Mark an identifier as checked       | [Verify an identifier](verification.md)                    |
-| Edit a record or its identifiers    | [Edit a record](people-and-organisations.md#edit-a-record) |
-| Record trustees, staff and partners | [Relationships](relationships.md)                          |
-| Compare and merge two records       | [Duplicates and merging](duplicates-and-merging.md)        |
-| Group records                       | [Lists and segments](lists-and-segments.md)                |
-| Bring in records from a spreadsheet | [Import from a CSV file](csv-import.md)                    |
-| Join CRM data to your own reports   | [Warehouse data contract](warehouse-data-contract.md)      |
+| Job                                 | Guide                                                             |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| Find a record and read its page     | [Find and read records](people-and-organisations.md)              |
+| Mark an identifier as checked       | [Verify an identifier](verification.md)                           |
+| Edit a record or its identifiers    | [Edit a record](people-and-organisations.md#edit-a-record)        |
+| Record trustees, staff and partners | [Relationships](relationships.md)                                 |
+| Give or remove portal access        | [Contacts](relationships.md#contacts-who-act-for-an-organisation) |
+| Compare and merge two records       | [Duplicates and merging](duplicates-and-merging.md)               |
+| Group records                       | [Lists and segments](lists-and-segments.md)                       |
+| Bring in records from a spreadsheet | [Import from a CSV file](csv-import.md)                           |
+| Join CRM data to your own reports   | [Warehouse data contract](warehouse-data-contract.md)             |
 
 ## What has a screen and what does not
 
@@ -71,7 +72,7 @@ CRM on does not backfill earlier ones.
 | Start an import (upload a file and map its columns)                           | Yes                                             | Yes                |
 | Edit a record, add or remove an identifier, verify an identifier              | Yes                                             | Yes                |
 | Add a relationship, end one today, add a kind of your own                     | Yes                                             | Yes                |
-| Make a person a contact for an organisation, end a contact link               | No                                              | Yes                |
+| Make a person a contact for an organisation, remove their access              | Yes                                             | Yes                |
 | Record a note, call, meeting or email                                         | No                                              | Yes                |
 | Undo any merge of a record                                                    | Yes                                             | Yes                |
 | Links to other systems (Twenty, Salesforce)                                   | No                                              | Defined, not built |

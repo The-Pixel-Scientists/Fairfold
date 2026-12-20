@@ -280,3 +280,123 @@ describe('changing a person', () => {
     });
   });
 });
+
+describe("an organisation's contacts", () => {
+  const CONTACT = id(40);
+  const LINK = id(41);
+  const withContact = () => {
+    const record = organisationRecord('Riverside Trust');
+    return {
+      ...record,
+      organisation: {
+        ...record.organisation,
+        contacts: [
+          {
+            personId: CONTACT,
+            givenName: 'Ada',
+            familyName: 'Lovelace',
+            email: 'ada@example.org',
+            relationshipId: LINK,
+            startsOn: '2026-01-05',
+          },
+        ],
+      },
+    };
+  };
+  const api = {
+    ...organisationApi(),
+    [`GET /console/crm/organisations/${ORG}`]: { status: 200, body: withContact() },
+  };
+  const link = (endsOn: string | null, person = CONTACT, name = 'Ada Lovelace') => ({
+    id: LINK,
+    type: 'contact_for',
+    from: { id: person, kind: 'person', name },
+    to: { id: ORG, kind: 'organisation', name: 'Riverside Trust' },
+    startsOn: '2026-01-05',
+    endsOn,
+  });
+
+  it('shows a reader the contacts and nothing to change them', async () => {
+    stubFetch(api);
+    open(`/crm/organisations/${ORG}`, reader);
+    expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add a contact' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remove access/ })).toBeNull();
+  });
+
+  it('finds a person and makes them a contact, leaving out anyone who already is', async () => {
+    const sent = stubFetch({
+      ...api,
+      'POST /console/crm/search': {
+        status: 200,
+        body: {
+          results: [
+            {
+              id: CONTACT,
+              kind: 'person',
+              label: 'Ada Lovelace',
+              status: 'active',
+              verification: 'none',
+            },
+            {
+              id: PERSON,
+              kind: 'person',
+              label: 'Sam Patel',
+              status: 'active',
+              verification: 'none',
+            },
+            { id: id(42), kind: 'person', label: 'Gone', status: 'erased', verification: 'none' },
+          ],
+          nextCursor: null,
+        },
+      },
+      [`POST /console/organisations/${ORG}/relationships`]: {
+        status: 201,
+        body: link(null, PERSON, 'Sam Patel'),
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/organisations/${ORG}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Add a contact' }));
+    await user.type(screen.getByRole('searchbox', { name: /Person/ }), 'Sam');
+    await user.click(screen.getByRole('button', { name: 'Find' }));
+    const choose = await screen.findByRole('combobox', { name: 'Choose the person' });
+    expect(within(choose).queryByRole('option', { name: 'Ada Lovelace' })).toBeNull();
+    expect(within(choose).queryByRole('option', { name: 'Gone' })).toBeNull();
+    await user.selectOptions(choose, 'Sam Patel');
+    await user.click(screen.getByRole('button', { name: 'Add contact' }));
+
+    expect(
+      await screen.findByText('Sam Patel can now act for this organisation in the portal.'),
+    ).toBeTruthy();
+    const added = sent.find(
+      ({ key }) => key === `POST /console/organisations/${ORG}/relationships`,
+    );
+    expect(added?.body).toEqual({ type: 'contact_for', personId: PERSON });
+    expect(added?.headers['Idempotency-Key'] ?? added?.headers['idempotency-key']).toBeTruthy();
+    expect(sent.some(({ key }) => key === 'POST /console/crm/search')).toBe(true);
+  });
+
+  it("asks before taking a contact's access away, then ends the link", async () => {
+    const sent = stubFetch({
+      ...api,
+      [`PATCH /console/relationships/${LINK}`]: { status: 200, body: link('2026-12-20') },
+    });
+    const user = userEvent.setup();
+    open(`/crm/organisations/${ORG}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Remove access for Ada Lovelace' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove portal access' });
+    expect(within(dialog).getByText(/straight away/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Remove access' }));
+
+    expect(
+      await screen.findByText(
+        'Ada Lovelace can no longer act for this organisation in the portal.',
+      ),
+    ).toBeTruthy();
+    const ended = sent.find(({ key }) => key === `PATCH /console/relationships/${LINK}`);
+    expect(JSON.stringify(ended?.body)).toMatch(/^\{"endsOn":"\d{4}-\d{2}-\d{2}"\}$/);
+  });
+});
