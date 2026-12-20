@@ -13,7 +13,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { applicantSession, problem, signedOut, stubApi } from './auth-api.ts';
 
-const SUFFIX = '– Fairfold Grants';
+const SUFFIX = '– Fairfold';
 const TOKEN = 'tok_0123456789abcdefghijklmnopqrstuvwxyz';
 
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
@@ -55,7 +55,7 @@ test.describe("a funder's start page", () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Fairfold Grants' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Fairfold' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Create an account' })).toBeFocused();
     await page.keyboard.press('Tab');

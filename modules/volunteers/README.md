@@ -1,10 +1,10 @@
-# Fairfold Volunteers
+# Volunteers
 
 **Planned for launch in 2027.** Nothing is built here yet.
 
 Recruiting, checking, scheduling and thanking volunteers.
 
-Like every Fairfold tool, Fairfold Volunteers will work on its own or
+Like every Fairfold tool, Volunteers will work on its own or
 alongside the others. It will run on the shared platform: accounts and
 permissions, an audit log, the shared record of organisations and people, and
 the data warehouse. See the [project README](../../README.md) for the whole

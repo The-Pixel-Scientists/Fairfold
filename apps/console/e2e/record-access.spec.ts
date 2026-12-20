@@ -11,7 +11,7 @@ import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 
 import { problem, stubSignedIn } from './auth-api.ts';
 
-const SUFFIX = '– Fairfold Grants console';
+const SUFFIX = '– Fairfold console';
 const allowed = ['platform.break_glass.use'];
 
 test.describe('the emergency access page', () => {

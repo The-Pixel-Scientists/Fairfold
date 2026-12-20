@@ -8,7 +8,7 @@
 // development Compose file, read through `docker compose config`, so they
 // live in that one file. Database names and ports come from dev-names.ts.
 //
-// Each profile names the only Fairfold Grants variables its command receives, so
+// Each profile names the only Fairfold variables its command receives, so
 // a command never gets a credential it does not use (ADR 0005). Any other
 // TPS_ variable, in any letter case, is removed from the command's
 // environment. For the profile's variables, a non-empty value in the

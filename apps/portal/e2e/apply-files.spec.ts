@@ -16,7 +16,7 @@ import { APPLICATION_ID, completeAnswers, draft, filesForm, stubApply } from './
 import type { ApplyOptions } from './apply-api.ts';
 import { problem } from './auth-api.ts';
 
-const SUFFIX = '– Fairfold Grants';
+const SUFFIX = '– Fairfold';
 const home = `/northfield/applications/${APPLICATION_ID}`;
 const documents = `${home}/sections/s_documents`;
 const eligible = { f_charity: true };

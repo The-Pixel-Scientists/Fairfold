@@ -132,7 +132,7 @@ describe('the Data page', () => {
   it('is in the navigation, and has a section for each download', async () => {
     await openData();
 
-    await expectTitle('Data – Fairfold Grants console');
+    await expectTitle('Data – Fairfold console');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: 'Data' }).getAttribute('href')).toBe(
       '/northfield/data',

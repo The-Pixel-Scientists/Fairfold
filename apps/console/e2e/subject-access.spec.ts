@@ -46,7 +46,7 @@ test.describe('subject access', () => {
     await page.getByRole('button', { name: 'Find person' }).click();
     await page.getByRole('link', { name: 'Choose Amara Okafor' }).click();
     await expect(h1(page, 'Amara Okafor')).toBeVisible();
-    await expect(page).toHaveTitle('Subject access and erasure – Fairfold Grants console');
+    await expect(page).toHaveTitle('Subject access and erasure – Fairfold console');
     expect(page.url()).not.toContain('amara');
 
     await page.getByRole('button', { name: 'Create subject access export' }).click();

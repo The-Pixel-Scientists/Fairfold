@@ -6,13 +6,14 @@
 /** The suite every module belongs to, as in "Fairfold API". */
 export const suiteName = 'Fairfold';
 
-/** This product, shown in app headers and page titles. */
-export const productName = `${suiteName} Grants`;
-
 /**
- * Each tool's plain descriptor, by module id, shown after the suite name, as
- * in "Fairfold CRM".
+ * This product, shown in app headers and page titles. The product is
+ * Fairfold, and each tool is named for what it does (ADR 0021, amended
+ * 20 December 2026), so never "Fairfold Grants".
  */
+export const productName = suiteName;
+
+/** Each tool's plain name, by module id, as in the menu: "CRM", "Payments". */
 export const toolNames = {
   grants: 'Grants',
   crm: 'CRM',

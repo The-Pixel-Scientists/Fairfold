@@ -61,7 +61,7 @@ describe('My tasks', () => {
     const board = screen.getByRole('row', { name: /Chase the signed agreement/ });
     expect(within(board).getByText('Board meeting')).toBeTruthy();
     expect(within(board).getByText('Due in 3 days')).toBeTruthy();
-    await expectTitle('My tasks – Fairfold Grants console');
+    await expectTitle('My tasks – Fairfold console');
   });
 
   it('marks a task done, which takes it off the list', async () => {

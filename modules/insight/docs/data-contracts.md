@@ -12,7 +12,7 @@ organisations and people are the shared keys that join them.
 ## How to read the contract pages
 
 Members with the **Run and view reports** permission can open the data
-contract pages in Fairfold Reporting. They list each tool and its contract
+contract pages in Reporting. They list each tool and its contract
 version, and for each table its columns, type, source and class ("Public" or
 "Internal"). A tool whose contribution is not built yet shows no version.
 
@@ -37,8 +37,8 @@ The pages read the contracts, not your data.
 ## Contracts in this release
 
 Five tools fill their contract today: the people and organisations tool
-(`party`), the grants tool (`grants`), Fairfold Forms (`forms`), the
-outcomes tool (`impact`) and Fairfold Payments (`finance`). Other tools join
+(`party`), the grants tool (`grants`), Forms (`forms`), the
+outcomes tool (`impact`) and Payments (`finance`). Other tools join
 as their contributions are built.
 
 ### `party`, version 1
@@ -89,7 +89,7 @@ What the less obvious columns mean:
 - `grants_payment` has no rows for an award until it is released. `basis` is
   `liability` or `contingent`, and `condition` says what a contingent
   instalment depends on. `paid_on` is the day staff recorded it as paid. An
-  instalment sent to Fairfold Payments has a time in `sent_at` and an empty
+  instalment sent to Payments has a time in `sent_at` and an empty
   `paid_on`: the day the bank paid is on its row in `finance_payment`.
 - An award's amount now is the `award_after_minor` of its last `applied`
   variation, or the commitment's `amount_minor`. An agreement shows once
@@ -159,7 +159,7 @@ What the less obvious columns mean:
 All of these columns are internal. A result goes as you recorded it, small
 figures included: it is your own total about your work, not a count the
 platform makes from people's answers, and it would no longer add up if part of
-it were withheld. The tables are empty if you do not use Fairfold Impact.
+it were withheld. The tables are empty if you do not use Impact.
 
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and

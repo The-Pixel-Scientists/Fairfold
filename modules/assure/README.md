@@ -1,6 +1,6 @@
-# Fairfold Due Diligence
+# Due Diligence
 
-Fairfold Due Diligence helps a funder check an applicant before funding them.
+Due Diligence helps a funder check an applicant before funding them.
 It looks up public registers, screens names against the UK sanctions list,
 points out records that look alike, and keeps checklists and monitoring visit
 records. It advises: a named person decides every outcome, and nothing here
@@ -47,23 +47,23 @@ lists every contract in this release.
 
 ## What belongs to this module
 
-| What | Where |
-| --- | --- |
-| Database schema | `assure` |
-| Migrations | `packages/db/migrations/NNNN_assure_<description>/` |
-| Field classification | `packages/db/classification/assure.ts` |
-| Generated database types | `packages/db/src/generated/assure.ts` |
-| Code | `modules/assure/src/` |
-| Guides | `modules/assure/docs/` |
+| What                     | Where                                               |
+| ------------------------ | --------------------------------------------------- |
+| Database schema          | `assure`                                            |
+| Migrations               | `packages/db/migrations/NNNN_assure_<description>/` |
+| Field classification     | `packages/db/classification/assure.ts`              |
+| Generated database types | `packages/db/src/generated/assure.ts`               |
+| Code                     | `modules/assure/src/`                               |
+| Guides                   | `modules/assure/docs/`                              |
 
 ## Entry points
 
-| Import | Holds |
-| --- | --- |
+| Import                               | Holds                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `@pixel-scientists/assure/contracts` | Route and data contracts for lookups, screening, matches, duplicate flags, checklists and visits, and the module's events |
-| `@pixel-scientists/assure/server` | Routes, the registry refresh and screening jobs, and the module's part in subject access and erasure |
-| `@pixel-scientists/assure/console` | Staff screens: an application's due diligence page, registry details, possible matches, checklists and visits |
-| `@pixel-scientists/assure/portal` | Empty in the first release |
+| `@pixel-scientists/assure/server`    | Routes, the registry refresh and screening jobs, and the module's part in subject access and erasure                      |
+| `@pixel-scientists/assure/console`   | Staff screens: an application's due diligence page, registry details, possible matches, checklists and visits             |
+| `@pixel-scientists/assure/portal`    | Empty in the first release                                                                                                |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

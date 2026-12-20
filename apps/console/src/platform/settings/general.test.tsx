@@ -41,7 +41,7 @@ describe('the general settings page', { timeout: 20_000 }, () => {
     expect(monthField().value).toBe('4');
     expect(monthField().options).toHaveLength(12);
     expect(within(monthField()).getByRole('option', { name: 'April' })).toBeTruthy();
-    await expectTitle('General settings – Fairfold Grants console');
+    await expectTitle('General settings – Fairfold console');
     expect(
       within(screen.getByRole('navigation', { name: 'Settings' }))
         .getByRole('link', { name: 'General' })

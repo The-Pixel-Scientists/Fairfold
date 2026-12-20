@@ -44,7 +44,7 @@ describe('the look page', () => {
     expect(
       within(sections).getByRole('link', { name: 'General' }).getAttribute('aria-current'),
     ).toBeNull();
-    await expectTitle('Look and logo – Fairfold Grants console');
+    await expectTitle('Look and logo – Fairfold console');
     expect(screen.getByText('This colour passes the contrast check.')).toBeTruthy();
     expect(previewColour()).toBe('#0b5d3b');
   });

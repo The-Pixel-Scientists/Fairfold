@@ -11,7 +11,7 @@ import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { SENT_APPLICATION_ID, sent, stubApply } from './apply-api.ts';
 import type { Application, Outcome } from './apply-api.ts';
 
-const SUFFIX = '– Fairfold Grants';
+const SUFFIX = '– Fairfold';
 const NAME = 'Community Spaces Fund, Spring 2027';
 const home = `/northfield/applications/${SENT_APPLICATION_ID}`;
 

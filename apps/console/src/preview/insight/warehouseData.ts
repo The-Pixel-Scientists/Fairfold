@@ -33,7 +33,7 @@ export const feedTables: readonly FeedTable[] = [
     name: 'organisation',
     rows: 143,
     columns: 16,
-    place: { column: 0, row: 1, shared: true, caption: 'Shared with Fairfold CRM' },
+    place: { column: 0, row: 1, shared: true, caption: 'Shared with CRM' },
     belongsTo: 'Nothing: owned by the party core',
   },
   {

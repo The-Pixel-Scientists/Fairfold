@@ -33,7 +33,7 @@ describe('the modules page', () => {
     expect(await screen.findByRole('heading', { level: 3, name: 'Grants is on' })).toBeTruthy();
     expect(screen.getByText(/Programmes, forms, applications, reviews and decisions/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Switch off Grants' })).toBeTruthy();
-    await expectTitle('Modules – Fairfold Grants console');
+    await expectTitle('Modules – Fairfold console');
   });
 
   it('says that Grants is off, and offers to switch it on without asking', async () => {

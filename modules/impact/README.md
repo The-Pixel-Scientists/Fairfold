@@ -1,6 +1,6 @@
-# Fairfold Impact
+# Impact
 
-Fairfold Impact lets a funder say what its money is for and see whether it is
+Impact lets a funder say what its money is for and see whether it is
 working: outcomes, the indicators that measure them, the targets set for a
 year or a programme, and the results recorded against them. Trustees see
 progress on one page.
@@ -36,7 +36,7 @@ planned for 8 January 2027.
   to the application.
 - Uploading evidence files from the staff console. The record of evidence is
   built; the upload is not.
-- Indicators as a question type in Fairfold Forms.
+- Indicators as a question type in Forms.
 - Activities and casework reporting against the same framework.
 
 ## Switching it on
@@ -50,7 +50,7 @@ what.
 Like every Fairfold tool, it works on its own or alongside the others, on
 the shared platform: accounts and permissions, an audit log, the shared
 record of organisations and people, and the data warehouse. A funder that
-also uses Fairfold Grants can set targets and record results for each
+also uses Grants can set targets and record results for each
 programme. See the [project README](../../README.md) for the whole suite.
 
 Code name: `impact`.

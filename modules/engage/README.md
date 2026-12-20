@@ -1,4 +1,4 @@
-# Fairfold Communications
+# Communications
 
 **Part of v1.0, planned for 8 January 2027.** A first version is on the
 demo, on synthetic data.
@@ -9,7 +9,7 @@ to the people in an audience who have agreed to hear about its purpose, and
 the check runs again for each person at the moment of sending
 ([ADR 0033](../../docs/adr/0033-consent-and-communications.md)).
 
-Like every Fairfold tool, Fairfold Communications works on its own or
+Like every Fairfold tool, Communications works on its own or
 alongside the others. It runs on the shared platform: accounts and
 permissions, an audit log, the shared record of organisations and people, and
 the data warehouse. See the [project README](../../README.md) for the whole

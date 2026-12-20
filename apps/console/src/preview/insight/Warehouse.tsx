@@ -113,7 +113,7 @@ export default function Warehouse() {
   return (
     <InsightFrame
       title="Your data warehouse"
-      description="Fairfold Grants keeps a copy of your data in your own warehouse, so you can ask your own questions in the tools you already use."
+      description="Fairfold keeps a copy of your data in your own warehouse, so you can ask your own questions in the tools you already use."
       actions={
         <>
           <Button variant="quiet">Change destination</Button>
@@ -145,7 +145,7 @@ export default function Warehouse() {
       <ChartPanel
         title="How your data fits together"
         takeaway="The same 12 tables and columns, whether you self-host or use the managed service."
-        footnote="Each link reads from one to many: the bar is the one and the fork is the many. Application to decision and decision to grant are one to one. A dashed box is shared with Fairfold CRM. Not drawn: form_version and criterion, which belong to round."
+        footnote="Each link reads from one to many: the bar is the one and the fork is the many. Application to decision and decision to grant are one to one. A dashed box is shared with CRM. Not drawn: form_version and criterion, which belong to round."
         numbers={
           <DataTable
             caption="The 12 tables in the feed"

@@ -132,7 +132,7 @@ describe('a tool in the console', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Page not found' });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    await expectTitle('Page not found – Fairfold Grants console');
+    await expectTitle('Page not found – Fairfold console');
     expect(crmPage.loaded).not.toHaveBeenCalled();
   });
 
@@ -148,7 +148,7 @@ describe('a tool in the console', () => {
     openConsole('/northfield/crm/lists');
 
     await screen.findByRole('heading', { level: 1, name: 'CRM lists' });
-    await expectTitle('Lists – Fairfold Grants console');
+    await expectTitle('Lists – Fairfold console');
   });
 
   it('shows the not-found page for a page under the tool, and does not fetch it, when the tool is off', async () => {
@@ -157,7 +157,7 @@ describe('a tool in the console', () => {
     openConsole('/northfield/crm/lists');
 
     await screen.findByRole('heading', { level: 1, name: 'Page not found' });
-    await expectTitle('Page not found – Fairfold Grants console');
+    await expectTitle('Page not found – Fairfold console');
     expect(crmPage.listsLoaded).not.toHaveBeenCalled();
   });
 

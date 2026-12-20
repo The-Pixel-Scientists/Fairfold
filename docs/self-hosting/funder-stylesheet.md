@@ -1,7 +1,7 @@
 # Write a funder stylesheet
 
 This page is for a funder's designer. It shows how to take the look of your
-Fairfold Grants site as a stylesheet, change it, and put it back, with the
+Fairfold site as a stylesheet, change it, and put it back, with the
 rules your changes must meet. The rules keep the console and the portal
 readable for everyone (WCAG 2.2 AA), whatever you choose.
 
@@ -35,11 +35,11 @@ must meet.
 The file has three blocks. Keep every block, and every value in it, exactly
 once.
 
-| Block | Holds | Applies to |
-| --- | --- | --- |
-| `:root` | The light colours, the corner radii and the font | The console and the portal |
-| `:root[data-scheme='dark']` | The dark colours, with the same names as the light ones | The console and the portal, when someone chooses the dark scheme |
-| `[data-density='comfortable']` | Text sizes and spacing | The portal only. The console keeps its compact sizes |
+| Block                          | Holds                                                   | Applies to                                                       |
+| ------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------- |
+| `:root`                        | The light colours, the corner radii and the font        | The console and the portal                                       |
+| `:root[data-scheme='dark']`    | The dark colours, with the same names as the light ones | The console and the portal, when someone chooses the dark scheme |
+| `[data-density='comfortable']` | Text sizes and spacing                                  | The portal only. The console keeps its compact sizes             |
 
 The start of a downloaded file looks like this:
 
@@ -62,22 +62,22 @@ Light and dark use the same 22 names. A colour is a hex code with six digits,
 like `#1f4bb8`. The comment above each value in your file has the full rule; in
 short:
 
-| Token | What it colours | Rule |
-| --- | --- | --- |
-| `--color-canvas`, `--color-surface`, `--color-sunken` | The page, panels and fields, and areas set into a panel | The three surfaces that text sits on |
-| `--color-ink` | Body text and headings | At least 4.5:1 on every surface and every soft colour |
-| `--color-muted` | Hints, labels and other secondary text | At least 4.5:1 on the surfaces and on `--color-accent-soft` |
-| `--color-edge` | The outlines of fields and other controls | At least 3:1 on the surfaces |
-| `--color-divider` | Lines between rows and sections | None. It is decoration |
-| `--color-accent` | Links, main buttons and the current page | At least 4.5:1 on the surfaces and `--color-accent-soft`, and 3:1 on the surfaces |
-| `--color-accent-hover`, `--color-accent-soft` | Main buttons under the pointer; behind the current page in navigation | Checked through the colours that sit on them |
-| `--color-on-accent` | Text on main buttons | At least 4.5:1 on `--color-accent` and `--color-accent-hover` |
-| `--color-danger` | Errors and buttons that delete | At least 4.5:1 on the surfaces and `--color-danger-soft`, and 3:1 on the surfaces |
-| `--color-danger-hover`, `--color-danger-soft` | Delete buttons under the pointer; behind error messages | Checked through the colours that sit on them |
-| `--color-on-danger` | Text on buttons that delete | At least 4.5:1 on `--color-danger` and `--color-danger-hover` |
-| `--color-success`, `--color-warning`, `--color-info` | Success, warning and information messages | At least 4.5:1 on `--color-surface` and their own soft colour |
-| `--color-success-soft`, `--color-warning-soft`, `--color-info-soft` | Behind those messages | Checked through the colours that sit on them |
-| `--color-focus` | The focus ring round whatever the keyboard is on | At least 3:1 on the surfaces and every soft colour |
+| Token                                                               | What it colours                                                       | Rule                                                                              |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `--color-canvas`, `--color-surface`, `--color-sunken`               | The page, panels and fields, and areas set into a panel               | The three surfaces that text sits on                                              |
+| `--color-ink`                                                       | Body text and headings                                                | At least 4.5:1 on every surface and every soft colour                             |
+| `--color-muted`                                                     | Hints, labels and other secondary text                                | At least 4.5:1 on the surfaces and on `--color-accent-soft`                       |
+| `--color-edge`                                                      | The outlines of fields and other controls                             | At least 3:1 on the surfaces                                                      |
+| `--color-divider`                                                   | Lines between rows and sections                                       | None. It is decoration                                                            |
+| `--color-accent`                                                    | Links, main buttons and the current page                              | At least 4.5:1 on the surfaces and `--color-accent-soft`, and 3:1 on the surfaces |
+| `--color-accent-hover`, `--color-accent-soft`                       | Main buttons under the pointer; behind the current page in navigation | Checked through the colours that sit on them                                      |
+| `--color-on-accent`                                                 | Text on main buttons                                                  | At least 4.5:1 on `--color-accent` and `--color-accent-hover`                     |
+| `--color-danger`                                                    | Errors and buttons that delete                                        | At least 4.5:1 on the surfaces and `--color-danger-soft`, and 3:1 on the surfaces |
+| `--color-danger-hover`, `--color-danger-soft`                       | Delete buttons under the pointer; behind error messages               | Checked through the colours that sit on them                                      |
+| `--color-on-danger`                                                 | Text on buttons that delete                                           | At least 4.5:1 on `--color-danger` and `--color-danger-hover`                     |
+| `--color-success`, `--color-warning`, `--color-info`                | Success, warning and information messages                             | At least 4.5:1 on `--color-surface` and their own soft colour                     |
+| `--color-success-soft`, `--color-warning-soft`, `--color-info-soft` | Behind those messages                                                 | Checked through the colours that sit on them                                      |
+| `--color-focus`                                                     | The focus ring round whatever the keyboard is on                      | At least 3:1 on the surfaces and every soft colour                                |
 
 Both schemes are checked, so a dark scheme that fails stops the file even if
 the light one is perfect.
@@ -88,17 +88,17 @@ Lengths are written in `rem` with up to three decimal places, like `1.125rem`,
 or as a plain `0`. One `rem` is the reader's own text size, so a reader who
 makes their text bigger gets bigger corners and spacing too.
 
-| Token | What it sets | Allowed |
-| --- | --- | --- |
-| `--radius-sm`, `--radius-md`, `--radius-lg` | Corners: small things such as tags, buttons and fields, and panels and dialogs | 0 to 1.5rem. Each at least the one before |
-| `--font-sans` | The font | `atkinson` (Atkinson Hyperlegible Next) or `system` (the device's own font) |
-| `--text-xs` to `--text-4xl` | The eight text sizes | 0.75rem to 3rem, and each at least the size before. `--text-base` is at least 1rem |
-| `--text-xs--line-height` to `--text-4xl--line-height` | The line height of each size | 0.75rem to 6rem, and between 1.4 and 2 times its size for `sm` and `base`, and between 1.1 and 2 times for the rest |
-| `--density-control-height` | The height of buttons and fields | 2.5rem to 3.5rem, so a button stays easy to tap |
-| `--density-control-px` | Space either side of a button's text | 0.5rem to 1.5rem |
-| `--density-body-size` | Body text | 1rem to 1.25rem |
-| `--density-body-leading` | Line height of body text | Between 1.4 and 2 times `--density-body-size` |
-| `--density-gutter`, `--density-stack`, `--density-field-gap` | Space round the page, between sections, and between a label and its field | 0.25rem to 3rem |
+| Token                                                        | What it sets                                                                   | Allowed                                                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `--radius-sm`, `--radius-md`, `--radius-lg`                  | Corners: small things such as tags, buttons and fields, and panels and dialogs | 0 to 1.5rem. Each at least the one before                                                                           |
+| `--font-sans`                                                | The font                                                                       | `atkinson` (Atkinson Hyperlegible Next) or `system` (the device's own font)                                         |
+| `--text-xs` to `--text-4xl`                                  | The eight text sizes                                                           | 0.75rem to 3rem, and each at least the size before. `--text-base` is at least 1rem                                  |
+| `--text-xs--line-height` to `--text-4xl--line-height`        | The line height of each size                                                   | 0.75rem to 6rem, and between 1.4 and 2 times its size for `sm` and `base`, and between 1.1 and 2 times for the rest |
+| `--density-control-height`                                   | The height of buttons and fields                                               | 2.5rem to 3.5rem, so a button stays easy to tap                                                                     |
+| `--density-control-px`                                       | Space either side of a button's text                                           | 0.5rem to 1.5rem                                                                                                    |
+| `--density-body-size`                                        | Body text                                                                      | 1rem to 1.25rem                                                                                                     |
+| `--density-body-leading`                                     | Line height of body text                                                       | Between 1.4 and 2 times `--density-body-size`                                                                       |
+| `--density-gutter`, `--density-stack`, `--density-field-gap` | Space round the page, between sections, and between a label and its field      | 0.25rem to 3rem                                                                                                     |
 
 Only those two fonts are allowed. Another font needs its licence checked and
 added to the product first.

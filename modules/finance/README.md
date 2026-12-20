@@ -1,4 +1,4 @@
-# Fairfold Payments
+# Payments
 
 **Part of v1.0, planned for 8 January 2027.** Its first version is in the
 repository and on the demo, on synthetic data only. Agreements, conditions,
@@ -34,7 +34,7 @@ and shows no bank details and releases no payment file.
 - Confirmation of Payee, once a provider is connected.
 - Erasure and subject access for the tool's own records.
 
-Like every Fairfold tool, Fairfold Payments works on its own or alongside
+Like every Fairfold tool, Payments works on its own or alongside
 the others. It runs on the shared platform: accounts and permissions, an
 audit log, the shared record of organisations and people, and the data
 warehouse. See the [project README](../../README.md) for the whole suite and

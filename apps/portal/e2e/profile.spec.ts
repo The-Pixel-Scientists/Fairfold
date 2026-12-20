@@ -14,7 +14,7 @@ import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { applicantSession, custom, problem, signedOut, stubApi } from './auth-api.ts';
 import { newApplicant, settledApplicant, stubApplicant } from './profile-api.ts';
 
-const SUFFIX = '– Fairfold Grants';
+const SUFFIX = '– Fairfold';
 
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const tasks = (page: Page) => page.getByRole('list', { name: 'Get ready to apply' });

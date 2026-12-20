@@ -225,7 +225,7 @@ describe('a section', () => {
     ).toBeTruthy();
     // The title follows the page in an effect, after the heading renders.
     await waitFor(() => {
-      expect(document.title).toBe('Section 2 of 3: Your project – Fairfold Grants');
+      expect(document.title).toBe('Section 2 of 3: Your project – Fairfold');
     });
   });
 

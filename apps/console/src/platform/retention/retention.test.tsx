@@ -81,7 +81,7 @@ describe('the retention page', () => {
     const second = rowOf(/notes/);
     expect(second.getByText('Your funder')).toBeTruthy();
     expect(second.getByText(/^35 days/)).toBeTruthy();
-    await expectTitle('Data retention – Fairfold Grants console');
+    await expectTitle('Data retention – Fairfold console');
   });
 
   it('says what the minimum, the nightly job and a change mean', async () => {

@@ -202,13 +202,13 @@ export default function Geography() {
         className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-lg bg-sunken p-gutter"
       >
         <div className="flex max-w-prose flex-col items-start gap-1">
-          <Tag>Fairfold Funding Map</Tag>
+          <Tag>Funding Map</Tag>
           <h2 id="funding-map" className="text-lg font-semibold tracking-tight text-ink">
             See other funders here too
           </h2>
           <p className="text-body text-muted">
-            Fairfold Funding Map shows grants from other funders in these same areas, so you can see
-            where your money adds to theirs and where nobody is funding yet.
+            Funding Map shows grants from other funders in these same areas, so you can see where
+            your money adds to theirs and where nobody is funding yet.
           </p>
         </div>
         <a

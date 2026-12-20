@@ -83,7 +83,7 @@ describe('the audit log', () => {
     expect(rowAt(0).getByText('Grants')).toBeTruthy();
     expect(rowAt(0).getByText('Ada Morgan')).toBeTruthy();
     expect(screen.getByText('Showing all 2 events, newest first.')).toBeTruthy();
-    await expectTitle('Audit log – Fairfold Grants console');
+    await expectTitle('Audit log – Fairfold console');
   });
 
   it('is in the navigation for an administrator', async () => {

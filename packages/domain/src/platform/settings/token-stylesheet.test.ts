@@ -65,9 +65,7 @@ describe('tokenStylesheet', () => {
 
   it('keeps a tenant name inside its comment', () => {
     const hostile = tokenStylesheet(defaultTokens, { tenantName: 'A */ :root { --x: 1; } /*\nB' });
-    expect(hostile.split('\n')[1]).toBe(
-      ' * The look of A * / :root { --x: 1; } /* B in Fairfold Grants.',
-    );
+    expect(hostile.split('\n')[1]).toBe(' * The look of A * / :root { --x: 1; } /* B in Fairfold.');
     expect(parseTokenStylesheet(hostile)).toEqual({ tokens: defaultTokens });
   });
 });

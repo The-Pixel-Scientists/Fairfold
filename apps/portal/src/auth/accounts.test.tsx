@@ -382,9 +382,7 @@ describe('signed out', () => {
     await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' }));
     await heading('You have signed out');
 
-    await user.click(
-      within(screen.getByRole('banner')).getByRole('link', { name: 'Fairfold Grants' }),
-    );
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Fairfold' }));
 
     expect(await screen.findByRole('link', { name: 'Create an account' })).toBeTruthy();
     expect(window.location.pathname).toBe('/northfield/');

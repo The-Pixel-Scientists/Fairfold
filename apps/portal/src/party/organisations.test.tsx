@@ -38,7 +38,7 @@ describe('your organisations', () => {
     expect(
       await screen.findByRole('heading', { level: 2, name: 'No organisations yet' }),
     ).toBeTruthy();
-    await expectTitle('Your organisations – Fairfold Grants');
+    await expectTitle('Your organisations – Fairfold');
     expect(screen.getByRole('link', { name: 'Add your organisation' }).getAttribute('href')).toBe(
       '/northfield/organisations/new',
     );
@@ -113,7 +113,7 @@ describe('adding an organisation', () => {
   it('asks for the name, type, registration numbers, address and website, with the country set to the United Kingdom', async () => {
     await open();
 
-    await expectTitle('Add your organisation – Fairfold Grants');
+    await expectTitle('Add your organisation – Fairfold');
     expect(box('Organisation name')).toBeTruthy();
     expect(within(choice('Type of organisation')).getAllByRole('option')).toHaveLength(9);
     expect(screen.getByRole('group', { name: 'Registration numbers' })).toBeTruthy();

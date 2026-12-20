@@ -36,18 +36,18 @@ Last updated: 27 October 2026.
 The sign-in and account screens, the console and portal shells, the router and
 the shared components.
 
-| Id | Area | Journey or screen | WCAG 2.2 criterion | Level | Browsers and assistive technology | Found by | Status | Task | Date |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A11Y-001 | Platform | Console pages in the axe specs | Any (automated rules) | A and AA | Chromium | axe | Not yet checked: no result recorded for this register | S11-16 | 27 October 2026 |
-| A11Y-002 | Platform | Console pages in the axe specs | Any (automated rules) | A and AA | Firefox | axe | Not yet checked: no result recorded for this register | S11-16 | 27 October 2026 |
-| A11Y-003 | Platform | Console pages in the axe specs | Any (automated rules) | A and AA | WebKit | axe | Not yet checked: no result recorded for this register | S11-16 | 27 October 2026 |
-| A11Y-004 | Platform | Portal pages in the axe specs | Any (automated rules) | A and AA | Chromium | axe | Not yet checked: no result recorded for this register | S11-16 | 27 October 2026 |
-| A11Y-005 | Platform | Portal pages in the axe specs | Any (automated rules) | A and AA | Firefox | axe | Not yet checked: no result recorded for this register | S11-16 | 27 October 2026 |
-| A11Y-006 | Platform | Portal pages in the axe specs | Any (automated rules) | A and AA | WebKit | axe | Not yet checked: no result recorded for this register | S11-16 | 27 October 2026 |
-| A11Y-007 | Platform | All pages | Any | A and AA | Development builds | axe | Not yet checked: the Firefox and WebKit runs use production builds only | To be scheduled | 27 October 2026 |
-| A11Y-008 | Platform | Component gallery and API-backed specs | Any | A and AA | Firefox, WebKit | axe | Not yet checked: specs tagged `@gallery` or `@api` run in Chromium only | To be scheduled | 27 October 2026 |
-| A11Y-009 | Platform | All pages | Any | A and AA | Safari on macOS and iOS | manual check | Not yet checked: Playwright's WebKit is not real Safari | January audit | 27 October 2026 |
-| A11Y-010 | Platform | All pages | Any | A and AA | Mobile browsers | manual check | Not yet checked | January audit | 27 October 2026 |
+| Id       | Area     | Journey or screen                      | WCAG 2.2 criterion    | Level    | Browsers and assistive technology | Found by     | Status                                                                  | Task            | Date            |
+| -------- | -------- | -------------------------------------- | --------------------- | -------- | --------------------------------- | ------------ | ----------------------------------------------------------------------- | --------------- | --------------- |
+| A11Y-001 | Platform | Console pages in the axe specs         | Any (automated rules) | A and AA | Chromium                          | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
+| A11Y-002 | Platform | Console pages in the axe specs         | Any (automated rules) | A and AA | Firefox                           | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
+| A11Y-003 | Platform | Console pages in the axe specs         | Any (automated rules) | A and AA | WebKit                            | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
+| A11Y-004 | Platform | Portal pages in the axe specs          | Any (automated rules) | A and AA | Chromium                          | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
+| A11Y-005 | Platform | Portal pages in the axe specs          | Any (automated rules) | A and AA | Firefox                           | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
+| A11Y-006 | Platform | Portal pages in the axe specs          | Any (automated rules) | A and AA | WebKit                            | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
+| A11Y-007 | Platform | All pages                              | Any                   | A and AA | Development builds                | axe          | Not yet checked: the Firefox and WebKit runs use production builds only | To be scheduled | 27 October 2026 |
+| A11Y-008 | Platform | Component gallery and API-backed specs | Any                   | A and AA | Firefox, WebKit                   | axe          | Not yet checked: specs tagged `@gallery` or `@api` run in Chromium only | To be scheduled | 27 October 2026 |
+| A11Y-009 | Platform | All pages                              | Any                   | A and AA | Safari on macOS and iOS           | manual check | Not yet checked: Playwright's WebKit is not real Safari                 | January audit   | 27 October 2026 |
+| A11Y-010 | Platform | All pages                              | Any                   | A and AA | Mobile browsers                   | manual check | Not yet checked                                                         | January audit   | 27 October 2026 |
 
 ### Router: moving between pages
 
@@ -57,40 +57,40 @@ Firefox on Windows, and VoiceOver with Safari on macOS. The results are not yet
 recorded, so every row is "not yet checked". The automated route-announcement
 spec covers the same cases in Chromium, Firefox and WebKit.
 
-| Id | Area | Journey or screen | WCAG 2.2 criterion | Level | Browsers and assistive technology | Found by | Status | Task | Date |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A11Y-011 | Platform | Follow a link to a new page | 4.1.3 Status messages | AA | NVDA with Firefox | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-012 | Platform | Open an address that does not exist | 4.1.3 Status messages | AA | NVDA with Firefox | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-013 | Platform | Back and forward | 4.1.3 Status messages | AA | NVDA with Firefox | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-014 | Platform | A page slow to load | 4.1.3 Status messages | AA | NVDA with Firefox | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-015 | Platform | A page that fails to load | 4.1.3 Status messages | AA | NVDA with Firefox | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-016 | Platform | Change only the search string | 4.1.3 Status messages | AA | NVDA with Firefox | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-017 | Platform | Follow a link to a new page | 4.1.3 Status messages | AA | VoiceOver with Safari | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-018 | Platform | Open an address that does not exist | 4.1.3 Status messages | AA | VoiceOver with Safari | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-019 | Platform | Back and forward | 4.1.3 Status messages | AA | VoiceOver with Safari | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-020 | Platform | A page slow to load | 4.1.3 Status messages | AA | VoiceOver with Safari | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-021 | Platform | A page that fails to load | 4.1.3 Status messages | AA | VoiceOver with Safari | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-022 | Platform | Change only the search string | 4.1.3 Status messages | AA | VoiceOver with Safari | manual check | Not yet checked | S11-07 | 27 October 2026 |
-| A11Y-023 | Platform | Any page change | 4.1.3 Status messages | AA | Screen readers | review of the code | Not yet checked: a screen reader may read the heading and the announcement, so a page may be heard twice | S11-07 | 27 October 2026 |
+| Id       | Area     | Journey or screen                   | WCAG 2.2 criterion    | Level | Browsers and assistive technology | Found by           | Status                                                                                                   | Task   | Date            |
+| -------- | -------- | ----------------------------------- | --------------------- | ----- | --------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- | ------ | --------------- |
+| A11Y-011 | Platform | Follow a link to a new page         | 4.1.3 Status messages | AA    | NVDA with Firefox                 | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-012 | Platform | Open an address that does not exist | 4.1.3 Status messages | AA    | NVDA with Firefox                 | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-013 | Platform | Back and forward                    | 4.1.3 Status messages | AA    | NVDA with Firefox                 | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-014 | Platform | A page slow to load                 | 4.1.3 Status messages | AA    | NVDA with Firefox                 | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-015 | Platform | A page that fails to load           | 4.1.3 Status messages | AA    | NVDA with Firefox                 | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-016 | Platform | Change only the search string       | 4.1.3 Status messages | AA    | NVDA with Firefox                 | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-017 | Platform | Follow a link to a new page         | 4.1.3 Status messages | AA    | VoiceOver with Safari             | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-018 | Platform | Open an address that does not exist | 4.1.3 Status messages | AA    | VoiceOver with Safari             | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-019 | Platform | Back and forward                    | 4.1.3 Status messages | AA    | VoiceOver with Safari             | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-020 | Platform | A page slow to load                 | 4.1.3 Status messages | AA    | VoiceOver with Safari             | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-021 | Platform | A page that fails to load           | 4.1.3 Status messages | AA    | VoiceOver with Safari             | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-022 | Platform | Change only the search string       | 4.1.3 Status messages | AA    | VoiceOver with Safari             | manual check       | Not yet checked                                                                                          | S11-07 | 27 October 2026 |
+| A11Y-023 | Platform | Any page change                     | 4.1.3 Status messages | AA    | Screen readers                    | review of the code | Not yet checked: a screen reader may read the heading and the announcement, so a page may be heard twice | S11-07 | 27 October 2026 |
 
 ### Other assistive technology and browsers
 
-| Id | Area | Journey or screen | WCAG 2.2 criterion | Level | Browsers and assistive technology | Found by | Status | Task | Date |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A11Y-024 | Platform | Portal: sign up, profile, apply, submit, see outcome | Any | A and AA | iOS Safari 16.4 (the oldest we support) and the oldest iOS version available to the tester | manual check | Not yet checked: required before Gate 1 (ADR 0006) | To be scheduled | 27 October 2026 |
-| A11Y-025 | Platform | Key journeys | Any | A and AA | JAWS | audit | Not yet checked | January audit | 27 October 2026 |
-| A11Y-026 | Platform | Key journeys | Any | A and AA | Narrator | audit | Not yet checked | January audit | 27 October 2026 |
-| A11Y-027 | Platform | Key journeys | Any | A and AA | TalkBack | audit | Not yet checked | January audit | 27 October 2026 |
-| A11Y-028 | Platform | Key journeys | Any | A and AA | Dragon | audit | Not yet checked | January audit | 27 October 2026 |
-| A11Y-029 | Platform | Dialogs and notices | 1.4.11 Non-text contrast | AA | Windows forced colours mode | review of the code | Not yet checked: the code styles forced colours only for the colour scheme switch | January audit | 27 October 2026 |
+| Id       | Area     | Journey or screen                                    | WCAG 2.2 criterion       | Level    | Browsers and assistive technology                                                          | Found by           | Status                                                                            | Task            | Date            |
+| -------- | -------- | ---------------------------------------------------- | ------------------------ | -------- | ------------------------------------------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------- | --------------- | --------------- |
+| A11Y-024 | Platform | Portal: sign up, profile, apply, submit, see outcome | Any                      | A and AA | iOS Safari 16.4 (the oldest we support) and the oldest iOS version available to the tester | manual check       | Not yet checked: required before Gate 1 (ADR 0006)                                | To be scheduled | 27 October 2026 |
+| A11Y-025 | Platform | Key journeys                                         | Any                      | A and AA | JAWS                                                                                       | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
+| A11Y-026 | Platform | Key journeys                                         | Any                      | A and AA | Narrator                                                                                   | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
+| A11Y-027 | Platform | Key journeys                                         | Any                      | A and AA | TalkBack                                                                                   | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
+| A11Y-028 | Platform | Key journeys                                         | Any                      | A and AA | Dragon                                                                                     | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
+| A11Y-029 | Platform | Dialogs and notices                                  | 1.4.11 Non-text contrast | AA       | Windows forced colours mode                                                                | review of the code | Not yet checked: the code styles forced colours only for the colour scheme switch | January audit   | 27 October 2026 |
 
 ### Known patterns
 
-| Id | Area | Journey or screen | WCAG 2.2 criterion | Level | Browsers and assistive technology | Found by | Status | Task | Date |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A11Y-030 | Platform | Close a tab or reload a page with unsaved changes | None identified | n/a | All browsers | review of the code | Open: the browser shows its own warning, which a page cannot reword. Moving inside the service uses a designed dialog. | None | 27 October 2026 |
+| Id       | Area     | Journey or screen                                 | WCAG 2.2 criterion | Level | Browsers and assistive technology | Found by           | Status                                                                                                                 | Task | Date            |
+| -------- | -------- | ------------------------------------------------- | ------------------ | ----- | --------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- | ---- | --------------- |
+| A11Y-030 | Platform | Close a tab or reload a page with unsaved changes | None identified    | n/a   | All browsers                      | review of the code | Open: the browser shows its own warning, which a page cannot reword. Moving inside the service uses a designed dialog. | None | 27 October 2026 |
 
-## Fairfold Grants <a id="grants"></a>
+## Grants <a id="grants"></a>
 
 No grants-specific rows yet. The grants screens are covered by the axe specs
 under the platform rows above, and by the January audit.

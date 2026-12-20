@@ -1,4 +1,4 @@
-# Fairfold Governance
+# Governance
 
 **Part of v1.0, planned for 8 January 2027.** A first slice is built: boards and
 groups and who sits on them, their meetings and decisions with each
@@ -7,7 +7,7 @@ member's vote, the register of interests, and who may approve what.
 Trustee boards, board packs, decisions, conflicts of interest, risks, policies
 and incidents in one place.
 
-Like every Fairfold tool, Fairfold Governance will work on its own or
+Like every Fairfold tool, Governance will work on its own or
 alongside the others. It runs on the shared platform: accounts and
 permissions, an audit log, the shared record of organisations and people, and
 the data warehouse. See the [project README](../../README.md) for the whole

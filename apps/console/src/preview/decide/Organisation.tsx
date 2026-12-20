@@ -154,9 +154,9 @@ const applicationColumns: readonly Column<Application>[] = [
 ];
 
 const tools = [
-  ['Fairfold Grants', '2 applications and 1 draft, 1 grant awarded'],
-  ['Fairfold Payments', '1 payment of £8,000, paid on 16 November 2026'],
-  ['Fairfold CRM', 'The master record: 3 people, 3 relationships, 3 consents'],
+  ['Grants', '2 applications and 1 draft, 1 grant awarded'],
+  ['Payments', '1 payment of £8,000, paid on 16 November 2026'],
+  ['CRM', 'The master record: 3 people, 3 relationships, 3 consents'],
 ] as const;
 
 const consents = [
@@ -197,8 +197,8 @@ export default function Organisation() {
       />
 
       <Notice icon="link" tone="info" title="One record, shared by every Fairfold tool">
-        Change a detail here and it changes in Fairfold Grants and Fairfold Payments too. There is
-        no second copy to keep in step.
+        Change a detail here and it changes in Fairfold and Payments too. There is no second copy to
+        keep in step.
       </Notice>
 
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

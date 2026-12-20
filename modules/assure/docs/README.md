@@ -1,6 +1,6 @@
-# Fairfold Due Diligence guides
+# Due Diligence guides
 
-Fairfold Due Diligence helps your team check an applicant before you fund
+Due Diligence helps your team check an applicant before you fund
 them. It looks up registers, screens names against the UK sanctions list,
 points out records that look alike, holds your due diligence checklists and
 keeps your monitoring visit records.
@@ -14,7 +14,7 @@ officers. If you also run the servers, see the
 
 ## Switch it on
 
-Fairfold Due Diligence is off until an administrator switches it on. While it
+Due Diligence is off until an administrator switches it on. While it
 is off, its screens are not found and nobody holds its permissions. See
 [Modules](../../../docs/admin/modules.md) for the steps, and
 [Team and roles](../../../docs/admin/team-and-roles.md) for giving people a

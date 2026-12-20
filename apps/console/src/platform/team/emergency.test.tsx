@@ -38,7 +38,7 @@ describe('the emergency access page', () => {
     ).toBeTruthy();
     expect(screen.getByText(/an administrator is alerted/)).toBeTruthy();
     await heading('Emergency access');
-    await expectTitle('Emergency access – Fairfold Grants console');
+    await expectTitle('Emergency access – Fairfold console');
   });
 
   it('shows why the list did not load', async () => {

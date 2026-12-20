@@ -108,7 +108,7 @@ describe('the console shell', () => {
     const link = within(navigation).getByRole('link', { name: 'Programmes' });
     expect(link.getAttribute('href')).toBe('/northfield/programmes');
     expect(link.getAttribute('aria-current')).toBe('page');
-    await expectTitle('Programmes – Fairfold Grants console');
+    await expectTitle('Programmes – Fairfold console');
   });
 
   it('names who is signed in where their record has a name, with the address beside it', async () => {
@@ -233,7 +233,7 @@ describe('a signed-in person who is not working for this funder', () => {
 
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeTruthy();
-    await expectTitle('Home – Fairfold Grants console');
+    await expectTitle('Home – Fairfold console');
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     await heading('You have signed out');
     expect(sent.map(({ key }) => key)).toContain('POST /auth/sign-out');
@@ -266,7 +266,7 @@ describe('addresses outside a funder', () => {
     openConsole('/');
 
     expect(await heading("Use your funder's link")).toBeTruthy();
-    await expectTitle("Use your funder's link – Fairfold Grants console");
+    await expectTitle("Use your funder's link – Fairfold console");
     expect(screen.getByText(/open the link your funder gave you/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });

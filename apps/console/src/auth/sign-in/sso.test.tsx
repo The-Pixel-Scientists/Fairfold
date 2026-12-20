@@ -69,7 +69,7 @@ describe('the pages single sign-on lands on', () => {
       '/northfield/sign-in',
     );
     expect(reasonText(null)).toBe(defaultReason);
-    await expectTitle('Single sign-on did not work – Fairfold Grants console');
+    await expectTitle('Single sign-on did not work – Fairfold console');
   });
 
   it('shows Signing you in, then goes on to the home page', async () => {

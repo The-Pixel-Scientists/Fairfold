@@ -401,7 +401,7 @@ export default function Reports() {
           </p>
         </div>
         <DataTable
-          caption="Exports made from Fairfold Grants"
+          caption="Exports made from Grants"
           captionHidden
           columns={historyColumns}
           rows={rows}

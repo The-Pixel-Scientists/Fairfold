@@ -35,7 +35,7 @@ describe('set up an authenticator app', () => {
     expect(screen.getByLabelText('Code from your app').getAttribute('autocomplete')).toBe(
       'one-time-code',
     );
-    await expectTitle('Set up your authenticator app – Fairfold Grants console');
+    await expectTitle('Set up your authenticator app – Fairfold console');
   });
 
   it('never puts the key in the address, nor stores it', async () => {

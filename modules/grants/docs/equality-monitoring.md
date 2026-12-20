@@ -1,12 +1,12 @@
 # Equality monitoring
 
 Equality monitoring helps you see whether your funding reaches people fairly.
-After an applicant submits, Fairfold Grants can invite them to answer a few
+After an applicant submits, Fairfold can invite them to answer a few
 optional questions, such as their age or ethnic group. You read the results
 only as totals. You never see one person's answers.
 
 The answers are special category data under UK GDPR Article 9. You need a lawful
-basis and a privacy notice that covers them. Fairfold Grants is built on
+basis and a privacy notice that covers them. Fairfold is built on
 explicit consent: each applicant agrees separately, and can skip or withdraw at
 no cost. Ask your own adviser whether that suits your funder. This guide does
 not give legal advice.
@@ -141,23 +141,23 @@ Your funder can raise the 10 and the 20. It cannot lower them.
 Riverside Youth Trust's programme had 134 responses to "Do you consider
 yourself to be disabled?". The true counts are below.
 
-| Answer | True count |
-| --- | --- |
-| Yes | 41 |
-| No | 87 |
-| Prefer not to say | 6 |
-| Total | 134 |
+| Answer            | True count |
+| ----------------- | ---------- |
+| Yes               | 41         |
+| No                | 87         |
+| Prefer not to say | 6          |
+| Total             | 134        |
 
 "Prefer not to say" is 6, so it is hidden. If that were all, you could add Yes
 and No and subtract from 134 to get 6. So the smallest shown cell, Yes, is
 hidden too. The report shows:
 
-| Answer | Shown |
-| --- | --- |
-| Yes | Fewer than 10 |
-| No | 87 |
+| Answer            | Shown         |
+| ----------------- | ------------- |
+| Yes               | Fewer than 10 |
+| No                | 87            |
 | Prefer not to say | Fewer than 10 |
-| Total | 134 |
+| Total             | 134           |
 
 Yes is 41, but nothing in the report says so. Report over a wider programme or
 a financial year to see more.

@@ -1,6 +1,6 @@
 # Reasonable adjustments
 
-Some applicants need something different to apply. Fairfold Grants gives you
+Some applicants need something different to apply. Fairfold gives you
 two ways to help: more time, and an alternative route where your staff submit
 the application for the applicant. This guide shows how to give them, what the
 applicant sees, and what the audit log records.
@@ -90,13 +90,13 @@ who gave it. They do not see other organisations' adjustments.
 
 You choose a reason from a fixed list. There is no free-text reason field.
 
-| Reason | Label |
-| --- | --- |
-| `access_needs` | Access needs |
+| Reason                    | Label                   |
+| ------------------------- | ----------------------- |
+| `access_needs`            | Access needs            |
 | `caring_responsibilities` | Caring responsibilities |
-| `technical_problem` | Technical problem |
-| `bereavement` | Bereavement |
-| `other` | Another reason |
+| `technical_problem`       | Technical problem       |
+| `bereavement`             | Bereavement             |
+| `other`                   | Another reason          |
 
 The reasons are broad on purpose. None names a condition. They are still
 special category data, because "Access needs" can hint at health. Only staff who
@@ -116,7 +116,7 @@ you hold `grants.applications.assist`.
 2. In **Start an application for an applicant**, choose **Who is applying?**
    from the organisation's current contacts. If it has none, add a contact to
    the organisation first.
-3. Choose **Start application for** the organisation. Fairfold Grants asks you
+3. Choose **Start application for** the organisation. Fairfold asks you
    to confirm your identity again (step-up) if you have not done so in the last
    5 minutes.
 4. Fill in the answers. A banner at the top names the organisation and the
@@ -138,7 +138,7 @@ late policy. It cannot be submitted if the applicant would be stopped by an
 eligibility question or has a required question unanswered.
 
 The applicant stays the applicant. The organisation and the contact you chose
-do not change. Fairfold Grants records you, from your session, as the person
+do not change. Fairfold records you, from your session, as the person
 who submitted it. It never takes your name from the request.
 
 The applicant sees "The funder sent this application for you" in the portal,
@@ -152,14 +152,14 @@ themselves.
 These events are written with the member who did it and the time. None holds an
 answer, a reason or free text.
 
-| Action | When | What it records |
-| --- | --- | --- |
-| `grants.adjustment.granted` | You give more time or the alternative route | The adjustment, round, organisation, application (if named) and kind |
-| `grants.adjustment.revoked` | You remove an adjustment | The adjustment, round, organisation, kind and who removed it |
-| `grants.application.created` | You start an application for an applicant | The new application |
-| `grants.application.answers_saved_on_behalf` | You save answers | The application, the new answers version and the field ids that changed, never a value |
-| `grants.application.submitted` | You submit | The status change, stage and whether it was late |
-| `grants.application.submitted_on_behalf` | You submit | The organisation and the member who submitted |
+| Action                                       | When                                        | What it records                                                                        |
+| -------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `grants.adjustment.granted`                  | You give more time or the alternative route | The adjustment, round, organisation, application (if named) and kind                   |
+| `grants.adjustment.revoked`                  | You remove an adjustment                    | The adjustment, round, organisation, kind and who removed it                           |
+| `grants.application.created`                 | You start an application for an applicant   | The new application                                                                    |
+| `grants.application.answers_saved_on_behalf` | You save answers                            | The application, the new answers version and the field ids that changed, never a value |
+| `grants.application.submitted`               | You submit                                  | The status change, stage and whether it was late                                       |
+| `grants.application.submitted_on_behalf`     | You submit                                  | The organisation and the member who submitted                                          |
 
 An administrator reads them in the **Audit log**: see the
 [audit log guide](../../../docs/admin/audit-log.md). Filter by module and

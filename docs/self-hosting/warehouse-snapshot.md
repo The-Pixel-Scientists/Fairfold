@@ -1,7 +1,7 @@
 # Load the warehouse snapshot into PostgreSQL
 
 This page is for a data person. It shows how to take a funder's data out of
-Fairfold Grants as one SQL file, load it into your own PostgreSQL, and join
+Fairfold as one SQL file, load it into your own PostgreSQL, and join
 awards to organisations and dates. You need `psql` and PostgreSQL 16 or later.
 
 The snapshot is a copy of the data, with every version Fairfold has kept, as it
@@ -90,7 +90,7 @@ the model later is empty in versions kept before it existed.
 | `fct_award_condition`         | Each condition on a released award                                                    | `application_id`, `title`, `payment_id` (empty for every instalment), `state` (`open`, `met` or `waived`), `decided_at`                                                          |
 | `fct_variation`               | Each variation asked for on a released award, without its reason                      | `application_id`, `award_before_minor`, `award_after_minor`, `status` (`requested`, `applied` or `cancelled`), `settled_at`                                                      |
 | `fct_closeout`                | Each closed award, without its note                                                   | `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                                                 |
-| `dim_form`                    | Every form in Fairfold Forms                                                          | `form_id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                                                        |
+| `dim_form`                    | Every form in Forms                                                                   | `form_id`, `title`, `respondents`, `opens_at`, `closes_at`, `archived_at`                                                                                                        |
 | `fct_form_response`           | Every submitted response not marked as spam                                           | `form_response_id`, `form_id`, `route`, `respondent_person_id`, `submitted_at`                                                                                                   |
 | `fct_form_answer`             | Each answer in a response to a question classified public or internal                 | `response_id`, `form_id`, `field_id`, `question`, `classification`, `value`                                                                                                      |
 | `dim_framework`               | Every outcomes framework, archived ones included                                      | `framework_id`, `name`, `version`, `archived_at`                                                                                                                                 |
@@ -98,14 +98,14 @@ the model later is empty in versions kept before it existed.
 | `dim_indicator`               | Every indicator of a framework                                                        | `indicator_id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`                                                                           |
 | `fct_target`                  | Every target set for an indicator over a period                                       | `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                                                                                               |
 | `fct_result`                  | Every result recorded for an indicator over a period, without its note or evidence    | `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`                                                                                |
-| `fct_payment`                 | Each payment asked of Fairfold Payments, without bank details                         | `payment_id`, `source_module`, `source_id` (an `instalment_id` for an instalment), `payee_party_id`, `amount_minor`, `due_on`, `status`, `paid_on`                               |
+| `fct_payment`                 | Each payment asked of Payments, without bank details                                  | `payment_id`, `source_module`, `source_id` (an `instalment_id` for an instalment), `payee_party_id`, `amount_minor`, `due_on`, `status`, `paid_on`                               |
 | `fct_payment_run`             | Each payment run                                                                      | `payment_run_id`, `status`, `created_at`, `submitted_at`, `released_at`, `paid_on`, `cancelled_at`                                                                               |
 | `brg_payment_run_item`        | Each payment in a payment run                                                         | `run_id`, `payment_id`, `amount_minor`, `currency`                                                                                                                               |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
-`fct_target`, `fct_result`) are empty unless the funder uses Fairfold Impact,
+`fct_target`, `fct_result`) are empty unless the funder uses Impact,
 and the payment tables (`fct_payment`, `fct_payment_run`,
-`brg_payment_run_item`) unless it uses Fairfold Payments.
+`brg_payment_run_item`) unless it uses Payments.
 
 ### Joining your own data
 
@@ -141,7 +141,7 @@ Things to know when you query it:
   empty until the award is released. `fct_instalment` has an award's
   instalments only once it is released: `basis` is `liability` or
   `contingent`, and `paid_on` is the day staff recorded the payment. An
-  instalment sent to Fairfold Payments has `sent_at` and an empty `paid_on`:
+  instalment sent to Payments has `sent_at` and an empty `paid_on`:
   the day the bank paid is `paid_on` in `fct_payment`, whose `source_id`
   is the instalment's `instalment_id`.
 - **An award can change after it is made.** Its amount now is the

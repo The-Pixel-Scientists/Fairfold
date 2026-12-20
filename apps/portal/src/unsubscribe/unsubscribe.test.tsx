@@ -35,7 +35,7 @@ describe('unsubscribe page', () => {
     open();
 
     await heading('Stop emails about future funding');
-    await expectTitle('Unsubscribe – Fairfold Grants');
+    await expectTitle('Unsubscribe – Fairfold');
     expect(sent.map(({ key }) => key)).toEqual([GET]);
     expect(await press()).toBeTruthy();
     expect(

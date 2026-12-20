@@ -222,7 +222,7 @@ describe('starting a sign-up', { timeout: 60_000 }, () => {
     } finally {
       ahead.mockRestore();
     }
-    expect(message.subject).toBe('Finish creating your Fairfold Grants account');
+    expect(message.subject).toBe('Finish creating your Fairfold account');
     expect(message.text).toContain('Test tenant');
     const token = tokenIn(message);
     expect(token.length).toBeGreaterThanOrEqual(43);
@@ -250,7 +250,7 @@ describe('starting a sign-up', { timeout: 60_000 }, () => {
     await addAccount(email);
     await startSignUp(tenant.slug, email, { ip: newAddress() });
     const message = await emailTo(email);
-    expect(message.subject).toBe('You already have a Fairfold Grants account');
+    expect(message.subject).toBe('You already have a Fairfold account');
     expect(message.text).toContain(`${ORIGINS.portal}/${tenant.slug}/sign-in`);
     expect(message.text).toContain(`${ORIGINS.portal}/${tenant.slug}/forgot-password`);
     expect(message.text).not.toContain('#token=');

@@ -26,7 +26,7 @@ describe('Router: first page load', () => {
   it('shows the matching page and sets the document title', () => {
     renderRouter('/');
     expect(screen.getByRole('heading', { level: 1, name: 'Programmes' })).toBeTruthy();
-    expect(document.title).toBe('Programmes – Fairfold Grants console');
+    expect(document.title).toBe('Programmes – Fairfold console');
   });
 
   it('keeps the browser focus, does not scroll and announces nothing', () => {
@@ -39,13 +39,13 @@ describe('Router: first page load', () => {
   it('reads parameters and builds the title from them', () => {
     renderRouter('/applications/42');
     expect(screen.getByRole('heading', { level: 1, name: 'Application 42' })).toBeTruthy();
-    expect(document.title).toBe('Application 42 – Fairfold Grants console');
+    expect(document.title).toBe('Application 42 – Fairfold console');
   });
 
   it('does not match a path whose parameters fail their check, so no title is built from them', () => {
     renderRouter('/applications/%3Cb%3Ehi%3C%2Fb%3E');
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy();
-    expect(document.title).toBe('Page not found – Fairfold Grants console');
+    expect(document.title).toBe('Page not found – Fairfold console');
     expect(document.title).not.toContain('<b>');
   });
 
@@ -103,7 +103,7 @@ describe('Router: moving to another page', () => {
     expect(window.location.pathname).toBe('/applications/42');
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
-      expect(document.title).toBe('Application 42 – Fairfold Grants console');
+      expect(document.title).toBe('Application 42 – Fairfold console');
       expect(scrollTo()).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
     });
     expect(heading.getAttribute('tabindex')).toBe('-1');
@@ -152,7 +152,7 @@ describe('Router: moving to another page', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'Page not found' });
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
-      expect(document.title).toBe('Page not found – Fairfold Grants console');
+      expect(document.title).toBe('Page not found – Fairfold console');
     });
     expect(announcement()).toBe('Navigated to Page not found');
     expect(screen.getByRole('link', { name: 'Go to the home page' })).toBeTruthy();
@@ -161,7 +161,7 @@ describe('Router: moving to another page', () => {
   it('shows the not-found page when the first address matches nothing', () => {
     renderRouter('/nothing/here');
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy();
-    expect(document.title).toBe('Page not found – Fairfold Grants console');
+    expect(document.title).toBe('Page not found – Fairfold console');
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -370,7 +370,7 @@ describe('Router: moving to another page', () => {
         load: () => Promise.reject(new Error('Failed to fetch module')),
       },
     ];
-    renderRouter('/', <Router routes={broken} titleSuffix="Fairfold Grants console" />);
+    renderRouter('/', <Router routes={broken} titleSuffix="Fairfold console" />);
 
     const heading = await screen.findByRole('heading', {
       level: 1,
@@ -379,7 +379,7 @@ describe('Router: moving to another page', () => {
 
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
-      expect(document.title).toBe('This page did not load – Fairfold Grants console');
+      expect(document.title).toBe('This page did not load – Fairfold console');
     });
     expect(announcement()).toBe('This page did not load');
   });
@@ -458,14 +458,14 @@ describe('Router: back and forward', () => {
       expect(activeHeading()).toBe('Programmes');
     });
     expect(window.location.pathname).toBe('/');
-    expect(document.title).toBe('Programmes – Fairfold Grants console');
+    expect(document.title).toBe('Programmes – Fairfold console');
     expect(announcement()).toBe('Navigated to Programmes');
 
     window.history.forward();
     await waitFor(() => {
       expect(activeHeading()).toBe('Application 42');
     });
-    expect(document.title).toBe('Application 42 – Fairfold Grants console');
+    expect(document.title).toBe('Application 42 – Fairfold console');
   });
 
   it('puts the person back where they were scrolled, and takes focus without scrolling', async () => {
@@ -595,7 +595,7 @@ describe('Router: one announcement for each change of page', () => {
     renderRouter(
       '/',
       <StrictMode>
-        <Router routes={routes} titleSuffix="Fairfold Grants console" />
+        <Router routes={routes} titleSuffix="Fairfold console" />
       </StrictMode>,
     );
     const heard = watchLiveRegion();
@@ -711,7 +711,7 @@ describe('Router: base path', () => {
   function renderWithBase(path: string) {
     return renderRouter(
       path,
-      <Router routes={routes} basePath="/console/" titleSuffix="Fairfold Grants" />,
+      <Router routes={routes} basePath="/console/" titleSuffix="Fairfold" />,
     );
   }
 
@@ -808,14 +808,14 @@ describe('Router: the record a page shows', () => {
 
   it('goes before the page title in the document title, and goes with the page', async () => {
     window.history.replaceState(null, '', '/organisations/riverside');
-    render(<Router routes={recordRoutes} titleSuffix="Fairfold Grants console" />);
+    render(<Router routes={recordRoutes} titleSuffix="Fairfold console" />);
     await waitFor(() => {
-      expect(document.title).toBe('Riverside Trust – Organisation – Fairfold Grants console');
+      expect(document.title).toBe('Riverside Trust – Organisation – Fairfold console');
     });
 
     await userEvent.click(screen.getByRole('link', { name: 'Programmes' }));
     await waitFor(() => {
-      expect(document.title).toBe('Programmes – Fairfold Grants console');
+      expect(document.title).toBe('Programmes – Fairfold console');
     });
   });
 });

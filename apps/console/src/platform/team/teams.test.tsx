@@ -92,7 +92,7 @@ describe('the teams page', () => {
     const archived = within(screen.getByRole('row', { name: /Legacy panel/ }));
     expect(archived.getByText('Archived')).toBeTruthy();
     expect(archived.queryByRole('button')).toBeNull();
-    await expectTitle('Teams – Fairfold Grants console');
+    await expectTitle('Teams – Fairfold console');
   });
 
   it('says what a team is for and how to create one when there are none', async () => {

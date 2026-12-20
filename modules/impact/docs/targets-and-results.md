@@ -12,7 +12,7 @@ You need "Set up outcomes, indicators and targets".
 2. Choose the **Indicator**.
 3. Under **Applies to**, choose one programme or **All programmes**. A
    target for one programme counts only results recorded for that programme.
-   The choice appears only if your funder has programmes in Fairfold Grants.
+   The choice appears only if your funder has programmes in Grants.
 4. Enter when the **Period starts** and when the **Period ends**. Any period
    works: a financial year, a strategy period, or a grant's length.
 5. Enter the target, and optionally a baseline: where you started.
@@ -80,6 +80,6 @@ Notes are listed newest first. Do not name a person in a note.
 
 Administrators can download every framework, target and result in the
 [warehouse snapshot](../../../docs/self-hosting/warehouse-snapshot.md), and
-Fairfold Reporting can count and add up results. The
+Reporting can count and add up results. The
 [data contracts](../../insight/docs/data-contracts.md) page lists the
 columns. Notes on results, evidence and learning notes stay in Fairfold.

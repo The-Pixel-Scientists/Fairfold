@@ -24,12 +24,12 @@ const navigation = (
 describe('AppShell', () => {
   it('has a banner, a named navigation and a main landmark', () => {
     render(
-      <AppShell productName="Fairfold Grants" areaName="Staff console" navigation={navigation}>
+      <AppShell productName="Fairfold" areaName="Staff console" navigation={navigation}>
         <h1>Programmes</h1>
       </AppShell>,
     );
 
-    expect(screen.getByRole('banner').textContent).toContain('Fairfold Grants');
+    expect(screen.getByRole('banner').textContent).toContain('Fairfold');
     expect(screen.getByRole('banner').textContent).toContain('Staff console');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
     const main = screen.getByRole('main');
@@ -39,7 +39,7 @@ describe('AppShell', () => {
 
   it('has a footer landmark, after the page, with the Appearance group in it', () => {
     render(
-      <AppShell productName="Fairfold Grants" navigation={navigation}>
+      <AppShell productName="Fairfold" navigation={navigation}>
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -59,7 +59,7 @@ describe('AppShell', () => {
 
   it('has the footer without navigation too', () => {
     render(
-      <AppShell productName="Fairfold Grants">
+      <AppShell productName="Fairfold">
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -71,7 +71,7 @@ describe('AppShell', () => {
 
   it('adds nothing to the banner from the product mark', () => {
     render(
-      <AppShell productName="Fairfold Grants" areaName="Staff console">
+      <AppShell productName="Fairfold" areaName="Staff console">
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -84,13 +84,13 @@ describe('AppShell', () => {
     expect(mark?.hasAttribute('aria-labelledby')).toBe(false);
     expect(mark?.textContent).toBe('');
     expect(within(banner).queryAllByRole('img')).toEqual([]);
-    expect(banner.textContent).toBe('Fairfold GrantsStaff console');
+    expect(banner.textContent).toBe('FairfoldStaff console');
   });
 
   it('names the home link by the product name alone, without the mark', () => {
     function Frame({ children }: { children: ReactNode }) {
       return (
-        <AppShell productName="Fairfold Grants" homeHref="/">
+        <AppShell productName="Fairfold" homeHref="/">
           {children}
         </AppShell>
       );
@@ -105,13 +105,13 @@ describe('AppShell', () => {
 
     const link = within(screen.getByRole('banner')).getByRole('link');
     expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(screen.getByRole('link', { name: 'Fairfold Grants' })).toBe(link);
+    expect(screen.getByRole('link', { name: 'Fairfold' })).toBe(link);
   });
 
   it('makes the product name a link to the home path, through the router, when asked', () => {
     function Frame({ children }: { children: ReactNode }) {
       return (
-        <AppShell productName="Fairfold Grants" homeHref="/">
+        <AppShell productName="Fairfold" homeHref="/">
           {children}
         </AppShell>
       );
@@ -125,7 +125,7 @@ describe('AppShell', () => {
       />,
     );
 
-    const link = screen.getByRole('link', { name: 'Fairfold Grants' });
+    const link = screen.getByRole('link', { name: 'Fairfold' });
     expect(link.getAttribute('href')).toBe('/portal/');
     // As tall as a control (44px comfortable, 32px compact), not just a line of text.
     expect(link.className).toContain('inline-flex');
@@ -135,16 +135,16 @@ describe('AppShell', () => {
 
   it('shows the product name as plain text without homeHref', () => {
     render(
-      <AppShell productName="Fairfold Grants">
+      <AppShell productName="Fairfold">
         <h1>Programmes</h1>
       </AppShell>,
     );
-    expect(screen.queryByRole('link', { name: 'Fairfold Grants' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Fairfold' })).toBeNull();
   });
 
   it('names the navigation what you say', () => {
     render(
-      <AppShell productName="Fairfold Grants" navigation={navigation} navigationLabel="Programme">
+      <AppShell productName="Fairfold" navigation={navigation} navigationLabel="Programme">
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -153,7 +153,7 @@ describe('AppShell', () => {
 
   it('has no navigation landmark when there is no navigation', () => {
     render(
-      <AppShell productName="Fairfold Grants">
+      <AppShell productName="Fairfold">
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -163,7 +163,7 @@ describe('AppShell', () => {
   it('puts the skip link first, and it jumps past the navigation to the page', async () => {
     const user = userEvent.setup();
     render(
-      <AppShell productName="Fairfold Grants" navigation={navigation}>
+      <AppShell productName="Fairfold" navigation={navigation}>
         <h1>Programmes</h1>
         <a href="/inside">Inside the page</a>
       </AppShell>,
@@ -181,7 +181,7 @@ describe('AppShell', () => {
     const user = userEvent.setup();
     render(
       <AppShell
-        productName="Fairfold Grants"
+        productName="Fairfold"
         navigation={navigation}
         actions={<button type="button">Open account menu</button>}
       >
@@ -201,7 +201,7 @@ describe('AppShell', () => {
   it('folds the navigation behind a Menu button on narrow screens, and again after a link', async () => {
     const user = userEvent.setup();
     render(
-      <AppShell productName="Fairfold Grants" navigation={navigation}>
+      <AppShell productName="Fairfold" navigation={navigation}>
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -227,7 +227,7 @@ describe('AppShell', () => {
 
   it('has no Menu button without navigation', () => {
     render(
-      <AppShell productName="Fairfold Grants">
+      <AppShell productName="Fairfold">
         <h1>Programmes</h1>
       </AppShell>,
     );
@@ -236,14 +236,14 @@ describe('AppShell', () => {
 
   it('sets the density for everything inside it', () => {
     const { container, rerender } = render(
-      <AppShell productName="Fairfold Grants">
+      <AppShell productName="Fairfold">
         <h1>Programmes</h1>
       </AppShell>,
     );
     expect(container.querySelector('[data-density]')?.getAttribute('data-density')).toBe('compact');
 
     rerender(
-      <AppShell productName="Fairfold Grants" density="comfortable">
+      <AppShell productName="Fairfold" density="comfortable">
         <h1>Programmes</h1>
       </AppShell>,
     );

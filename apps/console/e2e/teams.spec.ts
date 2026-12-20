@@ -13,7 +13,7 @@ import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { confirmItsYou } from './team-steps.ts';
 import { casework, stubTeams } from './teams-api.ts';
 
-const SUFFIX = '– Fairfold Grants console';
+const SUFFIX = '– Fairfold console';
 const written = (sent: { key: string }[]) =>
   sent.map(({ key }) => key).filter((key) => !key.startsWith('GET '));
 

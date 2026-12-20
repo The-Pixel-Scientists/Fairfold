@@ -113,7 +113,7 @@ describe('the person page', () => {
     expect(screen.getByRole('link', { name: 'Erase personal data' }).getAttribute('href')).toBe(
       `/northfield/settings/subject-access/people/${PARTY}/erasure`,
     );
-    await expectTitle('Subject access and erasure – Fairfold Grants console');
+    await expectTitle('Subject access and erasure – Fairfold console');
     expectNothingKept();
   });
 

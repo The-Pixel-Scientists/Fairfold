@@ -1,6 +1,6 @@
 # Retention and subject access
 
-This page covers three things: how long Fairfold Grants keeps data, how to
+This page covers three things: how long Fairfold keeps data, how to
 answer a subject access request, and how to erase a person's data. You need the
 **Administrator** role. The screens are under **Settings**, in **Data
 retention** and **Subject access and erasure**. You only see a section if you

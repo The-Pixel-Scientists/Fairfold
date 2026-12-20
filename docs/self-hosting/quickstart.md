@@ -1,4 +1,4 @@
-# Quickstart: run Fairfold Grants on your computer
+# Quickstart: run Fairfold on your computer
 
 > To install Fairfold for real, on a server and your own domain, see
 > [Install](install.md). This page is for trying it out and developing it.
@@ -9,7 +9,7 @@ file storage and a virus scanner, all in containers on your own machine. Then
 it shows you how to sign in for the first time. Most of the time is the first
 build, which can take five minutes or more.
 
-> **Fairfold Grants is pre-release software. Do not put live personal data in
+> **Fairfold is pre-release software. Do not put live personal data in
 > this stack.** Use it to try the platform and to check that your hosting
 > set-up works. It has no backups and no encryption in transit, and it has
 > not had a penetration test or any security certification. See
@@ -23,7 +23,7 @@ build, which can take five minutes or more.
 | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `postgres`                                | PostgreSQL 16, with its data in a Docker volume                                              |
 | `migrate`                                 | A one-off job that creates the database roles and applies every migration, then exits        |
-| `api`                                     | The Fairfold Grants API                                                                      |
+| `api`                                     | The Fairfold API                                                                             |
 | `console`                                 | The staff console                                                                            |
 | `portal`                                  | The applicant portal                                                                         |
 | `worker`                                  | Runs background jobs, such as sending decision emails                                        |

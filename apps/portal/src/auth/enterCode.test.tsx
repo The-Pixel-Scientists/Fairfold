@@ -38,7 +38,7 @@ describe('signing in with an authenticator app', () => {
     expect(window.location.pathname + window.location.search).toBe(
       '/northfield/enter-code?next=%2Fprofile',
     );
-    await expectTitle('Enter your code – Fairfold Grants');
+    await expectTitle('Enter your code – Fairfold');
     const code = screen.getByRole('textbox', { name: 'Code from your app' });
     expect(code.getAttribute('autocomplete')).toBe('one-time-code');
     expect(code.getAttribute('inputmode')).toBe('numeric');

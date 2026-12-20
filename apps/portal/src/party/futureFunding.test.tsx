@@ -39,7 +39,7 @@ describe('future funding', () => {
     openPortal('/northfield/future-funding');
 
     await heading('Future funding');
-    await expectTitle('Future funding – Fairfold Grants');
+    await expectTitle('Future funding – Fairfold');
     const question = await screen.findByRole('group', {
       name: 'Can we email you about future funding?',
     });

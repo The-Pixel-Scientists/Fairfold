@@ -43,7 +43,7 @@ obligations. For those, read the Office of Financial Sanctions Implementation
 
 You need "View sanctions screening and match decisions".
 
-1. Open Fairfold Due Diligence. It opens on **Possible matches**.
+1. Open Due Diligence. It opens on **Possible matches**.
 2. Use **Show** to choose Open, Not a match, Needs more information, Confirmed
    match or All. The list starts on Open, oldest first.
 3. Read each row: when it was **Raised**, how long it has been **Waiting**,
