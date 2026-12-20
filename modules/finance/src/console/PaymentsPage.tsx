@@ -26,6 +26,7 @@ import { useState } from 'react';
 import { financeRoutes, paymentRunStatuses } from '../contracts/index.ts';
 import type { PaymentRequest, PaymentRunStatus, PaymentRunSummary } from '../contracts/index.ts';
 import { cancelRequest, loadPayments, makeRun } from './loaders.ts';
+import { PaymentsOverview } from './PaymentsOverview.tsx';
 import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
@@ -252,6 +253,7 @@ function Payments({
   return (
     <>
       <Said action={action} />
+      <PaymentsOverview requests={requests} runs={loaded.runs} />
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (

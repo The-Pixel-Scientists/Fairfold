@@ -13,6 +13,7 @@
 
 import { currencyOf } from '@pixel-scientists/domain/platform';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
+import { peopleByUserIds } from '@pixel-scientists/party/server';
 
 import {
   MAX_RUN_ITEMS,
@@ -60,6 +61,8 @@ interface RunRow {
   readonly created_by: string;
   readonly created_at: Date;
   readonly released_at: Date | null;
+  readonly released_by: string | null;
+  readonly paid_by: string | null;
   readonly release_count: number;
   readonly paid_on: string | null;
   readonly file_sha256: Buffer | null;
@@ -110,6 +113,8 @@ export function runHandlers(deps: FinanceDependencies) {
         'created_by',
         'created_at',
         'released_at',
+        'released_by',
+        'paid_by',
         'release_count',
         eb.cast<string | null>('paid_on', 'text').as('paid_on'),
         'file_sha256',
@@ -235,6 +240,53 @@ export function runHandlers(deps: FinanceDependencies) {
       approval: found.approval,
       releaseProblem: problemOf(problem),
       fileSha256: row.file_sha256?.toString('hex') ?? null,
+      people: await peopleOf(tx, row, found.approval),
+    };
+  }
+
+  /** Who made, approved, released and recorded paid a run, by name. */
+  async function peopleOf(
+    tx: Tx,
+    row: RunRow,
+    approval: ApprovalSummary | null,
+  ): Promise<PaymentRun['people']> {
+    const db = financeDb(tx);
+    const approvers =
+      approval === null
+        ? []
+        : (
+            await db
+              .selectFrom('app.approval_decision')
+              .select('decided_by')
+              .where('request_id', '=', approval.requestId)
+              .where('outcome', '=', 'approve')
+              .where('decided_by', '<>', row.created_by)
+              .execute()
+          ).map(({ decided_by }) => decided_by);
+    const ids = [
+      ...new Set([row.created_by, ...approvers, row.released_by ?? [], row.paid_by ?? []].flat()),
+    ];
+    const members = await db
+      .selectFrom('app.membership')
+      .select(['id', 'user_id'])
+      .where('id', 'in', ids)
+      .execute();
+    const people = await peopleByUserIds(
+      tx,
+      members.map(({ user_id }) => user_id),
+    );
+    const users = new Map(members.map(({ id, user_id }) => [id, user_id]));
+    const nameOf = (membershipId: string | null): string | null => {
+      if (membershipId === null) return null;
+      const person = people.get(users.get(membershipId) ?? '');
+      const name = [person?.givenName, person?.familyName].filter(Boolean).join(' ');
+      return name === '' ? null : name;
+    };
+    return {
+      madeBy: nameOf(row.created_by),
+      approvedBy: [...new Set(approvers)].flatMap((id) => nameOf(id) ?? []),
+      releasedBy: nameOf(row.released_by),
+      paidBy: nameOf(row.paid_by),
     };
   }
 

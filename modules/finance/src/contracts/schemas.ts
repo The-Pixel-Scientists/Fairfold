@@ -455,6 +455,16 @@ export const paymentRunSchema = paymentRunSummarySchema.extend({
   releaseProblem: z.enum(releaseProblems).nullable(),
   /** The payment file's SHA-256, in hex, as last released. */
   fileSha256: z.string().nullable(),
+  /**
+   * Who took each step, by name: null for a step not taken, or a member with
+   * no name on record. Approvers are those of the run's current approval.
+   */
+  people: z.object({
+    madeBy: z.string().nullable(),
+    approvedBy: z.array(z.string()),
+    releasedBy: z.string().nullable(),
+    paidBy: z.string().nullable(),
+  }),
 });
 
 export type PaymentRun = z.infer<typeof paymentRunSchema>;

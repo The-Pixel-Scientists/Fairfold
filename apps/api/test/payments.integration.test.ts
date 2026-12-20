@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
 import { addSubmission, decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
-import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
@@ -144,6 +144,12 @@ interface Run {
   releaseCount: number;
   paidOn: string | null;
   fileSha256: string | null;
+  people: {
+    madeBy: string | null;
+    approvedBy: string[];
+    releasedBy: string | null;
+    paidBy: string | null;
+  };
   items: { requestId: string; payeeName: string; accountLast4: string; newAccount: boolean }[];
   skipped?: { requestId: string; reason: string }[];
 }
@@ -189,6 +195,19 @@ beforeAll(async () => {
     organisation(tenantA, 'Riverside Community Trust'),
     organisation(tenantA, 'Hilltop Youth Club'),
   ]);
+  // A run names who took each step: the maker and releaser have names on record.
+  await asMigratorIn(tenantA.id, async (client) => {
+    await addPerson(client, tenantA, {
+      user_id: clerk.userId,
+      given_name: 'Carys',
+      family_name: 'Clerk',
+    });
+    await addPerson(client, tenantA, {
+      user_id: releaser.userId,
+      given_name: 'Rhys',
+      family_name: 'Releaser',
+    });
+  });
 }, 60_000);
 
 afterAll(async () => {
@@ -535,6 +554,12 @@ describe('payment runs', () => {
     const today = new Date().toISOString().slice(0, 10);
     const paid = await ok<Run>(call(releaser, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
     expect(paid).toMatchObject({ status: 'paid', paidOn: today, fileSha256: file.sha256 });
+    expect(paid.people).toEqual({
+      madeBy: 'Carys Clerk',
+      approvedBy: [],
+      releasedBy: 'Rhys Releaser',
+      paidBy: 'Rhys Releaser',
+    });
     const { requests } = await ok<{ requests: { id: string; paidOn: string }[] }>(
       call(clerk, 'GET', '/requests?status=paid'),
     );

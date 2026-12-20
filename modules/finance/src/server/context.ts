@@ -23,6 +23,12 @@ type ApprovalTables = {
     requested_by: string;
     required_approvals: number;
   };
+  /** Whose each membership is, to name who took a step. */
+  'app.membership': {
+    tenant_id: string;
+    id: string;
+    user_id: string;
+  };
   'app.approval_decision': {
     tenant_id: string;
     request_id: string;

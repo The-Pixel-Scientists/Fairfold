@@ -337751,6 +337751,17 @@
                       ]
                     },
                     "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    },
                     "skipped": {
                       "type": "array",
                       "items": {
@@ -337786,6 +337797,7 @@
                     "approval",
                     "releaseProblem",
                     "fileSha256",
+                    "people",
                     "skipped"
                   ],
                   "additionalProperties": false
@@ -338265,7 +338277,18 @@
                         { "type": "null" }
                       ]
                     },
-                    "fileSha256": { "type": ["string", "null"] }
+                    "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "id",
@@ -338281,7 +338304,8 @@
                     "items",
                     "approval",
                     "releaseProblem",
-                    "fileSha256"
+                    "fileSha256",
+                    "people"
                   ],
                   "additionalProperties": false
                 }
@@ -339083,7 +339107,18 @@
                         { "type": "null" }
                       ]
                     },
-                    "fileSha256": { "type": ["string", "null"] }
+                    "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "id",
@@ -339099,7 +339134,8 @@
                     "items",
                     "approval",
                     "releaseProblem",
-                    "fileSha256"
+                    "fileSha256",
+                    "people"
                   ],
                   "additionalProperties": false
                 }
@@ -339534,7 +339570,18 @@
                         { "type": "null" }
                       ]
                     },
-                    "fileSha256": { "type": ["string", "null"] }
+                    "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "id",
@@ -339550,7 +339597,8 @@
                     "items",
                     "approval",
                     "releaseProblem",
-                    "fileSha256"
+                    "fileSha256",
+                    "people"
                   ],
                   "additionalProperties": false
                 }
@@ -340009,7 +340057,18 @@
                         { "type": "null" }
                       ]
                     },
-                    "fileSha256": { "type": ["string", "null"] }
+                    "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "id",
@@ -340025,7 +340084,8 @@
                     "items",
                     "approval",
                     "releaseProblem",
-                    "fileSha256"
+                    "fileSha256",
+                    "people"
                   ],
                   "additionalProperties": false
                 }
@@ -340697,7 +340757,18 @@
                         { "type": "null" }
                       ]
                     },
-                    "fileSha256": { "type": ["string", "null"] }
+                    "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "id",
@@ -340713,7 +340784,8 @@
                     "items",
                     "approval",
                     "releaseProblem",
-                    "fileSha256"
+                    "fileSha256",
+                    "people"
                   ],
                   "additionalProperties": false
                 }
@@ -341148,7 +341220,18 @@
                         { "type": "null" }
                       ]
                     },
-                    "fileSha256": { "type": ["string", "null"] }
+                    "fileSha256": { "type": ["string", "null"] },
+                    "people": {
+                      "type": "object",
+                      "properties": {
+                        "madeBy": { "type": ["string", "null"] },
+                        "approvedBy": { "type": "array", "items": { "type": "string" } },
+                        "releasedBy": { "type": ["string", "null"] },
+                        "paidBy": { "type": ["string", "null"] }
+                      },
+                      "required": ["madeBy", "approvedBy", "releasedBy", "paidBy"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "id",
@@ -341164,7 +341247,8 @@
                     "items",
                     "approval",
                     "releaseProblem",
-                    "fileSha256"
+                    "fileSha256",
+                    "people"
                   ],
                   "additionalProperties": false
                 }
