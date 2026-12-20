@@ -68,7 +68,7 @@ describe('the submissions list', () => {
     expect(lunch.getByText('Withdrawn')).toBeTruthy();
     expect(lunch.getByText('Nothing: the applicant withdrew it')).toBeTruthy();
     expect(screen.getByText('3 submissions')).toBeTruthy();
-    await expectTitle('Submissions – Fairfold Grants console');
+    await expectTitle('Submissions – Fairfold console');
   });
 
   it('is in the navigation for someone who can read submissions', async () => {

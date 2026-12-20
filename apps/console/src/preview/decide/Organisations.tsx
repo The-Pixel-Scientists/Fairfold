@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Design preview: the organisations list, the front door to the party core
-// that Fairfold CRM owns and every Fairfold tool reads.
+// that CRM owns and every Fairfold tool reads.
 
 import { Button, DataTable, FormField, Input, Link, PageHeader } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -80,11 +80,11 @@ export default function Organisations() {
       <PageHeader
         eyebrow={
           <Eyebrow>
-            <span>Fairfold CRM</span>
+            <span>CRM</span>
           </Eyebrow>
         }
         title="Organisations"
-        description="Every organisation you fund or hear from, kept as one record. Fairfold Grants and Fairfold Payments read the same record, so a detail is only ever changed once."
+        description="Every organisation you fund or hear from, kept as one record. Fairfold and Payments read the same record, so a detail is only ever changed once."
         actions={<Button variant="primary">Add organisation</Button>}
       />
       <form

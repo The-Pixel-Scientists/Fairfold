@@ -129,7 +129,7 @@ describe('a funder that does not exist', () => {
     expect(
       screen.getByText('If you do not have the link, ask the funder to send it to you again.'),
     ).toBeTruthy();
-    await expectTitle('We cannot find this funder – Fairfold Grants');
+    await expectTitle('We cannot find this funder – Fairfold');
     await waitFor(() => {
       expect(document.activeElement).toBe(
         screen.getByRole('heading', { level: 1, name: 'We cannot find this funder' }),

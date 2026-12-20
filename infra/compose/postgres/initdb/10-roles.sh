@@ -5,7 +5,7 @@
 # directory. It applies part 1 of the roles script
 # (packages/db/scripts/roles.sql, copied to /tps/roles.sql) in the
 # default database. `pnpm db:migrate` runs both parts again before
-# migrating, and part 2 in each Fairfold Grants database.
+# migrating, and part 2 in each Fairfold database.
 #
 # Each role password comes from the container's environment, either in
 # TPS_DB_<ROLE>_PASSWORD or in a file named by

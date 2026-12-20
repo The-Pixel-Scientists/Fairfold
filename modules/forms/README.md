@@ -1,6 +1,6 @@
-# Fairfold Forms
+# Forms
 
-Fairfold Forms collects answers outside a grant application: feedback from
+Forms collects answers outside a grant application: feedback from
 the people a funder supports, event surveys and check-ins. Staff build a
 form, publish it and read the responses. People answer after signing in to
 the applicant portal or, on a form open to anyone, with no account at all.
@@ -51,23 +51,23 @@ answers may ever go there.
 
 ## What belongs to this module
 
-| What | Where |
-| --- | --- |
-| Database schema | `forms` |
-| Migrations | `packages/db/migrations/NNNN_forms_<description>/` |
-| Field classification | `packages/db/classification/forms.ts` |
-| Generated database types | `packages/db/src/generated/forms.ts` |
-| Code | `modules/forms/src/` |
-| Guides | `modules/forms/docs/` |
+| What                     | Where                                              |
+| ------------------------ | -------------------------------------------------- |
+| Database schema          | `forms`                                            |
+| Migrations               | `packages/db/migrations/NNNN_forms_<description>/` |
+| Field classification     | `packages/db/classification/forms.ts`              |
+| Generated database types | `packages/db/src/generated/forms.ts`               |
+| Code                     | `modules/forms/src/`                               |
+| Guides                   | `modules/forms/docs/`                              |
 
 ## Entry points
 
-| Import | Holds |
-| --- | --- |
+| Import                              | Holds                                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `@pixel-scientists/forms/contracts` | Route and data contracts for forms, versions, templates, responses and anonymous answers, and the module's events |
-| `@pixel-scientists/forms/server` | Staff, portal and anonymous routes, and the rule for what may reach the warehouse |
-| `@pixel-scientists/forms/console` | Staff screens: forms, the builder, templates, settings and responses |
-| `@pixel-scientists/forms/portal` | Pages for answering a form, signed in or not, and for reading your own responses |
+| `@pixel-scientists/forms/server`    | Staff, portal and anonymous routes, and the rule for what may reach the warehouse                                 |
+| `@pixel-scientists/forms/console`   | Staff screens: forms, the builder, templates, settings and responses                                              |
+| `@pixel-scientists/forms/portal`    | Pages for answering a form, signed in or not, and for reading your own responses                                  |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

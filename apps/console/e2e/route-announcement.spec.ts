@@ -17,7 +17,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { stubSettings } from './settings-api.ts';
 
-const SUFFIX = '– Fairfold Grants console';
+const SUFFIX = '– Fairfold console';
 /** Longer than the router's 400 ms wait before it says a page is loading, so a late message would show. */
 const SETTLE_MS = 700;
 /** Long enough to cross that wait, short enough for a test. */

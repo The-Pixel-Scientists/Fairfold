@@ -9,7 +9,7 @@ totals only, and hides any number small enough to point at a person.
 ## What a report shows
 
 - **Totals, never single responses.** A report counts one monitoring
-  question's answers. Nobody who uses Fairfold Reporting sees one person's
+  question's answers. Nobody who uses Reporting sees one person's
   answer, and reviewers and programme staff do not see whether anyone
   answered.
 - **Only answers given with consent.** Applicants answer after they apply,
@@ -70,14 +70,14 @@ filter." The refusal names no table or number, and it is recorded.
 The numbers are invented. A funder runs a report on one question with no
 breakdown, for a round that closed for monitoring. The threshold is 10.
 
-| Answer | Responses |
-| --- | --- |
-| Option A | 46 |
-| Option B | 31 |
-| Option C | Fewer than 10 |
-| Option D | Fewer than 10 |
-| Prefer not to say | 24 |
-| Total | 120 |
+| Answer            | Responses     |
+| ----------------- | ------------- |
+| Option A          | 46            |
+| Option B          | 31            |
+| Option C          | Fewer than 10 |
+| Option D          | Fewer than 10 |
+| Prefer not to say | 24            |
+| Total             | 120           |
 
 Two options are hidden. The report does not say which is the smaller. Report
 the other rows as they are shown, and say that two options are not shown

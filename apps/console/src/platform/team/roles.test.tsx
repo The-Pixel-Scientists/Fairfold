@@ -81,7 +81,7 @@ describe('the roles page', () => {
     const fixed = region('Roles that stay as shipped');
     expect(fixed.getByRole('heading', { name: 'Administrator' })).toBeTruthy();
     expect(fixed.queryAllByRole('button')).toEqual([]);
-    await expectTitle('Roles – Fairfold Grants console');
+    await expectTitle('Roles – Fairfold console');
   });
 
   it('makes a role from chosen permissions', async () => {

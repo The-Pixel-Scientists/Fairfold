@@ -18,11 +18,11 @@ emails or phone numbers.
 
 The panel says why each flag was raised.
 
-| The panel says                              | What it means                                               |
-| ------------------------------------------- | ----------------------------------------------------------- |
-| Shares a verified identifier with another record | Two records have the same identifier, and staff have verified it |
-| Has a similar name to another record        | Two records have names, and sometimes postcodes or organisations, that are alike |
-| Shares a contact email or phone with another record | Two records give the same contact email or phone       |
+| The panel says                                      | What it means                                                                    |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Shares a verified identifier with another record    | Two records have the same identifier, and staff have verified it                 |
+| Has a similar name to another record                | Two records have names, and sometimes postcodes or organisations, that are alike |
+| Shares a contact email or phone with another record | Two records give the same contact email or phone                                 |
 
 A number someone has only typed, such as a charity number nobody has
 verified, never raises a flag. Typing a number never links anyone.
@@ -51,7 +51,7 @@ that is still true appears each time you open the panel.
 
 ## Merging records
 
-Merging two records is done in the CRM, not here. Fairfold Due Diligence only
+Merging two records is done in the CRM, not here. Due Diligence only
 points to the records.
 
 ## What is not checked

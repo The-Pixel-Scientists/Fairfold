@@ -1,6 +1,6 @@
 # tps: the operator cli
 
-`tps` installs, sets up and checks one Fairfold Grants deployment (one cell,
+`tps` installs, sets up and checks one Fairfold deployment (one cell,
 ADR 0012) from the command line. It changes nothing itself: every database
 step runs the release's own commands, `packages/db/scripts/db.ts` and the
 operator command, from the same tagged commit as the images

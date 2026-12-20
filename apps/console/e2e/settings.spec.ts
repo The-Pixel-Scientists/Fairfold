@@ -16,7 +16,7 @@ import type { Page } from '@playwright/test';
 import { problem } from './auth-api.ts';
 import { standard, stubSettings } from './settings-api.ts';
 
-const SUFFIX = '– Fairfold Grants console';
+const SUFFIX = '– Fairfold console';
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const colour = (page: Page) => page.getByRole('textbox', { name: 'Brand colour' });
 

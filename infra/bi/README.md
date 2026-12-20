@@ -1,4 +1,4 @@
-# BI service for Fairfold Reporting
+# BI service for Reporting
 
 An optional Apache Superset instance for one funder, with starter dashboards,
 reading only a warehouse loaded from that funder's
@@ -111,7 +111,7 @@ dashboards. It is inactive and has no password, so nobody can sign in as it,
 and each import resets it that way. Leave it in place.
 
 Equality and monitoring data never reach the warehouse, so no dashboard can
-show them. Fair-funding reports stay in Fairfold Grants.
+show them. Fair-funding reports stay in Fairfold.
 
 ## Looking after the data
 

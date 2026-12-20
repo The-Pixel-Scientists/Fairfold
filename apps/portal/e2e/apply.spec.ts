@@ -18,7 +18,7 @@ import {
   stubApply,
 } from './apply-api.ts';
 
-const SUFFIX = '– Fairfold Grants';
+const SUFFIX = '– Fairfold';
 
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const saved = (page: Page) => page.getByText(/^Saved at \d/);

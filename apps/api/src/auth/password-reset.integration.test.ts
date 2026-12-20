@@ -238,7 +238,7 @@ describe('asking for a reset link', { timeout: 60_000 }, () => {
     } finally {
       ahead.mockRestore();
     }
-    expect(message.subject).toBe('Reset your Fairfold Grants password');
+    expect(message.subject).toBe('Reset your Fairfold password');
     const token = tokenIn(message);
     expect(Buffer.from(token, 'base64url')).toHaveLength(32);
     expect(message.text).toContain(
@@ -347,7 +347,7 @@ describe('completing a reset', { timeout: 60_000 }, () => {
     ).toEqual([]);
 
     const notice = await emailTo(email, 3);
-    expect(notice.subject).toBe('Your Fairfold Grants password has changed');
+    expect(notice.subject).toBe('Your Fairfold password has changed');
     expect(notice.text).not.toContain('#token=');
     expect((await signIn(email, OLD_PASSWORD)).statusCode).toBe(401);
     expect((await signIn(email, NEW_PASSWORD)).statusCode).toBe(200);

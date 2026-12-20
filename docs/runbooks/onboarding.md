@@ -24,7 +24,7 @@ first.
   administrator. Take the address from the agreement, and type it only into the
   command. Do not put it in a ticket.
 - You know which tools the funder has agreed to use. The tools are `grants`,
-  `crm`, `assure`, `forms`, `privacy`, `insight` and `impact` (Fairfold Grants,
+  `crm`, `assure`, `forms`, `privacy`, `insight` and `impact` (Fairfold,
   CRM, Due Diligence, Forms, Data Protection, Reporting and Impact). No tool is
   on unless you list it. Organisations and people, and the platform, are always
   on.
@@ -43,6 +43,7 @@ first.
    The managed service has no `pnpm` script that supplies its settings: run
    `node apps/api/src/operator/create-tenant.ts` with the same arguments and
    settings, as in the go-live runbook.
+
 2. **Read the output.** It prints "Created tenant harbour-trust" with the
    tenant id, then "Invited the first administrator by email." It never prints
    a link or a token. Write down the tenant id in the record.

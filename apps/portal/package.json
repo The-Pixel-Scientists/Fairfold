@@ -2,7 +2,7 @@
   "name": "@pixel-scientists/portal",
   "version": "0.0.0",
   "private": true,
-  "description": "Fairfold Grants applicant portal",
+  "description": "Fairfold applicant portal",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {

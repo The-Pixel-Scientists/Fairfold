@@ -26,7 +26,7 @@ describe('the page outside a funder', () => {
       await screen.findByRole('heading', { level: 1, name: "Use your funder's link" }),
     ).toBeTruthy();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(document.title).toBe("Use your funder's link – Fairfold Grants");
+    expect(document.title).toBe("Use your funder's link – Fairfold");
     expect(screen.getByRole('banner').textContent).toContain(productName);
     expect(screen.getByRole('main').contains(screen.getByRole('heading', { level: 1 }))).toBe(true);
   });
@@ -122,7 +122,7 @@ describe('moving between pages', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
     });
-    expect(document.title).toBe("Use your funder's link – Fairfold Grants");
+    expect(document.title).toBe("Use your funder's link – Fairfold");
   });
 
   it('goes home from the header link, with focus on the home heading', async () => {
@@ -139,7 +139,7 @@ describe('moving between pages', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(heading);
     });
-    expect(document.title).toBe("Use your funder's link – Fairfold Grants");
+    expect(document.title).toBe("Use your funder's link – Fairfold");
     expect(window.location.pathname).toBe('/');
   });
 

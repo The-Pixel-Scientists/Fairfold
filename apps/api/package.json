@@ -2,7 +2,7 @@
   "name": "@pixel-scientists/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Fairfold Grants API server and background jobs",
+  "description": "Fairfold API server and background jobs",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {

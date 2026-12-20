@@ -39,7 +39,7 @@ describe('the sign-in page', () => {
       '/northfield/sign-up',
     );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    await expectTitle('Sign in – Fairfold Grants');
+    await expectTitle('Sign in – Fairfold');
   });
 
   it('shows the password when asked, and hides it again', async () => {

@@ -1,6 +1,6 @@
 # Administrator guide
 
-This guide is for the person who runs a funder's account in Fairfold Grants.
+This guide is for the person who runs a funder's account in Fairfold.
 In the software that person has the **Administrator** role. You do not need to
 be technical. If you also run the servers, see
 [Self-hosting Fairfold](../self-hosting/README.md).

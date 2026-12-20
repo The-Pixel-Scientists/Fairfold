@@ -36,7 +36,7 @@ describe("a funder's start page for a visitor", () => {
       screen.getByText('Setting up takes a few minutes. You only need your email address.'),
     ).toBeTruthy();
     expect(window.location.pathname).toBe('/northfield/');
-    await expectTitle('Apply for a grant – Fairfold Grants');
+    await expectTitle('Apply for a grant – Fairfold');
   });
 
   it('links to how applying works, which is outside the funder, as a plain link', async () => {
@@ -180,7 +180,7 @@ describe('a page the funder does not have', () => {
     openPortal('/northfield/no-such-page');
 
     expect(await heading('Page not found')).toBeTruthy();
-    await expectTitle('Page not found – Fairfold Grants');
+    await expectTitle('Page not found – Fairfold');
     expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe(
       '/northfield/',
     );

@@ -54,24 +54,24 @@ unless an audit supports it for your deployment.
 Every operator field is a placeholder in square brackets. This is the full list.
 Search the template for `[` to find them all.
 
-| Placeholder | What to write | Example |
-| --- | --- | --- |
-| `[Operator name]` | The organisation that runs the service. | Example Community Foundation |
-| `[Service name]` | The name people see for your deployment. | Example Foundation grants |
-| `[Service address]` | The web address of the service. | https://grants.example.org |
-| `[Tools switched on]` | The tools you run, in the order used in the statement. | Fairfold Grants and Forms |
-| `[Contact email]` | A monitored mailbox for accessibility requests. | accessibility@example.org |
-| `[Contact phone]` | A phone number, with opening hours. | 020 7946 0000, Monday to Friday, 9am to 5pm |
-| `[Postal address]` | Where people can write to you. | 1 Example Street, London, EX1 1AA |
-| `[Response time]` | How long a reply takes, in working days. | 5 working days |
-| `[Alternative format time]` | How long an alternative format takes. | 10 working days |
-| `[Operator content note]` | What you know about your own forms, documents and emails. | Our guidance notes are accessible PDFs. |
-| `[Date prepared]` | The day you first wrote the statement. | 12 January 2027 |
-| `[Date of last review]` | The day you last reviewed it. | 12 January 2027 |
-| `[Date of next review]` | The day the next review is due. | 12 January 2028 |
-| `[Last tested]` | In each tool section, when that tool was last tested. | 12 January 2027 |
-| `[Compliance status]` | In each tool section, fully, partially or not compliant. | Partially compliant |
-| `[Tester]` | Who tested, and how. | The project's automated checks; our own manual checks |
+| Placeholder                 | What to write                                             | Example                                               |
+| --------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| `[Operator name]`           | The organisation that runs the service.                   | Example Community Foundation                          |
+| `[Service name]`            | The name people see for your deployment.                  | Example Foundation grants                             |
+| `[Service address]`         | The web address of the service.                           | https://grants.example.org                            |
+| `[Tools switched on]`       | The tools you run, in the order used in the statement.    | Grants and Forms                                      |
+| `[Contact email]`           | A monitored mailbox for accessibility requests.           | accessibility@example.org                             |
+| `[Contact phone]`           | A phone number, with opening hours.                       | 020 7946 0000, Monday to Friday, 9am to 5pm           |
+| `[Postal address]`          | Where people can write to you.                            | 1 Example Street, London, EX1 1AA                     |
+| `[Response time]`           | How long a reply takes, in working days.                  | 5 working days                                        |
+| `[Alternative format time]` | How long an alternative format takes.                     | 10 working days                                       |
+| `[Operator content note]`   | What you know about your own forms, documents and emails. | Our guidance notes are accessible PDFs.               |
+| `[Date prepared]`           | The day you first wrote the statement.                    | 12 January 2027                                       |
+| `[Date of last review]`     | The day you last reviewed it.                             | 12 January 2027                                       |
+| `[Date of next review]`     | The day the next review is due.                           | 12 January 2028                                       |
+| `[Last tested]`             | In each tool section, when that tool was last tested.     | 12 January 2027                                       |
+| `[Compliance status]`       | In each tool section, fully, partially or not compliant.  | Partially compliant                                   |
+| `[Tester]`                  | Who tested, and how.                                      | The project's automated checks; our own manual checks |
 
 ## How the register is kept
 

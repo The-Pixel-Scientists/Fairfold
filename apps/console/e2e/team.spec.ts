@@ -23,7 +23,7 @@ import {
   suspendMember,
 } from './team-steps.ts';
 
-const SUFFIX = '– Fairfold Grants console';
+const SUFFIX = '– Fairfold console';
 const TOKEN = 'tok_0123456789abcdefghijklmnopqrstuvwxyz';
 
 test.describe('the team page', () => {

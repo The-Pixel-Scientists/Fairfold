@@ -25,7 +25,7 @@ describe('your details', () => {
     openPortal('/northfield/profile');
 
     await heading('Your details');
-    await expectTitle('Your details – Fairfold Grants');
+    await expectTitle('Your details – Fairfold');
 
     expect(box('First name').getAttribute('autocomplete')).toBe('given-name');
     expect(box('Last name').getAttribute('autocomplete')).toBe('family-name');

@@ -10,7 +10,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 
-/** The inherited environment, without any Fairfold Grants setting, plus `settings`. */
+/** The inherited environment, without any Fairfold setting, plus `settings`. */
 function environment(settings: Record<string, string>): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {

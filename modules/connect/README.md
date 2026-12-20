@@ -1,6 +1,6 @@
-# Fairfold Integrations
+# Integrations
 
-Fairfold Integrations connects Fairfold to the other systems a funder uses:
+Integrations connects Fairfold to the other systems a funder uses:
 a ledger, a reporting tool, a registry or the funder's own scripts. Another
 system never gets a person's password or a way round the rules. It gets a
 client of its own, which an administrator makes, and which can do only what
@@ -116,7 +116,7 @@ a signing secret is refused in plain words.
 - [ADR 0056](../../docs/adr/0056-agent-access-as-built.md): what the build
   of agent access decided.
 
-Like every Fairfold tool, Fairfold Integrations works on its own or
+Like every Fairfold tool, Integrations works on its own or
 alongside the others, on the shared platform: accounts and permissions, the
 audit log, the shared record of organisations and people, and the data
 warehouse. See the [project README](../../README.md) for the whole suite.

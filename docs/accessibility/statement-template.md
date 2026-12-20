@@ -155,7 +155,7 @@ shared components (buttons, form fields, dialogs, tables and similar).
 
 Delete the sections for tools you do not run.
 
-### Fairfold Grants <a id="grants"></a>
+### Grants <a id="grants"></a>
 
 - Key journeys for applicants, in the portal: sign up, complete your profile,
   apply, submit, and see your outcome.

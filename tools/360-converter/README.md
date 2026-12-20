@@ -3,8 +3,8 @@
 The Fairfold 360Giving converter turns a spreadsheet of grants to
 organisations, saved as CSV, into a [360Giving](https://www.threesixtygiving.org/)
 JSON file you can publish. It is for funders whose grants are in a
-spreadsheet rather than in Fairfold Grants. It builds each grant with the
-same rules as the 360Giving export in Fairfold Grants, so the two write the
+spreadsheet rather than in Fairfold. It builds each grant with the
+same rules as the 360Giving export in Fairfold, so the two write the
 same file for the same grants.
 
 It complements 360Giving's own
@@ -42,18 +42,18 @@ fail and with the operating system's permission to write only that file.
 Save [template.csv](template.csv) as your starting point. Columns can be in
 any order, and their names in any case. Any other column is refused.
 
-| Column | What to enter |
-| --- | --- |
-| Grant reference | Your reference for the grant, with no spaces, like `NF-2027-001`. The grant's 360Giving id is your prefix, a hyphen and this reference, so each reference must be different. |
-| Title | The grant's title, up to 120 characters. |
-| Description | What the grant is for, up to 300 characters. |
-| Amount | The amount awarded in pounds, like `2500` or `2500.50`, with no £ sign or commas. |
-| Currency | `GBP`. |
-| Award date | The date of the award, like `2027-05-14`. |
-| Recipient organisation name | The organisation's name, up to 200 characters. |
-| Recipient identifier | The organisation's number on its register, like `1234567` for a charity in England and Wales. |
-| Recipient scheme | The register: `GB-CHC` (Charity Commission for England and Wales), `GB-SC` (Scottish Charity Regulator), `GB-NIC` (Charity Commission for Northern Ireland), `GB-COH` (Companies House) or `GB-MPR` (Mutuals Public Register). |
-| Programme title | The programme the grant is from, up to 120 characters. |
+| Column                      | What to enter                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Grant reference             | Your reference for the grant, with no spaces, like `NF-2027-001`. The grant's 360Giving id is your prefix, a hyphen and this reference, so each reference must be different.                                                   |
+| Title                       | The grant's title, up to 120 characters.                                                                                                                                                                                       |
+| Description                 | What the grant is for, up to 300 characters.                                                                                                                                                                                   |
+| Amount                      | The amount awarded in pounds, like `2500` or `2500.50`, with no £ sign or commas.                                                                                                                                              |
+| Currency                    | `GBP`.                                                                                                                                                                                                                         |
+| Award date                  | The date of the award, like `2027-05-14`.                                                                                                                                                                                      |
+| Recipient organisation name | The organisation's name, up to 200 characters.                                                                                                                                                                                 |
+| Recipient identifier        | The organisation's number on its register, like `1234567` for a charity in England and Wales.                                                                                                                                  |
+| Recipient scheme            | The register: `GB-CHC` (Charity Commission for England and Wales), `GB-SC` (Scottish Charity Regulator), `GB-NIC` (Charity Commission for Northern Ireland), `GB-COH` (Companies House) or `GB-MPR` (Mutuals Public Register). |
+| Programme title             | The programme the grant is from, up to 120 characters.                                                                                                                                                                         |
 
 Save the file from your spreadsheet as "CSV UTF-8". A file can hold up to
 50,000 grants; split a larger one and convert each part.
@@ -92,9 +92,9 @@ tool for the full check.
 
 ### Dependency record (ADR 0002)
 
-| Item | Record |
-| --- | --- |
-| Dependencies | None from outside this repository. The CSV reader is `src/csv.ts`, and options are read with Node.js's `parseArgs`. |
+| Item                      | Record                                                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencies              | None from outside this repository. The CSV reader is `src/csv.ts`, and options are read with Node.js's `parseArgs`.                                                                                                                                                                                                     |
 | Official 360Giving schema | Not bundled. Its licence has not yet been read from the licence file in 360Giving's standard repository, so no source URL, version, commit or date is recorded. It is bundled, with its licence text and attribution, only once that record is made and the licence allows redistribution in an AGPL-3.0-or-later tool. |
 
 ## Licence

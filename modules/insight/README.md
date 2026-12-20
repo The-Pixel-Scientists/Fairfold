@@ -1,6 +1,6 @@
-# Fairfold Reporting
+# Reporting
 
-Fairfold Reporting turns what the other tools hold into figures a funder can
+Reporting turns what the other tools hold into figures a funder can
 use: a copy of its data for analysis, reports, fair-funding figures with
 small numbers hidden, and files for regulators that a named person checks and
 submits. It never sends data anywhere by itself.
@@ -52,23 +52,23 @@ table, and what never goes in.
 
 ## What belongs to this module
 
-| What | Where |
-| --- | --- |
-| Database schema | `insight` |
-| Migrations | `packages/db/migrations/NNNN_insight_<description>/` |
-| Field classification | `packages/db/classification/insight.ts` |
-| Generated database types | `packages/db/src/generated/insight.ts` |
-| Code | `modules/insight/src/` |
-| Guides | `modules/insight/docs/` |
+| What                     | Where                                                |
+| ------------------------ | ---------------------------------------------------- |
+| Database schema          | `insight`                                            |
+| Migrations               | `packages/db/migrations/NNNN_insight_<description>/` |
+| Field classification     | `packages/db/classification/insight.ts`              |
+| Generated database types | `packages/db/src/generated/insight.ts`               |
+| Code                     | `modules/insight/src/`                               |
+| Guides                   | `modules/insight/docs/`                              |
 
 ## Entry points
 
-| Import | Holds |
-| --- | --- |
+| Import                                | Holds                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `@pixel-scientists/insight/contracts` | Route and data contracts for data contract pages, reports and their runs, monitoring, small-number thresholds and publications |
-| `@pixel-scientists/insight/server` | Routes and services, and the publication preparation job |
-| `@pixel-scientists/insight/console` | Staff screens: data contracts, reports, monitoring, thresholds and publications |
-| `@pixel-scientists/insight/portal` | Empty in the first release |
+| `@pixel-scientists/insight/server`    | Routes and services, and the publication preparation job                                                                       |
+| `@pixel-scientists/insight/console`   | Staff screens: data contracts, reports, monitoring, thresholds and publications                                                |
+| `@pixel-scientists/insight/portal`    | Empty in the first release                                                                                                     |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

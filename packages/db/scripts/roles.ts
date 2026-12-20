@@ -259,7 +259,7 @@ export async function applyRoleVerifiers(
 }
 
 /**
- * Run database-privileges.sql, connected to a Fairfold Grants database, in
+ * Run database-privileges.sql, connected to a Fairfold database, in
  * the same mode as roles.sql. In managed mode, then check every role and
  * this database, and throw if anything differs.
  */

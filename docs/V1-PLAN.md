@@ -1,10 +1,10 @@
-# Fairfold Grants: V1 Development Plan
+# Fairfold: V1 Development Plan
 
 Aaron Gardner, 26 September 2026
 
 ## October 2026 update
 
-3 October 2026. This note records what changed after the plan below was written. Where it differs from the plan, this note applies. The product is now called Fairfold Grants, the first tool in the Fairfold suite. The rest of this plan still says Fairfold Grants.
+3 October 2026. This note records what changed after the plan below was written. Where it differs from the plan, this note applies. The product is now called Fairfold, the first tool in the Fairfold suite. The rest of this plan still says Fairfold.
 
 ### The first milestone moves up
 
@@ -14,25 +14,25 @@ Milestone M3, a full funding round on synthetic data, is now due at the end of O
 
 The round runs from programme set-up to released decisions and data export. By epic:
 
-| Epic | Included in the October milestone | Waits until after it |
-| --- | --- | --- |
-| E1 Platform | Automated checks in CI (database, browser journeys, accessibility); `pnpm dev`; `pnpm stack` | Staging on Google Cloud; Helm chart |
-| E2 Identity | Email-first sign-up, passwords, authenticator-app codes for staff, session timeouts, signing in again before release, roles, switching tenant; invitations if time allows | SSO, passkeys, backup codes, password reset, changing email, breached-password check, remembered devices, MFA for applicants |
-| E3 Governance | Audit events for changes, decisions, permission changes and sensitive reads; the audit log screen; every database column classified | Retention deletion, subject access requests, erasure, classification per tenant, audit search and export |
-| E4 Set-up | Programmes, rounds, stages, rubrics, email templates and their change history | Export and import of configuration |
-| E5 Forms | Every field type except file upload; sections, conditions, required answers, word limits, eligibility questions, fields hidden from reviewers; preview; locked versions | File upload |
-| E6 Portal | Programmes after sign-in, eligibility, autosave, review page, submit, withdraw, status | Browsing before sign-in, messaging, manual accessibility audit |
-| E7 Triage | Eligibility results, filtered list, detail with history, moving applications to the next stage in bulk | Saved views, owners, labels, notes, messages |
-| E8 Assessment | All of it: pools, manual and automatic assignment, conflicts, blind review, scoring, score spread | Nothing |
-| E9 Decisions | Single and bulk decisions, private until released, release emails from templates, preview | Test send, reminders |
-| E10 Data out | 360Giving export; warehouse snapshot, one file that loads into any PostgreSQL | CSV of saved views, board packs, scheduled and incremental feeds, BigQuery |
-| E11 Design | Components, accessibility checks in CI, tenant theming (logo, brand colour, preset) | External accessibility audit (Gate 1) |
-| E12 Operability | Self-hosting quickstart | Backups, runbooks, dashboards |
-| Suite | Party core, a per-tenant switch for Grants, the shared warehouse's agreed shape | CRM, direct charitable activities (DCA), finance |
+| Epic            | Included in the October milestone                                                                                                                                         | Waits until after it                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| E1 Platform     | Automated checks in CI (database, browser journeys, accessibility); `pnpm dev`; `pnpm stack`                                                                              | Staging on Google Cloud; Helm chart                                                                                          |
+| E2 Identity     | Email-first sign-up, passwords, authenticator-app codes for staff, session timeouts, signing in again before release, roles, switching tenant; invitations if time allows | SSO, passkeys, backup codes, password reset, changing email, breached-password check, remembered devices, MFA for applicants |
+| E3 Governance   | Audit events for changes, decisions, permission changes and sensitive reads; the audit log screen; every database column classified                                       | Retention deletion, subject access requests, erasure, classification per tenant, audit search and export                     |
+| E4 Set-up       | Programmes, rounds, stages, rubrics, email templates and their change history                                                                                             | Export and import of configuration                                                                                           |
+| E5 Forms        | Every field type except file upload; sections, conditions, required answers, word limits, eligibility questions, fields hidden from reviewers; preview; locked versions   | File upload                                                                                                                  |
+| E6 Portal       | Programmes after sign-in, eligibility, autosave, review page, submit, withdraw, status                                                                                    | Browsing before sign-in, messaging, manual accessibility audit                                                               |
+| E7 Triage       | Eligibility results, filtered list, detail with history, moving applications to the next stage in bulk                                                                    | Saved views, owners, labels, notes, messages                                                                                 |
+| E8 Assessment   | All of it: pools, manual and automatic assignment, conflicts, blind review, scoring, score spread                                                                         | Nothing                                                                                                                      |
+| E9 Decisions    | Single and bulk decisions, private until released, release emails from templates, preview                                                                                 | Test send, reminders                                                                                                         |
+| E10 Data out    | 360Giving export; warehouse snapshot, one file that loads into any PostgreSQL                                                                                             | CSV of saved views, board packs, scheduled and incremental feeds, BigQuery                                                   |
+| E11 Design      | Components, accessibility checks in CI, tenant theming (logo, brand colour, preset)                                                                                       | External accessibility audit (Gate 1)                                                                                        |
+| E12 Operability | Self-hosting quickstart                                                                                                                                                   | Backups, runbooks, dashboards                                                                                                |
+| Suite           | Party core, a per-tenant switch for Grants, the shared warehouse's agreed shape                                                                                           | CRM, direct charitable activities (DCA), finance                                                                             |
 
 ### The suite and the party core
 
-Fairfold Grants is the first tool in a suite that shares one warehouse. Each tool is a module with its own schema and published contracts, in one repository and one deployment. Every deployment includes every module.
+Fairfold is the first tool in a suite that shares one warehouse. Each tool is a module with its own schema and published contracts, in one repository and one deployment. Every deployment includes every module.
 
 The party core is now in V1: organisations, people, the relationships between them, and consent. It is the first part of the suite's own CRM, and the one record of each organisation and person that every module uses. Grants keeps applicants' organisations and contacts there. The rest of the CRM comes after the October milestone, and the suite builds it rather than adopting Twenty. These decisions are proposed until accepted:
 
@@ -59,41 +59,41 @@ The October build meets the scope table above, with the gaps listed in [what the
 
 Password reset and invitations were built in October, so they are not listed. The October build is still a demonstration on synthetic data and is not ready for a real applicant. Live applicant data still waits for Gate 1.
 
-| Epic | Item that waits | Planned to close with |
-| --- | --- | --- |
-| E1 Platform | Staging on Google Cloud | S11-35, S11-65, S11-71 |
-| E1 Platform | Helm chart | S12-11 |
-| E2 Identity | Single sign-on (OpenID Connect, SAML) | S11-60, S11-62, S11-90, S11-99 |
-| E2 Identity | Passkeys; authenticator app for applicants | S11-83, S11-100 |
-| E2 Identity | Backup codes; remembered devices | S11-49; S11-46 |
-| E2 Identity | Changing email; breached-password check | S11-73; S11-77 |
-| E2 Identity | Account security screens | S11-94 |
-| E3 Governance | Retention deletion | S11-97, S11-102, S11-107 |
-| E3 Governance | Subject access requests | S11-85 |
-| E3 Governance | Erasure | S11-106, S11-109, S11-110 |
-| E3 Governance | Screens for retention, access and erasure | S12-05 |
-| E3 Governance | Classification of each answer | S11-78 |
-| E3 Governance | Audit search and export | S12-49, S12-57 |
-| E4 Set-up | Export and import of configuration | S12-39, S12-56 |
-| E5 Forms | File upload | S11-61, S11-74, S11-81, S11-87 |
-| E6 Portal | Browsing before sign-in | S12-55, S12-64 |
-| E6 Portal | Messaging | S12-32, S12-41 |
-| E6 Portal | Manual accessibility audit | January 2027, prepared by S11-07 and S11-16 |
-| E7 Triage | Saved views, owners, labels | S12-39, S12-56 |
-| E7 Triage | Notes and messages | S12-32, S12-40 |
-| E9 Decisions | Test send | S12-39, S12-56 |
-| E9 Decisions | Reminders | S12-50 |
-| E10 Data out | CSV of saved views | S12-49, S12-88 |
-| E10 Data out | Board packs | S12-78, S12-88 |
-| E10 Data out | 360Giving publishes verified identifiers only | S12-30 |
-| E10 Data out | Scheduled and incremental feeds, BigQuery | Later, with the insight tool's next version |
-| E11 Design | External accessibility audit | January 2027, at Gate 1 |
-| E12 Operability | Off-site backups; timed restore rehearsal | S11-88; S12-01 |
-| E12 Operability | Runbooks | S11-111, S11-112 |
-| E12 Operability | Dashboards | S11-15, S11-72 |
-| Suite | The CRM tool's first version | S12-25, S12-33, S12-42, S12-51, S12-58 |
-| Suite | Release emails move to the background worker | S11-92 |
-| Suite | Direct charitable activities, finance | Later waves; no finance code is built this year |
+| Epic            | Item that waits                               | Planned to close with                           |
+| --------------- | --------------------------------------------- | ----------------------------------------------- |
+| E1 Platform     | Staging on Google Cloud                       | S11-35, S11-65, S11-71                          |
+| E1 Platform     | Helm chart                                    | S12-11                                          |
+| E2 Identity     | Single sign-on (OpenID Connect, SAML)         | S11-60, S11-62, S11-90, S11-99                  |
+| E2 Identity     | Passkeys; authenticator app for applicants    | S11-83, S11-100                                 |
+| E2 Identity     | Backup codes; remembered devices              | S11-49; S11-46                                  |
+| E2 Identity     | Changing email; breached-password check       | S11-73; S11-77                                  |
+| E2 Identity     | Account security screens                      | S11-94                                          |
+| E3 Governance   | Retention deletion                            | S11-97, S11-102, S11-107                        |
+| E3 Governance   | Subject access requests                       | S11-85                                          |
+| E3 Governance   | Erasure                                       | S11-106, S11-109, S11-110                       |
+| E3 Governance   | Screens for retention, access and erasure     | S12-05                                          |
+| E3 Governance   | Classification of each answer                 | S11-78                                          |
+| E3 Governance   | Audit search and export                       | S12-49, S12-57                                  |
+| E4 Set-up       | Export and import of configuration            | S12-39, S12-56                                  |
+| E5 Forms        | File upload                                   | S11-61, S11-74, S11-81, S11-87                  |
+| E6 Portal       | Browsing before sign-in                       | S12-55, S12-64                                  |
+| E6 Portal       | Messaging                                     | S12-32, S12-41                                  |
+| E6 Portal       | Manual accessibility audit                    | January 2027, prepared by S11-07 and S11-16     |
+| E7 Triage       | Saved views, owners, labels                   | S12-39, S12-56                                  |
+| E7 Triage       | Notes and messages                            | S12-32, S12-40                                  |
+| E9 Decisions    | Test send                                     | S12-39, S12-56                                  |
+| E9 Decisions    | Reminders                                     | S12-50                                          |
+| E10 Data out    | CSV of saved views                            | S12-49, S12-88                                  |
+| E10 Data out    | Board packs                                   | S12-78, S12-88                                  |
+| E10 Data out    | 360Giving publishes verified identifiers only | S12-30                                          |
+| E10 Data out    | Scheduled and incremental feeds, BigQuery     | Later, with the insight tool's next version     |
+| E11 Design      | External accessibility audit                  | January 2027, at Gate 1                         |
+| E12 Operability | Off-site backups; timed restore rehearsal     | S11-88; S12-01                                  |
+| E12 Operability | Runbooks                                      | S11-111, S11-112                                |
+| E12 Operability | Dashboards                                    | S11-15, S11-72                                  |
+| Suite           | The CRM tool's first version                  | S12-25, S12-33, S12-42, S12-51, S12-58          |
+| Suite           | Release emails move to the background worker  | S11-92                                          |
+| Suite           | Direct charitable activities, finance         | Later waves; no finance code is built this year |
 
 The penetration test also runs in January 2027, as part of Gate 1. Three Gate 1 engineering items stay open too: organisation details as submitted (S11-66, S11-93), the person each audit event is about (S11-55) and idempotent create requests (S11-80).
 
@@ -101,7 +101,7 @@ The penetration test also runs in January 2027, as part of Gate 1. Three Gate 1 
 
 V1 lets a design-partner funder run one real funding round end to end, from opening a programme to releasing decisions, on a secure, compliant core. It is delivered in 12 two-week sprints (about 24 weeks) and ends at Gate 1, before any live applicant data is accepted.
 
-The product vision, compliance framework and architecture principles are in the companion strategy doc, *Fairfold Grants: The Gift and the Service*. This plan assumes those decisions stand.
+The product vision, compliance framework and architecture principles are in the companion strategy doc, _Fairfold: The Gift and the Service_. This plan assumes those decisions stand.
 
 **V1 delivers:**
 
@@ -116,15 +116,15 @@ The product vision, compliance framework and architecture principles are in the 
 
 **Success criteria:**
 
-| Measure | Target |
-| --- | --- |
-| Design partner runs a real round fully on the platform | 1 round, all stages |
-| Applicants who start an application and submit it | ≥ 80% |
+| Measure                                                        | Target                                       |
+| -------------------------------------------------------------- | -------------------------------------------- |
+| Design partner runs a real round fully on the platform         | 1 round, all stages                          |
+| Applicants who start an application and submit it              | ≥ 80%                                        |
 | Staff admin time per application versus partner's current tool | Measurably lower, baseline taken in sprint 1 |
-| WCAG 2.2 AA on applicant and reviewer journeys | No open level A or AA failures |
-| Penetration test high or critical findings open at go-live | 0 |
-| Restore from backup | Tested and documented, under 4 hours |
-| Fresh self-hosted install from docs | Under 1 hour for a competent admin |
+| WCAG 2.2 AA on applicant and reviewer journeys                 | No open level A or AA failures               |
+| Penetration test high or critical findings open at go-live     | 0                                            |
+| Restore from backup                                            | Tested and documented, under 4 hours         |
+| Fresh self-hosted install from docs                            | Under 1 hour for a competent admin           |
 
 ## Out of scope for V1
 
@@ -146,20 +146,20 @@ One TypeScript monorepo, one Postgres database, one container stack. Every choic
 
 ### Stack
 
-| Concern | Choice | Notes |
-| --- | --- | --- |
-| Language | TypeScript throughout | Strict mode |
-| Frontend | React, Vite, Tailwind, accessible component library (Radix-based) | Two apps: staff console and applicant portal |
-| Backend | Node.js with Fastify, typed API with OpenAPI schema generated from code | Server re-validates everything the client sends |
-| Shared domain | `packages/domain`: form engine, eligibility rules, stage logic, validation | Runs identically in browser and server |
-| Database | PostgreSQL 16+, row-level security for tenancy | Enforced foreign keys and constraints |
-| Data access | Typed SQL query builder with versioned migrations (Drizzle or Kysely) | Migrations reviewed like code |
-| Auth | Open-source auth supporting TOTP and WebAuthn MFA, OIDC and SAML SSO | Library choice is an open decision |
-| Background jobs | pg-boss (Postgres-backed queue) | No extra infrastructure to host |
-| Files | S3-compatible storage, virus scanning with ClamAV on upload | Cloud Storage in managed service |
-| Email | Provider-agnostic SMTP adapter | Templates versioned in config |
-| Observability | OpenTelemetry traces and metrics, structured JSON logs | Sensitive fields redacted at source |
-| Infrastructure | Terraform for Google Cloud; Docker Compose and Helm chart for self-hosting | Same images everywhere |
+| Concern         | Choice                                                                     | Notes                                           |
+| --------------- | -------------------------------------------------------------------------- | ----------------------------------------------- |
+| Language        | TypeScript throughout                                                      | Strict mode                                     |
+| Frontend        | React, Vite, Tailwind, accessible component library (Radix-based)          | Two apps: staff console and applicant portal    |
+| Backend         | Node.js with Fastify, typed API with OpenAPI schema generated from code    | Server re-validates everything the client sends |
+| Shared domain   | `packages/domain`: form engine, eligibility rules, stage logic, validation | Runs identically in browser and server          |
+| Database        | PostgreSQL 16+, row-level security for tenancy                             | Enforced foreign keys and constraints           |
+| Data access     | Typed SQL query builder with versioned migrations (Drizzle or Kysely)      | Migrations reviewed like code                   |
+| Auth            | Open-source auth supporting TOTP and WebAuthn MFA, OIDC and SAML SSO       | Library choice is an open decision              |
+| Background jobs | pg-boss (Postgres-backed queue)                                            | No extra infrastructure to host                 |
+| Files           | S3-compatible storage, virus scanning with ClamAV on upload                | Cloud Storage in managed service                |
+| Email           | Provider-agnostic SMTP adapter                                             | Templates versioned in config                   |
+| Observability   | OpenTelemetry traces and metrics, structured JSON logs                     | Sensitive fields redacted at source             |
+| Infrastructure  | Terraform for Google Cloud; Docker Compose and Helm chart for self-hosting | Same images everywhere                          |
 
 ### Repository layout
 
@@ -182,12 +182,12 @@ docs/             admin guide, hardening guide, evidence pack
 
 ### Environments
 
-| Environment | Purpose | Data |
-| --- | --- | --- |
-| Local | Development, Docker Compose | Synthetic seed only |
-| CI | Automated tests per pull request | Ephemeral, synthetic |
-| Staging | Integration, UAT with design partners, pen test target | Synthetic only |
-| Production | Managed service, `europe-west2` | Live data only after Gate 1 |
+| Environment | Purpose                                                | Data                        |
+| ----------- | ------------------------------------------------------ | --------------------------- |
+| Local       | Development, Docker Compose                            | Synthetic seed only         |
+| CI          | Automated tests per pull request                       | Ephemeral, synthetic        |
+| Staging     | Integration, UAT with design partners, pen test target | Synthetic only              |
+| Production  | Managed service, `europe-west2`                        | Live data only after Gate 1 |
 
 ### Pipeline on every pull request
 
@@ -321,29 +321,29 @@ This is the original schedule. The [October 2026 update](#october-2026-update) m
 
 Twelve two-week sprints with four milestones. Security and governance come first so every later feature is built on them, not retrofitted.
 
-| Sprint | Weeks | Focus | Epics |
-| --- | --- | --- | --- |
-| 1 | 1–2 | Repo, pipeline, environments, Terraform, design system start; baseline partner's current admin time | E1, E11 |
-| 2 | 3–4 | Auth, MFA, roles, tenant isolation with RLS tests | E2 |
-| 3 | 5–6 | Audit log, field classification, SSO | E2, E3 |
-| 4 | 7–8 | Programmes, rounds, stages, rubrics, config versioning | E4 |
-| 5 | 9–10 | Form engine and builder | E5 |
-| 6 | 11–12 | Applicant portal: browse, apply, autosave, submit | E6 |
-| 7 | 13–14 | Eligibility, staff submissions list, submission detail, messaging | E6, E7 |
-| 8 | 15–16 | Reviewer pools, assignment, conflicts, blind review | E8 |
-| 9 | 17–18 | Scoring workspace, decisions, release, email templates, reminders | E8, E9 |
-| 10 | 19–20 | 360Giving export, CSV, change feed, board packs; retention, SAR and erasure tooling | E3, E10 |
-| 11 | 21–22 | Hardening, accessibility audit fixes, runbooks, restore rehearsal; external pen test starts | E11, E12 |
-| 12 | 23–24 | Pen test fixes, Cyber Essentials Plus assessment, design-partner UAT, Gate 1 review | All |
+| Sprint | Weeks | Focus                                                                                               | Epics    |
+| ------ | ----- | --------------------------------------------------------------------------------------------------- | -------- |
+| 1      | 1–2   | Repo, pipeline, environments, Terraform, design system start; baseline partner's current admin time | E1, E11  |
+| 2      | 3–4   | Auth, MFA, roles, tenant isolation with RLS tests                                                   | E2       |
+| 3      | 5–6   | Audit log, field classification, SSO                                                                | E2, E3   |
+| 4      | 7–8   | Programmes, rounds, stages, rubrics, config versioning                                              | E4       |
+| 5      | 9–10  | Form engine and builder                                                                             | E5       |
+| 6      | 11–12 | Applicant portal: browse, apply, autosave, submit                                                   | E6       |
+| 7      | 13–14 | Eligibility, staff submissions list, submission detail, messaging                                   | E6, E7   |
+| 8      | 15–16 | Reviewer pools, assignment, conflicts, blind review                                                 | E8       |
+| 9      | 17–18 | Scoring workspace, decisions, release, email templates, reminders                                   | E8, E9   |
+| 10     | 19–20 | 360Giving export, CSV, change feed, board packs; retention, SAR and erasure tooling                 | E3, E10  |
+| 11     | 21–22 | Hardening, accessibility audit fixes, runbooks, restore rehearsal; external pen test starts         | E11, E12 |
+| 12     | 23–24 | Pen test fixes, Cyber Essentials Plus assessment, design-partner UAT, Gate 1 review                 | All      |
 
 **Milestones**
 
-| Milestone | End of sprint | Demonstrated by |
-| --- | --- | --- |
-| M1 Secure skeleton | 3 | Two tenants, MFA sign-in, isolation tests green, audit events visible |
-| M2 Applicant can apply | 7 | Synthetic applicant submits to a configured programme; staff triage it |
-| M3 End-to-end round | 10 | Full round on synthetic data: apply, assess, decide, release, export to 360Giving and BigQuery |
-| M4 Gate 1 | 12 | All Gate 1 deliverables signed off; first live round approved to open |
+| Milestone              | End of sprint | Demonstrated by                                                                                |
+| ---------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
+| M1 Secure skeleton     | 3             | Two tenants, MFA sign-in, isolation tests green, audit events visible                          |
+| M2 Applicant can apply | 7             | Synthetic applicant submits to a configured programme; staff triage it                         |
+| M3 End-to-end round    | 10            | Full round on synthetic data: apply, assess, decide, release, export to 360Giving and BigQuery |
+| M4 Gate 1              | 12            | All Gate 1 deliverables signed off; first live round approved to open                          |
 
 Contingency: sprints 11 and 12 absorb slippage. If M3 slips by more than one sprint, cut scope from E10 (board packs first, then the change feed) rather than hardening time.
 
@@ -371,21 +371,21 @@ The October 2026 milestone leaves two items open; see [Known debt](#known-debt).
 
 No live applicant data enters production until every item below is complete and signed off. The engineering team produces most of the evidence; the service company owns the certifications and contracts.
 
-| Deliverable | Owner | Evidence | Due |
-| --- | --- | --- | --- |
-| ICO registration | Service company | Registration certificate | Before sprint 1 |
-| Records of processing | Service company, with tech lead | Register covering all data categories in the model | Sprint 4 |
-| DPIA for the managed service | Service company, with tech lead | Signed DPIA with risks and mitigations | Sprint 8 |
-| Data processing agreement with each design partner | Service company | Signed DPAs | Sprint 10 |
-| Privacy notice templates for funders and applicants | Service company | Published templates | Sprint 10 |
-| Accessibility audit, WCAG 2.2 AA | External auditor | Report with all A and AA issues fixed; accessibility statement | Sprint 11 |
-| Penetration test against OWASP ASVS Level 2 | External CREST-accredited tester | Report; high and critical issues fixed and retested | Sprint 12 |
-| Cyber Essentials Plus | Service company | Certificate | Sprint 12 |
-| Backup restore rehearsal | Engineering | Timed record of full restore to a clean environment | Sprint 11 |
-| Incident response plan and breach procedure | Service company, with tech lead | Plan with 72-hour ICO reporting route; tabletop record | Sprint 11 |
-| Security policy and disclosure route | Engineering | `SECURITY.md` and published contact | Sprint 1 |
-| SBOM and licence inventory for the release | Engineering | Generated by pipeline for the Gate 1 release | Sprint 12 |
-| Self-hoster evidence pack, first edition | Engineering | Control mapping, hardening guide, DPIA template | Sprint 12 |
+| Deliverable                                         | Owner                            | Evidence                                                       | Due             |
+| --------------------------------------------------- | -------------------------------- | -------------------------------------------------------------- | --------------- |
+| ICO registration                                    | Service company                  | Registration certificate                                       | Before sprint 1 |
+| Records of processing                               | Service company, with tech lead  | Register covering all data categories in the model             | Sprint 4        |
+| DPIA for the managed service                        | Service company, with tech lead  | Signed DPIA with risks and mitigations                         | Sprint 8        |
+| Data processing agreement with each design partner  | Service company                  | Signed DPAs                                                    | Sprint 10       |
+| Privacy notice templates for funders and applicants | Service company                  | Published templates                                            | Sprint 10       |
+| Accessibility audit, WCAG 2.2 AA                    | External auditor                 | Report with all A and AA issues fixed; accessibility statement | Sprint 11       |
+| Penetration test against OWASP ASVS Level 2         | External CREST-accredited tester | Report; high and critical issues fixed and retested            | Sprint 12       |
+| Cyber Essentials Plus                               | Service company                  | Certificate                                                    | Sprint 12       |
+| Backup restore rehearsal                            | Engineering                      | Timed record of full restore to a clean environment            | Sprint 11       |
+| Incident response plan and breach procedure         | Service company, with tech lead  | Plan with 72-hour ICO reporting route; tabletop record         | Sprint 11       |
+| Security policy and disclosure route                | Engineering                      | `SECURITY.md` and published contact                            | Sprint 1        |
+| SBOM and licence inventory for the release          | Engineering                      | Generated by pipeline for the Gate 1 release                   | Sprint 12       |
+| Self-hoster evidence pack, first edition            | Engineering                      | Control mapping, hardening guide, DPIA template                | Sprint 12       |
 
 The compliance list rests on general knowledge; confirm the regime list with a solicitor and security assessor before sprint 4.
 
@@ -393,14 +393,14 @@ The compliance list rests on general knowledge; confirm the regime list with a s
 
 V1 needs about four full-time-equivalent people plus design-partner time. A smaller team stretches the schedule; it should not cut the hardening sprints.
 
-| Role | Commitment | Responsibilities |
-| --- | --- | --- |
-| Product owner | 0.5 FTE | Backlog, priorities, design-partner relationships, sign-off on acceptance |
-| Tech lead | 1 FTE | Architecture, security design, code review standards, Gate 1 evidence |
-| Full-stack engineers | 2 FTE | Feature delivery across API, console and portal |
-| UX and accessibility designer | 0.5 FTE | Journeys, design system, content style, usability testing |
-| DevOps and security engineer | 0.5 FTE | Infrastructure, pipeline, monitoring, backups, security tooling |
-| Design-partner representatives | 2–4 hours per sprint each | Sprint reviews, UAT, real-world configuration |
+| Role                           | Commitment                | Responsibilities                                                          |
+| ------------------------------ | ------------------------- | ------------------------------------------------------------------------- |
+| Product owner                  | 0.5 FTE                   | Backlog, priorities, design-partner relationships, sign-off on acceptance |
+| Tech lead                      | 1 FTE                     | Architecture, security design, code review standards, Gate 1 evidence     |
+| Full-stack engineers           | 2 FTE                     | Feature delivery across API, console and portal                           |
+| UX and accessibility designer  | 0.5 FTE                   | Journeys, design system, content style, usability testing                 |
+| DevOps and security engineer   | 0.5 FTE                   | Infrastructure, pipeline, monitoring, backups, security tooling           |
+| Design-partner representatives | 2–4 hours per sprint each | Sprint reviews, UAT, real-world configuration                             |
 
 **Rhythm**
 

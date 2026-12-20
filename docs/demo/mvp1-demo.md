@@ -1,4 +1,4 @@
-# The Fairfold Grants demo: a funding round in 16 steps
+# The Fairfold demo: a funding round in 16 steps
 
 This is a script for showing a whole funding round on a laptop, on synthetic
 data. A funder sets up a programme, applicants apply, reviewers score, the

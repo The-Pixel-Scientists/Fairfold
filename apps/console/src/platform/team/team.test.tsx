@@ -46,7 +46,7 @@ describe('the team page', () => {
     expect(rowOf(/Marcus Bell/).getByText('Programme manager')).toBeTruthy();
     expect(rowOf(/Marcus Bell/).getByText('Reviewer')).toBeTruthy();
     expect(rowOf(/Not named yet/).getByText('Suspended')).toBeTruthy();
-    await expectTitle('Team – Fairfold Grants console');
+    await expectTitle('Team – Fairfold console');
   });
 
   it('offers only their own roles on the signed-in persons own row, and names who each action is for', async () => {

@@ -19,7 +19,7 @@ import {
   stubSignedIn,
 } from './auth-api.ts';
 
-const SUFFIX = '– Fairfold Grants';
+const SUFFIX = '– Fairfold';
 
 const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 
@@ -45,7 +45,7 @@ test.describe('signed in', () => {
     expect(sent.map(({ key }) => key)).toContain('POST /auth/sign-out');
 
     // The link to the start page works afterwards, and does not send the person back.
-    await page.getByRole('banner').getByRole('link', { name: 'Fairfold Grants' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Fairfold' }).click();
     await expect(h1(page, 'Apply for a grant')).toBeFocused();
     await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible();
     await expect(page).toHaveURL(/\/northfield\/$/);

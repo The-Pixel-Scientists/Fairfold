@@ -42,7 +42,7 @@ describe('the invitation page, signed out', () => {
       screen.getByRole('link', { name: 'Sign in (opens in a new tab)' }).getAttribute('href'),
     ).toBe('/northfield/sign-in');
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);
-    await expectTitle('Accept your invitation – Fairfold Grants console');
+    await expectTitle('Accept your invitation – Fairfold console');
   });
 
   it('keeps the token in the page only: out of the address, the links and storage', async () => {

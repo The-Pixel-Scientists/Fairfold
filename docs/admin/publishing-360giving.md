@@ -1,7 +1,7 @@
 # Publishing to 360Giving
 
 360Giving is an open standard for publishing who a funder funds. Before
-Fairfold Grants can make a 360Giving file for you, it needs your publisher
+Fairfold can make a 360Giving file for you, it needs your publisher
 details. This page shows how to save them. [Exports](exports.md) shows how to
 download the file.
 
@@ -13,11 +13,11 @@ You need the **Administrator** role.
 2. Find the **360Giving file** panel and its **Publisher details** step.
 3. Fill in the three fields:
 
-   | Field | What to enter | Example |
-   | --- | --- | --- |
-   | **Funder identifier** | Your organisation identifier from org-id.guide | `GB-CHC-0000000` |
-   | **Funder name** | The name to publish | `Northfield Community Trust` |
-   | **Grant identifier prefix** | The prefix 360Giving gave you, starting `360G-` | `360G-northfield` |
+   | Field                       | What to enter                                   | Example                      |
+   | --------------------------- | ----------------------------------------------- | ---------------------------- |
+   | **Funder identifier**       | Your organisation identifier from org-id.guide  | `GB-CHC-0000000`             |
+   | **Funder name**             | The name to publish                             | `Northfield Community Trust` |
+   | **Grant identifier prefix** | The prefix 360Giving gave you, starting `360G-` | `360G-northfield`            |
 
 4. Choose **Save publisher details**. The page says "Publisher details
    saved."

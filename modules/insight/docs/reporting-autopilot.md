@@ -13,11 +13,11 @@ that.
 
 Each prepared item is a run, for a period you choose.
 
-| Kind | What you get |
-| --- | --- |
-| 360Giving publication | A 360Giving file of your released awards in the period |
-| SORP grant-making note | A draft of the grant-making note for your accounts |
-| Annual return | The grant figures the Charity Commission annual return asks for |
+| Kind                   | What you get                                                    |
+| ---------------------- | --------------------------------------------------------------- |
+| 360Giving publication  | A 360Giving file of your released awards in the period          |
+| SORP grant-making note | A draft of the grant-making note for your accounts              |
+| Annual return          | The grant figures the Charity Commission annual return asks for |
 
 For each kind you give a start date and an end date. The end date must be
 after the start date.
@@ -30,7 +30,7 @@ A decision you have recorded but not released is never included.
 You need the **Prepare publications and annual returns** permission. Analysts
 have it.
 
-1. Open the publication page in Fairfold Reporting.
+1. Open the publication page in Reporting.
 2. Choose **Prepare a run**.
 3. Choose the kind, then enter **Period start** and **Period end**.
 4. Choose **Prepare a run** to confirm. The run appears in the list as

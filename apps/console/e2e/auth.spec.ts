@@ -21,7 +21,7 @@ import {
   stubSignedIn,
 } from './auth-api.ts';
 
-const SUFFIX = '– Fairfold Grants console';
+const SUFFIX = '– Fairfold console';
 const TOKEN = 'tok_0123456789abcdefghijklmnopqrstuvwxyz';
 const KEY = 'JBSWY3DPEHPK3PXP';
 const URI = `otpauth://totp/Northfield:ada@example.org?secret=${KEY}&issuer=Northfield`;

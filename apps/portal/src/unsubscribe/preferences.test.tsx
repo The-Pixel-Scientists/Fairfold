@@ -37,7 +37,7 @@ describe('How we contact you', () => {
     openPortal('/northfield/preferences');
 
     await screen.findByRole('heading', { level: 1, name: 'How we contact you' });
-    await expectTitle('How we contact you – Fairfold Grants');
+    await expectTitle('How we contact you – Fairfold');
     const group = await screen.findByRole('group', { name: LABEL });
     expect(within(group).getByRole<HTMLInputElement>('radio', { name: 'Yes' }).checked).toBe(true);
     expect(sent.map(({ key }) => key)).toEqual(['GET /auth/session', `GET ${KEY}`]);

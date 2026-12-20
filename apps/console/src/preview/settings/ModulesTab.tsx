@@ -4,20 +4,17 @@ import { Button, Panel, Tag } from '@pixel-scientists/ui';
 
 const planned = [
   [
-    'Fairfold CRM',
+    'CRM',
     'Relationships, interactions and consent, built on the shared record of organisations and people.',
   ],
+  ['Payments', 'Grant payments, donations and money owed, through regulated payment providers.'],
   [
-    'Fairfold Payments',
-    'Grant payments, donations and money owed, through regulated payment providers.',
-  ],
-  [
-    'Fairfold Due Diligence',
+    'Due Diligence',
     'Checks on applicants and grantees, from registry lookups to monitoring visits.',
   ],
-  ['Fairfold Impact', 'Outcomes, indicators and evidence.'],
-  ['Fairfold Activities', 'A charity’s own direct charitable activities, beside its grants.'],
-  ['Fairfold Governance', 'Boards, board packs, decisions, risks, policies and incidents.'],
+  ['Impact', 'Outcomes, indicators and evidence.'],
+  ['Activities', 'A charity’s own direct charitable activities, beside its grants.'],
+  ['Governance', 'Boards, board packs, decisions, risks, policies and incidents.'],
 ] as const;
 
 const rowClassName =

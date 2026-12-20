@@ -1,6 +1,6 @@
 # Helm chart
 
-This chart installs Fairfold Grants on any Kubernetes cluster that follows
+This chart installs Fairfold on any Kubernetes cluster that follows
 the standard, from the same signed images CI builds. It runs with the same
 guards as the Compose stack (`infra/compose/compose.stack.yaml`): secrets
 reach each process as files, a migrate job runs before every install and

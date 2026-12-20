@@ -93,3 +93,18 @@ Option 2, with npm names in the company's own scope.
 ## Dependency check
 
 No dependency is added.
+
+## Amendment, 20 December 2026: the product is Fairfold
+
+Aaron decided that the product is called **Fairfold**, and that each tool is
+named for what it does: Grants, CRM, Due Diligence, Payments and so on, never
+"Fairfold Grants" or "Fairfold CRM".
+
+- `productName` in `packages/domain/src/platform/brand.ts` is now `suiteName`
+  ("Fairfold"), so the console and portal headers, page titles and account
+  emails say "Fairfold". `toolNames` stays as each tool's plain name.
+- Docs, READMEs and both `index.html` files say "Fairfold" for the product and
+  the tool's plain name for a tool.
+- Accepted ADRs keep the names they were written with; this amendment is
+  where the change is recorded. Code identifiers are unchanged, as this ADR
+  already keeps them brand-neutral.

@@ -83,7 +83,7 @@ describe('the approvals inbox', () => {
     expect(row.getByText('A colleague')).toBeTruthy();
     expect(row.getByText('1 of 2')).toBeTruthy();
     expect(row.getByText('20 November 2026, 2:05pm')).toBeTruthy();
-    await expectTitle('Approvals – Fairfold Grants console');
+    await expectTitle('Approvals – Fairfold console');
   });
 
   it('says nothing is waiting when the list is empty', async () => {

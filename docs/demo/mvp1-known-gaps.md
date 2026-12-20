@@ -186,7 +186,7 @@ than 10 MB.
   categories are each funder's own words, not a fixed list. Amounts are in
   pounds only. Budget lines and a released award's instalments reach the
   warehouse snapshot, and a programme's set-up file carries whether each
-  round asks for a budget. An instalment sent to Fairfold Payments shows in
+  round asks for a budget. An instalment sent to Payments shows in
   the snapshot as sent, without the day the bank paid: Payments has no
   warehouse tables yet.
 - Progress reports. A report is written text of up to 1,800 characters,

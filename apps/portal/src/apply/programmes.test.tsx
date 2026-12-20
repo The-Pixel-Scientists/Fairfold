@@ -47,7 +47,7 @@ describe('programmes you can apply to', () => {
     expect(
       within(card).getByRole('link', { name: 'Read more and apply for Community Spaces Fund' }),
     ).toHaveProperty('pathname', `/northfield/programmes/${ROUND_ID}`);
-    expect(document.title).toBe('Programmes you can apply to – Fairfold Grants');
+    expect(document.title).toBe('Programmes you can apply to – Fairfold');
   });
 
   it('says to check back later when no programme is open', async () => {
@@ -121,7 +121,7 @@ describe('a round', () => {
       `/northfield/programmes/${ROUND_ID}/start`,
     );
     await waitFor(() => {
-      expect(document.title).toBe('Community Spaces Fund – Fairfold Grants');
+      expect(document.title).toBe('Community Spaces Fund – Fairfold');
     });
   });
 

@@ -1,6 +1,6 @@
-# Fairfold Data Protection
+# Data Protection
 
-Fairfold Data Protection helps the person at a funder who answers data
+Data Protection helps the person at a funder who answers data
 protection requests, records breaches, writes impact assessments and keeps
 records of processing. It works from how every tool classifies its data. It
 keeps a record of each job and gives no legal advice.
@@ -48,23 +48,23 @@ lists every contract in this release.
 
 ## What belongs to this module
 
-| What | Where |
-| --- | --- |
-| Database schema | `privacy` |
-| Migrations | `packages/db/migrations/NNNN_privacy_<description>/` |
-| Field classification | `packages/db/classification/privacy.ts` |
-| Generated database types | `packages/db/src/generated/privacy.ts` |
-| Code | `modules/privacy/src/` |
-| Guides | `modules/privacy/docs/` |
+| What                     | Where                                                |
+| ------------------------ | ---------------------------------------------------- |
+| Database schema          | `privacy`                                            |
+| Migrations               | `packages/db/migrations/NNNN_privacy_<description>/` |
+| Field classification     | `packages/db/classification/privacy.ts`              |
+| Generated database types | `packages/db/src/generated/privacy.ts`               |
+| Code                     | `modules/privacy/src/`                               |
+| Guides                   | `modules/privacy/docs/`                              |
 
 ## Entry points
 
-| Import | Holds |
-| --- | --- |
+| Import                                | Holds                                                                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `@pixel-scientists/privacy/contracts` | Route and data contracts for requests and their tasks, deadlines, breaches, impact assessments, records of processing and consent history |
-| `@pixel-scientists/privacy/server` | Routes and services, the module's audit rules, and its part in erasure |
-| `@pixel-scientists/privacy/console` | Staff screens: requests, breaches, impact assessments, records of processing and consent history |
-| `@pixel-scientists/privacy/portal` | Empty in the first release |
+| `@pixel-scientists/privacy/server`    | Routes and services, the module's audit rules, and its part in erasure                                                                    |
+| `@pixel-scientists/privacy/console`   | Staff screens: requests, breaches, impact assessments, records of processing and consent history                                          |
+| `@pixel-scientists/privacy/portal`    | Empty in the first release                                                                                                                |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and
