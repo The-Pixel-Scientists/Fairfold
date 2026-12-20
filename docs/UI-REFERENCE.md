@@ -10,6 +10,10 @@ The reference is a React, Vite and Tailwind grants app with a staff console
 It is new (one maintainer, no production history), so treat it as a source of
 interaction ideas, not as proof that a pattern works at scale.
 
+Our own rules come first: Fairfold follows
+[our interface principles](INTERFACE-PRINCIPLES.md), shared by every Pixel
+Scientists product and each backed by published research.
+
 ## What to take from it
 
 - **Navigation that keeps context visible.** A persistent sidebar and page
