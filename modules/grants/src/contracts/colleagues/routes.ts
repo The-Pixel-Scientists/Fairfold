@@ -101,7 +101,7 @@ const handoverStateSchema = z.enum(
 export const applicationColleaguesSchema = z.object({
   /** Whether colleagues can be invited at all: false for an individual's application. */
   open: z.boolean(),
-  you: z.object({ role: z.enum(['applicant', 'colleague']), maySubmit: z.boolean() }),
+  you: z.object({ part: z.enum(['applicant', 'colleague']), maySubmit: z.boolean() }),
   applicant: z.object({ name: z.string().nullable(), you: z.boolean() }),
   colleagues: z.array(colleagueSchema),
   /** The ask to take it over that is waiting, if any, and whether the caller made it. */

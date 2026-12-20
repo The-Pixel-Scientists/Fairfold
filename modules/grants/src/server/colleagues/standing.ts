@@ -17,7 +17,7 @@ import type { Tx } from '../programme/tables.ts';
 
 /** How a person stands on an application. */
 export interface Standing {
-  readonly role: 'applicant' | 'colleague';
+  readonly part: 'applicant' | 'colleague';
   /** Whether they may speak for the organisation: submit, withdraw, accept and report. */
   readonly maySubmit: boolean;
 }
@@ -43,7 +43,7 @@ export async function standingOf(
     .where('id', '=', applicationId)
     .executeTakeFirst();
   if (application === undefined) return null;
-  if (application.applicant_person_id === personId) return { role: 'applicant', maySubmit: true };
+  if (application.applicant_person_id === personId) return { part: 'applicant', maySubmit: true };
   const colleague = await db
     .selectFrom('grants.application_colleague')
     .select('may_submit')
@@ -51,7 +51,7 @@ export async function standingOf(
     .where('person_id', '=', personId)
     .where('ending', 'is', null)
     .executeTakeFirst();
-  return colleague === undefined ? null : { role: 'colleague', maySubmit: colleague.may_submit };
+  return colleague === undefined ? null : { part: 'colleague', maySubmit: colleague.may_submit };
 }
 
 /** How each person stands on each of the applications, for a list. */
@@ -74,9 +74,9 @@ export async function standingsOf(
   const places = new Map(colleagues.map((row) => [row.application_id, row.may_submit]));
   return new Map(
     applications.flatMap(({ id, applicant_person_id }): [string, Standing][] => {
-      if (applicant_person_id === personId) return [[id, { role: 'applicant', maySubmit: true }]];
+      if (applicant_person_id === personId) return [[id, { part: 'applicant', maySubmit: true }]];
       const maySubmit = places.get(id);
-      return maySubmit === undefined ? [] : [[id, { role: 'colleague', maySubmit }]];
+      return maySubmit === undefined ? [] : [[id, { part: 'colleague', maySubmit }]];
     }),
   );
 }
@@ -114,6 +114,6 @@ export async function requireApplicant(
   const personId = await personIdForUser(tx, userId);
   const standing = personId === null ? null : await standingOf(tx, applicationId, personId);
   if (standing === null || personId === null) throw deps.notFound();
-  if (standing.role !== 'applicant') throw deps.refuse(409, standingRefusals.notApplicant);
+  if (standing.part !== 'applicant') throw deps.refuse(409, standingRefusals.notApplicant);
   return personId;
 }

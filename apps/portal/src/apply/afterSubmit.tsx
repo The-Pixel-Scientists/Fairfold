@@ -52,7 +52,7 @@ export function MonitoringOffer({ application }: { application: Application }) {
   // page does not ask for a form that is not there (a 404 in the network log).
   // The answers are the applicant's own, so a colleague is not offered them (#242).
   const offered =
-    application.optionalQuestions !== false && application.yourPart?.role !== 'colleague';
+    application.optionalQuestions !== false && application.yourPart?.part !== 'colleague';
   const read = useCallback(async () => {
     if (!offered) return null;
     try {

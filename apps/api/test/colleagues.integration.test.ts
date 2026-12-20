@@ -109,7 +109,7 @@ describe('colleagues on an application', () => {
     const read = await answer<ApplicationColleagues>(
       t.send(bea, 'GET', mine(draft.id, '/colleagues')),
     );
-    expect(read.you).toEqual({ role: 'colleague', maySubmit: false });
+    expect(read.you).toEqual({ part: 'colleague', maySubmit: false });
     expect(read.colleagues).toMatchObject([
       { id: colleagueId, state: 'working', email: null, you: true },
     ]);
@@ -224,7 +224,7 @@ describe('handing an application over', () => {
     const now = await answer<ApplicationColleagues>(
       t.send(bea, 'GET', mine(made.id, '/colleagues')),
     );
-    expect(now.you).toEqual({ role: 'applicant', maySubmit: true });
+    expect(now.you).toEqual({ part: 'applicant', maySubmit: true });
     expect(now.colleagues).toMatchObject([{ name: 'Ada', maySubmit: true, state: 'working' }]);
     expect(now.colleagues.some((one) => one.id === colleagueId)).toBe(false);
 
@@ -248,7 +248,7 @@ describe('handing an application over', () => {
     const back = await answer<ApplicationColleagues>(
       t.send(t.ann, 'GET', mine(made.id, '/colleagues')),
     );
-    expect(back.you.role).toBe('applicant');
+    expect(back.you.part).toBe('applicant');
   });
 });
 

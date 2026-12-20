@@ -85063,10 +85063,10 @@
                     "yourPart": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "updatedAt": {
@@ -88238,10 +88238,10 @@
                           "yourPart": {
                             "type": "object",
                             "properties": {
-                              "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                              "part": { "type": "string", "enum": ["applicant", "colleague"] },
                               "maySubmit": { "type": "boolean" }
                             },
-                            "required": ["role", "maySubmit"],
+                            "required": ["part", "maySubmit"],
                             "additionalProperties": false
                           },
                           "updatedAt": {
@@ -88645,10 +88645,10 @@
                     "yourPart": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "updatedAt": {
@@ -92450,10 +92450,10 @@
                     "yourPart": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "updatedAt": {
@@ -95603,10 +95603,10 @@
                     "yourPart": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "updatedAt": {
@@ -98741,10 +98741,10 @@
                     "yourPart": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "updatedAt": {
@@ -155768,10 +155768,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {
@@ -156083,10 +156083,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {
@@ -156403,10 +156403,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {
@@ -156708,10 +156708,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {
@@ -157024,10 +157024,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {
@@ -157321,10 +157321,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {
@@ -157616,10 +157616,10 @@
                     "you": {
                       "type": "object",
                       "properties": {
-                        "role": { "type": "string", "enum": ["applicant", "colleague"] },
+                        "part": { "type": "string", "enum": ["applicant", "colleague"] },
                         "maySubmit": { "type": "boolean" }
                       },
-                      "required": ["role", "maySubmit"],
+                      "required": ["part", "maySubmit"],
                       "additionalProperties": false
                     },
                     "applicant": {

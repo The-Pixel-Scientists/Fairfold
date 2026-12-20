@@ -249,7 +249,7 @@ function Card({ application, status, onWithdrawn }: CardProps) {
       </dl>
       <div className="flex flex-col gap-4 border-t border-divider pt-4">
         {notes[status] && <p className="max-w-prose text-body text-muted">{notes[status]}</p>}
-        {application.yourPart?.role === 'colleague' && (
+        {application.yourPart?.part === 'colleague' && (
           <p className="max-w-prose text-body text-muted">
             You are working on this as a colleague
             {application.yourPart.maySubmit ? ', and you can submit for the organisation.' : '.'}

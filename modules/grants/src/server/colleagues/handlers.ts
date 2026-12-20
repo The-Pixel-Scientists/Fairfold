@@ -168,7 +168,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     }));
     return {
       open: application.organisation_id !== null && application.status !== 'withdrawn',
-      you: { role: standing.role, maySubmit: standing.maySubmit },
+      you: { part: standing.part, maySubmit: standing.maySubmit },
       applicant: {
         name: nameOf(names, application.applicant_person_id),
         you: application.applicant_person_id === personId,
@@ -284,7 +284,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     const application = await lockApplication(tx, applicationId);
     if (application === null) throw deps.notFound();
     const { personId, standing } = await caller(tx, context, applicationId);
-    if (standing.role !== 'applicant') throw deps.refuse(409, standingRefusals.notApplicant);
+    if (standing.part !== 'applicant') throw deps.refuse(409, standingRefusals.notApplicant);
     return { application, personId, standing };
   }
 
@@ -481,7 +481,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
       .executeTakeFirst();
     if (row === undefined) throw deps.refuse(409, colleagueMessages.gone);
     const leaving = row.person_id === personId;
-    if (!leaving && standing.role !== 'applicant') {
+    if (!leaving && standing.part !== 'applicant') {
       throw deps.refuse(409, standingRefusals.notApplicant);
     }
     const ending = leaving ? 'left' : row.person_id === null ? 'withdrawn' : 'removed';
@@ -506,7 +506,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
       tx,
       applicationId,
       personId,
-      leaving ? { role: 'colleague', maySubmit: false } : standing,
+      leaving ? { part: 'colleague', maySubmit: false } : standing,
     );
   }
 
@@ -520,7 +520,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     if (application.status === 'withdrawn') throw deps.refuse(409, colleagueMessages.withdrawn);
     const colleague = await workingColleague(tx, applicationId, input.body.colleagueId);
     await moveApplicant(tx, context, application, colleague, { by: 'applicant' });
-    return readColleagues(tx, applicationId, personId, { role: 'colleague', maySubmit: true });
+    return readColleagues(tx, applicationId, personId, { part: 'colleague', maySubmit: true });
   }
 
   /** The caller's own place on the application, as a colleague who accepted. */
@@ -545,7 +545,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     const application = await lockApplication(tx, applicationId);
     if (application === null) throw deps.notFound();
     const { personId, standing } = await caller(tx, context, applicationId);
-    if (standing.role === 'applicant') throw deps.refuse(409, colleagueMessages.yourself);
+    if (standing.part === 'applicant') throw deps.refuse(409, colleagueMessages.yourself);
     if (application.status === 'withdrawn') throw deps.refuse(409, colleagueMessages.withdrawn);
     const colleagueId = await ownPlace(tx, applicationId, personId);
     let id: string;

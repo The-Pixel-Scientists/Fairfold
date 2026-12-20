@@ -104,7 +104,7 @@ export const applicationSummarySchema = z.object({
    * older server, where every application is the caller's own.
    */
   yourPart: z
-    .object({ role: z.enum(['applicant', 'colleague']), maySubmit: z.boolean() })
+    .object({ part: z.enum(['applicant', 'colleague']), maySubmit: z.boolean() })
     .optional(),
   /** When the answers were last saved. */
   updatedAt: z.iso.datetime(),

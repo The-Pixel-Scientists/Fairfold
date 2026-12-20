@@ -20,7 +20,7 @@ const draft = application();
 
 const nobody = {
   open: true,
-  you: { role: 'applicant', maySubmit: true },
+  you: { part: 'applicant', maySubmit: true },
   applicant: { name: 'Ada Lovell', you: true },
   colleagues: [],
   handover: null,
@@ -85,7 +85,7 @@ describe('who is working on an application', () => {
     const user = userEvent.setup();
     const colleague = {
       ...nobody,
-      you: { role: 'colleague', maySubmit: false },
+      you: { part: 'colleague', maySubmit: false },
       applicant: { name: 'Ada Lovell', you: false },
       colleagues: [
         {

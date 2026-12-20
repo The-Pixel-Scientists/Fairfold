@@ -436,7 +436,7 @@ function People({ application, people: first }: Loaded) {
     setPeople(next);
     setNotice(words);
   };
-  const applicant = people.you.role === 'applicant';
+  const applicant = people.you.part === 'applicant';
   return (
     <>
       <p role="status" className="text-body font-medium text-ink empty:hidden">
