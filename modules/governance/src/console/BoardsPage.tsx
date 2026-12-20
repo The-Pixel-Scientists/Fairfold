@@ -146,7 +146,7 @@ const unfinishedColumns: readonly Column<OverviewMeeting>[] = [
   },
   {
     key: 'decisions',
-    header: 'Decisions recorded',
+    header: 'Decisions',
     align: 'end',
     cell: (meeting) => meeting.decisionCount,
   },
