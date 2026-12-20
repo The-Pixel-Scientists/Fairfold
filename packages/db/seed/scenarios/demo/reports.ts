@@ -22,6 +22,8 @@ interface DemoReport {
   readonly source: string;
   readonly measures: readonly string[];
   readonly groupBy: readonly string[];
+  /** Columns the report keeps only the rows of that hold a value. */
+  readonly present?: readonly string[];
 }
 
 const reports: readonly DemoReport[] = [
@@ -40,6 +42,7 @@ const reports: readonly DemoReport[] = [
     source: 'grants_application',
     measures: ['count'],
     groupBy: ['outcome'],
+    present: ['outcome'],
   },
   {
     key: 'payments',
@@ -122,6 +125,12 @@ async function writeSaved(writer: PartWriter): Promise<void> {
     const saved = savedAt(index);
     const measures = inOrder(report.measures);
     const groupBy = inOrder(report.groupBy);
+    const filters = Object.fromEntries(
+      Object.entries(inOrder(report.present ?? [])).map(([item, field]) => [
+        item,
+        { field, operator: 'not_null', value: null },
+      ]),
+    );
     const id = await insert('insight.report_definition', {
       tenant_id: tenantId,
       kind: 'warehouse',
@@ -131,7 +140,7 @@ async function writeSaved(writer: PartWriter): Promise<void> {
         source: report.source,
         measures,
         groupBy,
-        filters: {},
+        filters,
       }),
       ...by,
       created_at: saved,
@@ -152,6 +161,11 @@ async function writeSaved(writer: PartWriter): Promise<void> {
         from: null,
         to: column,
       })),
+      // A filter's value is never in a diff, only its column and operator.
+      ...Object.entries(filters).flatMap(([item, { field, operator }]) => [
+        { path: `filters.${item}.field`, from: null, to: field },
+        { path: `filters.${item}.operator`, from: null, to: operator },
+      ]),
     ];
     await insert('app.config_version', {
       tenant_id: tenantId,
