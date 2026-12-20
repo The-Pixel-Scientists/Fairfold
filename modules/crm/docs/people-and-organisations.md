@@ -45,6 +45,8 @@ Choose a name to open it. The page shows:
   **Unverified**. See [Verify an identifier](verification.md).
 - **Contacts**: the people who are a current contact for the organisation, with
   their email addresses. Choose a name to open the person.
+- **Relationships**: the people and organisations linked to it, such as its
+  trustees or partners, with their dates. See [Relationships](relationships.md).
 - **Lists**: the lists the organisation is on, if any.
 - **Value history**: how its details have changed, newest first, with the time,
   the detail, the value before and after, and "A member of staff" or "The
@@ -57,8 +59,8 @@ An archived organisation shows an "Archived" tag.
 ## Read a person
 
 A person's page shows **Details** (email address and phone number), **Contact
-for** (the organisations they are a contact for), **Lists**, **Value history**
-and **Timeline**.
+for** (the organisations they are a contact for), **Relationships**, **Lists**,
+**Value history** and **Timeline**.
 
 An erased person's page says "This person's details have been erased, so only
 their status is kept."
@@ -85,17 +87,62 @@ it became and says "This record was merged".
 
 ## Edit a record
 
-The console has no screen for editing a record yet. The shared record's API
-lets a member with the right "Edit organisations and people, verify identifiers
-and record relationships":
+You need the right "Edit organisations and people, verify identifiers and
+record relationships". A programme manager holds it. Without it, the buttons
+below do not show.
 
-- change an organisation's details (name, legal form, address and website);
-- change a person's name and phone number;
-- add an identifier, which starts as unverified, or remove one;
-- add a person to an organisation (see [Relationships](relationships.md)).
+### Change an organisation's details
+
+1. Open the organisation and choose **Change details** on the **Details**
+   panel.
+2. Change the **Name**, **Legal form**, **Registered address** (address lines,
+   town or city, postcode and country) or **Website**. A website starts with
+   `https://`, like `https://example.org`.
+3. Choose **Save changes**. The page says "Details saved."
+
+Choose **Cancel** to leave without saving.
+
+### Change a person's details
+
+Open the person and choose **Change details**. You can change their **First
+name**, **Last name** and **Phone number**. Their email address cannot be changed
+here.
+
+### Add an identifier
+
+1. On the organisation, choose **Add identifier** on the **Identifiers** panel.
+   It shows while the organisation has fewer than five.
+2. Choose the **Register**. Each register can be used once, so one already on
+   the record is not offered. For a number on another country's register,
+   choose **A register outside the UK** and enter its **Register code** from
+   org-id.guide, such as `US-EIN`.
+3. Enter the **Number** as the register shows it, and choose **Add
+   identifier**.
+
+A new identifier starts as **Unverified**.
+
+### Verify or remove an identifier
+
+An unverified identifier has two buttons:
+
+- **Verify** asks you to confirm you found the number on its register and that
+  it belongs to this organisation. Choose **Yes, I checked it**. See
+  [Verify an identifier](verification.md) for how to check.
+- **Remove** takes the number off the record. Choose **Remove it**. The change
+  stays in the record's history.
+
+A verified identifier has neither button. It is a checked fact.
+
+### Add a relationship
+
+The **Relationships** panel records trustees, staff, partners, networks and
+more, with dates. See [Relationships](relationships.md).
+
+### What an edit records
 
 Every change writes an audit event naming the member and the fields that
-changed, never their values. It also adds a row to the record's value history.
+changed, never their values. It also adds a row to the record's **Value
+history**.
 
 ## What is recorded when you read
 
