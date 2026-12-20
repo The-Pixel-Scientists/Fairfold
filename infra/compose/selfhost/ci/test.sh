@@ -255,6 +255,17 @@ grep -q '"outcome":"already_complete"' "$work/second.out" || fail "A second back
 (cd "$kit" && ./fairfold backup --now) >"$work/fresh.out" || { cat "$work/fresh.out" >&2; fail "./fairfold backup --now"; }
 grep -q '"outcome":"ok"' "$work/fresh.out" || fail "backup --now took no fresh snapshot: $(cat "$work/fresh.out")"
 (cd "$kit" && ./fairfold compose start api worker >/dev/null) || fail "Could not start the api and worker again."
+# The monitoring check, now that a backup and a drill are on record. The
+# runner's disk is not ours to keep free, so its limit is out of reach.
+for _ in $(seq 30); do (cd "$kit" && ./fairfold check --quiet --disk-percent 100 >/dev/null 2>&1) && break; sleep 2; done
+(cd "$kit" && ./fairfold check --disk-percent 100) | tee "$work/check.out" || fail "./fairfold check"
+grep -q '^ok    Backups: the last one finished 0 hours ago\.$' "$work/check.out" || fail "./fairfold check did not see the backup."
+grep -q '^ok    Restore drill: the last one was 0 days ago\.$' "$work/check.out" || fail "./fairfold check did not see the drill."
+quiet=$(cd "$kit" && ./fairfold check --quiet --disk-percent 100) || fail "./fairfold check --quiet"
+[ -z "$quiet" ] || fail "./fairfold check --quiet printed $quiet with nothing wrong."
+(cd "$kit" && ./fairfold check --certificate-days 400 --disk-percent 100) >"$work/check-cert.out" &&
+  fail "./fairfold check passed a certificate that ends within 400 days."
+grep -q '^FAIL  Certificate: expires' "$work/check-cert.out" || fail "./fairfold check did not say why it failed."
 echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing and --now took a fresh one."
 
 step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, backup and restore drill"

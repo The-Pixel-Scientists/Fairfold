@@ -4,7 +4,8 @@
 // with a grant; a flag is two different parties of the tenant and a signal
 // from the list, raised once under its derived id; it keeps its parties,
 // signal and author; it is dismissed once, with a reason from the list, by
-// the member who last changed it, at the database's time; the worker reads
+// the member who last changed it, at the database's time, and reopened only
+// when a merge closed it (migration 0361); the worker reads
 // it for subject access; and no app role removes one.
 
 import { randomUUID } from 'node:crypto';
@@ -144,6 +145,28 @@ describe(TABLE, { timeout: 60_000 }, () => {
       await asApi(`UPDATE ${TABLE} SET updated_by = $2 WHERE id = $1`, [id, parts.member]),
     ).toBe('55000');
     expect(await dismiss('related_but_separate', other)).toBe('ok');
+  });
+
+  it('reopens only when a merge closed it', async () => {
+    const [merged, kept] = [await added(), await added()];
+    await asMigratorIn(tenant.id, async (client) => {
+      for (const [id, reason] of [
+        [merged, 'merged'],
+        [kept, 'different_organisation'],
+      ] as const) {
+        await client.query(
+          `UPDATE ${TABLE} SET dismiss_reason = $2, dismissed_by = $3, updated_by = $3 WHERE id = $1`,
+          [id, reason, parts.member],
+        );
+      }
+    });
+    const reopen = (id: string) =>
+      asApi(
+        `UPDATE ${TABLE} SET dismiss_reason = NULL, dismissed_by = NULL, updated_by = $2 WHERE id = $1`,
+        [id, parts.member],
+      );
+    expect(await reopen(kept)).toBe('55000');
+    expect(await reopen(merged)).toBe('ok');
   });
 
   it('keeps its parties, signal and author', async () => {

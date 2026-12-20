@@ -83,6 +83,7 @@ run "workloads_are_private_and_route_through_the_vpc" {
       [google_cloud_run_v2_worker_pool.worker[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.migrate.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.tenant_create.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
+      [google_cloud_run_v2_job.mail_test.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
       [google_cloud_run_v2_job.prepare.template[0].template[0].vpc_access[0].egress == "ALL_TRAFFIC"],
     ))
     error_message = "Every workload must send all its traffic through the VPC."
@@ -125,7 +126,7 @@ run "secrets_stay_with_the_workloads_that_use_them" {
     condition = toset([
       for key in keys(google_secret_manager_secret_iam_member.reader) : key if endswith(key, "/operator")
     ]) == toset(["db-app-worker-password/operator", "db-ca/operator", "smtp-password/operator"])
-    error_message = "The tenant-create job must read app_worker's password, the database CA and the mail password, and nothing else."
+    error_message = "The tenant-create and mail-test jobs must read app_worker's password, the database CA and the mail password, and nothing else."
   }
 }
 
@@ -174,7 +175,7 @@ run "the_deployer_rolls_out_and_migrates_and_nothing_more" {
     condition = alltrue([
       for grant in google_cloud_run_v2_job_iam_member.deployer : grant.name == google_cloud_run_v2_job.migrate.name
     ])
-    error_message = "The only job the deployer may change or run is migrate, never tenant-create."
+    error_message = "The only job the deployer may change or run is migrate, never tenant-create or mail-test."
   }
 
   assert {

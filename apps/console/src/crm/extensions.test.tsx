@@ -240,6 +240,52 @@ describe("an organisation's record in CRM", () => {
       `/northfield/assure/organisations/${ORGANISATION}`,
     );
   });
+
+  it('starts screening at a click, and shows the run as under way', async () => {
+    const user = userEvent.setup();
+    const run = {
+      id: uuid(41),
+      partyId: ORGANISATION,
+      trigger: 'on_demand',
+      status: 'queued',
+      list: null,
+      namesScreened: 0,
+      matchesRaised: 0,
+      startedAt: new Date().toISOString(),
+      completedAt: null,
+    };
+    let runs: unknown[] = [];
+    const sent = stubApi({
+      [SESSION]: ok(
+        consoleSession({
+          modules: ['crm', 'assure'],
+          roles: ['programme_manager', 'due_diligence_officer'],
+        }),
+      ),
+      [recordKey]: ok(record),
+      [timelineKey]: ok({ interactions: [], nextCursor: null }),
+      [`GET /console/organisations/${ORGANISATION}/lookups`]: ok({ snapshots: [], notSetUp: [] }),
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: () => ok({ runs }),
+      [`POST /console/parties/${ORGANISATION}/screening-runs`]: () => {
+        runs = [run];
+        return { status: 201, body: run };
+      },
+      [`GET /console/screening-matches?status=open&partyId=${ORGANISATION}`]: ok({
+        matches: [],
+        nextCursor: null,
+      }),
+      [`GET /console/visits?organisationId=${ORGANISATION}`]: ok({ visits: [], nextCursor: null }),
+    });
+    openConsole(page);
+
+    const panel = await screen.findByRole('region', { name: 'Due diligence' });
+    expect(panel.textContent).toContain('Never screened');
+    await user.click(within(panel).getByRole('button', { name: 'Screen now' }));
+
+    expect(await screen.findByText(/Screening has started/)).toBeTruthy();
+    expect(await screen.findByText('Under way')).toBeTruthy();
+    expect(sent.filter(({ key }) => key.startsWith('POST'))).toHaveLength(1);
+  });
 });
 
 const PERSON = uuid(2);

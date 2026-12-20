@@ -12,6 +12,7 @@ it('defines engage’s audit actions, every one engage.*', () => {
     'engage.mailing.removed',
     'engage.mailing.queued',
     'engage.mailing.cancelled',
+    'engage.mailing.retried',
     'engage.mailing_template.created',
     'engage.mailing_template.changed',
     'engage.mailing_template.removed',

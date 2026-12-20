@@ -198,6 +198,9 @@ An undo:
 - gives identifiers and their verification back to the record they came
   from, and removes those the merge added to the record you kept;
 - reopens the contacts the merge ended, and ends the links it carried over;
+- puts the record back on any list the merge took it off because the record
+  you kept was already there, as added by you;
+- reopens the possible duplicate flags the merge closed;
 - leaves anything added to the record you kept since the merge where it is.
 
 Merges are undone newest first. If either record has been merged again since,
@@ -206,10 +209,10 @@ as an application submitted on the record you kept, the undo is refused and
 nothing changes: move those records back by hand, or leave the records
 merged.
 
-Some things do not come back. A list membership the merge removed, because
-the record you kept was already on the list, stays removed. Possible duplicate
-flags that the merge closed stay closed. A merge made before 6 December 2026
-cannot be undone, because its record does not list what it moved.
+A merge made before 6 December 2026 cannot be undone, because its record does
+not list what it moved. A merge made before 20 December 2026 can be undone,
+but its record does not list the shared list memberships or the duplicate
+flags it closed, so those stay as the merge left them.
 
 Both the merge and its undo stay in the merge history and the audit log.
 

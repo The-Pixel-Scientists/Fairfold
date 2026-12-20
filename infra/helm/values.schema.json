@@ -146,7 +146,8 @@
         "console": { "$ref": "#/definitions/image" },
         "portal": { "$ref": "#/definitions/image" },
         "edge": { "$ref": "#/definitions/image" },
-        "backup": { "$ref": "#/definitions/image" }
+        "backup": { "$ref": "#/definitions/image" },
+        "postgres": { "$ref": "#/definitions/image" }
       }
     },
     "imagePullSecrets": { "type": "array", "items": { "$ref": "#/definitions/name" } },
@@ -195,7 +196,11 @@
             "removal": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$" }
           }
         },
-        "networkPolicy": { "$ref": "#/definitions/peer" }
+        "networkPolicy": { "$ref": "#/definitions/peer" },
+        "privateCa": {
+          "description": "The store's certificate comes from the authority in extraCaCertificates.",
+          "type": "boolean"
+        }
       }
     },
     "smtp": {
@@ -301,7 +306,8 @@
         "warehouseSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "mailLogSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupStoreCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
-        "backupSourceCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
+        "backupSourceCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "drillIdentity": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
       }
     },
     "mailLog": {
@@ -405,7 +411,8 @@
             "endpoint": { "type": "string" },
             "region": { "type": "string" },
             "bucket": { "type": "string" },
-            "networkPolicy": { "type": "object" }
+            "networkPolicy": { "type": "object" },
+            "privateCa": { "type": "boolean" }
           }
         },
         "keyId": { "type": "string" },
@@ -417,6 +424,50 @@
         },
         "scratchSize": { "type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$" },
         "activeDeadlineSeconds": { "type": "integer", "minimum": 600 },
+        "resources": { "$ref": "#/definitions/resources" },
+        "drill": {
+          "description": "The restore drill. It needs the backup turned on.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "schedule",
+            "databaseSize",
+            "scratchSize",
+            "activeDeadlineSeconds",
+            "resources"
+          ],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "schedule": {
+              "description": "Five cron fields, in UTC, or empty to run it by hand only.",
+              "type": "string",
+              "pattern": "^$|^[0-9*,/-]+( [0-9*,/-]+){4}$"
+            },
+            "databaseSize": { "type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$" },
+            "scratchSize": { "type": "string", "pattern": "^[0-9]+(Mi|Gi|Ti)$" },
+            "activeDeadlineSeconds": { "type": "integer", "minimum": 600 },
+            "resources": { "$ref": "#/definitions/resources" }
+          }
+        }
+      }
+    },
+    "firstRun": {
+      "description": "The first organisation and its administrator. Its settings are checked once enabled is true.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "slug", "name", "adminEmail", "modules", "mailCheck", "resources"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "slug": { "type": "string" },
+        "name": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "modules": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }
+        },
+        "mailCheck": { "type": "boolean" },
         "resources": { "$ref": "#/definitions/resources" }
       }
     },
@@ -495,6 +546,64 @@
               },
               "keyId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
               "recipients": { "$ref": "#/definitions/configMapKey" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "A store marked privateCa needs extraCaCertificates.",
+      "if": {
+        "anyOf": [
+          { "properties": { "storage": { "properties": { "privateCa": { "const": true } } } } },
+          {
+            "properties": {
+              "backup": {
+                "properties": { "store": { "properties": { "privateCa": { "const": true } } } }
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "extraCaCertificates": { "properties": { "configMap": { "$ref": "#/definitions/name" } } }
+        }
+      }
+    },
+    {
+      "description": "The restore drill needs the backup turned on, images.postgres and secrets.drillIdentity.",
+      "if": {
+        "properties": {
+          "backup": {
+            "properties": { "drill": { "properties": { "enabled": { "const": true } } } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "images": { "required": ["postgres"] },
+          "backup": { "properties": { "enabled": { "const": true } } },
+          "secrets": { "properties": { "drillIdentity": { "$ref": "#/definitions/name" } } }
+        }
+      }
+    },
+    {
+      "description": "The first organisation needs a slug, a name, the administrator's address and at least one tool.",
+      "if": { "properties": { "firstRun": { "properties": { "enabled": { "const": true } } } } },
+      "then": {
+        "properties": {
+          "firstRun": {
+            "properties": {
+              "slug": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 40,
+                "pattern": "^[a-z]([a-z0-9]|-[a-z0-9])+$"
+              },
+              "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "adminEmail": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+              "modules": { "minItems": 1 }
             }
           }
         }

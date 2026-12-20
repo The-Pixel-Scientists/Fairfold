@@ -187,6 +187,16 @@ export const cancelMailing = defineRoute({
   responses: { 200: mailingSchema },
 });
 
+export const retryMailing = defineRoute({
+  ...send,
+  ...mailing,
+  method: 'POST',
+  path: '/console/mailings/:mailingId/retry',
+  summary:
+    "Try a sent mailing's failed emails again, checking each person's consent again as it sends",
+  responses: { 200: mailingSchema },
+});
+
 export const listStories = defineRoute({
   ...read,
   method: 'GET',
@@ -455,6 +465,7 @@ export const engageRoutes = {
   removeMailing,
   sendMailing,
   cancelMailing,
+  retryMailing,
   listTemplates,
   createTemplate,
   updateTemplate,

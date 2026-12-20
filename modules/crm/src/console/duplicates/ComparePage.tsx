@@ -32,7 +32,7 @@ import { Outcome } from '../Outcome.tsx';
 import { useParam } from '../Gate.tsx';
 import { DUPLICATES_PATH, organisationPath, personPath } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
-import { fieldWords } from '../words.ts';
+import { fieldValueWords, fieldWords } from '../words.ts';
 import { movesWords } from './words.ts';
 
 type Field = MergePreview['fields'][number];
@@ -63,7 +63,8 @@ function Contact({
 
 const NO_LINKS: ReadonlySet<string> = new Set();
 
-const show = (value: string | null) => value ?? <span className="text-muted">Empty</span>;
+const show = (row: Field, value: string | null) =>
+  value === null ? <span className="text-muted">Empty</span> : fieldValueWords(row.fieldId, value);
 
 /** The two records side by side, from the server's preview. Opening it changes nothing. */
 function Compare({ kind, first, second }: { kind: PartyKind; first: string; second: string }) {
@@ -168,12 +169,12 @@ function Compare({ kind, first, second }: { kind: PartyKind; first: string; seco
     {
       key: 'survivor',
       header: `Keep: ${survivorName ?? 'first record'}`,
-      cell: (row) => show(row.survivor),
+      cell: (row) => show(row, row.survivor),
     },
     {
       key: 'loser',
       header: `Merge away: ${loserName ?? 'second record'}`,
-      cell: (row) => show(row.loser),
+      cell: (row) => show(row, row.loser),
     },
     {
       key: 'difference',

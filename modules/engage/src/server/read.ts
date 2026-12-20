@@ -31,6 +31,7 @@ export const mailingColumns = [
   'queued_at',
   'send_after',
   'completed_at',
+  'retries',
   'created_at',
   'updated_at',
 ] as const;
@@ -48,6 +49,7 @@ export interface MailingRow {
   readonly queued_at: Date | null;
   readonly send_after: Date | null;
   readonly completed_at: Date | null;
+  readonly retries: number;
   readonly created_at: Date;
   readonly updated_at: Date;
 }
@@ -112,6 +114,7 @@ export function toSummary(row: MailingRow, deliveries?: DeliveryCounts): Mailing
     queuedAt: row.queued_at === null ? null : iso(row.queued_at),
     sendAfter: row.send_after === null ? null : iso(row.send_after),
     completedAt: row.completed_at === null ? null : iso(row.completed_at),
+    retries: row.retries,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   };

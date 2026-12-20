@@ -14,7 +14,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { loadOrganisationHistory, loadPersonHistory } from './loaders.ts';
-import { fieldWords, formatMoment } from './words.ts';
+import { fieldValueWords, fieldWords, formatMoment } from './words.ts';
 
 type Read = (id: string, cursor?: string) => Promise<ValueHistoryPage>;
 
@@ -25,14 +25,20 @@ const none = (
   </>
 );
 
-const value = (text: string | null) =>
-  text === null ? none : <span className="block max-w-prose whitespace-pre-wrap">{text}</span>;
+const value = (row: ValueHistoryEntry, text: string | null) =>
+  text === null ? (
+    none
+  ) : (
+    <span className="block max-w-prose whitespace-pre-wrap">
+      {fieldValueWords(row.fieldId, text)}
+    </span>
+  );
 
 const columns: readonly Column<ValueHistoryEntry>[] = [
   { key: 'when', header: 'When', rowHeader: true, cell: (row) => formatMoment(row.changedAt) },
   { key: 'field', header: 'Detail', cell: (row) => fieldWords[row.fieldId] },
-  { key: 'before', header: 'Before', cell: (row) => value(row.previousValue) },
-  { key: 'after', header: 'After', cell: (row) => value(row.newValue) },
+  { key: 'before', header: 'Before', cell: (row) => value(row, row.previousValue) },
+  { key: 'after', header: 'After', cell: (row) => value(row, row.newValue) },
   {
     key: 'by',
     header: 'Changed by',
