@@ -123,4 +123,115 @@ describe('the console home', () => {
     );
     expect([...asked]).toEqual(['GET /console/reviews']);
   });
+
+  it('tells an administrator about rights requests, breaches, assessments and meetings', async () => {
+    stubApi({
+      [SESSION]: ok(
+        consoleSession({ roles: ['tenant_admin'], modules: ['privacy', 'governance'] }),
+      ),
+      'GET /console/privacy-overview/requests': ok({
+        open: 4,
+        overdue: 1,
+        dueThisWeek: 2,
+        dueThisMonth: 1,
+        dueLater: 0,
+        paused: 0,
+        closedLast90Days: 3,
+        soonest: [],
+      }),
+      'GET /console/privacy-overview/breaches': ok({
+        steps: { assess: 1, tell_ico: 0, tell_people: 0, done: 2 },
+        clockRunning: [
+          {
+            id: ids.round,
+            becameAwareAt: '2026-12-19T10:00:00.000Z',
+            step: 'assess',
+            hoursRemaining: 20,
+          },
+        ],
+      }),
+      'GET /console/privacy-overview/dpias': ok({
+        statuses: { draft: 1, in_review: 0, signed_off: 3, review_due: 1 },
+        reviews: [],
+      }),
+      'GET /console/governance-overview': ok({
+        today: '2026-12-20',
+        upcoming: [],
+        unfinished: [
+          {
+            id: ids.programme,
+            boardId: ids.round,
+            boardName: 'Board of trustees',
+            title: 'Autumn board',
+            heldOn: '2026-11-04',
+            status: 'held',
+            decisionCount: 2,
+          },
+        ],
+        unfinishedCount: 2,
+        meetingsThisYear: 6,
+        decisionsThisYear: 7,
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('1 rights request is overdue');
+    expect(titles[1]).toContain('1 breach may need reporting to the ICO');
+    expect(titles[1]).toContain('the first has 20 hours left of its 72');
+    expect(titles[2]).toContain('2 rights requests are due this week');
+    expect(titles[3]).toContain('1 impact assessment is due for review');
+    expect(titles[4]).toContain('2 meetings to finish');
+    expect(titles[4]).toContain('The oldest was on 4 November 2026.');
+    // One breach opens on itself.
+    expect(waiting.getByRole('link', { name: 'Act on them' }).getAttribute('href')).toBe(
+      `/northfield/privacy?view=breach&id=${ids.round}`,
+    );
+    expect(waiting.getByRole('link', { name: 'Finish them' }).getAttribute('href')).toBe(
+      '/northfield/governance',
+    );
+    // The administrator may not read applications, so the page does not promise grants.
+    expect(screen.getByText('What is waiting for you at Northfield Foundation.')).toBeTruthy();
+  });
+
+  it('gives someone who reads reports their dashboards, latest changed first', async () => {
+    const dashboard = (n: number, updatedAt: string) => ({
+      id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      name: `Dashboard ${String(n)}`,
+      description: n === 2 ? 'What we funded this year.' : null,
+      sharedWith: 'everyone',
+      teamId: null,
+      teamName: null,
+      mine: false,
+      updatedAt,
+      tiles: n,
+    });
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['analyst'], modules: ['insight'] })),
+      'GET /console/dashboards': ok({
+        dashboards: [
+          dashboard(1, '2026-10-01T10:00:00.000Z'),
+          dashboard(2, '2026-12-01T10:00:00.000Z'),
+          dashboard(3, '2026-11-01T10:00:00.000Z'),
+          dashboard(4, '2026-09-01T10:00:00.000Z'),
+          dashboard(5, '2026-08-01T10:00:00.000Z'),
+        ],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const section = within(await screen.findByRole('region', { name: 'Dashboards' }));
+    const names = section.getAllByRole('listitem').map((item) => item.textContent);
+    expect(names).toEqual([
+      'Dashboard 2What we funded this year.2 reports',
+      'Dashboard 3' + '3 reports',
+      'Dashboard 1' + '1 report',
+      'Dashboard 4' + '4 reports',
+    ]);
+    expect(section.getByRole('link', { name: 'Dashboard 2' }).getAttribute('href')).toBe(
+      '/northfield/insight?view=dashboard&id=5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c82',
+    );
+    expect(section.getByRole('link', { name: 'See all 5 dashboards' })).toBeTruthy();
+  });
 });

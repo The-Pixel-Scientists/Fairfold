@@ -9,10 +9,17 @@
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
-import { listChecks } from '@pixel-scientists/assure/contracts';
+import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
+import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getLadder, listGrants, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals } from '@pixel-scientists/grants/contracts';
+import { listDashboards } from '@pixel-scientists/insight/contracts';
+import {
+  getBreachOverview,
+  getDpiaOverview,
+  getRequestOverview,
+} from '@pixel-scientists/privacy/contracts';
 
 import { callApi } from '../api.ts';
 
@@ -40,7 +47,20 @@ export interface Home {
   currency: string;
   /** The member's own live grants, when they are grants officer on any. */
   mine: { grants: number; late: number } | null;
+  /** The dashboards the member may open, latest changed first, for a member who reads reports. */
+  dashboards: readonly HomeDashboard[] | null;
 }
+
+/** A dashboard the member may open from the home. */
+export interface HomeDashboard {
+  id: string;
+  name: string;
+  description: string | null;
+  tiles: number;
+}
+
+/** The most dashboards the home names; the rest are a link away. */
+export const HOME_DASHBOARDS = 4;
 
 /** What the home needs of the session. */
 export interface HomeAccess {
@@ -56,29 +76,56 @@ const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info:
 export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
-  const [reviews, approvals, ladder, unsent, all, mine, mineLate, payments, myTasks, checks] =
-    await Promise.all([
-      grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
-      can('platform.approvals.decide')
-        ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
-        : null,
-      readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
-      readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
-      readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
-      readsGrants
-        ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live' } }))
-        : null,
-      readsGrants
-        ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live', late: 'yes' } }))
-        : null,
-      on('finance') && can('finance.payments.read')
-        ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
-        : null,
-      can('platform.tasks.use') ? settle(callApi(getMyTasks, {})) : null,
-      on('assure') && can('assure.checklists.complete')
-        ? settle(callApi(listChecks, { query: {} }))
-        : null,
-    ]);
+  const [
+    reviews,
+    approvals,
+    ladder,
+    unsent,
+    all,
+    mine,
+    mineLate,
+    payments,
+    myTasks,
+    checks,
+    matches,
+    requests,
+    breaches,
+    dpias,
+    governance,
+    dashboards,
+  ] = await Promise.all([
+    grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
+    can('platform.approvals.decide')
+      ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
+      : null,
+    readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: { status: 'to_release' } })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: {} })) : null,
+    readsGrants ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live' } })) : null,
+    readsGrants
+      ? settle(callApi(listGrants, { query: { officer: 'me', status: 'live', late: 'yes' } }))
+      : null,
+    on('finance') && can('finance.payments.read')
+      ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
+      : null,
+    can('platform.tasks.use') ? settle(callApi(getMyTasks, {})) : null,
+    on('assure') && can('assure.checklists.complete')
+      ? settle(callApi(listChecks, { query: {} }))
+      : null,
+    on('assure') && can('assure.screening.read')
+      ? settle(callApi(listScreeningMatches, { query: { status: 'open' } }))
+      : null,
+    on('privacy') && can('privacy.requests.manage')
+      ? settle(callApi(getRequestOverview, {}))
+      : null,
+    on('privacy') && can('privacy.breaches.manage') ? settle(callApi(getBreachOverview, {})) : null,
+    on('privacy') && can('privacy.dpias.manage') ? settle(callApi(getDpiaOverview, {})) : null,
+    // Only a member who runs meetings is asked to finish one.
+    on('governance') && can('governance.records.read') && can('governance.meetings.manage')
+      ? settle(callApi(getGovernanceOverview, {}))
+      : null,
+    on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
+  ]);
 
   const tasks: Task[] = [];
   const add = (task: Task) => {
@@ -171,6 +218,97 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       action: 'Finish them',
     });
   }
+  if (matches !== null) {
+    add({
+      key: 'matches',
+      tone: 'warning',
+      count: matches.matches.length,
+      one: 'possible sanctions match to review',
+      other: 'possible sanctions matches to review',
+      detail:
+        matches.nextCursor === null
+          ? 'Screening found a name like one on a sanctions list. Decide whether it is them.'
+          : 'Screening found names like ones on a sanctions list. There are more than shown.',
+      to: '/assure/matches',
+      action: 'Review them',
+    });
+  }
+  if (requests !== null) {
+    add({
+      key: 'requests_overdue',
+      tone: 'danger',
+      count: requests.overdue,
+      one: 'rights request is overdue',
+      other: 'rights requests are overdue',
+      detail: 'Past the date the reply was due. Reply, or record why the clock is paused.',
+      to: '/privacy?view=requests',
+      action: 'Answer them',
+    });
+    add({
+      key: 'requests_week',
+      tone: 'warning',
+      count: requests.dueThisWeek,
+      one: 'rights request is due this week',
+      other: 'rights requests are due this week',
+      detail: 'Due today or within seven days.',
+      to: '/privacy?view=requests',
+      action: 'Answer them',
+    });
+  }
+  if (breaches !== null) {
+    const first = breaches.clockRunning[0];
+    if (first === undefined) {
+      add({
+        key: 'breaches_assess',
+        tone: 'warning',
+        count: breaches.steps.assess,
+        one: 'personal data breach to assess',
+        other: 'personal data breaches to assess',
+        detail: 'Decide how serious each one is, and whether the ICO must be told.',
+        to: '/privacy?view=breaches',
+        action: 'Assess them',
+      });
+    } else {
+      add({
+        key: 'breaches_clock',
+        tone: 'danger',
+        count: breaches.clockRunning.length,
+        one: 'breach may need reporting to the ICO',
+        other: 'breaches may need reporting to the ICO',
+        detail: `The ICO has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
+        to: viewOf('breach', first.id, breaches.clockRunning.length),
+        action: 'Act on them',
+      });
+    }
+  }
+  if (dpias !== null) {
+    add({
+      key: 'dpia_reviews',
+      tone: 'warning',
+      count: dpias.statuses.review_due,
+      one: 'impact assessment is due for review',
+      other: 'impact assessments are due for review',
+      detail: 'Signed off, and past the date set to look at them again.',
+      to: '/privacy?view=dpias',
+      action: 'Review them',
+    });
+  }
+  if (governance !== null) {
+    const oldest = governance.unfinished[0];
+    add({
+      key: 'meetings',
+      tone: 'info',
+      count: governance.unfinishedCount,
+      one: 'meeting to finish',
+      other: 'meetings to finish',
+      detail:
+        oldest === undefined
+          ? 'Record the decisions and attendance, then approve the minutes.'
+          : `Record the decisions and attendance, then approve the minutes. The oldest was on ${words(oldest.heldOn)}.`,
+      to: '/governance',
+      action: 'Finish them',
+    });
+  }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;
     add({
@@ -234,8 +372,21 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       mine === null || mine.totals.grants === 0
         ? null
         : { grants: mine.totals.grants, late: mineLate?.totals.grants ?? 0 },
+    dashboards:
+      dashboards === null
+        ? null
+        : [...dashboards.dashboards]
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .map(({ id, name, description, tiles }) => ({ id, name, description, tiles })),
   };
 }
+
+/** Hours as words: "1 hour", "30 hours". */
+const hours = (count: number) => `${String(count)} hour${count === 1 ? '' : 's'}`;
+
+/** One privacy record when there is only one, else the list it is in. */
+const viewOf = (view: 'breach', id: string, count: number) =>
+  count === 1 ? `/privacy?view=${view}&id=${id}` : '/privacy?view=breaches';
 
 const MONTHS = [
   'January',
