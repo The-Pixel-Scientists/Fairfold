@@ -308856,6 +308856,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "icoNeeded": { "type": ["boolean", "null"] },
                           "icoNotified": { "type": "boolean" }
                         },
                         "required": [
@@ -308865,6 +308866,7 @@
                           "specialCategory",
                           "clock",
                           "riskLevel",
+                          "icoNeeded",
                           "icoNotified"
                         ],
                         "additionalProperties": false

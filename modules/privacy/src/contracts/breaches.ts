@@ -186,7 +186,12 @@ export const breachPageSchema = z.strictObject({
         specialCategory: true,
         clock: true,
       })
-      .extend({ riskLevel: z.enum(riskLevels).nullable(), icoNotified: z.boolean() }),
+      .extend({
+        riskLevel: z.enum(riskLevels).nullable(),
+        /** Whether the current assessment says to tell the ICO; null before any assessment. */
+        icoNeeded: z.boolean().nullable(),
+        icoNotified: z.boolean(),
+      }),
   ),
   nextCursor: cursorSchema.nullable(),
 });

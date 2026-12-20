@@ -190,6 +190,7 @@ describe('the privacy screens', () => {
               specialCategory: false,
               clock: { deadline: '2026-12-09T15:15:00.000Z', hoursRemaining: 0, late: true },
               riskLevel: null,
+              icoNeeded: null,
               icoNotified: false,
             },
           ],

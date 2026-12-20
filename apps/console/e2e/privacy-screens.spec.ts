@@ -325,6 +325,7 @@ test.describe('breaches and the 72-hour clock', () => {
                     specialCategory: true,
                     clock: breach().clock,
                     riskLevel: null,
+                    icoNeeded: null,
                     icoNotified: false,
                   },
                 ]
@@ -525,10 +526,14 @@ test.describe('DPIAs, records of processing and consent', () => {
     const stub = await stubPrivacy(page, {}, processingAnswers());
     await page.goto(`${HOME}?view=processing`);
 
+    // The record is folded by tool, with each tool's counts on its heading.
+    const tool = page.locator('summary').filter({ hasText: 'Organisations and people' });
+    await expect(tool).toContainText('1 table, 1 with personal data', slow);
+    await tool.click();
     const record = page.getByRole('table', {
-      name: 'Record of processing, one row for each table',
+      name: 'Organisations and people: record of processing, one row for each table',
     });
-    await expect(record).toContainText('party.person', slow);
+    await expect(record).toContainText('party.person');
     await expect(record).toContainText('Keep a master record of people');
     await expect(record).toContainText('Legitimate interests');
     await expect(record.getByRole('button')).toHaveCount(0);
