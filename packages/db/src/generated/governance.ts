@@ -103,6 +103,7 @@ export interface GovernanceDelegationRule {
   created_by: string;
   currency: Generated<string>;
   duty: string;
+  ends_on: Timestamp | null;
   holder_board_id: string | null;
   holder_kind: string;
   holder_role: string | null;

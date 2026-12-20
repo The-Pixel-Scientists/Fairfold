@@ -122,6 +122,7 @@ export const governance = {
     holder_team_id: internal,
     holder_board_id: internal,
     note: internal,
+    ends_on: internal,
     ...changed,
   },
   'governance.board_member': {

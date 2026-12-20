@@ -391,7 +391,9 @@ async function writeGovernance(writer: PartWriter): Promise<void> {
           approvers: 2,
           holder_kind: 'board',
           holder_board_id: committeeId,
-          note: 'Two members of the committee, neither with an interest in the application.',
+          note: 'Two members of the committee, neither with an interest in the application. Given until the trustees review the scheme at their annual meeting.',
+          // Ends soon, so Governance's overview asks someone to renew it.
+          ends_on: dateFromNow(41),
         },
         {
           duty: 'Approve an award of any size',
@@ -409,6 +411,7 @@ async function writeGovernance(writer: PartWriter): Promise<void> {
           holder_kind: 'role',
           holder_role: 'payments_approver',
           note: 'A run above £50,000 goes to the treasurer as well.',
+          ends_on: dateFromNow(285),
         },
         {
           duty: 'Sign the annual report and accounts',

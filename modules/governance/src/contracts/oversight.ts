@@ -15,6 +15,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
+import { delegationRuleSchema } from './delegations.ts';
 import { memberSchema } from './members.ts';
 import { meetingStatuses } from './meetings.ts';
 import { governanceMessages, says } from './messages.ts';
@@ -154,7 +155,8 @@ const overviewMeetingSchema = z.object({
 
 /**
  * Governance at a glance (#243): the next meetings, the meetings whose
- * decisions and minutes still need finishing, and this year's counts.
+ * decisions and minutes still need finishing, this year's counts, and the
+ * delegated authority about to lapse.
  */
 export const governanceOverviewSchema = z.object({
   /** The funder's today, which every date here is counted from. */
@@ -167,6 +169,11 @@ export const governanceOverviewSchema = z.object({
   /** Meetings held, and decisions recorded at them, since 1 January. */
   meetingsThisYear: z.int().min(0),
   decisionsThisYear: z.int().min(0),
+  /**
+   * Delegated authority ending within DELEGATION_WARNING_DAYS, or ended and
+   * not yet renewed or removed, soonest first.
+   */
+  delegationsEnding: z.array(delegationRuleSchema),
 });
 
 export type GovernanceOverview = z.infer<typeof governanceOverviewSchema>;

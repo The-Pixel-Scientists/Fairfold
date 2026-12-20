@@ -16,8 +16,10 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { delegatedActionLabels } from '../contracts/index.ts';
 import type {
   Board,
+  DelegationRule,
   GovernanceOverview,
   OverviewMeeting,
   TermsEnding,
@@ -96,6 +98,58 @@ const daysFrom = (from: string, to: string) =>
 
 const plural = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
+
+const delegationColumns: readonly Column<DelegationRule>[] = [
+  { key: 'duty', header: 'What is approved', rowHeader: true, cell: (rule) => rule.duty },
+  {
+    key: 'action',
+    header: 'Applies to',
+    cell: (rule) => (rule.action === null ? <None /> : delegatedActionLabels[rule.action]),
+  },
+  { key: 'holder', header: 'Held by', cell: (rule) => rule.holderName },
+  {
+    key: 'until',
+    header: 'Holds until',
+    cell: (rule) => {
+      const days = rule.daysLeft ?? 0;
+      return (
+        <span className="flex flex-wrap items-baseline gap-2">
+          {rule.endsOn === null ? <None /> : formatDay(rule.endsOn)}
+          <Tag tone={days < 0 ? 'danger' : 'warning'}>
+            {days < 0
+              ? `Ended ${String(-days)} ${days === -1 ? 'day' : 'days'} ago`
+              : days === 0
+                ? 'Ends today'
+                : `In ${String(days)} days`}
+          </Tag>
+        </span>
+      );
+    },
+  },
+];
+
+/** Delegated authority ending within 90 days, or ended and not yet renewed or removed. */
+function DelegationsEndingSection({ rules }: { rules: readonly DelegationRule[] }) {
+  if (rules.length === 0) return null;
+  const ended = rules.filter((rule) => (rule.daysLeft ?? 0) < 0).length;
+  return (
+    <Section title="Delegated authority ending">
+      <p className="text-body text-ink">
+        {ended === 1 && '1 rule has ended and no longer counts. '}
+        {ended > 1 && `${String(ended)} rules have ended and no longer count. `}
+        Renew each one by changing its date, or remove it, under{' '}
+        <Link to={DELEGATIONS_PATH}>Delegated authority</Link>.
+      </p>
+      <DataTable
+        caption="Delegated authority ending within 90 days, soonest first"
+        captionHidden
+        columns={delegationColumns}
+        rows={rules}
+        rowKey={(rule) => rule.id}
+      />
+    </Section>
+  );
+}
 
 const meetingColumn: Column<OverviewMeeting> = {
   key: 'meeting',
@@ -289,6 +343,7 @@ function Boards() {
               </>
             )}
             <TermsEndingSection seats={seats} />
+            <DelegationsEndingSection rules={overview.delegationsEnding} />
             {boards.length === 0 ? (
               <EmptyState title="No boards or groups yet">
                 <p>

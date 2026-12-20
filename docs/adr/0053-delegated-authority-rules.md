@@ -69,3 +69,18 @@ Option 3.
   and when; reading the rules as they stood on a past date is not built.
 - Free-text kinds and outcomes cannot be counted reliably in a report until
   the warehouse contract says how to group them.
+
+## Amendment, 20 December 2026: rules that end
+
+Aaron decided on 20 December 2026 that delegated authority should be able
+to lapse, since a scheme of delegation is usually reviewed each year.
+
+- A rule may carry `endsOn`, its last day (migration 0382). Most have none.
+- From the day after, `delegationFor` no longer counts it. Where every rule
+  for an approval has ended, the answer is `rules` with none listed, so no
+  one may approve it until a rule is renewed. Lapsed authority is not handed
+  to the default of two approvers, which could be weaker than the rule that
+  ended.
+- Governance's overview lists the rules ending within 90 days, or ended, so
+  the lapse is seen coming. Renewing is changing the date; the audit log
+  keeps the old one.

@@ -7,6 +7,7 @@ import {
   approvedBy,
   covers,
   delegationRuleInputSchema,
+  inForce,
   type DelegationAnswer,
   type DelegationRule,
 } from './delegations.ts';
@@ -33,6 +34,8 @@ const rule = (change: Partial<DelegationRule>): DelegationRule => ({
   holder: 'programme_manager',
   holderName: 'Programme manager',
   note: '',
+  endsOn: null,
+  daysLeft: null,
   createdAt: '2026-12-06T12:00:00.000Z',
   updatedAt: '2026-12-06T12:00:00.000Z',
   ...change,
@@ -46,9 +49,24 @@ const firstMessage = (value: unknown) => {
 
 describe('a delegation rule', () => {
   it('takes a duty in any words, with or without an approval and a ceiling', () => {
-    expect(delegationRuleInputSchema.parse(input)).toEqual(input);
+    expect(delegationRuleInputSchema.parse(input)).toEqual({ ...input, endsOn: null });
     const open = { ...input, duty: 'Sign a lease', action: null, ceilingMinor: null };
-    expect(delegationRuleInputSchema.parse(open)).toEqual(open);
+    expect(delegationRuleInputSchema.parse(open)).toEqual({ ...open, endsOn: null });
+  });
+
+  it('may end on a given day, or never', () => {
+    const ending = { ...input, endsOn: '2027-03-31' };
+    expect(delegationRuleInputSchema.parse(ending)).toEqual(ending);
+    expect(delegationRuleInputSchema.safeParse({ ...input, endsOn: '31/03/2027' }).success).toBe(
+      false,
+    );
+  });
+
+  it('holds through its last day, and not after', () => {
+    expect(inForce({ daysLeft: null })).toBe(true);
+    expect(inForce({ daysLeft: 30 })).toBe(true);
+    expect(inForce({ daysLeft: 0 })).toBe(true);
+    expect(inForce({ daysLeft: -1 })).toBe(false);
   });
 
   it.each([
