@@ -4,7 +4,10 @@
 // Reporting opens on something to run rather than an empty list. Each report
 // reads one warehouse table, as the report builder would save it, with its
 // first configuration version. The dashboard leads with what was decided,
-// the awards by programme and how many were made each quarter (#244).
+// the awards by programme and how many were made each quarter (#244), then
+// the money paid each quarter, which agrees with Grants' own total (#272).
+// Payments by status stays a saved report: it counts only what was sent
+// through Payments.
 
 import { randomUUID } from 'node:crypto';
 
@@ -53,6 +56,16 @@ const reports: readonly DemoReport[] = [
     groupBy: ['status', 'currency'],
   },
   {
+    key: 'paid',
+    name: 'Paid to grantees, by quarter',
+    description:
+      'Money paid on grants in each quarter, whether recorded on the grant or paid through Payments.',
+    source: 'grants_payment',
+    measures: ['sum.amount_minor'],
+    groupBy: ['quarter.settled_on', 'currency'],
+    present: ['settled_on'],
+  },
+  {
     key: 'awards_programme',
     name: 'Awards by programme',
     description: 'Grants released, counted and totalled for each programme, in each currency.',
@@ -83,7 +96,7 @@ const tiles: readonly { report: string; chart: 'bar' | 'table' }[] = [
   { report: 'outcomes', chart: 'bar' },
   { report: 'awards_programme', chart: 'bar' },
   { report: 'awards_time', chart: 'bar' },
-  { report: 'payments', chart: 'table' },
+  { report: 'paid', chart: 'bar' },
   { report: 'applications', chart: 'table' },
   { report: 'organisations', chart: 'bar' },
 ];

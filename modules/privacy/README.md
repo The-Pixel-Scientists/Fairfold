@@ -28,8 +28,6 @@ keeps a record of each job and gives no legal advice.
 - Statutory retention periods for privacy records.
 - Reminders about request, breach and review deadlines. Until then the
   overview shows what is due first.
-- Bank holidays and other days off in the request clock. Until a funder can
-  record them, only a weekend moves a due date.
 
 ## Switching it on
 

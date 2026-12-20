@@ -3,7 +3,7 @@
 import { Notice } from '@pixel-scientists/ui';
 import { withheldMessage } from '../../contracts/index.ts';
 import type { MonitoringCell, MonitoringReport } from '../../contracts/index.ts';
-import { plainName } from '../format.ts';
+import { answerWords, plainName, questionWords } from '../format.ts';
 import { MonitoringChart } from './MonitoringChart.tsx';
 import { cellText } from './suppressed.ts';
 
@@ -36,7 +36,11 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
     );
   }
   const { columns, rows, totals } = result.table;
-  const caption = `${title}: ${plainName(report.question)}, disclosure rule ${version}`;
+  const rule =
+    disclosureRule.version === null
+      ? 'the platform’s disclosure rule'
+      : `disclosure rule ${version}`;
+  const caption = `${title}: ${questionWords(report.question)} (${rule})`;
   const cell = (value: MonitoringCell, key: string) => (
     <td key={key} className={td}>
       {cellText(value, threshold)}
@@ -73,7 +77,7 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
             {rows.map((row) => (
               <tr key={row.option}>
                 <th scope="row" className={th}>
-                  {plainName(row.option)}
+                  {answerWords(report.question, row.option)}
                 </th>
                 {row.cells.map((value, index) => cell(value, `${row.option}-${String(index)}`))}
                 {cell(row.total, `${row.option}-total`)}
@@ -98,7 +102,10 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
       </p>
       <MonitoringChart
         caption={`Total for each answer, ${version}`}
-        rows={rows.map((row) => ({ label: plainName(row.option), total: row.total }))}
+        rows={rows.map((row) => ({
+          label: answerWords(report.question, row.option),
+          total: row.total,
+        }))}
         threshold={threshold}
       />
     </div>

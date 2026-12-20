@@ -58,10 +58,14 @@ describe('assure routes', () => {
           "GET /console/applications/:applicationId/checklists assure.checklists.complete",
           "GET /console/applications/:applicationId/checklists/:checklistId assure.checklists.complete",
           "PUT /console/applications/:applicationId/checklists/:checklistId assure.checklists.complete",
+          "POST /console/checklist-files assure.checklists.complete",
+          "GET /console/applications/:applicationId/checklists/:checklistId/files/:fileId assure.checklists.complete",
           "GET /console/visits assure.visits.manage",
           "POST /console/visits assure.visits.manage",
           "GET /console/visits/:visitId assure.visits.manage",
           "PUT /console/visits/:visitId assure.visits.manage",
+          "POST /console/visit-files assure.visits.manage",
+          "GET /console/visits/:visitId/evidence/:fileId assure.visits.manage",
           "GET /console/risk-settings assure.checklists.manage",
           "PUT /console/risk-settings assure.checklists.manage",
           "GET /console/applications/:applicationId/risk assure.checklists.complete",
@@ -78,7 +82,7 @@ describe('assure routes', () => {
 
   it('make every create and every queued job idempotent', () => {
     const queued = routes.filter((route) => 201 in route.responses || 202 in route.responses);
-    expect(queued.map((route) => route.path)).toHaveLength(8);
+    expect(queued.map((route) => route.path)).toHaveLength(10);
     for (const route of queued) expect(route.idempotent, route.path).toBe(true);
   });
 

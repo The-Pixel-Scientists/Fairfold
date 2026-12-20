@@ -13,11 +13,11 @@ not give legal advice.
 
 ## What is available now
 
-Withdrawing answers works in this release. Choosing a form for a round, and an
-applicant saving answers, are completed in a later release. The screens exist,
-but the server does not yet store which form a round uses. Until then, a round
-shows no equality monitoring questions to applicants. Totals are read in the
-insight tool, and its report screens are not part of this release.
+Everything in this guide works: choosing a form for a round, applicants
+answering and withdrawing, and reading totals in the Reporting tool. One limit
+remains. A monitoring report counts one question for one round. Totals across
+a programme or a financial year, and breakdowns by outcome or stage, are not
+built yet.
 
 ## Set up a form
 
@@ -120,15 +120,15 @@ They apply to every total.
   hidden too, until no row or column can be worked out. This is secondary
   suppression. A cell marked "Fewer than 10" can therefore hold more people
   than that.
-- **Whole groups.** In a breakdown by outcome, a cell holding all or none of its
-  group is hidden, because it would tell someone who knows one person's answer
-  what happened to them.
+- **Whole groups.** Breakdowns by outcome are not built yet. When they are, a
+  cell holding all or none of its group will be hidden, because it would tell
+  someone who knows one person's answer what happened to them.
 - **Small tables.** A table with fewer than 20 responses is withheld whole:
   "Too few responses to show this report. Choose a wider filter."
 - **Closed rounds.** Totals count only rounds closed for monitoring, so figures
   do not move while answers change.
-- **Filters.** A report uses one filter at most: a programme, a round, or a
-  financial year. Questions are never crossed with each other.
+- **One round.** A report counts one question for one round. Questions are
+  never crossed with each other.
 - **Repeat reports.** A report is refused if comparing it with earlier ones
   would reveal a small group. It says "This report can't be shown now, because
   it could be set against earlier reports to reveal a small group. Choose a
@@ -138,7 +138,7 @@ Your funder can raise the 10 and the 20. It cannot lower them.
 
 ### Worked example
 
-Riverside Youth Trust's programme had 134 responses to "Do you consider
+A round of Riverside Youth Trust's programme had 134 responses to "Do you consider
 yourself to be disabled?". The true counts are below.
 
 | Answer            | True count |
@@ -159,12 +159,13 @@ hidden too. The report shows:
 | Prefer not to say | Fewer than 10 |
 | Total             | 134           |
 
-Yes is 41, but nothing in the report says so. Report over a wider programme or
-a financial year to see more.
+Yes is 41, but nothing in the report says so. A round with more responses
+shows more.
 
 ## Checklist
 
 - Tell applicants in your privacy notice that you collect monitoring answers.
 - Give the Data protection lead role to one or two people who do not assess
   applications.
-- Report over programmes or financial years rather than single small rounds.
+- Expect a small round to show little: a round with fewer than 20 responses is
+  withheld whole.

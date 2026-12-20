@@ -72,6 +72,7 @@ const response = {
   applicationId: application,
   version: versionOne,
   answers: {},
+  files: [],
   complete: false,
   savedAt: null,
 };
@@ -144,7 +145,9 @@ test.describe('flags', () => {
     await stub(page);
     await page.goto(`/northfield/assure/applications/${application}`);
 
-    await expect(page.getByText('Has a similar name to another record')).toBeVisible();
+    await expect(
+      page.getByText('Has a similar name to another record', { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(/Nothing has been blocked or held/)).toBeVisible();
     await expect(page.getByRole('button', { name: /merge|verify|block/i })).toHaveCount(0);
   });

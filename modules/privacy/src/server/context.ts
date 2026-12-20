@@ -59,8 +59,8 @@ export interface PrivacyDependencies {
   readonly tenantTimeZone: (tx: Tx, tenant: string) => Promise<string>;
   /** The one server clock every deadline is judged by, so a test can fix it. */
   readonly now: () => Date;
-  /** Bank holidays and other days off, `YYYY-MM-DD`, for the rights request clock. Weekends need no entry. */
-  readonly nonWorkingDates: (tx: Tx) => Promise<ReadonlySet<string>>;
+  /** The funder's own days off, `YYYY-MM-DD`, for the rights request clock. Weekends need no entry. */
+  readonly nonWorkingDates: (tx: Tx, tenant: string) => Promise<ReadonlySet<string>>;
 }
 
 export interface Args<I> {

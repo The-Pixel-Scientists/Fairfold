@@ -42,7 +42,7 @@ function Drafts({ roundId }: { roundId: string }) {
       <WhenLoaded state={state} label="Loading applications" retry={retry}>
         {({ applications }) => (
           <DataTable
-            caption="Applications staff are filling in"
+            caption="Applications staff are filling in, one row for each application"
             captionHidden
             columns={[
               {

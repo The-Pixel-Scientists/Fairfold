@@ -53,6 +53,7 @@ describe('insight routes', () => {
         'GET /console/reports/:reportId',
         'POST /console/reports/:reportId/runs',
         'GET /console/report-runs/:runId',
+        'GET /console/monitoring-rounds',
         'GET /console/data-contracts',
         'GET /console/dashboards',
         'GET /console/dashboard-teams',

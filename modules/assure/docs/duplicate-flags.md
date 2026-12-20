@@ -33,7 +33,8 @@ You need "Review and dismiss duplicate application flags".
 
 1. Open the application's **Due diligence** page.
 2. Read the **Possible duplicates** panel. It says "Flags are advisory" and
-   lists each flag with **Why it was flagged** and when it was **Raised**.
+   lists each flag with **Why it was flagged**, when it was **Raised** and
+   its **Status**: Open or Dismissed.
 3. Choose **Review in duplicates** to look at the two records in the CRM.
    There you decide whether they are the same.
 
@@ -45,9 +46,19 @@ then. If you change a record, the flags change with it.
 
 ## Dismiss a flag
 
-Dismissing a flag with a reason is not available yet. The panel has no
-**Dismiss flag** button, and the software does not store a dismissal. A flag
-that is still true appears each time you open the panel.
+When a flag needs no action, dismiss it with a reason. You need "Review and
+dismiss duplicate application flags".
+
+1. Choose **Dismiss** beside the flag.
+2. Choose why: they are different organisations, they are different people,
+   they are related but separate records, or it is a duplicate that is
+   allowed.
+3. Choose **Dismiss flag**. The panel says "Flag dismissed."
+
+A dismissed flag stays in the list with its **Status** as Dismissed, the
+reason and the date. It comes back dismissed whenever the same two records
+match in the same way. A dismissal cannot be undone, and it changes neither
+record. It is recorded in the audit log under your name.
 
 ## Merging records
 

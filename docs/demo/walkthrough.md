@@ -174,6 +174,10 @@ prepares the files a funder publishes.
 - A report shows its figures as soon as it opens. **Create report** picks
   what to count, how to group it and whether to chart it; **Dashboards**
   puts saved reports side by side.
+- The three **Applicants’** reports count equality monitoring answers, and
+  run only when she chooses **Run report**. The age report hides its small
+  groups, and the report on a round of four applications is withheld whole,
+  so nobody can be picked out.
 - **Publication runs** prepares a 360Giving file of the funder's grants, or
   draft figures for its accounts or annual return, for a named person to
   check and submit. Nothing is sent anywhere by Fairfold.

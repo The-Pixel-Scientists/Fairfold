@@ -42,9 +42,44 @@ A report grouped by month, quarter or year alone shows its figures over time:
 a column for each period, oldest on the left, with a row in the table for
 every period from the first to the latest, including the ones where nothing
 happened. Months and years are counted in your funder's time zone.
+A report over time can also be grouped by **Currency**, as long as every
+row it reads is in the same currency.
+
+### Money paid to grantees
+
+To report what has actually been paid, read the **Grants payment** table,
+add up **Sum of amount** and group by **Settled on, by quarter** (or month,
+or year) and **Currency**. **Settled on** is the day an instalment was paid,
+whichever way it went out: the day someone marked it paid on the grant, or,
+for an instalment sent to Payments, the day the bank paid it. Instalments
+not yet paid have no settled date and are left out of the periods.
+
+The **Finance payment** table holds only what was sent to Payments, with its
+own **Paid on**. Use it to report on payment runs and the bank, not on
+everything paid to grantees, because instalments marked paid on the grant
+never reach it.
 
 Every change to a report is kept. Its history shows what changed, by whom and
 when.
+
+## Count equality monitoring answers
+
+An equality monitoring report counts the answers to one monitoring question
+in one round, and hides every group too small to show. Making one needs the
+role that sets up reports; running it needs the role that may see monitoring
+totals.
+
+1. Under **Reports**, choose **Create report**, then **Equality monitoring
+   report**.
+2. Give it a **Name**.
+3. In **Question**, choose the question, such as **What is your age?**.
+4. In **Round**, choose the round. Only rounds with an equality monitoring
+   form are listed; a round's form is chosen on the round's page.
+5. Save it, then choose **Run report**. It counts nothing until the round has
+   closed, and shows no figures for a round with too few answers.
+
+A report cannot yet break the answers down by outcome or stage, or count
+more than one round.
 
 ## Dashboards
 

@@ -39,6 +39,8 @@ type MonitoringTables = {
   };
   'grants.round': {
     id: string;
+    programme_id: string;
+    title: string;
     closes_at: Date;
     timezone: string;
     monitoring_form_version_id: string | null;
@@ -52,6 +54,7 @@ type MonitoringTables = {
     closes_at: Date | null;
     revoked_at: Date | null;
   };
+  'grants.programme': { id: string; title: string };
   'app.tenant_module': { module: string; enabled: boolean };
 };
 

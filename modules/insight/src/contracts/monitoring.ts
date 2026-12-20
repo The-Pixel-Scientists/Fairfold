@@ -160,3 +160,19 @@ export const monitoringReportSchema = z
   });
 
 export type MonitoringReport = z.infer<typeof monitoringReportSchema>;
+
+/** The rounds a monitoring report can count: each round with a monitoring form, latest first. */
+export const monitoringRoundsSchema = z.strictObject({
+  rounds: z
+    .array(
+      z.strictObject({
+        id: idSchema,
+        title: z.string().max(200),
+        programmeTitle: z.string().max(200),
+        closesAt: z.iso.datetime(),
+      }),
+    )
+    .max(500),
+});
+
+export type MonitoringRounds = z.infer<typeof monitoringRoundsSchema>;

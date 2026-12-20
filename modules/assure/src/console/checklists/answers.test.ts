@@ -24,6 +24,7 @@ const response: ChecklistResponse = {
     ],
   },
   answers: { [id(13)]: { kind: 'file', fileIds: [id(20)] } },
+  files: [],
   complete: false,
   savedAt: null,
 };

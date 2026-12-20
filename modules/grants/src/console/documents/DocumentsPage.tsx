@@ -177,7 +177,7 @@ function ImportsTable({ imports }: { imports: readonly HistoricImport[] }) {
   }
   return (
     <DataTable
-      caption="Historic file imports"
+      caption="Historic file imports, one row for each import"
       captionHidden
       columns={columns}
       rows={imports}

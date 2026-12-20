@@ -47,8 +47,8 @@ import {
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 import {
-  grantsWarehouse,
   monitoringCounts,
+  monitoringRounds,
   publicationFigures,
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
@@ -67,11 +67,12 @@ import { route } from '../routes/register.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
+import { grantsWarehouseWithPayments } from './grants-warehouse.ts';
 import type { ModuleFactory } from './types.ts';
 
 const contributions: readonly Contribution[] = [
   partyWarehouse,
-  grantsWarehouse,
+  grantsWarehouseWithPayments,
   formsWarehouse,
   impactWarehouse,
   financeWarehouse,
@@ -193,6 +194,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
     notFound: platform.notFound,
     refuse: platform.refuse,
     monitoringCounts,
+    monitoringRounds,
     warehouseRows,
   });
   const publications = regulatoryHandlers({
@@ -294,6 +296,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       route(routes.runReport, insight.runReport),
       route(routes.getReportRun, insight.getReportRun),
       route(routes.runMonitoringReport, insight.runMonitoringReport),
+      route(routes.listMonitoringRounds, insight.listMonitoringRounds),
       route(routes.getMonitoringReportRun, insight.getMonitoringReportRun),
       route(routes.listPublicationRuns, publications.listPublicationRuns),
       route(routes.preparePublicationRun, publications.preparePublicationRun, {

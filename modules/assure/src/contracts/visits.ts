@@ -11,6 +11,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { fileTypes, fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 import { assureMessages } from './messages.ts';
@@ -77,7 +78,8 @@ export const visitSchema = z.strictObject({
   attendeePersonIds: z.array(idSchema),
   findings: z.string(),
   followUps: z.array(followUpSchema),
-  evidence: z.array(evidenceSchema),
+  /** Each file with its name, or null where the file has been erased. */
+  evidence: z.array(evidenceSchema.extend({ name: z.string().nullable() })),
   recordedAt: timestampSchema,
   updatedAt: timestampSchema,
 });
@@ -158,4 +160,30 @@ export const updateVisit = defineRoute({
   responses: { 200: visitSchema },
 });
 
-export const visitRoutes = { listVisits, createVisit, getVisit, updateVisit } as const;
+export const uploadVisitFile = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/visit-files',
+  summary: "Upload a file to add to a visit's evidence, scanned before it is stored",
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: fileViewSchema },
+});
+
+export const downloadVisitEvidence = defineRoute({
+  ...manage,
+  params: z.strictObject({ visitId: idSchema, fileId: idSchema }),
+  method: 'GET',
+  path: '/console/visits/:visitId/evidence/:fileId',
+  summary: "Download one of a visit's evidence files, recording the read",
+  responses: { 200: { raw: fileTypes } },
+});
+
+export const visitRoutes = {
+  listVisits,
+  createVisit,
+  getVisit,
+  updateVisit,
+  uploadVisitFile,
+  downloadVisitEvidence,
+} as const;

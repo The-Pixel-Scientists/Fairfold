@@ -56,7 +56,11 @@ import {
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
 import { getWarehouseSnapshot, warehouseFeedRoutes } from '@pixel-scientists/domain/warehouse';
-import { currencyRoutes, recordListDownload } from '@pixel-scientists/domain/platform';
+import {
+  currencyRoutes,
+  daysOffRoutes,
+  recordListDownload,
+} from '@pixel-scientists/domain/platform';
 import { questionBankRoutes } from '@pixel-scientists/domain/platform/questions';
 import { ssoAdminRoutes } from '@pixel-scientists/domain/auth';
 import { approvalRoutes, approvalSettingsRoutes } from '@pixel-scientists/domain/workflow';
@@ -226,6 +230,7 @@ describe('composeModules', () => {
       recordListDownload,
       ...Object.values(questionBankRoutes),
       ...Object.values(currencyRoutes),
+      ...Object.values(daysOffRoutes),
       getPublicTenant,
       getThemeCss,
       getLogo,

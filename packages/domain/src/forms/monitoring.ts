@@ -6,9 +6,11 @@
 // funder chooses which questions a round's form uses and in what order, and
 // cannot add one or change one's wording or options: a new question is added
 // here, under a new field id, after review against ADR 0032. The ids are
-// stable, since answers are keyed by them (rule 7).
+// stable, since answers are keyed by them (rule 7). Grants builds a round's
+// monitoring form from it, and Reporting words its reports with it.
 
-import type { FormDefinition, Question } from '@pixel-scientists/domain/forms';
+import type { Question } from './definition.ts';
+import type { FormDefinition } from './rules.ts';
 
 /** The option every monitoring choice question has. */
 export const preferNotToSay = { value: 'prefer_not_to_say', label: 'Prefer not to say' } as const;
@@ -84,6 +86,13 @@ const questions = [
   ]),
 ];
 
+/** A question's own words for its answer, such as "25 to 34" for `25_34`. */
+export function monitoringAnswerLabel(question: string, option: string): string | undefined {
+  const field = monitoringQuestions.get(question);
+  if (field === undefined || !('options' in field)) return undefined;
+  return field.options.find(({ value }) => value === option)?.label;
+}
+
 /** The set, by field id, in the order the starting template asks them. */
 export const monitoringQuestions: ReadonlyMap<string, Question> = new Map(
   questions.map((field) => [field.id, field]),
@@ -97,7 +106,8 @@ export function monitoringTemplate(): FormDefinition {
         id: 's_monitoring',
         title: 'Equality monitoring',
         conditions: [],
-        fields: structuredClone(questions),
+        // A copy, so a funder's trimming never touches the set itself.
+        fields: JSON.parse(JSON.stringify(questions)) as Question[],
       },
     ],
   };

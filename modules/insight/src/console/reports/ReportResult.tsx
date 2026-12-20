@@ -53,14 +53,27 @@ function groupCell(
   return name ?? showGroup(value);
 }
 
-/** The period of time a result is grouped by, where that is its only group. */
+/**
+ * The period of time a result is grouped by, where that is its only group,
+ * or its only group besides a currency that every row shares: money paid by
+ * quarter, in pounds, is still one figure over time.
+ */
 export function timeBucketOf(report: ReportDefinition, result: ReportResult): TimeBucket | null {
   const groups: Record<string, string> = report.groupBy;
-  const grouped = result.columns.filter(({ role }) => role === 'group');
-  const [only] = grouped;
-  return grouped.length === 1 && only !== undefined
-    ? groupOf(groups[only.itemId] ?? '').bucket
-    : null;
+  const grouped = result.columns.flatMap(({ role, itemId }, index) =>
+    role === 'group' ? [{ index, group: groups[itemId] ?? '' }] : [],
+  );
+  const timed = grouped.filter(({ group }) => groupOf(group).bucket !== null);
+  const others = grouped.filter(({ group }) => groupOf(group).bucket === null);
+  const [time] = timed;
+  if (timed.length !== 1 || time === undefined) return null;
+  const [currency] = others;
+  const oneCurrency =
+    others.length === 0 ||
+    (others.length === 1 &&
+      currency?.group === 'currency' &&
+      new Set(result.rows.map((cells) => cells[currency.index])).size <= 1);
+  return oneCurrency ? groupOf(time.group).bucket : null;
 }
 
 /** A measure's value: money kept in minor units shown in major units, with pence. */
@@ -102,7 +115,11 @@ export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | 
     const measures: Record<string, string> = report.measures;
     const measure = measures[result.columns[measureAt]?.itemId ?? ''] ?? 'count';
     const bucket = timeBucketOf(report, result);
-    const first = cells[groupAt[0] ?? 0];
+    const groups: Record<string, string> = report.groupBy;
+    const timeAt = groupAt.find(
+      (index) => groupOf(groups[result.columns[index]?.itemId ?? ''] ?? '').bucket !== null,
+    );
+    const first = cells[timeAt ?? groupAt[0] ?? 0];
     return [
       {
         label: groupAt

@@ -274,7 +274,7 @@ function ReportsPanel({ grant, today }: { grant: Grant; today: string }) {
         <p className="text-body text-muted">No progress reports are scheduled yet.</p>
       ) : (
         <DataTable
-          caption="Progress reports"
+          caption="Progress reports, one row for each report due"
           captionHidden
           columns={columns}
           rows={grant.reports}
@@ -390,7 +390,7 @@ function VariationsPanel({ grant }: { grant: Grant }) {
   return (
     <Panel title="Variations" actions={manage(grant.submission.id, 'finance', 'the variations')}>
       <DataTable
-        caption="Variations"
+        caption="Variations, one row for each variation"
         captionHidden
         columns={columns}
         rows={grant.award.variations}

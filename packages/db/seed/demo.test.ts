@@ -141,7 +141,13 @@ describe('a demo rights request’s due date', () => {
     ['2026-12-17', '2027-01-18'],
     ['2027-01-31', '2027-03-01'],
     ['2027-03-31', '2027-04-30'],
+    ['2026-11-25', '2026-12-29'],
+    ['2027-02-26', '2027-03-30'],
   ])('received on %s is due on %s, as the clock counts it', (received, due) => {
     expect(dueOneMonthAfter(received)).toBe(due);
+  });
+
+  it('counts only weekends for a funder with no days off', () => {
+    expect(dueOneMonthAfter('2026-11-25', new Set())).toBe('2026-12-25');
   });
 });

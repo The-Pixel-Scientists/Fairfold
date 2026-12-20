@@ -7,12 +7,13 @@
 
 import {
   classificationOf,
+  monitoringQuestions,
+  preferNotToSay,
   type FormDefinition,
   type FormField,
 } from '@pixel-scientists/domain/forms';
 
 import { monitoringMessages as m, type MonitoringMessage } from './messages.ts';
-import { monitoringQuestions, preferNotToSay } from './questions.ts';
 
 export interface MonitoringProblem {
   readonly path: (string | number)[];

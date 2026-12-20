@@ -8,6 +8,7 @@ import type {
   MatchReason,
   Registry,
   duplicateSignals,
+  flagDismissReasons,
   visitTypes,
 } from '../contracts/index.ts';
 
@@ -185,3 +186,11 @@ export const checkStatusWords = {
 } as const;
 
 export const ratingTones = { low: 'success', medium: 'warning', high: 'danger' } as const;
+
+/** Why a duplicate flag was dismissed, in words. */
+export const dismissReasonWords = {
+  different_organisation: 'They are different organisations',
+  different_person: 'They are different people',
+  related_but_separate: 'Related, but separate records',
+  duplicate_allowed: 'A duplicate that is allowed',
+} as const satisfies Record<(typeof flagDismissReasons)[number], string>;

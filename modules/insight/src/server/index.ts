@@ -19,6 +19,7 @@ export type {
   InsightContext,
   InsightDependencies,
   MonitoringCounts,
+  MonitoringRoundList,
   WarehouseRead,
   WarehouseRow,
 } from './context.ts';

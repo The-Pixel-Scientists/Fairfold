@@ -7,6 +7,7 @@
 
 import type { Visit } from '../../contracts/index.ts';
 import { assureDb, iso, type AssureDb, type Tx } from '../checklists/context.ts';
+import { fileViews } from '../checklists/files.ts';
 
 type FollowUps = Visit['followUps'];
 
@@ -122,6 +123,10 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
     .orderBy('created_at')
     .orderBy('id')
     .execute();
+  const names = await fileViews(
+    db,
+    evidence.map(({ file_id: id }) => id),
+  );
   return {
     id: row.id,
     organisationId: row.organisation_id,
@@ -132,7 +137,11 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
     attendeePersonIds: attendees.map(({ person_id: id }) => id),
     findings: row.findings,
     followUps: row.follow_ups as FollowUps,
-    evidence: evidence.map(({ file_id: fileId, caption }) => ({ fileId, caption })),
+    evidence: evidence.map(({ file_id: fileId, caption }) => ({
+      fileId,
+      caption,
+      name: names.get(fileId)?.name ?? null,
+    })),
     recordedAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   };

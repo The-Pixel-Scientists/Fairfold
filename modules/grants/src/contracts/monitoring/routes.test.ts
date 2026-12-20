@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
+import { monitoringQuestions } from '@pixel-scientists/domain/forms';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import * as contracts from '../index.ts';
-import { monitoringQuestions } from './questions.ts';
 import * as monitoring from './routes.ts';
 
 const routes = Object.values(monitoring.monitoringRoutes);

@@ -73,7 +73,6 @@ import {
   grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
-  grantsWarehouse,
   programmeExists,
   programmeTitles,
   grantLabels,
@@ -154,6 +153,7 @@ import { listTeamNames } from './platform/teams/read.ts';
 import { listRoutes } from './platform/lists/index.ts';
 import { questionBankRoutes } from './platform/questions/index.ts';
 import { currencyRoutes } from './platform/currencies.ts';
+import { daysOffRoutes } from './platform/days-off.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
@@ -161,6 +161,7 @@ import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
+import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
@@ -407,7 +408,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
-  warehouse: [partyWarehouse, grantsWarehouse, impactWarehouse],
+  warehouse: [partyWarehouse, grantsWarehouseWithPayments, impactWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
   repoints: [partyRepoint, grantsRepoint, governanceRepoint],
   taskOwners: [
@@ -595,6 +596,7 @@ export function composeModules(
       ...listRoutes,
       ...questionBankRoutes,
       ...currencyRoutes,
+      ...daysOffRoutes,
       ...publicRoutes(inputs.publicTenants, inputs.log),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
