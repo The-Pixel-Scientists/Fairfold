@@ -32,7 +32,7 @@ const pounds = (minor: number, currency: string) =>
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);
 
-function Tasks({ tasks }: { tasks: readonly Task[] }) {
+function Tasks({ tasks, grants }: { tasks: readonly Task[]; grants: boolean }) {
   return (
     <section aria-labelledby="home-tasks" className="flex flex-col gap-3">
       <h2 id="home-tasks" className="text-lg font-semibold tracking-tight text-ink">
@@ -40,7 +40,9 @@ function Tasks({ tasks }: { tasks: readonly Task[] }) {
       </h2>
       {tasks.length === 0 ? (
         <Notice tone="success" title="Nothing is waiting for you">
-          No reviews, approvals, late reports or payments need you today.
+          {grants
+            ? 'No reviews, approvals, late reports or payments need you today.'
+            : 'Nothing in the tools you use needs you today.'}
         </Notice>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -213,7 +215,7 @@ function HomeFor({ session }: { session: SessionData }) {
       <WhenLoaded state={state} label="Loading what is waiting for you" retry={retry}>
         {(home) => (
           <>
-            <Tasks tasks={home.tasks} />
+            <Tasks tasks={home.tasks} grants={grants} />
             <Grants home={home} />
             <Dashboards home={home} />
           </>

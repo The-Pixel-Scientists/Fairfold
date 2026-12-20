@@ -254,5 +254,7 @@ describe('the console home', () => {
       '/northfield/insight?view=dashboard&id=5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c82',
     );
     expect(section.getByRole('link', { name: 'See all 5 dashboards' })).toBeTruthy();
+    // Nothing waits, and the page does not list grant work the analyst never does.
+    expect(screen.getByText('Nothing in the tools you use needs you today.')).toBeTruthy();
   });
 });
