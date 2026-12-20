@@ -3,7 +3,6 @@
 // What several engage handlers read: a mailing's row, its deliveries
 // counted by state, and what people did after it reached them.
 
-import type { ConsentPurpose } from '@pixel-scientists/party/contracts';
 import { partyMailingReactions } from '@pixel-scientists/party/server';
 
 import {
@@ -107,7 +106,7 @@ export function toSummary(row: MailingRow, deliveries?: DeliveryCounts): Mailing
     name: row.name,
     subject: row.subject,
     audience: audienceOf(row),
-    purpose: row.purpose as ConsentPurpose | null,
+    purpose: row.purpose,
     formId: row.form_id,
     state: row.state as MailingState,
     deliveries: deliveries ?? noDeliveries(),
