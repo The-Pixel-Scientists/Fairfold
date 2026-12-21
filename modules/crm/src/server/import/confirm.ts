@@ -34,7 +34,7 @@ const ORGANISATION_FIELDS = [
 ] as const;
 
 /** The field ids a created record has, with no value. */
-function createdFields(party: NewParty): AuditChanges {
+export function createdFields(party: NewParty): AuditChanges {
   if (party.kind === 'person') {
     return fields('party.person', [
       'given_name',

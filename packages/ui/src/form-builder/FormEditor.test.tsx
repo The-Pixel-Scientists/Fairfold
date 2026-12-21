@@ -163,6 +163,16 @@ describe('a progress report form', () => {
     expect(screen.getByText(/The grantee always sees their own answer/)).toBeTruthy();
   });
 
+  it('on a stand-alone form, offers neither and speaks of the people answering', () => {
+    render(<Harness start={definitionOf(choice)} selected="f_track" purpose="form" />);
+
+    expect(screen.queryByText('Eligibility')).toBeNull();
+    expect(screen.queryByText('Blind review')).toBeNull();
+    expect(screen.getByLabelText('People must answer this question')).toBeTruthy();
+    expect(screen.getByText('People always see this question.')).toBeTruthy();
+    expect(screen.queryByText(/applicant/i)).toBeNull();
+  });
+
   it('is an application form by default, with both', () => {
     render(<Harness start={definitionOf(choice)} selected="f_track" />);
 

@@ -19,7 +19,13 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { moduleSchema } from '@pixel-scientists/domain/platform';
-import { consoleOrganisationSchema, consolePersonSchema } from '@pixel-scientists/party/contracts';
+import {
+  consoleOrganisationSchema,
+  consolePersonSchema,
+  duplicateSignals,
+  newPartySchema,
+  partyKindSchema,
+} from '@pixel-scientists/party/contracts';
 import { z } from 'zod';
 
 import { crmMessages, says } from './messages.ts';
@@ -181,9 +187,51 @@ export const recordInteraction = defineRoute({
   responses: { 201: interactionSchema },
 });
 
+/**
+ * A record like one staff are about to add (issue 282): its name, and the
+ * signals party found, never the values that matched. A suggestion only.
+ */
+export const similarRecordSchema = z.strictObject({
+  id: idSchema,
+  kind: partyKindSchema,
+  /** An organisation's name or a person's full name, or their email with no name. */
+  label: personal(z.string()),
+  signals: z.array(z.enum(duplicateSignals)).min(1),
+});
+
+export type SimilarRecord = z.infer<typeof similarRecordSchema>;
+
+/** An organisation or a person staff add by hand, as party takes it. */
+export const newRecordSchema = newPartySchema;
+
+export type NewRecord = z.input<typeof newRecordSchema>;
+
+export const findSimilarRecords = defineRoute({
+  ...read,
+  permission: 'crm.records.manage',
+  method: 'POST',
+  path: '/console/crm/new-records/similar',
+  summary: 'List the records like one about to be added, strongest first',
+  body: newRecordSchema,
+  responses: { 200: z.strictObject({ similar: z.array(similarRecordSchema) }) },
+});
+
+export const addRecord = defineRoute({
+  ...read,
+  permission: 'crm.records.manage',
+  method: 'POST',
+  idempotent: true,
+  path: '/console/crm/new-records',
+  summary: 'Add an organisation or a person by hand',
+  body: newRecordSchema,
+  responses: { 201: z.strictObject({ id: idSchema, kind: partyKindSchema }) },
+});
+
 export const recordRoutes = {
   getOrganisationRecord,
   getPersonRecord,
   getTimeline,
   recordInteraction,
+  findSimilarRecords,
+  addRecord,
 } as const;

@@ -10,6 +10,7 @@ import {
   archiveList,
   createList,
   createSegment,
+  getList,
   getSegment,
   listLists,
   listMembers,
@@ -60,6 +61,8 @@ export const saveSegment = (body: SegmentInput, idempotencyKey: string) =>
   call(createSegment, { body }, { idempotencyKey });
 
 export const loadSegment = (segmentId: string) => call(getSegment, { params: { segmentId } });
+
+export const loadList = (listId: string) => call(getList, { params: { listId } });
 
 export async function loadSegmentMembers(segmentId: string, cursor?: string) {
   const page = await call(segmentMembers, { params: { segmentId }, query: cursorQuery(cursor) });

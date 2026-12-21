@@ -18,6 +18,7 @@ import {
   MAX_PERSON_DELIVERIES,
   MAX_RECIPIENTS,
   MAX_RETRIES,
+  withinRetryWindow,
   retryableFailures,
   MAX_SEND_AHEAD_DAYS,
   MIN_SEND_AHEAD_MINUTES,
@@ -218,6 +219,9 @@ export function sendingHandlers(deps: EngageDependencies) {
     if (row === undefined) throw deps.notFound();
     if (row.state !== 'sent') throw deps.refuse(409, engageRefusals.notFinished);
     if (row.retries >= MAX_RETRIES) throw deps.refuse(409, engageRefusals.retriedEnough);
+    if (!withinRetryWindow(row.completed_at, (deps.now ?? (() => new Date()))())) {
+      throw deps.refuse(409, engageRefusals.tooLate);
+    }
     const db = engageDb(tx);
     const failed = await db
       .selectFrom('engage.delivery')

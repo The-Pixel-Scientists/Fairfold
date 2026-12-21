@@ -300,6 +300,7 @@ test.describe('duplicates', () => {
 test.describe('lists and segments', () => {
   const listApi: Record<string, Handler> = {
     'GET /console/crm/lists': ok({ lists: [theList], nextCursor: null }),
+    [`GET /console/crm/lists/${list}`]: ok(theList),
     [`GET /console/crm/lists/${list}/members`]: ok({
       members: [{ partyId: trust, kind: 'organisation', addedAt: '2026-11-01T10:00:00.000Z' }],
       nextCursor: null,

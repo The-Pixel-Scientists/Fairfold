@@ -58,6 +58,8 @@ const randomUUID = () => globalThis.crypto.randomUUID();
 function memoryStore() {
   const forms = new Map<string, FormRow>();
   const versions: Version[] = [];
+  /** Responses per form, which a test sets. */
+  const responses = new Map<string, number>();
   let tick = 0;
   const time = () => new Date(Date.UTC(2027, 0, 1, 10, 0, ++tick));
   const draftOf = (formId: string) =>
@@ -78,6 +80,15 @@ function memoryStore() {
   const respondents = (v: Version) => v.respondents as FormRow['respondents'];
 
   const store: StaffStore = {
+    responseCounts: (formIds) =>
+      Promise.resolve(
+        new Map(
+          formIds.flatMap((id) => {
+            const count = responses.get(id);
+            return count === undefined ? [] : [[id, count] as const];
+          }),
+        ),
+      ),
     list: ({ status, kind, limit }) =>
       Promise.resolve(
         [...forms.values()]
@@ -204,7 +215,7 @@ function memoryStore() {
       return Promise.resolve();
     },
   };
-  return { store, versions };
+  return { store, versions, responses };
 }
 
 export interface Written {
@@ -238,5 +249,5 @@ export function handlersOnMemory() {
   };
   const handlers = staffHandlers(deps);
   const args = <I>(input: I) => ({ tx: null, context, input });
-  return { handlers, args, written, versions: memory.versions };
+  return { handlers, args, written, versions: memory.versions, responses: memory.responses };
 }

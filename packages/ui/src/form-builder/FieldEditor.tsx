@@ -18,7 +18,9 @@ import { BankSettings } from './QuestionBank.tsx';
 import { Limit, Settings } from './Settings.tsx';
 import type { Errors } from './Settings.tsx';
 import { TableSettings } from './TableSettings.tsx';
-import { questionTypes, sensitivities, viewingOf, viewings } from './words.ts';
+import { respondentsFor } from './respondents.tsx';
+import type { FormPurpose } from './respondents.tsx';
+import { formViewings, questionTypes, sensitivities, viewingOf, viewings } from './words.ts';
 
 export interface FieldEditorProps {
   field: FormField;
@@ -35,15 +37,14 @@ export interface FieldEditorProps {
   onRemove: () => void;
   /**
    * What the form is for. An application form can stop applicants and hide answers from blind
-   * reviewers; a progress report form, which a grantee answers, does neither.
+   * reviewers; a progress report form, which a grantee answers, and a stand-alone form do neither.
    */
   purpose?: FormPurpose;
   /** Offers saving the question to the question bank, for a member who may manage it. */
   questionBank?: boolean;
 }
 
-/** An application form, or a progress report form a grantee answers. */
-export type FormPurpose = 'application' | 'report';
+export type { FormPurpose } from './respondents.tsx';
 
 /**
  * How sensitive the answer is. A question stored before this existed shows the
@@ -98,18 +99,30 @@ function Visibility({
   onChange: (question: Question) => void;
   purpose: FormPurpose;
 }) {
-  const who = purpose === 'report' ? 'grantee' : 'applicant';
-  const viewing = viewingOf(question.audiences);
+  const { one } = respondentsFor(purpose);
+  const found = viewingOf(question.audiences);
+  // A stand-alone form offers its own two; a choice made before, or in an imported file, stays.
+  const offered =
+    purpose === 'form'
+      ? formViewings.some(({ value }) => value === found.value)
+        ? formViewings
+        : [...formViewings, found]
+      : viewings;
+  const viewing = offered.find(({ value }) => value === found.value) ?? found;
   // Files are never kept out of sight of staff and reviewers by being counted only in totals.
   const choices =
-    question.type === 'file' ? viewings.filter((item) => item.value !== 'totals') : viewings;
+    question.type === 'file' ? offered.filter((item) => item.value !== 'totals') : offered;
   return (
     <Settings heading="Privacy">
       <Sensitivity question={question} errors={errors} onChange={onChange} />
       <Field
         id="field-audiences"
         label="Who sees the answer"
-        hint={`The ${who} always sees their own answer. ${viewing.hint}`}
+        hint={
+          purpose === 'form'
+            ? viewing.hint
+            : `The ${one} always sees their own answer. ${viewing.hint}`
+        }
         error={errors.get('audiences')}
       >
         <Select
@@ -295,7 +308,7 @@ export function FieldEditor({
         options={[
           {
             value: 'required',
-            label: `${purpose === 'report' ? 'Grantees' : 'Applicants'} must answer this question`,
+            label: `${respondentsFor(purpose).many} must answer this question`,
           },
         ]}
         error={errors.get('required')}

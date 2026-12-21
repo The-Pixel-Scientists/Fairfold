@@ -11,7 +11,9 @@ import {
   Select,
   Tag,
   asProblem,
+  buttonClassName,
   formText,
+  useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -20,7 +22,7 @@ import { useLayoutEffect, useState } from 'react';
 import type { PartySearchPage } from '../contracts/index.ts';
 import { search } from './loaders.ts';
 import { Overview } from './Overview.tsx';
-import { organisationPath, personPath } from './paths.ts';
+import { ADD_ORGANISATION_PATH, ADD_PERSON_PATH, organisationPath, personPath } from './paths.ts';
 import { buildRequest, forget, noFilters, recall, remember } from './search.ts';
 import type { Filters } from './search.ts';
 import { kindWords, statusWords, verificationWords } from './words.ts';
@@ -74,6 +76,7 @@ function countWords(shown: number, more: boolean): string {
 
 /** Searches organisations and people. The term is sent in the request body only. */
 export default function SearchPage() {
+  const manage = useCan('crm.records.manage');
   const [saved] = useState(recall);
   const [filters, setFilters] = useState<Filters>(saved?.filters ?? noFilters);
   const [results, setResults] = useState<Result[] | null>(saved?.results.slice() ?? null);
@@ -120,6 +123,18 @@ export default function SearchPage() {
       <PageHeader
         title="Organisations and people"
         description="Search the organisations and people your funder works with. Open a record to see its identifiers, contacts and history."
+        actions={
+          manage ? (
+            <>
+              <Link to={ADD_ORGANISATION_PATH} className={buttonClassName('secondary')}>
+                Add an organisation
+              </Link>
+              <Link to={ADD_PERSON_PATH} className={buttonClassName('secondary')}>
+                Add a person
+              </Link>
+            </>
+          ) : undefined
+        }
       />
       <form
         role="search"

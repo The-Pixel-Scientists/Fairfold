@@ -136,10 +136,12 @@ export {
 } from './merge.ts';
 export { partyMessages, type PartyMessage } from './messages.ts';
 export {
+  newPartyPermissions,
   newPartySchema,
   newPartyTerms,
   staffPersonInputSchema,
   type NewParty,
+  type NewPartyPermission,
   type PartyNewRecords,
   type StaffPersonInput,
 } from './new-records.ts';

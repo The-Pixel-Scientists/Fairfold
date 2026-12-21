@@ -377,6 +377,7 @@ describe('a mailing that was sent', () => {
     const user = userEvent.setup();
     const failed = {
       ...sentMailing,
+      completedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
       deliveries: { pending: 0, sent: 40, skipped: 3, failed: 2 },
       outcomes: [
         { state: 'sent', code: null, people: 40 },
@@ -411,6 +412,23 @@ describe('a mailing that was sent', () => {
 
     expect(await screen.findByText('This mailing is going out')).toBeTruthy();
     expect(sent.some(({ key }) => key === api.retry)).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Try failed emails again' })).toBeNull();
+  });
+
+  it('offers no second try once a week has passed since the mailing finished', async () => {
+    stubApi({
+      ...session(),
+      [api.read]: ok({
+        ...sentMailing,
+        completedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+        outcomes: [{ state: 'failed', code: 'timeout', people: 1 }],
+      }),
+      [api.options]: ok(options),
+      [api.deliveries]: ok({ deliveries: [], nextCursor: null }),
+    });
+    openConsole(page);
+
+    expect(await heading('Spring news')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try failed emails again' })).toBeNull();
   });
 

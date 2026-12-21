@@ -147,6 +147,16 @@ export type MailingReactions = z.infer<typeof mailingReactionsSchema>;
 /** How often a mailing's failed emails may be tried again. */
 export const MAX_RETRIES = 3;
 
+/** How long after a mailing finished its failed emails may be tried again; after that the news is stale. */
+export const RETRY_WINDOW_DAYS = 7;
+
+/** Whether a mailing that finished at `completedAt` may still try its failed emails again at `now`. */
+export function withinRetryWindow(completedAt: string | Date | null, now: Date): boolean {
+  if (completedAt === null) return true;
+  const finished = new Date(completedAt).getTime();
+  return now.getTime() - finished <= RETRY_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /**
  * The failures trying again can fix: the mail server could not be reached,
  * was slow, or turned the message away for the moment. A refused address or a

@@ -59,6 +59,8 @@ export {
   deliveryQuerySchema,
   MAX_PERSON_DELIVERIES,
   MAX_RETRIES,
+  RETRY_WINDOW_DAYS,
+  withinRetryWindow,
   namedDeliverySchema,
   retryableFailures,
   type NamedDelivery,

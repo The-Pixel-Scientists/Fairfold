@@ -283,6 +283,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
             label: 'Edit form',
             content: (
               <FormEditor
+                purpose="form"
                 questionBank={questionBank}
                 definition={definition}
                 onChange={edit}

@@ -300,7 +300,7 @@ export const permissions = {
   },
   'crm.records.manage': {
     app: 'console',
-    label: 'Record interactions and external references',
+    label: 'Add organisations and people, record interactions and external references',
     scopes: ['tenant'],
   },
   'crm.records.export': {

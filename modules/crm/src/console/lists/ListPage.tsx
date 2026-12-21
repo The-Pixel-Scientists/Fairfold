@@ -10,16 +10,19 @@ import {
   Notice,
   PageHeader,
   Panel,
+  Tag,
+  WhenLoaded,
   asProblem,
   formText,
   useCan,
+  useLoad,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
 import { MAX_MEMBERS_PER_CHANGE } from '../../contracts/index.ts';
-import type { PartySearchPage } from '../../contracts/index.ts';
+import type { List, PartySearchPage } from '../../contracts/index.ts';
 import { useParam } from '../Gate.tsx';
 import { PartyLink } from '../labels.tsx';
 import { search } from '../loaders.ts';
@@ -28,7 +31,7 @@ import { usePaged } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
 import { LISTS_PATH } from '../paths.ts';
 import { kindWords } from '../words.ts';
-import { add, loadMembers, remove } from './api.ts';
+import { add, loadList, loadMembers, remove } from './api.ts';
 
 type Member = Awaited<ReturnType<typeof loadMembers>>['items'][number];
 type Found = PartySearchPage['results'][number];
@@ -144,8 +147,11 @@ function Finder({ listId, onAdded }: { listId: string; onAdded: () => void }) {
   );
 }
 
-function Members() {
-  const listId = useParam('listId');
+const NOTHING_SENT =
+  'Nothing is sent to a list, and removing a record from a list does not change the record.';
+
+function Members({ list }: { list: List }) {
+  const listId = list.id;
   const paged = usePaged(loadMembers, listId);
   const canManage = useCan('crm.lists.manage');
   const [problem, setProblem] = useState<string | null>(null);
@@ -195,9 +201,14 @@ function Members() {
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
-        title="List members"
-        description="Lists are for organising records. Nothing is sent to a list, and removing a record from a list does not change the record."
-        breadcrumbs={[{ label: 'Lists', to: LISTS_PATH }, { label: 'List members' }]}
+        title={list.name}
+        eyebrow={list.archivedAt === null ? undefined : <Tag tone="neutral">Archived</Tag>}
+        description={
+          list.description === null || list.description === ''
+            ? NOTHING_SENT
+            : `${list.description} ${NOTHING_SENT}`
+        }
+        breadcrumbs={[{ label: 'Lists', to: LISTS_PATH }, { label: list.name }]}
       />
       {problem !== null && (
         <div role="alert">
@@ -222,8 +233,18 @@ function Members() {
           </EmptyState>
         }
       />
-      {canManage && <Finder listId={listId} onAdded={paged.retry} />}
+      {canManage && list.archivedAt === null && <Finder listId={listId} onAdded={paged.retry} />}
     </div>
+  );
+}
+
+function ListView() {
+  const listId = useParam('listId');
+  const { state, retry } = useLoad(loadList, listId);
+  return (
+    <WhenLoaded state={state} label="Loading the list" retry={retry}>
+      {(list) => <Members list={list} />}
+    </WhenLoaded>
   );
 }
 
@@ -231,7 +252,7 @@ function Members() {
 export default function ListPage() {
   return (
     <Needs permission="crm.records.read">
-      <Members />
+      <ListView />
     </Needs>
   );
 }

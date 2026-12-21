@@ -18,6 +18,7 @@ const published = summaryOf({
   opensAt: '2027-07-01T08:00:00Z',
   closesAt: '2027-07-31T22:30:00Z',
   latestVersion: 3,
+  responses: 1204,
 });
 
 describe('the form list', () => {
@@ -36,6 +37,11 @@ describe('the form list', () => {
     expect(within(row).getByText('1 July 2027 at 9am')).toBeTruthy();
     expect(within(row).getByText('31 July 2027 at 11:30pm')).toBeTruthy();
     expect(within(row).getByText('3')).toBeTruthy();
+    expect(
+      within(row)
+        .getByRole('link', { name: '1,204 responses to Spring survey' })
+        .getAttribute('href'),
+    ).toBe(`/forms/${id(2)}/responses`);
     expect(within(row).getByText('Survey or consultation')).toBeTruthy();
     expect(within(table).getByText('Draft')).toBeTruthy();
     expect(within(table).getByText('Feedback survey')).toBeTruthy();

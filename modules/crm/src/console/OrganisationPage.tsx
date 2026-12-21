@@ -285,7 +285,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
               <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
               <ValueHistory kind="organisation" id={organisation.id} />
               <EmailsPanel partyId={organisation.id} />
-              <Timeline partyId={organisation.id} />
+              <Timeline partyId={organisation.id} active={record.status === 'active'} />
             </>
           );
         }}

@@ -170,7 +170,7 @@ function Loaded({ personId }: { personId: string }) {
               />
               <ValueHistory kind="person" id={person.id} />
               <EmailsPanel partyId={person.id} />
-              <Timeline partyId={person.id} />
+              <Timeline partyId={person.id} active={record.status === 'active'} />
             </>
           );
         }}
