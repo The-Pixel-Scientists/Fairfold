@@ -17,7 +17,7 @@ describe('the data contracts', () => {
       ['insight', null],
       ['impact', 1],
       ['finance', 1],
-      ['governance', null],
+      ['governance', 1],
       ['engage', null],
       ['connect', null],
     ]);

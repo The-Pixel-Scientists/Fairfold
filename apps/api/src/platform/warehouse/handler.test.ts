@@ -125,6 +125,21 @@ describe('warehouseSnapshotHandler', () => {
         ]),
       ),
     },
+    {
+      module: 'governance',
+      tables: Object.fromEntries(
+        [
+          'governance_board',
+          'governance_seat',
+          'governance_meeting',
+          'governance_attendance',
+          'governance_decision',
+          'governance_vote',
+          'governance_decision_organisation',
+          'governance_delegation_rule',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

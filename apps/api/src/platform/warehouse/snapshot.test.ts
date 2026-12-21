@@ -64,6 +64,19 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
       module: 'finance',
       tables: feed(['finance_payment', 'finance_payment_run', 'finance_payment_run_item']),
     },
+    {
+      module: 'governance',
+      tables: feed([
+        'governance_board',
+        'governance_seat',
+        'governance_meeting',
+        'governance_attendance',
+        'governance_decision',
+        'governance_vote',
+        'governance_decision_organisation',
+        'governance_delegation_rule',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
@@ -117,7 +130,7 @@ describe('buildSnapshot', () => {
 
   it('reads a table only from the module that owns it', async () => {
     const stray = vi.fn(() => Promise.resolve([]));
-    const [party, grants, forms, impact, finance] = contributions();
+    const [party, grants, forms, impact, finance, governance] = contributions();
 
     await build([
       { module: 'party', tables: { ...party?.tables, programme: stray } },
@@ -125,6 +138,7 @@ describe('buildSnapshot', () => {
       forms as Contribution,
       impact as Contribution,
       finance as Contribution,
+      governance as Contribution,
     ]);
 
     expect(stray).not.toHaveBeenCalled();

@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact and Payments tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments and Governance tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -68,6 +68,14 @@ describe('the warehouse model', () => {
       'finance_payment',
       'finance_payment_run',
       'finance_payment_run_item',
+      'governance_board',
+      'governance_seat',
+      'governance_meeting',
+      'governance_attendance',
+      'governance_decision',
+      'governance_vote',
+      'governance_decision_organisation',
+      'governance_delegation_rule',
     ]);
   });
 
@@ -87,7 +95,9 @@ describe('the warehouse model', () => {
         if (from === 'module') continue;
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
-          expect(source).toMatch(/^(?:app|party|grants|forms|impact|finance)\.[a-z_]+\.[a-z_]+$/);
+          expect(source).toMatch(
+            /^(?:app|party|grants|forms|impact|finance|governance)\.[a-z_]+\.[a-z_]+$/,
+          );
       }
     }
   });
@@ -208,6 +218,17 @@ describe('the warehouse model', () => {
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
       'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
     >();
+    expectTypeOf<WarehouseTableOf<'governance'>>().toEqualTypeOf<
+      | 'governance_board'
+      | 'governance_seat'
+      | 'governance_meeting'
+      | 'governance_attendance'
+      | 'governance_decision'
+      | 'governance_vote'
+      | 'governance_decision_organisation'
+      | 'governance_delegation_rule'
+    >();
+    expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
       number | null
     >();

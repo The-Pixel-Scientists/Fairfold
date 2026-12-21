@@ -64,6 +64,14 @@ describe('the star schema', () => {
       'fct_payment',
       'fct_payment_run',
       'brg_payment_run_item',
+      'dim_board',
+      'brg_seat',
+      'fct_meeting',
+      'fct_attendance',
+      'fct_decision',
+      'fct_vote',
+      'brg_decision_organisation',
+      'dim_delegation_rule',
     ]);
   });
 

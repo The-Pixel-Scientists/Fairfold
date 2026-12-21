@@ -65,8 +65,15 @@ Code name: `governance`.
   covers the amount sets how many must approve, only people holding a
   covering rule may decide, and with rules for the action and none in force
   that covers the amount the request is refused. With no rule for an action,
-  the approval step's own count applies. An award decision is not an
-  approval request, so its rules are not checked yet.
+  the approval step's own count applies. Recording and releasing an award
+  ask the award rules too.
+- **Reporting.** Boards, seats, meetings and who attended, decisions with
+  their named votes and the organisations they were about, and the
+  delegation rules reach the data warehouse, so Reporting can count meetings,
+  attendance and decisions by board and by financial year
+  ([data contracts](../insight/docs/data-contracts.md#governance-version-1)).
+  Minutes, places, agenda notes, a decision's wording and the register of
+  interests never do.
 
 ## What is not built yet
 
@@ -74,7 +81,6 @@ Code name: `governance`.
   asked to score.
 - A view for trustees in the portal.
 - Risks, policies and incidents.
-- Rows in the data warehouse.
 
 ## Switching it on
 

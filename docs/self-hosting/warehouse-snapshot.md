@@ -101,11 +101,22 @@ the model later is empty in versions kept before it existed.
 | `fct_payment`                 | Each payment asked of Payments, without bank details                                                                       | `payment_id`, `source_module`, `source_id` (an `instalment_id` for an instalment), `payee_party_id`, `amount_minor`, `due_on`, `status`, `paid_on`                                                         |
 | `fct_payment_run`             | Each payment run                                                                                                           | `payment_run_id`, `status`, `created_at`, `submitted_at`, `released_at`, `paid_on`, `cancelled_at`                                                                                                         |
 | `brg_payment_run_item`        | Each payment in a payment run                                                                                              | `run_id`, `payment_id`, `amount_minor`, `currency`                                                                                                                                                         |
+| `dim_board`                   | Every board, committee or other group that decides                                                                         | `board_id`, `name`, `kind`, `parent_id` (the group it reports to), `quorum`, `archived_at`                                                                                                                 |
+| `brg_seat`                    | Every seat on a group, ended ones included                                                                                 | `board_id`, `person_id`, `role`, `started_on`, `ended_on`, `term_ends_on`                                                                                                                                  |
+| `fct_meeting`                 | Every meeting, without its place or minutes                                                                                | `meeting_id`, `board_id`, `title`, `held_on`, `status` (`planned`, `held` or `cancelled`), `minutes_approved_at`                                                                                           |
+| `fct_attendance`              | Each person recorded at a meeting                                                                                          | `meeting_id`, `board_id`, `held_on`, `person_id`, `status` (`present`, `apologies` or `absent`)                                                                                                            |
+| `fct_decision`                | Every decision a group recorded, without its wording                                                                       | `decision_id`, `board_id`, `meeting_id`, `title`, `outcome`, `decided_on`, `votes_for`, `votes_against`, `votes_abstained`                                                                                 |
+| `fct_vote`                    | Each named vote on a decision                                                                                              | `decision_id`, `board_id`, `decided_on`, `person_id`, `choice` (`for`, `against`, `abstained` or `recused`)                                                                                                |
+| `brg_decision_organisation`   | Each organisation a decision was about                                                                                     | `decision_id`, `organisation_id`                                                                                                                                                                           |
+| `dim_delegation_rule`         | Every rule for who may approve what, without its note                                                                      | `delegation_rule_id`, `duty`, `action`, `ceiling_minor`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on`                                                         |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
 `fct_target`, `fct_result`) are empty unless the funder uses Impact,
-and the payment tables (`fct_payment`, `fct_payment_run`,
-`brg_payment_run_item`) unless it uses Payments.
+the payment tables (`fct_payment`, `fct_payment_run`,
+`brg_payment_run_item`) unless it uses Payments, and the governance tables
+(`dim_board` to `dim_delegation_rule`) unless it uses Governance. They hold
+no minutes, agenda notes, decision wording or anything from the register of
+interests.
 
 ### Joining your own data
 

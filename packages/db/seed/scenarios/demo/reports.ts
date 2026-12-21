@@ -7,7 +7,8 @@
 // the awards by programme and how many were made each quarter (#244), then
 // the money paid each quarter, which agrees with Grants' own total (#272).
 // Payments by status stays a saved report: it counts only what was sent
-// through Payments.
+// through Payments. Two reports read Governance (#356): meeting attendance
+// by board, and board decisions by financial year.
 
 import { randomUUID } from 'node:crypto';
 
@@ -98,6 +99,23 @@ const reports: readonly DemoReport[] = [
     source: 'organisation',
     measures: ['count'],
     groupBy: ['legal_form'],
+  },
+  {
+    key: 'attendance',
+    name: 'Meeting attendance, by board',
+    description:
+      'Who was recorded at each board and committee meeting, by group and whether they were there, as the annual report asks.',
+    source: 'governance_attendance',
+    measures: ['count'],
+    groupBy: ['board_id', 'status'],
+  },
+  {
+    key: 'board_decisions',
+    name: 'Board decisions, by financial year',
+    description: 'What each board and committee decided in each financial year, by outcome.',
+    source: 'governance_decision',
+    measures: ['count'],
+    groupBy: ['board_id', 'financial_year.decided_on', 'outcome'],
   },
 ];
 

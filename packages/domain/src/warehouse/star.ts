@@ -135,6 +135,46 @@ export const starTables = {
   finance_payment: { kind: 'fct', entity: 'payment', at: 'requested_at' },
   finance_payment_run: { kind: 'fct', entity: 'payment_run', at: 'created_at' },
   finance_payment_run_item: { kind: 'brg', entity: 'payment_run_item' },
+  governance_board: { kind: 'dim', entity: 'board' },
+  governance_seat: {
+    kind: 'brg',
+    entity: 'seat',
+    refs: { board_id: 'governance_board', person_id: 'person' },
+  },
+  governance_meeting: {
+    kind: 'fct',
+    entity: 'meeting',
+    refs: { board_id: 'governance_board' },
+    at: 'held_on',
+  },
+  governance_attendance: {
+    kind: 'fct',
+    entity: 'attendance',
+    refs: { board_id: 'governance_board', person_id: 'person' },
+    at: 'held_on',
+  },
+  governance_decision: {
+    kind: 'fct',
+    entity: 'decision',
+    refs: { board_id: 'governance_board' },
+    at: 'decided_on',
+  },
+  governance_vote: {
+    kind: 'fct',
+    entity: 'vote',
+    refs: { board_id: 'governance_board', person_id: 'person' },
+    at: 'decided_on',
+  },
+  governance_decision_organisation: {
+    kind: 'brg',
+    entity: 'decision_organisation',
+    refs: { organisation_id: 'organisation' },
+  },
+  governance_delegation_rule: {
+    kind: 'dim',
+    entity: 'delegation_rule',
+    refs: { holder_board_id: 'governance_board' },
+  },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

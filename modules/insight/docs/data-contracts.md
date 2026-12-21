@@ -36,10 +36,10 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Five tools fill their contract today: the people and organisations tool
+Six tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the
-outcomes tool (`impact`) and Payments (`finance`). Other tools join
-as their contributions are built.
+outcomes tool (`impact`), Payments (`finance`) and Governance
+(`governance`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -128,6 +128,29 @@ Bank details, the payment file a run released, and who asked for, approved
 or released a payment never reach the warehouse. `source_id` of a payment
 the grants tool asked for is the `id` of its row in `grants_payment`. Every
 column is internal.
+
+### `governance`, version 1
+
+| Table                              | One row for                                                                | Columns                                                                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `governance_board`                 | Every board, committee or other group that decides, archived ones included | `id`, `name`, `kind`, `parent_id`, `quorum`, `archived_at`, `created_at`                                                                       |
+| `governance_seat`                  | Every seat on a group, ended ones included                                 | `id`, `board_id`, `person_id`, `role`, `started_on`, `ended_on`, `term_ends_on`                                                                |
+| `governance_meeting`               | Every meeting, cancelled ones included                                     | `id`, `board_id`, `title`, `held_on`, `status`, `minutes_approved_at`                                                                          |
+| `governance_attendance`            | Each person recorded at a meeting, present or not                          | `id`, `meeting_id`, `board_id`, `held_on`, `person_id`, `status`                                                                               |
+| `governance_decision`              | Every decision a group recorded                                            | `id`, `board_id`, `meeting_id`, `title`, `outcome`, `decided_on`, `votes_for`, `votes_against`, `votes_abstained`                              |
+| `governance_vote`                  | Each named vote on a decision                                              | `id`, `decision_id`, `board_id`, `decided_on`, `person_id`, `choice`                                                                           |
+| `governance_decision_organisation` | Each organisation a decision was about                                     | `id`, `decision_id`, `organisation_id`                                                                                                         |
+| `governance_delegation_rule`       | Every rule for who may approve what, lapsed ones included                  | `id`, `duty`, `action`, `ceiling_minor`, `currency`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on` |
+
+Minutes, a meeting's place, agenda notes, a decision's wording, a board's
+description and a rule's note never reach the warehouse: they are free text
+that names people. Nothing from the register of interests does either, nor
+which vote was checked against a declared interest. A person is their
+`person_id`, which joins to `person`, so a report counts attendance and votes
+without naming anyone. Attendance and votes carry their group and day, so a
+report can count them by board or by financial year on their own. Every
+column is internal. A funder with Governance switched off gets every table
+empty.
 
 ### `impact`, version 1
 

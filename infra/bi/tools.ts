@@ -186,6 +186,19 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       tables: fed({ finance_payment: [], finance_payment_run: [], finance_payment_run_item: [] }),
     },
     {
+      module: 'governance',
+      tables: fed({
+        governance_board: [],
+        governance_seat: [],
+        governance_meeting: [],
+        governance_attendance: [],
+        governance_decision: [],
+        governance_vote: [],
+        governance_decision_organisation: [],
+        governance_delegation_rule: [],
+      }),
+    },
+    {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),
     },
