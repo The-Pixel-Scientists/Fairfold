@@ -199,6 +199,18 @@ describe('app_warehouse', () => {
         // The funder's own field definitions (migration 0324), and nothing else of the tenant's set-up.
         expect(await outcome(client, 'SELECT custom_fields FROM app.tenant')).toBe('ok');
         expect(await outcome(client, 'SELECT wording FROM app.tenant')).toBe('42501');
+        // Governance's contract columns (migration 0389), never minutes or the register of interests.
+        expect(
+          await outcome(client, 'SELECT id, board_id, held_on, status FROM governance.meeting'),
+        ).toBe('ok');
+        expect(await outcome(client, 'SELECT minutes FROM governance.meeting')).toBe('42501');
+        expect(await outcome(client, 'SELECT body FROM governance.decision_record')).toBe('42501');
+        expect(await outcome(client, 'SELECT conflict_interest_id FROM governance.vote')).toBe(
+          '42501',
+        );
+        expect(await outcome(client, 'SELECT count(*) FROM governance.declared_interest')).toBe(
+          '42501',
+        );
       } finally {
         await client.query('ROLLBACK');
       }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The data contract registry (ADR 0016): one slot for each module that
-// feeds the warehouse. Party and grants feed it in MVP1, forms and impact since
-// December 2026, and finance (Payments) since v0.5.0; each other module's
-// slot stays empty until its contribution task fills it. Every
+// feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
+// governance since December 2026, and finance (Payments) since v0.5.0; each
+// other module's slot stays empty until its contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
 // which the insight contracts' tests check.
 
@@ -300,6 +300,80 @@ const financeContract = defineDataContract('finance', 1, {
   },
 });
 
+const governanceContract = defineDataContract('governance', 1, {
+  governance_board: {
+    id: 'internal',
+    name: 'internal',
+    kind: 'internal',
+    parent_id: 'internal',
+    quorum: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  governance_seat: {
+    id: 'internal',
+    board_id: 'internal',
+    person_id: 'internal',
+    role: 'internal',
+    started_on: 'internal',
+    ended_on: 'internal',
+    term_ends_on: 'internal',
+  },
+  governance_meeting: {
+    id: 'internal',
+    board_id: 'internal',
+    title: 'internal',
+    held_on: 'internal',
+    status: 'internal',
+    minutes_approved_at: 'internal',
+  },
+  governance_attendance: {
+    id: 'internal',
+    meeting_id: 'internal',
+    board_id: 'internal',
+    held_on: 'internal',
+    person_id: 'internal',
+    status: 'internal',
+  },
+  governance_decision: {
+    id: 'internal',
+    board_id: 'internal',
+    meeting_id: 'internal',
+    title: 'internal',
+    outcome: 'internal',
+    decided_on: 'internal',
+    votes_for: 'internal',
+    votes_against: 'internal',
+    votes_abstained: 'internal',
+  },
+  governance_vote: {
+    id: 'internal',
+    decision_id: 'internal',
+    board_id: 'internal',
+    decided_on: 'internal',
+    person_id: 'internal',
+    choice: 'internal',
+  },
+  governance_decision_organisation: {
+    id: 'internal',
+    decision_id: 'internal',
+    organisation_id: 'internal',
+  },
+  governance_delegation_rule: {
+    id: 'internal',
+    duty: 'internal',
+    action: 'internal',
+    ceiling_minor: 'internal',
+    currency: 'internal',
+    approvers: 'internal',
+    holder_kind: 'internal',
+    holder_role: 'internal',
+    holder_team_id: 'internal',
+    holder_board_id: 'internal',
+    ends_on: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
@@ -311,7 +385,7 @@ export const dataContracts = {
   insight: null,
   impact: impactContract,
   finance: financeContract,
-  governance: null,
+  governance: governanceContract,
   engage: null,
   connect: null,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;

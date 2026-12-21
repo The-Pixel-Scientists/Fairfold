@@ -7,6 +7,7 @@
 // which ask who may approve an amount, with `boardNames` for their screens. `governanceSubjectData` serves
 // subject access, `governanceErasure` erasure, and `governanceRepoint`
 // is governance's entry in the party re-point registry.
+// `governanceWarehouse` feeds the warehouse.
 
 import { boardHandlers } from './boards.ts';
 import type { GovernanceDependencies } from './context.ts';
@@ -30,6 +31,7 @@ export { boardNames, delegationFor } from './delegations.ts';
 export { governanceErasure } from './erasure.ts';
 export { governanceRepoint } from './repoint.ts';
 export { governanceSubjectData } from './subject-data.ts';
+export { governanceWarehouse } from './warehouse.ts';
 export { packDay, type MeetingPack, type PackBlock, type PackSection } from './pack.ts';
 
 export function governanceHandlers(deps: GovernanceDependencies) {

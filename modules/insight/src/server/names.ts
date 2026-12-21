@@ -2,9 +2,10 @@
 //
 // Names for the record ids a report groups by, so a result reads "Young
 // Makers Fund" rather than an id. Only records whose names are public or
-// internal by their data contract are named: programmes, rounds and
-// organisations. A person is never named here: the warehouse keeps no
-// person's name for a report to read (ADR 0016).
+// internal by their data contract are named: programmes, rounds,
+// organisations, and Governance's boards and meetings. A person is never
+// named here: the warehouse keeps no person's name for a report to read
+// (ADR 0016).
 
 import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 
@@ -16,6 +17,9 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   round_id: ['grants_round', 'title'],
   organisation_id: ['organisation', 'name'],
   host_organisation_id: ['organisation', 'name'],
+  board_id: ['governance_board', 'name'],
+  holder_board_id: ['governance_board', 'name'],
+  meeting_id: ['governance_meeting', 'title'],
 };
 
 /** Whether a group column holds ids that this file can name. */

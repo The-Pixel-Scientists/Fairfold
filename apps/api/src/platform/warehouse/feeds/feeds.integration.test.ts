@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
@@ -110,6 +111,7 @@ const deps = {
     formsWarehouse,
     impactWarehouse,
     financeWarehouse,
+    governanceWarehouse,
   ],
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),
   hostingIdentity: false,

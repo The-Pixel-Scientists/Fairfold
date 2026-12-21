@@ -87,6 +87,7 @@ import {
   governanceHandlers,
   governanceRepoint,
   governanceSubjectData,
+  governanceWarehouse,
   meetingTasks,
 } from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
@@ -434,11 +435,11 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   connectComposition,
 ];
 
-/** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's warehouse tables. */
+/** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
 const builtIn: ModuleComposition = {
   resolvers: { ...partyResolvers, ...grantsResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
-  warehouse: [partyWarehouse, grantsWarehouseWithPayments, impactWarehouse],
+  warehouse: [partyWarehouse, grantsWarehouseWithPayments, impactWarehouse, governanceWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
   repoints: [partyRepoint, grantsRepoint, governanceRepoint],
   taskOwners: [

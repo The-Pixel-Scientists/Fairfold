@@ -195,6 +195,19 @@ const contributions: Contribution[] = [
     tables: fed({ finance_payment: [], finance_payment_run: [], finance_payment_run_item: [] }),
   },
   {
+    module: 'governance',
+    tables: fed({
+      governance_board: [],
+      governance_seat: [],
+      governance_meeting: [],
+      governance_attendance: [],
+      governance_decision: [],
+      governance_vote: [],
+      governance_decision_organisation: [],
+      governance_delegation_rule: [],
+    }),
+  },
+  {
     module: 'forms',
     tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),
   },

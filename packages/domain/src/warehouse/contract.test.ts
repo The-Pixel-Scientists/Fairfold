@@ -166,6 +166,105 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  governance: {
+    1: {
+      governance_board: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.board.id',
+          name: 'text internal governance.board.name',
+          kind: 'text internal governance.board.kind',
+          parent_id: 'uuid? internal governance.board.parent_id',
+          quorum: 'integer? internal governance.board.quorum',
+          archived_at: 'timestamptz? internal governance.board.archived_at',
+          created_at: 'timestamptz internal governance.board.created_at',
+        },
+      },
+      governance_seat: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.board_member.id',
+          board_id: 'uuid internal governance.board_member.board_id',
+          person_id: 'uuid internal governance.board_member.person_id',
+          role: 'text internal governance.board_member.role',
+          started_on: 'date? internal governance.board_member.started_on',
+          ended_on: 'date? internal governance.board_member.ended_on',
+          term_ends_on: 'date? internal governance.board_member.term_ends_on',
+        },
+      },
+      governance_meeting: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.meeting.id',
+          board_id: 'uuid internal governance.meeting.board_id',
+          title: 'text internal governance.meeting.title',
+          held_on: 'date internal governance.meeting.held_on',
+          status: 'text internal governance.meeting.status',
+          minutes_approved_at: 'timestamptz? internal governance.meeting.minutes_approved_at',
+        },
+      },
+      governance_attendance: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.meeting_attendance.id',
+          meeting_id: 'uuid internal governance.meeting_attendance.meeting_id',
+          board_id: 'uuid internal governance.meeting.board_id',
+          held_on: 'date internal governance.meeting.held_on',
+          person_id: 'uuid internal governance.meeting_attendance.person_id',
+          status: 'text internal governance.meeting_attendance.status',
+        },
+      },
+      governance_decision: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.decision_record.id',
+          board_id: 'uuid internal governance.decision_record.board_id',
+          meeting_id: 'uuid? internal governance.decision_record.meeting_id',
+          title: 'text internal governance.decision_record.title',
+          outcome: 'text internal governance.decision_record.outcome',
+          decided_on: 'date internal governance.decision_record.decided_on',
+          votes_for: 'integer? internal governance.decision_record.votes_for',
+          votes_against: 'integer? internal governance.decision_record.votes_against',
+          votes_abstained: 'integer? internal governance.decision_record.votes_abstained',
+        },
+      },
+      governance_vote: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.vote.id',
+          decision_id: 'uuid internal governance.vote.decision_id',
+          board_id: 'uuid internal governance.decision_record.board_id',
+          decided_on: 'date internal governance.decision_record.decided_on',
+          person_id: 'uuid internal governance.vote.person_id',
+          choice: 'text internal governance.vote.choice',
+        },
+      },
+      governance_decision_organisation: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.decision_subject.id',
+          decision_id: 'uuid internal governance.decision_subject.decision_id',
+          organisation_id: 'uuid internal governance.decision_subject.organisation_id',
+        },
+      },
+      governance_delegation_rule: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal governance.delegation_rule.id',
+          duty: 'text internal governance.delegation_rule.duty',
+          action: 'text? internal governance.delegation_rule.action',
+          ceiling_minor: 'bigint? internal governance.delegation_rule.ceiling_minor',
+          currency: 'text internal governance.delegation_rule.currency',
+          approvers: 'integer internal governance.delegation_rule.approvers',
+          holder_kind: 'text internal governance.delegation_rule.holder_kind',
+          holder_role: 'text? internal governance.delegation_rule.holder_role',
+          holder_team_id: 'uuid? internal governance.delegation_rule.holder_team_id',
+          holder_board_id: 'uuid? internal governance.delegation_rule.holder_board_id',
+          ends_on: 'date? internal governance.delegation_rule.ends_on',
+        },
+      },
+    },
+  },
   forms: {
     1: {
       forms_form: {
@@ -353,7 +452,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact and finance at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance and governance at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -389,6 +488,17 @@ describe('the data contract registry', () => {
       'finance_payment_run',
       'finance_payment_run_item',
     ]);
+    expect(dataContracts.governance.version).toBe(1);
+    expect(Object.keys(dataContracts.governance.tables)).toEqual([
+      'governance_board',
+      'governance_seat',
+      'governance_meeting',
+      'governance_attendance',
+      'governance_decision',
+      'governance_vote',
+      'governance_decision_organisation',
+      'governance_delegation_rule',
+    ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',
@@ -397,15 +507,7 @@ describe('the data contract registry', () => {
       'impact_target',
       'impact_result',
     ]);
-    for (const module of [
-      'crm',
-      'assure',
-      'privacy',
-      'insight',
-      'governance',
-      'engage',
-      'connect',
-    ] as const) {
+    for (const module of ['crm', 'assure', 'privacy', 'insight', 'engage', 'connect'] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });
