@@ -39,7 +39,7 @@ const countryOptions = countryChoices;
 /** WebKit lets the chosen option's text run past a narrow select and widen the page; paint containment stops that. */
 const CLIP = 'contain-paint';
 
-const organisationIds = {
+export const organisationIds = {
   name: 'name',
   legalForm: 'legalForm',
   line1: 'registeredAddress.line1',
@@ -50,7 +50,7 @@ const organisationIds = {
   website: 'website',
 } as const;
 
-type OrganisationValues = Record<keyof typeof organisationIds, string>;
+export type OrganisationValues = Record<keyof typeof organisationIds, string>;
 
 function organisationValues(organisation: ConsoleOrganisation): OrganisationValues {
   const { registeredAddress: address } = organisation;
@@ -64,6 +64,109 @@ function organisationValues(organisation: ConsoleOrganisation): OrganisationValu
     countryCode: address.countryCode,
     website: organisation.website ?? '',
   };
+}
+
+export type OrganisationField = keyof typeof organisationIds;
+
+/** A new organisation's starting values: a charity in the UK until staff say otherwise. */
+export const emptyOrganisation: OrganisationValues = {
+  name: '',
+  legalForm: 'registered_charity',
+  line1: '',
+  line2: '',
+  town: '',
+  postcode: '',
+  countryCode: 'GB',
+  website: '',
+};
+
+/** The body party takes for an organisation's details, leaving out what is blank and optional. */
+export function organisationBody(values: OrganisationValues) {
+  const { line1, line2, town, postcode, countryCode } = values;
+  return {
+    name: values.name,
+    legalForm: values.legalForm as LegalForm,
+    registeredAddress: {
+      line1,
+      ...(line2 === '' ? {} : { line2 }),
+      town,
+      postcode,
+      countryCode,
+    },
+    ...(values.website === '' ? {} : { website: values.website }),
+  };
+}
+
+/** An organisation's name, legal form, registered address and website, for changing or adding one. */
+export function OrganisationFields({
+  ids,
+  values,
+  onChange,
+  errorFor,
+}: {
+  /** Each field's id and name, which is also the path of a problem the server answers about it. */
+  ids: Readonly<Record<OrganisationField, string>>;
+  values: OrganisationValues;
+  onChange: (field: OrganisationField, value: string) => void;
+  errorFor: (id: string) => string | undefined;
+}) {
+  const set = (field: OrganisationField) => ({
+    name: ids[field],
+    value: values[field],
+    onChange: (event: { currentTarget: { value: string } }) => {
+      onChange(field, event.currentTarget.value);
+    },
+  });
+  return (
+    <>
+      <FormField id={ids.name} label="Name" error={errorFor(ids.name)}>
+        <Input autoComplete="off" {...set('name')} />
+      </FormField>
+      <FormField id={ids.legalForm} label="Legal form" error={errorFor(ids.legalForm)}>
+        <Select className={CLIP} {...set('legalForm')}>
+          {Object.entries(legalForms).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FieldGroup legend="Registered address">
+        <div className="flex flex-col gap-5">
+          <FormField id={ids.line1} label="Address line 1" error={errorFor(ids.line1)}>
+            <Input {...set('line1')} />
+          </FormField>
+          <FormField id={ids.line2} label="Address line 2" optional error={errorFor(ids.line2)}>
+            <Input {...set('line2')} />
+          </FormField>
+          <FormField id={ids.town} label="Town or city" error={errorFor(ids.town)}>
+            <Input className="max-w-xs" {...set('town')} />
+          </FormField>
+          <FormField id={ids.postcode} label="Postcode" error={errorFor(ids.postcode)}>
+            <Input className="max-w-40" autoCapitalize="characters" {...set('postcode')} />
+          </FormField>
+          <FormField id={ids.countryCode} label="Country" error={errorFor(ids.countryCode)}>
+            <Select className={CLIP} {...set('countryCode')}>
+              {countryOptions(values.countryCode).map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+      </FieldGroup>
+      <FormField
+        id={ids.website}
+        label="Website"
+        optional
+        hint="Start with https://, like https://example.org."
+        error={errorFor(ids.website)}
+      >
+        <Input type="url" autoCapitalize="none" spellCheck={false} {...set('website')} />
+      </FormField>
+    </>
+  );
 }
 
 interface FormProps<T> {
@@ -80,108 +183,24 @@ export function OrganisationDetailsForm({
 }: FormProps<ConsoleOrganisation>) {
   const [values, setValues] = useState(() => organisationValues(record));
   const form = useSubmit(Object.values(organisationIds), async () => {
-    const { line1, line2, town, postcode, countryCode } = values;
     await call(updateOrganisation, {
       params: { organisationId: record.id },
-      body: {
-        name: values.name,
-        legalForm: values.legalForm as LegalForm,
-        registeredAddress: {
-          line1,
-          ...(line2 === '' ? {} : { line2 }),
-          town,
-          postcode,
-          countryCode,
-        },
-        ...(values.website === '' ? {} : { website: values.website }),
-      },
+      body: organisationBody(values),
     });
     onSaved();
-  });
-
-  const set = (field: keyof typeof organisationIds) => ({
-    name: organisationIds[field],
-    value: values[field],
-    onChange: (event: { currentTarget: { value: string } }) => {
-      const { value } = event.currentTarget;
-      setValues((now) => ({ ...now, [field]: value }));
-    },
   });
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <FormField id={organisationIds.name} label="Name" error={form.errorFor('name')}>
-        <Input autoComplete="off" {...set('name')} />
-      </FormField>
-      <FormField
-        id={organisationIds.legalForm}
-        label="Legal form"
-        error={form.errorFor(organisationIds.legalForm)}
-      >
-        <Select className={CLIP} {...set('legalForm')}>
-          {Object.entries(legalForms).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-      </FormField>
-      <FieldGroup legend="Registered address">
-        <div className="flex flex-col gap-5">
-          <FormField
-            id={organisationIds.line1}
-            label="Address line 1"
-            error={form.errorFor(organisationIds.line1)}
-          >
-            <Input {...set('line1')} />
-          </FormField>
-          <FormField
-            id={organisationIds.line2}
-            label="Address line 2"
-            optional
-            error={form.errorFor(organisationIds.line2)}
-          >
-            <Input {...set('line2')} />
-          </FormField>
-          <FormField
-            id={organisationIds.town}
-            label="Town or city"
-            error={form.errorFor(organisationIds.town)}
-          >
-            <Input className="max-w-xs" {...set('town')} />
-          </FormField>
-          <FormField
-            id={organisationIds.postcode}
-            label="Postcode"
-            error={form.errorFor(organisationIds.postcode)}
-          >
-            <Input className="max-w-40" autoCapitalize="characters" {...set('postcode')} />
-          </FormField>
-          <FormField
-            id={organisationIds.countryCode}
-            label="Country"
-            error={form.errorFor(organisationIds.countryCode)}
-          >
-            <Select className={CLIP} {...set('countryCode')}>
-              {countryOptions(values.countryCode).map(({ code, name }) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-        </div>
-      </FieldGroup>
-      <FormField
-        id={organisationIds.website}
-        label="Website"
-        optional
-        hint="Start with https://, like https://example.org."
-        error={form.errorFor(organisationIds.website)}
-      >
-        <Input type="url" autoCapitalize="none" spellCheck={false} {...set('website')} />
-      </FormField>
+      <OrganisationFields
+        ids={organisationIds}
+        values={values}
+        onChange={(field, value) => {
+          setValues((now) => ({ ...now, [field]: value }));
+        }}
+        errorFor={form.errorFor}
+      />
       <Actions pending={form.pending} onCancel={onCancel} />
     </form>
   );
@@ -338,7 +357,7 @@ export function AddIdentifierForm({
   );
 }
 
-function Actions({
+export function Actions({
   pending,
   onCancel,
   label = 'Save changes',

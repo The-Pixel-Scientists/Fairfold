@@ -24,7 +24,7 @@ import { PagedTable } from '../PagedTable.tsx';
 import { comparePath } from '../paths.ts';
 import { dismiss, loadDuplicates, noDuplicateFilters } from './api.ts';
 import type { DuplicateFilters } from './api.ts';
-import { bandWords, reasonsFor, reasonWords, signalWords } from './words.ts';
+import { bandWords, matchWords, reasonsFor, reasonWords, signalWords } from './words.ts';
 
 const pairKey = (pair: DuplicatePair) => `${pair.partyId}:${pair.otherPartyId}`;
 
@@ -119,7 +119,7 @@ function Duplicates() {
       cell: (pair) => (
         <span className="flex flex-col items-start gap-1">
           <Tag tone={pair.band === 'high' ? 'warning' : 'neutral'}>{bandWords[pair.band]}</Tag>
-          <span>{pair.signals.map((signal) => signalWords[signal]).join(', ')}</span>
+          <span>{matchWords(pair.signals)}</span>
         </span>
       ),
     },

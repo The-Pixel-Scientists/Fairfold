@@ -196,6 +196,90 @@ describe('timeline', () => {
   });
 });
 
+describe('adding a record by hand', () => {
+  const organisation = (name: string) => ({
+    kind: 'organisation',
+    input: {
+      name,
+      legalForm: 'registered_charity',
+      identifiers: [],
+      registeredAddress: {
+        line1: '4 Quay Street',
+        town: 'Hollinsea',
+        postcode: 'HS1 2AB',
+        countryCode: 'GB',
+      },
+    },
+  });
+
+  it('shows the records like a new one, then adds it once for a repeated key with its audit event', async () => {
+    const existing = await org(tenantA, 'Harbourside Rowing Club');
+    await org(tenantB, 'Harbourside Rowing Club');
+
+    const similar = await answer<{ similar: { id: string; label: string; signals: string[] }[] }>(
+      send(
+        managerA,
+        'POST',
+        '/console/crm/new-records/similar',
+        organisation('Harbourside Rowing Club'),
+      ),
+    );
+    expect(similar.similar).toEqual([
+      { id: existing, kind: 'organisation', label: 'Harbourside Rowing Club', signals: ['name'] },
+    ]);
+    expect(await count(tenantA, 'party.organisation')).toBeGreaterThan(0);
+
+    const key = randomUUID();
+    const body = organisation('Harbourside Rowing Club Juniors');
+    const added = await answer<{ id: string; kind: string }>(
+      send(managerA, 'POST', '/console/crm/new-records', body, { key }),
+      201,
+    );
+    const again = await answer<{ id: string }>(
+      send(managerA, 'POST', '/console/crm/new-records', body, { key }),
+      201,
+    );
+    expect(again.id).toBe(added.id);
+    expect(added.kind).toBe('organisation');
+    const created = (await events(tenantA, 'party.organisation.created')).filter(
+      (e) => e.entity_id === added.id,
+    );
+    expect(created).toHaveLength(1);
+    await answer(send(managerA, 'GET', `/console/crm/organisations/${added.id}`));
+    expect((await send(managerB, 'GET', `/console/crm/organisations/${added.id}`)).statusCode).toBe(
+      404,
+    );
+  });
+
+  it('audits a person among the similar records, and refuses a member who may not change records', async () => {
+    const pat = await person(tenantA, {
+      given_name: 'Perpetua',
+      family_name: 'Quayle',
+      email: 'perpetua.quayle@example.test',
+    });
+    const newPerson = {
+      kind: 'person',
+      input: { givenName: 'Pet', familyName: 'Quayle', email: 'perpetua.quayle@example.test' },
+    };
+    const similar = await answer<{ similar: { id: string; label: string }[] }>(
+      send(managerA, 'POST', '/console/crm/new-records/similar', newPerson),
+    );
+    expect(similar.similar).toEqual([
+      { id: pat, kind: 'person', label: 'Perpetua Quayle', signals: ['email'] },
+    ]);
+    expect((await events(tenantA, 'crm.duplicate.viewed')).map((e) => e.entity_id)).toContain(pat);
+
+    expect((await send(reviewerA, 'POST', '/console/crm/new-records', newPerson)).statusCode).toBe(
+      403,
+    );
+    const invalid = await send(managerA, 'POST', '/console/crm/new-records', {
+      kind: 'person',
+      input: { givenName: 'No', familyName: 'Email' },
+    });
+    expect(invalid.statusCode).toBe(400);
+  });
+});
+
 describe('lists', () => {
   it('creates a list, adds and removes members, and replays each repeated key', async () => {
     const harbour = await org(tenantA, 'List Harbour');
@@ -214,6 +298,11 @@ describe('lists', () => {
     expect(await events(tenantA, 'crm.list.created')).toContainEqual(
       expect.objectContaining({ entity_id: list.id }),
     );
+    const opened = await answer<{ name: string; members: number; archivedAt: string | null }>(
+      send(managerA, 'GET', `/console/crm/lists/${list.id}`),
+    );
+    expect(opened).toMatchObject({ name: body.name, members: 0, archivedAt: null });
+    expect((await send(managerB, 'GET', `/console/crm/lists/${list.id}`)).statusCode).toBe(404);
 
     const members = `/console/crm/lists/${list.id}/members`;
     const change = { partyIds: [harbour] };

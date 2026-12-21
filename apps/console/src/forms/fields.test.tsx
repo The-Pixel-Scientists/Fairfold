@@ -116,9 +116,7 @@ describe('the settings every question has', () => {
     );
 
     expect(
-      within(editor()).getByText(
-        'Applicants enter an email address, which is checked for its format.',
-      ),
+      within(editor()).getByText('People enter an email address, which is checked for its format.'),
     ).toBeTruthy();
   });
 });

@@ -15,6 +15,7 @@ import { CheckboxGroup, FormField, Select } from '../index.ts';
 import type { FileQuestion } from './draft.ts';
 import { Count, Settings } from './Settings.tsx';
 import type { Errors } from './Settings.tsx';
+import { useRespondents } from './respondents.tsx';
 import { MB, sizeInWords } from './words.ts';
 
 /** Each whole megabyte up to the platform's limit, in bytes. */
@@ -29,6 +30,7 @@ export function FileSettings({
   errors: Errors;
   onChange: (question: FileQuestion) => void;
 }) {
+  const { many } = useRespondents();
   // A form made elsewhere may ask for a size that is not a whole megabyte, which the list shows as it is.
   const choices = sizes.includes(question.maxBytes)
     ? sizes
@@ -39,7 +41,7 @@ export function FileSettings({
         id="field-allowedTypes"
         legend="File types"
         name="allowedTypes"
-        hint="Tick each type of file applicants can attach. Choose at least one."
+        hint={`Tick each type of file ${many.toLowerCase()} can attach. Choose at least one.`}
         values={question.allowedTypes}
         onValuesChange={(ticked) => {
           onChange({

@@ -16,6 +16,7 @@ import {
   useWording,
 } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import type { Column } from '@pixel-scientists/ui';
 
 import { formKinds, listForms } from '../../contracts/index.ts';
@@ -24,7 +25,13 @@ import { formatMoment } from '../format.ts';
 import { FormsPage, LinkButton } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
-import { formPath, NEW_FORM_PATH, RETENTION_PATH, TEMPLATES_PATH } from '../paths.ts';
+import {
+  formPath,
+  NEW_FORM_PATH,
+  responsesPath,
+  RETENTION_PATH,
+  TEMPLATES_PATH,
+} from '../paths.ts';
 import { RetentionList } from '../retention/RetentionListPage.tsx';
 import { kindKeys, respondentWords, statusWords } from '../words.ts';
 
@@ -51,11 +58,6 @@ const none = (
   </>
 );
 
-/** A date and time that may wrap after the date, so the list fits a laptop screen. */
-const When = ({ at, zone }: { at: string; zone: string }) => (
-  <span className="block min-w-32 whitespace-normal">{formatMoment(at, zone)}</span>
-);
-
 const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly Column<Row>[] => [
   {
     key: 'title',
@@ -67,7 +69,11 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
       </span>
     ),
   },
-  { key: 'kind', header: 'For', cell: (row) => word(kindKeys[row.kind]) },
+  {
+    key: 'kind',
+    header: 'For',
+    cell: (row) => <Wraps>{word(kindKeys[row.kind])}</Wraps>,
+  },
   {
     key: 'status',
     header: 'Status',
@@ -75,16 +81,34 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
       <Tag tone={row.status === 'published' ? 'success' : 'neutral'}>{statusWords[row.status]}</Tag>
     ),
   },
-  { key: 'who', header: 'Who can answer', cell: (row) => respondentWords[row.respondents] },
+  {
+    key: 'who',
+    header: 'Who answers',
+    cell: (row) => <Wraps>{respondentWords[row.respondents]}</Wraps>,
+  },
   {
     key: 'opens',
     header: 'Opens',
-    cell: (row) => (row.opensAt === null ? none : <When at={row.opensAt} zone={zone} />),
+    cell: (row) => (row.opensAt === null ? none : <Wraps>{formatMoment(row.opensAt, zone)}</Wraps>),
   },
   {
     key: 'closes',
     header: 'Closes',
-    cell: (row) => (row.closesAt === null ? none : <When at={row.closesAt} zone={zone} />),
+    cell: (row) =>
+      row.closesAt === null ? none : <Wraps>{formatMoment(row.closesAt, zone)}</Wraps>,
+  },
+  {
+    key: 'responses',
+    header: 'Responses',
+    align: 'end',
+    cell: (row) =>
+      row.responses === 0 ? (
+        '0'
+      ) : (
+        <Link to={responsesPath(row.id)} aria-label={responsesLabel(row)}>
+          {row.responses.toLocaleString('en-GB')}
+        </Link>
+      ),
   },
   {
     key: 'version',
@@ -93,6 +117,14 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
     cell: (row) => (row.latestVersion === null ? none : String(row.latestVersion)),
   },
 ];
+
+/** A cell whose words may wrap, so the list fits a laptop screen without scrolling sideways. */
+function Wraps({ children }: { children: ReactNode }) {
+  return <span className="block min-w-24 max-w-40 whitespace-normal">{children}</span>;
+}
+
+const responsesLabel = (row: Row) =>
+  `${row.responses.toLocaleString('en-GB')} ${row.responses === 1 ? 'response' : 'responses'} to ${row.title}`;
 
 const create = (
   <>

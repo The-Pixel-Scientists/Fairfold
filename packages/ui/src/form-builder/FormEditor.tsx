@@ -27,6 +27,7 @@ import { AddFromLibrary, LinkedField, type FieldLibrary } from './Library.tsx';
 import { FieldList, SectionList } from './Outline.tsx';
 import { flaggedIds, messagesAt } from './problems.ts';
 import type { Problem, Selection } from './problems.ts';
+import { PurposeContext } from './respondents.tsx';
 import { SectionEditor } from './SectionEditor.tsx';
 
 /** The settings whose problems show as the manager edits. The rest wait until a save is tried. */
@@ -52,7 +53,7 @@ export interface FormEditorProps {
   showAll: boolean;
   /** Reads a form file into the draft. */
   onImport: (file: File) => void;
-  /** What the form is for: an application form (the default) or a progress report form. */
+  /** What the form is for: an application form (the default), a progress report form or a stand-alone form. */
   purpose?: FormPurpose;
   /**
    * Offers the question bank: adding a banked question, and saving one to the
@@ -235,7 +236,7 @@ export function FormEditor({
   }
 
   return (
-    <>
+    <PurposeContext.Provider value={purpose}>
       {status}
       <div className="grid items-start gap-x-6 gap-y-8 xl:grid-cols-[11.5rem_minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-4">
@@ -315,6 +316,6 @@ export function FormEditor({
           )}
         </div>
       </div>
-    </>
+    </PurposeContext.Provider>
   );
 }

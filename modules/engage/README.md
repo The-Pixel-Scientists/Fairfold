@@ -69,7 +69,8 @@ them.
   archived purpose is no longer offered for a new mailing.
 - **A second try.** When the mail server could not be reached, was slow or
   turned an email away for the moment, a member who may send can try the
-  failed emails again, up to three times. A refused address is never tried
+  failed emails again, up to three times and for 7 days after the mailing
+  finished, while the news is still fresh. A refused address is never tried
   again. Each person is checked again as it sends, so someone who withdrew
   since is left out with the reason.
 - **Stories with consent.** Staff write a story about work the funder

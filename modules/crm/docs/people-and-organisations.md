@@ -80,6 +80,46 @@ never reaches the timeline. Where you may open the application, the item has an
 
 Choose **Show more of the timeline** to read on.
 
+### Add a note, call or meeting
+
+You need the right "Add organisations and people, record interactions and external references", and the
+record must be active.
+
+1. On the record's **Timeline**, choose **Add a note, call or meeting**.
+2. Choose what it was: a note, a call, a meeting or an email.
+3. Check **When it happened**. It starts at now, in your funder's time zone,
+   and cannot be in the future.
+4. Write **What happened**, up to 2,000 characters. Colleagues who can open the
+   record will read it.
+5. Choose **Save to the timeline**.
+
+The item goes to the top of the timeline straight away, marked as from CRM.
+Items cannot be changed or removed once saved, and they move with the record if
+it is merged.
+
+## Add an organisation or a person
+
+You need the right "Add organisations and people, record interactions and
+external references". A programme manager holds it. To add many at once, use
+**Import records** instead.
+
+1. On **Organisations and people**, choose **Add an organisation** or **Add a
+   person**.
+2. Fill in the details. An organisation needs its name, legal form and
+   registered address. A person needs their given name, family name and email
+   address.
+3. Choose **Add the organisation** or **Add the person**.
+
+Before anything is added, CRM looks for records like the new one: the same
+email address, the same number, or a similar name. If it finds any, it lists
+them with the reason, strongest first, and adds nothing yet. Open one to check
+it. If none of them is the one you are adding, choose **Add the organisation
+anyway** or **Add the person anyway**. If you change a detail, CRM checks again.
+
+The new record opens once it is added, and its value history shows who added
+it. Looking at the list of similar records is recorded as a sensitive read when
+it holds a person.
+
 ## Follow a merged record
 
 If you open the address of a record that was merged, CRM takes you to the record

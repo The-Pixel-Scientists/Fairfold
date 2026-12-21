@@ -80,10 +80,21 @@ export function toForm(row: FormRow): Form {
   };
 }
 
-export function toSummary(row: FormRow) {
+export function toSummary(row: FormRow, responses: number) {
   const { id, title, respondents, kind, opensAt, closesAt, status, latestVersion, updatedAt } =
     toForm(row);
-  return { id, title, respondents, kind, opensAt, closesAt, status, latestVersion, updatedAt };
+  return {
+    id,
+    title,
+    respondents,
+    kind,
+    opensAt,
+    closesAt,
+    status,
+    latestVersion,
+    updatedAt,
+    responses,
+  };
 }
 
 export function settingsOf(row: FormRow): FormSettingsInput {
@@ -184,11 +195,13 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
     const { status, kind, cursor } = input.query;
     const after = cursor === undefined ? null : decodeCursor(cursor);
     if (after === undefined) throw deps.refuse(400, staffRefusals.cursor);
-    const rows = await deps.store(tx).list({ status, kind, after, limit: PAGE_SIZE + 1 });
+    const store = deps.store(tx);
+    const rows = await store.list({ status, kind, after, limit: PAGE_SIZE + 1 });
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
+    const counts = await store.responseCounts(page.map(({ id }) => id));
     return {
-      forms: page.map(toSummary),
+      forms: page.map((row) => toSummary(row, counts.get(row.id) ?? 0)),
       nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last) : null,
     };
   }

@@ -64,6 +64,7 @@ export const crmReadAudits = {
   getTimeline: 'crm.timeline.viewed',
   listDuplicates: 'crm.duplicate.viewed',
   listPartyDuplicates: 'crm.duplicate.viewed',
+  findSimilarRecords: 'crm.duplicate.viewed',
   previewMerge: 'crm.merge.previewed',
   listImportRows: 'crm.import.previewed',
   listPartyEmails: 'crm.logged_email.listed',

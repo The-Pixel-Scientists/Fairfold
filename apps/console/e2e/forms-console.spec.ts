@@ -76,6 +76,7 @@ const summary = (over: object = {}) => ({
   closesAt: null,
   status: 'draft',
   latestVersion: null,
+  responses: 0,
   updatedAt: form.updatedAt,
   ...over,
 });
