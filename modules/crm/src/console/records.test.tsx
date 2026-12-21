@@ -292,6 +292,9 @@ describe('organisation', () => {
     open(`/crm/organisations/${id(1)}`);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Riverside Trust' })).toBeTruthy();
+    // The address names its country rather than showing the code it keeps.
+    expect(screen.getByText('United Kingdom')).toBeTruthy();
+    expect(screen.queryByText('GB')).toBeNull();
     const identifiers = screen.getByRole('table', { name: 'Identifiers of this organisation' });
     expect(within(identifiers).getByText('Verified')).toBeTruthy();
     expect(within(identifiers).getByText('Unverified')).toBeTruthy();

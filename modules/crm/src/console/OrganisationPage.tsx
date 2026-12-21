@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { legalForms, rorDisplay } from '@pixel-scientists/party/contracts';
+import { countryName, legalForms, rorDisplay } from '@pixel-scientists/party/contracts';
 import type { ConsoleOrganisation } from '@pixel-scientists/party/contracts';
 import {
   CustomFieldsPanel,
@@ -123,7 +123,7 @@ function Details({
               address.line2,
               address.town,
               address.postcode,
-              address.countryCode,
+              countryName(address.countryCode),
             ]
               .filter((line) => line !== null && line !== '')
               .map((line, index) => (

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
+import { countryName } from '@pixel-scientists/party/contracts';
 import {
   Button,
   Notice,
@@ -231,7 +232,13 @@ function Details({ snapshot }: { snapshot: LookupSnapshot }) {
           value:
             address === null
               ? 'Not given'
-              : [address.line1, address.line2, address.town, address.postcode, address.countryCode]
+              : [
+                  address.line1,
+                  address.line2,
+                  address.town,
+                  address.postcode,
+                  countryName(address.countryCode),
+                ]
                   .filter((line) => line !== null)
                   .map((line, index) => (
                     <span key={index} className="block">
