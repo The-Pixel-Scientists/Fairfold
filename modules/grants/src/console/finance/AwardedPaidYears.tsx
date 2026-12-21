@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What was awarded and paid each calendar year, as paired bars with the
+// What was awarded and paid each of the funder's financial years (#349),
+// named as its accounts name them, as paired bars with the
 // numbers in a table beside them: on a programme's dashboard, on the grants
 // register and on Home (#281). Awards count in the year of the decision and
 // payments in the year they were paid, so a year can pay out more than it
@@ -9,9 +10,11 @@
 import { ChartPanel, DataTable, HorizontalBars } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-/** One calendar year's figures, in minor units of one currency. */
+/** One financial year's figures, in minor units of one currency. */
 export interface YearFigures {
   readonly year: number;
+  /** "2025/26", or "2026" for a year from January. */
+  readonly name: string;
   readonly awarded: number;
   readonly awardedMinor: number;
   readonly paidMinor: number;
@@ -39,7 +42,7 @@ export function AwardedPaidYears({
   const max = Math.max(1, ...years.map((row) => Math.max(row.awardedMinor, row.paidMinor)));
   const latest = years.at(-1);
   const columns: readonly Column<YearFigures>[] = [
-    { key: 'year', header: 'Year', rowHeader: true, cell: (row) => String(row.year) },
+    { key: 'year', header: 'Year', rowHeader: true, cell: (row) => row.name },
     { key: 'grants', header: 'Grants made', align: 'end', cell: (row) => row.awarded },
     { key: 'awarded', header: 'Awarded', align: 'end', cell: (row) => money(row.awardedMinor) },
     { key: 'paid', header: 'Paid', align: 'end', cell: (row) => money(row.paidMinor) },
@@ -51,12 +54,11 @@ export function AwardedPaidYears({
       takeaway={
         latest === undefined
           ? ''
-          : `In ${String(latest.year)} ${who} awarded ${money(latest.awardedMinor)} and paid ${money(latest.paidMinor)}.`
+          : `In ${latest.name} ${who} awarded ${money(latest.awardedMinor)} and paid ${money(latest.paidMinor)}.`
       }
       summary={`Paired bars for ${String(years.length)} ${years.length === 1 ? 'year' : 'years'}. ${years
         .map(
-          (row) =>
-            `${String(row.year)}: ${money(row.awardedMinor)} awarded, ${money(row.paidMinor)} paid`,
+          (row) => `${row.name}: ${money(row.awardedMinor)} awarded, ${money(row.paidMinor)} paid`,
         )
         .join('. ')}.`}
       footnote="Awards count in the year of the decision and payments in the year they were paid, so a year can pay out more than it awarded."
@@ -80,7 +82,7 @@ export function AwardedPaidYears({
           key: String(row.year),
           label: (
             <>
-              <span className="font-medium">{String(row.year)}</span>
+              <span className="font-medium">{row.name}</span>
               <span className="block text-sm text-muted tabular-nums">
                 {`${String(row.awarded)} ${row.awarded === 1 ? 'grant' : 'grants'}`}
               </span>

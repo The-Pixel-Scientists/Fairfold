@@ -180,8 +180,8 @@ export const getProgrammeFigures = defineRoute({
 });
 
 /**
- * What the funder awarded and paid each calendar year, across every
- * programme (#281): an award in the year it was decided, at its current
+ * What the funder awarded and paid each of its financial years, across
+ * every programme (#281, #349): an award in the year it was decided, at its current
  * amount, and a payment in the year it was paid, whether staff recorded it,
  * Payments paid it or an earlier system did. In the base currency, as the
  * grant totals are.
@@ -190,10 +190,15 @@ export const grantYearsSchema = z.object({
   currency: currencySchema,
   /** Currencies with no exchange rate recorded yet: their grants and payments are left out. */
   missingRates: z.array(currencySchema),
-  /** Each year with an award or a payment, oldest first. */
+  /**
+   * Each of the funder's financial years with an award or a payment, oldest
+   * first (#349): `year` is the calendar year it starts in, `name` how the
+   * accounts name it, "2025/26", or "2026" for a year from January.
+   */
   years: z.array(
     z.object({
       year: z.int(),
+      name: z.string(),
       awarded: z.int().nonnegative(),
       awardedMinor: z.int().nonnegative(),
       paidMinor: z.int().nonnegative(),

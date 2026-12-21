@@ -40,7 +40,7 @@ interface RoundDashboard {
 
 interface ProgrammeDashboard {
   rounds: { id: string; submitted: number; awarded: number; awardedMinor: number }[];
-  years: { year: number; awarded: number; awardedMinor: number; paidMinor: number }[];
+  years: { year: number; name: string; awarded: number; awardedMinor: number; paidMinor: number }[];
 }
 
 describe('the dashboards', () => {
@@ -81,7 +81,11 @@ describe('the dashboards', () => {
     expect(programme.rounds).toEqual([
       expect.objectContaining({ id: roundId, submitted: 2, awarded: 1, awardedMinor: 2_500_000 }),
     ]);
-    expect(programme.years.find((year) => year.year === 2027)?.paidMinor).toBe(1_500_000);
+    // Paid on 2 April 2027: the financial year from April 2027 (#349).
+    expect(programme.years.find((year) => year.year === 2027)).toMatchObject({
+      name: '2027/28',
+      paidMinor: 1_500_000,
+    });
     expect(programme.years.reduce((sum, year) => sum + year.awarded, 0)).toBe(1);
 
     const other = await t.send(t.managerB, 'GET', `/console/rounds/${roundId}/dashboard`);

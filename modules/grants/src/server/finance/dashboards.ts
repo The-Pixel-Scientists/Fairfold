@@ -10,6 +10,7 @@
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { yearName, yearOfDay, yearStartMonth } from './years.ts';
 
 type DashboardTables = {
   'grants.programme': { id: string; title: string };
@@ -351,14 +352,15 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
       years.set(year, made);
       return made;
     };
+    const start = await yearStartMonth(tx);
     for (const award of awards) {
-      const year = yearOf(award.decidedAt.getUTCFullYear());
+      const year = yearOf(yearOfDay(award.decidedAt.toISOString().slice(0, 10), start));
       year.awarded += 1;
       year.awardedMinor += award.minor;
     }
     for (const payment of payments) {
       const on = paidOn(payment);
-      if (on !== null) yearOf(Number(on.slice(0, 4))).paidMinor += Number(payment.amount_minor);
+      if (on !== null) yearOf(yearOfDay(on, start)).paidMinor += Number(payment.amount_minor);
     }
 
     return {
@@ -381,7 +383,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
       }),
       years: [...years.entries()]
         .sort(([a], [b]) => a - b)
-        .map(([year, figures]) => ({ year, ...figures })),
+        .map(([year, figures]) => ({ year, name: yearName(year, start), ...figures })),
     };
   }
 
