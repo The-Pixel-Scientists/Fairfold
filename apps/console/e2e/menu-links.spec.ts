@@ -16,10 +16,7 @@ import { consoleSession, stubApi } from './auth-api.ts';
 const switchable = moduleIds.filter((id) => modules[id].switchable);
 const consoleRoles = (Object.keys(roles) as Role[]).filter((role) => roles[role].app === 'console');
 
-/** Extra roles that add one permission to another role and open no page of their own (ADR 0032). */
-const addOns: readonly Role[] = ['data_protection_lead'];
-
-for (const role of consoleRoles.filter((role) => !addOns.includes(role))) {
+for (const role of consoleRoles) {
   test(`every menu link for ${roles[role].label} opens a page`, async ({ page }) => {
     test.slow();
     await stubApi(page, {
@@ -64,19 +61,26 @@ for (const role of consoleRoles.filter((role) => !addOns.includes(role))) {
   });
 }
 
-for (const role of addOns) {
-  test(`${roles[role].label} on its own opens Home, with no menu`, async ({ page }) => {
-    await stubApi(page, {
-      'GET /auth/session': {
-        status: 200,
-        body: {
-          ...consoleSession({ permissions: [...roles[role].permissions] }),
-          modules: switchable,
-        },
+// The data protection lead discloses monitoring answers and reads the Data
+// Protection overview, nothing more (ADR 0032), so its menu is that one tool.
+test('the data protection lead on its own has Data Protection alone in the menu', async ({
+  page,
+}) => {
+  await stubApi(page, {
+    'GET /auth/session': {
+      status: 200,
+      body: {
+        ...consoleSession({ permissions: [...roles.data_protection_lead.permissions] }),
+        modules: switchable,
       },
-    });
-    await page.goto('/northfield/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+    },
   });
-}
+  await page.goto('/northfield/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await expect(menu.getByRole('link', { name: 'Data Protection' })).toBeVisible();
+  const names = await menu.getByRole('link').allTextContents();
+  expect(names.map((name) => name.trim()).filter((name) => name !== 'Home')).toEqual([
+    'Data Protection',
+  ]);
+});
