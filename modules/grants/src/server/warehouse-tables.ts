@@ -10,10 +10,10 @@
 // its conditions, variations and closeout: never its terms, a variation's
 // reason or a closeout's note.
 
-import { readCustomFields } from '@pixel-scientists/domain/platform';
+import { currencyOf, readCustomFields } from '@pixel-scientists/domain/platform';
 import {
-  codedOwnFields,
   ownFieldRows,
+  warehouseOwnFields,
   type WarehouseContribution,
 } from '@pixel-scientists/domain/warehouse';
 
@@ -49,7 +49,7 @@ type Sources = {
     created_at: Date;
     custom: unknown;
   };
-  'app.tenant': { id: string; custom_fields: unknown };
+  'app.tenant': { id: string; custom_fields: unknown; base_currency: string };
   'grants.assignment': {
     id: string;
     application_id: string;
@@ -276,11 +276,15 @@ export const grantsModuleTables: Pick<
       .execute();
   },
 
-  /** The funder's own list and yes-or-no fields on each submitted application (#180). */
+  /** The funder's own fields on each submitted application, of every type but those marked personal (#180). */
   async grants_application_field(tx) {
     const db = tx.$extendTables<Sources>();
-    const tenant = await db.selectFrom('app.tenant').select('custom_fields').executeTakeFirst();
-    const fields = codedOwnFields(readCustomFields(tenant?.custom_fields), 'grant');
+    const tenant = await db
+      .selectFrom('app.tenant')
+      .select(['custom_fields', 'base_currency'])
+      .executeTakeFirst();
+    const fields = warehouseOwnFields(readCustomFields(tenant?.custom_fields), 'grant');
+    const currency = currencyOf(tenant?.base_currency ?? 'GBP');
     if (fields.length === 0) return [];
     const applications = await db
       .selectFrom('grants.application')
@@ -290,7 +294,7 @@ export const grantsModuleTables: Pick<
       .orderBy('id')
       .execute();
     return applications.flatMap(({ id, custom }) =>
-      ownFieldRows(id, fields, custom).map((row) => ({ ...row, application_id: id })),
+      ownFieldRows(id, fields, custom, currency).map((row) => ({ ...row, application_id: id })),
     );
   },
 

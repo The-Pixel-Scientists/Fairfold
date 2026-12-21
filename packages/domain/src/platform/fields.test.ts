@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cleanCustomText,
   customFieldSchema,
   customValueProblem,
   customValueWords,
@@ -125,5 +126,56 @@ describe('mergeCustomValues and customValueWords', () => {
   it("shows money in the funder's base currency when it is not pounds (#238)", () => {
     expect(customValueWords(fields[2] as CustomField, 120050, 'EUR')).toBe('€1,200.50');
     expect(customValueWords(fields[2] as CustomField, 1200, 'JPY')).toBe('JP¥1,200');
+  });
+});
+
+describe('cleanCustomText and typed words on the way in', () => {
+  const fields = [
+    field({ key: 'motto', type: 'text' }),
+    field({ key: 'story', type: 'long_text' }),
+    field({ key: 'phone', type: 'phone' }),
+    field({ key: 'region', type: 'select', options }),
+  ];
+
+  it('takes out control characters and text direction marks, and composes accents', () => {
+    expect(
+      cleanCustomText('Caf\u0065\u0301\u0000 \u202Eopen\u202C\u2066 daily\u2069', 'text'),
+    ).toBe('Café open daily');
+  });
+
+  it('keeps line breaks in long text alone, as \\n, and makes tabs spaces', () => {
+    expect(cleanCustomText('One\r\nTwo\rThree\u2028Four\tfive', 'long_text')).toBe(
+      'One\nTwo\nThree\nFour five',
+    );
+    expect(cleanCustomText('One\r\nTwo\n\nThree', 'text')).toBe('One Two Three');
+  });
+
+  it('keeps what a person meant, such as a joiner in an emoji or a leading plus on a phone number', () => {
+    expect(cleanCustomText('Family 👨\u200D👩\u200D👧', 'text')).toBe('Family 👨\u200D👩\u200D👧');
+    expect(cleanCustomText('+44 161 496 0000', 'phone')).toBe('+44 161 496 0000');
+  });
+
+  it('stores typed words cleaned, and checks what is left', () => {
+    expect(
+      mergeCustomValues(
+        fields,
+        'grant',
+        {},
+        {
+          motto: ' Grow\u0007 together\n',
+          story: 'Line one\r\nLine two',
+          phone: '\u200E0161 496 0000',
+        },
+      ),
+    ).toEqual({ motto: 'Grow together', story: 'Line one\nLine two', phone: '0161 496 0000' });
+    expect(() => mergeCustomValues(fields, 'grant', {}, { motto: '\u0000\u202E ' })).toThrow(
+      'must be text',
+    );
+  });
+
+  it('leaves a choice key as it is', () => {
+    expect(mergeCustomValues(fields, 'grant', {}, { region: 'north' })).toEqual({
+      region: 'north',
+    });
   });
 });

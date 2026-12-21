@@ -124,6 +124,7 @@ export {
   type NavigationSection,
 } from './navigation.ts';
 export {
+  cleanCustomText,
   customFieldClassifications,
   customFieldKeySchema,
   customFieldRecords,

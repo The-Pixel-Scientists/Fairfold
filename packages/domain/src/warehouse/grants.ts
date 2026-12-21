@@ -90,10 +90,11 @@ export const grantsTables = {
   },
   grants_application_field: {
     module: 'grants',
-    rows: "Each answer to one of the funder's own list or yes-or-no fields on a submitted application's grant: one row for each choice held.",
+    rows: "Each answer to one of the funder's own fields on a submitted application's grant, other than those marked personal: one row for each choice held in a list or yes-or-no field, and one row for a field of any other type.",
     key: 'id',
     columns: {
-      // The application's id, the field's key and the choice's key: `<id>:<field>:<choice>`.
+      // The application's id, the field's key and, for a choice, the choice's key:
+      // `<id>:<field>:<choice>`, or `<id>:<field>` for a field of any other type.
       id: column(
         'text',
         'grants.application.custom',
@@ -104,9 +105,18 @@ export const grantsTables = {
       // The field's key and its name as the funder gives it now.
       field: column('text', 'app.tenant.custom_fields'),
       field_label: column('text', 'app.tenant.custom_fields'),
-      // The choice's key (`yes` or `no` for a yes-or-no field) and its words now.
+      // The field's type, such as `choice`, `text`, `number`, `money` or `date`.
+      field_type: column('text', 'app.tenant.custom_fields'),
+      // The choice's key (`yes` or `no` for a yes-or-no field) and its words
+      // now; for any other field, its value as text and in words.
       value: column('text', 'grants.application.custom'),
       value_label: column('text', 'grants.application.custom', 'app.tenant.custom_fields'),
+      // A number field's value; a money field's in minor units of the
+      // funder's base currency; a date field's.
+      value_number: nullable('numeric', 'grants.application.custom'),
+      value_minor: nullable('bigint', 'grants.application.custom'),
+      currency: nullable('text', 'app.tenant.base_currency'),
+      value_date: nullable('date', 'grants.application.custom'),
     },
   },
   grants_budget_line: {

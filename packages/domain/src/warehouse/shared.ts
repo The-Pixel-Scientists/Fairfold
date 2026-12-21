@@ -90,10 +90,11 @@ export const sharedTables = {
   },
   organisation_field: {
     module: 'party',
-    rows: "Each answer to one of the funder's own list or yes-or-no fields on an organisation: one row for each choice held.",
+    rows: "Each answer to one of the funder's own fields on an organisation, other than those marked personal: one row for each choice held in a list or yes-or-no field, and one row for a field of any other type.",
     key: 'id',
     columns: {
-      // The organisation's id, the field's key and the choice's key: `<id>:<field>:<choice>`.
+      // The organisation's id, the field's key and, for a choice, the choice's key:
+      // `<id>:<field>:<choice>`, or `<id>:<field>` for a field of any other type.
       id: column(
         'text',
         'party.organisation.custom',
@@ -104,9 +105,18 @@ export const sharedTables = {
       // The field's key and its name as the funder gives it now.
       field: column('text', 'app.tenant.custom_fields'),
       field_label: column('text', 'app.tenant.custom_fields'),
-      // The choice's key (`yes` or `no` for a yes-or-no field) and its words now.
+      // The field's type, such as `choice`, `text`, `number`, `money` or `date`.
+      field_type: column('text', 'app.tenant.custom_fields'),
+      // The choice's key (`yes` or `no` for a yes-or-no field) and its words
+      // now; for any other field, its value as text and in words.
       value: column('text', 'party.organisation.custom'),
       value_label: column('text', 'party.organisation.custom', 'app.tenant.custom_fields'),
+      // A number field's value; a money field's in minor units of the
+      // funder's base currency; a date field's.
+      value_number: nullable('numeric', 'party.organisation.custom'),
+      value_minor: nullable('bigint', 'party.organisation.custom'),
+      currency: nullable('text', 'app.tenant.base_currency'),
+      value_date: nullable('date', 'party.organisation.custom'),
     },
   },
   person: {
