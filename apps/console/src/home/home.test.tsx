@@ -14,7 +14,13 @@ interface Overview {
   live?: number;
   unreleased?: number;
   mine?: { live: number; late: number };
-  years?: { year: number; awarded: number; awardedMinor: number; paidMinor: number }[];
+  years?: {
+    year: number;
+    name: string;
+    awarded: number;
+    awardedMinor: number;
+    paidMinor: number;
+  }[];
 }
 
 /** Home's grant figures, as GET /console/grant-overview gives them (#294). */
@@ -60,6 +66,7 @@ describe('the console home', () => {
           mine: { live: 3, late: 1 },
           years: [2020, 2021, 2022, 2023, 2024, 2025, 2026].map((year) => ({
             year,
+            name: `${String(year)}/${String(year - 1999)}`,
             awarded: year - 2018,
             awardedMinor: (year - 2018) * 1_000_000,
             paidMinor: (year - 2019) * 900_000,
@@ -97,11 +104,11 @@ describe('the console home', () => {
       await screen.findByRole('region', { name: 'Awarded and paid in recent years' }),
     );
     expect(years.getByRole('heading', { level: 3 })).toBeTruthy();
-    expect(years.getByText('In 2026 you awarded £80,000 and paid £63,000.')).toBeTruthy();
+    expect(years.getByText('In 2026/27 you awarded £80,000 and paid £63,000.')).toBeTruthy();
     const chart = years.getByRole('img').getAttribute('aria-label') ?? '';
     expect(chart).toContain('Paired bars for 5 years.');
-    expect(chart).toContain('2022: £40,000 awarded, £27,000 paid');
-    expect(chart).not.toContain('2021');
+    expect(chart).toContain('2022/23: £40,000 awarded, £27,000 paid');
+    expect(chart).not.toContain('2021/22');
   });
 
   it('says when nothing is waiting, and leaves out a part it cannot read', async () => {

@@ -32,6 +32,7 @@ import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
 import { yearEndOf } from './commitments.ts';
+import { yearName, yearOfDay, yearStartMonth } from './years.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { funderToday } from '@pixel-scientists/db';
@@ -498,11 +499,11 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
-  /** What the funder awarded and paid each calendar year (#281). */
+  /** What the funder awarded and paid each of its financial years (#281, #349). */
   async function getGrantYears({ tx }: Args<unknown>): Promise<GrantYears> {
     const grants = await allGrants(tx, fieldsFor(await tenantFields(tx), 'grant'));
     const converter = await baseConverter(tx);
-    const years = yearsOf(grants, converter);
+    const years = yearsOf(grants, converter, await yearStartMonth(tx));
     // Read last: toBase above notes each currency it had no rate for.
     return { currency: converter.base, years, missingRates: [...converter.missing] };
   }
@@ -518,7 +519,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       (grant) => grant.officerId === context.membership.id && grant.row.status === 'live',
     );
     const totals = totalsOf(grants, converter);
-    const years = yearsOf(grants, converter);
+    const years = yearsOf(grants, converter, await yearStartMonth(tx));
     return {
       currency: converter.base,
       totals,
@@ -670,11 +671,16 @@ function totalsOf(grants: readonly Built[], converter: Converter): GrantTotals {
 }
 
 /**
- * What some grants awarded and paid each calendar year, oldest first, by the
- * programme dashboard's rules: an award in the year it was decided, at its
- * current amount, and a payment in the year it was paid.
+ * What some grants awarded and paid each of the funder's financial years
+ * (#349), oldest first, by the programme dashboard's rules: an award in the
+ * year it was decided, at its current amount, and a payment in the year it
+ * was paid.
  */
-function yearsOf(grants: readonly Built[], converter: Converter): GrantYears['years'] {
+function yearsOf(
+  grants: readonly Built[],
+  converter: Converter,
+  start: number,
+): GrantYears['years'] {
   const inBase = (amountMinor: number, currency: GrantRow['currency']) =>
     converter.toBase({ amountMinor, currency })?.amountMinor ?? 0;
   const years = new Map<number, { awarded: number; awardedMinor: number; paidMinor: number }>();
@@ -686,12 +692,12 @@ function yearsOf(grants: readonly Built[], converter: Converter): GrantYears['ye
     return made;
   };
   for (const { row, payments } of grants) {
-    const year = yearOf(new Date(row.decidedAt).getUTCFullYear());
+    const year = yearOf(yearOfDay(row.decidedAt.slice(0, 10), start));
     year.awarded += 1;
     year.awardedMinor += inBase(row.awardMinor, row.currency);
     for (const payment of payments) {
       if (payment.paidOn === '') continue;
-      yearOf(Number(payment.paidOn.slice(0, 4))).paidMinor += inBase(
+      yearOf(yearOfDay(payment.paidOn, start)).paidMinor += inBase(
         payment.amountMinor,
         payment.currency,
       );
@@ -699,5 +705,5 @@ function yearsOf(grants: readonly Built[], converter: Converter): GrantYears['ye
   }
   return [...years.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([year, figures]) => ({ year, ...figures }));
+    .map(([year, figures]) => ({ year, name: yearName(year, start), ...figures }));
 }

@@ -129222,6 +129222,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "name": { "type": "string" },
                           "awarded": {
                             "type": "integer",
                             "minimum": 0,
@@ -129238,7 +129239,7 @@
                             "maximum": 9007199254740991
                           }
                         },
-                        "required": ["year", "awarded", "awardedMinor", "paidMinor"],
+                        "required": ["year", "name", "awarded", "awardedMinor", "paidMinor"],
                         "additionalProperties": false
                       }
                     }
@@ -129633,6 +129634,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "name": { "type": "string" },
                           "awarded": {
                             "type": "integer",
                             "minimum": 0,
@@ -129649,7 +129651,7 @@
                             "maximum": 9007199254740991
                           }
                         },
-                        "required": ["year", "awarded", "awardedMinor", "paidMinor"],
+                        "required": ["year", "name", "awarded", "awardedMinor", "paidMinor"],
                         "additionalProperties": false
                       }
                     }
@@ -130308,6 +130310,7 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "name": { "type": "string" },
                           "awarded": {
                             "type": "integer",
                             "minimum": 0,
@@ -130324,7 +130327,7 @@
                             "maximum": 9007199254740991
                           }
                         },
-                        "required": ["year", "awarded", "awardedMinor", "paidMinor"],
+                        "required": ["year", "name", "awarded", "awardedMinor", "paidMinor"],
                         "additionalProperties": false
                       }
                     }

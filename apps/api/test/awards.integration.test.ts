@@ -448,7 +448,13 @@ describe('an award after it is made', () => {
     type Years = {
       currency: string;
       missingRates: string[];
-      years: { year: number; awarded: number; awardedMinor: number; paidMinor: number }[];
+      years: {
+        year: number;
+        name: string;
+        awarded: number;
+        awardedMinor: number;
+        paidMinor: number;
+      }[];
     };
     const yearsOf = (member: Member = t.managerA) =>
       answer<Years>(t.send(member, 'GET', '/console/grant-years'));
@@ -469,7 +475,10 @@ describe('an award after it is made', () => {
     const after = await yearsOf();
     expect(after.currency).toBe('GBP');
     const [decided] = await t.rows<{ year: number }>(
-      `SELECT extract(year FROM recorded_at AT TIME ZONE 'UTC')::int AS year
+      // The financial year it was decided in, which starts in April here (#349).
+      `SELECT (extract(year FROM recorded_at AT TIME ZONE 'UTC')
+                - CASE WHEN extract(month FROM recorded_at AT TIME ZONE 'UTC') < 4 THEN 1 ELSE 0 END
+              )::int AS year
          FROM grants.decision WHERE application_id = $1`,
       [id],
     );
@@ -486,6 +495,7 @@ describe('an award after it is made', () => {
     );
     // Paid in the year it was paid, not the year it was awarded or due.
     expect(year(after, 2031).paidMinor - year(before, 2031).paidMinor).toBe(1_500_000);
+    expect(after.years.find((row) => row.year === 2031)?.name).toBe('2031/32');
     expect(after.years.map((row) => row.year)).toEqual(
       [...after.years.map((row) => row.year)].sort((a, b) => a - b),
     );

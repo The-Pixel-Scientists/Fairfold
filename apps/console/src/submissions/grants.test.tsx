@@ -60,8 +60,20 @@ describe('the grants register', () => {
         currency: 'GBP',
         missingRates: [],
         years: [
-          { year: 2025, awarded: 3, awardedMinor: 3_000_000, paidMinor: 1_000_000 },
-          { year: 2026, awarded: 2, awardedMinor: 2_000_000, paidMinor: 2_500_000 },
+          {
+            year: 2025,
+            name: '2025/26',
+            awarded: 3,
+            awardedMinor: 3_000_000,
+            paidMinor: 1_000_000,
+          },
+          {
+            year: 2026,
+            name: '2026/27',
+            awarded: 2,
+            awardedMinor: 2_000_000,
+            paidMinor: 2_500_000,
+          },
         ],
       }),
     });
@@ -82,9 +94,9 @@ describe('the grants register', () => {
 
     // Under the whole register, every grant's money by year (#281).
     const years = within(await screen.findByRole('region', { name: 'Awarded and paid each year' }));
-    expect(years.getByText('In 2026 you awarded £20,000 and paid £25,000.')).toBeTruthy();
+    expect(years.getByText('In 2026/27 you awarded £20,000 and paid £25,000.')).toBeTruthy();
     expect(years.getByRole('img').getAttribute('aria-label')).toBe(
-      'Paired bars for 2 years. 2025: £30,000 awarded, £10,000 paid. 2026: £20,000 awarded, £25,000 paid.',
+      'Paired bars for 2 years. 2025/26: £30,000 awarded, £10,000 paid. 2026/27: £20,000 awarded, £25,000 paid.',
     );
   });
 

@@ -35,7 +35,9 @@ A case officer also sees how many live grants they look after and how many
 have a late report, each a link to that list.
 
 Under the figures, **Awarded and paid in recent years** charts the last five
-years across every programme: an award in the year it was decided, at its
+financial years across every programme, counted from the month your year
+starts in (**Settings** > **General**) and named as your accounts name them,
+such as 2025/26: an award in the year it was decided, at its
 current amount, and a payment in the year it was paid, including payments
 from an earlier system. **Show the numbers** gives the same as a table. The
 **Grants** page has the chart for every year.

@@ -73,9 +73,19 @@ export const programmeDashboardSchema = z.object({
       awardedMinor: minor,
     }),
   ),
-  /** Each calendar year with an award or a payment, oldest first. */
+  /**
+   * Each of the funder's financial years with an award or a payment, oldest
+   * first (#349): `year` is the calendar year it starts in, `name` how the
+   * accounts name it, "2025/26", or "2026" for a year from January.
+   */
   years: z.array(
-    z.object({ year: z.int(), awarded: count, awardedMinor: minor, paidMinor: minor }),
+    z.object({
+      year: z.int(),
+      name: z.string(),
+      awarded: count,
+      awardedMinor: minor,
+      paidMinor: minor,
+    }),
   ),
 });
 
