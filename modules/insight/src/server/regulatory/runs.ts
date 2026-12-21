@@ -194,10 +194,22 @@ export function runHandlers(deps: RunDependencies) {
     return readRun(tx, runId);
   }
 
+  /**
+   * The id of the file a run prepared, for the file service to send. Only a prepared or submitted
+   * run has one to give: any other run, or one of another tenant, is missing.
+   */
+  async function publicationRunOutput(tx: Tx, runId: string): Promise<string> {
+    const row = await selectRuns(tx).where('id', '=', runId).executeTakeFirst();
+    if (row === undefined || row.output_file_id === null) throw deps.notFound();
+    if (row.state !== 'prepared' && row.state !== 'submitted') throw deps.notFound();
+    return row.output_file_id;
+  }
+
   return {
     listPublicationRuns,
     getPublicationRun,
     preparePublicationRun,
     markPublicationRunSubmitted,
+    publicationRunOutput,
   };
 }

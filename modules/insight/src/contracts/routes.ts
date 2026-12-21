@@ -16,6 +16,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { jobOutputTypes } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 import {
@@ -178,6 +179,16 @@ export const markPublicationRunSubmitted = defineRoute({
   responses: { 200: publicationRunSchema },
 });
 
+/** The prepared file, for any member who reviews publications, recorded as a download. */
+export const downloadPublicationRun = defineRoute({
+  ...publications,
+  ...run,
+  method: 'GET',
+  path: '/console/publication-runs/:runId/download',
+  summary: 'Download the file a publication run prepared, to check it',
+  responses: { 200: { raw: jobOutputTypes } },
+});
+
 export const getDisclosureRule = defineRoute({
   ...disclosure,
   method: 'GET',
@@ -304,6 +315,7 @@ export const insightRoutes = {
   preparePublicationRun,
   getPublicationRun,
   markPublicationRunSubmitted,
+  downloadPublicationRun,
   getDisclosureRule,
   updateDisclosureRule,
   listDataContracts,
