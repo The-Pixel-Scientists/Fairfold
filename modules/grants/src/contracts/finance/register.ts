@@ -182,3 +182,32 @@ export const getGrantYears = defineRoute({
   summary: 'Count what the funder awarded and paid each year, across every programme',
   responses: { 200: grantYearsSchema },
 });
+
+/**
+ * Home's grant figures in one read of the register (#294): the funder's
+ * totals, decisions not yet released, the member's own live grants and the
+ * recent years.
+ */
+export const grantOverviewSchema = z.object({
+  currency: currencySchema,
+  missingRates: z.array(currencySchema),
+  totals: grantTotalsSchema,
+  /** Grants whose decision is recorded but not yet sent to the applicant. */
+  unreleased: z.int().nonnegative(),
+  /** The member's own live grants, as their case officer, and how many have a late report. */
+  mine: z.object({ live: z.int().nonnegative(), late: z.int().nonnegative() }),
+  years: grantYearsSchema.shape.years,
+});
+
+export type GrantOverview = z.infer<typeof grantOverviewSchema>;
+
+export const getGrantOverview = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/grant-overview',
+  summary: "Sum up the funder's grants, and the member's own, for Home",
+  responses: { 200: grantOverviewSchema },
+});

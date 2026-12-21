@@ -57,6 +57,8 @@ looks after your servers.
     check queue and the visit calendar.
 15. [Reporting](reporting.md): saved reports, dashboards and reports emailed
     on a schedule.
+16. [Home](home.md): what each person sees first, and why a part may be
+    missing.
 
 ## What is not available yet
 

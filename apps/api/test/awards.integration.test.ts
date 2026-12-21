@@ -402,6 +402,42 @@ describe('an award after it is made', () => {
     expect(year(other, 2031).paidMinor).toBe(0);
   });
 
+  it("sums up the funder's grants for Home in one read (#294)", async () => {
+    await awarded();
+    type Totals = { grants: number; live: number; awardedMinor: number; paidMinor: number };
+    const overview = await answer<{
+      totals: Totals;
+      unreleased: number;
+      mine: { live: number; late: number };
+      years: { year: number }[];
+    }>(t.send(t.managerA, 'GET', '/console/grant-overview'));
+    const all = await answer<{ totals: Totals }>(t.send(t.managerA, 'GET', '/console/grants'));
+    const unsent = await answer<{ totals: Totals }>(
+      t.send(t.managerA, 'GET', '/console/grants?status=to_release'),
+    );
+    const mine = await answer<{ totals: Totals }>(
+      t.send(t.managerA, 'GET', '/console/grants?officer=me&status=live'),
+    );
+    const late = await answer<{ totals: Totals }>(
+      t.send(t.managerA, 'GET', '/console/grants?officer=me&status=live&late=yes'),
+    );
+    const years = await answer<{ years: unknown[] }>(
+      t.send(t.managerA, 'GET', '/console/grant-years'),
+    );
+    // The same figures the register gives, filter by filter.
+    expect(overview.totals).toEqual(all.totals);
+    expect(overview.unreleased).toBe(unsent.totals.grants);
+    expect(overview.unreleased).toBeGreaterThanOrEqual(1);
+    expect(overview.mine).toEqual({ live: mine.totals.grants, late: late.totals.grants });
+    expect(overview.years).toEqual(years.years);
+    // Another funder sees only its own.
+    const other = await answer<{ totals: Totals }>(
+      t.send(t.managerB, 'GET', '/console/grant-overview'),
+    );
+    const theirs = await answer<{ totals: Totals }>(t.send(t.managerB, 'GET', '/console/grants'));
+    expect(other.totals).toEqual(theirs.totals);
+  });
+
   it('is out of reach of another funder and of another applicant', async () => {
     const { id } = await awarded();
     const other = await t.send(t.managerB, 'GET', staff(id, '/award'));

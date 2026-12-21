@@ -373,7 +373,9 @@ export function DataTable<Row>({
             ))}
             {rows.length === 0 && empty !== undefined && (
               <tr>
-                <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-4">
+                {/* No side padding: with the headings hidden, the message lines up with
+                    the text around the table rather than with columns no one sees. */}
+                <td colSpan={columns.length + (selection ? 1 : 0)} className="py-2">
                   {empty}
                 </td>
               </tr>

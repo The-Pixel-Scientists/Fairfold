@@ -124,6 +124,7 @@ export const cases: Record<string, Case> = {
     json: { values: {} },
   })),
   'GET /console/grant-form-fields': list(() => ({})),
+  'GET /console/grant-overview': list(() => ({})),
   'GET /console/grant-years': list(() => ({})),
   'PUT /console/rounds/:roundId': record((f) => ({ params: { roundId: f.roundId }, json: round })),
   'GET /console/rounds/:roundId/dashboard': record((f) => ({ params: { roundId: f.roundId } })),
