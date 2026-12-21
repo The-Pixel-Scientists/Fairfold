@@ -79,6 +79,7 @@ describe('insight routes', () => {
         'POST /console/publication-runs',
         'GET /console/publication-runs/:runId',
         'POST /console/publication-runs/:runId/mark-submitted',
+        'GET /console/publication-runs/:runId/download',
       ],
       'insight.disclosure_rules.manage': [
         'GET /console/disclosure-rule',

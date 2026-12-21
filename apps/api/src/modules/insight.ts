@@ -311,6 +311,10 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       }),
       route(routes.getPublicationRun, publications.getPublicationRun),
       route(routes.markPublicationRunSubmitted, publications.markPublicationRunSubmitted),
+      // The file service sends only a clean job output, checks its hash and records the read.
+      route(routes.downloadPublicationRun, async ({ tx, context, input }) =>
+        context.files.sendOutput(await publications.publicationRunOutput(tx, input.params.runId)),
+      ),
       route(routes.getDisclosureRule, insight.getDisclosureRule),
       route(routes.updateDisclosureRule, insight.updateDisclosureRule),
       route(routes.listDataContracts, insight.listDataContracts),

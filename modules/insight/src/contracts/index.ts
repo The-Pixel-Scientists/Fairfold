@@ -102,6 +102,7 @@ export {
   archiveReportDefinition,
   createDashboard,
   createReportDefinition,
+  downloadPublicationRun,
   getDashboard,
   getDisclosureRule,
   getMonitoringReportRun,

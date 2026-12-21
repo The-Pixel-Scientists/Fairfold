@@ -134,6 +134,7 @@ function everyRoute(reportId: string, runId: string): [Method, string, unknown][
     ['GET', '/console/publication-runs', undefined],
     ['GET', `/console/publication-runs/${runId}`, undefined],
     ['POST', `/console/publication-runs/${runId}/mark-submitted`, undefined],
+    ['GET', `/console/publication-runs/${runId}/download`, undefined],
     ['GET', '/console/disclosure-rule', undefined],
     ['PUT', '/console/disclosure-rule', { threshold: 12, minimumGroup: 25 }],
     ['GET', '/console/data-contracts', undefined],
@@ -145,7 +146,7 @@ describe('who may use the insight routes', () => {
     const report = await aReport();
     const before = await counts();
     const routes = everyRoute(report.id, randomUUID());
-    expect(routes).toHaveLength(16);
+    expect(routes).toHaveLength(17);
 
     for (const [method, url, body] of routes) {
       for (const [who, member] of [
@@ -243,7 +244,7 @@ describe('another tenant’s reports', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(10);
+    expect(withId).toBe(11);
     const listed = await answer<{ reports: unknown[] }>(send('GET', REPORTS, undefined, analystB));
     expect(listed.reports).toEqual([]);
     expect(await counts()).toEqual(before);
