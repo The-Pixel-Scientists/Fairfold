@@ -192,6 +192,7 @@ describe('the console home', () => {
         unfinishedCount: 2,
         meetingsThisYear: 6,
         decisionsThisYear: 7,
+        delegationsEnding: [],
       }),
     });
     openConsole('/northfield/');
