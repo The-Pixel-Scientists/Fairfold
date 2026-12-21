@@ -355,7 +355,7 @@ export function OverviewPage() {
       {can.requests && (
         <Panel title="Consent to be contacted">
           {shown !== null && shown.purposes.length > 1 && (
-            <FormField id="consent-purpose" label="Purpose">
+            <FormField id="consent-purpose" label="Purpose" className="max-w-sm">
               <Select
                 value={purpose ?? shown.purpose}
                 onChange={(event) => {
