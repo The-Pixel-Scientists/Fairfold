@@ -417,6 +417,60 @@ describe('Question', () => {
       expect(onAnswer).toHaveBeenLastCalledWith('f_address', null);
     });
 
+    describe('in any country (#340)', () => {
+      const anywhere = [question({ id: 'f_where', type: 'address', label: 'Address' })];
+
+      it('adds a country list after the postcode, the UK first and chosen', () => {
+        render(<SectionHarness fields={anywhere} />);
+
+        const country = screen.getByRole('combobox', { name: 'Country' });
+        expect(country.id).toBe('f_where-country');
+        expect(country.getAttribute('autocomplete')).toBe('country');
+        expect((country as HTMLSelectElement).value).toBe('GB');
+        expect(within(country).getAllByRole('option')[0]?.textContent).toBe('United Kingdom');
+        expect(screen.getByRole('textbox', { name: 'Postcode' })).toBeTruthy();
+      });
+
+      it('gives the country with the address, and makes the postcode optional abroad', async () => {
+        const user = userEvent.setup();
+        const onAnswer = vi.fn();
+        render(<SectionHarness fields={anywhere} onAnswer={onAnswer} />);
+
+        await user.type(screen.getByRole('textbox', { name: 'Address line 1' }), 'Havenkade 14');
+        await user.type(screen.getByRole('textbox', { name: 'Town or city' }), 'Westerduin');
+        expect(onAnswer).toHaveBeenLastCalledWith('f_where', {
+          line1: 'Havenkade 14',
+          town: 'Westerduin',
+          postcode: '',
+          country: 'GB',
+        });
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Country' }), 'NL');
+        expect(onAnswer).toHaveBeenLastCalledWith('f_where', {
+          line1: 'Havenkade 14',
+          town: 'Westerduin',
+          postcode: '',
+          country: 'NL',
+        });
+        expect(
+          screen.getByRole('textbox', { name: 'Postcode or ZIP code (optional)' }),
+        ).toBeTruthy();
+        expect(
+          screen.getByRole('textbox', { name: 'County, state or region (optional)' }),
+        ).toBeTruthy();
+      });
+
+      it('shows a problem with the country beside the list', () => {
+        render(
+          <SectionHarness
+            fields={anywhere}
+            problems={[{ field: 'f_where.country', message: 'Choose the country from the list.' }]}
+          />,
+        );
+        const country = screen.getByRole('combobox', { name: 'Country' });
+        expect(country.getAttribute('aria-invalid')).toBe('true');
+      });
+    });
+
     it('shows a problem with one box beside it, and one with the whole address on the group', () => {
       render(
         <SectionHarness

@@ -181,6 +181,8 @@ export const fieldSchema = z.discriminatedUnion('type', [
     eligibility: z.strictObject({ stopWhen: z.boolean(), explanation }).optional(),
   }),
   z.strictObject({ ...question, type: z.literal('uk_address') }),
+  /** An address in any country, with the country chosen from a list (#340). */
+  z.strictObject({ ...question, type: z.literal('address') }),
   /** Rows of answers, such as a budget with one row per cost. */
   z.strictObject({
     ...question,

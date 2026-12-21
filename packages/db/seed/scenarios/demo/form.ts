@@ -351,7 +351,7 @@ export function applicationForm(
           },
           {
             id: 'f_address',
-            type: 'uk_address',
+            type: 'address',
             label: 'Address',
             required: true,
             identity: true,

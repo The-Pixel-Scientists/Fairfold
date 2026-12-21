@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { countryName } from '@pixel-scientists/domain/platform';
 import type { ReactNode } from 'react';
 
 import { cx } from '../cx.ts';
@@ -66,10 +67,15 @@ function dateText(value: string): string {
   return dateFormat.format(Date.UTC(year, month - 1, day));
 }
 
+/** An address's lines, then its country by name when it has one (#340). */
 function addressLines(value: unknown): string[] {
   const address =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  return ADDRESS_PARTS.map((part) => address[part]).filter(isText);
+  const parts = ADDRESS_PARTS.map((part) => address[part]).filter(isText);
+  const { country } = address;
+  return parts.length > 0 && typeof country === 'string' && country !== ''
+    ? [...parts, countryName(country)]
+    : parts;
 }
 
 /** What an answer says, or null when there is no answer. Anything that does not fit its field is no answer. */
@@ -113,7 +119,8 @@ function answerText(
         </ul>
       );
     }
-    case 'uk_address': {
+    case 'uk_address':
+    case 'address': {
       const address = addressLines(value);
       return address.length === 0 ? null : lines(address);
     }

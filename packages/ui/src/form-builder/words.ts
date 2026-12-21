@@ -52,6 +52,11 @@ export const questionTypes = [
     note: 'People enter an address in separate boxes, with a postcode that is checked.',
   },
   {
+    value: 'address',
+    label: 'Address in any country',
+    note: 'People enter an address in separate boxes and choose its country. A UK postcode is checked; elsewhere the postcode may be left empty.',
+  },
+  {
     value: 'table',
     label: 'Table',
     note: 'People add rows of answers, such as the costs in a budget. You choose the columns.',

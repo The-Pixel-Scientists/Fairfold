@@ -266,3 +266,10 @@ export {
   type DaysOff,
   type DaysOffInput,
 } from './days-off.ts';
+export {
+  countryChoices,
+  countryCodes,
+  countryName,
+  isCountryCode,
+  type CountryCode,
+} from './countries.ts';

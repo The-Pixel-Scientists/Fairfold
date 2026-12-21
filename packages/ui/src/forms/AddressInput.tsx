@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ReactNode } from 'react';
+import { countryChoices } from '@pixel-scientists/domain/platform';
+import { useMemo, type ReactNode } from 'react';
 
 import { FieldGroup } from '../FieldGroup.tsx';
-import { FormField, Input } from '../FormField.tsx';
+import { FormField, Input, Select } from '../FormField.tsx';
 
 const PARTS = ['line1', 'line2', 'town', 'county', 'postcode'] as const;
 type Part = (typeof PARTS)[number];
 type Address = Record<Part, string>;
+type AnyAddress = Address & { country: string };
 
 export interface AddressInputProps {
   /** The question, which names the group. */
@@ -18,10 +20,16 @@ export interface AddressInputProps {
   /** A problem with the address as a whole. */
   error?: ReactNode;
   /** A problem with one box. */
-  partErrors?: Readonly<Partial<Record<Part, string>>>;
-  /** A UK address, or null when nothing is entered. */
+  partErrors?: Readonly<Partial<Record<Part | 'country', string>>>;
+  /**
+   * An address in any country (#340): a country list after the postcode,
+   * the UK first, and the postcode optional outside the UK. Otherwise a UK
+   * address, as before.
+   */
+  anyCountry?: boolean;
+  /** The address, or null when nothing is entered. */
   value: unknown;
-  onChange: (answer: Partial<Address> | null) => void;
+  onChange: (answer: Partial<AnyAddress> | null) => void;
 }
 
 const BOXES: readonly {
@@ -68,60 +76,104 @@ const BOXES: readonly {
   },
 ];
 
-function partsOf(answer: unknown): Address {
+function partsOf(answer: unknown): AnyAddress {
   const given =
     typeof answer === 'object' && answer !== null ? (answer as Record<string, unknown>) : {};
-  const text = (part: Part) => (typeof given[part] === 'string' ? given[part] : '');
+  const text = (part: Part | 'country') => (typeof given[part] === 'string' ? given[part] : '');
   return {
     line1: text('line1'),
     line2: text('line2'),
     town: text('town'),
     county: text('county'),
     postcode: text('postcode'),
+    country: text('country') === '' ? 'GB' : text('country'),
   };
 }
 
-/** Nothing when every box is empty; otherwise the address, leaving out the optional boxes that are empty. */
-function addressAnswer(address: Address): Partial<Address> | null {
+/**
+ * Nothing when every box is empty; otherwise the address, leaving out the
+ * optional boxes that are empty, and with its country when any is asked.
+ */
+function addressAnswer(address: AnyAddress, anyCountry: boolean): Partial<AnyAddress> | null {
   if (PARTS.every((part) => address[part] === '')) return null;
-  const { line2, county, ...required } = address;
-  return { ...required, ...(line2 === '' ? {} : { line2 }), ...(county === '' ? {} : { county }) };
+  const { line2, county, country, ...required } = address;
+  return {
+    ...required,
+    ...(line2 === '' ? {} : { line2 }),
+    ...(county === '' ? {} : { county }),
+    ...(anyCountry ? { country } : {}),
+  };
 }
 
-/** A UK address as a labelled group of boxes, with the browser's autofill hints. */
+/** Outside the UK the county box takes a state or region, and the postcode may be left empty. */
+function boxFor(box: (typeof BOXES)[number], abroad: boolean): (typeof BOXES)[number] {
+  if (!abroad) return box;
+  if (box.part === 'county') return { ...box, label: 'County, state or region' };
+  if (box.part === 'postcode') return { ...box, label: 'Postcode or ZIP code', optional: true };
+  return box;
+}
+
+/** An address as a labelled group of boxes, with the browser's autofill hints. */
 export function AddressInput({
   legend,
   id,
   hint,
   error,
   partErrors = {},
+  anyCountry = false,
   value,
   onChange,
 }: AddressInputProps) {
   const address = partsOf(value);
-  const partId = (part: Part) => (part === 'line1' ? id : `${id}-${part}`);
+  const partId = (part: Part | 'country') => (part === 'line1' ? id : `${id}-${part}`);
+  const abroad = anyCountry && address.country !== 'GB';
+  const countries = useMemo(() => countryChoices(address.country), [address.country]);
+  const change = (next: AnyAddress) => {
+    onChange(addressAnswer(next, anyCountry));
+  };
 
   return (
     <FieldGroup legend={legend} id={`${id}-address`} hint={hint} error={error}>
       <div className="flex flex-col gap-3">
-        {BOXES.map(({ part, label, optional, autoComplete, width }) => (
-          <FormField
-            key={part}
-            id={partId(part)}
-            label={label}
-            optional={optional}
-            error={partErrors[part]}
-          >
-            <Input
-              value={address[part]}
-              autoComplete={autoComplete}
-              className={width}
+        {BOXES.map((box) => {
+          const { part, label, optional, autoComplete, width } = boxFor(box, abroad);
+          return (
+            <FormField
+              key={part}
+              id={partId(part)}
+              label={label}
+              optional={optional}
+              error={partErrors[part]}
+            >
+              <Input
+                value={address[part]}
+                autoComplete={autoComplete}
+                className={width}
+                onChange={(event) => {
+                  change({ ...address, [part]: event.currentTarget.value });
+                }}
+              />
+            </FormField>
+          );
+        })}
+        {anyCountry && (
+          <FormField id={partId('country')} label="Country" error={partErrors.country}>
+            <Select
+              value={address.country}
+              autoComplete="country"
+              className="max-w-xs"
               onChange={(event) => {
-                onChange(addressAnswer({ ...address, [part]: event.currentTarget.value }));
+                change({ ...address, country: event.currentTarget.value });
               }}
-            />
+            >
+              {countries.map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </Select>
           </FormField>
-        ))}
+        )}
       </div>
     </FieldGroup>
   );
