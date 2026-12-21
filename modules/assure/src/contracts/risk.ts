@@ -162,6 +162,10 @@ export const applicationRiskSchema = z.strictObject({
   applicationId: idSchema,
   /** Null for an individual's application (#209): ratings and income are kept for organisations. */
   organisationId: idSchema.nullable(),
+  /** The organisation's name as it reads now, so the page can say whose application it is. */
+  organisationName: z.string().nullable(),
+  /** The round applied to, or empty where the round is not known. */
+  roundName: z.string(),
   signals: z.array(signalSchema),
   rating: ratingSchema.nullable(),
   suggested: z.enum(riskRatings),

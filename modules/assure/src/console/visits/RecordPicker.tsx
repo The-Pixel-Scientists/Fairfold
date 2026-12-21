@@ -34,7 +34,7 @@ export function RecordPicker({
 }: {
   label: string;
   hint: string;
-  module: 'crm' | 'grants';
+  module: 'party' | 'grants';
   kind: string;
   onPick: (record: Found) => void;
 }) {

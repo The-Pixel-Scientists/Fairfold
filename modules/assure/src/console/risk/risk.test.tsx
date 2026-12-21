@@ -60,6 +60,8 @@ describe('risk on an application', () => {
         body: {
           applicationId: APPLICATION,
           organisationId: ORGANISATION,
+          organisationName: 'Riverside Lunch Club',
+          roundName: 'Community Fund',
           rating: null,
           suggested: 'high',
           signals: [
@@ -118,6 +120,13 @@ describe('risk on an application', () => {
       },
     });
     open(`/assure/applications/${APPLICATION}`);
+
+    // Whose application this is (#314), with a way back to the checks.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Due diligence: Riverside Lunch Club' }),
+    ).toBeTruthy();
+    expect(screen.getByText(/The application to Community Fund/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Checks' })).toBeTruthy();
 
     const panel = (await screen.findByRole('heading', { name: 'Risk' })).closest('section');
     if (panel === null) throw new Error('No risk panel.');

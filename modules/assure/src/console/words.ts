@@ -100,6 +100,19 @@ const MONTHS = [
 ] as const;
 
 /** "4 March 2024" for `2024-03-04`; a year or a month alone stays as written. */
+const DAY = 86_400_000;
+
+/** How far `date` is from `today`, both calendar dates: "Today", "In 3 days", "2 days ago". */
+export function untilWords(today: string, date: string): string {
+  const days = Math.round(
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY,
+  );
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
+  return days > 0 ? `In ${String(days)} days` : `${String(-days)} days ago`;
+}
+
 export function formatDay(date: string): string {
   const [year = '', month, day] = date.split('-');
   if (month === undefined) return year;

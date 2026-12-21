@@ -41,6 +41,35 @@ describe('visit list', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
+  it('leads with booked visits, soonest first, and says how far off they are (#312)', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-21T12:00:00Z'), toFake: ['Date'] });
+    stubFetch({
+      'GET /console/visits': {
+        status: 200,
+        body: {
+          visits: [
+            { ...summary, id: id(30), visitedOn: '2027-01-13', planned: true, openFollowUps: 0 },
+            { ...summary, id: id(31), visitedOn: '2026-12-30', planned: true, openFollowUps: 0 },
+            summary,
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    open('/assure/visits');
+    const coming = await screen.findByRole('region', { name: 'Coming up' });
+    const booked = within(coming).getAllByRole('listitem');
+    expect(booked.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('30 December 2026'),
+      expect.stringContaining('13 January 2027'),
+    ]);
+    expect(within(coming).getByText('In 9 days')).toBeTruthy();
+    expect(within(coming).queryByText(/follow-up/)).toBeNull();
+    const made = screen.getByRole('region', { name: 'Made' });
+    expect(within(made).getByText('2 open follow-ups')).toBeTruthy();
+    vi.useRealTimers();
+  });
+
   it('links to the other due diligence lists and marks this one as the current page', async () => {
     stubFetch({ 'GET /console/visits': { status: 200, body: { visits: [], nextCursor: null } } });
     open('/assure/visits');
@@ -73,10 +102,10 @@ describe('visit form', () => {
           audience: 'staff',
           groups: [
             {
-              module: 'crm',
+              module: 'party',
               more: false,
               results: [
-                { kind: 'crm.organisation', id: ORGANISATION, label: 'Riverside Lunch Club' },
+                { kind: 'party.organisation', id: ORGANISATION, label: 'Riverside Lunch Club' },
               ],
             },
           ],
@@ -87,6 +116,7 @@ describe('visit form', () => {
         body: {
           ...record,
           attendeePersonIds: [],
+          attendees: [],
           findings: 'Records in order.',
           followUps: [],
           evidence: [],
@@ -121,6 +151,33 @@ describe('visit form', () => {
     });
   });
 
+  it('names the people who were at a visit (#311)', async () => {
+    const person = id(40);
+    const gone = id(41);
+    stubFetch({
+      [`GET /console/visits/${VISIT}`]: {
+        status: 200,
+        body: {
+          ...record,
+          attendeePersonIds: [person, gone],
+          attendees: [
+            { id: person, name: 'Ada Example' },
+            { id: gone, name: null },
+          ],
+          findings: '',
+          followUps: [],
+          evidence: [],
+          recordedAt: stamp,
+          updatedAt: stamp,
+        },
+      },
+    });
+    open(`/assure/visits/${VISIT}`);
+    expect(await screen.findByText('Ada Example')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove Ada Example' })).toBeTruthy();
+    expect(screen.getByText('Attendee 2, no longer on record')).toBeTruthy();
+  });
+
   it('links to the field when the type is missing', async () => {
     const user = userEvent.setup();
     stubFetch({});
@@ -138,6 +195,7 @@ describe('visit form', () => {
     const saved = {
       ...record,
       attendeePersonIds: [],
+      attendees: [],
       findings: 'Records in order.',
       followUps: [],
       evidence: [{ fileId: held, caption: 'The hall', name: 'hall.jpg' }],

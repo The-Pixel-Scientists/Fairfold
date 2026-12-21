@@ -12,7 +12,8 @@ You need "Record monitoring visits".
 2. Under **Organisation**, search by name and choose the organisation you
    visited. Choose from the results. You cannot type an id.
 3. Under **Application**, optionally search by reference or name and choose the
-   application the visit relates to.
+   application the visit relates to. This box shows only for someone who can
+   read applications, such as a programme manager.
 4. Enter the **Date of visit**.
 5. Under **How the visit took place**, choose In person, Video call or Phone
    call.
@@ -40,8 +41,13 @@ them in. The offline field app is not part of this release.
 A visit stays with its organisation and application. To correct either, record
 a new visit. Changes are saved under your name.
 
-The **Visits** list shows each visit with its date and type, and how many
-follow-ups are still open.
+The visit's page names each attendee. Someone whose record has since been
+erased shows as "no longer on record".
+
+The **Visits** list leads with the visits **Coming up**: those marked as
+planned, soonest first, each with how many days off it is (or how many days
+ago, if nobody has yet marked it as made). The visits **Made** follow, newest
+first, each with how many follow-ups are still open.
 
 ## Evidence files
 

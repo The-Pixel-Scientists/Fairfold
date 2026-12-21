@@ -9,7 +9,11 @@
 // findings. A replay of a recording answers as the first answer did.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { organisationName, organisationSummaries } from '@pixel-scientists/party/server';
+import {
+  organisationName,
+  organisationSummaries,
+  peopleByIds,
+} from '@pixel-scientists/party/server';
 
 import {
   visitInputSchema,
@@ -58,9 +62,14 @@ export function visitHandlers(deps: ChecklistDependencies) {
   const found = async (tx: Tx, visitId: string) => {
     const visit = await readVisit(tx, visitId);
     if (visit === null) throw deps.notFound();
+    const people = await peopleByIds(tx, visit.attendeePersonIds);
     return {
       ...visit,
       organisationName: (await organisationName(tx, visit.organisationId)) ?? NO_NAME,
+      attendees: visit.attendeePersonIds.map((id) => {
+        const person = people.get(id);
+        return { id, name: person?.name ?? null };
+      }),
     };
   };
 

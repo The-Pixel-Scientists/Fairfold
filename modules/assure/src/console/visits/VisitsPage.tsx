@@ -5,24 +5,84 @@ import {
   EmptyState,
   Link,
   PageHeader,
+  Tag,
   WhenLoaded,
   asProblem,
   buttonClassName,
   useLoad,
+  useTenantTimeZone,
 } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { todayIn } from '@pixel-scientists/domain/platform';
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { Gate } from '../Gate.tsx';
 import { loadVisits } from '../loaders.ts';
 import { NEW_VISIT_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
 import { SectionNav } from '../SectionNav.tsx';
-import { formatDay, visitTypeWords } from '../words.ts';
+import { formatDay, untilWords, visitTypeWords } from '../words.ts';
 
 type Page = Awaited<ReturnType<typeof loadVisits>>;
+type Summary = Page['visits'][number];
 
 const first = () => loadVisits({});
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** How far off a booked visit is, or that its day has passed without it being marked as made. */
+function Until({ on }: { on: string }) {
+  const today = todayIn(useTenantTimeZone());
+  return (
+    <span className="flex flex-wrap items-baseline gap-2">
+      <Tag tone="info">Planned</Tag>
+      <span className="text-muted">{untilWords(today, on)}</span>
+    </span>
+  );
+}
+
 /** Stacked items rather than a table, so the list reads in one column at any width. */
+function Items({
+  visits,
+  aside,
+}: {
+  visits: readonly Summary[];
+  aside: (visit: Summary) => ReactNode;
+}) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {visits.map((visit) => (
+        <li
+          key={visit.id}
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-divider p-3"
+        >
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Link to={visitPath(visit.id)} className="font-medium break-words">
+              {`${visit.organisationName}, ${formatDay(visit.visitedOn)}`}
+            </Link>
+            <p className="text-sm text-muted">
+              {`${visitTypeWords[visit.type]}. `}
+              <Link to={organisationLookupsPath(visit.organisationId)}>
+                Registry details <span className="sr-only">for {visit.organisationName}</span>
+              </Link>
+            </p>
+          </div>
+          <span className="text-muted">{aside(visit)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function List({ first: page }: { first: Page }) {
   const [visits, setVisits] = useState(page.visits);
   const [cursor, setCursor] = useState(page.nextCursor);
@@ -58,33 +118,28 @@ function List({ first: page }: { first: Page }) {
       </EmptyState>
     );
   }
+  // Booked visits lead, soonest first; the ones made follow, newest first as the list reads.
+  const planned = visits.filter((visit) => visit.planned).toReversed();
+  const made = visits.filter((visit) => !visit.planned);
   return (
     <>
-      <ul className="flex flex-col gap-2">
-        {visits.map((visit) => (
-          <li
-            key={visit.id}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-divider p-3"
-          >
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <Link to={visitPath(visit.id)} className="font-medium break-words">
-                {`${visit.organisationName}, ${formatDay(visit.visitedOn)}`}
-              </Link>
-              <p className="text-sm text-muted">
-                {`${visitTypeWords[visit.type]}. `}
-                <Link to={organisationLookupsPath(visit.organisationId)}>
-                  Registry details <span className="sr-only">for {visit.organisationName}</span>
-                </Link>
-              </p>
-            </div>
-            <span className="text-muted">
-              {visit.openFollowUps === 0
+      {planned.length > 0 && (
+        <Section title="Coming up">
+          <Items visits={planned} aside={(visit) => <Until on={visit.visitedOn} />} />
+        </Section>
+      )}
+      {made.length > 0 && (
+        <Section title="Made">
+          <Items
+            visits={made}
+            aside={(visit) =>
+              visit.openFollowUps === 0
                 ? 'No open follow-ups'
-                : `${String(visit.openFollowUps)} open ${visit.openFollowUps === 1 ? 'follow-up' : 'follow-ups'}`}
-            </span>
-          </li>
-        ))}
-      </ul>
+                : `${String(visit.openFollowUps)} open ${visit.openFollowUps === 1 ? 'follow-up' : 'follow-ups'}`
+            }
+          />
+        </Section>
+      )}
       <p role="status" className="sr-only">
         {said}
       </p>
@@ -109,7 +164,7 @@ function Screen() {
       <SectionNav current="visits" />
       <PageHeader
         title="Visits"
-        description="Monitoring visits, newest first."
+        description="Monitoring visits: those booked, soonest first, then those made, newest first."
         actions={
           <Link to={NEW_VISIT_PATH} className={buttonClassName('primary')}>
             Record a visit

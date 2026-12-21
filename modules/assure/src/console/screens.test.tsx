@@ -207,9 +207,9 @@ describe('registry panel', () => {
           audience: 'staff',
           groups: [
             {
-              module: 'crm',
+              module: 'party',
               more: false,
-              results: [{ kind: 'crm.person', id: person, label: 'Ada Example' }],
+              results: [{ kind: 'party.person', id: person, label: 'Ada Example' }],
             },
           ],
         },
