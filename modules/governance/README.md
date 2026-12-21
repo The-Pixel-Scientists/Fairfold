@@ -46,7 +46,10 @@ Code name: `governance`.
   not removed.
 - **Board packs.** Each meeting's page downloads its board pack as an
   accessible PDF made from the records as they stand: the meeting, who sits
-  on the group that day, the agenda and its notes, each decision with the
+  on the group that day, the group's last meeting with its minutes (draft
+  ones to approve, or approved), what the groups that report to it decided
+  since then, delegated authority ending within 90 days of the meeting, the
+  agenda and its notes, each decision with the
   organisations it is about and how the vote fell, the approved minutes,
   and, for a member who may read applications, the funding figures behind
   those organisations. The pack is made on request and never stored.

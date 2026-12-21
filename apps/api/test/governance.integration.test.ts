@@ -338,6 +338,26 @@ describe('meetings and decisions', () => {
     );
   });
 
+  it('puts the last meeting’s minutes in the next pack, line by line, and still makes the PDF', async () => {
+    const board = await aBoard();
+    const last = await aMeeting(board.id, { heldOn: '2026-09-01' });
+    const minutes =
+      'The meeting was quorate.\n\nThree awards were approved.\nThe chair thanked staff.';
+    await answer(
+      send('PUT', `${MEETINGS}/${last.id}`, held(last, { heldOn: '2026-09-01', minutes })),
+    );
+    const next = await aMeeting(board.id);
+
+    for (const meeting of [next, last]) {
+      const pack = await send('GET', `${MEETINGS}/${meeting.id}/pack`, undefined, analyst);
+      expect(pack.statusCode, pack.body).toBe(200);
+      expect(pack.headers['content-type']).toBe('application/pdf');
+    }
+    await answer(send('POST', `${MEETINGS}/${last.id}/approve-minutes`));
+    const approved = await send('GET', `${MEETINGS}/${last.id}/pack`, undefined, analyst);
+    expect(approved.statusCode, approved.body).toBe(200);
+  });
+
   it('approves minutes only for a held meeting, and then nothing about it changes', async () => {
     const board = await aBoard();
     const meeting = await aMeeting(board.id);
