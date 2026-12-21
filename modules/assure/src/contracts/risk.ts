@@ -175,6 +175,8 @@ export type ApplicationRisk = z.infer<typeof applicationRiskSchema>;
 
 export const organisationRiskSchema = z.strictObject({
   organisationId: idSchema,
+  /** The organisation's name as it reads now, so its page can say whose it is. */
+  organisationName: z.string(),
   /** The organisation's own signals: earlier reports still overdue. */
   signals: z.array(signalSchema),
   /** Each live application that raises a signal, with the kinds it raises. */
@@ -210,6 +212,8 @@ export const ratingInputSchema = z.strictObject({
 
 export const checkQuerySchema = z.strictObject({
   status: choice(checkStatuses, assureMessages.checkStatus).optional(),
+  /** One organisation's checks only, for its own page. */
+  organisationId: idSchema.optional(),
 });
 
 /** The most checks the queue lists at once. */
@@ -231,7 +235,7 @@ export const checkQueueSchema = z.strictObject({
       rating: z.enum(riskRatings).nullable(),
     }),
   ),
-  /** Counts by status across the whole queue, whatever the filter. */
+  /** Counts by status across the whole queue, or one organisation's checks, whatever the status filter. */
   counts: z.strictObject({
     in_progress: z.int().min(0),
     complete: z.int().min(0),

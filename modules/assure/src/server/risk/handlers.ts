@@ -226,6 +226,7 @@ export function riskHandlers(deps: RiskDependencies) {
     const history = await readRatings(tx, organisationId);
     return {
       organisationId,
+      organisationName: organisation.name,
       signals,
       applications,
       incomes,
@@ -324,7 +325,7 @@ export function riskHandlers(deps: RiskDependencies) {
     if (!query.success) throw deps.refuse(400, 'Check the filters and try again.');
     const rules = await readRules(tx);
     const now = today();
-    const rows = (await savedChecks(tx)).map((row) => {
+    const rows = (await savedChecks(tx, query.data.organisationId)).map((row) => {
       const completedAt = row.completed_at === null ? null : row.completed_at.toISOString();
       return { row, completedAt, ...checkStatus(completedAt, rules, now) };
     });

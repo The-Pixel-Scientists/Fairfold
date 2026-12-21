@@ -30,7 +30,7 @@ export const assureConsoleRoutes: readonly RouteDefinition[] = [
   },
   {
     path: '/assure/organisations/:organisationId',
-    title: 'Registry details',
+    title: 'Organisation due diligence',
     params: ids,
     load: () => import('./OrganisationLookupsPage.tsx'),
   },

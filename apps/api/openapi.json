@@ -279750,6 +279750,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "organisationName": { "type": "string" },
                     "signals": {
                       "type": "array",
                       "items": {
@@ -280028,6 +280029,7 @@
                   },
                   "required": [
                     "organisationId",
+                    "organisationName",
                     "signals",
                     "applications",
                     "incomes",
@@ -280283,6 +280285,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "organisationName": { "type": "string" },
                     "signals": {
                       "type": "array",
                       "items": {
@@ -280561,6 +280564,7 @@
                   },
                   "required": [
                     "organisationId",
+                    "organisationName",
                     "signals",
                     "applications",
                     "incomes",
@@ -280848,6 +280852,7 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "organisationName": { "type": "string" },
                     "signals": {
                       "type": "array",
                       "items": {
@@ -281126,6 +281131,7 @@
                   },
                   "required": [
                     "organisationId",
+                    "organisationName",
                     "signals",
                     "applications",
                     "incomes",
@@ -281373,6 +281379,16 @@
             },
             "in": "query",
             "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "organisationId",
             "required": false
           }
         ],
