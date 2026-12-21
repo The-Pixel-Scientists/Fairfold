@@ -96,38 +96,84 @@ export const MAX_BARS = 25;
 export interface Bar {
   label: string;
   value: number;
+  /** The figure as a person reads it, such as £12,500, where it is money. */
+  text?: string;
   /** A period of time's short name, for under a column of a chart over time. */
   short?: string;
 }
 
+/** A bar's figure in words: money in its currency, anything else as a number. */
+const barText = ({ text, value }: Bar): string => text ?? value.toLocaleString('en-GB');
+
 /**
- * The first measure by the groups, for a chart: one bar per row whose
- * measure is a number, labelled by its group values. Null when the result
+ * The measure a chart draws (#287): the first that adds up money, where the
+ * report has one, since a report that counts awards and adds up their amount
+ * is about the money; otherwise the first measure.
+ */
+export function chartMeasureAt(report: ReportDefinition, result: ReportResult): number {
+  const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
+  const money = result.columns.findIndex(
+    ({ role, itemId }) => role === 'measure' && isMinorUnits(measures[itemId] ?? 'count'),
+  );
+  return money >= 0 ? money : result.columns.findIndex(({ role }) => role === 'measure');
+}
+
+/** Where a result is grouped by currency, the column that holds it. */
+const currencyColumn = (report: ReportDefinition, result: ReportResult): number => {
+  const groups: Record<string, string> = report.groupBy;
+  return result.columns.findIndex(
+    ({ itemId, role }) => role === 'group' && groups[itemId] === 'currency',
+  );
+};
+
+/**
+ * The currency column, where every row has the same currency: a chart need
+ * not name it on every bar ("Neighbourhood Fund, GBP"), since the figures
+ * say it (#287).
+ */
+export function sharedCurrencyAt(report: ReportDefinition, result: ReportResult): number {
+  const at = currencyColumn(report, result);
+  if (at < 0 || result.rows.length === 0) return -1;
+  return new Set(result.rows.map((cells) => cells[at])).size === 1 ? at : -1;
+}
+
+/**
+ * The charted measure by the groups: one bar per row whose measure is a
+ * number, labelled by its group values. A currency every row shares is left
+ * out of the labels, and money reads in its currency. Null when the result
  * has no group or no measure, so there is nothing to compare.
  */
 export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | null {
   const groupAt = result.columns.flatMap(({ role }, index) => (role === 'group' ? [index] : []));
-  const measureAt = result.columns.findIndex(({ role }) => role === 'measure');
+  const measureAt = chartMeasureAt(report, result);
   if (groupAt.length === 0 || measureAt < 0 || report.kind !== 'warehouse') return null;
+  const measures: Record<string, string> = report.measures;
+  const measure = measures[result.columns[measureAt]?.itemId ?? ''] ?? 'count';
+  const bucket = timeBucketOf(report, result);
+  const groups: Record<string, string> = report.groupBy;
+  const timeAt = groupAt.find(
+    (index) => groupOf(groups[result.columns[index]?.itemId ?? ''] ?? '').bucket !== null,
+  );
+  const currencyAt = currencyColumn(report, result);
+  const shared = sharedCurrencyAt(report, result);
+  const labelled = groupAt.filter((index) => index !== shared);
   return result.rows.flatMap((cells) => {
     const value = cells[measureAt];
     if (typeof value !== 'number') return [];
-    const measures: Record<string, string> = report.measures;
-    const measure = measures[result.columns[measureAt]?.itemId ?? ''] ?? 'count';
-    const bucket = timeBucketOf(report, result);
-    const groups: Record<string, string> = report.groupBy;
-    const timeAt = groupAt.find(
-      (index) => groupOf(groups[result.columns[index]?.itemId ?? ''] ?? '').bucket !== null,
-    );
     const first = cells[timeAt ?? groupAt[0] ?? 0];
+    const currency = currencyAt === -1 ? undefined : cells[currencyAt];
+    const money = isMinorUnits(measure);
     return [
       {
-        label: groupAt
+        label: (labelled.length === 0 ? groupAt : labelled)
           .map((index) =>
             groupCell(report, result, result.columns[index]?.itemId ?? '', cells[index] ?? null),
           )
           .join(', '),
-        value: isMinorUnits(measure) ? value / 100 : value,
+        value: money ? value / 100 : value,
+        ...(money && typeof currency === 'string' && isCurrency(currency)
+          ? { text: showMeasure(value, measure, currency) }
+          : {}),
         ...(bucket !== null && typeof first === 'string'
           ? { short: periodShort(first, bucket) }
           : {}),
@@ -147,16 +193,17 @@ export const MAX_COLUMNS = 60;
 export function Columns({ label, bars }: { label: string; bars: readonly Bar[] }) {
   const shown = bars.slice(-MAX_COLUMNS);
   const most = Math.max(1, ...shown.map(({ value }) => Math.abs(value)));
+  const highest = shown.find(({ value }) => Math.abs(value) === most);
   const first = shown[0];
   const last = shown.at(-1);
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-muted tabular-nums">
-        {`Highest: ${most.toLocaleString('en-GB')}`}
+        {`Highest: ${highest === undefined ? most.toLocaleString('en-GB') : barText(highest)}`}
       </p>
       <ol aria-label={label} className="flex h-40 items-end gap-px border-b border-edge">
         {shown.map((bar, index) => {
-          const words = `${bar.label}: ${bar.value.toLocaleString('en-GB')}`;
+          const words = `${bar.label}: ${barText(bar)}`;
           return (
             <li
               key={index}
@@ -212,7 +259,7 @@ export function Bars({ label, bars }: { label: string; bars: readonly Bar[] }) {
                 style={{ width: `${String(Math.max(1, (Math.abs(bar.value) / most) * 80))}%` }}
               />
               <span className="text-sm whitespace-nowrap text-muted tabular-nums">
-                {bar.value.toLocaleString('en-GB')}
+                {barText(bar)}
               </span>
             </span>
           </li>
@@ -248,7 +295,7 @@ export function Chart({
 /** What a measure column is called, for a chart's label. */
 export function measureLabel(report: ReportDefinition, result: ReportResult): string {
   const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
-  const measureId = result.columns.find(({ role }) => role === 'measure')?.itemId ?? '';
+  const measureId = result.columns[chartMeasureAt(report, result)]?.itemId ?? '';
   return measureName(measures[measureId] ?? 'count');
 }
 

@@ -7,7 +7,8 @@
 //
 //   /health, /health/ready   probe        per address
 //   /openapi.json            openapi      per address
-//   routes with no sign-in   public       per address (/public/tenants/*)
+//   a funder's look          public_look  per address (name, theme.css, logo)
+//   routes with no sign-in   public       per address (/public/*)
 //   everything else          general_ip   per address, then general_session
 //   the console search       search       per user, after general_session
 //
@@ -28,6 +29,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Secret } from '../config.ts';
 import type { SessionRead } from '../context.ts';
 import { ApiError } from '../problems.ts';
+import { readsPublicLook } from '../public/caching.ts';
 import { recordRateLimitHit } from '../telemetry/index.ts';
 import { clientGroup, clientNetwork, keyHash } from './client-key.ts';
 import { LIMITS, type LimitName } from './definitions.ts';
@@ -90,6 +92,7 @@ function addressLimit(request: FastifyRequest): LimitName {
   const url = request.routeOptions.url;
   if (url === '/health' || url === '/health/ready') return 'probe';
   if (url === '/openapi.json') return 'openapi';
+  if (readsPublicLook(request)) return 'public_look';
   return audienceOf(request) === 'public' ? 'public' : 'general_ip';
 }
 

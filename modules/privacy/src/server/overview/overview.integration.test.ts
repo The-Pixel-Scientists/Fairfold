@@ -3,7 +3,8 @@
 // The data protection overview against the test database, as app_api in a
 // tenant's transaction: requests counted by days left on their clock,
 // breaches by the step they wait for, DPIA reviews coming up, consent month
-// by month from party's records, and nothing from another tenant.
+// by month for each of the funder's purposes from party's records (#289), and
+// nothing from another tenant.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -16,7 +17,7 @@ import {
   requestRow,
 } from '../../../../../packages/db/test/privacy/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../../../packages/db/test/tenants.ts';
-import { partyConsentCounts } from '../../../../party/src/server/index.ts';
+import { consentPurposesIn, partyConsentCounts } from '../../../../party/src/server/index.ts';
 import {
   addFixture,
   as,
@@ -27,7 +28,10 @@ import {
 } from '../harness.integration.test.ts';
 import { overviewHandlers } from './handlers.ts';
 
-const overview = overviewHandlers({ ...deps, consent: partyConsentCounts });
+const overview = overviewHandlers({
+  ...deps,
+  consent: { ...partyConsentCounts, purposes: consentPurposesIn },
+});
 
 let a: Fixture;
 let b: Fixture;
@@ -87,11 +91,36 @@ beforeAll(async () => {
     ids['review'] = await signed('2026-12-01');
     await signed('2027-06-01');
 
-    const consent = (person: string, channel: string, state: string, recorded_at: string) =>
+    await client.query('UPDATE app.tenant SET consent_purposes = $1 WHERE id = $2', [
+      {
+        purposes: [
+          {
+            key: 'future_funding',
+            label: 'Future funding opportunities',
+            description: 'News about future funding rounds',
+            archived: false,
+          },
+          {
+            key: 'events',
+            label: 'Events and workshops',
+            description: 'Invitations to events',
+            archived: false,
+          },
+        ],
+      },
+      a.tenant.id,
+    ]);
+    const consent = (
+      person: string,
+      channel: string,
+      state: string,
+      recorded_at: string,
+      purpose = 'future_funding',
+    ) =>
       insertRow(client, 'party.consent', {
         tenant_id: a.tenant.id,
         person_id: person,
-        purpose: 'future_funding',
+        purpose,
         channel,
         state,
         privacy_notice_version: 'v1',
@@ -104,6 +133,7 @@ beforeAll(async () => {
     await consent(a.person, 'post', 'given', '2026-10-10T10:00:00Z');
     await consent(other, 'email', 'given', '2026-10-12T10:00:00Z');
     await consent(other, 'email', 'withdrawn', '2026-11-02T10:00:00Z');
+    await consent(a.person, 'email', 'given', '2026-11-05T10:00:00Z', 'events');
   });
   await asMigratorIn(b.tenant.id, (client) =>
     insertRow(client, 'privacy.rights_request', requestRow(b.tenant, b.person, b.member)),
@@ -158,17 +188,42 @@ describe('the data protection overview', () => {
     ]);
   });
 
-  it('counts consent given, withdrawn and held month by month, and held now by channel', async () => {
+  it('counts people who started and stopped holding consent, so the months add up', async () => {
     const { result } = await as(a, a.member, (tx, context) =>
       overview.getConsentOverview({ tx, context, input: {} }),
     );
+    expect(result.purpose).toBe('future_funding');
+    expect(result.purposes).toEqual([
+      { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+      { key: 'events', label: 'Events and workshops', archived: false },
+    ]);
     expect(result.months).toHaveLength(12);
+    // A second channel for someone already holding is not a new person, and a
+    // withdrawal on the only channel someone held is one person stopping.
     expect(result.months.slice(-3)).toEqual([
-      { month: '2026-09', given: 1, withdrawn: 0, holding: 1 },
-      { month: '2026-10', given: 2, withdrawn: 0, holding: 2 },
-      { month: '2026-11', given: 0, withdrawn: 1, holding: 1 },
+      { month: '2026-09', started: 1, stopped: 0, holding: 1 },
+      { month: '2026-10', started: 1, stopped: 0, holding: 2 },
+      { month: '2026-11', started: 0, stopped: 1, holding: 1 },
     ]);
     expect(result.channels).toEqual({ email: 1, sms: 0, phone: 0, post: 1 });
+  });
+
+  it('counts the purpose asked for, and the first in use when the key is not one of them', async () => {
+    const events = await as(a, a.member, (tx, context) =>
+      overview.getConsentOverview({ tx, context, input: { query: { purpose: 'events' } } }),
+    );
+    expect(events.result.purpose).toBe('events');
+    expect(events.result.months.at(-1)).toEqual({
+      month: '2026-11',
+      started: 1,
+      stopped: 0,
+      holding: 1,
+    });
+    expect(events.result.channels).toEqual({ email: 1, sms: 0, phone: 0, post: 0 });
+    const unknown = await as(a, a.member, (tx, context) =>
+      overview.getConsentOverview({ tx, context, input: { query: { purpose: 'newsletter' } } }),
+    );
+    expect(unknown.result.purpose).toBe('future_funding');
   });
 
   it('counts only the tenant’s own records', async () => {

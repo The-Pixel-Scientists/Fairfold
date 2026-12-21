@@ -66,6 +66,8 @@ describe('approval routes', () => {
       'requiredApprovals',
       'approvals',
       'requestedBy',
+      // The asking member's own name, never a field of the subject (#286).
+      'requestedByName',
       'requestedAt',
       'dueAt',
       'closedAt',

@@ -76,6 +76,8 @@ const rule = {
   holder: 'programme_manager',
   holderName: 'Programme manager',
   note: '',
+  endsOn: null,
+  daysLeft: null,
   createdAt: stamp,
   updatedAt: stamp,
 };
@@ -158,6 +160,7 @@ const quietOverview = {
   unfinishedCount: 0,
   meetingsThisYear: 0,
   decisionsThisYear: 0,
+  delegationsEnding: [],
 };
 
 const session = (roles: readonly string[] = ['tenant_admin']) => ({
@@ -580,7 +583,52 @@ describe('delegated authority', () => {
       holderKind: 'team',
       holder: holders.teams[0]?.id,
       note: '',
+      endsOn: null,
     });
+  });
+
+  it('shows when each rule holds until, and sends the day it ends', async () => {
+    const user = userEvent.setup();
+    const ending = {
+      ...rule,
+      id: uuid(7),
+      duty: 'Pay a supplier',
+      endsOn: '2027-01-14',
+      daysLeft: 42,
+    };
+    const ended = {
+      ...rule,
+      id: uuid(8),
+      duty: 'Sign a lease',
+      endsOn: '2026-11-30',
+      daysLeft: -3,
+    };
+    const sent = stubApi({
+      ...session(),
+      [api.rules]: ok({ rules: [rule, ending, ended] }),
+      [api.holders]: ok(holders),
+      [`PUT /console/delegation-rules/${rule.id}`]: ok({ ...rule, endsOn: '2027-03-31' }),
+    });
+    openConsole('/northfield/governance/delegations');
+
+    const table = await screen.findByRole('table', { name: 'Delegation rules' });
+    expect(within(table).getByRole('row', { name: /Pay a supplier/ }).textContent).toContain(
+      '14 January 2027Ends in 42 days',
+    );
+    expect(within(table).getByRole('row', { name: /Sign a lease/ }).textContent).toContain(
+      '30 November 2026Ended',
+    );
+
+    await user.click(within(table).getByRole('button', { name: 'Change Approve a grant award' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change this rule' });
+    await user.type(within(dialog).getByLabelText(/Holds until/), '2027-03-31');
+    await user.click(within(dialog).getByRole('button', { name: 'Save rule' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(
+      sent.find(({ key }) => key === `PUT /console/delegation-rules/${rule.id}`)?.body,
+    ).toMatchObject({ endsOn: '2027-03-31' });
   });
 });
 
@@ -659,6 +707,10 @@ describe('governance across every group', () => {
         unfinishedCount: 4,
         meetingsThisYear: 5,
         decisionsThisYear: 21,
+        delegationsEnding: [
+          { ...rule, duty: 'Sign a lease', action: null, endsOn: '2026-12-01', daysLeft: -2 },
+          { ...rule, id: uuid(7), endsOn: '2027-01-14', daysLeft: 42 },
+        ],
       }),
     });
     openConsole('/northfield/governance');
@@ -684,6 +736,17 @@ describe('governance across every group', () => {
     expect(within(next).getByRole('row', { name: /Winter board meeting/ }).textContent).toContain(
       'In 7 days',
     );
+
+    const ending = screen.getByRole('table', {
+      name: 'Delegated authority ending within 90 days, soonest first',
+    });
+    expect(within(ending).getByRole('row', { name: /Sign a lease/ }).textContent).toContain(
+      'Ended 2 days ago',
+    );
+    expect(
+      within(ending).getByRole('row', { name: /Approve a grant award/ }).textContent,
+    ).toContain('In 42 days');
+    expect(screen.getByText(/1 rule has ended and no longer counts/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Boards and groups' })).toBeTruthy();
   });
 

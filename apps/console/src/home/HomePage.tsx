@@ -15,9 +15,10 @@ import type { SessionData } from '@pixel-scientists/ui';
 
 import { isCurrency, minorDigitsOf, moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
 import type { NavigationSession } from '../shell/navigation.ts';
-import { loadHome } from './home.ts';
+import { HOME_DASHBOARDS, loadHome } from './home.ts';
 import type { Home, Task } from './home.ts';
 
 /** Whole units of the base currency, such as £187,500 (#144). */
@@ -31,7 +32,7 @@ const pounds = (minor: number, currency: string) =>
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);
 
-function Tasks({ tasks }: { tasks: readonly Task[] }) {
+function Tasks({ tasks, grants }: { tasks: readonly Task[]; grants: boolean }) {
   return (
     <section aria-labelledby="home-tasks" className="flex flex-col gap-3">
       <h2 id="home-tasks" className="text-lg font-semibold tracking-tight text-ink">
@@ -39,7 +40,9 @@ function Tasks({ tasks }: { tasks: readonly Task[] }) {
       </h2>
       {tasks.length === 0 ? (
         <Notice tone="success" title="Nothing is waiting for you">
-          No reviews, approvals, late reports or payments need you today.
+          {grants
+            ? 'No reviews, approvals, late reports or payments need you today.'
+            : 'Nothing in the tools you use needs you today.'}
         </Notice>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -124,6 +127,54 @@ function Grants({ home }: { home: Home }) {
           .
         </p>
       )}
+      {home.years !== null && home.years.length > 1 && (
+        <AwardedPaidYears
+          title="Awarded and paid in recent years"
+          headingLevel="h3"
+          years={home.years}
+          money={(minor) => pounds(minor, home.currency)}
+          who="you"
+        />
+      )}
+    </section>
+  );
+}
+
+/** The dashboards the member may open, so someone who reads reports starts from one. */
+function Dashboards({ home }: { home: Home }) {
+  const dashboards = home.dashboards;
+  if (dashboards === null || dashboards.length === 0) return null;
+  const shown = dashboards.slice(0, HOME_DASHBOARDS);
+  return (
+    <section aria-labelledby="home-dashboards" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="home-dashboards" className="text-lg font-semibold tracking-tight text-ink">
+          Dashboards
+        </h2>
+        {dashboards.length > shown.length && (
+          <Link to="/insight?view=dashboards">
+            {`See all ${dashboards.length.toLocaleString('en-GB')} dashboards`}
+          </Link>
+        )}
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {shown.map((dashboard) => (
+          <li
+            key={dashboard.id}
+            className="flex min-w-0 flex-col gap-1 rounded-lg border border-divider bg-surface p-3 sm:p-4"
+          >
+            <Link to={`/insight?view=dashboard&id=${dashboard.id}`} className="font-semibold">
+              {dashboard.name}
+            </Link>
+            {dashboard.description !== null && (
+              <p className="text-sm text-muted">{dashboard.description}</p>
+            )}
+            <p className="text-sm text-muted">
+              {dashboard.tiles === 1 ? '1 report' : `${String(dashboard.tiles)} reports`}
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -149,17 +200,24 @@ function loadFor(key: string) {
 function HomeFor({ session }: { session: SessionData }) {
   const { state, retry } = useLoad(loadFor, accessKey(session));
   const funder = session.activeMembership?.tenant.name ?? 'your funder';
+  // Only a member who may read applications sees how the grants stand.
+  const grants = session.permissions.includes('grants.applications.read');
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Home"
-        description={`What is waiting for you at ${funder}, and how your grants stand.`}
+        description={
+          grants
+            ? `What is waiting for you at ${funder}, and how your grants stand.`
+            : `What is waiting for you at ${funder}.`
+        }
       />
       <WhenLoaded state={state} label="Loading what is waiting for you" retry={retry}>
         {(home) => (
           <>
-            <Tasks tasks={home.tasks} />
+            <Tasks tasks={home.tasks} grants={grants} />
             <Grants home={home} />
+            <Dashboards home={home} />
           </>
         )}
       </WhenLoaded>

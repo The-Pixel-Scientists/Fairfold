@@ -30,9 +30,9 @@ import type {
 } from '@pixel-scientists/domain/tasks';
 import type { RouteContract } from '@pixel-scientists/domain/api';
 import { overdueDays } from '@pixel-scientists/domain/tasks';
-import { peopleByUserIds } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../../database.ts';
+import { memberNames } from '../members/names.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
 import { membersWith } from '../members.ts';
@@ -83,23 +83,9 @@ export interface TaskOwner {
 }
 
 async function namesOf(tx: Tx, membershipIds: readonly string[]) {
-  const ids = [...new Set(membershipIds)];
-  if (ids.length === 0) return new Map<string, MemberName>();
-  const members = await tasksDb(tx)
-    .selectFrom('app.membership')
-    .select(['id', 'user_id'])
-    .where('id', 'in', ids)
-    .execute();
-  const people = await peopleByUserIds(
-    tx,
-    members.map((member) => member.user_id),
-  );
-  return new Map(
-    members.map((member) => {
-      const person = people.get(member.user_id);
-      const name = [person?.givenName, person?.familyName].filter(Boolean).join(' ');
-      return [member.id, { membershipId: member.id, name: name === '' ? null : name }];
-    }),
+  const names = await memberNames(tx, membershipIds);
+  return new Map<string, MemberName>(
+    [...names].map(([membershipId, name]) => [membershipId, { membershipId, name }]),
   );
 }
 

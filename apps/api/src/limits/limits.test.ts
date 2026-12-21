@@ -48,7 +48,7 @@ const unreachable: CounterStore = { count: () => Promise.reject(new Error('conne
 const tenants = {
   tenant: vi.fn(() => Promise.resolve(undefined)),
   logo: () => Promise.resolve(undefined),
-  rounds: () => Promise.resolve([]),
+  rounds: vi.fn(() => Promise.resolve([])),
   embedOrigins: () => Promise.resolve([]),
 } satisfies PublicTenants;
 
@@ -73,16 +73,37 @@ async function start(options: Partial<AppOptions> & { store: CounterStore; now?:
   return { server: app, logs };
 }
 
-const publicUrl = (slug: string) => `/api/public/tenants/${slug}`;
+// The public limit's own route: the funder's look is counted apart (#240).
+const publicUrl = (slug: string) => `/api/public/tenants/${slug}/rounds`;
 
 describe('the limits', () => {
+  it("counts a funder's look apart from the public limit, with a higher ceiling (#240)", async () => {
+    const { server } = await start({ store: fakeStore(LIMITS.public.max) });
+
+    for (const suffix of ['', '/theme.css', '/logo']) {
+      const response = await server.inject({ url: `/api/public/tenants/ada${suffix}` });
+      // Past the public limit, and still answered: the funder is not found.
+      expect(response.statusCode).toBe(404);
+    }
+    expect((await server.inject({ url: publicUrl('ada') })).statusCode).toBe(429);
+    expect(LIMITS.public_look.max).toBeGreaterThan(LIMITS.public.max);
+  });
+
+  it("refuses a funder's look past its own limit", async () => {
+    const { server } = await start({ store: fakeStore(LIMITS.public_look.max) });
+
+    expect((await server.inject({ url: '/api/public/tenants/ada/theme.css' })).statusCode).toBe(
+      429,
+    );
+  });
+
   it('lets a request through while it is under its limit', async () => {
     const { server } = await start({ store: fakeStore(LIMITS.public.max - 1) });
 
     const response = await server.inject({ url: publicUrl('ada') });
 
     expect(response.statusCode).toBe(404);
-    expect(tenants.tenant).toHaveBeenCalledTimes(1);
+    expect(tenants.rounds).toHaveBeenCalledTimes(1);
   });
 
   it('refuses with 429 and Retry-After, runs no handler, and echoes nothing of the request', async () => {
@@ -107,7 +128,7 @@ describe('the limits', () => {
     for (const echoed of ['secret', '203.0.113.9', '198.51.100.1', 'public', 'tenants']) {
       expect(response.body).not.toContain(echoed);
     }
-    expect(tenants.tenant).not.toHaveBeenCalled();
+    expect(tenants.rounds).not.toHaveBeenCalled();
   });
 
   it('counts a real, an unknown and a malformed slug on one counter', async () => {
@@ -336,7 +357,7 @@ describe('a refused key', () => {
     expect(second.statusCode).toBe(429);
     expect(second.headers['retry-after']).toBe(String(RETRY_AFTER - 5));
     expect(count).toHaveBeenCalledTimes(1);
-    expect(tenants.tenant).not.toHaveBeenCalled();
+    expect(tenants.rounds).not.toHaveBeenCalled();
     expect(recordRateLimitHit).toHaveBeenCalledTimes(22);
 
     time += RETRY_AFTER * 1000;
@@ -605,7 +626,7 @@ describe('when the counters cannot be reached', () => {
       expect(response.statusCode).toBe(503);
       expect(response.body).not.toContain('connection refused');
     }
-    expect(tenants.tenant).not.toHaveBeenCalled();
+    expect(tenants.rounds).not.toHaveBeenCalled();
     expect(logs.text()).not.toContain('connection refused');
   });
 });
@@ -678,7 +699,7 @@ describe('security events', () => {
         limit: 'public',
         bucket: 'public',
         app: 'none',
-        route: '/api/public/tenants/:slug',
+        route: '/api/public/tenants/:slug/rounds',
         client: '203.0.113.9',
         time: expect.any(String) as string,
       }),

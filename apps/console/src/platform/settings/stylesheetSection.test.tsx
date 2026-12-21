@@ -222,8 +222,8 @@ describe('the stylesheet section, with no stylesheet saved', () => {
     expect(screen.queryByText(/Ready to save/)).toBeNull();
     expect(previews()).toEqual([]);
     expect(picker().value).toBe('');
-    // Once when the page opened, and again after the save.
-    expect(sent.filter(({ key }) => key === PUBLIC)).toHaveLength(2);
+    // Once when the page opened, then after the save past the browser's copy and read again (#240).
+    expect(sent.filter(({ key }) => key === PUBLIC)).toHaveLength(3);
   });
 
   it("shows the server's problems the same way, and keeps the file", async () => {

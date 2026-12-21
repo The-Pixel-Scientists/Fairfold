@@ -3,14 +3,17 @@
 // The delegation routes' handlers, and `delegationFor`, which another
 // tool's server calls through the API to ask who may approve an amount
 // (ADR 0016). A rule is held by a role, a team or a board, never by a named
-// person. With no rule for an approval, the answer is the default.
+// person. With no rule for an approval, the answer is the default. A rule
+// past its end date no longer counts (migration 0383).
 
 import { idSchema } from '@pixel-scientists/domain';
 import { currencyOf, roles } from '@pixel-scientists/domain/platform';
 
 import {
   DEFAULT_APPROVERS,
+  DELEGATION_WARNING_DAYS,
   covers,
+  inForce,
   governanceMessages,
   type DelegatedAction,
   type DelegationAnswer,
@@ -53,8 +56,11 @@ const columns = [
   'updated_at',
 ] as const;
 
+/** Every column, with the end date read as text (`YYYY-MM-DD`). */
 const selectRules = (db: GovernanceDb) =>
-  db.selectFrom('governance.delegation_rule').select(columns);
+  db
+    .selectFrom('governance.delegation_rule')
+    .select((eb) => [...columns, eb.cast<string | null>('ends_on', 'text').as('ends_on')]);
 
 type RuleRow = Awaited<ReturnType<ReturnType<typeof selectRules>['executeTakeFirstOrThrow']>>;
 
@@ -79,6 +85,7 @@ const written = (input: DelegationRuleInput) => ({
   holder_team_id: input.holderKind === 'team' ? input.holder : null,
   holder_board_id: input.holderKind === 'board' ? input.holder : null,
   note: input.note,
+  ends_on: input.endsOn,
 });
 
 /** A row's values as `written` gives them, with the ceiling as a number. */
@@ -92,14 +99,28 @@ const stored = (row: RuleRow) => ({
   holder_team_id: row.holder_team_id,
   holder_board_id: row.holder_board_id,
   note: row.note,
+  ends_on: row.ends_on,
 });
 
+const DAY = 86_400_000;
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
+const addDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+type Deps = Pick<GovernanceDependencies, 'teams' | 'today'>;
+
+/** The funder's today, which a rule's days left are counted from. */
+export const funderToday = (deps: Pick<GovernanceDependencies, 'today'>, tx: Tx) =>
+  deps.today === undefined
+    ? Promise.resolve(new Date().toISOString().slice(0, 10))
+    : deps.today(tx);
+
 /** Reads the names of who holds the rules, as they are now. */
-async function namer(
-  deps: Pick<GovernanceDependencies, 'teams'>,
-  tx: Tx,
-  rows: readonly RuleRow[],
-) {
+async function namer(deps: Deps, tx: Tx, rows: readonly RuleRow[]) {
+  const day = await funderToday(deps, tx);
   const teams = rows.some((row) => row.holder_kind === 'team') ? await deps.teams(tx) : [];
   const boardIds = rows.flatMap((row) => row.holder_board_id ?? []);
   const boards =
@@ -126,6 +147,8 @@ async function namer(
       holder,
       holderName: names.get(holder) ?? holder,
       note: row.note,
+      endsOn: row.ends_on,
+      daysLeft: row.ends_on === null ? null : daysBetween(day, row.ends_on),
       createdAt: iso(row.created_at),
       updatedAt: iso(row.updated_at),
     };
@@ -134,12 +157,14 @@ async function namer(
 
 /**
  * Who may approve `action` for `amountMinor` in the transaction's tenant:
- * the rules whose ceiling covers the amount, or the default where the
- * organisation has set no rule for the action. For another tool's server,
+ * the rules in force whose ceiling covers the amount, or the default where
+ * the organisation has set no rule for the action. Once every rule for an
+ * action has ended, no one may approve it until one is renewed: authority
+ * that has lapsed is not handed to the default. For another tool's server,
  * which the API hands this to.
  */
 export async function delegationFor(
-  deps: Pick<GovernanceDependencies, 'teams'>,
+  deps: Deps,
   tx: Tx,
   action: DelegatedAction,
   amountMinor: number,
@@ -155,8 +180,23 @@ export async function delegationFor(
   return {
     source: 'rules',
     approvers: null,
-    rules: rows.map(name).filter((rule) => covers(rule, amountMinor)),
+    rules: rows.map(name).filter((rule) => inForce(rule) && covers(rule, amountMinor)),
   };
+}
+
+/**
+ * The rules ending within DELEGATION_WARNING_DAYS of `day`, or ended, soonest
+ * first: what Governance's overview asks someone to renew or remove.
+ */
+export async function delegationsEnding(deps: Deps, tx: Tx, day: string) {
+  const rows = await selectRules(governanceDb(tx))
+    .where('ends_on', 'is not', null)
+    .where('ends_on', '<=', addDays(day, DELEGATION_WARNING_DAYS))
+    .orderBy('ends_on')
+    .orderBy((eb) => eb.fn('lower', ['duty']))
+    .orderBy('id')
+    .execute();
+  return rows.map(await namer(deps, tx, rows));
 }
 
 export function delegationHandlers(deps: GovernanceDependencies) {
@@ -236,7 +276,7 @@ export function delegationHandlers(deps: GovernanceDependencies) {
         created_by: actor,
         updated_by: actor,
       }))
-      .returning(columns)
+      .returning((eb) => [...columns, eb.cast<string | null>('ends_on', 'text').as('ends_on')])
       .executeTakeFirstOrThrow();
     await context.audit.record({
       action: 'governance.delegation_rule.set',
@@ -261,7 +301,7 @@ export function delegationHandlers(deps: GovernanceDependencies) {
       .updateTable('governance.delegation_rule')
       .set({ ...values, currency: await baseCurrency(tx), updated_by: context.membership.id })
       .where('id', '=', ruleId)
-      .returning(columns)
+      .returning((eb) => [...columns, eb.cast<string | null>('ends_on', 'text').as('ends_on')])
       .executeTakeFirstOrThrow();
     await context.audit.record({
       action: 'governance.delegation_rule.changed',
@@ -294,6 +334,7 @@ export function delegationHandlers(deps: GovernanceDependencies) {
         holder_role: null,
         holder_team_id: null,
         holder_board_id: null,
+        ends_on: null,
       }),
     });
     return undefined;

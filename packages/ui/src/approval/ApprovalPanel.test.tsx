@@ -26,6 +26,7 @@ function request(change: Partial<ApprovalRequestDetail> = {}): ApprovalRequestDe
     requiredApprovals: 1,
     approvals: 0,
     requestedBy: REQUESTER,
+    requestedByName: 'Ada Lovelace',
     requestedAt: '2026-11-20T14:05:00.000Z',
     dueAt: null,
     closedAt: null,
@@ -54,6 +55,7 @@ describe('ApprovalPanel', () => {
       decisions: [
         {
           decidedBy: OTHER,
+          decidedByName: 'Grace Hopper',
           outcome: 'approve',
           reasonCode: null,
           decidedAt: '2026-11-20T14:30:00.000Z',
@@ -63,7 +65,8 @@ describe('ApprovalPanel', () => {
     expect(screen.getByText('Waiting for a decision')).toBeTruthy();
     expect(screen.getByText('Payment approval')).toBeTruthy();
     expect(screen.getByText('1 of 2 approvals')).toBeTruthy();
-    expect(screen.getByText(/Approved by a colleague/)).toBeTruthy();
+    expect(screen.getByText(/Approved by Grace Hopper/)).toBeTruthy();
+    expect(screen.getByText('Ada Lovelace')).toBeTruthy();
     expect(screen.getByText(/20 November 2026, 2:30pm/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Approve request' })).toBeTruthy();
   });
@@ -94,6 +97,7 @@ describe('ApprovalPanel', () => {
         decisions: [
           {
             decidedBy: ME,
+            decidedByName: 'Me Myself',
             outcome: 'approve',
             reasonCode: null,
             decidedAt: '2026-11-20T14:30:00.000Z',
@@ -110,6 +114,7 @@ describe('ApprovalPanel', () => {
         decisions: [
           {
             decidedBy: OTHER,
+            decidedByName: null,
             outcome: 'approve',
             reasonCode: null,
             decidedAt: '2026-11-20T14:30:00.000Z',

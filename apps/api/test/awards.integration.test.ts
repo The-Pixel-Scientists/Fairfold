@@ -352,6 +352,92 @@ describe('an award after it is made', () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it('counts in what the funder awarded and paid each year (#281)', async () => {
+    type Years = {
+      currency: string;
+      missingRates: string[];
+      years: { year: number; awarded: number; awardedMinor: number; paidMinor: number }[];
+    };
+    const yearsOf = (member: Member = t.managerA) =>
+      answer<Years>(t.send(member, 'GET', '/console/grant-years'));
+    const before = await yearsOf();
+    const { id, schedule } = await awarded();
+    const [first] = schedule.payments;
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/payments'), {
+        payments: schedule.payments.map((payment) => ({
+          id: payment.id,
+          dueOn: payment.dueOn,
+          amountMinor: payment.amountMinor,
+          basis: 'liability',
+          paidOn: payment.id === first?.id ? '2031-04-02' : null,
+        })),
+      }),
+    );
+    const after = await yearsOf();
+    expect(after.currency).toBe('GBP');
+    const [decided] = await t.rows<{ year: number }>(
+      `SELECT extract(year FROM recorded_at AT TIME ZONE 'UTC')::int AS year
+         FROM grants.decision WHERE application_id = $1`,
+      [id],
+    );
+    const year = (answered: Years, wanted: number) =>
+      answered.years.find((row) => row.year === wanted) ?? {
+        awarded: 0,
+        awardedMinor: 0,
+        paidMinor: 0,
+      };
+    const awardedIn = decided?.year ?? 0;
+    expect(year(after, awardedIn).awarded - year(before, awardedIn).awarded).toBe(1);
+    expect(year(after, awardedIn).awardedMinor - year(before, awardedIn).awardedMinor).toBe(
+      2_500_000,
+    );
+    // Paid in the year it was paid, not the year it was awarded or due.
+    expect(year(after, 2031).paidMinor - year(before, 2031).paidMinor).toBe(1_500_000);
+    expect(after.years.map((row) => row.year)).toEqual(
+      [...after.years.map((row) => row.year)].sort((a, b) => a - b),
+    );
+    // Another funder's years never hold this grant.
+    const other = await yearsOf(t.managerB);
+    expect(year(other, 2031).paidMinor).toBe(0);
+  });
+
+  it("sums up the funder's grants for Home in one read (#294)", async () => {
+    await awarded();
+    type Totals = { grants: number; live: number; awardedMinor: number; paidMinor: number };
+    const overview = await answer<{
+      totals: Totals;
+      unreleased: number;
+      mine: { live: number; late: number };
+      years: { year: number }[];
+    }>(t.send(t.managerA, 'GET', '/console/grant-overview'));
+    const all = await answer<{ totals: Totals }>(t.send(t.managerA, 'GET', '/console/grants'));
+    const unsent = await answer<{ totals: Totals }>(
+      t.send(t.managerA, 'GET', '/console/grants?status=to_release'),
+    );
+    const mine = await answer<{ totals: Totals }>(
+      t.send(t.managerA, 'GET', '/console/grants?officer=me&status=live'),
+    );
+    const late = await answer<{ totals: Totals }>(
+      t.send(t.managerA, 'GET', '/console/grants?officer=me&status=live&late=yes'),
+    );
+    const years = await answer<{ years: unknown[] }>(
+      t.send(t.managerA, 'GET', '/console/grant-years'),
+    );
+    // The same figures the register gives, filter by filter.
+    expect(overview.totals).toEqual(all.totals);
+    expect(overview.unreleased).toBe(unsent.totals.grants);
+    expect(overview.unreleased).toBeGreaterThanOrEqual(1);
+    expect(overview.mine).toEqual({ live: mine.totals.grants, late: late.totals.grants });
+    expect(overview.years).toEqual(years.years);
+    // Another funder sees only its own.
+    const other = await answer<{ totals: Totals }>(
+      t.send(t.managerB, 'GET', '/console/grant-overview'),
+    );
+    const theirs = await answer<{ totals: Totals }>(t.send(t.managerB, 'GET', '/console/grants'));
+    expect(other.totals).toEqual(theirs.totals);
+  });
+
   it('is out of reach of another funder and of another applicant', async () => {
     const { id } = await awarded();
     const other = await t.send(t.managerB, 'GET', staff(id, '/award'));

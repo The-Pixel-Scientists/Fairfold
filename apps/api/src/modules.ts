@@ -758,6 +758,8 @@ export function composeModules(
       route(financeRoutes.getCommitments, grants.getCommitments),
       route(financeRoutes.getCommitmentMonth, grants.getCommitmentMonth),
       route(financeRoutes.listGrants, grants.listGrants),
+      route(financeRoutes.getGrantYears, grants.getGrantYears),
+      route(financeRoutes.getGrantOverview, grants.getGrantOverview),
       route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
       route(financeRoutes.getProgrammeDashboard, grants.getProgrammeDashboard),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),

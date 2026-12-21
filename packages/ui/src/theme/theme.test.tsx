@@ -75,13 +75,14 @@ describe('TenantTheme', () => {
 });
 
 describe('refreshTenantAssets', () => {
-  it('reads the stylesheet and the logo again, past the cache', async () => {
+  it('reads the name, the stylesheet and the logo again, past the cache', async () => {
     const fetch = vi.fn(() => Promise.resolve(new Response('')));
     vi.stubGlobal('fetch', fetch);
 
     await refreshTenantAssets('northfield');
 
     expect(fetch.mock.calls).toEqual([
+      ['/api/public/tenants/northfield', { cache: 'reload', credentials: 'same-origin' }],
       ['/api/public/tenants/northfield/theme.css', { cache: 'reload', credentials: 'same-origin' }],
       ['/api/public/tenants/northfield/logo', { cache: 'reload', credentials: 'same-origin' }],
     ]);

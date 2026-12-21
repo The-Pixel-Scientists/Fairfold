@@ -147,3 +147,67 @@ export const listGrants = defineRoute({
   query: grantQuerySchema,
   responses: { 200: grantRegisterSchema },
 });
+
+/**
+ * What the funder awarded and paid each calendar year, across every
+ * programme (#281): an award in the year it was decided, at its current
+ * amount, and a payment in the year it was paid, whether staff recorded it,
+ * Payments paid it or an earlier system did. In the base currency, as the
+ * grant totals are.
+ */
+export const grantYearsSchema = z.object({
+  currency: currencySchema,
+  /** Currencies with no exchange rate recorded yet: their grants and payments are left out. */
+  missingRates: z.array(currencySchema),
+  /** Each year with an award or a payment, oldest first. */
+  years: z.array(
+    z.object({
+      year: z.int(),
+      awarded: z.int().nonnegative(),
+      awardedMinor: z.int().nonnegative(),
+      paidMinor: z.int().nonnegative(),
+    }),
+  ),
+});
+
+export type GrantYears = z.infer<typeof grantYearsSchema>;
+
+export const getGrantYears = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/grant-years',
+  summary: 'Count what the funder awarded and paid each year, across every programme',
+  responses: { 200: grantYearsSchema },
+});
+
+/**
+ * Home's grant figures in one read of the register (#294): the funder's
+ * totals, decisions not yet released, the member's own live grants and the
+ * recent years.
+ */
+export const grantOverviewSchema = z.object({
+  currency: currencySchema,
+  missingRates: z.array(currencySchema),
+  totals: grantTotalsSchema,
+  /** Grants whose decision is recorded but not yet sent to the applicant. */
+  unreleased: z.int().nonnegative(),
+  /** The member's own live grants, as their case officer, and how many have a late report. */
+  mine: z.object({ live: z.int().nonnegative(), late: z.int().nonnegative() }),
+  years: grantYearsSchema.shape.years,
+});
+
+export type GrantOverview = z.infer<typeof grantOverviewSchema>;
+
+export const getGrantOverview = defineRoute({
+  audience: 'console',
+  module: 'grants',
+  permission: 'grants.applications.read',
+  scope: 'tenant',
+  method: 'GET',
+  path: '/console/grant-overview',
+  summary: "Sum up the funder's grants, and the member's own, for Home",
+  responses: { 200: grantOverviewSchema },
+});
