@@ -2,7 +2,7 @@
 //
 // Round and programme dashboards on live data (#178). Each is read from the
 // grants records as they stand, in one request, by staff who can read
-// submissions. Figures are counts, amounts in pence and days: no answer,
+// submissions. Figures are counts, amounts in minor units and days: no answer,
 // name or personal detail is in them, so they are internal. Equality
 // monitoring is not here: its figures go through Reporting's disclosure
 // control (ADR 0032), never a dashboard that shows small numbers.
@@ -18,6 +18,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 const count = z.int().nonnegative();
@@ -34,7 +35,8 @@ export const roundDashboardSchema = z.object({
     timezone: z.string(),
     budgetMinor: minor,
   }),
-  currency: z.literal('GBP'),
+  /** The round's own currency, which every amount is in (#354). */
+  currency: currencySchema,
   figures: z.object({
     started: count,
     submitted: count,
@@ -59,7 +61,10 @@ export type RoundDashboard = z.infer<typeof roundDashboardSchema>;
 
 export const programmeDashboardSchema = z.object({
   programme: z.object({ id: idSchema, title: z.string() }),
-  currency: z.literal('GBP'),
+  /** The funder's base currency: each round's amounts are turned into it at today's rate (#354). */
+  currency: currencySchema,
+  /** Currencies with no rate recorded yet: their rounds' amounts are left out. */
+  missingRates: z.array(currencySchema),
   rounds: z.array(
     z.object({
       id: idSchema,

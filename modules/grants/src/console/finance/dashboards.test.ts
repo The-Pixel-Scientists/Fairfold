@@ -82,6 +82,7 @@ describe('the round dashboard in words', () => {
     const programme: ProgrammeDashboard = {
       programme: { id: id(2), title: 'Community' },
       currency: 'GBP',
+      missingRates: [],
       rounds: [
         {
           id: id(1),

@@ -5,9 +5,14 @@
 // round or programme holds: counts and sums are worked out in the database
 // where they can be, and the rest from one read of each table's few columns.
 // Paid follows the payment schedule's own rule, as the register does: an
-// instalment sent to Payments is paid once Payments says so.
+// instalment sent to Payments is paid once Payments says so. A round's
+// dashboard is in the round's own currency; a programme's, whose rounds may
+// be in several, is in the funder's base currency at today's rate (#354).
+
+import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
+import { baseConverter } from '../currency.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
@@ -22,6 +27,7 @@ type DashboardTables = {
     closes_at: Date;
     timezone: string;
     budget_minor: string;
+    currency: string;
   };
   'grants.stage': { id: string; round_id: string; name: string; position: number };
   'grants.application': {
@@ -186,6 +192,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         'r.closes_at',
         'r.timezone',
         'r.budget_minor',
+        'r.currency',
         'p.id as programme_id',
         'p.title as programme_title',
       ])
@@ -275,7 +282,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         timezone: zone,
         budgetMinor: Number(round.budget_minor),
       },
-      currency: 'GBP',
+      currency: currencyOf(round.currency),
       figures: {
         started: applications.length,
         submitted: sent.length,
@@ -309,7 +316,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
 
     const rounds = await db
       .selectFrom('grants.round')
-      .select(['id', 'title', 'opens_at', 'closes_at', 'budget_minor'])
+      .select(['id', 'title', 'opens_at', 'closes_at', 'budget_minor', 'currency'])
       .where('programme_id', '=', programme.id)
       .orderBy('opens_at', 'asc')
       .execute();
@@ -344,6 +351,16 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
       row.requested_at === null ? row.paid_on : (states.get(row.id)?.paidOn ?? null);
 
     const roundOf = new Map(sent.map((row) => [row.id, row.round_id]));
+    // Each round's amounts in the base currency at today's rate; a round in a
+    // currency with no rate counts nothing and is named in missingRates.
+    const converter = await baseConverter(tx);
+    const currencyOfRound = new Map(rounds.map((round) => [round.id, currencyOf(round.currency)]));
+    const inBase = (roundId: string | undefined, amountMinor: number) =>
+      converter.toBase({
+        amountMinor,
+        currency:
+          (roundId === undefined ? undefined : currencyOfRound.get(roundId)) ?? converter.base,
+      })?.amountMinor ?? 0;
     const years = new Map<number, { awarded: number; awardedMinor: number; paidMinor: number }>();
     const yearOf = (year: number) => {
       const found = years.get(year);
@@ -356,34 +373,44 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
     for (const award of awards) {
       const year = yearOf(yearOfDay(award.decidedAt.toISOString().slice(0, 10), start));
       year.awarded += 1;
-      year.awardedMinor += award.minor;
+      year.awardedMinor += inBase(roundOf.get(award.applicationId), award.minor);
     }
     for (const payment of payments) {
       const on = paidOn(payment);
-      if (on !== null) yearOf(yearOfDay(on, start)).paidMinor += Number(payment.amount_minor);
+      if (on !== null)
+        yearOf(yearOfDay(on, start)).paidMinor += inBase(
+          roundOf.get(payment.application_id),
+          Number(payment.amount_minor),
+        );
     }
 
+    const shownRounds = rounds.map((round) => {
+      const mine = (applicationId: string) => roundOf.get(applicationId) === round.id;
+      const won = awards.filter((award) => mine(award.applicationId));
+      return {
+        id: round.id,
+        title: round.title,
+        opensAt: round.opens_at.toISOString(),
+        closesAt: round.closes_at.toISOString(),
+        budgetMinor: inBase(round.id, Number(round.budget_minor)),
+        submitted: sent.filter((row) => row.round_id === round.id).length,
+        awarded: won.length,
+        askedMinor: inBase(
+          round.id,
+          sum([...asked].filter(([id]) => mine(id)).map(([, planned]) => planned)),
+        ),
+        awardedMinor: inBase(round.id, sum(won.map((award) => award.minor))),
+      };
+    });
     return {
       programme,
-      currency: 'GBP',
-      rounds: rounds.map((round) => {
-        const mine = (applicationId: string) => roundOf.get(applicationId) === round.id;
-        const won = awards.filter((award) => mine(award.applicationId));
-        return {
-          id: round.id,
-          title: round.title,
-          opensAt: round.opens_at.toISOString(),
-          closesAt: round.closes_at.toISOString(),
-          budgetMinor: Number(round.budget_minor),
-          submitted: sent.filter((row) => row.round_id === round.id).length,
-          awarded: won.length,
-          askedMinor: sum([...asked].filter(([id]) => mine(id)).map(([, planned]) => planned)),
-          awardedMinor: sum(won.map((award) => award.minor)),
-        };
-      }),
+      currency: converter.base,
+      rounds: shownRounds,
       years: [...years.entries()]
         .sort(([a], [b]) => a - b)
         .map(([year, figures]) => ({ year, name: yearName(year, start), ...figures })),
+      // Read last: the sums above note each currency they had no rate for.
+      missingRates: [...converter.missing],
     };
   }
 

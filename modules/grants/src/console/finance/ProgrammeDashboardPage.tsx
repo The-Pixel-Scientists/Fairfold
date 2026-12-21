@@ -6,6 +6,7 @@ import {
   EmptyState,
   HorizontalBars,
   Link,
+  Notice,
   PageHeader,
   Stats,
   useLoad,
@@ -24,7 +25,7 @@ import { dashboardPath } from './paths.ts';
 
 type RoundRow = ReturnType<typeof roundRows>[number];
 
-const roundColumns: readonly Column<RoundRow>[] = [
+const roundColumns = (currency: string): readonly Column<RoundRow>[] => [
   {
     key: 'round',
     header: 'Round',
@@ -34,8 +35,18 @@ const roundColumns: readonly Column<RoundRow>[] = [
   { key: 'sent', header: 'Sent', align: 'end', cell: (row) => row.submitted },
   { key: 'awarded', header: 'Grants', align: 'end', cell: (row) => row.awarded },
   { key: 'rate', header: 'Award rate', align: 'end', cell: (row) => row.awardRate },
-  { key: 'budget', header: 'Budget', align: 'end', cell: (row) => pounds(row.budgetMinor) },
-  { key: 'asked', header: 'Asked for', align: 'end', cell: (row) => pounds(row.askedMinor) },
+  {
+    key: 'budget',
+    header: 'Budget',
+    align: 'end',
+    cell: (row) => pounds(row.budgetMinor, currency),
+  },
+  {
+    key: 'asked',
+    header: 'Asked for',
+    align: 'end',
+    cell: (row) => pounds(row.askedMinor, currency),
+  },
   {
     key: 'over',
     header: 'Asked against budget',
@@ -46,7 +57,7 @@ const roundColumns: readonly Column<RoundRow>[] = [
     key: 'awardedMinor',
     header: 'Awarded',
     align: 'end',
-    cell: (row) => pounds(row.awardedMinor),
+    cell: (row) => pounds(row.awardedMinor, currency),
   },
 ];
 
@@ -68,10 +79,10 @@ function Figures({ dashboard }: { dashboard: ProgrammeDashboard }) {
           value: awarded.toLocaleString('en-GB'),
           detail: `${percent(awarded, sent)} of those sent`,
         },
-        { label: 'Awarded', value: pounds(awardedMinor) },
+        { label: 'Awarded', value: pounds(awardedMinor, dashboard.currency) },
         {
           label: 'Paid',
-          value: pounds(paid),
+          value: pounds(paid, dashboard.currency),
           detail: `${percent(paid, awardedMinor)} of what was awarded`,
         },
       ]}
@@ -99,14 +110,14 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
       summary={`${asks ? 'Paired bars' : 'Bars'} for ${rows.length === 1 ? 'one round' : `${String(rows.length)} rounds, oldest first`}. ${rows
         .map(
           (row) =>
-            `${row.title}: ${asks ? `${pounds(row.askedMinor)} asked for, ` : ''}${pounds(row.awardedMinor)} awarded`,
+            `${row.title}: ${asks ? `${pounds(row.askedMinor, dashboard.currency)} asked for, ` : ''}${pounds(row.awardedMinor, dashboard.currency)} awarded`,
         )
         .join('. ')}.`}
       numbers={
         <DataTable
           caption="Each round's figures"
           captionHidden
-          columns={roundColumns}
+          columns={roundColumns(dashboard.currency)}
           rows={rows}
           rowKey={(row) => row.id}
         />
@@ -131,17 +142,22 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
             <>
               <span className="font-medium">{row.title}</span>
               <span className="block text-sm text-muted tabular-nums">
-                {`${String(row.submitted)} sent, budget ${pounds(row.budgetMinor)}`}
+                {`${String(row.submitted)} sent, budget ${pounds(row.budgetMinor, dashboard.currency)}`}
               </span>
             </>
           ),
           note: row.awardRate,
           values: asks
             ? [
-                { value: row.askedMinor, text: pounds(row.askedMinor) },
-                { value: row.awardedMinor, text: pounds(row.awardedMinor) },
+                { value: row.askedMinor, text: pounds(row.askedMinor, dashboard.currency) },
+                { value: row.awardedMinor, text: pounds(row.awardedMinor, dashboard.currency) },
               ]
-            : [{ value: row.awardedMinor, text: `${pounds(row.awardedMinor)} awarded` }],
+            : [
+                {
+                  value: row.awardedMinor,
+                  text: `${pounds(row.awardedMinor, dashboard.currency)} awarded`,
+                },
+              ],
         }))}
       />
     </ChartPanel>
@@ -173,11 +189,18 @@ function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-8">
+              {dashboard.missingRates.length > 0 && (
+                <Notice tone="warning" title="Some rounds are left out of these amounts">
+                  No exchange rate is recorded yet for {dashboard.missingRates.join(', ')}, so
+                  rounds in {dashboard.missingRates.length === 1 ? 'it' : 'them'} are not counted in
+                  the {dashboard.currency} amounts. Record a rate in Settings, Currencies.
+                </Notice>
+              )}
               <Figures dashboard={dashboard} />
               <RoundsPanel dashboard={dashboard} />
               <AwardedPaidYears
                 years={dashboard.years}
-                money={(minor) => pounds(minor)}
+                money={(minor) => pounds(minor, dashboard.currency)}
                 who="the programme"
               />
             </div>
