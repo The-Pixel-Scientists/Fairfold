@@ -19,7 +19,14 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { DB_SCRIPT, OPERATOR_SCRIPT, PIPED_SECRET_FILE, RELEASE_ROOT, type Env } from './child.ts';
+import {
+  DB_SCRIPT,
+  INVITE_ADMIN_SCRIPT,
+  OPERATOR_SCRIPT,
+  PIPED_SECRET_FILE,
+  RELEASE_ROOT,
+  type Env,
+} from './child.ts';
 import { COMMANDS, run } from './cli.ts';
 import type { Context } from './commands.ts';
 import { COMPOSE_FILE } from './compose.ts';
@@ -293,6 +300,18 @@ describe.skipIf(!posix)('the database commands', () => {
         'grants',
       ),
     ).toBe(0);
+    expect(
+      await result.run(
+        'tenant',
+        'invite-admin',
+        '--secrets-dir',
+        dir,
+        '--slug',
+        'northfield',
+        '--admin-email',
+        'second@example.test',
+      ),
+    ).toBe(0);
     expect(await result.run('status', '--secrets-dir', dir, '--api', 'http://127.0.0.1:3000')).toBe(
       0,
     );
@@ -309,15 +328,17 @@ describe.skipIf(!posix)('the database commands', () => {
           '--modules=grants',
         ],
       ],
+      [INVITE_ADMIN_SCRIPT, ['--slug=northfield', '--admin-email=second@example.test']],
       [DB_SCRIPT, ['status']],
     ]);
-    const [prepare, up, tenant, status] = result.calls;
+    const [prepare, up, tenant, invite, status] = result.calls;
     expect(prepare?.env['TPS_DB_SUPERUSER_PASSWORD_FILE']).toBe(join(dir, 'postgres_password'));
     expect(prepare?.env['TPS_DB_BACKUP_READER_PASSWORD_FILE']).toBe(
       join(dir, 'backup_reader_password'),
     );
     expect(up?.env['TPS_DB_MIGRATOR_PASSWORD_FILE']).toBe(join(dir, 'migrator_password'));
     expect(tenant?.env['TPS_DB_APP_WORKER_PASSWORD_FILE']).toBe(join(dir, 'app_worker_password'));
+    expect(invite?.env['TPS_DB_APP_WORKER_PASSWORD_FILE']).toBe(join(dir, 'app_worker_password'));
     expect(status?.env['TPS_DB_MIGRATOR_PASSWORD_FILE']).toBe(join(dir, 'migrator_password'));
     expect(result.stdout()).toContain('Running roles script version');
     expect(result.stdout()).toContain('API: ready.');

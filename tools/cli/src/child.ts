@@ -24,6 +24,7 @@ export const RELEASE_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 export const DB_SCRIPT = 'packages/db/scripts/db.ts';
 export const OPERATOR_SCRIPT = 'apps/api/src/operator/create-tenant.ts';
+export const INVITE_ADMIN_SCRIPT = 'apps/api/src/operator/invite-admin.ts';
 
 export type Env = Readonly<Record<string, string | undefined>>;
 

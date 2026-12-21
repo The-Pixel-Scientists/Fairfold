@@ -4,13 +4,15 @@
 // None of them sets a tenant, so run them outside withTenant(). Only
 // createTenant() makes a TenantId: the id app.create_tenant() returns is ADR
 // 0019's tenant source for the operator command, and Semgrep keeps every
-// other caller out.
+// other caller out. withTenantAt() finds an existing tenant for the
+// operator's second invitation (#152) from the worker's fan-out, and
+// Semgrep keeps it to the operator too.
 
 import type { LogoType, Preset } from '@pixel-scientists/domain/platform';
 import { tenantNameSchema, type ThemeTokens } from '@pixel-scientists/domain/platform/settings';
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type Transaction } from 'kysely';
 
-import { trustedTenantId } from './tenant-context.ts';
+import { trustedTenantId, withTenant } from './tenant-context.ts';
 
 /** An active tenant's public face. Its id is not a TenantId and sets no tenant. */
 export interface PublicTenantRow {
@@ -112,4 +114,27 @@ export async function createTenant<DB>(
   const id = rows[0]?.id;
   if (!id) throw new Error('app.create_tenant() returned no id.');
   return trustedTenantId(id);
+}
+
+/**
+ * Run `work` in a transaction of the active tenant whose address is `slug`,
+ * for the operator command alone, as app_worker. The tenant is found through
+ * the app.tenant_ids() fan-out (ADR 0019's sources), one transaction per
+ * tenant until its own row, the only one row-level security shows, has that
+ * slug. Undefined when no active tenant has it.
+ */
+export async function withTenantAt<DB, T>(
+  db: Kysely<DB>,
+  slug: string,
+  work: (trx: Transaction<DB>) => Promise<T>,
+): Promise<{ readonly result: T } | undefined> {
+  const { rows } = await sql<{ id: string }>`SELECT app.tenant_ids() AS id`.execute(db);
+  for (const { id } of rows) {
+    const found = await withTenant(db, trustedTenantId(id), async (trx) => {
+      const { rows: own } = await sql<{ slug: string }>`SELECT slug FROM app.tenant`.execute(trx);
+      return own[0]?.slug === slug ? { result: await work(trx) } : undefined;
+    });
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }

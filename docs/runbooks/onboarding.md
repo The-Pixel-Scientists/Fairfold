@@ -51,6 +51,22 @@ first.
    link works for 7 days. They set a password and an authenticator app, then
    accept.
 
+## If the first invitation is lost
+
+If the command says "The first administrator has not been invited", or the
+email never arrives, or the link runs out unused, send another:
+
+```sh
+pnpm tenant:invite-admin --slug harbour-trust --admin-email admin@example.org
+```
+
+On the managed service, run `node apps/api/src/operator/invite-admin.ts` with
+the same arguments and settings. It works only while the funder has no
+active administrator. It revokes any first invitation still waiting, records
+both in the funder's audit log, and changes nothing if the email cannot be
+sent. Once an administrator is in, they invite everyone else from
+**Settings**, then **Team**.
+
 ## Switch tools on or off later
 
 - The funder's administrator can do it under **Settings**, then **Modules**.

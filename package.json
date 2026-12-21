@@ -37,6 +37,7 @@
     "db:types": "node scripts/dev-env.ts seed node packages/db/scripts/types.ts",
     "db:seed": "node scripts/dev-env.ts seed node packages/db/seed/seed.ts",
     "tenant:create": "node scripts/dev-env.ts operator node apps/api/src/operator/create-tenant.ts",
+    "tenant:invite-admin": "node scripts/dev-env.ts operator node apps/api/src/operator/invite-admin.ts",
     "dev:names": "node scripts/dev-names.ts"
   },
   "devDependencies": {

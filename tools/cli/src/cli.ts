@@ -9,6 +9,7 @@ import { productName } from '@pixel-scientists/domain/platform';
 
 import {
   tenantCreate,
+  tenantInviteAdmin,
   install,
   migrate,
   roles,
@@ -86,6 +87,21 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       'modules <id,id>': 'The tools to switch on, separated by commas, such as grants.',
     },
     run: tenantCreate,
+  },
+  'tenant invite-admin': {
+    usage: 'tenant invite-admin --secrets-dir <folder> --slug <slug> --admin-email <address>',
+    summary: 'Invite a first administrator again, into a tenant that has none',
+    details: [
+      'For a tenant whose first invitation was refused, never arrived or ran out: revoke any first invitation still waiting and send a new one.',
+      'Works only while the tenant has no active administrator. If the email cannot be sent, nothing changes.',
+      `${DATABASE_SETTINGS} The invitation also needs TPS_CONSOLE_ORIGIN and the TPS_SMTP_ settings.`,
+    ],
+    options: {
+      ...SECRETS_DIR,
+      'slug <slug>': "The tenant's short name, as given to tenant create.",
+      'admin-email <address>': 'Who to invite as the first administrator.',
+    },
+    run: tenantInviteAdmin,
   },
   status: {
     usage: 'status --secrets-dir <folder> [--api <address>]',
@@ -169,12 +185,15 @@ export async function run(argv: readonly string[], context: Context): Promise<nu
     for (const line of lines) (first === undefined ? output.err : output.out)(line);
     return first === undefined ? 2 : 0;
   }
-  const name = first === 'tenant' && second === 'create' ? 'tenant create' : first;
+  const name =
+    first === 'tenant' && (second === 'create' || second === 'invite-admin')
+      ? `tenant ${second}`
+      : first;
   const command = COMMANDS[name];
   if (command === undefined) {
     output.err(
       `There is no command ${first === 'tenant' ? `tenant ${second ?? ''}`.trim() : first}. ` +
-        'Use install, roles, migrate, tenant create or status, or run tps --help.',
+        'Use install, roles, migrate, tenant create, tenant invite-admin or status, or run tps --help.',
     );
     return 2;
   }

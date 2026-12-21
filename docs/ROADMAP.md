@@ -7,7 +7,7 @@ into a [milestone](https://github.com/The-Pixel-Scientists/Fairfold/milestones)
 for each release. This page is the summary. These are plans, and dates can
 move. When one does, the milestone changes first and this page follows.
 
-Last updated 19 December 2026.
+Last updated 21 December 2026.
 
 ## In one minute
 
@@ -61,7 +61,9 @@ tracked under the
   builds from source;
 - three ways to install: Compose on one server, Helm for Kubernetes, and
   OpenTofu for Google Cloud, each taking the host's own domain and mail relay;
-- one command on first run that creates the first funder and administrator;
+- one command on first run that creates the first funder and administrator,
+  and another that invites that administrator again if the first email is
+  lost;
 - safe upgrades from one release to the next, with notes for hosts;
 - backups and restore on every target, with a timed restore rehearsal;
 - install, upgrade, hardening and admin guides, tested by a clean install on

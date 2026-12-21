@@ -256,8 +256,15 @@ operator command for it exists yet. For a funder in the stack today, use
 `pnpm stack seed`.
 
 If the mail server is down, the command still makes the funder, then says "The
-first administrator has not been invited." Start the mail catcher, and invite
-the administrator again from a seeded administrator's **Team** page.
+first administrator has not been invited." Start the mail catcher, then send
+the invitation again:
+
+```sh
+pnpm tenant:invite-admin --slug harbour-trust --admin-email you@example.org
+```
+
+It works only while the funder has no active administrator, and revokes any
+first invitation still waiting.
 
 ## Stop the stack
 

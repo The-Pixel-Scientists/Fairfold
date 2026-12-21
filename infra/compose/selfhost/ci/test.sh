@@ -185,6 +185,13 @@ if (cd "$kit" && ./fairfold create-tenant --slug ci-trust --name 'CI Trust' \
   fail "The upgrade lost the first organisation: its slug was free again."
 fi
 grep -q 'already taken' "$work/taken" || fail "create-tenant failed for another reason: $(cat "$work/taken")"
+# Nobody accepted the first invitation, so the operator can send another,
+# which revokes the first.
+invited="$(cd "$kit" && ./fairfold invite-admin --slug ci-trust --admin-email lead@ci-trust.test)" ||
+  fail "./fairfold invite-admin"
+printf '%s\n' "$invited" | grep -q 'Revoked 1 earlier invitation' ||
+  fail "invite-admin did not revoke the first invitation: $invited"
+wait_for_mail lead@ci-trust.test 1
 # The mail check is newer than the last release, so it runs on this commit's images.
 (cd "$kit" && ./fairfold mail-test --to it@fairfold.test) || fail "./fairfold mail-test"
 wait_for_mail it@fairfold.test 1

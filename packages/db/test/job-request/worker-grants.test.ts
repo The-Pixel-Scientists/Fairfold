@@ -296,6 +296,8 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on column app.tenant.timezone',
   // The funder's address, to finish the portal link in an email (0193).
   'SELECT on column app.tenant.slug',
+  // The funder's name, for the operator's new first invitation (0388).
+  'SELECT on column app.tenant.name',
   ...['funder_identifier', 'funder_name', 'identifier_prefix', 'updated_at'].map(
     (column) => `SELECT on column grants.publisher_setting.${column}`,
   ),

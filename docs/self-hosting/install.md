@@ -236,9 +236,17 @@ roles, stages and branding, is set in the console: see the
 The command sends the administrator a short mail check first, and stops
 with nothing created if the relay refuses it. If the relay accepts the check
 but then refuses the invitation, the command says the administrator has not
-been invited, and the organisation exists without one. Open an issue on the
-repository if that happens: resending a first invitation is not a command
-yet.
+been invited, and the organisation exists without one. The same goes if the
+email never arrives, or the link runs out after 7 days unused. Send another:
+
+```bash
+./fairfold invite-admin --slug harbour-trust --admin-email alex@harbourtrust.org.uk
+```
+
+It works only while the organisation has no active administrator, revokes
+any first invitation still waiting, and changes nothing if the relay refuses
+the new one. Once an administrator is in, they invite everyone else from
+**Settings › Team**.
 
 That is the install done. Next:
 
@@ -260,6 +268,7 @@ Bash, on the server, in the kit folder:
 | `./fairfold check`                    | The checks below, for monitoring                           |
 | `./fairfold compose logs api`         | The API's log; any Compose command works after `compose`   |
 | `./fairfold create-tenant ...`        | Another organisation, with the same options as `first-run` |
+| `./fairfold invite-admin ...`         | A first administrator again, for an organisation with none |
 | `./fairfold backup`                   | An off-site backup now                                     |
 | `./fairfold restore-drill ...`        | A timed restore into a throwaway database                  |
 | `./fairfold upgrade --version vX.Y.Z` | Back up, verify, migrate and restart on a new release      |

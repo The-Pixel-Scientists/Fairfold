@@ -19,6 +19,7 @@ import {
   checkNoSecretValues,
   childEnv,
   DB_SCRIPT,
+  INVITE_ADMIN_SCRIPT,
   OPERATOR_SCRIPT,
   PIPED_SECRET_FILE,
   type Env,
@@ -139,6 +140,17 @@ export async function tenantCreate(values: Values, context: Context): Promise<nu
     `--modules=${modules}`,
   ];
   return context.runScript(OPERATOR_SCRIPT, args, childEnv(context.env, files), context.output);
+}
+
+export async function tenantInviteAdmin(values: Values, context: Context): Promise<number> {
+  const command = 'tenant invite-admin';
+  const slug = text(values, 'slug', command);
+  const email = text(values, 'admin-email', command);
+  const secrets = prepare(values, context, command);
+  const files = { TPS_DB_APP_WORKER_PASSWORD_FILE: secrets.path('app_worker_password') };
+  // --option=value, so a value that starts with a dash stays a value.
+  const args = [`--slug=${slug}`, `--admin-email=${email}`];
+  return context.runScript(INVITE_ADMIN_SCRIPT, args, childEnv(context.env, files), context.output);
 }
 
 function apiAddress(values: Values): URL | undefined {
