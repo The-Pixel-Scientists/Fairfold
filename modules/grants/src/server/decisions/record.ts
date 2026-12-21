@@ -197,7 +197,7 @@ export function recordHandlers(deps: DecisionDependencies) {
         id = (
           await db
             .updateTable('grants.decision')
-            // A changed award is approved again (migration 0386).
+            // A changed award is approved again (migration 0387).
             .set({ ...values, approval_request_id: null, board_decision_id: null })
             .where('id', '=', previous.id)
             .returning('id')

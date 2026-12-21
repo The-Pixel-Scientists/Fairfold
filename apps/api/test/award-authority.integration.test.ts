@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Award decisions under the organisation's delegated authority (#334,
-// migration 0386), through the whole API against the test database, as
+// migration 0387), through the whole API against the test database, as
 // app_api, with Governance's own rules: an award its recorder holds the
 // authority for alone, one that asks for approval and only a holder
 // approves, one a board decides that names the board's decision, one no

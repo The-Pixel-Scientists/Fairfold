@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0386, down: awards no longer name an approval or a board's
+-- Migration 0387, down: awards no longer name an approval or a board's
 -- decision. The approval requests they named stay in the approval engine.
 
 DROP TRIGGER check_decision_authority ON grants.decision;
