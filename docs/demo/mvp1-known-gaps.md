@@ -53,10 +53,8 @@ and most of them are for whoever runs the install:
 - **Payments.** No link to the funder's accounting system and no money owed
   to the funder. Confirmation of Payee waits for a provider. Erasure and
   subject access do not yet reach Payments' own records.
-- **Impact.** Evidence files cannot be uploaded from the staff console (the
-  record of evidence is built), a result links to the application but not
-  to the monitoring report it came from, and indicators are not yet a
-  question type in Forms.
+- **Impact.** A result links to the application but not to the monitoring
+  report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Declared interests are not checked against the
   applications a reviewer is asked to score. There is no trustees' view in
   the portal, no register of risks, policies or incidents, and nothing in

@@ -158,8 +158,10 @@ const preparedRun = {
   outputFileId: FILE,
   errorCode: null,
   preparedByMembershipId: ME,
+  preparedByName: 'Ada Lovelace',
   createdAt: now,
   submittedByMembershipId: null,
+  submittedByName: null,
   submittedAt: null,
 };
 
@@ -375,6 +377,7 @@ describe('insight publication runs', () => {
                 ...preparedRun,
                 state: 'submitted',
                 submittedByMembershipId: ME,
+                submittedByName: 'Ada Lovelace',
                 submittedAt: now,
               },
             };

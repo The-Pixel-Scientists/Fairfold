@@ -73,7 +73,9 @@ function whyNot(request: ApprovalRequestDetail, memberId: string): string {
   return 'You cannot decide this request. Ask an administrator to give you access.';
 }
 
-const who = (id: string, memberId: string) => (id === memberId ? 'you' : 'a colleague');
+/** A member by name, or "you"; one with no name on record says so (#286). */
+export const who = (id: string, name: string | null, memberId: string) =>
+  id === memberId ? 'you' : (name ?? 'a colleague with no name on record');
 
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -129,6 +131,10 @@ export function ApprovalPanel({
     {
       term: 'Approvals',
       value: `${String(request.approvals)} of ${String(request.requiredApprovals)} ${request.requiredApprovals === 1 ? 'approval' : 'approvals'}`,
+    },
+    {
+      term: 'Asked by',
+      value: upper(who(request.requestedBy, request.requestedByName, memberId)),
     },
     { term: 'Requested', value: formatTime(request.requestedAt, time) },
     ...(pending && request.dueAt !== null
@@ -196,7 +202,7 @@ export function ApprovalPanel({
             {request.decisions.map((decision) => (
               <li key={`${decision.decidedBy}-${decision.decidedAt}`} className="py-2 text-body">
                 {upper(
-                  `${outcomeLabels[decision.outcome].toLowerCase()} by ${who(decision.decidedBy, memberId)}`,
+                  `${outcomeLabels[decision.outcome].toLowerCase()} by ${who(decision.decidedBy, decision.decidedByName, memberId)}`,
                 )}
                 {decision.reasonCode !== null && `: ${rejectionReasonLabels[decision.reasonCode]}`}
                 <span className="text-muted"> on {formatTime(decision.decidedAt, time)}</span>

@@ -26,7 +26,11 @@ export default function RunListPage() {
     },
     { key: 'period', header: 'Period', cell: period },
     { key: 'state', header: 'State', cell: (run) => stateWords(run, who) },
-    { key: 'by', header: 'Prepared by', cell: (run) => who(run.preparedByMembershipId) },
+    {
+      key: 'by',
+      header: 'Prepared by',
+      cell: (run) => who(run.preparedByMembershipId, run.preparedByName),
+    },
   ];
   return (
     <div className="flex flex-col gap-stack">

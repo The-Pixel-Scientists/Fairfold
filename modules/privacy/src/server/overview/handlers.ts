@@ -16,6 +16,7 @@ import {
   startOfDayIn,
   type BreachOverview,
   type ConsentOverview,
+  type ConsentOverviewQuery,
   type DpiaOverview,
   type RequestOverview,
 } from '../../contracts/index.ts';
@@ -32,18 +33,25 @@ const daysBetween = (from: string, to: string) =>
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
-/** How many people held consent, by channel, at an instant. */
+/** Consent counted for one purpose, read through the party contract (#289). */
 export interface ConsentCounts {
-  /** Choices recorded from `from` up to `to`, by state. */
-  recorded(tx: Tx, from: Date, to: Date): Promise<{ given: number; withdrawn: number }>;
+  /** The funder's purposes, in the order people see them, archived ones included. */
+  purposes(tx: Tx): Promise<readonly { key: string; label: string; archived: boolean }[]>;
   /** People whose latest choice before `at` on a channel is given: on any channel, and on each. */
   holding(
     tx: Tx,
     at: Date,
+    purpose: string,
   ): Promise<{
     any: number;
     channels: Readonly<Record<'email' | 'sms' | 'phone' | 'post', number>>;
   }>;
+  /** For each span between consecutive instants: who started and stopped holding, and the holding at its end. */
+  changes(
+    tx: Tx,
+    instants: readonly Date[],
+    purpose: string,
+  ): Promise<readonly { started: number; stopped: number; holding: number }[]>;
 }
 
 export function overviewHandlers(deps: PrivacyDependencies & { readonly consent: ConsentCounts }) {
@@ -170,22 +178,43 @@ export function overviewHandlers(deps: PrivacyDependencies & { readonly consent:
     return { statuses, reviews: reviews.slice(0, OVERVIEW_LIST) };
   }
 
-  async function getConsentOverview({ tx, context }: Args<unknown>): Promise<ConsentOverview> {
+  async function getConsentOverview({
+    tx,
+    context,
+    input,
+  }: Args<{ query?: ConsentOverviewQuery }>): Promise<ConsentOverview> {
     const zone = await deps.tenantTimeZone(tx, context.session.tenant);
     const now = deps.now();
+    const purposes = (await deps.consent.purposes(tx)).map(({ key, label, archived }) => ({
+      key,
+      label,
+      archived,
+    }));
+    const asked = input.query?.purpose;
+    // The one asked for, else the first in use: a key the funder never had counts nothing.
+    const purpose =
+      purposes.find(({ key }) => key === asked)?.key ??
+      purposes.find(({ archived }) => !archived)?.key ??
+      purposes[0]?.key ??
+      'future_funding';
     const months = monthsTo(calendarDateIn(iso(now), zone), CONSENT_MONTHS);
     const startOf = (month: string) => startOfDayIn(`${month}-01`, zone);
-    const counted: ConsentOverview['months'] = [];
-    for (const month of months) {
-      const from = startOf(month);
+    const ends = months.map((month) => {
       const next = startOf(nextMonth(month));
-      const to = next.getTime() > now.getTime() ? now : next;
-      const recorded = await deps.consent.recorded(tx, from, to);
-      const held = await deps.consent.holding(tx, to);
-      counted.push({ month, ...recorded, holding: held.any });
-    }
-    const current = await deps.consent.holding(tx, now);
-    return { months: counted, channels: { ...current.channels } };
+      return next.getTime() > now.getTime() ? now : next;
+    });
+    const first = months[0];
+    const spans = await deps.consent.changes(
+      tx,
+      [first === undefined ? now : startOf(first), ...ends],
+      purpose,
+    );
+    const counted = months.map((month, index) => ({
+      month,
+      ...(spans[index] ?? { started: 0, stopped: 0, holding: 0 }),
+    }));
+    const current = await deps.consent.holding(tx, now, purpose);
+    return { purpose, purposes, months: counted, channels: { ...current.channels } };
   }
 
   return { getRequestOverview, getBreachOverview, getDpiaOverview, getConsentOverview };

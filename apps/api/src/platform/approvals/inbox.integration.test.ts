@@ -154,7 +154,7 @@ describe('listing and reading', () => {
     });
   });
 
-  it('carries ids, codes, counts and times only', async () => {
+  it('carries ids, codes, counts and times, and the names of the members who asked and decided', async () => {
     const id = await ask();
 
     const body = (await call(approver, 'GET', `/${id}`)).json<Record<string, unknown>>();
@@ -173,11 +173,38 @@ describe('listing and reading', () => {
         'id',
         'requestedAt',
         'requestedBy',
+        'requestedByName',
         'requiredApprovals',
         'status',
         'stepId',
         'subjectId',
       ].sort(),
+    );
+  });
+
+  it('names who asked and who decided, from their person records, and null for one with none (#286)', async () => {
+    await asMigratorIn(tenant.id, (client) =>
+      addPerson(client, tenant, {
+        user_id: requester.userId,
+        given_name: 'Ada',
+        family_name: 'Lovelace',
+      }),
+    );
+    const id = await ask();
+    const rejected = await call(approver, 'POST', `/${id}/reject`, {
+      payload: { reasonCode: 'outside_policy' },
+    });
+    expect(rejected.json()).toMatchObject({
+      requestedBy: requester.id,
+      requestedByName: 'Ada Lovelace',
+      decisions: [{ decidedBy: approver.id, decidedByName: null }],
+    });
+    const listed = await asActor(service, requester, (w) => w.list('mine'));
+    expect(listed.requests.find((request) => request.id === id)).toBeUndefined();
+    const another = await ask();
+    const mine = await asActor(service, requester, (w) => w.list('mine'));
+    expect(mine.requests.find((request) => request.id === another)?.requestedByName).toBe(
+      'Ada Lovelace',
     );
   });
 

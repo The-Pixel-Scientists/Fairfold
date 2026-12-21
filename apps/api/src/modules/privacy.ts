@@ -15,7 +15,11 @@
 // job makes the file, with privacy's own subject data among the rows. The
 // consent history is party's read, which checks its own permission again.
 
-import { partyConsentCounts, partyConsentHistory } from '@pixel-scientists/party/server';
+import {
+  consentPurposesIn,
+  partyConsentCounts,
+  partyConsentHistory,
+} from '@pixel-scientists/party/server';
 import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
 import {
   overviewHandlers,
@@ -53,7 +57,10 @@ export const privacyCompositionAt =
         new Set(await daysOffOf(tx, tenant)),
     };
     const handlers = privacyHandlers(deps);
-    const overview = overviewHandlers({ ...deps, consent: partyConsentCounts });
+    const overview = overviewHandlers({
+      ...deps,
+      consent: { ...partyConsentCounts, purposes: consentPurposesIn },
+    });
     const startErasure = requestErasureHandler(jobs);
     const startExport = startSubjectExport(jobs);
     const consent = partyConsentHistory({ forbidden: platform.forbidden });

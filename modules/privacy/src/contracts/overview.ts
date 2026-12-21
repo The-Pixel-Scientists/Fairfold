@@ -13,9 +13,10 @@
 //   telling the people affected, or nothing more; with the ones whose
 //   72-hour clock still runs.
 // - DPIAs by status, with those whose review is due within 60 days or past.
-// - Consent to future funding contact, month by month for a year: how many
-//   choices were given and withdrawn, and how many people held it at the end
-//   of the month, by channel.
+// - Consent for one of the funder's purposes (the first in use unless one is
+//   asked for, #289), month by month for a year: how many people started and
+//   stopped holding it on any channel, and how many held it at the end of the
+//   month, so each month adds up; and who holds it now, by channel.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -112,18 +113,38 @@ export type DpiaOverview = z.infer<typeof dpiaOverviewSchema>;
 
 export const consentChannels = ['email', 'sms', 'phone', 'post'] as const;
 
+/** Which of the funder's consent purposes to count; the first in use when left out (#289). */
+export const consentOverviewQuerySchema = z.strictObject({
+  purpose: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,39}$/)
+    .optional(),
+});
+
+export type ConsentOverviewQuery = z.infer<typeof consentOverviewQuerySchema>;
+
 export const consentOverviewSchema = z.strictObject({
-  /** Oldest first, CONSENT_MONTHS of them, this month last. */
+  /** The purpose counted. */
+  purpose: z.string(),
+  /** The funder's purposes, in the order people see them, to choose from. */
+  purposes: z.array(z.strictObject({ key: z.string(), label: z.string(), archived: z.boolean() })),
+  /**
+   * Oldest first, CONSENT_MONTHS of them, this month last. The holding at the
+   * end of one month, plus the next month's `started`, less its `stopped`,
+   * is the next month's `holding`.
+   */
   months: z.array(
     z.strictObject({
       month: z.string().regex(/^\d{4}-\d{2}$/),
-      given: count,
-      withdrawn: count,
+      /** People who came to hold consent for the purpose during the month. */
+      started: count,
+      /** People who held it at the month's start and no longer did at its end. */
+      stopped: count,
       /** People holding consent on any channel at the end of the month, or now for this month. */
       holding: count,
     }),
   ),
-  /** People holding consent now, by channel. */
+  /** People holding consent for the purpose now, by channel. */
   channels: z.strictObject({ email: count, sms: count, phone: count, post: count }),
 });
 
@@ -163,7 +184,8 @@ export const getConsentOverview = defineRoute({
   permission: 'privacy.requests.manage',
   method: 'GET',
   path: '/console/privacy-overview/consent',
-  summary: 'Count consent given, withdrawn and held, month by month for a year',
+  summary: 'Count the people who started, stopped and held consent for a purpose, month by month',
+  query: consentOverviewQuerySchema,
   responses: { 200: consentOverviewSchema },
 });
 

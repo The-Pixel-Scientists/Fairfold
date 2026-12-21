@@ -570,6 +570,23 @@ test.describe('DPIAs, records of processing and consent', () => {
     await expect(rows.nth(2)).toContainText('Gave consent');
     await expect(rows.nth(2)).toContainText('Future funding opportunities');
   });
+
+  test('counts consent for the purpose chosen on the overview', async ({ page }) => {
+    await fixClock(page);
+    await stubPrivacy(page);
+    await page.goto(HOME);
+
+    const panel = page.getByRole('region', {
+      name: 'Consent for Future funding opportunities, month by month',
+    });
+    await expect(panel.getByRole('columnheader', { name: 'Started' })).toBeVisible(slow);
+    await expect(panel.getByRole('columnheader', { name: 'Stopped' })).toBeVisible();
+    const asked = page.waitForRequest((request) =>
+      request.url().includes('/console/privacy-overview/consent?purpose=events'),
+    );
+    await page.getByLabel('Purpose').selectOption('Events and workshops');
+    await asked;
+  });
 });
 
 test.describe('the tool being off', () => {
@@ -663,9 +680,8 @@ test.describe('accessibility', () => {
     await stubPrivacy(page);
     await page.goto(HOME);
     await expect(h1(page, 'Data protection overview')).toBeVisible(slow);
-    await expect(
-      page.getByRole('heading', { name: 'Consent to future funding contact' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Consent to be contacted' })).toBeVisible();
+    await expect(page.getByLabel('Purpose')).toHaveValue('future_funding');
     await expectNoViolations(page);
   });
 

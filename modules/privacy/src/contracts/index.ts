@@ -157,6 +157,7 @@ export {
   breachStep,
   breachSteps,
   consentChannels,
+  consentOverviewQuerySchema,
   consentOverviewSchema,
   CONSENT_MONTHS,
   dpiaOverviewSchema,
@@ -174,6 +175,7 @@ export {
   type BreachOverview,
   type BreachStep,
   type ConsentOverview,
+  type ConsentOverviewQuery,
   type DpiaOverview,
   type RequestOverview,
 } from './overview.ts';

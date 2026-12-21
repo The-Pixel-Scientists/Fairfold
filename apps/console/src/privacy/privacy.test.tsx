@@ -141,9 +141,15 @@ describe('the privacy screens', () => {
       'GET /console/privacy-overview/consent': {
         status: 200,
         body: {
+          purpose: 'events',
+          purposes: [
+            { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+            { key: 'events', label: 'Events and workshops', archived: false },
+            { key: 'newsletter', label: 'Newsletter', archived: true },
+          ],
           months: [
-            { month: '2026-12', given: 5, withdrawn: 1, holding: 40 },
-            { month: '2027-01', given: 2, withdrawn: 0, holding: 42 },
+            { month: '2026-12', started: 5, stopped: 1, holding: 40 },
+            { month: '2027-01', started: 2, stopped: 0, holding: 42 },
           ],
           channels: { email: 42, sms: 0, phone: 3, post: 10 },
         },
@@ -169,8 +175,12 @@ describe('the privacy screens', () => {
     ).toContain('Waiting for an assessment1');
     expect(screen.getByText('47 hours left to tell the ICO')).toBeTruthy();
     const months = screen.getByRole('table', {
-      name: 'Consent to future funding contact, month by month',
+      name: 'Consent for Events and workshops, month by month',
     });
+    expect(months.textContent).toContain('Started');
+    const purpose = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Purpose' });
+    expect(purpose.value).toBe('events');
+    expect(purpose.textContent).toContain('Newsletter (no longer offered)');
     expect(months.textContent).toContain('Jan 2027');
     expect(months.textContent).toContain('42');
     expect(screen.queryByRole('heading', { name: 'Impact assessments' })).toBeNull();
