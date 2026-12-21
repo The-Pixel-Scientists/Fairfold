@@ -88,6 +88,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.message.body',
   'app.tag.label',
   'app.workflow_definition_version.document',
+  'app.approval_request.authority',
   'app.team.name',
   'app.break_glass.reason_text_ciphertext',
   'app.document_template_version.title',

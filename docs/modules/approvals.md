@@ -148,6 +148,31 @@ triggers in migration 0095:
 - A decision on a closed request, or one that already has its approvals, is
   refused.
 
+### Delegated authority
+
+Where an organisation's scheme of delegation governs what you ask about,
+pass `governed` with the request: the action (`award`, `payment`,
+`payment_details` or `variation`), the amount in minor units, and its
+currency (left out, the base currency):
+
+```ts
+await context.workflow.request({
+  definitionKey: PAYMENT_RUN_WORKFLOW,
+  stepId: PAYMENT_RUN_STEP,
+  governed: { action: 'payment', amountMinor: total, currency: run.currency },
+});
+```
+
+With Governance on and rules for the action, the platform keeps on the
+request who may decide and how many must approve (migration 0385,
+[ADR 0053](../adr/0053-delegated-authority-rules.md)). The narrowest rule
+that covers the amount sets the count, which can be up to 9; only members
+who hold a covering role or are in a covering team may decide, and the
+database refuses anyone else. With rules for the action and none in force
+covering the amount, `request` refuses with a 409, and the route's
+transaction rolls back with it. With no rule for the action,
+or Governance off, the step's own count applies as before.
+
 When the request closes as approved or rejected, the service publishes
 `platform.approval_decided.v1` in the same transaction. Your module can
 subscribe. See [Events and the outbox](events-and-outbox.md).
