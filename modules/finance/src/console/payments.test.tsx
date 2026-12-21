@@ -340,6 +340,26 @@ describe("a payee's bank details", () => {
     expect(screen.queryByRole('button', { name: 'Approve these details' })).toBeNull();
   });
 
+  it('keep the form for new details folded while details are in use', async () => {
+    const inUse = version({
+      status: 'active',
+      approvedAt: '2026-12-02T09:00:00.000Z',
+      activeFrom: '2026-12-07T09:00:00.000Z',
+      verifiedBy: [id(900)],
+      approval: approval({ status: 'approved', approvals: 1, requiredApprovals: 1 }),
+    });
+    stubFetch({ [`GET ${detailsPath}`]: { status: 200, body: list([inUse]) } });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.propose']));
+    expect(await screen.findByRole('heading', { name: 'Change bank details' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Name on the account' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enter new bank details' }));
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: /UK account/ }));
+    expect(screen.getByRole('textbox', { name: 'Name on the account' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('textbox', { name: 'Name on the account' })).toBeNull();
+  });
+
   it('take an IBAN for an account abroad, with no sort code asked for', async () => {
     const mine = version({
       kind: 'iban',

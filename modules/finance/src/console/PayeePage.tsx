@@ -30,7 +30,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { SummaryItem, TagTone } from '@pixel-scientists/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { countryChoices } from '@pixel-scientists/party/contracts';
 
@@ -137,26 +137,62 @@ function detailsOf(kind: BankAccountKind, data: FormData): BankDetailsInput {
 }
 
 /** Enters a new version of the payee's details, which then waits for someone else to approve it. */
-function EnterDetails({ partyId, refresh, action, stepUp }: Shared & { partyId: string }) {
+/** Details a payee is paid to now, or will be once approved. */
+const current: ReadonlySet<BankDetailsStatus> = new Set(['proposed', 'cooling_off', 'active']);
+
+const CAUTION =
+  'Take the details from the payee, not from a message asking you to change them. You cannot approve details you entered, or approve a payment run that pays them.';
+
+/**
+ * New bank details. Where the payee already has details in use or on the way,
+ * the form stays folded behind a button (#302): changing where money goes is
+ * rare, and an open form on every visit invites it.
+ */
+function EnterDetails({
+  partyId,
+  folded,
+  refresh,
+  action,
+  stepUp,
+}: Shared & { partyId: string; folded: boolean }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [kind, setKind] = useState<BankAccountKind>('uk');
+  const [open, setOpen] = useState(false);
+  // Opened from the button: put the person at the start of the form.
+  useEffect(() => {
+    if (open) formRef.current?.querySelector<HTMLInputElement>('input')?.focus();
+  }, [open]);
   const form = useSubmit(fields, async (data) => {
     const saved = await stepUp.run(() => proposeDetails(partyId, detailsOf(kind, data)));
     if (saved === null) return;
     formRef.current?.reset();
+    setOpen(false);
     await refresh();
     action.say(
       'Bank details saved. Someone else now checks them with the payee and approves them.',
     );
   });
+  if (folded && !open) {
+    return (
+      <Panel title="Change bank details">
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-body text-muted">{CAUTION}</p>
+          <Button
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Enter new bank details
+          </Button>
+        </div>
+      </Panel>
+    );
+  }
   return (
     <Panel title="Enter new bank details">
       <form ref={formRef} noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
         <ErrorSummary key={form.attempt} errors={form.errors} />
-        <p className="text-body text-muted">
-          Take the details from the payee, not from a message asking you to change them. You cannot
-          approve details you entered, or approve a payment run that pays them.
-        </p>
+        <p className="text-body text-muted">{CAUTION}</p>
         <RadioGroup
           id="kind"
           legend="Where is the account?"
@@ -282,10 +318,19 @@ function EnterDetails({ partyId, refresh, action, stepUp }: Shared & { partyId: 
             </FormField>
           </>
         )}
-        <div>
+        <div className="flex flex-wrap gap-3">
           <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
             Save bank details
           </Button>
+          {folded && (
+            <Button
+              onClick={() => {
+                setOpen(false);
+              }}
+            >
+              Cancel
+            </Button>
+          )}
         </div>
       </form>
     </Panel>
@@ -546,7 +591,13 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
           list.versions.map((version) => <Version key={version.id} version={version} {...shared} />)
         )}
       </section>
-      {canPropose && <EnterDetails partyId={list.payeePartyId} {...shared} />}
+      {canPropose && (
+        <EnterDetails
+          partyId={list.payeePartyId}
+          folded={list.versions.some(({ status }) => current.has(status))}
+          {...shared}
+        />
+      )}
       {canSeePayments && <PaymentsMadePanel partyId={list.payeePartyId} name={list.payeeName} />}
       <PayeeReference partyId={list.payeePartyId} />
       <PayeeHistory partyId={list.payeePartyId} />
