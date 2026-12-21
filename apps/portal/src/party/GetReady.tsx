@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { getProfile, listMyOrganisations } from '@pixel-scientists/party/contracts';
+import { getPreferences, getProfile, listMyOrganisations } from '@pixel-scientists/party/contracts';
+import { PREFERENCES_PATH } from '@pixel-scientists/party/portal';
 import { Link, LoadingState, TaskList, useWording } from '@pixel-scientists/ui';
 import type { TaskItem } from '@pixel-scientists/ui';
 import { useId } from 'react';
 
 import { callApi } from '../api.ts';
 import { standaloneLink } from '../links.ts';
-import { FUTURE_FUNDING_PATH, ORGANISATIONS_PATH, PROFILE_PATH } from '../paths.ts';
-import { futureFundingChoice } from './consent.ts';
+import { ORGANISATIONS_PATH, PROFILE_PATH } from '../paths.ts';
+import { choseEveryPurpose, futureFundingChoice } from './consent.ts';
 import { useRead } from './useRead.ts';
 
 const tasks = [
@@ -19,13 +20,24 @@ const tasks = [
     hint: null,
   },
   {
-    label: 'Future funding',
-    to: FUTURE_FUNDING_PATH,
-    hint: 'Optional. Choose whether we can email you about new grants.',
+    label: 'How we contact you',
+    to: PREFERENCES_PATH,
+    hint: 'Optional. Choose what we can email you about, such as new grants.',
   },
 ] as const;
 
-const readProgress = () => Promise.all([callApi(getProfile, {}), callApi(listMyOrganisations, {})]);
+/**
+ * The profile and organisations, and the person's choice for each purpose
+ * the funder offers. Without those choices the step counts as done once
+ * there is a choice about future funding, as it did before it listed every
+ * purpose (#326).
+ */
+const readProgress = () =>
+  Promise.all([
+    callApi(getProfile, {}),
+    callApi(listMyOrganisations, {}),
+    callApi(getPreferences, {}).catch(() => null),
+  ]);
 
 /** What an applicant can do before a grant opens, and how far they have got. */
 export function GetReady() {
@@ -35,11 +47,13 @@ export function GetReady() {
 
   let list;
   if (read.status === 'ready') {
-    const [profile, { organisations }] = read.data;
+    const [profile, { organisations }, preferences] = read.data;
     const done = [
       profile.givenName !== null && profile.familyName !== null,
       organisations.length > 0,
-      futureFundingChoice(profile) !== undefined,
+      preferences === null
+        ? futureFundingChoice(profile) !== undefined
+        : choseEveryPurpose(preferences),
     ];
     const items: TaskItem[] = tasks.map((task, index) => ({
       ...task,

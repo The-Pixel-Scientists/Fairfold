@@ -164,19 +164,17 @@ test.describe('an applicant getting ready to apply', () => {
       page.getByRole('heading', { level: 2, name: 'Eastmere Garden Trust' }),
     ).toBeVisible();
 
-    // Their choice about future funding.
+    // How we contact them, for every purpose the funder offers.
     await page.getByRole('link', { name: 'Apply for a grant' }).click();
-    await tasks(page).getByRole('link', { name: 'Future funding' }).click();
-    await expect(h1(page, 'Future funding')).toBeFocused();
-    await expect(page.getByText('You have not chosen yet.')).toBeVisible();
-    await expect(page.getByText(/privacy notice version 1\.0/)).toBeVisible();
-    await page.getByRole('radio', { name: 'Yes, email me about future funding' }).check();
+    await tasks(page).getByRole('link', { name: 'How we contact you' }).click();
+    await expect(h1(page, 'How we contact you')).toBeVisible();
+    await page.getByRole('radio', { name: 'Yes' }).check();
     await page.getByRole('button', { name: 'Save my choice' }).click();
+    await expect(page.getByText(/^Saved\. .*: yes\.$/)).toBeVisible();
 
-    await expect(h1(page, 'Apply for a grant')).toBeFocused();
-    await expect(page.getByText('Your choice is saved.')).toBeVisible();
+    await page.getByRole('link', { name: 'Apply for a grant' }).click();
     await expect(tasks(page).getByText('Completed')).toHaveCount(3);
-    expect(sent.find(({ key }) => key === 'POST /portal/profile/consents')?.body).toEqual({
+    expect(sent.find(({ key }) => key === 'PUT /portal/profile/preferences')?.body).toEqual({
       purpose: 'future_funding',
       channel: 'email',
       state: 'given',

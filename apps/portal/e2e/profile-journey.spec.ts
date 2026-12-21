@@ -62,12 +62,17 @@ test.describe('an applicant getting ready, against the real API', () => {
       page.getByRole('heading', { level: 2, name: 'Eastmere Community Garden' }),
     ).toBeVisible();
 
-    // Their choice about future funding.
+    // How we contact them, for each purpose the funder offers.
     await page.getByRole('link', { name: 'Apply for a grant' }).click();
-    await tasks(page).getByRole('link', { name: 'Future funding' }).click();
-    await page.getByRole('radio', { name: 'Yes, email me about future funding' }).check();
-    await page.getByRole('button', { name: 'Save my choice' }).click();
-    await expect(page.getByText('Your choice is saved.')).toBeVisible();
+    await tasks(page).getByRole('link', { name: 'How we contact you' }).click();
+    await expect(page.getByRole('button', { name: 'Save my choice' }).first()).toBeVisible();
+    // One form for each purpose, each saved on its own.
+    for (const choice of await page.locator('main form').all()) {
+      await choice.getByRole('radio', { name: 'Yes' }).check();
+      await choice.getByRole('button', { name: 'Save my choice' }).click();
+      await expect(choice.getByText(/^Saved\. .*: yes\.$/)).toBeVisible();
+    }
+    await page.getByRole('link', { name: 'Apply for a grant' }).click();
     await expect(tasks(page).getByText('Completed')).toHaveCount(3);
 
     // Signing in afresh, everything is still there.
