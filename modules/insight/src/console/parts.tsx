@@ -31,9 +31,10 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** Names a member as the response allows: it carries an id only, so the person is "You" or "A colleague". */
-export function useWho(): (membershipId: string) => string {
+/** Names a member: "You", their name, or that they have none on record (#286). */
+export function useWho(): (membershipId: string, name: string | null) => string {
   const { state } = useSession();
   const mine = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
-  return (membershipId) => (membershipId === mine ? 'You' : 'A colleague');
+  return (membershipId, name) =>
+    membershipId === mine ? 'You' : (name ?? 'A colleague with no name on record');
 }

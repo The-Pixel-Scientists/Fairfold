@@ -13,6 +13,8 @@
 //
 // Every time is counted from the day the seed runs, as in hollinsea.ts.
 
+import { randomUUID } from 'node:crypto';
+
 import type { PartWriter } from '../wave1/write.ts';
 
 const DAY = 86_400_000;
@@ -74,7 +76,10 @@ const logged: Readonly<Record<string, readonly (readonly [string, number, string
 
 interface Visit {
   readonly group: string;
+  /** Days from seeding: before it for a visit made, after it for one booked. */
   readonly days: number;
+  /** Booked and not yet made, so it has no findings. */
+  readonly planned?: boolean;
   readonly type: 'in_person' | 'video_call' | 'phone_call';
   readonly findings: string;
   /** Each with whether it is done and when it is due, in days from seeding, if it has a date. */
@@ -117,6 +122,34 @@ const visits: readonly Visit[] = [
       'Walked through the workshop on video. Insurance covers the new machines once installed.',
     followUps: [['Send the updated risk assessment for the laser cutter', true, -5]],
   },
+  // Booked, so Due Diligence opens on the visits coming up.
+  {
+    group: 'Low Fellgate Young Carers',
+    days: 9,
+    planned: true,
+    type: 'in_person',
+    findings: '',
+    followUps: [],
+  },
+  {
+    group: 'Hollinsea Men’s Shed',
+    days: 23,
+    planned: true,
+    type: 'video_call',
+    findings: '',
+    followUps: [],
+  },
+];
+
+/**
+ * Organisations the CRM holds twice under names that differ only in case,
+ * flagged as possible duplicates for the due diligence officer: two still
+ * open, one already looked at and dismissed.
+ */
+const flags: readonly (readonly [name: string, dismissed: 'different_organisation' | null])[] = [
+  ['Bramblegate Swimming Club', null],
+  ['Brinkholt Community Larder', null],
+  ['Copperfold Tenants and Residents Association', 'different_organisation'],
 ];
 
 export async function writeHistory(writer: PartWriter): Promise<void> {
@@ -200,6 +233,7 @@ export async function writeHistory(writer: PartWriter): Promise<void> {
       application_id: application,
       visited_on: dateFromNow(visit.days),
       visit_type: visit.type,
+      planned: visit.planned === true,
       findings: visit.findings,
       follow_ups: JSON.stringify(
         visit.followUps.map(([action, done, due]) => ({
@@ -216,6 +250,45 @@ export async function writeHistory(writer: PartWriter): Promise<void> {
       tenant_id: tenantId,
       visit_id: visitId,
       person_id: applicant,
+    });
+  }
+}
+
+/**
+ * Flags the duplicates, once the archive has written the organisations held
+ * twice. Written after it, as the old system's records are what doubled them.
+ */
+export async function writeDuplicateFlags(writer: PartWriter): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const officer = writer.member('due_diligence_officer');
+
+  for (const [nth, [name, dismissed]] of flags.entries()) {
+    const { rows } = await client.query<{ id: string }>(
+      `SELECT id FROM party.organisation WHERE lower(name) = lower($1) ORDER BY name, id LIMIT 2`,
+      [name],
+    );
+    const [first, second] = rows;
+    if (first === undefined || second === undefined) {
+      throw new Error(`The demo funder does not hold ${name} twice.`);
+    }
+    const raised = officeHoursFromNow(-20 + nth * 4, nth);
+    await insert('assure.duplicate_flag', {
+      tenant_id: tenantId,
+      id: randomUUID(),
+      party_id: first.id,
+      other_party_id: second.id,
+      signal: 'similar_name',
+      created_at: raised,
+      created_by: officer,
+      updated_at: dismissed === null ? raised : officeHoursFromNow(-3, nth),
+      updated_by: officer,
+      ...(dismissed === null
+        ? {}
+        : {
+            dismiss_reason: dismissed,
+            dismissed_by: officer,
+            dismissed_at: officeHoursFromNow(-3, nth),
+          }),
     });
   }
 }

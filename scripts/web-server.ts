@@ -43,7 +43,7 @@
 // proxy sends the embed's API routes straight to the API, and it never sets
 // a cookie.
 
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import {
@@ -122,6 +122,8 @@ interface BuiltFile {
   body: Buffer;
   contentType: string;
   cacheControl: string;
+  /** A strong validator, so a browser that asks again for an unchanged file gets an empty 304 (#240). */
+  etag: string;
 }
 
 /** Every file under `root`, keyed by its URL path. */
@@ -131,16 +133,52 @@ function readBuild(root: string): Map<string, BuiltFile> {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
     const urlPath = `/${relative(root, path).split(sep).join('/')}`;
+    const body = readFileSync(path);
     files.set(urlPath, {
-      body: readFileSync(path),
+      body,
       contentType: CONTENT_TYPES[extname(path)] ?? 'application/octet-stream',
       // Vite names every file in assets/ after a hash of its content.
       cacheControl: urlPath.startsWith('/assets/')
         ? 'public, max-age=31536000, immutable'
         : 'no-cache',
+      etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 32)}"`,
     });
   }
   return files;
+}
+
+/** Whether a request's If-None-Match names this file's ETag, weak or strong, or is `*`. */
+function unchanged(request: IncomingMessage, file: BuiltFile): boolean {
+  const header = request.headers['if-none-match'];
+  if (header === undefined) return false;
+  return header
+    .split(',')
+    .map((value) => value.trim().replace(/^W\//, ''))
+    .some((value) => value === file.etag || value === '*');
+}
+
+/**
+ * A built file: an empty 304 when the browser already holds it, else the
+ * file. The ETag goes with both, so a file without a hash in its name, such
+ * as the favicon, costs a short answer on each page load rather than itself.
+ */
+function sendFile(
+  request: IncomingMessage,
+  response: ServerResponse,
+  file: BuiltFile,
+  policy: string,
+): void {
+  const headers = {
+    'Cache-Control': file.cacheControl,
+    ETag: file.etag,
+    'Content-Security-Policy': policy,
+  };
+  if (unchanged(request, file)) {
+    response.writeHead(304, headers);
+    response.end();
+    return;
+  }
+  send(response, 200, file.body, { ...headers, 'Content-Type': file.contentType });
 }
 
 function send(
@@ -314,11 +352,7 @@ export function createWebServer(root: string, api?: URL, options: ForwardOptions
 
     const file = files.get(path);
     if (file && path !== '/index.html') {
-      send(response, 200, file.body, {
-        'Content-Type': file.contentType,
-        'Cache-Control': file.cacheControl,
-        'Content-Security-Policy': contentSecurityPolicy(),
-      });
+      sendFile(request, response, file, contentSecurityPolicy());
     } else if (file || extname(path) === '') {
       const nonce = randomBytes(16).toString('base64');
       send(response, 200, page.replaceAll(NONCE_PLACEHOLDER, nonce), {
@@ -588,11 +622,7 @@ export function createEmbedServer(root: string, embed: URL, api: URL): Server {
     // A page is served only as the embed page, under a slug.
     const file = files.get(path);
     if (file && extname(path) !== '.html') {
-      send(response, 200, file.body, {
-        'Content-Type': file.contentType,
-        'Cache-Control': file.cacheControl,
-        'Content-Security-Policy': embedContentSecurityPolicy(embed),
-      });
+      sendFile(request, response, file, embedContentSecurityPolicy(embed));
       return;
     }
     const slug = embedSlug(request.url);

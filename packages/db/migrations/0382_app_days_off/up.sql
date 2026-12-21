@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0380, up: a funder's days off.
+-- Migration 0382, up: a funder's days off.
 --
 -- Bank holidays and any other day the organisation is closed, as calendar
 -- dates in the tenant's own time zone. A deadline counted in working days

@@ -134,8 +134,10 @@ const run = {
   outputFileId: FILE,
   errorCode: null,
   preparedByMembershipId: ME,
+  preparedByName: 'Ada Lovelace',
   createdAt: now,
   submittedByMembershipId: null,
+  submittedByName: null,
   submittedAt: null,
 };
 
@@ -316,7 +318,13 @@ test.describe('insight publication runs', () => {
         ok(prepared ? run : { ...run, state: 'preparing', outputFileId: null }),
       [`POST /console/publication-runs/${RUN}/mark-submitted`]: () =>
         state.recent
-          ? ok({ ...run, state: 'submitted', submittedByMembershipId: ME, submittedAt: now })
+          ? ok({
+              ...run,
+              state: 'submitted',
+              submittedByMembershipId: ME,
+              submittedByName: 'Ada Lovelace',
+              submittedAt: now,
+            })
           : problem(403, 'Confirm it is you again, then try again.'),
     });
     await open(page, '?view=publication');

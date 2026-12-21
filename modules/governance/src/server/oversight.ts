@@ -29,6 +29,7 @@ import {
   type GovernanceDependencies,
   type Tx,
 } from './context.ts';
+import { delegationsEnding } from './delegations.ts';
 import { lockMeeting, type MeetingParams } from './meetings.ts';
 import { selectMembers, toMember } from './members.ts';
 
@@ -333,7 +334,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
       .where('m.minutes_approved_at', 'is', null)
       .where((eb) => eb.or([eb('m.status', '=', 'held'), eb('m.held_on', '<', day)]));
     const yearStart = `${day.slice(0, 4)}-01-01`;
-    const [upcoming, open, openCount, year] = await Promise.all([
+    const [upcoming, open, openCount, year, ending] = await Promise.all([
       meetings
         .where('m.status', '=', 'planned')
         .where('m.held_on', '>=', day)
@@ -360,6 +361,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
         .where('m.held_on', '>=', yearStart)
         .where('m.held_on', '<=', day)
         .executeTakeFirstOrThrow(),
+      delegationsEnding(deps, tx, day),
     ]);
     const line = (row: (typeof upcoming)[number]): OverviewMeeting => ({
       id: row.id,
@@ -377,6 +379,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
       unfinishedCount: Number(openCount.count),
       meetingsThisYear: Number(year.meetings),
       decisionsThisYear: Number(year.decisions),
+      delegationsEnding: ending,
     };
   }
 

@@ -1,0 +1,54 @@
+# Home
+
+Home is the first page everyone sees in the staff console. It shows what is
+waiting for that person, and nothing they cannot act on or read. Two people
+with different roles see different pages, and a tool that is switched off
+adds nothing.
+
+## Waiting for you
+
+Each item says how many, a line on what it means and one link that does it.
+The most urgent come first: red, then amber, then blue. When nothing is
+waiting the page says so.
+
+| What it says                                                                             | Who sees it                                                | The link                         |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------- |
+| Reviews to score                                                                         | Anyone who scores applications                             | Their reviews                    |
+| Your tasks that are late, or due this week                                               | Anyone who works on tasks                                  | **My tasks**                     |
+| Approvals waiting for you                                                                | Anyone who may decide an approval, when someone else asked | **Approvals**                    |
+| Progress reports that are late, and how many should be escalated                         | Anyone who reads applications                              | The progress reports, late first |
+| Progress reports to review                                                               | Anyone who reads applications                              | The reports sent in              |
+| Award decisions not sent                                                                 | Anyone who reads applications                              | The grants still to release      |
+| Payments waiting to be paid, and payees with no bank details in use                      | Anyone who reads payments                                  | **Payments**                     |
+| Due diligence checks expired, expiring or under way                                      | Anyone who completes checklists                            | The check queue                  |
+| Possible sanctions matches to review                                                     | Anyone who reads screening                                 | **Possible matches**             |
+| Rights requests overdue, or due this week                                                | Anyone who manages rights requests                         | The requests                     |
+| Breaches to assess, or that may need reporting to the ICO, with the hours left of the 72 | Anyone who manages breaches                                | The breach, or the breaches      |
+| Impact assessments due for review                                                        | Anyone who manages impact assessments                      | The assessments                  |
+| Meetings to finish                                                                       | Anyone who records meetings                                | **Governance**                   |
+
+## Your grants
+
+Anyone who reads applications sees the funder's grants as a whole: live
+grants, awarded, paid, still to pay and late reports, in your base currency.
+A case officer also sees how many live grants they look after and how many
+have a late report, each a link to that list.
+
+Under the figures, **Awarded and paid in recent years** charts the last five
+years across every programme: an award in the year it was decided, at its
+current amount, and a payment in the year it was paid, including payments
+from an earlier system. **Show the numbers** gives the same as a table. The
+**Grants** page has the chart for every year.
+
+## Dashboards
+
+Anyone who reads reports sees the dashboards shared with them, the most
+recently changed first, each with how many reports it holds. Past four, a
+link opens the rest. See [Reporting](reporting.md).
+
+## If a part is missing
+
+Each part is read on its own, so one that cannot be read is left out and the
+rest still show. Reload the page to try again. If a part you expect never
+shows, check the person's roles in [Team and roles](team-and-roles.md) and
+that the tool is on in [Modules](modules.md).

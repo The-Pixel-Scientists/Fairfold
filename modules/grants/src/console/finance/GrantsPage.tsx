@@ -39,7 +39,8 @@ import { ReadPage } from '../submissions/ReadPage.tsx';
 import { useCaseOfficerWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
 import { registerCsv } from './registerCsv.ts';
-import { loadGrants, statusTones } from './grants.ts';
+import { AwardedPaidYears } from './AwardedPaidYears.tsx';
+import { loadGrants, loadGrantYears, statusTones } from './grants.ts';
 import { GRANTS_PATH, grantPath } from './paths.ts';
 
 const NO_QUERY: GrantQuery = {};
@@ -455,9 +456,26 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
             rowKey={(row) => row.id}
           />
           <Pager query={query} register={register} />
+          {!filtered(query) && <Years />}
         </>
       )}
     </div>
+  );
+}
+
+/** Every grant's money by year (#281), under the whole register and not a filtered part of it. */
+function Years() {
+  const { state, retry } = useLoad(loadGrantYears);
+  return (
+    <WhenLoaded state={state} label="Loading the figures for each year" retry={retry}>
+      {(figures) => (
+        <AwardedPaidYears
+          years={figures.years}
+          money={(minor) => pounds(minor, figures.currency)}
+          who="you"
+        />
+      )}
+    </WhenLoaded>
   );
 }
 

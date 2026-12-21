@@ -339,6 +339,10 @@ export {
 } from './finance/OrganisationGrants.tsx';
 export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';
 
+/** What was awarded and paid each year, for Home (#281). */
+export { AwardedPaidYears } from './finance/AwardedPaidYears.tsx';
+export type { AwardedPaidYearsProps, YearFigures } from './finance/AwardedPaidYears.tsx';
+
 /** A person's applications, for their record in CRM. */
 export {
   PersonApplicationsPanel,

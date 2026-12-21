@@ -168,6 +168,11 @@ Your name, logo and colours show in:
 - your funder's pages before anyone signs in, such as the sign-in page;
 - emails that use your funder's name.
 
+The browser you save from shows a change at once. Anyone who already has a
+page open, or opened one in the last five minutes, may keep the old look for
+up to five minutes, because browsers keep a funder's look that long rather
+than ask for it on every page. Reloading after that shows the new one.
+
 ## Changes are recorded
 
 Every save on these pages is recorded twice:

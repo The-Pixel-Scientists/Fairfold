@@ -38,6 +38,7 @@ import type { RequestAudit, RequestSession } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
 import { insertConfigVersion } from '../config-versions.ts';
+import { memberNames } from '../members/names.ts';
 import { ApiError } from '../../problems.ts';
 import type { ApprovalKind, Reader } from './kinds.ts';
 import { databaseRefusal, refusal, type Refusal } from './problems.ts';
@@ -274,7 +275,14 @@ export function createWorkflowService(
     const loadOrThrow = async (id: string, lock = false): Promise<Loaded> =>
       (await load(id, lock)) ?? Promise.reject(refusal('not_found'));
 
-    const summary = (row: RequestRow, subjectId: string, decisions: readonly DecisionRow[]) =>
+    type Names = ReadonlyMap<string, string | null>;
+
+    const summary = (
+      row: RequestRow,
+      subjectId: string,
+      decisions: readonly DecisionRow[],
+      names: Names,
+    ) =>
       ({
         id: row.id,
         definitionKey: row.definition_key,
@@ -285,24 +293,37 @@ export function createWorkflowService(
         requiredApprovals: row.required_approvals,
         approvals: approvalsReceived(requestState(row), decisionStates(decisions)),
         requestedBy: row.requested_by,
+        requestedByName: names.get(row.requested_by) ?? null,
         requestedAt: row.requested_at.toISOString(),
         dueAt: row.due_at?.toISOString() ?? null,
         closedAt: row.closed_at?.toISOString() ?? null,
         closeReason: row.close_reason,
       }) satisfies ApprovalRequest;
 
-    const detail = ({ row, step, subjectId, decisions }: Loaded): ApprovalRequestDetail => ({
-      ...summary(row, subjectId, decisions),
-      decisions: decisions.map((d) => ({
-        decidedBy: d.decided_by,
-        outcome: d.outcome,
-        reasonCode: d.reason_code,
-        decidedAt: d.decided_at.toISOString(),
-      })),
-      canDecide: checkApprovalDecision(step, requestState(row), decisionStates(decisions), member)
-        .allowed,
-      canWithdraw: row.status === 'pending' && row.requested_by === membership.id,
-    });
+    const detail = async ({
+      row,
+      step,
+      subjectId,
+      decisions,
+    }: Loaded): Promise<ApprovalRequestDetail> => {
+      const names = await memberNames(tx, [
+        row.requested_by,
+        ...decisions.map((d) => d.decided_by),
+      ]);
+      return {
+        ...summary(row, subjectId, decisions, names),
+        decisions: decisions.map((d) => ({
+          decidedBy: d.decided_by,
+          decidedByName: names.get(d.decided_by) ?? null,
+          outcome: d.outcome,
+          reasonCode: d.reason_code,
+          decidedAt: d.decided_at.toISOString(),
+        })),
+        canDecide: checkApprovalDecision(step, requestState(row), decisionStates(decisions), member)
+          .allowed,
+        canWithdraw: row.status === 'pending' && row.requested_by === membership.id,
+      };
+    };
 
     /** The party a subject is about, for the audit event, where its module says. */
     async function partyOf({ kind, subjectId }: Loaded): Promise<{ subjectPartyId?: string }> {
@@ -618,7 +639,17 @@ export function createWorkflowService(
         const keys = await keysOn();
         if (keys.length === 0) return { requests: [], nextCursor: null };
         let scanned = cursor === undefined ? undefined : readCursor(cursor);
-        const requests: ApprovalRequest[] = [];
+        const found: [RequestRow, string, DecisionRow[]][] = [];
+        const page = async (nextCursor: string | null) => {
+          const names = await memberNames(
+            tx,
+            found.map(([row]) => row.requested_by),
+          );
+          const requests: ApprovalRequest[] = found.map(([row, subjectId, own]) =>
+            summary(row, subjectId, own, names),
+          );
+          return { requests, nextCursor };
+        };
         for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
           let query = db
             .selectFrom('app.approval_request')
@@ -654,13 +685,12 @@ export function createWorkflowService(
               (view === 'mine' ||
                 checkApprovalDecision(step, requestState(row), decisionStates(own), member)
                   .allowed);
-            if (shown) requests.push(summary(row, subjectId, own));
-            if (requests.length === PAGE_SIZE)
-              return { requests, nextCursor: writeCursor(scanned) };
+            if (shown) found.push([row, subjectId, own]);
+            if (found.length === PAGE_SIZE) return page(writeCursor(scanned));
           }
-          if (rows.length < BATCH_SIZE) return { requests, nextCursor: null };
+          if (rows.length < BATCH_SIZE) return page(null);
         }
-        return { requests, nextCursor: scanned === undefined ? null : writeCursor(scanned) };
+        return page(scanned === undefined ? null : writeCursor(scanned));
       },
     };
   };

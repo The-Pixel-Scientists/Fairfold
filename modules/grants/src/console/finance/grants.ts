@@ -8,7 +8,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { TagTone } from '@pixel-scientists/ui';
 
-import { getSubmission, listGrants } from '../../contracts/index.ts';
+import { getGrantYears, getSubmission, listGrants } from '../../contracts/index.ts';
 import type {
   Award,
   Budget,
@@ -25,6 +25,9 @@ import { pounds } from './drafts.ts';
 import { loadAward, loadBudget, loadPayments } from './loaders.ts';
 
 export const loadGrants = (query: GrantQuery) => call(listGrants, { query });
+
+/** What the funder awarded and paid each year, across every grant (#281). */
+export const loadGrantYears = () => call(getGrantYears, {});
 
 /** Everything one grant's page shows, read side by side. */
 export async function loadGrant(submissionId: string) {

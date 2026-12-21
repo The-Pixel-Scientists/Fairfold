@@ -51,6 +51,11 @@ const none = (
   </>
 );
 
+/** A date and time that may wrap after the date, so the list fits a laptop screen. */
+const When = ({ at, zone }: { at: string; zone: string }) => (
+  <span className="block min-w-32 whitespace-normal">{formatMoment(at, zone)}</span>
+);
+
 const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly Column<Row>[] => [
   {
     key: 'title',
@@ -74,16 +79,16 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
   {
     key: 'opens',
     header: 'Opens',
-    cell: (row) => (row.opensAt === null ? none : formatMoment(row.opensAt, zone)),
+    cell: (row) => (row.opensAt === null ? none : <When at={row.opensAt} zone={zone} />),
   },
   {
     key: 'closes',
     header: 'Closes',
-    cell: (row) => (row.closesAt === null ? none : formatMoment(row.closesAt, zone)),
+    cell: (row) => (row.closesAt === null ? none : <When at={row.closesAt} zone={zone} />),
   },
   {
     key: 'version',
-    header: 'Latest version',
+    header: 'Version',
     align: 'end',
     cell: (row) => (row.latestVersion === null ? none : String(row.latestVersion)),
   },

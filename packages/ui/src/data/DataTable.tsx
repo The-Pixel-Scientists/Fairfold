@@ -62,8 +62,10 @@ export interface DataTableProps<Row> {
 const CONTROLS = 'a[href], button, input, select, textarea';
 
 /** On a touch screen a link in a cell gets taller, so a thumb finds it. */
+// Narrower side padding in a narrow table, such as one in a page's side column,
+// so a few short columns fit without a sideways scroll for a handful of pixels.
 const cell =
-  'px-3 py-2 whitespace-nowrap pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
+  'px-2 py-2 whitespace-nowrap @xl:px-3 pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
 
 /** Which ends of a sideways-scrolling region have more to show. */
 interface Overflow {
@@ -371,7 +373,9 @@ export function DataTable<Row>({
             ))}
             {rows.length === 0 && empty !== undefined && (
               <tr>
-                <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-4">
+                {/* No side padding: with the headings hidden, the message lines up with
+                    the text around the table rather than with columns no one sees. */}
+                <td colSpan={columns.length + (selection ? 1 : 0)} className="py-2">
                   {empty}
                 </td>
               </tr>

@@ -33,6 +33,10 @@ open any saved report. Dashboards are not. Each one says who sees it.
    column that holds a date or a time can also be grouped by month, quarter
    or year, such as **Committed on, by quarter**.
 7. Save it. The report page shows the figures as a table and a bar chart.
+   Where a report both counts and adds up money, the chart draws the money
+   and the table keeps both. Where every row is in one currency, the chart
+   shows its figures in that currency and leaves the currency out of each
+   bar's name.
 
 Groups show in words, so a stored value such as `in_review` reads as
 "In review", and a programme, round or organisation shows by its name rather

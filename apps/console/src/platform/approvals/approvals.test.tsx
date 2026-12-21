@@ -31,6 +31,7 @@ const summary = {
   requiredApprovals: 2,
   approvals: 1,
   requestedBy: COLLEAGUE,
+  requestedByName: 'Pat Okafor',
   requestedAt: '2026-11-20T14:05:00.000Z',
   dueAt: null,
   closedAt: null,
@@ -80,7 +81,7 @@ describe('the approvals inbox', () => {
     expect(row.getByRole('link', { name: 'Payment approval' }).getAttribute('href')).toBe(
       `/northfield/approvals/${REQUEST}`,
     );
-    expect(row.getByText('A colleague')).toBeTruthy();
+    expect(row.getByText('Pat Okafor')).toBeTruthy();
     expect(row.getByText('1 of 2')).toBeTruthy();
     expect(row.getByText('20 November 2026, 2:05pm')).toBeTruthy();
     await expectTitle('Approvals – Fairfold console');
@@ -179,6 +180,7 @@ describe('an approval request', () => {
                 decisions: [
                   {
                     decidedBy: northfield.id,
+                    decidedByName: null,
                     outcome: 'approve',
                     reasonCode: null,
                     decidedAt: '2026-11-20T15:00:00.000Z',

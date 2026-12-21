@@ -95,6 +95,7 @@ export async function stubGovernance(
       unfinishedCount: 0,
       meetingsThisYear: 0,
       decisionsThisYear: 0,
+      delegationsEnding: [],
     }),
     [`POST /console/boards/${boardId}/members`]: (body) => {
       const member = {
@@ -206,6 +207,7 @@ export async function stubGovernance(
         id: uuid(60 + rules.length),
         currency: 'GBP',
         holderName: 'Finance team',
+        daysLeft: null,
         createdAt: STAMP,
         updatedAt: STAMP,
       };

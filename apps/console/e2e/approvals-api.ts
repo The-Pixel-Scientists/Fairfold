@@ -31,6 +31,7 @@ const summary = {
   requiredApprovals: 1,
   approvals: 0,
   requestedBy: COLLEAGUE,
+  requestedByName: 'Pat Okafor',
   requestedAt: '2026-11-20T14:05:00.000Z',
   dueAt: null,
   closedAt: null,
@@ -89,6 +90,7 @@ export async function stubApprovals(
         decisions: [
           {
             decidedBy: northfield.id,
+            decidedByName: null,
             outcome,
             reasonCode: reasonCode as 'other' | null,
             decidedAt: '2026-11-20T15:00:00.000Z',

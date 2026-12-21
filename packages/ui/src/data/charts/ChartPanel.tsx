@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 
 export interface ChartPanelProps {
   title: string;
+  /** The title's heading level, so the panel fits the page's outline. Defaults to h2. */
+  headingLevel?: 'h2' | 'h3';
   /** What the chart shows, in one sentence, with the number that matters. */
   takeaway: ReactNode;
   /**
@@ -29,6 +31,7 @@ export interface ChartPanelProps {
  */
 export function ChartPanel({
   title,
+  headingLevel,
   takeaway,
   summary,
   footnote,
@@ -37,7 +40,7 @@ export function ChartPanel({
   children,
 }: ChartPanelProps) {
   return (
-    <Panel title={title} className={className}>
+    <Panel title={title} headingLevel={headingLevel} className={className}>
       <p className="-mt-2 max-w-prose text-body text-ink">{takeaway}</p>
       {summary === undefined ? (
         children

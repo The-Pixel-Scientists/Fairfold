@@ -42,7 +42,7 @@ test.describe('the approvals inbox', () => {
 
     await expect(h1(page, 'Approvals')).toBeFocused();
     const row = page.getByRole('row', { name: /Payment approval/ });
-    await expect(row).toContainText('A colleague');
+    await expect(row).toContainText('Pat Okafor');
     await expect(row).toContainText('20 November 2026, 2:05pm');
     await row.getByRole('link', { name: 'Payment approval' }).click();
     await expect(h1(page, 'Approval request')).toBeFocused();

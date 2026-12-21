@@ -71,15 +71,18 @@ export function TenantTheme({ slug, preset, version = 0 }: TenantThemeProps) {
 }
 
 /**
- * Reads a funder's stylesheet and logo again, past the browser's cache, which
- * may hold the old ones at the same address. Call it after the funder saves a
- * new look and before changing `version`. A read that fails is ignored: the
- * old look stays until the next page load.
+ * Reads a funder's name and preset, stylesheet and logo again, past the
+ * browser's cache, which keeps them for five minutes at the same address
+ * (#240). Call it after the funder saves a new look, before reading the
+ * funder again and before changing `version`. A read that fails is ignored:
+ * the old look stays until the browser's copy runs out.
  */
 export async function refreshTenantAssets(slug: string): Promise<void> {
-  const reload = (file: 'theme.css' | 'logo') =>
-    fetch(tenantAsset(slug, file), { cache: 'reload', credentials: 'same-origin' }).catch(
-      () => undefined,
-    );
-  await Promise.all([reload('theme.css'), reload('logo')]);
+  const reload = (address: string) =>
+    fetch(address, { cache: 'reload', credentials: 'same-origin' }).catch(() => undefined);
+  await Promise.all([
+    reload(`/api/public/tenants/${encodeURIComponent(slug)}`),
+    reload(tenantAsset(slug, 'theme.css')),
+    reload(tenantAsset(slug, 'logo')),
+  ]);
 }

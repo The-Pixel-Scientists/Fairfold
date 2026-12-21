@@ -59,7 +59,14 @@ async function openAs(page: Page, modules: string[], held = permissions) {
     },
     'GET /console/privacy-overview/consent': {
       status: 200,
-      body: { months: [], channels: { email: 0, sms: 0, phone: 0, post: 0 } },
+      body: {
+        purpose: 'future_funding',
+        purposes: [
+          { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+        ],
+        months: [],
+        channels: { email: 0, sms: 0, phone: 0, post: 0 },
+      },
     },
     'GET /console/reports': { status: 200, body: { reports: [] } },
   });

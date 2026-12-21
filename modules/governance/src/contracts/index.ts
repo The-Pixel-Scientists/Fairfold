@@ -42,10 +42,12 @@ export {
 } from './decisions.ts';
 export {
   DEFAULT_APPROVERS,
+  DELEGATION_WARNING_DAYS,
   MAX_APPROVERS,
   MAX_CEILING_MINOR,
   approvedBy,
   covers,
+  inForce,
   delegatedActionLabels,
   delegatedActions,
   delegationAnswerSchema,

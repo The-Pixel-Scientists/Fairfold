@@ -42,7 +42,10 @@ being planned.
   one link that does it: chase late reports, review a report, release a
   decision, make a payment run.
 - **Your grants** gives the headline figures: live grants, awarded, paid,
-  still to pay and late reports.
+  still to pay and late reports. Under them, **Awarded and paid in recent
+  years** charts the last five years across every programme, with the
+  numbers a click away. The **Grants** page has the same chart for every
+  year.
 - Point out that every figure is a link to the list behind it.
 
 ### Submissions and one submission
@@ -120,7 +123,12 @@ what they still owe. She also approves and releases payments.
 
 - **Checks** shows every checklist started on an application, with those that
   have run out or soon will first. Funders set how long a check lasts.
-- **Visit calendar** shows planned and past visits month by month.
+- **Visit calendar** shows planned and past visits month by month. Two
+  visits are booked in the coming weeks, so the overview opens on the next.
+- An application's **Due diligence** page lists its **Possible duplicates**.
+  The demo holds three organisations twice from the old system's records:
+  two flags are open for her to dismiss or send to the CRM, one is already
+  dismissed.
 
 ![Payments waiting to be paid, with payment runs](walkthrough/hannah-payments.webp)
 
@@ -131,7 +139,11 @@ what they still owe. She also approves and releases payments.
 
 ## Maeve Robson, funder administrator
 
-Maeve looks after the team, the tools, the look and the settings.
+Maeve looks after the team, the tools, the look and the settings. Her Home
+lists what needs an administrator: an approval, a meeting whose minutes are
+still to approve, and payments waiting. Overdue rights requests, breaches
+with the ICO's clock running and assessments due for review appear there too
+when there are any.
 
 ![The team, with each person's roles and status](walkthrough/maeve-team.webp)
 
@@ -167,7 +179,8 @@ Maeve looks after the team, the tools, the look and the settings.
 ## Imogen Shaw, analyst
 
 Imogen builds the reports and dashboards the rest of the team reads, and
-prepares the files a funder publishes.
+prepares the files a funder publishes. Her Home opens on the dashboards she
+can see, latest changed first.
 
 ![The reports, which anyone who reads reports can open](walkthrough/imogen-reports.webp)
 

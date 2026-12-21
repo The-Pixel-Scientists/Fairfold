@@ -15,7 +15,11 @@
 // job makes the file, with privacy's own subject data among the rows. The
 // consent history is party's read, which checks its own permission again.
 
-import { partyConsentCounts, partyConsentHistory } from '@pixel-scientists/party/server';
+import {
+  consentPurposesIn,
+  partyConsentCounts,
+  partyConsentHistory,
+} from '@pixel-scientists/party/server';
 import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
 import {
   overviewHandlers,
@@ -39,7 +43,7 @@ import type { ModuleFactory } from './types.ts';
 /**
  * The module composed with `now` as the server clock every deadline is judged
  * by, so a test can fix it. A due date moves past a weekend and past the
- * funder's own days off (migration 0380).
+ * funder's own days off (migration 0382).
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
@@ -53,7 +57,10 @@ export const privacyCompositionAt =
         new Set(await daysOffOf(tx, tenant)),
     };
     const handlers = privacyHandlers(deps);
-    const overview = overviewHandlers({ ...deps, consent: partyConsentCounts });
+    const overview = overviewHandlers({
+      ...deps,
+      consent: { ...partyConsentCounts, purposes: consentPurposesIn },
+    });
     const startErasure = requestErasureHandler(jobs);
     const startExport = startSubjectExport(jobs);
     const consent = partyConsentHistory({ forbidden: platform.forbidden });

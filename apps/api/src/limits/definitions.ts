@@ -31,6 +31,11 @@ const limits = {
   // A portal page makes about three public requests, so 40 page loads a
   // minute from one address, with room for an office behind one address.
   public: { bucket: 'public', windowSeconds: 60, max: 120, metric: 'public' },
+  // A funder's name, stylesheet and logo, which every page load reads and a
+  // browser keeps for five minutes (#240). Counted apart from the rest, so an
+  // office loading pages together never runs out of the reads that hold data.
+  // 20 a second from one address: an office, not a script.
+  public_look: { bucket: 'public', windowSeconds: 60, max: 1200, metric: 'public' },
   // Platform probes come every 5 to 10 seconds, from a few addresses.
   probe: { bucket: 'probe', windowSeconds: 60, max: 60, metric: 'api' },
   // The document is large and read by people and tools, not on every page.
