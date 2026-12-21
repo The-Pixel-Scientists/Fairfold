@@ -1,6 +1,6 @@
 # ADR 0063: Bank details outside the UK
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 - **Deciders:** Aaron Gardner
 - **Amends:** [ADR 0043](0043-payee-bank-details-and-payment-controls.md)

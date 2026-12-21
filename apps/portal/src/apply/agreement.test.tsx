@@ -63,6 +63,9 @@ describe('the grant agreement page', () => {
     });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Grant agreement' })).toBeTruthy();
+    expect(
+      await screen.findByText(/The terms of the grant to Eastmere Community Garden from/),
+    ).toBeTruthy();
     expect(await screen.findByText(/Spend the grant on the project/)).toBeTruthy();
     expect(screen.getByText('Bank details checked')).toBeTruthy();
     expect(screen.getByText('£10,000 due 1 February 2027')).toBeTruthy();

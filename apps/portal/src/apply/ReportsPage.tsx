@@ -97,8 +97,9 @@ function view(loaded: Loaded): View {
       breadcrumbs: crumbs(loaded.application, 'Progress reports'),
       intro: (
         <p>
-          The reports {nameOf(loaded.application)} owes the funder. Each opens for you to write
-          before it is due, and we email you when it does.
+          The reports {loaded.application.organisation.name} owes the funder for its grant from{' '}
+          {nameOf(loaded.application)}. Each opens for you to write before it is due, and we email
+          you when it does.
         </p>
       ),
     },

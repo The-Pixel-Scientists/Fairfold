@@ -147,6 +147,10 @@ what they still owe. She also approves and releases payments.
   the payment file be released for the bank.
 - **Export for your ledger** gives the finance system its file, in the layout
   it imports.
+- **Stichting Vrienden van Hollinsea**, the twin town's group in the
+  Netherlands, waits to be paid into an IBAN. Its payee page shows the kind
+  of account, the country and the BIC, and a payment file carries them after
+  the UK columns.
 
 ## Maeve Robson, funder administrator
 

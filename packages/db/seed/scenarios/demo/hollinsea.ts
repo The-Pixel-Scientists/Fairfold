@@ -129,6 +129,13 @@ const towns = [
 
 let postcode = 7_000;
 
+/** A group outside the UK: its own town, postcode and country, all invented. */
+interface Abroad {
+  readonly town: string;
+  readonly postcode: string;
+  readonly countryCode: string;
+}
+
 type Extra = Partial<Omit<Application, 'answers'>> &
   Pick<Application, 'startedAt' | 'stage'> & {
     /** For a draft: how many of the form's sections it has answered. */
@@ -140,7 +147,7 @@ function applyTo(form: unknown) {
   /** An application: who, for which group, what, its full answers, and where it has got to. */
   return function apply(
     applicant: readonly [string, string],
-    group: readonly [name: string, legalForm: string, street: string, town: number],
+    group: readonly [name: string, legalForm: string, street: string, town: number | Abroad],
     project: readonly [title: string, summary: string],
     detail: Detail,
     extra: Extra,
@@ -149,16 +156,30 @@ function applyTo(form: unknown) {
     const [title, summary] = project;
     const { sections, ...rest } = extra;
     postcode += 37;
-    const organisation = {
-      name,
-      legalForm,
-      addressLine1: street,
-      town: towns[town] ?? 'Hollinsea',
-      postcode: fictionalPostcode(postcode),
-    };
+    const organisation =
+      typeof town === 'number'
+        ? {
+            name,
+            legalForm,
+            addressLine1: street,
+            town: towns[town] ?? 'Hollinsea',
+            postcode: fictionalPostcode(postcode),
+          }
+        : { name, legalForm, addressLine1: street, ...town };
     // As applicantEmailOf() makes it for the hollinsea tenant.
     const email = `${applicant[0]}.${applicant[1]}@applicants.hollinsea.example`.toLowerCase();
-    const answers = answersFor({ applicant, email, organisation, title, summary }, detail);
+    // The form's address question takes a UK address only (#340), so a group
+    // abroad gives a UK address for letters: its twin town's library.
+    const asked =
+      typeof town === 'number'
+        ? organisation
+        : {
+            ...organisation,
+            addressLine1: 'Care of Hollinsea Library, Market Place',
+            town: 'Hollinsea',
+            postcode: fictionalPostcode(postcode),
+          };
+    const answers = answersFor({ applicant, email, organisation: asked, title, summary }, detail);
     return {
       applicant,
       organisation,
@@ -2227,6 +2248,68 @@ const spring2026: Round = {
           ),
         ],
         decision: { outcome: 'accepted', amountMinor: 12_500_00, released: true },
+      },
+    ),
+    // Hollinsea's twin town across the North Sea (ADR 0063): the one payee
+    // abroad, whose award waits in Payments to be paid to an IBAN.
+    di(
+      ['Maaike', 'Brouwer'],
+      [
+        'Stichting Vrienden van Hollinsea',
+        'unincorporated_group',
+        'Havenkade 14',
+        { town: 'Westerduin', postcode: '9999 ZZ', countryCode: 'NL' },
+      ],
+      [
+        'Twinned online',
+        'Video link-ups between Hollinsea’s and Westerduin’s older residents, so twinning visits carry on between the summer exchanges.',
+      ],
+      {
+        role: 'Chair',
+        founded: 1987,
+        staff: 0,
+        volunteers: 11,
+        income: 9_000,
+        purpose:
+          'The Westerduin side of the Hollinsea twinning, which runs a family exchange every summer.',
+        policies: ['safeguarding', 'dataprotection'],
+        need: 'Fewer older members can make the crossing each year, and the friendships fade between visits.',
+        activities:
+          'A monthly video afternoon in each town’s library, with volunteers on both sides setting up the call and helping people join from home.',
+        towns: ['hollinsea'],
+        starts: -150,
+        months: 12,
+        people: 40,
+        groups: ['older'],
+        reach: 'Through the twinning association’s members and the library in each town.',
+        together: 'Residents of both towns meet every month, not once a year.',
+        voice: 'Members who can no longer travel asked for it.',
+        focus: {
+          barriers: ['skills', 'confidence'],
+          framework: false,
+          aftercare: 'The libraries keep the video equipment for their own groups.',
+        },
+        outcomes: [['Older members keep in touch between visits', 'Attendance at each call', 30]],
+        lasting: 'The libraries keep the equipment, and the volunteers know how to run the calls.',
+        budget: [
+          ['Video equipment for the library', 'equipment', 1_800],
+          ['Volunteer helpers’ training', 'sessional', 700],
+          ['Room hire', 'other', 500],
+        ],
+        safeguarding: 'Calls take place in the library with two volunteers present.',
+        heard: 'funder',
+      },
+      {
+        ...sent(-236, 'Panel'),
+        reviews: [
+          assessed(
+            GRACE,
+            [4, 'The twinning association’s members back the need.'],
+            [4, 'Simple and cheap to run.'],
+            [5, 'Brings the two towns together every month.'],
+          ),
+        ],
+        decision: { outcome: 'accepted', amountMinor: 3_000_00, released: true },
       },
     ),
   ],

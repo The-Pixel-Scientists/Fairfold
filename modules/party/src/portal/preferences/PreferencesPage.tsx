@@ -8,6 +8,7 @@ import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { changePreference, getPreferences } from '@pixel-scientists/party/contracts';
 import type { Preferences } from '@pixel-scientists/party/contracts';
 import {
+  Breadcrumbs,
   Button,
   ErrorSummary,
   LoadingState,
@@ -16,6 +17,7 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 import { preferenceLabel } from './wording.ts';
@@ -100,8 +102,13 @@ type Read =
 
 const FAILED = 'We could not load your choices. Check that you are online, then try again.';
 
-/** The page for the "How we contact you" address. The portal wraps it in its sign-in check. */
-export default function PreferencesPage() {
+/**
+ * The page for the "How we contact you" address. The portal wraps it in its
+ * sign-in check, and gives the way back to where the person came from.
+ */
+export default function PreferencesPage({
+  breadcrumbs,
+}: { breadcrumbs?: readonly BreadcrumbItem[] } = {}) {
   const [read, setRead] = useState<Read>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -126,6 +133,7 @@ export default function PreferencesPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 py-4 sm:py-10">
       <div className="flex flex-col gap-4">
+        {breadcrumbs !== undefined && <Breadcrumbs items={breadcrumbs} />}
         <PageHeading className="text-3xl sm:text-4xl">How we contact you</PageHeading>
         <p className="max-w-prose text-lg text-ink">
           {read.status === 'failed'

@@ -85,6 +85,8 @@ export interface Organisation {
   readonly addressLine1: string;
   readonly town: string;
   readonly postcode: string;
+  /** The ISO 3166-1 code of the address's country, where it is not GB. */
+  readonly countryCode?: string;
 }
 
 /** A recorded decision, never released by the seed: an award has its amount in pence. */
@@ -533,6 +535,9 @@ async function writeApplications(
         address_line1: organisation.addressLine1,
         address_town: organisation.town,
         address_postcode: organisation.postcode,
+        ...(organisation.countryCode === undefined
+          ? {}
+          : { address_country_code: organisation.countryCode }),
       });
       await insert('party.relationship', {
         tenant_id: tenantId,

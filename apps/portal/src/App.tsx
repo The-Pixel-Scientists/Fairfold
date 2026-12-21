@@ -34,6 +34,7 @@ import FutureFundingPage from './party/FutureFundingPage.tsx';
 import OrganisationPage from './party/OrganisationPage.tsx';
 import OrganisationsPage from './party/OrganisationsPage.tsx';
 import ProfilePage from './party/ProfilePage.tsx';
+import { homeCrumb } from './party/parts.tsx';
 import {
   ACCOUNT_PATH,
   ENTER_CODE_PATH,
@@ -140,7 +141,7 @@ const ownRoutes: readonly RouteDefinition[] = [
 function PreferencesRoute() {
   return (
     <Screen kind="applicant">
-      <PreferencesPage />
+      <PreferencesPage breadcrumbs={[homeCrumb, { label: 'How we contact you' }]} />
     </Screen>
   );
 }

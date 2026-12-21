@@ -120,6 +120,23 @@ export async function stubApplicant(
     consents: applicant.consents,
   });
 
+  /** How we contact you: the funder's one purpose, future funding, by email. */
+  const preferences = () => {
+    const [latest] = applicant.consents;
+    return ok({
+      preferences: [
+        {
+          purpose: 'future_funding',
+          description: 'News about future funding rounds',
+          archived: false,
+          channel: 'email',
+          state: latest?.state ?? null,
+          recordedAt: latest?.recordedAt ?? null,
+        },
+      ],
+    });
+  };
+
   /** Answers for one organisation by its address, which is not known until it is added. */
   function addOrganisation(organisation: Organisation) {
     handlers[`GET /portal/organisations/${organisation.id}`] = () =>
@@ -159,6 +176,23 @@ export async function stubApplicant(
       };
       applicant.consents = [consent];
       return { status: 201, body: consent };
+    },
+    'GET /portal/profile/preferences': preferences,
+    'PUT /portal/profile/preferences': (body) => {
+      const { state, privacyNoticeVersion } = body as Pick<
+        Consent,
+        'state' | 'privacyNoticeVersion'
+      >;
+      applicant.consents = [
+        {
+          purpose: 'future_funding',
+          channel: 'email',
+          state,
+          privacyNoticeVersion,
+          recordedAt: '2026-10-07T09:30:00.000Z',
+        },
+      ];
+      return preferences();
     },
     'GET /portal/organisations': () =>
       ok({

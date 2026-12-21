@@ -59,6 +59,14 @@ function open(path: string, extra = {}) {
 }
 
 describe('the progress reports page', () => {
+  it('says the organisation owes the reports, not the round', async () => {
+    open(`${home}/progress-reports`, { [`GET ${route}`]: ok({ reports: [] }) });
+
+    expect(
+      await screen.findByText(/Eastmere Community Garden owes the funder for its grant from/),
+    ).toBeTruthy();
+  });
+
   it('lists each report with its standing, and the way to each that is open or sent', async () => {
     open(`${home}/progress-reports`, {
       [`GET ${route}`]: ok({
