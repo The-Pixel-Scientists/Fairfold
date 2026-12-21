@@ -472,6 +472,35 @@ describe("a payee's bank details", () => {
     expect(screen.queryByRole('button', { name: 'Approve these details' })).toBeNull();
   });
 
+  it('keep the form folded while details are in use, and open it on request (#302)', async () => {
+    const inUse = version({ status: 'active', approvedAt: '2026-12-02T09:00:00.000Z' });
+    stubFetch({ [`GET ${detailsPath}`]: { status: 200, body: list([inUse]) } });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.propose']));
+
+    const open_ = await screen.findByRole('button', { name: 'Enter new bank details' });
+    expect(screen.getByRole('heading', { name: 'Change bank details' })).toBeTruthy();
+    expect(screen.getByText(/Take the details from the payee/)).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Name on the account' })).toBeNull();
+
+    await userEvent.click(open_);
+    expect(screen.getByRole('textbox', { name: 'Name on the account' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: /UK account/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('textbox', { name: 'Name on the account' })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Enter new bank details' }),
+    );
+  });
+
+  it('show the form straight away for a payee whose only details were turned down', async () => {
+    stubFetch({
+      [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'rejected' })]) },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.propose']));
+    expect(await screen.findByRole('textbox', { name: 'Name on the account' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enter new bank details' })).toBeNull();
+  });
+
   it('take an IBAN for an account abroad, with no sort code asked for', async () => {
     const mine = version({
       kind: 'iban',
