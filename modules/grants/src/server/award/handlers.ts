@@ -13,6 +13,7 @@
 // for whoever asked to apply it here. One rejected or withdrawn in the inbox
 // is settled the next time this award changes.
 
+import type { Governed } from '@pixel-scientists/domain/workflow';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import { requireMaySubmit } from '../colleagues/standing.ts';
@@ -79,7 +80,12 @@ export interface AwardContext extends NoteContext {
   readonly session: { readonly userId: string; readonly tenant: string };
   readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
   readonly workflow: {
-    request(input: { definitionKey: string; stepId: string }): Promise<string>;
+    request(input: {
+      definitionKey: string;
+      stepId: string;
+      /** What the organisation's delegated authority is asked about (#329). */
+      governed?: Governed;
+    }): Promise<string>;
     decide(
       requestId: string,
       decision:
@@ -737,6 +743,12 @@ export function awardHandlers(
     const requestId = await context.workflow.request({
       definitionKey: VARIATION_WORKFLOW,
       stepId: VARIATION_STEP,
+      // The award as the variation leaves it: the commitment the approvers sign off.
+      governed: {
+        action: 'variation',
+        amountMinor: awardMinor,
+        currency: await applicationCurrency(tx, application.id),
+      },
     });
     const stored: StoredPayment[] = payments.map((payment) => ({
       ...(payment.id === undefined ? {} : { id: payment.id }),

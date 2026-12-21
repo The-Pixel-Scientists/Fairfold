@@ -44,6 +44,7 @@ export interface AppApprovalDecision {
 }
 
 export interface AppApprovalRequest {
+  authority: Json | null;
   close_reason: string | null;
   closed_at: Timestamp | null;
   closed_by: string | null;

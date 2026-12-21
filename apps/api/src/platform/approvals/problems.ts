@@ -17,7 +17,10 @@ export type Refusal =
   | 'not_found'
   | 'decide_in_tool'
   | 'too_few_approvers'
-  | 'version_conflict';
+  | 'version_conflict'
+  | 'not_holder'
+  | 'no_authority'
+  | 'no_rate';
 
 const refusals: Record<Refusal, readonly [status: 403 | 404 | 409, detail: string]> = {
   request_closed: [409, 'This request is closed, so it can no longer be changed.'],
@@ -35,6 +38,18 @@ const refusals: Record<Refusal, readonly [status: 403 | 404 | 409, detail: strin
   ],
   too_few_approvers: [409, 'This step needs more approvers than that. Choose a higher number.'],
   version_conflict: [409, 'Someone else changed this at the same time. Reload, then try again.'],
+  not_holder: [
+    403,
+    'You do not hold the delegated authority this request needs, so someone who does must decide it.',
+  ],
+  no_authority: [
+    409,
+    'No one holds delegated authority to approve this amount, or the authority has ended. Ask whoever keeps your scheme of delegation to add or renew a rule in Governance, then try again.',
+  ],
+  no_rate: [
+    409,
+    'There is no exchange rate for this currency, so it cannot be checked against your delegated authority. Add a rate in Settings, then try again.',
+  ],
 };
 
 export function refusal(code: Refusal, cause?: unknown): ApiError {
@@ -50,6 +65,7 @@ const byConstraint = new Map<string, Refusal>([
   ['approval_decision_rejected', 'step_complete'],
   ['approval_decision_complete', 'step_complete'],
   ['approval_decision_step_up', 'step_up'],
+  ['approval_decision_authority', 'not_holder'],
   ['approval_request_final', 'request_closed'],
   ['approval_request_closing', 'not_acting_member'],
   ['approval_request_actor', 'not_acting_member'],

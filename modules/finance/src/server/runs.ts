@@ -532,9 +532,16 @@ export function runHandlers(deps: FinanceDependencies) {
     if (row.status !== 'draft') throw refuse('runNotDraft');
     if (row.created_by !== context.membership.id) throw refuse('runNotYours');
     const db = financeDb(tx);
+    const total = await db
+      .selectFrom('finance.payment_run_item')
+      .select((eb) => eb.fn.coalesce(eb.fn.sum<string>('amount_minor'), eb.lit(0)).as('total'))
+      .where('run_id', '=', runId)
+      .executeTakeFirstOrThrow();
     const requestId = await context.workflow.request({
       definitionKey: PAYMENT_RUN_WORKFLOW,
       stepId: PAYMENT_RUN_STEP,
+      // The run's total, which the organisation's delegated authority for payments covers or not.
+      governed: { action: 'payment', amountMinor: Number(total.total), currency: row.currency },
     });
     await checked(() =>
       db

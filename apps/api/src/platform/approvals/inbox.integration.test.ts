@@ -162,6 +162,7 @@ describe('listing and reading', () => {
     expect(Object.keys(body).sort()).toEqual(
       [
         'approvals',
+        'authority',
         'canDecide',
         'canWithdraw',
         'closeReason',

@@ -14,6 +14,19 @@ import '../jitless/index.ts';
 
 export { workflowAuditActions, type WorkflowAuditAction } from './audit.ts';
 export {
+  governedActions,
+  holdsAuthority,
+  MAX_REQUIRED_APPROVALS,
+  pinAuthority,
+  requestAuthoritySchema,
+  type AuthorityAnswer,
+  type CoveringRule,
+  type Governed,
+  type GovernedAction,
+  type Holdings,
+  type RequestAuthority,
+} from './authority.ts';
+export {
   approverFloor,
   defineWorkflow,
   MAX_APPROVERS,

@@ -44,6 +44,7 @@ export const detail = (change: Partial<ApprovalRequestDetail> = {}): ApprovalReq
     decisions: [],
     canDecide: true,
     canWithdraw: false,
+    authority: null,
     ...change,
   });
 

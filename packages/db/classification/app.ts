@@ -486,6 +486,7 @@ export const app = {
     closed_at: audit,
     updated_at: audit,
     retain_until: audit,
+    authority: audit,
   },
   'app.approval_decision': {
     tenant_id: audit,

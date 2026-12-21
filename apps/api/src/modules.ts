@@ -81,6 +81,8 @@ import {
 } from '@pixel-scientists/grants/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import {
+  boardNames,
+  delegationFor,
   governanceErasure,
   governanceHandlers,
   governanceRepoint,
@@ -114,7 +116,7 @@ import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
 import { publishGrantsEvent } from './grant-events.ts';
 import { queueMessageNotification } from './message-notifications.ts';
-import { inboxRoutes } from './platform/approvals/index.ts';
+import { inboxRoutes, type DelegatedAuthority } from './platform/approvals/index.ts';
 import {
   listAuditEventsHandler,
   readAuditExportHandler,
@@ -259,6 +261,34 @@ const tenantToday = async (tx: TenantTransaction): Promise<string> => {
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
+};
+
+/**
+ * Governance's delegated authority, as the platform's approvals ask it
+ * (#329): the rules in force that cover an amount, and boards' names.
+ */
+export const delegatedAuthority: DelegatedAuthority = {
+  async answer(tx, action, amountMinor) {
+    const answer = await delegationFor(
+      { teams: listTeamNames, today: tenantToday },
+      tx,
+      action,
+      amountMinor,
+    );
+    return answer.source === 'default'
+      ? { source: 'default' }
+      : {
+          source: 'rules',
+          rules: answer.rules.map(({ id, approvers, ceilingMinor, holderKind, holder }) => ({
+            id,
+            approvers,
+            ceilingMinor,
+            holderKind,
+            holder,
+          })),
+        };
+  },
+  boardNames,
 };
 
 /** A tenant's time zone, for the jobs and handlers that write times in it. */

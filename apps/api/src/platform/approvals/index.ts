@@ -26,6 +26,7 @@ export { approvalKinds, type ApprovalKind, type ApprovalSubjects, type Reader } 
 export { publishApprovalDecided } from './publish.ts';
 export {
   createWorkflowService,
+  type DelegatedAuthority,
   type Decision,
   type PublishDecided,
   type RequestWorkflow,
