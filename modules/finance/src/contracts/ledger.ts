@@ -52,15 +52,20 @@ export type ReferenceAnswer = z.infer<typeof referenceAnswerSchema>;
  */
 export const ledgerColumns = {
   date: { heading: 'Date', about: 'The date paid for a payment, the date due for a commitment.' },
-  kind: { heading: 'Type', about: '"Payment", "Repayment" or "Commitment".' },
+  kind: {
+    heading: 'Type',
+    about: '"Payment", "Returned" for a payment the bank sent back, "Repayment" or "Commitment".',
+  },
   due_on: { heading: 'Due date', about: 'When the payment was or is due.' },
   paid_on: {
     heading: 'Paid date',
-    about: 'When the bank paid it, or the repayment arrived; empty for a commitment.',
+    about:
+      'When the bank paid it, or the money came back or the repayment arrived; empty for a commitment.',
   },
   amount: {
     heading: 'Amount',
-    about: 'In pounds with two decimals, or in pence, as chosen. A repayment is negative.',
+    about:
+      'In pounds with two decimals, or in pence, as chosen. A return or a repayment is negative.',
   },
   currency: { heading: 'Currency', about: 'The ISO 4217 code, such as GBP.' },
   payee_name: { heading: 'Payee', about: 'The name of the organisation or person paid.' },
@@ -94,7 +99,7 @@ export const ledgerColumns = {
   status: {
     heading: 'Status',
     about:
-      '"Paid", "Received" for a repayment, or where a commitment stands: "Not sent", "Waiting" or "In a payment run".',
+      '"Paid", "Came back" for a return, "Received" for a repayment, or where a commitment stands: "Not sent", "Waiting" or "In a payment run".',
   },
 } as const;
 
@@ -167,7 +172,7 @@ export type LedgerExportQuery = z.infer<typeof ledgerExportQuerySchema>;
 
 /** One row of the export before it is laid out, for the page to show. */
 export const ledgerRowSchema = z.object({
-  kind: z.enum(['payment', 'repayment', 'commitment']),
+  kind: z.enum(['payment', 'returned', 'repayment', 'commitment']),
   dueOn: date,
   paidOn: date.nullable(),
   amountMinor: z.int(),
@@ -182,7 +187,7 @@ export const ledgerRowSchema = z.object({
   paymentId: idSchema.nullable(),
   paymentReference: z.string().nullable(),
   basis: z.enum(['liability', 'contingent']).nullable(),
-  status: z.enum(['paid', 'received', 'not_sent', 'waiting', 'in_run']),
+  status: z.enum(['paid', 'came_back', 'received', 'not_sent', 'waiting', 'in_run']),
 });
 
 export type LedgerRow = z.infer<typeof ledgerRowSchema>;

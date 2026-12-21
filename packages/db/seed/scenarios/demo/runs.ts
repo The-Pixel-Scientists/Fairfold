@@ -204,6 +204,7 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
       ['app.approval_request', 'check_approval_request'],
       ['app.approval_decision', 'check_approval_decision'],
       ['finance.payment_request', 'check_payment_request_insert'],
+      ['finance.payment_request', 'check_payment_request_again'],
       ['finance.payment_run', 'check_payment_run_insert'],
       ['finance.payment_run_item', 'check_payment_run_item_insert'],
       ['finance.payment_run_approval', 'check_approval_link'],
@@ -230,6 +231,10 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
       });
 
       const used = new Set<string>();
+      // The last payment made comes back from the bank: its payee closed the account and
+      // has new details waiting for approval (below), so it waits to be paid again (#285).
+      const comesBack = paid.at(-1);
+      const today = new Date().toISOString().slice(0, 10);
       for (const [day, rows] of byDay) {
         const made = at(day, -4, 10);
         const submitted = at(day, -4, 11);
@@ -283,6 +288,10 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
         });
         for (const row of rows) {
           const asked = at(day, -7, 9);
+          const returnedOn =
+            row === comesBack
+              ? ([at(day, 3, 0).toISOString().slice(0, 10), today].sort()[0] ?? today)
+              : null;
           const paymentRequestId = await insert('finance.payment_request', {
             tenant_id: tenantId,
             payee_party_id: row.organisation_id,
@@ -292,11 +301,36 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
             source_module: 'grants',
             source_kind: 'award_payment',
             source_id: row.id,
-            status: 'paid',
+            status: returnedOn === null ? 'paid' : 'returned',
             requested_by: preparer,
             requested_at: asked,
             paid_on: day,
+            ...(returnedOn === null
+              ? {}
+              : {
+                  returned_on: returnedOn,
+                  returned_reason: 'account_closed',
+                  returned_note: 'Bank says the account closed last month',
+                  returned_by: releaser,
+                  returned_at: at(returnedOn, 0, 10),
+                }),
           });
+          if (returnedOn !== null) {
+            await insert('finance.payment_request', {
+              tenant_id: tenantId,
+              payee_party_id: row.organisation_id,
+              amount_minor: row.amount_minor,
+              currency: 'GBP',
+              due_on: returnedOn,
+              source_module: 'grants',
+              source_kind: 'award_payment',
+              source_id: row.id,
+              status: 'requested',
+              requested_by: releaser,
+              requested_at: at(returnedOn, 0, 10),
+              again_of: paymentRequestId,
+            });
+          }
           // Sent to Payments, an instalment keeps no paid date of its own: grants reads
           // the date the bank paid from Payments (migration 0146).
           await client.query(

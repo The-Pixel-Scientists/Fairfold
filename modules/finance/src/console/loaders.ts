@@ -7,6 +7,8 @@ import { call } from '@pixel-scientists/domain/api';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 
 import { financeRoutes as routes } from '../contracts/index.ts';
+import { shift } from './PaymentsOverview.tsx';
+import { today } from './words.ts';
 import type {
   BankDetailsInput,
   CloseReason,
@@ -14,19 +16,29 @@ import type {
   LedgerExportQuery,
   LedgerLayout,
   PaymentRunInput,
+  PaymentRunQuery,
   ReferenceSubject,
+  ReturnInput,
   VerificationMethod,
 } from '../contracts/index.ts';
 
 export type RunRejection = (typeof rejectionReasons)[number];
 
-/** The runs, newest first, with the payments waiting for one. */
-export async function loadPayments() {
-  const [{ runs }, { requests }] = await Promise.all([
-    call(routes.listPaymentRuns, {}),
+/** A page of the runs, newest first, for the filter given (#276). */
+export const loadRuns = (query: PaymentRunQuery) => call(routes.listPaymentRuns, { query });
+
+/**
+ * The payments waiting for a run, the first page of runs, and for the figures
+ * the runs not yet paid and the totals of those the bank paid in the last year.
+ */
+export async function loadPayments(now = new Date()) {
+  const [runs, open, paid, { requests }] = await Promise.all([
+    loadRuns({}),
+    loadRuns({ status: 'open' }),
+    loadRuns({ status: 'paid', paidFrom: shift(today(now), -365) }),
     call(routes.listPaymentRequests, { query: { status: 'waiting' } }),
   ]);
-  return { runs, requests };
+  return { runs, open: open.runs, paid: paid.totals, requests };
 }
 
 export const loadLedger = (query: PaymentLedgerQuery) => call(routes.listPaymentLedger, { query });
@@ -47,6 +59,10 @@ export const markRunPaid = (runId: string, paidOn: string) =>
 export const cancelRun = (runId: string) => call(routes.cancelPaymentRun, { params: { runId } });
 export const cancelRequest = (requestId: string) =>
   call(routes.cancelPaymentRequest, { params: { requestId } });
+export const returnRequest = (requestId: string, body: ReturnInput) =>
+  call(routes.returnPaymentRequest, { params: { requestId }, body });
+export const undoReturn = (requestId: string) =>
+  call(routes.undoPaymentReturn, { params: { requestId } });
 
 export const proposeDetails = (partyId: string, body: BankDetailsInput) =>
   call(routes.proposeBankDetails, { params: { partyId }, body });

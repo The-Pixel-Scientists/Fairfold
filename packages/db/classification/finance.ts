@@ -93,6 +93,14 @@ export const finance = {
     base_currency: internal,
     rate: internal,
     base_amount_minor: internal,
+    // A payment the bank sent back, and the request that pays it again (issue 285).
+    // The note is staff's own words about the return, never bank details.
+    returned_on: internal,
+    returned_reason: internal,
+    returned_note: internal,
+    returned_by: internal,
+    returned_at: internal,
+    again_of: internal,
   },
   'finance.payment_run': {
     ...key,

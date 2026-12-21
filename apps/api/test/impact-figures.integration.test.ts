@@ -175,6 +175,23 @@ describe("a grantee's figures", () => {
     );
     expect(listed.figures).toHaveLength(1);
     expect(listed.figures[0]?.grant).toMatch(/, /);
+    // And on the grant's own page, named by framework and indicator (#275).
+    const onGrant = await answer<{
+      figures: (Figure & {
+        evidenceCount: number;
+        framework: { id: string; name: string };
+        indicator: { name: string; unit: string; unitLabel: string };
+      })[];
+    }>(t.send(t.managerA, 'GET', `/console/grant-figures?applicationId=${grant.id}`));
+    expect(onGrant.figures).toHaveLength(1);
+    expect(onGrant.figures[0]).toMatchObject({
+      id: reported.id,
+      value: 180,
+      evidenceCount: 0,
+      framework: { id: grant.frameworkId },
+      indicator: { name: 'People taking part', unit: 'people' },
+    });
+    expect(onGrant.figures[0]?.framework.name).toMatch(/^Grantee outcomes /);
     const blank = await t.send(t.managerA, 'POST', `${REPORTED}/${reported.id}/query`, {
       question: ' ',
     });
@@ -215,6 +232,32 @@ describe("a grantee's figures", () => {
     expect(summary.indicators.find(({ indicatorId }) => indicatorId === grant.people)?.value).toBe(
       165,
     );
+
+    // Accepted, it leaves those waiting on someone, and counts among those accepted (#291).
+    type Listed = {
+      figures: { id: string }[];
+      counts: { submitted: number; queried: number; accepted: number };
+      nextCursor: string | null;
+    };
+    const open = await answer<Listed>(
+      t.send(t.managerA, 'GET', `${REPORTED}?frameworkId=${grant.frameworkId}&state=open`),
+    );
+    expect(open).toEqual({
+      figures: [],
+      counts: { submitted: 0, queried: 0, accepted: 1 },
+      nextCursor: null,
+    });
+    const done = await answer<Listed>(
+      t.send(t.managerA, 'GET', `${REPORTED}?frameworkId=${grant.frameworkId}&state=accepted`),
+    );
+    expect(done.figures.map(({ id }) => id)).toEqual([reported.id]);
+    const stale = await t.send(
+      t.managerA,
+      'GET',
+      `${REPORTED}?frameworkId=${grant.frameworkId}&cursor=bm9uc2Vuc2U`,
+    );
+    expect(stale.statusCode).toBe(400);
+    expect(stale.json<Problem>().detail).toBe(impactRefusals.page);
 
     // An accepted figure never changes, from either side.
     for (const attempt of [
@@ -295,6 +338,12 @@ describe("a grantee's figures", () => {
       t.send(stranger, 'PUT', mine(grant.id, `/${reported.id}`), { value: 1, note: '' }, 'portal'),
     );
     await expectLooksMissing(t.send(t.managerB, 'POST', `${REPORTED}/${reported.id}/accept`));
+    // Another funder's staff see none of the grant's figures.
+    expect(
+      await answer<{ figures: unknown[] }>(
+        t.send(t.managerB, 'GET', `/console/grant-figures?applicationId=${grant.id}`),
+      ),
+    ).toEqual({ figures: [] });
     await expectLooksMissing(
       t.send(t.managerB, 'POST', `${REPORTED}/${reported.id}/query`, { question: 'Why?' }),
     );

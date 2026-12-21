@@ -43,12 +43,15 @@ import {
   paymentRequestListSchema,
   paymentRequestQuerySchema,
   paymentRequestSchema,
+  paymentReturnSchema,
   paymentRunCreatedSchema,
   paymentRunInputSchema,
   paymentRunListSchema,
+  paymentRunQuerySchema,
   paymentRunSchema,
   rejectBankDetailsSchema,
   rejectRunSchema,
+  returnInputSchema,
 } from './schemas.ts';
 import { ledgerRoutes } from './ledger.ts';
 
@@ -195,11 +198,36 @@ export const cancelPaymentRequest = defineRoute({
   responses: { 200: paymentRequestSchema },
 });
 
+/**
+ * A paid payment the bank sent back (#285): it is asked for again in the
+ * same step, so the next run can take it once the payee's details are right.
+ */
+export const returnPaymentRequest = defineRoute({
+  ...release,
+  ...request,
+  method: 'POST',
+  path: '/console/payments/requests/:requestId/return',
+  summary: 'Record that the bank sent a paid payment back, and ask for it to be paid again',
+  body: returnInputSchema,
+  responses: { 200: paymentReturnSchema },
+});
+
+/** A return recorded in error, undone while the payment made again still waits. */
+export const undoPaymentReturn = defineRoute({
+  ...release,
+  ...request,
+  method: 'POST',
+  path: '/console/payments/requests/:requestId/return/undo',
+  summary: 'Undo a return recorded in error, while the payment made again is in no run',
+  responses: { 200: paymentRequestSchema },
+});
+
 export const listPaymentRuns = defineRoute({
   ...readPayments,
   method: 'GET',
   path: '/console/payments/runs',
-  summary: 'List payment runs, newest first',
+  summary: 'List payment runs, newest first, a page at a time',
+  query: paymentRunQuerySchema,
   responses: { 200: paymentRunListSchema },
 });
 
@@ -303,6 +331,8 @@ export const financeRoutes = {
   listPaymentRequests,
   listPaymentLedger,
   cancelPaymentRequest,
+  returnPaymentRequest,
+  undoPaymentReturn,
   listPaymentRuns,
   getPaymentRun,
   getPaymentRunHistory,

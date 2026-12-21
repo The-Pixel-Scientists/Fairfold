@@ -279,6 +279,8 @@ export const paymentRequestStatuses = {
   waiting: 'Waiting',
   in_run: 'In a payment run',
   paid: 'Paid',
+  /** Paid, then sent back by the bank (#285): a request made again pays it. */
+  returned: 'Came back from the bank',
   cancelled: 'Cancelled',
 } as const;
 
@@ -291,6 +293,43 @@ const sourceSchema = z.object({
   kind: z.string(),
   id: idSchema,
 });
+
+/** Why a bank sent a payment back (#285), with the words the console shows. */
+export const returnReasons = {
+  account_closed: 'The account is closed',
+  account_details: 'The sort code or account number is wrong',
+  name_mismatch: 'The name does not match the account',
+  refused: "The payee's bank refused it",
+  other: 'Something else',
+} as const;
+
+export type ReturnReason = keyof typeof returnReasons;
+
+/** A paid payment the bank sent back: when, why, and the request that pays it again, if any. */
+export const cameBackSchema = z.object({
+  on: date,
+  reason: z.enum(keysOf(returnReasons)),
+  note: z.string(),
+  /** The request that pays it again, while one is live. */
+  againId: idSchema.nullable(),
+});
+
+export type CameBack = z.infer<typeof cameBackSchema>;
+
+/** A request that pays again what came back from the bank (#285). */
+export const paysAgainSchema = z.object({
+  /** The request that came back. */
+  requestId: idSchema,
+  cameBackOn: date,
+  reason: z.enum(keysOf(returnReasons)),
+  /**
+   * Whether the payee's bank details in use are those the bank sent the
+   * money back from, so they may need changing before a run takes it.
+   */
+  sameDetails: z.boolean(),
+});
+
+export type PaysAgain = z.infer<typeof paysAgainSchema>;
 
 export const paymentRequestSchema = z.object({
   id: idSchema,
@@ -316,6 +355,10 @@ export const paymentRequestSchema = z.object({
   /** Whether the payee has bank details in use, so a run can take the request now. */
   payable: z.boolean(),
   requestedAt: time,
+  /** For a request that came back from the bank (#285). */
+  cameBack: cameBackSchema.nullable().default(null),
+  /** For a request that pays again one that came back. */
+  paysAgain: paysAgainSchema.nullable().default(null),
 });
 
 export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
@@ -354,10 +397,27 @@ export const paymentLedgerSchema = z.object({
   currency: currencySchema,
   from: date,
   to: date,
-  totals: z.object({ payments: z.int(), paidMinor: z.int() }),
+  /**
+   * What went out, and what of it the bank sent back in the span, by the day
+   * it came back (#285). A payment that came back still counts as paid on
+   * the day it went out.
+   */
+  totals: z.object({
+    payments: z.int(),
+    paidMinor: z.int(),
+    returned: z.int().default(0),
+    returnedMinor: z.int().default(0),
+  }),
   /** Paid by month, earliest first, every month in the span. */
-  months: z.array(z.object({ month: z.string(), payments: z.int(), paidMinor: z.int() })),
-  /** Newest paid first; at most MAX_LEDGER_ROWS. */
+  months: z.array(
+    z.object({
+      month: z.string(),
+      payments: z.int(),
+      paidMinor: z.int(),
+      returnedMinor: z.int().default(0),
+    }),
+  ),
+  /** Newest paid first, with any that came back; at most MAX_LEDGER_ROWS. */
   payments: z.array(paymentRequestSchema),
   /** Whether more payments matched than are listed. */
   truncated: z.boolean(),
@@ -415,6 +475,8 @@ export const paymentRunItemSchema = z.object({
   /** The first payment to these bank details: worth a second look. */
   newAccount: z.boolean(),
   source: sourceSchema,
+  /** Where the bank sent this payment back (#285). */
+  cameBack: cameBackSchema.nullable().default(null),
 });
 
 export type PaymentRunItem = z.infer<typeof paymentRunItemSchema>;
@@ -435,9 +497,40 @@ export const paymentRunSummarySchema = z.object({
 
 export type PaymentRunSummary = z.infer<typeof paymentRunSummarySchema>;
 
+/** The groups the runs list filters by: open is any run not yet paid or cancelled (#276). */
+export const paymentRunGroups = {
+  open: 'Not yet paid',
+  paid: 'Paid',
+  cancelled: 'Cancelled',
+} as const;
+
+export type PaymentRunGroup = keyof typeof paymentRunGroups;
+
+/** The runs a page of the list holds. */
+export const RUNS_PAGE_SIZE = 50;
+
+export const paymentRunQuerySchema = z.strictObject({
+  status: z.enum(keysOf(paymentRunGroups)).optional(),
+  /** Only runs the bank paid on or after this day. */
+  paidFrom: date.optional(),
+  /** Where the next page starts, from the last page's nextCursor. */
+  cursor: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,200}$/)
+    .optional(),
+});
+
+export type PaymentRunQuery = z.infer<typeof paymentRunQuerySchema>;
+
 export const paymentRunListSchema = z.object({
-  /** Newest first; at most 200. */
+  /** Newest first, a page at a time. */
   runs: z.array(paymentRunSummarySchema),
+  /** Every run the filter matches, not just this page's: how many, and their totals by currency. */
+  totals: z.object({
+    runs: z.int(),
+    amounts: z.array(z.object({ currency: currencySchema, totalMinor: z.int() })),
+  }),
+  nextCursor: z.string().nullable(),
 });
 
 export type PaymentRunList = z.infer<typeof paymentRunListSchema>;
@@ -491,6 +584,31 @@ export const paymentFileSchema = z.object({
 });
 
 export type PaymentFile = z.infer<typeof paymentFileSchema>;
+
+/** What the bank said when it sent a payment back (#285). */
+export const returnInputSchema = z.strictObject({
+  returnedOn: date.refine(
+    (value) => value <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+    says(financeMessages.returnedOn),
+  ),
+  reason: z.enum(keysOf(returnReasons), says(financeMessages.returnReason)),
+  note: z
+    .string()
+    .trim()
+    .max(500, says(financeMessages.returnNote))
+    .refine((value) => !HIDDEN.test(value), says(financeMessages.hiddenCharacters))
+    .default(''),
+});
+
+export type ReturnInput = z.input<typeof returnInputSchema>;
+
+/** A return recorded: the payment that came back, and the one that pays it again. */
+export const paymentReturnSchema = z.object({
+  returned: paymentRequestSchema,
+  again: paymentRequestSchema,
+});
+
+export type PaymentReturn = z.infer<typeof paymentReturnSchema>;
 
 export const markPaidSchema = z.strictObject({
   paidOn: date.refine(

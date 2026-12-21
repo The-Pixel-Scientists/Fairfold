@@ -6,6 +6,7 @@ import {
   EmptyState,
   Link,
   PageHeader,
+  useCan,
   useLoad,
   useSort,
   WhenLoaded,
@@ -13,16 +14,19 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 
 import { programmeStatuses } from '../../contracts/index.ts';
-import type { ProgrammeList, Round } from '../../contracts/index.ts';
+import type { ProgrammeFigures, ProgrammeList, Round } from '../../contracts/index.ts';
 import { useState } from 'react';
 
 import { formatLocalDay } from './format.ts';
-import { loadProgrammes } from './loaders.ts';
+import { loadProgrammeFigures, loadProgrammes } from './loaders.ts';
 import { LinkButton, ManagePage, None, StatusTag } from './Page.tsx';
 import { NEW_PROGRAMME_PATH, programmePath, roundPath } from './paths.ts';
 import { FileProblem, ImportProgramme } from './ProgrammeFile.tsx';
 
-type Row = ProgrammeList['programmes'][number];
+type Row = ProgrammeList['programmes'][number] & {
+  /** What the programme has done, when the member may read grants and it has made one (#277). */
+  figures?: ProgrammeFigures['programmes'][number];
+};
 
 /** The round that opened last, which is the one a programme is running now. */
 function latestRound(row: Row): Round | undefined {
@@ -31,6 +35,40 @@ function latestRound(row: Row): Round | undefined {
     undefined,
   );
 }
+
+const liveWords = (live: number) =>
+  live === 0 ? 'None live' : `${String(live)} live ${live === 1 ? 'grant' : 'grants'}`;
+
+/** What a programme has awarded and paid, in the funder's base currency. */
+const figureColumns = (currency: ProgrammeFigures['currency']): readonly Column<Row>[] => [
+  {
+    key: 'awarded',
+    header: 'Awarded',
+    align: 'end',
+    sortable: true,
+    cell: (row) =>
+      row.figures === undefined ? (
+        <None />
+      ) : (
+        <span className="block whitespace-nowrap">
+          {formatMoney({ amountMinor: row.figures.awardedMinor, currency })}
+          <span className="block text-sm text-muted">{liveWords(row.figures.live)}</span>
+        </span>
+      ),
+  },
+  {
+    key: 'paid',
+    header: 'Paid',
+    align: 'end',
+    sortable: true,
+    cell: (row) =>
+      row.figures === undefined ? (
+        <None />
+      ) : (
+        formatMoney({ amountMinor: row.figures.paidMinor, currency })
+      ),
+  },
+];
 
 const columns: readonly Column<Row>[] = [
   {
@@ -74,7 +112,7 @@ const columns: readonly Column<Row>[] = [
   },
   {
     key: 'budget',
-    header: 'Budget',
+    header: 'Round budget',
     align: 'end',
     sortable: true,
     cell: (row) => {
@@ -89,10 +127,23 @@ const sortKeys = {
   status: (row: Row) => programmeStatuses[row.status],
   closes: (row: Row) => latestRound(row)?.closesAt ?? '',
   budget: (row: Row) => latestRound(row)?.budget.amountMinor ?? 0,
+  awarded: (row: Row) => row.figures?.awardedMinor ?? -1,
+  paid: (row: Row) => row.figures?.paidMinor ?? -1,
 };
 
-function ProgrammeTable({ programmes }: { programmes: ProgrammeList['programmes'] }) {
-  const { sort, setSort, sorted } = useSort(programmes, sortKeys, {
+function ProgrammeTable({
+  programmes,
+  figures,
+}: {
+  programmes: ProgrammeList['programmes'];
+  figures: ProgrammeFigures | null;
+}) {
+  const byId = new Map(figures?.programmes.map((row) => [row.id, row]));
+  const rows: Row[] = programmes.map((programme) => {
+    const own = byId.get(programme.id);
+    return own === undefined ? programme : { ...programme, figures: own };
+  });
+  const { sort, setSort, sorted } = useSort(rows, sortKeys, {
     key: 'programme',
     direction: 'ascending',
   });
@@ -100,7 +151,7 @@ function ProgrammeTable({ programmes }: { programmes: ProgrammeList['programmes'
     <DataTable
       caption="Programmes"
       captionHidden
-      columns={columns}
+      columns={figures === null ? columns : [...columns, ...figureColumns(figures.currency)]}
       rows={sorted}
       rowKey={(row) => row.id}
       {...(sort && { sort })}
@@ -111,6 +162,8 @@ function ProgrammeTable({ programmes }: { programmes: ProgrammeList['programmes'
 
 function Programmes() {
   const { state, retry } = useLoad(loadProgrammes);
+  const mayRead = useCan('grants.applications.read');
+  const figures = useLoad(loadProgrammeFigures, mayRead).state;
   const [problem, setProblem] = useState<string[]>([]);
   return (
     <>
@@ -141,7 +194,10 @@ function Programmes() {
               </p>
             </EmptyState>
           ) : (
-            <ProgrammeTable programmes={programmes} />
+            <ProgrammeTable
+              programmes={programmes}
+              figures={figures.status === 'ready' ? figures.value : null}
+            />
           )
         }
       </WhenLoaded>
@@ -149,7 +205,7 @@ function Programmes() {
   );
 }
 
-/** The funder's programmes, each with the round it is running now. */
+/** The funder's programmes, each with the round it is running now and what it has awarded and paid. */
 export default function ProgrammesPage() {
   return (
     <ManagePage title="Programmes">

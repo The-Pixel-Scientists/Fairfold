@@ -2,7 +2,13 @@
 //
 // Figures, periods and choices in the words the screens use.
 
-import { figureLabel, figureText, formatFigure, parseFigure } from '../contracts/index.ts';
+import {
+  figureLabel,
+  figureText,
+  formatFigure,
+  parseFigure,
+  resultSourceWords,
+} from '../contracts/index.ts';
 import type {
   Figure,
   IndicatorAggregation,
@@ -10,7 +16,6 @@ import type {
   IndicatorSummary,
   IndicatorUnit,
   Measure,
-  ResultSource,
 } from '../contracts/index.ts';
 
 export { figureLabel, figureText, formatFigure, parseFigure };
@@ -36,10 +41,7 @@ export const aggregationWords = {
   latest: 'Use the latest result',
 } as const satisfies Record<IndicatorAggregation, string>;
 
-export const sourceWords = {
-  manual: 'Our own measurement',
-  monitoring_report: "A grantee's report",
-} as const satisfies Record<ResultSource, string>;
+export const sourceWords = resultSourceWords;
 
 /** Whose work a target or result is about, by the programme's title. */
 export function scopeWords(

@@ -118,7 +118,17 @@ const states = [
     name: 'the payments waiting and the runs',
     open: async (page: Page) => {
       await stubSignedIn(page, everything, {
-        'GET /console/payments/runs': { status: 200, body: { runs: [summary('submitted')] } },
+        'GET /console/payments/runs': {
+          status: 200,
+          body: {
+            runs: [summary('submitted')],
+            totals: {
+              runs: 1,
+              amounts: [{ currency: 'GBP', totalMinor: summary('submitted').totalMinor }],
+            },
+            nextCursor: null,
+          },
+        },
         'GET /console/payments/requests': {
           status: 200,
           body: {
@@ -157,6 +167,37 @@ const states = [
       await expect(
         page.getByRole('region', { name: 'Larkspur Community Hall', exact: true }),
       ).toBeVisible();
+    },
+  },
+  {
+    name: 'a paid run with a payment that came back from the bank (#285)',
+    open: async (page: Page) => {
+      const [item] = run.items;
+      await stubSignedIn(page, everything, {
+        [`GET /console/payments/runs/${RUN}`]: {
+          status: 200,
+          body: {
+            ...run,
+            status: 'paid',
+            paidOn: '2027-02-27',
+            releaseProblem: null,
+            items: [
+              { ...item, requestId: uuid(11), newAccount: false },
+              {
+                ...item,
+                cameBack: {
+                  on: '2027-03-02',
+                  reason: 'account_closed',
+                  note: 'Bank says the account closed last month',
+                  againId: uuid(12),
+                },
+              },
+            ],
+          },
+        },
+      });
+      await page.goto(`/northfield/payments/runs/${RUN}`);
+      await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
     },
   },
   {

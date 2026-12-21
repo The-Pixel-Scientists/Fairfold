@@ -28,7 +28,14 @@ import type {
   ResultSource,
 } from '../contracts/index.ts';
 import { figureIn, periodProblems, refuse } from './forms.ts';
-import { loadGrantChoices, loadResult, loadResults, MAX_GRANT_CHOICES } from './loaders.ts';
+import { saveText } from './download.ts';
+import {
+  exportTheResults,
+  loadGrantChoices,
+  loadResult,
+  loadResults,
+  MAX_GRANT_CHOICES,
+} from './loaders.ts';
 import type { GrantChoice } from './loaders.ts';
 import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
 import type { Evidence } from './EvidenceFields.tsx';
@@ -424,6 +431,8 @@ export function ResultsSection({
   const [problem, setProblem] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [open, setOpen] = useState<Open>(null);
+  const [taking, setTaking] = useState(false);
+  const [taken, setTaken] = useState<string | null>(null);
   const canReadGrants = useCan('grants.applications.read');
 
   const [reads, setReads] = useState(0);
@@ -462,6 +471,26 @@ export function ResultsSection({
       setProblem(words(error));
     } finally {
       setMore(false);
+    }
+  }
+
+  /** Saves the results the section shows as CSV, and says how many went in. */
+  async function download() {
+    setTaking(true);
+    setTaken(null);
+    try {
+      const file = await exportTheResults(framework.id, indicatorId, programmeId);
+      saveText(file.filename, file.csv, 'text/csv');
+      const count = `${file.count.toLocaleString('en-GB')} ${file.count === 1 ? 'result' : 'results'}`;
+      setTaken(
+        file.truncated
+          ? `Downloaded the latest ${count}, the most one file holds.${indicatorId === '' ? ' Choose one indicator to take out the rest.' : ''}`
+          : `Downloaded ${count}.`,
+      );
+    } catch (error) {
+      setTaken(words(error));
+    } finally {
+      setTaking(false);
     }
   }
 
@@ -593,25 +622,41 @@ export function ResultsSection({
       }
     >
       {hasIndicators && (
-        <div className="max-w-sm">
-          <FormField id="results-indicator" label="Show results for">
-            <Select
-              value={indicatorId}
-              onChange={(event) => {
-                setRows(null);
-                setIndicatorId(event.currentTarget.value);
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="w-full max-w-sm">
+            <FormField id="results-indicator" label="Show results for">
+              <Select
+                value={indicatorId}
+                onChange={(event) => {
+                  setRows(null);
+                  setIndicatorId(event.currentTarget.value);
+                }}
+              >
+                <option value="">All indicators</option>
+                {Object.entries(framework.indicators).map(([id, { name }]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+          {rows !== null && rows.length > 0 && (
+            <Button
+              aria-disabled={taking || undefined}
+              onClick={() => {
+                if (taking) return;
+                void download();
               }}
             >
-              <option value="">All indicators</option>
-              {Object.entries(framework.indicators).map(([id, { name }]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-          </FormField>
+              {taking ? 'Preparing the file' : 'Download results'}
+            </Button>
+          )}
         </div>
       )}
+      <p className="text-sm text-muted empty:hidden" role="status">
+        {taken}
+      </p>
       {problem !== null ? (
         <EmptyState
           title="We could not load the results"

@@ -19,6 +19,7 @@ const item = (n: number, change: object = {}) => ({
   dueOn: '2027-02-26',
   reference: `FF00000000${String(n).padStart(2, '0')}`,
   newAccount: false,
+  cameBack: null,
   source: { module: 'grants', kind: 'award_payment', id: id(100 + n) },
   ...change,
 });

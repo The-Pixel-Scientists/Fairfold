@@ -34,4 +34,7 @@ export const impactSubjectRules: Readonly<Record<ImpactAuditAction, SubjectRule>
   'impact.figure.evidence_removed': aggregate,
   'impact.figure.accepted': aggregate,
   'impact.figure.queried': aggregate,
+  'impact.results.exported': {
+    none: 'An export lists many results, not a person.',
+  },
 };

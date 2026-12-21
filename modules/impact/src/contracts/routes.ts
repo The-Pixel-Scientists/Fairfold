@@ -28,6 +28,8 @@ import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './fr
 import { programmeChoiceListSchema } from './programmes.ts';
 import { learningNoteInputSchema, learningNoteListSchema, learningNoteSchema } from './notes.ts';
 import {
+  resultExportQuerySchema,
+  resultExportSchema,
   resultInputSchema,
   resultPageSchema,
   resultQuerySchema,
@@ -37,6 +39,8 @@ import {
 import {
   applicantFiguresSchema,
   figureQuestionSchema,
+  grantFiguresQuerySchema,
+  grantFiguresSchema,
   reportedFigureInputSchema,
   reportedFigureListSchema,
   reportedFigureQuerySchema,
@@ -229,6 +233,15 @@ export const listResults = defineRoute({
   responses: { 200: resultPageSchema },
 });
 
+export const exportResults = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/indicator-results-export',
+  summary: "Export a framework's results, or one indicator's or programme's, as CSV",
+  query: resultExportQuerySchema,
+  responses: { 200: resultExportSchema },
+});
+
 export const getResult = defineRoute({
   ...read,
   ...result,
@@ -392,6 +405,16 @@ export const listReportedFigures = defineRoute({
   responses: { 200: reportedFigureListSchema },
 });
 
+export const listGrantFigures = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/grant-figures',
+  outside: { carries: 'personal', tool: 'list_grant_figures' },
+  summary: "List the figures one grant's grantee reported, across every framework, latest first",
+  query: grantFiguresQuerySchema,
+  responses: { 200: grantFiguresSchema },
+});
+
 export const acceptFigure = defineRoute({
   ...record,
   ...figure,
@@ -436,6 +459,7 @@ export const impactRoutes = {
   updateTarget,
   removeTarget,
   listResults,
+  exportResults,
   getResult,
   createResult,
   updateResult,
@@ -453,6 +477,7 @@ export const impactRoutes = {
   removeFigureEvidence,
   downloadFigureEvidence,
   listReportedFigures,
+  listGrantFigures,
   acceptFigure,
   queryFigure,
   downloadReportedEvidence,

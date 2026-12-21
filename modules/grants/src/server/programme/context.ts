@@ -48,6 +48,8 @@ export interface EventCause {
 export interface SentPaymentState {
   readonly status: 'waiting' | 'in_run' | 'paid';
   readonly paidOn: string | null;
+  /** Where the bank sent an earlier payment back and Payments pays it again, the day it came back (#285). */
+  readonly cameBackOn?: string | null;
 }
 
 /**

@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// A framework's results as one CSV file (#296), for a board paper or a
+// funder's own spreadsheet: all of them, or one indicator's or programme's,
+// latest period first, with the names of what each is about. The file is
+// made here rather than by paging the list, holds at most
+// MAX_RESULT_EXPORT_ROWS results and says when it stopped short. The
+// platform's CSV writer escapes every cell that could start a formula.
+// Taking results out is recorded as a read of the framework.
+
+import { csvText, type CsvCell } from '@pixel-scientists/domain/platform';
+
+import {
+  figureText,
+  MAX_RESULT_EXPORT_ROWS,
+  resultSourceWords,
+  unitWord,
+  type ResultExport,
+  type ResultExportQuery,
+  type ResultSource,
+} from '../contracts/index.ts';
+import { figure, impactDb, iso, type Args, type ImpactDependencies } from './context.ts';
+import { readFrameworkRow, readItems } from './read.ts';
+
+const heading = [
+  'Outcome',
+  'Indicator',
+  'Unit',
+  'Programme',
+  'Grant',
+  'Period start',
+  'Period end',
+  'Value',
+  'Source',
+  'Note',
+  'Evidence files',
+  'Recorded',
+  'Last changed',
+] as const;
+
+/** A file name a member's computer keeps: the framework's name in plain letters. */
+function fileName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return `${slug === '' ? 'framework' : slug}-results.csv`;
+}
+
+export function resultExportHandlers(deps: ImpactDependencies) {
+  async function exportResults({
+    tx,
+    context,
+    input,
+  }: Args<{ query: ResultExportQuery }>): Promise<ResultExport> {
+    const { frameworkId, indicatorId, programmeId } = input.query;
+    const framework = await readFrameworkRow(tx, frameworkId);
+    if (framework === undefined) throw deps.notFound();
+
+    let query = impactDb(tx)
+      .selectFrom('impact.result as r')
+      .select((eb) => [
+        'r.id',
+        'r.indicator_id',
+        'r.programme_id',
+        'r.application_id',
+        eb.cast<string>('r.period_start', 'text').as('period_start'),
+        eb.cast<string>('r.period_end', 'text').as('period_end'),
+        'r.value',
+        'r.note',
+        'r.source',
+        'r.created_at',
+        'r.updated_at',
+        eb
+          .selectFrom('impact.result_evidence as e')
+          .select((count) => count.fn.countAll<string>().as('count'))
+          .whereRef('e.result_id', '=', 'r.id')
+          .as('evidence_count'),
+      ])
+      .where('r.framework_id', '=', frameworkId);
+    if (indicatorId !== undefined) query = query.where('r.indicator_id', '=', indicatorId);
+    if (programmeId !== undefined) query = query.where('r.programme_id', '=', programmeId);
+    const found = await query
+      .orderBy('r.period_end', 'desc')
+      .orderBy('r.id', 'desc')
+      .limit(MAX_RESULT_EXPORT_ROWS + 1)
+      .execute();
+    const rows = found.slice(0, MAX_RESULT_EXPORT_ROWS);
+
+    const { outcomes, indicators } = await readItems(tx, frameworkId);
+    const programmes = new Map(
+      (await deps.programmeTitles(tx)).map(({ id, title }) => [id, title]),
+    );
+    const grantIds = [
+      ...new Set(rows.flatMap((row) => (row.application_id === null ? [] : [row.application_id]))),
+    ];
+    const grants =
+      grantIds.length === 0 ? new Map<string, string>() : await deps.grantLabels(tx, grantIds);
+
+    const lines = rows.map((row): CsvCell[] => {
+      const indicator = indicators[row.indicator_id];
+      const value = figure(row.value);
+      return [
+        indicator === undefined ? '' : (outcomes[indicator.outcomeId]?.name ?? ''),
+        indicator?.name ?? '',
+        indicator === undefined ? '' : unitWord(indicator),
+        row.programme_id === null ? 'All programmes' : (programmes.get(row.programme_id) ?? ''),
+        row.application_id === null ? '' : (grants.get(row.application_id) ?? ''),
+        row.period_start,
+        row.period_end,
+        indicator === undefined ? value : figureText(indicator.unit, value),
+        resultSourceWords[row.source as ResultSource],
+        row.note,
+        Number(row.evidence_count ?? 0),
+        iso(row.created_at),
+        iso(row.updated_at),
+      ];
+    });
+
+    await context.audit.read({ action: 'impact.results.exported', entityId: frameworkId });
+    return {
+      filename: fileName(framework.name),
+      csv: csvText(heading, lines),
+      count: rows.length,
+      truncated: found.length > MAX_RESULT_EXPORT_ROWS,
+    };
+  }
+
+  return { exportResults };
+}

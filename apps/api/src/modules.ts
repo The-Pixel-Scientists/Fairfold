@@ -758,6 +758,7 @@ export function composeModules(
       route(financeRoutes.getCommitments, grants.getCommitments),
       route(financeRoutes.getCommitmentMonth, grants.getCommitmentMonth),
       route(financeRoutes.listGrants, grants.listGrants),
+      route(financeRoutes.getProgrammeFigures, grants.getProgrammeFigures),
       route(financeRoutes.getGrantYears, grants.getGrantYears),
       route(financeRoutes.getGrantOverview, grants.getGrantOverview),
       route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
@@ -1046,6 +1047,7 @@ export function composeModules(
       route(impactRoutes.updateTarget, impact.updateTarget),
       route(impactRoutes.removeTarget, impact.removeTarget),
       route(impactRoutes.listResults, impact.listResults),
+      route(impactRoutes.exportResults, impact.exportResults),
       route(impactRoutes.getResult, impact.getResult),
       route(impactRoutes.createResult, impact.createResult, {
         replay: ({ tx, context, id }) =>
@@ -1077,6 +1079,7 @@ export function composeModules(
       route(impactRoutes.removeFigureEvidence, impact.removeFigureEvidence),
       route(impactRoutes.downloadFigureEvidence, impact.downloadFigureEvidence),
       route(impactRoutes.listReportedFigures, impact.listReportedFigures),
+      route(impactRoutes.listGrantFigures, impact.listGrantFigures),
       route(impactRoutes.acceptFigure, impact.acceptFigure),
       route(impactRoutes.queryFigure, impact.queryFigure),
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),

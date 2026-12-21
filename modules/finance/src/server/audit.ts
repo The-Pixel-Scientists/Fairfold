@@ -59,6 +59,8 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.bank_details.viewed': versionPayee,
   'finance.payment_request.created': requestPayee,
   'finance.payment_request.cancelled': requestPayee,
+  'finance.payment_request.returned': requestPayee,
+  'finance.payment_request.return_undone': requestPayee,
   'finance.payment_run.created': run,
   'finance.payment_run.submitted': run,
   'finance.payment_run.released': run,

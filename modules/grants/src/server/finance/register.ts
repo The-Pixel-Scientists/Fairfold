@@ -25,6 +25,7 @@ import type {
   GrantStatus,
   GrantTotals,
   GrantYears,
+  ProgrammeFigures,
 } from '../../contracts/index.ts';
 import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
@@ -450,6 +451,35 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
+  /** Each programme's grants added up, in the base currency, from the same grants the register lists. */
+  async function getProgrammeFigures({ tx }: Args<object>): Promise<ProgrammeFigures> {
+    const grants = await allGrants(tx, fieldsFor(await tenantFields(tx), 'grant'));
+    const converter = await baseConverter(tx);
+    const inBase = (row: GrantRow, amountMinor: number) =>
+      converter.toBase({ amountMinor, currency: row.currency })?.amountMinor ?? 0;
+    const programmes = new Map<string, ProgrammeFigures['programmes'][number]>();
+    for (const { programmeId, row } of grants) {
+      const figures = programmes.get(programmeId) ?? {
+        id: programmeId,
+        grants: 0,
+        live: 0,
+        awardedMinor: 0,
+        paidMinor: 0,
+      };
+      figures.grants += 1;
+      if (row.status === 'live') figures.live += 1;
+      figures.awardedMinor += inBase(row, row.awardMinor);
+      figures.paidMinor += inBase(row, row.paidMinor);
+      programmes.set(programmeId, figures);
+    }
+    return {
+      currency: converter.base,
+      programmes: [...programmes.values()],
+      // Read last: toBase above notes each currency it had no rate for.
+      missingRates: [...converter.missing],
+    };
+  }
+
   /** What the funder awarded and paid each calendar year (#281). */
   async function getGrantYears({ tx }: Args<unknown>): Promise<GrantYears> {
     const grants = await allGrants(tx, fieldsFor(await tenantFields(tx), 'grant'));
@@ -485,7 +515,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
-  return { listGrants, getGrantYears, getGrantOverview };
+  return { listGrants, getProgrammeFigures, getGrantYears, getGrantOverview };
 }
 
 type Converter = Awaited<ReturnType<typeof baseConverter>>;

@@ -28,6 +28,7 @@ export const impactAuditActions = defineAuditActions('impact', [
   'impact.figure.evidence_removed',
   'impact.figure.accepted',
   'impact.figure.queried',
+  'impact.results.exported',
 ]);
 
 export type ImpactAuditAction = (typeof impactAuditActions)[number];

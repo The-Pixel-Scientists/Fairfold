@@ -19,6 +19,7 @@ import { figureSchema } from './figures.ts';
 import { indicatorUnits } from './frameworks.ts';
 import { impactMessages, says } from './messages.ts';
 import {
+  cursorSchema,
   itemIdSchema,
   paragraphs,
   periodInOrder,
@@ -99,23 +100,62 @@ export const applicantFiguresSchema = z.object({
 export type ApplicantFigures = z.infer<typeof applicantFiguresSchema>;
 
 /** Staff's list of a framework's reported figures, waiting first. */
+/** The figures a framework's list shows (#291): one state, or `open` for those waiting on someone. */
+export const reportedShows = [...reportedStates, 'open'] as const;
+
+export type ReportedShow = (typeof reportedShows)[number];
+
+/** The figures a page of the list holds. */
+export const FIGURES_PAGE_SIZE = 25;
+
 export const reportedFigureQuerySchema = z.strictObject({
   frameworkId: idSchema,
-  state: z.enum(reportedStates).optional(),
+  /** Left out, every figure. */
+  state: z.enum(reportedShows).optional(),
+  /** Where the next page starts, from the last page's nextCursor. */
+  cursor: cursorSchema.optional(),
 });
 
 export type ReportedFigureQuery = z.infer<typeof reportedFigureQuerySchema>;
 
 export const reportedFigureListSchema = z.object({
+  /** Latest period first, a page at a time. */
   figures: z.array(
     reportedFigureSchema.extend({
       /** The grant's reference and the organisation or person it was made by, through grants. */
       grant: z.string(),
     }),
   ),
+  /** How many of the framework's figures are in each state, whatever the page shows (#291). */
+  counts: z
+    .object({ submitted: z.int(), queried: z.int(), accepted: z.int() })
+    .default({ submitted: 0, queried: 0, accepted: 0 }),
+  nextCursor: cursorSchema.nullable().default(null),
 });
 
 export type ReportedFigureList = z.infer<typeof reportedFigureListSchema>;
+
+/** One grant's figures, across every framework, for its page in Grants (#275). */
+export const grantFiguresQuerySchema = z.strictObject({ applicationId: idSchema });
+
+export type GrantFiguresQuery = z.infer<typeof grantFiguresQuerySchema>;
+
+export const grantFiguresSchema = z.object({
+  /** Latest period first; at most the most staff's list holds. */
+  figures: z.array(
+    reportedFigureSchema.omit({ evidence: true }).extend({
+      evidenceCount: z.int().min(0),
+      framework: z.object({ id: idSchema, name: z.string() }),
+      indicator: z.object({
+        name: z.string(),
+        unit: z.enum(indicatorUnits),
+        unitLabel: z.string(),
+      }),
+    }),
+  ),
+});
+
+export type GrantFigures = z.infer<typeof grantFiguresSchema>;
 
 /** Staff's question, sent back with the figure. */
 export const figureQuestionSchema = z.strictObject({

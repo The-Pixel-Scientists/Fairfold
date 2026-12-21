@@ -575,7 +575,12 @@ describe('payment runs', () => {
     };
     const ledger = await ok<Ledger>(call(clerk, 'GET', '/ledger'));
     expect(ledger.payments).toMatchObject([{ id: asked, paidOn: today }]);
-    expect(ledger.totals).toEqual({ payments: 1, paidMinor: 250_000 });
+    expect(ledger.totals).toEqual({
+      payments: 1,
+      paidMinor: 250_000,
+      returned: 0,
+      returnedMinor: 0,
+    });
     expect(ledger.months.at(-1)).toMatchObject({ month: today.slice(0, 7), paidMinor: 250_000 });
     expect(ledger.months).toHaveLength(12);
     expect(ledger.truncated).toBe(false);
@@ -601,6 +606,46 @@ describe('payment runs', () => {
     );
     expect(cancelled.status).toBe('cancelled');
     await refused(call(clerk, 'POST', `/requests/${later}/cancel`), 'requestClosed');
+  });
+
+  it('list a page at a time, by where they stand, with totals over every match (#276)', async () => {
+    interface RunList {
+      runs: { id: string; status: string; totalMinor: number; currency: string }[];
+      totals: { runs: number; amounts: { currency: string; totalMinor: number }[] };
+      nextCursor: string | null;
+    }
+    const every = await ok<RunList>(call(clerk, 'GET', '/runs'));
+    expect(every.totals.runs).toBe(every.runs.length);
+    expect(every.nextCursor).toBeNull();
+    const paid = await ok<RunList>(call(clerk, 'GET', '/runs?status=paid'));
+    expect(paid.runs.map(({ id }) => id)).toContain(run.id);
+    expect(paid.runs.every(({ status }) => status === 'paid')).toBe(true);
+    expect(paid.totals.runs).toBe(paid.runs.length);
+    expect(paid.totals.amounts).toEqual([
+      {
+        currency: 'GBP',
+        totalMinor: paid.runs.reduce((sum, { totalMinor }) => sum + totalMinor, 0),
+      },
+    ]);
+    const open = await ok<RunList>(call(clerk, 'GET', '/runs?status=open'));
+    expect(open.runs.some(({ status }) => ['paid', 'cancelled'].includes(status))).toBe(false);
+    const cancelled = await ok<RunList>(call(clerk, 'GET', '/runs?status=cancelled'));
+    expect(cancelled.runs.length).toBeGreaterThan(0);
+    expect(cancelled.runs.every(({ status }) => status === 'cancelled')).toBe(true);
+    const future = await ok<RunList>(call(clerk, 'GET', '/runs?status=paid&paidFrom=2999-01-01'));
+    expect(future.totals).toEqual({ runs: 0, amounts: [] });
+    // A page starts after the run its cursor names, newest first.
+    const [newest] = every.runs;
+    if (newest === undefined) throw new Error('No runs to page.');
+    const after = await ok<RunList>(
+      call(clerk, 'GET', `/runs?cursor=${Buffer.from(newest.id).toString('base64url')}`),
+    );
+    expect(after.runs.map(({ id }) => id)).toEqual(every.runs.slice(1).map(({ id }) => id));
+    expect((await call(clerk, 'GET', '/runs?cursor=bm90LWFuLWlk')).status).toBe(400);
+    expect(
+      (await call(clerk, 'GET', `/runs?cursor=${Buffer.from(randomUUID()).toString('base64url')}`))
+        .status,
+    ).toBe(400);
   });
 
   it("are never another organisation's to read", async () => {
@@ -943,6 +988,138 @@ describe('an instalment of an award', () => {
       schedule(leadOff, 'POST', `/${saved.payments[0]?.id ?? ''}/send`, undefined, submissionOff),
       grantsMessages.paymentsOff,
     );
+  });
+
+  it('comes back from the bank, waits to be paid again, and can be undone (#285)', async () => {
+    interface Returned {
+      id: string;
+      status: string;
+      paidOn: string | null;
+      cameBack: { on: string; reason: string; note: string; againId: string | null } | null;
+      paysAgain: { requestId: string; cameBackOn: string; sameDetails: boolean } | null;
+    }
+    interface Export {
+      rows: { kind: string; status: string; amountMinor: number; paymentId: string | null }[];
+      csv: string;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const id = await awarded(tenantA, trust);
+    const saved = await ok(schedule(lead, 'PUT', '', { payments: [fresh(today, 7_500)] }, id));
+    const instalment = saved.payments[0]?.id ?? '';
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const ofInstalment = async (status: string) =>
+      (await ok<Requests>(call(clerk, 'GET', `/requests?status=${status}`))).requests.filter(
+        ({ source }) => source.id === instalment,
+      );
+    const [asked] = await ofInstalment('waiting');
+    const requestId = asked?.id ?? '';
+
+    // Not paid yet, so nothing can come back.
+    await refused(
+      call(releaser, 'POST', `/requests/${requestId}/return`, {
+        returnedOn: today,
+        reason: 'account_closed',
+      }),
+      'notPaid',
+    );
+    const run = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [requestId] }), 201);
+    await ok(call(clerk, 'POST', `/runs/${run.id}/submit`));
+    await ok(call(checkerA, 'POST', `/runs/${run.id}/approve`));
+    await ok(call(signer, 'POST', `/runs/${run.id}/approve`));
+    await ok(call(releaser, 'POST', `/runs/${run.id}/release`));
+    await ok(call(releaser, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
+
+    const back = { returnedOn: today, reason: 'account_closed', note: 'Closed in March' };
+    // Only those who record runs paid record what came back.
+    expect((await call(clerk, 'POST', `/requests/${requestId}/return`, back)).status).toBe(403);
+    const releaserElsewhere = await addActor(tenantB, ['payments_releaser']);
+    expect(
+      (await call(releaserElsewhere, 'POST', `/requests/${requestId}/return`, back)).status,
+    ).toBe(404);
+    await refused(
+      call(releaser, 'POST', `/requests/${requestId}/return`, {
+        ...back,
+        returnedOn: '2020-01-01',
+      }),
+      'returnedBeforePaid',
+    );
+    const recorded = await ok<{ returned: Returned; again: Returned }>(
+      call(releaser, 'POST', `/requests/${requestId}/return`, back),
+    );
+    expect(recorded.returned).toMatchObject({
+      id: requestId,
+      status: 'returned',
+      paidOn: today,
+      cameBack: {
+        on: today,
+        reason: 'account_closed',
+        note: 'Closed in March',
+        againId: recorded.again.id,
+      },
+    });
+    expect(recorded.again).toMatchObject({
+      status: 'waiting',
+      paidOn: null,
+      // The payee's details in use are those the money came back from.
+      paysAgain: { requestId, cameBackOn: today, sameDetails: true },
+    });
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return`, back), 'notPaid');
+    expect(await events(tenantA, 'finance.payment_request.returned')).toMatchObject([
+      { entity_id: requestId, actor_id: releaser.id },
+    ]);
+
+    // The grant counts it unpaid, and says it came back.
+    const seen = await ok(schedule(lead, 'GET', '', undefined, id));
+    expect(seen.payments[0]).toMatchObject({
+      paidOn: null,
+      sent: { status: 'waiting', cameBackOn: today },
+    });
+    expect(seen.totals.paidMinor).toBe(0);
+
+    // The run shows it, and the ledger has it going out and coming back.
+    const shown = await ok<{ items: { requestId: string; cameBack: { on: string } | null }[] }>(
+      call(clerk, 'GET', `/runs/${run.id}`),
+    );
+    expect(shown.items).toMatchObject([{ requestId, cameBack: { on: today } }]);
+    const exported = await ok<Export>(
+      call(clerk, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
+    );
+    expect(exported.rows.filter(({ paymentId }) => paymentId === requestId)).toMatchObject([
+      { kind: 'payment', status: 'paid', amountMinor: 7_500 },
+      { kind: 'returned', status: 'came_back', amountMinor: -7_500 },
+    ]);
+    // In the layout an earlier test saved: pence, with no header.
+    expect(exported.csv).toContain(',-7500,');
+    const ledger = await ok<{
+      totals: { returned: number; returnedMinor: number };
+      payments: Returned[];
+    }>(call(clerk, 'GET', '/ledger'));
+    expect(ledger.totals.returned).toBeGreaterThanOrEqual(1);
+    expect(ledger.totals.returnedMinor).toBeGreaterThanOrEqual(7_500);
+    expect(ledger.payments.find((payment) => payment.id === requestId)?.cameBack).toMatchObject({
+      on: today,
+    });
+
+    // Undone while the payment made again still waits: paid again, and nothing waits.
+    const undone = await ok<Returned>(call(releaser, 'POST', `/requests/${requestId}/return/undo`));
+    expect(undone).toMatchObject({ status: 'paid', paidOn: today, cameBack: null });
+    expect(await ofInstalment('waiting')).toEqual([]);
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'notReturned');
+    const paidAgain = await ok(schedule(lead, 'GET', '', undefined, id));
+    expect(paidAgain.payments[0]).toMatchObject({ paidOn: today, sent: { status: 'paid' } });
+
+    // Once the payment made again is in a run, the return stands.
+    const again = await ok<{ again: Returned }>(
+      call(releaser, 'POST', `/requests/${requestId}/return`, back),
+    );
+    const second = await ok<Run>(
+      call(clerk, 'POST', '/runs', { requestIds: [again.again.id] }),
+      201,
+    );
+    expect(second.totalMinor).toBe(7_500);
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'paidAgainInRun');
+    await ok(call(clerk, 'POST', `/runs/${second.id}/cancel`));
+    expect(await events(tenantA, 'finance.payment_request.return_undone')).toHaveLength(1);
   });
 
   it('is held by its agreement and its conditions, varied with approval, and closed', async () => {
@@ -1298,7 +1475,12 @@ describe('how many approvers a step needs', () => {
     };
     const ledger = await ok<Ledger>(call(clerkB, 'GET', '/ledger'));
     // The sum is in the base currency: 2,500.00 pounds and 850.00, never 2,500 + 1,000.
-    expect(ledger.totals).toEqual({ payments: 2, paidMinor: 335_000 });
+    expect(ledger.totals).toEqual({
+      payments: 2,
+      paidMinor: 335_000,
+      returned: 0,
+      returnedMinor: 0,
+    });
     expect(ledger.months.at(-1)).toMatchObject({ month: today.slice(0, 7), paidMinor: 335_000 });
     expect(ledger.payments.find(({ id }) => id === euros)).toMatchObject({
       amountMinor: 100_000,

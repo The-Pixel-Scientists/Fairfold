@@ -12,6 +12,7 @@ import {
   Panel,
   Select,
   Stats,
+  Tag,
   useCan,
   useListView,
   useLoad,
@@ -25,7 +26,7 @@ import { MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
 import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
-import { formatDate, pounds, sourceWords, today } from './words.ts';
+import { formatDate, paymentsCount, pounds, sourceWords, today } from './words.ts';
 
 const NO_QUERY: PaymentLedgerQuery = {};
 
@@ -88,7 +89,18 @@ const columns: readonly Column<PaymentRequest>[] = [
     key: 'payee',
     header: 'Payee',
     sortable: true,
-    cell: (payment) => <Link to={payeePath(payment.payeePartyId)}>{payment.payeeName}</Link>,
+    cell: (payment) => (
+      <>
+        <Link to={payeePath(payment.payeePartyId)}>{payment.payeeName}</Link>
+        {payment.cameBack !== null && (
+          // Paid that day, then sent back by the bank (#285).
+          <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <Tag tone="warning">Came back</Tag>
+            {formatDate(payment.cameBack.on)}
+          </span>
+        )}
+      </>
+    ),
   },
   { key: 'for', header: 'For', cell: (payment) => sourceWords(payment.source) },
   { key: 'due', header: 'Due', cell: (payment) => formatDate(payment.dueOn) },
@@ -141,6 +153,7 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       { header: 'For', value: (payment) => sourceWords(payment.source) },
       { header: 'Due', value: (payment) => payment.dueOn },
       { header: 'Amount (£)', value: (payment) => (payment.amountMinor / 100).toFixed(2) },
+      { header: 'Came back on', value: (payment) => payment.cameBack?.on ?? '' },
       { header: 'Payment reference', value: (payment) => payment.id },
     ],
   });
@@ -187,7 +200,15 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
         label="Paid in this span"
         items={[
           { label: 'Payments', value: String(ledger.totals.payments) },
-          { label: 'Paid', value: pounds(ledger.totals.paidMinor, ledger.currency) },
+          {
+            label: 'Paid',
+            value: pounds(ledger.totals.paidMinor, ledger.currency),
+            ...(ledger.totals.returned === 0
+              ? {}
+              : {
+                  detail: `${pounds(ledger.totals.returnedMinor, ledger.currency)} came back from the bank (${paymentsCount(ledger.totals.returned)})`,
+                }),
+          },
           { label: 'From', value: formatDate(ledger.from) },
           { label: 'To', value: formatDate(ledger.to) },
         ]}

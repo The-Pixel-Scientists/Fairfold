@@ -97,6 +97,8 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
       route(financeRoutes.listPaymentRequests, handlers.listPaymentRequests),
       route(financeRoutes.listPaymentLedger, handlers.listPaymentLedger),
       route(financeRoutes.cancelPaymentRequest, handlers.cancelPaymentRequest),
+      route(financeRoutes.returnPaymentRequest, handlers.returnPaymentRequest),
+      route(financeRoutes.undoPaymentReturn, handlers.undoPaymentReturn),
       route(financeRoutes.listPaymentRuns, handlers.listPaymentRuns),
       route(financeRoutes.getPaymentRun, handlers.getPaymentRun),
       route(financeRoutes.getPaymentRunHistory, recordHistory('finance.payment_run', 'runId')),

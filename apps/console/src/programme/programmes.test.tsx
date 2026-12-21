@@ -72,6 +72,29 @@ describe('the programmes page', () => {
     await expectTitle(`Programmes – ${titleSuffix}`);
   });
 
+  it('adds what each programme has awarded and paid, for a member who may read grants (#277)', async () => {
+    stubApi({
+      ...manager(),
+      [api.programmes]: ok(list),
+      'GET /console/programme-figures': ok({
+        currency: 'GBP',
+        missingRates: [],
+        programmes: [
+          { id: programme.id, grants: 12, live: 3, awardedMinor: 9_600_000, paidMinor: 7_200_000 },
+        ],
+      }),
+    });
+    openConsole('/northfield/programmes');
+
+    await screen.findByRole('columnheader', { name: 'Awarded' });
+    const fund = within(rowFor('Community Spaces Fund'));
+    expect(fund.getByText('£96,000')).toBeTruthy();
+    expect(fund.getByText('3 live grants')).toBeTruthy();
+    expect(fund.getByText('£72,000')).toBeTruthy();
+    // A programme with no grant yet shows none.
+    expect(within(rowFor('Youth Futures')).getAllByText('None')).toHaveLength(4);
+  });
+
   it('sorts by a column from its heading, and says which way', async () => {
     const user = userEvent.setup();
     stubApi({ ...manager(), [api.programmes]: ok(list) });
@@ -93,9 +116,9 @@ describe('the programmes page', () => {
       'descending',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Round budget' }));
     expect(titles()).toEqual(['Youth Futures', 'Community Spaces Fund']);
-    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Round budget' }));
     expect(titles()).toEqual(['Community Spaces Fund', 'Youth Futures']);
   });
 

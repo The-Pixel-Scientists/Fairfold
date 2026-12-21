@@ -60,6 +60,7 @@ import {
 import type { Grant, Step, StepPlace } from './grants.ts';
 import { LifecyclePanel } from './LifecyclePanel.tsx';
 import { VariationAsksPanel } from '../variation-requests/VariationAsksPanel.tsx';
+import { useGrantExtensions } from '../extensions.tsx';
 import { GRANTS_PATH } from './paths.ts';
 
 const percent = (part: number, whole: number) =>
@@ -194,7 +195,21 @@ const manage = (submissionId: string, place: StepPlace, what: string) => (
 
 function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
   const columns: readonly Column<Payment>[] = [
-    { key: 'due', header: 'Due', rowHeader: true, cell: (payment) => formatDate(payment.dueOn) },
+    {
+      key: 'due',
+      header: 'Due',
+      rowHeader: true,
+      // The basis sits under the date, so the table fits the panel's width.
+      cell: (payment) => (
+        <span className="block min-w-28 whitespace-normal">
+          {formatDate(payment.dueOn)}
+          <span className="block text-sm text-muted">
+            {paymentBases[payment.basis]}
+            {payment.condition !== '' && `: ${payment.condition}`}
+          </span>
+        </span>
+      ),
+    },
     {
       key: 'amount',
       header: 'Amount',
@@ -202,23 +217,16 @@ function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
       cell: (payment) => pounds(payment.amountMinor, grant.award.currency),
     },
     {
-      key: 'basis',
-      header: 'Basis',
-      cell: (payment) => (
-        <span className="block min-w-28 whitespace-normal">
-          {paymentBases[payment.basis]}
-          {payment.condition !== '' && (
-            <span className="block text-sm text-muted">{payment.condition}</span>
-          )}
-        </span>
-      ),
-    },
-    {
       key: 'state',
       header: 'State',
       cell: (payment) => {
-        const { text, tone } = paymentWords(payment, today);
-        return <Tag tone={tone}>{text}</Tag>;
+        const { text, tone, on } = paymentWords(payment, today);
+        return (
+          <span className="block">
+            <Tag tone={tone}>{text}</Tag>
+            {on !== undefined && <span className="block text-sm text-muted">{on}</span>}
+          </span>
+        );
       },
     },
   ];
@@ -434,6 +442,7 @@ function GrantFields({ submissionId }: { submissionId: string }) {
 
 function GrantView({ grant }: { grant: Grant }) {
   const today = todayOnCalendar();
+  const extensions = useGrantExtensions();
   if (grant.award.awardMinor === null) {
     return (
       <EmptyState title="This submission has no award" headingLevel="h2">
@@ -455,6 +464,9 @@ function GrantView({ grant }: { grant: Grant }) {
           <EarlierPaymentsPanel submissionId={grant.submission.id} />
           <BudgetPanel grant={grant} />
           <ReportsPanel grant={grant} today={today} />
+          {extensions.map(({ key, Panels }) => (
+            <Panels key={key} submissionId={grant.submission.id} />
+          ))}
           <VariationsPanel grant={grant} />
           <VariationAsksPanel
             submissionId={grant.submission.id}

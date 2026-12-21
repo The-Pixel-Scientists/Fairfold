@@ -193,11 +193,24 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         'source_module',
         'source_kind',
         'source_id',
+        'status',
+        eb.cast<string | null>('returned_on', 'text').as('returned_on'),
       ])
-      .where('status', '=', 'paid')
+      // A payment the bank sent back went out all the same (#285).
+      .where('status', 'in', ['paid', 'returned'])
       // ISO dates compare as text in the same order as dates.
-      .where((eb) => eb(eb.cast<string>('paid_on', 'text'), '>=', from))
-      .where((eb) => eb(eb.cast<string>('paid_on', 'text'), '<=', to))
+      .where((eb) =>
+        eb.or([
+          eb.and([
+            eb(eb.cast<string>('paid_on', 'text'), '>=', from),
+            eb(eb.cast<string>('paid_on', 'text'), '<=', to),
+          ]),
+          eb.and([
+            eb(eb.cast<string>('returned_on', 'text'), '>=', from),
+            eb(eb.cast<string>('returned_on', 'text'), '<=', to),
+          ]),
+        ]),
+      )
       .orderBy('paid_on')
       .orderBy('id')
       .limit(MAX_EXPORT_ROWS + 1)
@@ -221,9 +234,10 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         })),
       ) ?? Promise.resolve(new Map<string, LedgerGrant>()),
     ]);
-    const paid = rows.map((row): LedgerRow => {
+    const within = (day: string | null) => day !== null && day >= from && day <= to;
+    const paid = rows.flatMap((row): LedgerRow[] => {
       const grant = grants.get(row.source_id);
-      return {
+      const payment: LedgerRow = {
         kind: 'payment',
         dueOn: row.due_on,
         paidOn: row.paid_on,
@@ -240,6 +254,20 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         basis: null,
         status: 'paid',
       };
+      // Money that came back is a line of its own, on the day it came back, so it can be reversed.
+      const back: LedgerRow[] =
+        row.status === 'returned' && within(row.returned_on)
+          ? [
+              {
+                ...payment,
+                kind: 'returned',
+                paidOn: row.returned_on,
+                amountMinor: -payment.amountMinor,
+                status: 'came_back',
+              },
+            ]
+          : [];
+      return [...(within(row.paid_on) ? [payment] : []), ...back];
     });
     const back = (await deps.ledger?.repayments(tx, from, to, MAX_EXPORT_ROWS + 1)) ?? [];
     const [backNames, backReferences] = await Promise.all([
@@ -270,10 +298,10 @@ export function ledgerHandlers(deps: FinanceDependencies) {
       basis: null,
       status: 'received',
     }));
-    // One list in date order, with a day's payments before its repayments.
+    // One list in date order, with a day's payments before what came back that day.
     return [...paid, ...repaid].sort((a, b) =>
       (a.paidOn ?? '') === (b.paidOn ?? '')
-        ? Number(a.kind === 'repayment') - Number(b.kind === 'repayment')
+        ? Number(a.kind !== 'payment') - Number(b.kind !== 'payment')
         : (a.paidOn ?? '') < (b.paidOn ?? '')
           ? -1
           : 1,
@@ -296,7 +324,8 @@ export function ledgerHandlers(deps: FinanceDependencies) {
               'r.status',
               'i.run_id',
             ])
-            .where('r.status', '<>', 'cancelled')
+            // The source's live request: one that came back is paid again by another (#285).
+            .where('r.status', 'not in', ['cancelled', 'returned'])
             .where(
               'r.source_id',
               'in',

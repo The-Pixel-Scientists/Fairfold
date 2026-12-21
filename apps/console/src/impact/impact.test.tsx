@@ -2,7 +2,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
@@ -91,7 +91,7 @@ const api = {
   notes: `GET /console/outcome-frameworks/${FRAMEWORK}/learning-notes`,
   programmes: 'GET /console/outcome-programmes',
   results: `GET /console/indicator-results?frameworkId=${FRAMEWORK}`,
-  reported: `GET /console/reported-figures?frameworkId=${FRAMEWORK}`,
+  reported: `GET /console/reported-figures?frameworkId=${FRAMEWORK}&state=open`,
   createFramework: 'POST /console/outcome-frameworks',
   createTarget: 'POST /console/indicator-targets',
   createResult: 'POST /console/indicator-results',
@@ -156,6 +156,26 @@ const submission = {
 };
 
 const page = `/northfield/impact/${FRAMEWORK}`;
+
+/** Catches what the page asks the browser to save, with each file's text. */
+function catchSaves() {
+  const saved: Blob[] = [];
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    saved.push(blob);
+    return `blob:test/${String(saved.length)}`;
+  });
+  URL.revokeObjectURL = vi.fn();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  const text = (blob: Blob) =>
+    new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : '');
+      };
+      reader.readAsText(blob);
+    });
+  return { saved, click, text };
+}
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 describe('the frameworks list', () => {
@@ -297,6 +317,43 @@ describe('a framework', () => {
     });
   });
 
+  it('downloads the results it shows as one file the server makes (#296)', async () => {
+    const user = userEvent.setup();
+    const { saved, click, text } = catchSaves();
+    const sent = stubApi({
+      ...session(),
+      ...pageReads(),
+      [`GET /console/indicator-results-export?frameworkId=${FRAMEWORK}`]: ok({
+        filename: 'wellbeing-results.csv',
+        csv: 'Outcome,Indicator\r\nLess isolation,Walks led\r\n',
+        count: 1,
+        truncated: false,
+      }),
+      [`GET /console/indicator-results-export?frameworkId=${FRAMEWORK}&indicatorId=${WALKS}`]: ok({
+        filename: 'wellbeing-results.csv',
+        csv: 'Outcome,Indicator\r\n',
+        count: 20000,
+        truncated: true,
+      }),
+      [`${api.results}&indicatorId=${WALKS}`]: ok({ results: [result], nextCursor: null }),
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Download results' }));
+    expect(await screen.findByText('Downloaded 1 result.')).toBeTruthy();
+    expect(saved).toHaveLength(1);
+    expect(await text(saved[0] ?? new Blob())).toContain('Less isolation,Walks led');
+    expect(click).toHaveBeenCalledTimes(1);
+
+    await user.selectOptions(screen.getByLabelText('Show results for'), WALKS);
+    await user.click(await screen.findByRole('button', { name: 'Download results' }));
+    expect(
+      await screen.findByText('Downloaded the latest 20,000 results, the most one file holds.'),
+    ).toBeTruthy();
+    expect(sent.filter(({ key }) => key.includes('indicator-results-export'))).toHaveLength(2);
+    click.mockRestore();
+  });
+
   it('records a result for money in pounds as pence', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
@@ -399,6 +456,11 @@ describe('a framework', () => {
       grant: 'Harbour Walkers, Spring 2026',
       ...change,
     });
+    const countsOf = (all: readonly { state: string }[]) => ({
+      submitted: all.filter(({ state }) => state === 'submitted').length,
+      queried: all.filter(({ state }) => state === 'queried').length,
+      accepted: all.filter(({ state }) => state === 'accepted').length,
+    });
     let figures = [
       reported(50),
       reported(51, { periodStart: '2026-10-01', periodEnd: '2027-03-31' }),
@@ -406,7 +468,17 @@ describe('a framework', () => {
     const sent = stubApi({
       ...session(),
       ...pageReads(),
-      [api.reported]: () => ok({ figures }),
+      // Opens on the figures waiting on someone, with counts over them all (#291).
+      [api.reported]: () =>
+        ok({
+          figures: figures.filter(({ state }) => state !== 'accepted'),
+          counts: countsOf(figures),
+          nextCursor: null,
+        }),
+      [`GET /console/reported-figures?frameworkId=${FRAMEWORK}`]: () =>
+        ok({ figures: figures.slice(0, 1), counts: countsOf(figures), nextCursor: 'next' }),
+      [`GET /console/reported-figures?frameworkId=${FRAMEWORK}&cursor=next`]: () =>
+        ok({ figures: figures.slice(1), counts: countsOf(figures), nextCursor: null }),
       [`POST /console/reported-figures/${uuid(50)}/accept`]: () => {
         figures = figures.map((item) =>
           item.id === uuid(50) ? { ...item, state: 'accepted', resultId: uuid(70) } : item,
@@ -427,7 +499,13 @@ describe('a framework', () => {
     await user.click(
       within(section).getByRole('button', { name: /^Accept Walks led, 1 April 2026/ }),
     );
-    expect(await within(section).findByText('Accepted')).toBeTruthy();
+    // Accepted, it leaves the figures waiting on someone.
+    expect(
+      await within(section).findByText(
+        '1 figure. Of all of them, 1 waiting for you, 0 asked the grantee and 1 accepted.',
+      ),
+    ).toBeTruthy();
+    expect(within(section).getAllByText('Harbour Walkers, Spring 2026')).toHaveLength(1);
     expect(sent.filter(({ key }) => key === api.summary).length).toBeGreaterThan(1);
 
     await user.click(within(section).getByRole('button', { name: /^Ask the grantee about/ }));
@@ -440,6 +518,17 @@ describe('a framework', () => {
     expect(
       sent.find(({ key }) => key === `POST /console/reported-figures/${uuid(51)}/query`)?.body,
     ).toEqual({ question: 'Which walks were these?' });
+
+    // Every figure, a page at a time.
+    await user.selectOptions(within(section).getByRole('combobox', { name: 'Show' }), 'all');
+    expect(
+      await within(section).findByText(
+        'The latest 1 of 2 figures. Of all of them, 0 waiting for you, 1 asked the grantee and 1 accepted.',
+      ),
+    ).toBeTruthy();
+    await user.click(within(section).getByRole('button', { name: 'Show more figures' }));
+    expect(await within(section).findAllByText('Harbour Walkers, Spring 2026')).toHaveLength(2);
+    expect(within(section).queryByRole('button', { name: 'Show more figures' })).toBeNull();
   });
 
   it('gives a reader no controls to change anything', async () => {
@@ -792,6 +881,31 @@ describe('results across the portfolio', () => {
     own: { value: 10, resultCount: 1 },
   };
   const rollupPage = `${page}/roll-up`;
+
+  it('downloads the roll-up as a line per indicator, then per programme (#296)', async () => {
+    const user = userEvent.setup();
+    const { saved, click, text } = catchSaves();
+    stubApi({
+      ...session({ roles: ['analyst'] }),
+      [api.read]: ok(framework),
+      [api.programmes]: ok(programmes),
+      [rollupApi.rollup]: ok(rollup),
+      [rollupApi.grants(WALKS)]: ok(grants),
+    });
+    openConsole(rollupPage);
+
+    await user.click(await screen.findByRole('button', { name: 'Download roll-up' }));
+    expect(saved).toHaveLength(1);
+    const lines = (await text(saved[0] ?? new Blob())).replace(/^\uFEFF/, '').split('\r\n');
+    expect(lines.slice(0, 5)).toEqual([
+      'Outcome,Indicator,Unit,Programme,Combined figure,Target,Baseline,Progress (%),Grants reporting,Results',
+      'Less isolation,Walks led,count,All programmes,90,120,,75,3,4',
+      'Less isolation,Walks led,count,Digital Inclusion,80,100,,80,3,3',
+      'Less isolation,Walks led,count,The funder’s own,10,20,,50,0,1',
+      'Less isolation,Cost per walk,GBP,All programmes,,,,,0,0',
+    ]);
+    click.mockRestore();
+  });
 
   it('gives the headline figures and the next indicator to look at, outcome by outcome', async () => {
     stubApi({

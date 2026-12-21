@@ -26,6 +26,9 @@ export const financeMessages = {
   rejectionReason: 'Choose why you are rejecting this.',
   paidOn: 'Enter the date the bank made the payments, today or earlier.',
   dueBy: 'Enter a date like 31 3 2027.',
+  returnedOn: 'Enter the date the money came back, today or earlier.',
+  returnReason: 'Choose why the bank sent the payment back.',
+  returnNote: 'Keep the note to 500 characters or fewer.',
   requests: 'Choose from 1 to 500 payments.',
   reference:
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number.',
@@ -76,6 +79,15 @@ export const financeRefusals = {
   paidOnRange:
     'Enter the date the bank paid: on or after the day the file was released, and not in the future.',
   referenceChanged: 'Someone else changed this reference just now. Reload to see it.',
+  page: 'That page of the list is no longer there. Go back to the first page.',
+  notPaid: 'Only a payment the bank has paid can come back. Reload to see where it stands.',
+  returnedBeforePaid:
+    'Enter the date the money came back: on or after the day it was paid, and not in the future.',
+  notReturned:
+    'This payment is not marked as come back from the bank. Reload to see where it stands.',
+  paidAgainInRun:
+    'The payment made again is already in a payment run, so the return stands. Cancel that run first if the return was a mistake.',
+  paidAgain: 'The payment made again has been paid, so the return stands.',
 } as const;
 
 export type FinanceRefusal = keyof typeof financeRefusals;
