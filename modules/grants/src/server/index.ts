@@ -58,6 +58,11 @@ export { grantsSubjectRules } from './audit.ts';
 export { grantsTimelineReads } from './timeline-reads.ts';
 export { organisationFigures, type OrganisationFigures } from './organisation-figures.ts';
 export {
+  financialYearOf,
+  type GrantMakingProgramme,
+  type GrantMakingYear,
+} from './finance/register.ts';
+export {
   readOverdueReports,
   readRiskFacts,
   type OverdueReport,

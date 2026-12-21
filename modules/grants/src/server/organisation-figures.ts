@@ -6,11 +6,14 @@
 // released decisions count (rule 8), so a pack never shows an outcome the
 // organisation has not been told. Read in the caller's transaction, so
 // row-level security keeps it to the tenant; nothing while grants is off.
-// The caller decides whether the member may see them.
+// The caller decides whether the member may see them. An instalment counts
+// as paid however it was paid: recorded on the grant, paid by the bank
+// through Payments (#347), or paid by an earlier system before Fairfold.
 
-import type { Currency } from '@pixel-scientists/domain/platform';
+import { currencyOf as currencyOfCode, type Currency } from '@pixel-scientists/domain/platform';
 
 import { baseConverter } from './currency.ts';
+import type { GrantsPayments, SentPaymentState } from './programme/context.ts';
 import type { Tx } from './programme/tables.ts';
 
 export interface OrganisationFigures {
@@ -35,12 +38,21 @@ type Tables = {
     currency: string | null;
     released_at: Date | null;
   };
-  'grants.payment': { application_id: string; amount_minor: string; paid_on: Date | null };
+  'grants.payment': {
+    id: string;
+    application_id: string;
+    amount_minor: string;
+    paid_on: Date | null;
+    requested_at: Date | null;
+  };
+  'grants.history_payment': { application_id: string; amount_minor: string; currency: string };
 };
 
 export async function organisationFigures(
   tx: Tx,
   organisationIds: readonly string[],
+  /** Where each instalment sent to Payments stands; left out where the server has no Payments. */
+  states?: GrantsPayments['states'],
 ): Promise<readonly OrganisationFigures[]> {
   if (organisationIds.length === 0) return [];
   const db = tx.$extendTables<Tables>();
@@ -69,14 +81,27 @@ export async function organisationFigures(
           .where('released_at', 'is not', null)
           .execute();
   const funded = new Set(decisions.map(({ application_id }) => application_id));
-  const payments =
+  const instalments =
     funded.size === 0
       ? []
       : await db
           .selectFrom('grants.payment')
-          .select(['application_id', 'amount_minor'])
+          .select(['id', 'application_id', 'amount_minor', 'paid_on', 'requested_at'])
           .where('application_id', 'in', [...funded])
-          .where('paid_on', 'is not', null)
+          .execute();
+  const sent = instalments.filter((row) => row.requested_at !== null).map((row) => row.id);
+  const paidThrough: ReadonlyMap<string, SentPaymentState> =
+    sent.length === 0 || states === undefined ? new Map() : await states(tx, sent);
+  const payments = instalments.filter(
+    (row) => row.paid_on !== null || paidThrough.get(row.id)?.status === 'paid',
+  );
+  const earlier =
+    funded.size === 0
+      ? []
+      : await db
+          .selectFrom('grants.history_payment')
+          .select(['application_id', 'amount_minor', 'currency'])
+          .where('application_id', 'in', [...funded])
           .execute();
   const ownerOf = new Map(applications.map(({ id, organisation_id }) => [id, organisation_id]));
   const converter = await baseConverter(tx);
@@ -98,9 +123,21 @@ export async function organisationFigures(
       awardedMinor: decisions
         .filter((row) => own(row.application_id))
         .reduce((sum, row) => sum + inBase(row.application_id, Number(row.amount_minor ?? 0)), 0),
-      paidMinor: payments
-        .filter((row) => own(row.application_id))
-        .reduce((sum, row) => sum + inBase(row.application_id, Number(row.amount_minor)), 0),
+      paidMinor:
+        payments
+          .filter((row) => own(row.application_id))
+          .reduce((sum, row) => sum + inBase(row.application_id, Number(row.amount_minor)), 0) +
+        earlier
+          .filter((row) => own(row.application_id))
+          .reduce(
+            (sum, row) =>
+              sum +
+              (converter.toBase({
+                amountMinor: Number(row.amount_minor),
+                currency: currencyOfCode(row.currency),
+              })?.amountMinor ?? 0),
+            0,
+          ),
     };
   });
 }

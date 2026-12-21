@@ -25,17 +25,15 @@
 ALTER TABLE finance.bank_account_version
   ADD COLUMN kind text NOT NULL DEFAULT 'uk' CONSTRAINT bank_account_version_kind_check
     CHECK (kind IN ('uk', 'iban', 'international')),
-  ADD COLUMN country text CONSTRAINT bank_account_version_country_check
+  -- Filled by the default, not by an UPDATE: the table's row-level security
+  -- is forced, so an UPDATE here sees no tenant's rows, and a database with
+  -- bank details in it then refused the NOT NULL (the demo, 21 Dec).
+  ADD COLUMN country text NOT NULL DEFAULT 'GB' CONSTRAINT bank_account_version_country_check
     CHECK (country ~ '^[A-Z]{2}$'),
   ADD COLUMN bic text CONSTRAINT bank_account_version_bic_check
     CHECK (bic ~ '^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$'),
   ADD COLUMN bank_code bytea CONSTRAINT bank_account_version_bank_code_size
     CHECK (octet_length(bank_code) BETWEEN 29 AND 128);
-
-UPDATE finance.bank_account_version SET country = 'GB';
-ALTER TABLE finance.bank_account_version
-  ALTER COLUMN country SET DEFAULT 'GB',
-  ALTER COLUMN country SET NOT NULL;
 
 ALTER TABLE finance.bank_account_version
   DROP CONSTRAINT bank_account_version_last4,

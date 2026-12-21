@@ -51,8 +51,11 @@ Code name: `governance`.
   since then, delegated authority ending within 90 days of the meeting, the
   agenda and its notes, each decision with the
   organisations it is about and how the vote fell, the approved minutes,
-  and, for a member who may read applications, the funding figures behind
-  those organisations. The pack is made on request and never stored.
+  and, for a member who may read applications, where the financial year's
+  grant-making stands by programme (awarded, paid, and still to pay before
+  and after the year end, with the part that waits on a condition) and the
+  funding figures behind those organisations, counting what Payments paid.
+  The pack is made on request and never stored.
 - **Delegated authority.** Rules that say who may approve what, up to what
   amount, and how many approvers it takes. A rule is held by a role, a team
   or a board, never by a named person, so it survives people moving on

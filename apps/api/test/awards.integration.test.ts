@@ -10,9 +10,14 @@
 // approves and applies a variation, with real sessions, and writes money
 // back. Money paid back is recorded and voided here (migration 0304).
 
+import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { awardMessages } from '@pixel-scientists/grants/contracts';
+import { organisationFigures } from '@pixel-scientists/grants/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { registerHandlers } from '../../../modules/grants/src/server/finance/register.ts';
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
@@ -22,6 +27,18 @@ vi.setConfig({ testTimeout: 30_000 });
 
 let t: MessagesApi;
 
+// The API's own role, for the board pack's figures, which grants lends the pack outside any route.
+const apiSettings = databaseSettings('app_api', 2);
+const asApi = createDatabase<unknown>({
+  host: apiSettings.host,
+  port: apiSettings.port,
+  database: apiSettings.database,
+  password: apiSettings.password,
+  role: 'app_api',
+  maxConnections: 2,
+  applicationName: 'tps-api-tests',
+});
+
 beforeAll(async () => {
   t = await startMessagesApi('41161');
 }, 60_000);
@@ -29,6 +46,7 @@ beforeAll(async () => {
 afterAll(async () => {
   // Offering an agreement queues the email to the applicant; no worker runs here.
   await t.rows("DELETE FROM pgboss.job WHERE name = 'grants.message_notification'");
+  await asApi.destroy();
   await t.close();
 });
 
@@ -379,6 +397,51 @@ describe('an award after it is made', () => {
     expect(other.grants.map((grant) => grant.id)).not.toContain(id);
     const bad = await t.send(t.managerA, 'GET', '/console/grants?status=paused');
     expect(bad.statusCode).toBe(400);
+  });
+
+  it('gives a board pack what was paid however it was paid, and the year’s grant-making (#347)', async () => {
+    const { id, round, schedule } = await awarded();
+    const [first, second] = schedule.payments;
+    if (first === undefined || second === undefined) throw new Error('No instalments.');
+    await answer(t.release(round.open.round.id));
+    const today = new Date().toISOString().slice(0, 10);
+    // One recorded paid on the grant today; one sent to Payments, which paid it.
+    await t.rows('UPDATE grants.payment SET paid_on = $2 WHERE id = $1', [first.id, today]);
+    await t.rows(
+      `UPDATE grants.payment SET requested_at = now(),
+              requested_by = (SELECT id FROM app.membership LIMIT 1)
+        WHERE id = $1`,
+      [second.id],
+    );
+    const [owner] = await t.rows<{ organisation_id: string }>(
+      'SELECT organisation_id FROM grants.application WHERE id = $1',
+      [id],
+    );
+    const organisationId = owner?.organisation_id ?? '';
+    const paidThroughPayments = (_tx: unknown, ids: readonly string[]) =>
+      Promise.resolve(
+        new Map(ids.map((paymentId) => [paymentId, { status: 'paid' as const, paidOn: today }])),
+      );
+    const figures = (states?: typeof paidThroughPayments) =>
+      withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+        organisationFigures(tx as never, [organisationId], states),
+      );
+    const [without] = await figures();
+    const [withPayments] = await figures(paidThroughPayments);
+    expect(withPayments?.paidMinor).toBe((without?.paidMinor ?? 0) + 1_000_000);
+
+    const year = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      registerHandlers({ payments: undefined }).grantMakingYear(tx as never),
+    );
+    expect((year?.from ?? '') <= today && today <= (year?.to ?? '')).toBe(true);
+    const [inRound] = await t.rows<{ programme_id: string }>(
+      'SELECT programme_id FROM grants.round WHERE id = $1',
+      [round.open.round.id],
+    );
+    const line = year?.programmes.find(({ id: programme }) => programme === inRound?.programme_id);
+    // Awarded and paid today; the other instalment is with Payments, which says nothing here.
+    expect(line).toMatchObject({ awarded: 1, awardedMinor: 2_500_000 });
+    expect(line?.paidMinor).toBeGreaterThanOrEqual(1_500_000);
   });
 
   it('counts in what the funder awarded and paid each year (#281)', async () => {
