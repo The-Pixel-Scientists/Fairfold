@@ -97,6 +97,17 @@ being planned.
 - Any report can be emailed weekly or monthly to yourself or a team: open a
   report and choose **Email this report**.
 
+### An AI agent working for him
+
+- Open **Integrations**. Callum has connected the **Office assistant**: it
+  may use the five tools he chose, none of which carries personal data, and
+  it stops working on its own after 90 days.
+- **Drafts from your agents** holds what it wrote for him: a board summary of
+  the Impact framework and a reminder email about a late report. Nothing is
+  sent or saved anywhere until Callum uses it himself.
+- Point out that an agent only ever sees what the person it acts for can
+  already see, and every call it makes is in the audit log.
+
 ## Grace Milburn, assessor
 
 Grace scores Digital Inclusion Fund applications. One review is half done.

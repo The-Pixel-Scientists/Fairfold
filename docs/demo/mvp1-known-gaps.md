@@ -93,7 +93,11 @@ thinner than they look:
   ends with every delivery failed. The mailing marked as sent was never
   sent.
 - **Integrations.** The seeded API client's secret was shown to no one, so
-  it cannot be used: make a new client to try the API. No webhook is set
-  up, so the demo calls no outside address.
+  it cannot be used: make a new client to try the API. The seeded webhook
+  is paused and points under example.org, so the demo calls no outside
+  address. The **Office assistant** agent
+  and Callum's connection to it are seeded, but its return address is under
+  example.org, so it can never sign in: register a new agent to try agent
+  access.
 - **Due Diligence.** Screening records "no list" until the demo's sanctions
   list address is set.
