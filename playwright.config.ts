@@ -216,6 +216,12 @@ export default defineConfig({
   // test.describe.configure({ mode: 'serial' }).
   // The stack's specs share one database, so there a file stays together.
   fullyParallel: !stack,
+  // The stack serves the console from containers on the same runner, so a
+  // page's first load there can pass five seconds while the runner is busy.
+  // Home after switching funder missed the default on its first try and
+  // passed on its retry (main, 21 Dec), and CI fails a test that needed one.
+  // 42 spec files already wait 15 seconds; on the stack every spec does.
+  ...(stack ? { expect: { timeout: 15_000 } } : {}),
   forbidOnly: ci,
   retries: ci ? 2 : 0,
   failOnFlakyTests: ci,
