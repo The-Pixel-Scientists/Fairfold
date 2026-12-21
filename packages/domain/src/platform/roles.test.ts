@@ -45,12 +45,15 @@ describe('role map', () => {
     expect(permissionIds.filter((p) => !granted.has(p))).toEqual(['platform.break_glass.use']);
   });
 
-  it('give equality monitoring answers only to the data protection lead, who holds nothing else (ADR 0032)', () => {
+  it('give equality monitoring answers only to the data protection lead, who holds nothing else but the overview (ADR 0032)', () => {
     const holders = roleIds.filter((id) =>
       (roles[id].permissions as readonly Permission[]).includes('grants.monitoring.disclose'),
     );
     expect(holders).toEqual(['data_protection_lead']);
-    expect(roles.data_protection_lead.permissions).toEqual(['grants.monitoring.disclose']);
+    expect(roles.data_protection_lead.permissions).toEqual([
+      'grants.monitoring.disclose',
+      'privacy.overview.read',
+    ]);
   });
 
   it('keep due diligence and monitoring totals away from reviewers and programme managers (ADRs 0031, 0032)', () => {

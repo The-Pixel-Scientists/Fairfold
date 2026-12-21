@@ -44,7 +44,7 @@ permissions whatever it is called.
 | Programme manager     | Set up programmes and rounds, read and triage applications, assign reviewers, record decisions and release them, make adjustments, help applicants with their applications, and manage records of organisations and people            |
 | Reviewer              | Score the applications assigned to them. Reviews are blind, so a reviewer never sees applicant names                                                                                                                                  |
 | Due diligence officer | Run and read checks on organisations before an award. Needs the Due Diligence module to be on                                                                                                                                         |
-| Data protection lead  | Answer a person's request for monitoring data held about them. Never give this role to someone who assesses or decides on applications                                                                                                |
+| Data protection lead  | Answer a person's request for monitoring data held about them, and read the Data Protection overview's counts. Never give this role to someone who assesses or decides on applications                                                |
 | Analyst               | Build and read reports. Needs the Reporting module to be on                                                                                                                                                                           |
 
 The first three are the roles most funders use. The last three matter only

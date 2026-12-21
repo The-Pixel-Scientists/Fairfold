@@ -29,6 +29,7 @@ const permissions = [
   // Due diligence opens on what waits in screening, which has its own permission.
   'assure.screening.read',
   'forms.forms.manage',
+  'privacy.overview.read',
   'privacy.requests.manage',
   'insight.reports.read',
 ];

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The data protection overview (#191): where each part of the work stands,
-// for the member to see at a glance what needs doing first. Each part has its
-// own route under the permission its screens already need, so a member sees
-// only the parts they can act on. Every answer is counts, dates and ids:
+// for the member to see at a glance what needs doing first. Every part reads
+// under privacy.overview.read, which the data protection lead holds without
+// any permission to change a record. Every answer is counts, dates and ids:
 // nothing here names a person or repeats what a breach or request says, so
 // no read is audited.
 //
@@ -150,11 +150,16 @@ export const consentOverviewSchema = z.strictObject({
 
 export type ConsentOverview = z.infer<typeof consentOverviewSchema>;
 
-const overview = { audience: 'console', module: 'privacy', scope: 'tenant' } as const;
+/** Counts only, so a member who may read the overview needs no permission to change anything. */
+const overview = {
+  audience: 'console',
+  module: 'privacy',
+  scope: 'tenant',
+  permission: 'privacy.overview.read',
+} as const;
 
 export const getRequestOverview = defineRoute({
   ...overview,
-  permission: 'privacy.requests.manage',
   method: 'GET',
   path: '/console/privacy-overview/requests',
   summary: 'Count open rights requests by days left, with the few due soonest',
@@ -163,7 +168,6 @@ export const getRequestOverview = defineRoute({
 
 export const getBreachOverview = defineRoute({
   ...overview,
-  permission: 'privacy.breaches.manage',
   method: 'GET',
   path: '/console/privacy-overview/breaches',
   summary: 'Count breaches by the step they wait for, with those whose 72 hours still run',
@@ -172,7 +176,6 @@ export const getBreachOverview = defineRoute({
 
 export const getDpiaOverview = defineRoute({
   ...overview,
-  permission: 'privacy.dpias.manage',
   method: 'GET',
   path: '/console/privacy-overview/dpias',
   summary: 'Count DPIAs by status, with the reviews due soonest',
@@ -181,7 +184,6 @@ export const getDpiaOverview = defineRoute({
 
 export const getConsentOverview = defineRoute({
   ...overview,
-  permission: 'privacy.requests.manage',
   method: 'GET',
   path: '/console/privacy-overview/consent',
   summary: 'Count the people who started, stopped and held consent for a purpose, month by month',

@@ -18,6 +18,7 @@ export const STEP_UP_NEEDED = 'Confirm it is you again, then try again.';
 export const TODAY = '2027-01-04T10:00:00.000Z';
 
 export const permissions = [
+  'privacy.overview.read',
   'privacy.requests.manage',
   'privacy.requests.export',
   'privacy.requests.erase',

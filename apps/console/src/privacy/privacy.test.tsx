@@ -45,6 +45,7 @@ const listed = (row: ReturnType<typeof request>) => ({
 });
 
 const everything = [
+  'privacy.overview.read',
   'privacy.requests.manage',
   'privacy.requests.export',
   'privacy.requests.erase',
@@ -138,6 +139,15 @@ describe('the privacy screens', () => {
           ],
         },
       },
+      'GET /console/privacy-overview/dpias': {
+        status: 200,
+        body: {
+          statuses: { draft: 1, in_review: 0, signed_off: 2, review_due: 0 },
+          reviews: [
+            { id: uid(400), title: 'Monitoring form', reviewOn: '2027-01-20', daysLeft: 16 },
+          ],
+        },
+      },
       'GET /console/privacy-overview/consent': {
         status: 200,
         body: {
@@ -183,7 +193,59 @@ describe('the privacy screens', () => {
     expect(purpose.textContent).toContain('Newsletter (no longer offered)');
     expect(months.textContent).toContain('Jan 2027');
     expect(months.textContent).toContain('42');
-    expect(screen.queryByRole('heading', { name: 'Impact assessments' })).toBeNull();
+    // The member works on requests and breaches, not DPIAs: those show, unlinked.
+    expect(screen.getByRole('heading', { name: 'Impact assessments' })).toBeTruthy();
+    expect(screen.getByText('Monitoring form')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Monitoring form' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Every DPIA' })).toBeNull();
+  });
+
+  it('shows a member who may only read the overview every part, linking nowhere', async () => {
+    stubApi({
+      ...member(['privacy.overview.read']),
+      'GET /console/privacy-overview/requests': {
+        status: 200,
+        body: {
+          open: 1,
+          overdue: 0,
+          dueThisWeek: 1,
+          dueThisMonth: 0,
+          dueLater: 0,
+          paused: 0,
+          closedLast90Days: 0,
+          soonest: [{ id: uid(2), kind: 'erasure', dueOn: '2027-01-08', daysLeft: 4 }],
+        },
+      },
+      'GET /console/privacy-overview/breaches': {
+        status: 200,
+        body: { steps: { assess: 0, tell_ico: 0, tell_people: 0, done: 1 }, clockRunning: [] },
+      },
+      'GET /console/privacy-overview/dpias': {
+        status: 200,
+        body: { statuses: { draft: 0, in_review: 0, signed_off: 1, review_due: 0 }, reviews: [] },
+      },
+      'GET /console/privacy-overview/consent': {
+        status: 200,
+        body: {
+          purpose: 'future_funding',
+          purposes: [
+            { key: 'future_funding', label: 'Future funding opportunities', archived: false },
+          ],
+          months: [{ month: '2027-01', started: 1, stopped: 0, holding: 1 }],
+          channels: { email: 1, sms: 0, phone: 0, post: 0 },
+        },
+      },
+    });
+    openConsole('/northfield/privacy');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Data protection overview' }),
+    ).toBeTruthy();
+    expect(await screen.findByText('Erasure request')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Erasure request' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Every request' })).toBeNull();
+    expect(screen.queryByText(/^Next:/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Requests' })).toBeNull();
   });
 
   it('says how long ago an open breach passed its ICO deadline', async () => {

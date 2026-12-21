@@ -17,6 +17,7 @@ import {
   useCan,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import {
   breachSteps,
@@ -118,7 +119,19 @@ export function nextAction(parts: {
   return null;
 }
 
-function RequestsPart({ overview }: { overview: RequestOverview }) {
+/**
+ * A link to a record or list for a member who may open it; for a member who
+ * may only read the overview, the same words without the link.
+ */
+function To({ to, linked, children }: { to: string; linked: boolean; children: ReactNode }) {
+  return linked ? (
+    <Link to={to}>{children}</Link>
+  ) : (
+    <span className="text-body text-ink">{children}</span>
+  );
+}
+
+function RequestsPart({ overview, linked }: { overview: RequestOverview; linked: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <Stats
@@ -139,7 +152,9 @@ function RequestsPart({ overview }: { overview: RequestOverview }) {
         <ul aria-label="Requests due soonest" className="flex flex-col gap-2">
           {overview.soonest.map((request) => (
             <li key={request.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Link to={viewPath('request', request.id)}>{kindWords[request.kind]} request</Link>
+              <To to={viewPath('request', request.id)} linked={linked}>
+                {kindWords[request.kind]} request
+              </To>
               <span className="text-body text-muted">due {formatDate(request.dueOn)}</span>
               <Tag
                 tone={
@@ -152,14 +167,16 @@ function RequestsPart({ overview }: { overview: RequestOverview }) {
           ))}
         </ul>
       )}
-      <p>
-        <Link to={viewPath('requests')}>Every request</Link>
-      </p>
+      {linked && (
+        <p>
+          <Link to={viewPath('requests')}>Every request</Link>
+        </p>
+      )}
     </div>
   );
 }
 
-function BreachesPart({ overview }: { overview: BreachOverview }) {
+function BreachesPart({ overview, linked }: { overview: BreachOverview; linked: boolean }) {
   const zone = useZone();
   return (
     <div className="flex flex-col gap-4">
@@ -174,9 +191,9 @@ function BreachesPart({ overview }: { overview: BreachOverview }) {
         <ul aria-label="Breaches the ICO has not yet been told of" className="flex flex-col gap-2">
           {overview.clockRunning.map((breach) => (
             <li key={breach.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Link to={viewPath('breach', breach.id)}>
+              <To to={viewPath('breach', breach.id)} linked={linked}>
                 Breach found at {formatMoment(breach.becameAwareAt, zone)}
-              </Link>
+              </To>
               <Tag tone={breach.hoursRemaining < 24 ? 'danger' : 'warning'}>
                 {plural(breach.hoursRemaining, 'hour', 'hours')} left to tell the ICO
               </Tag>
@@ -184,14 +201,16 @@ function BreachesPart({ overview }: { overview: BreachOverview }) {
           ))}
         </ul>
       )}
-      <p>
-        <Link to={viewPath('breaches')}>The breach log</Link>
-      </p>
+      {linked && (
+        <p>
+          <Link to={viewPath('breaches')}>The breach log</Link>
+        </p>
+      )}
     </div>
   );
 }
 
-function DpiasPart({ overview }: { overview: DpiaOverview }) {
+function DpiasPart({ overview, linked }: { overview: DpiaOverview; linked: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <Stats
@@ -205,7 +224,9 @@ function DpiasPart({ overview }: { overview: DpiaOverview }) {
         <ul aria-label="DPIA reviews coming up" className="flex flex-col gap-2">
           {overview.reviews.map((dpia) => (
             <li key={dpia.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Link to={viewPath('dpia', dpia.id)}>{dpia.title}</Link>
+              <To to={viewPath('dpia', dpia.id)} linked={linked}>
+                {dpia.title}
+              </To>
               <span className="text-body text-muted">review by {formatDate(dpia.reviewOn)}</span>
               <Tag
                 tone={dpia.daysLeft < 0 ? 'danger' : dpia.daysLeft <= 14 ? 'warning' : 'neutral'}
@@ -218,9 +239,11 @@ function DpiasPart({ overview }: { overview: DpiaOverview }) {
       ) : (
         <p className="text-body text-muted">No reviews are due in the next 60 days.</p>
       )}
-      <p>
-        <Link to={viewPath('dpias')}>Every DPIA</Link>
-      </p>
+      {linked && (
+        <p>
+          <Link to={viewPath('dpias')}>Every DPIA</Link>
+        </p>
+      )}
     </div>
   );
 }
@@ -299,24 +322,26 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
 
 /** Where data protection stands, for the members who do the work. */
 export function OverviewPage() {
+  // Every part reads under the overview permission; each links on only for a member who works on it.
+  const reads = useCan('privacy.overview.read');
   const can = {
     requests: useCan('privacy.requests.manage'),
     breaches: useCan('privacy.breaches.manage'),
     dpias: useCan('privacy.dpias.manage'),
   };
-  const requests = useRead(can.requests ? loadRequests : nothing);
-  const breaches = useRead(can.breaches ? loadBreaches : nothing);
-  const dpias = useRead(can.dpias ? loadDpias : nothing);
+  const requests = useRead(reads ? loadRequests : nothing);
+  const breaches = useRead(reads ? loadBreaches : nothing);
+  const dpias = useRead(reads ? loadDpias : nothing);
   const [purpose, setPurpose] = useState<string | null>(null);
-  const consent = useRead(can.requests ? loadConsent : nothing, purpose);
+  const consent = useRead(reads ? loadConsent : nothing, purpose);
   // The last purposes read, kept while another purpose loads so the choice stays put.
   const consentNow = ready(consent.state);
   const [shown, setShown] = useState<ConsentOverview | null>(null);
   if (consentNow !== null && consentNow !== shown) setShown(consentNow);
   const next = nextAction({
-    requests: ready(requests.state),
-    breaches: ready(breaches.state),
-    dpias: ready(dpias.state),
+    requests: can.requests ? ready(requests.state) : null,
+    breaches: can.breaches ? ready(breaches.state) : null,
+    dpias: can.dpias ? ready(dpias.state) : null,
   });
 
   return (
@@ -331,28 +356,34 @@ export function OverviewPage() {
           <Link to={next.to}>{next.text}</Link>
         </p>
       )}
-      {can.requests && (
+      {reads && (
         <Panel title="Rights requests">
           <Reading state={requests.state} label="Loading requests" retry={requests.reload} inline>
-            {(overview) => (overview === null ? null : <RequestsPart overview={overview} />)}
+            {(overview) =>
+              overview === null ? null : <RequestsPart overview={overview} linked={can.requests} />
+            }
           </Reading>
         </Panel>
       )}
-      {can.breaches && (
+      {reads && (
         <Panel title="Breaches">
           <Reading state={breaches.state} label="Loading breaches" retry={breaches.reload} inline>
-            {(overview) => (overview === null ? null : <BreachesPart overview={overview} />)}
+            {(overview) =>
+              overview === null ? null : <BreachesPart overview={overview} linked={can.breaches} />
+            }
           </Reading>
         </Panel>
       )}
-      {can.dpias && (
+      {reads && (
         <Panel title="Impact assessments">
           <Reading state={dpias.state} label="Loading DPIAs" retry={dpias.reload} inline>
-            {(overview) => (overview === null ? null : <DpiasPart overview={overview} />)}
+            {(overview) =>
+              overview === null ? null : <DpiasPart overview={overview} linked={can.dpias} />
+            }
           </Reading>
         </Panel>
       )}
-      {can.requests && (
+      {reads && (
         <Panel title="Consent to be contacted">
           {shown !== null && shown.purposes.length > 1 && (
             <FormField id="consent-purpose" label="Purpose" className="max-w-sm">

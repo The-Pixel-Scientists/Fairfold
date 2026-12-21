@@ -67,6 +67,7 @@ forms.responses.read (console; tenant)
 forms.responses.manage (console; tenant)
 forms.responses.export (console; tenant, step-up for changes)
 forms.responses.submit (portal; own_response, open_form)
+privacy.overview.read (console; tenant)
 privacy.requests.manage (console; tenant)
 privacy.requests.export (console; tenant, step-up for changes)
 privacy.requests.erase (console; tenant, step-up for changes)
@@ -131,6 +132,7 @@ tenant_admin (console, "Administrator"):
   crm.mail_log.manage
   forms.responses.export
   forms.retention.manage
+  privacy.overview.read
   privacy.requests.manage
   privacy.requests.export
   privacy.requests.erase
@@ -224,6 +226,7 @@ due_diligence_officer (console, "Due diligence officer"):
 
 data_protection_lead (console, "Data protection lead"):
   grants.monitoring.disclose
+  privacy.overview.read
 
 analyst (console, "Analyst"):
   platform.files.download
