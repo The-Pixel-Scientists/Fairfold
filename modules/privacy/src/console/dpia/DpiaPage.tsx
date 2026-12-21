@@ -12,6 +12,8 @@ import {
   Panel,
   RadioGroup,
   Select,
+  Stats,
+  Tag,
   Textarea,
   useLeaveGuard,
   useNavigate,
@@ -39,6 +41,36 @@ import {
 } from '../words.ts';
 import { screeningItems } from './screening.ts';
 import { SignOffDialog } from './SignOffDialog.tsx';
+import { riskLevel, riskLevelWords, verdictOf } from './verdict.ts';
+import type { RiskLevel } from './verdict.ts';
+
+const levelTones = { low: 'neutral', medium: 'warning', high: 'danger' } as const;
+
+/** What the DPIA shows so far, from the draft as it is (#308). */
+function Verdict({ draft }: { draft: Draft }) {
+  const verdict = verdictOf(
+    draft,
+    screeningItems.map(({ id }) => id),
+  );
+  return (
+    <Panel title="What it shows so far">
+      <div className="flex flex-col gap-4">
+        <Stats
+          label="Risks by level"
+          items={(['high', 'medium', 'low'] as const).map((level: RiskLevel) => ({
+            label: riskLevelWords[level],
+            value: verdict.levels[level],
+          }))}
+        />
+        <ul className="flex max-w-2xl list-disc flex-col gap-2 pl-5 text-body text-ink">
+          {verdict.says.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
+    </Panel>
+  );
+}
 
 interface Risk {
   id: string;
@@ -219,6 +251,7 @@ function Form({ dpia }: { dpia: Dpia | null }) {
       )}
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
         <ErrorSummary key={form.attempt} errors={form.errors} />
+        <Verdict draft={draft} />
         <Panel title="About this assessment">
           <div className="flex max-w-2xl flex-col gap-4">
             <FormField label="Title" id="title" error={form.errorFor('title')}>
@@ -295,7 +328,12 @@ function Form({ dpia }: { dpia: Dpia | null }) {
                   key={risk.id}
                   className="flex max-w-2xl flex-col gap-3 border-b border-divider pb-6 last:border-0 last:pb-0"
                 >
-                  <h3 className="text-body font-semibold">Risk {index + 1}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-body font-semibold">Risk {index + 1}</h3>
+                    <Tag tone={levelTones[riskLevel(risk.likelihood, risk.severity)]}>
+                      {riskLevelWords[riskLevel(risk.likelihood, risk.severity)]}
+                    </Tag>
+                  </div>
                   <FormField label="The risk" id={`${risk.id}-description`}>
                     <Textarea
                       value={risk.description}
