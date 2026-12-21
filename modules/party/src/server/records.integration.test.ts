@@ -320,7 +320,8 @@ describe('updatePerson', () => {
       }),
     ]);
     expect(events).toHaveLength(1);
-    expect(JSON.stringify(events)).not.toMatch(/Priya|Okafor|960/);
+    // The phone as written, never a bare "960", which a random id or time can hold by chance.
+    expect(JSON.stringify(events)).not.toMatch(/Priya|Okafor|01632|960 111/);
   });
 
   it('refuses an erased person and a person of another tenant', async () => {
