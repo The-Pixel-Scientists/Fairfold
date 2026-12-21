@@ -116,20 +116,26 @@ async function read(fixture: Fixture, role: 'app_api' | 'app_warehouse') {
 }
 
 beforeAll(async () => {
-  const open = (role: 'app_api' | 'app_worker') => {
-    const settings = databaseSettings(role, 4);
-    return createDatabase<unknown>({
-      host: settings.host,
-      port: settings.port,
-      database: settings.database,
-      password: settings.password,
-      role,
-      maxConnections: 4,
-      applicationName: 'tps-db-tests',
-    });
-  };
-  api = open('app_api');
-  worker = open('app_worker');
+  const asApi = databaseSettings('app_api', 4);
+  api = createDatabase<unknown>({
+    host: asApi.host,
+    port: asApi.port,
+    database: asApi.database,
+    password: asApi.password,
+    role: 'app_api',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
+  const asWorker = databaseSettings('app_worker', 4);
+  worker = createDatabase<unknown>({
+    host: asWorker.host,
+    port: asWorker.port,
+    database: asWorker.database,
+    password: asWorker.password,
+    role: 'app_worker',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
   a = await addFixture();
   b = await addFixture();
 }, 120_000);
