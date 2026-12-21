@@ -208,6 +208,20 @@ const webServer = stack
     ];
 
 export default defineConfig({
+  // Off the stack, every spec stubs the API, so the tests in a file share
+  // nothing and can run at once. That lets CI's shards split the tests one
+  // by one rather than a whole file at a time, which left two of ten shards
+  // running close to an hour while the rest took about 30 minutes. A file
+  // that needs its tests in order says so with
+  // test.describe.configure({ mode: 'serial' }).
+  // The stack's specs share one database, so there a file stays together.
+  fullyParallel: !stack,
+  // The stack serves the console from containers on the same runner, so a
+  // page's first load there can pass five seconds while the runner is busy.
+  // Home after switching funder missed the default on its first try and
+  // passed on its retry (main, 21 Dec), and CI fails a test that needed one.
+  // 42 spec files already wait 15 seconds; on the stack every spec does.
+  ...(stack ? { expect: { timeout: 15_000 } } : {}),
   forbidOnly: ci,
   retries: ci ? 2 : 0,
   failOnFlakyTests: ci,

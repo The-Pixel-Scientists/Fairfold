@@ -172,7 +172,8 @@ jobs:
       - name: Run the roles, schema lint, tenant and round-trip tests
         run: pnpm test:db
 
-  # Playwright splits the specs between the shards, a whole file at a time.
+  # Playwright splits the tests between the shards one by one (fullyParallel
+  # in playwright.config.ts), so the shards take about as long as each other.
   # Add a shard when the slowest one passes about 45 minutes. A draft pull
   # request leaves out the @a11y specs in Firefox and WebKit, which are about
   # 44% of the tests, so it runs on six shards, not ten.
