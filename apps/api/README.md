@@ -158,6 +158,11 @@ and addresses come from the party module.
 `platform.tenant.created` with the actor `operator`, and emails the first
 administrator's invitation. It checks the arguments with the shared schemas before
 it connects and prints the tenant's id and slug, never a token or a link.
+`pnpm tenant:invite-admin --slug <slug> --admin-email <address>` sends a first
+administrator's invitation again (#152), for a tenant with no active
+administrator: it finds the tenant through the worker's fan-out of tenant ids
+(`withTenantAt`), revokes the operator's pending invitations and sends a new
+one, all in one transaction, so a refused email changes nothing.
 
 A handler writes a configuration version for a change to settings, a theme or
 a module switch with `context.config.record(entityType, entityId, diff)`, in

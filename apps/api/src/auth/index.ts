@@ -88,6 +88,7 @@ export { singleHostRewrite } from './hosts.ts';
 export {
   createInvitation as createOperatorInvitation,
   revokeInvitation,
+  revokeOperatorInvitations,
   type InvitationDependencies,
   type Inviter,
 } from './invitations.ts';

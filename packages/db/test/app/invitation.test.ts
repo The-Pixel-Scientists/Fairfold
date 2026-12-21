@@ -62,7 +62,9 @@ describe('app.invitation', { timeout: 30_000 }, () => {
   it("keeps each tenant's invitations from every other tenant", async () => {
     await expectCrossTenantDenial('app.invitation', async (client, owner) => {
       const member = await addMember(client, owner);
-      return { ...invitation(), tenant_id: owner.id, created_by: member, updated_by: member };
+      // From the operator, and since changed by a member, so every role with
+      // an update may change it (app_worker only the operator's, 0388).
+      return { ...invitation(), tenant_id: owner.id, created_by: null, updated_by: member };
     });
   });
 
@@ -113,11 +115,50 @@ describe('app.invitation', { timeout: 30_000 }, () => {
       for (const statement of [
         // The subject access export reads the rest (migration 0044), never the digest.
         'SELECT token_hash FROM app.invitation',
-        "UPDATE app.invitation SET status = 'revoked'",
+        "UPDATE app.invitation SET status = 'revoked', updated_by = NULL",
+        'UPDATE app.invitation SET email = email',
         'DELETE FROM app.invitation',
       ]) {
         expect(await outcome(client, statement), statement).toBe('42501');
       }
+    });
+  });
+
+  it("lets app_worker revoke only the operator's own pending invitations (0388)", async () => {
+    const [operators, members, accepted] = await asMigratorIn(tenant.id, async (client) => [
+      await insertRow(client, 'app.invitation', fromOperator()),
+      await addInvitation(client),
+      await insertRow(client, 'app.invitation', {
+        ...fromOperator(),
+        status: 'accepted',
+        accepted_membership_id: admin,
+      }),
+    ]);
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      const revoke = async (id: string) =>
+        (
+          await client.query(
+            "UPDATE app.invitation SET status = 'revoked' WHERE id = $1 RETURNING id",
+            [id],
+          )
+        ).rowCount;
+      expect(await revoke(operators), "the operator's").toBe(1);
+      expect(await revoke(members), "a member's").toBe(0);
+      expect(
+        await outcome(client, "UPDATE app.invitation SET status = 'revoked' WHERE id = $1", [
+          accepted,
+        ]),
+        'an accepted one is final',
+      ).toBe('55000');
+      const pending = await asMigratorIn(tenant.id, (migrator) =>
+        insertRow(migrator, 'app.invitation', fromOperator()),
+      );
+      expect(
+        await outcome(client, "UPDATE app.invitation SET status = 'accepted' WHERE id = $1", [
+          pending,
+        ]),
+        'to accepted',
+      ).toBe('42501');
     });
   });
 

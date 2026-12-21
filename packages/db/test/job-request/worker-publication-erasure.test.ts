@@ -158,7 +158,8 @@ describe("app_worker's publication, subject access and erasure rights", { timeou
         'SELECT updated_by FROM grants.round',
         'SELECT description FROM grants.programme',
         'SELECT updated_by FROM grants.programme',
-        'SELECT name FROM app.tenant',
+        // Its name it may read since 0388, for the operator's new first invitation.
+        'SELECT status FROM app.tenant',
         'SELECT id FROM app.tenant',
         'UPDATE app.tenant SET timezone = timezone',
         'UPDATE privacy.rights_request SET summary = summary',

@@ -53,4 +53,5 @@ export {
   sessionMemberships,
   type PublicTenantRow,
   type SessionMembership,
+  withTenantAt,
 } from './tenant-functions.ts';

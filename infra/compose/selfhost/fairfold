@@ -74,6 +74,9 @@ Run
                                    --disk-percent 85
   create-tenant (same options as first-run)
                                    Add another organisation
+  invite-admin --slug <slug> --admin-email <address>
+                                   Invite a first administrator again, into an organisation
+                                   that has none, such as when the first email never arrived
   upgrade --version vX.Y.Z [--without-backup]
                                    Take a fresh backup, verify and pin the new release, then
                                    migrate and restart
@@ -493,8 +496,8 @@ cmd_create_tenant() {
   [ -n "$modules" ] || die "Name the tools to switch on with --modules, such as --modules grants. No tool is on unless you list it."
   require_settings
   load_secrets
-  # The organisation is made before its invitation is sent, and a first
-  # invitation cannot be sent again yet, so the relay is checked first.
+  # The organisation is made before its invitation is sent, so the relay is
+  # checked first. If the invitation is lost anyway, invite-admin sends another.
   if [ "$mail_check" = true ]; then
     say "Checking mail to $email first."
     if ! compose_quiet run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$email"; then
@@ -503,6 +506,25 @@ cmd_create_tenant() {
   fi
   compose_quiet run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
     "--slug=$slug" "--name=$name" "--admin-email=$email" "--modules=$modules"
+  say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
+}
+
+cmd_invite_admin() {
+  local slug='' email=''
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --slug) slug=${2:-}; shift 2 ;;
+      --admin-email) email=${2:-}; shift 2 ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  if [ -z "$slug" ] || [ -z "$email" ]; then
+    die "Give --slug and --admin-email. Run ./fairfold help."
+  fi
+  require_settings
+  load_secrets
+  compose_quiet run --rm --no-deps operator node apps/api/src/operator/invite-admin.ts \
+    "--slug=$slug" "--admin-email=$email"
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
 }
 
@@ -785,6 +807,7 @@ main() {
     up) cmd_up "$@" ;;
     mail-test) cmd_mail_test "$@" ;;
     first-run | create-tenant) cmd_create_tenant "$@" ;;
+    invite-admin) cmd_invite_admin "$@" ;;
     status)
       [ $# -eq 0 ] || die "status takes no options."
       cmd_status

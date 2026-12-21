@@ -42,7 +42,7 @@ export interface Output {
 }
 
 /** The value if `schema` accepts it, or the plain problems with it. */
-function check<T>(schema: z.ZodType<T>, value: unknown, label: string): T | string[] {
+export function check<T>(schema: z.ZodType<T>, value: unknown, label: string): T | string[] {
   const result = schema.safeParse(value);
   return result.success
     ? result.data

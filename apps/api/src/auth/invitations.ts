@@ -41,7 +41,7 @@ export type Inviter =
   | {
       readonly kind: 'operator';
       readonly requestId: string;
-      /** The tenant the command has just created. */
+      /** The tenant the command has just created, or found by its slug (#152). */
       readonly tenant: { readonly slug: string; readonly name: string };
     };
 
@@ -142,6 +142,35 @@ export async function revokeInvitation(
   invitationId: string,
 ): Promise<boolean> {
   return (await revoke(trx, actor, { id: invitationId })) > 0;
+}
+
+type Operator = Extract<Inviter, { kind: 'operator' }>;
+
+/**
+ * Revoke every invitation the operator sent that is still pending in the
+ * transaction's tenant, before it invites a first administrator again
+ * (#152). Row-level security leaves a member's invitations alone (0388).
+ * The number revoked.
+ */
+export async function revokeOperatorInvitations(
+  trx: Transaction<unknown>,
+  actor: Operator,
+): Promise<number> {
+  const revoked = await tables(trx)
+    .updateTable('app.invitation')
+    .set({ status: 'revoked' })
+    .where('status', '=', 'pending')
+    .where('created_by', 'is', null)
+    .returning('id')
+    .execute();
+  for (const { id } of revoked) {
+    await recordAudit(trx, actor, {
+      action: 'platform.invitation.revoked',
+      entityId: id,
+      changes: { 'app.invitation.status': { before: 'pending', after: 'revoked' } },
+    });
+  }
+  return revoked.length;
 }
 
 /** Revoke the pending invitation with this id, or those to this address that have expired. */

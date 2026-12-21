@@ -71,6 +71,9 @@ sql`SELECT app.create_tenant(${'northfield'}, ${'Northfield'})`;
 // ruleid: tps-create-tenant-only-in-operator
 sql`SELECT "APP"."CREATE_TENANT"(${'northfield'}, ${'Northfield'})`;
 
+// ruleid: tps-create-tenant-only-in-operator
+await withTenantAt(db, 'northfield', work);
+
 // ok: tps-create-tenant-only-in-operator
 sql`SELECT app.public_tenant(${'northfield'})`;
 
