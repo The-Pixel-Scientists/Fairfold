@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A funder's days off (migration 0380) through the whole API against the
+// A funder's days off (migration 0382) through the whole API against the
 // test database, as app_api: only an administrator reads or changes them,
 // they are kept in date order, a change is audited, and one funder's days
 // off are not another's.

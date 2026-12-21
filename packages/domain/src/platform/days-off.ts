@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A funder's days off (migration 0380): bank holidays and any other day it
+// A funder's days off (migration 0382): bank holidays and any other day it
 // is closed, as calendar dates in its own time zone. A deadline counted in
 // working days moves past them as it moves past a weekend. The funder keeps
 // the list itself, so no country's holidays are built in.

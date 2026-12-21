@@ -96,10 +96,11 @@ test:
   check on state-changing requests
   ([ADR 0010](0010-authentication-security-rules.md)) would refuse them.
 - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(),
-  usb=(), serial=(), hid=()`. Passkeys keep their default of `self`.
+usb=(), serial=(), hid=()`. Passkeys keep their default of `self`.
 - `Cross-Origin-Opener-Policy: same-origin`.
 - `Cache-Control: no-store` on every API response, auth routes included, and
-  on each app's `index.html`, which carries a fresh nonce.
+  on each app's `index.html`, which carries a fresh nonce. One exception, by
+  the amendment below: a funder's public look.
 
 Testing:
 
@@ -123,17 +124,42 @@ copyright holder and licence.
   addition needs a reason, and a check that it works under the policy above.
 - Design tokens are a sprint 1 deliverable, recorded in the UI reference.
 
+## Amendment, 20 December 2026: a funder's look may be kept for five minutes
+
+Every page load in the console and portal read the funder's name and preset,
+its `theme.css` and its logo from `/api/public/tenants/:slug`, all with
+`no-store`, and all counted against the public limit of 120 requests a minute
+for one address. One office behind one address ran out after about forty
+page loads a minute between everyone in it ([#240](https://github.com/The-Pixel-Scientists/Fairfold/issues/240)).
+Aaron chose to let the browser keep them.
+
+- Those three answers, and only when they are a 200, carry
+  `Cache-Control: public, max-age=300` and a strong `ETag`. A request whose
+  `If-None-Match` names it gets an empty 304. They hold nothing about a
+  person and are public by design. Every other API response keeps `no-store`,
+  and a 404 for a missing or suspended funder is never kept.
+- They are counted in a limit of their own (`public_look`, 1,200 a minute for
+  one address), apart from the public limit, which still covers every other
+  route with no sign-in.
+- A funder who saves a new look reads all three again past the browser's copy
+  (`refreshTenantAssets`), so their own pages change at once. Everyone else
+  sees it within five minutes.
+- The web servers give each built file an `ETag` and answer an unchanged one
+  with a 304. Hashed files under `assets/` are still kept for a year; the
+  rest, such as the favicon and `scheme.js`, keep `no-cache`, so a release
+  shows at once and costs a short answer when nothing changed.
+
 ## Dependency check
 
-| Package | Version | Licence | Released | Notes |
-| --- | --- | --- | --- | --- |
-| radix-ui | 1.6.7 | MIT | 2026-07-24 | 114 commits in last 90 days; 356 open issues |
-| tailwindcss | 4.3.3 | MIT | 2026-07-16 | Active; 3.4.19 on `v3-lts` |
-| @tailwindcss/vite | 4.3.3 | MIT | 2026-07-16 | Same repository |
-| @axe-core/playwright | 4.13.0 | MPL-2.0 | 2026-08-11 | Allowed under ADR 0002 |
-| axe-core | 4.13.0 | MPL-2.0 | 2026-08-05 | Active |
-| react | 19.3.0 | MIT | 2026-09-09 | Active |
-| react-aria-components (not chosen) | 1.21.1 | Apache-2.0 | 2026-09-04 | Active; 190 commits in last 90 days |
-| @base-ui/react (not chosen) | 1.8.0 | MIT | 2026-09-04 | Very active; 1.0.0 on 2025-12-11 |
-| shadcn (not chosen) | 4.21.0 | MIT | 2026-09-04 | CLI that copies component code |
-| zite/grant-management (reference only) | n/a | MIT | n/a | Last push 2026-09-22; 0 stars |
+| Package                                | Version | Licence    | Released   | Notes                                        |
+| -------------------------------------- | ------- | ---------- | ---------- | -------------------------------------------- |
+| radix-ui                               | 1.6.7   | MIT        | 2026-07-24 | 114 commits in last 90 days; 356 open issues |
+| tailwindcss                            | 4.3.3   | MIT        | 2026-07-16 | Active; 3.4.19 on `v3-lts`                   |
+| @tailwindcss/vite                      | 4.3.3   | MIT        | 2026-07-16 | Same repository                              |
+| @axe-core/playwright                   | 4.13.0  | MPL-2.0    | 2026-08-11 | Allowed under ADR 0002                       |
+| axe-core                               | 4.13.0  | MPL-2.0    | 2026-08-05 | Active                                       |
+| react                                  | 19.3.0  | MIT        | 2026-09-09 | Active                                       |
+| react-aria-components (not chosen)     | 1.21.1  | Apache-2.0 | 2026-09-04 | Active; 190 commits in last 90 days          |
+| @base-ui/react (not chosen)            | 1.8.0   | MIT        | 2026-09-04 | Very active; 1.0.0 on 2025-12-11             |
+| shadcn (not chosen)                    | 4.21.0  | MIT        | 2026-09-04 | CLI that copies component code               |
+| zite/grant-management (reference only) | n/a     | MIT        | n/a        | Last push 2026-09-22; 0 stars                |

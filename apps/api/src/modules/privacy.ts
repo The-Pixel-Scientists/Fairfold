@@ -39,7 +39,7 @@ import type { ModuleFactory } from './types.ts';
 /**
  * The module composed with `now` as the server clock every deadline is judged
  * by, so a test can fix it. A due date moves past a weekend and past the
- * funder's own days off (migration 0380).
+ * funder's own days off (migration 0382).
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>

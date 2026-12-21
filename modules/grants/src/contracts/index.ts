@@ -500,6 +500,8 @@ export {
   grantStatuses,
   grantStatusSchema,
   grantTotalsSchema,
+  grantYearsSchema,
+  getGrantYears,
   listGrants,
   type GrantQuery,
   type GrantRegister,
@@ -507,6 +509,7 @@ export {
   type GrantSort,
   type GrantStatus,
   type GrantTotals,
+  type GrantYears,
 } from './finance/register.ts';
 export {
   getProgrammeDashboard,

@@ -55,6 +55,14 @@ describe('the grants register', () => {
     stubApi({
       ...manager(),
       'GET /console/grants': ok(register([row(1), row(2, { nextReport: null, reportsLate: 0 })])),
+      'GET /console/grant-years': ok({
+        currency: 'GBP',
+        missingRates: [],
+        years: [
+          { year: 2025, awarded: 3, awardedMinor: 3_000_000, paidMinor: 1_000_000 },
+          { year: 2026, awarded: 2, awardedMinor: 2_000_000, paidMinor: 2_500_000 },
+        ],
+      }),
     });
     openConsole('/northfield/grants');
 
@@ -69,6 +77,13 @@ describe('the grants register', () => {
     );
     expect(within(table).getByRole('link', { name: 'Grantee 1' }).getAttribute('href')).toBe(
       `/northfield/grants/${uuid(501)}`,
+    );
+
+    // Under the whole register, every grant's money by year (#281).
+    const years = within(await screen.findByRole('region', { name: 'Awarded and paid each year' }));
+    expect(years.getByText('In 2026 you awarded £20,000 and paid £25,000.')).toBeTruthy();
+    expect(years.getByRole('img').getAttribute('aria-label')).toBe(
+      'Paired bars for 2 years. 2025: £30,000 awarded, £10,000 paid. 2026: £20,000 awarded, £25,000 paid.',
     );
   });
 
@@ -85,6 +100,8 @@ describe('the grants register', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'closed');
     expect(await screen.findByRole('heading', { name: 'No grants match' })).toBeTruthy();
     expect(window.location.search).toBe('?status=closed');
+    // The years are every grant's, so a filtered list does not show them.
+    expect(screen.queryByRole('region', { name: 'Awarded and paid each year' })).toBeNull();
   });
 
   it("filters by the funder's own list fields", async () => {

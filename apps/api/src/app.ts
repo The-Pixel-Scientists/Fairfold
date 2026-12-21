@@ -32,6 +32,7 @@ import {
   registerRoutes,
   type Route,
 } from './routes/register.ts';
+import { registerPublicCaching } from './public/caching.ts';
 import { registerUnsubscribeTransport } from './public/unsubscribe/index.ts';
 import { createServer } from './server.ts';
 import { registerTelemetry, type Telemetry } from './telemetry/index.ts';
@@ -110,6 +111,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     options.limits === undefined
       ? (read: AuthModule['readSession']) => read
       : registerLimits(app, options.limits);
+  registerPublicCaching(app);
 
   await app.register(swagger, {
     openapi: {

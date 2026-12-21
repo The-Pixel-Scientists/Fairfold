@@ -147,7 +147,10 @@ export TPS_CI_MAIL_CERTS="$work/mail" TPS_CI_MAIL_PORT=$mail_port TPS_CI_STORE_D
 pin previous
 (cd "$kit" && ./fairfold certificate self-signed)
 # The daily renewal line, with no Let's Encrypt certificate: it says so and succeeds.
-(cd "$kit" && ./fairfold certificate renew) | grep -q "No Let's Encrypt certificate to renew" ||
+# Kept first, so grep stopping at its match cannot fail the command under pipefail.
+renewed="$(cd "$kit" && ./fairfold certificate renew)" ||
+  fail "./fairfold certificate renew with our own certificate"
+printf '%s\n' "$renewed" | grep -q "No Let's Encrypt certificate to renew" ||
   fail "./fairfold certificate renew with our own certificate"
 [ "$(stat -c '%a' "$kit/secrets/auth_secret")" = 600 ] || fail "auth_secret is not private."
 (cd "$kit" && ./fairfold up) || fail "./fairfold up"

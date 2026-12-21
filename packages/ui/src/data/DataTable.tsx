@@ -62,8 +62,10 @@ export interface DataTableProps<Row> {
 const CONTROLS = 'a[href], button, input, select, textarea';
 
 /** On a touch screen a link in a cell gets taller, so a thumb finds it. */
+// Narrower side padding in a narrow table, such as one in a page's side column,
+// so a few short columns fit without a sideways scroll for a handful of pixels.
 const cell =
-  'px-3 py-2 whitespace-nowrap pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
+  'px-2 py-2 whitespace-nowrap @xl:px-3 pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
 
 /** Which ends of a sideways-scrolling region have more to show. */
 interface Overflow {

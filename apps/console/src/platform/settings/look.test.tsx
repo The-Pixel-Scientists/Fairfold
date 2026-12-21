@@ -182,8 +182,8 @@ describe('the look page', () => {
       brandColour: '#0b5d3b',
       preset: 'square',
     });
-    // Once when the page opened, and again after the save.
-    expect(sent.filter(({ key }) => key === PUBLIC)).toHaveLength(2);
+    // Once when the page opened, then after the save past the browser's copy and read again (#240).
+    expect(sent.filter(({ key }) => key === PUBLIC)).toHaveLength(3);
     await waitFor(() => {
       expect(document.documentElement.dataset['preset']).toBe('square');
     });

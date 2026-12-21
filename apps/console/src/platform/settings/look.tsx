@@ -43,8 +43,9 @@ export function TenantLook({ children }: { children: ReactNode }) {
   }, [slug]);
 
   const refresh = useCallback(async () => {
-    const read = await callApi(getPublicTenant, { params: { slug } });
+    // Past the browser's copy first, so the read after it is the new look (#240).
     await refreshTenantAssets(slug);
+    const read = await callApi(getPublicTenant, { params: { slug } });
     setTenant(read);
     setVersion((count) => count + 1);
   }, [slug]);

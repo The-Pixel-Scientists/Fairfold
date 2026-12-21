@@ -174,9 +174,72 @@ describe('a report over time and by record (#244)', () => {
       />,
     );
     const chart = screen.getByRole('list', { name: /Paid to grantees, by quarter: .* over time/ });
-    expect(within(chart).getByText('January to March 2026, GBP: 125,000')).toBeTruthy();
-    expect(screen.getByText('£125,000')).toBeTruthy();
+    // Every row is in pounds, so the columns say so in the figure, not the label (#287).
+    expect(within(chart).getByText('January to March 2026: £125,000')).toBeTruthy();
+    expect(screen.getByText('Highest: £125,000')).toBeTruthy();
     expect(screen.getByText('Q2 2026')).toBeTruthy();
+  });
+
+  it('charts the money where a report counts and adds up, without a currency every row shares (#287)', () => {
+    const awards: ReportDefinition = {
+      ...report,
+      measures: { [id(2)]: 'count', [id(5)]: 'sum.amount_minor' },
+      groupBy: { [id(3)]: 'programme_title', [id(4)]: 'currency' },
+    };
+    render(
+      <WarehouseResult
+        report={awards}
+        result={{
+          ...result([]),
+          columns: [
+            { itemId: id(3), role: 'group' as const },
+            { itemId: id(4), role: 'group' as const },
+            { itemId: id(2), role: 'measure' as const },
+            { itemId: id(5), role: 'measure' as const },
+          ],
+          rows: [
+            ['Neighbourhood Fund', 'GBP', 626, 312_500_000],
+            ['Digital Inclusion Fund', 'GBP', 5, 4_250_000],
+          ],
+        }}
+      />,
+    );
+    const chart = within(
+      screen.getByRole('list', { name: 'Awards by programme: Sum of amount by group' }),
+    );
+    expect(chart.getByText('Neighbourhood Fund')).toBeTruthy();
+    expect(chart.getByText('£3,125,000')).toBeTruthy();
+    expect(chart.queryByText('626')).toBeNull();
+    // The table keeps both figures and the currency.
+    const table = within(screen.getByRole('table', { name: 'Awards by programme: figures' }));
+    expect(table.getByText('626')).toBeTruthy();
+    expect(table.getAllByText('GBP')).toHaveLength(2);
+  });
+
+  it('keeps the currency in each label where rows differ, with each figure in its own', () => {
+    const bars = barsOf(
+      {
+        ...report,
+        measures: { [id(2)]: 'sum.amount_minor' },
+        groupBy: { [id(3)]: 'programme_title', [id(4)]: 'currency' },
+      },
+      {
+        ...result([]),
+        columns: [
+          { itemId: id(3), role: 'group' as const },
+          { itemId: id(4), role: 'group' as const },
+          { itemId: id(2), role: 'measure' as const },
+        ],
+        rows: [
+          ['Arts', 'GBP', 150_000],
+          ['Arts', 'EUR', 200_000],
+        ],
+      },
+    );
+    expect(bars?.map(({ label, text }) => `${label}: ${text ?? ''}`)).toEqual([
+      'Arts, GBP: £1,500',
+      'Arts, EUR: €2,000',
+    ]);
   });
 
   it('draws bars, not columns over time, when the periods hold more than one currency', () => {
