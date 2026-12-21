@@ -652,6 +652,173 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
   );
 }
 
+/** The tools the administrator switched on, by their catalogue names: none carries personal data, and one only drafts. */
+const AGENT_TOOLS = [
+  'impact_list_frameworks',
+  'impact_read_framework_summary',
+  'grants_list_submissions',
+  'grants_list_commitments',
+  'insight_list_reports',
+  'engage_list_mailings',
+  'engage_list_events',
+  'governance_list_boards',
+  'connect_save_draft',
+] as const;
+
+/** What the programme manager let the office assistant use. */
+const CONNECTED_TOOLS = [
+  'impact_list_frameworks',
+  'impact_read_framework_summary',
+  'grants_list_submissions',
+  'grants_list_commitments',
+  'connect_save_draft',
+];
+
+const BOARD_SUMMARY = `Connected communities: where we are
+
+People supported to get online is ahead of the year's target, helped by the device lending scheme. Learners who finish a course is behind: two of the five projects started late, and their first figures arrive with the spring reports.
+
+Suggested for the board: note the progress, and ask the grants committee to look at the course projects again in March.`;
+
+const LATE_EMAIL = `Hello,
+
+Your first progress report was due last week and we have not had it yet. If something has got in the way, reply to this email and we can agree a new date.
+
+You can send the report from your grant page in the applicant portal.
+
+Best wishes,
+The grants team`;
+
+/**
+ * AI agent access as a funder uses it (#304): switched on with tools that
+ * carry no personal data, one registered agent, the programme manager's
+ * connection to it with a short call log, and drafts it left for them. An
+ * older connection the member ended shows the other state. The agent's
+ * return address is under example.org and no code or token is issued, so
+ * nothing here can sign in as anyone.
+ */
+async function writeAgents(writer: PartWriter): Promise<void> {
+  const { client, insert, tenantId } = writer;
+  const admin = writer.member('tenant_admin');
+  const manager = writer.member('programme_manager');
+  await backdated(
+    client,
+    [
+      ['connect.agent_settings', 'set_created_at'],
+      ['connect.agent_settings', 'set_updated_at'],
+      ['connect.agent_tool', 'set_created_at'],
+      ['connect.agent_tool', 'set_updated_at'],
+      ['connect.agent_client', 'set_created_at'],
+      ['connect.agent_client', 'set_updated_at'],
+      ['connect.agent_connection', 'set_connection_times'],
+      ['connect.agent_call', 'set_created_at'],
+      ['connect.agent_draft', 'set_created_at'],
+      ['connect.agent_draft', 'check_agent_draft'],
+    ],
+    async () => {
+      const switchedOn = daysFromNow(-20);
+      await insert('connect.agent_settings', {
+        tenant_id: tenantId,
+        enabled: true,
+        created_at: switchedOn,
+        updated_at: switchedOn,
+        updated_by: admin,
+      });
+      for (const tool of AGENT_TOOLS) {
+        await insert('connect.agent_tool', {
+          tenant_id: tenantId,
+          tool,
+          personal: false,
+          created_at: switchedOn,
+          updated_at: switchedOn,
+          updated_by: admin,
+        });
+      }
+      const registered = daysFromNow(-19);
+      const agentId = await insert('connect.agent_client', {
+        tenant_id: tenantId,
+        name: 'Office assistant',
+        redirect_uris: ['https://assistant.example.org/oauth/callback'],
+        created_at: registered,
+        created_by: admin,
+        updated_at: registered,
+        updated_by: admin,
+      });
+
+      // A first try with every tool the manager could pick, ended after a week.
+      const tried = daysFromNow(-18);
+      await insert('connect.agent_connection', {
+        tenant_id: tenantId,
+        agent_client_id: agentId,
+        membership_id: manager,
+        tools: [...AGENT_TOOLS],
+        ceiling: 'internal',
+        last_used_at: daysFromNow(-13),
+        expires_at: new Date(tried.getTime() + 90 * DAY),
+        created_at: tried,
+        revoked_at: daysFromNow(-12),
+        revoke_reason: 'by_member',
+      });
+
+      const connected = daysFromNow(-12);
+      const connectionId = await insert('connect.agent_connection', {
+        tenant_id: tenantId,
+        agent_client_id: agentId,
+        membership_id: manager,
+        tools: CONNECTED_TOOLS,
+        ceiling: 'internal',
+        last_used_at: daysFromNow(-1),
+        expires_at: new Date(connected.getTime() + 90 * DAY),
+        created_at: connected,
+      });
+      const calls: readonly (readonly [daysAgo: number, tool: string])[] = [
+        [11, 'impact_list_frameworks'],
+        [11, 'impact_read_framework_summary'],
+        [8, 'grants_list_submissions'],
+        [8, 'grants_list_commitments'],
+        [4, 'impact_read_framework_summary'],
+        [4, 'connect_save_draft'],
+        [1, 'grants_list_submissions'],
+        [1, 'connect_save_draft'],
+      ];
+      for (const [index, [daysAgo, tool]] of calls.entries()) {
+        await insert('connect.agent_call', {
+          tenant_id: tenantId,
+          connection_id: connectionId,
+          tool,
+          status: 200,
+          created_at: new Date(daysFromNow(-daysAgo).getTime() + index * MINUTE),
+        });
+      }
+
+      const drafts = [
+        ['summary', 'Connected communities: progress for the winter board', BOARD_SUMMARY, 4, null],
+        ['email', 'Reminder: your first progress report', LATE_EMAIL, 1, null],
+        [
+          'note',
+          'Questions for the Skills for Tomorrow panel',
+          'Ask each shortlisted project how learners will reach the course without a car, and who runs it if the lead tutor leaves.',
+          8,
+          daysFromNow(-7),
+        ],
+      ] as const;
+      for (const [kind, title, body, daysAgo, used] of drafts) {
+        await insert('connect.agent_draft', {
+          tenant_id: tenantId,
+          connection_id: connectionId,
+          membership_id: manager,
+          kind,
+          title,
+          body,
+          state: used === null ? 'waiting' : 'used',
+          settled_at: used,
+          created_at: daysFromNow(-daysAgo),
+        });
+      }
+    },
+  );
+}
+
 /** The events the demo webhook listens for, as the grants contracts name them. */
 const WEBHOOK_EVENTS = ['grants.application_submitted.v1', 'grants.decision_released.v1'];
 
@@ -787,5 +954,6 @@ export async function writeTools(writer: PartWriter): Promise<void> {
   await writeGovernance(writer);
   await writeCommunications(writer);
   await writeIntegrations(writer);
+  await writeAgents(writer);
   await writePayments(writer);
 }
