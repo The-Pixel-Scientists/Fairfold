@@ -92,9 +92,10 @@ test.describe('an applicant getting ready, against the real API', () => {
     await expect(page.getByRole('combobox', { name: 'Type of number' })).toHaveValue('GB-CHC');
     await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('EA1 2ST');
     await page.getByRole('link', { name: 'Apply for a grant' }).click();
-    await tasks(page).getByRole('link', { name: 'Future funding' }).click();
-    await expect(
-      page.getByRole('radio', { name: 'Yes, email me about future funding' }),
-    ).toBeChecked();
+    await tasks(page).getByRole('link', { name: 'How we contact you' }).click();
+    await expect(page.getByRole('button', { name: 'Save my choice' }).first()).toBeVisible();
+    for (const choice of await page.locator('main form').all()) {
+      await expect(choice.getByRole('radio', { name: 'Yes' })).toBeChecked();
+    }
   });
 });
