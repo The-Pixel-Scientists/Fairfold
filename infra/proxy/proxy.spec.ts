@@ -9,6 +9,7 @@
 // address's upload allowance, then waits for it to fill again.
 
 import { readFileSync } from 'node:fs';
+import { connect as connectHttp2 } from 'node:http2';
 import { connect as connectTcp, type Socket } from 'node:net';
 import { connect as connectTls } from 'node:tls';
 
@@ -208,6 +209,48 @@ test('refuses bodies over 1 MiB, and uploads over 10 MiB, before the API', async
 test('gives the web servers reads only', async () => {
   const answer = await call(portalSite, head(portalSite, 'POST', '/', { 'content-length': '0' }));
   expect(answer.status).toBe(403);
+});
+
+/**
+ * Sends `count` GETs at once over one HTTP/2 connection, as a browser asks
+ * for a page's script files, and counts the answers by status.
+ */
+function burst(site: Site, count: number): Promise<Record<number, number>> {
+  return new Promise((resolve, reject) => {
+    const session = connectHttp2(`https://127.0.0.1:${String(site.port)}`, {
+      ca: readFileSync(STACK_CERTIFICATE),
+      servername: site.host,
+    });
+    session.once('error', reject);
+    const statuses: Record<number, number> = {};
+    let answered = 0;
+    for (let index = 0; index < count; index += 1) {
+      const stream = session.request({
+        ':path': `/northfield/page-${String(index)}`,
+        ':authority': `${site.host}:${String(site.port)}`,
+      });
+      stream.once('response', (headers) => {
+        const status = Number(headers[':status']);
+        statuses[status] = (statuses[status] ?? 0) + 1;
+      });
+      stream.once('error', reject);
+      stream.once('end', () => {
+        answered += 1;
+        if (answered === count) {
+          session.close();
+          resolve(statuses);
+        }
+      });
+      stream.resume();
+      stream.end();
+    }
+  });
+}
+
+test('lets a page ask the web server for all its script files at once', async () => {
+  // Under HTTP/2 each request in flight counts as a connection: at 64, a
+  // console page's ~60 scripts and a colleague's at the same address were refused.
+  expect(await burst(consoleSite, 120)).toEqual({ 200: 120 });
 });
 
 test('answers no host it was not given', async () => {

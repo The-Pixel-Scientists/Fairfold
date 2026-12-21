@@ -180,15 +180,22 @@ Rate limits, a first layer only. The API's own counters per account and per
 address (ADR 0010, and the upload limits below) stay the authority, and the
 API groups an IPv6 /64 as one address where the proxy cannot:
 
-| What | Keyed by | Limit |
-| --- | --- | --- |
-| Requests under `/api/` | Client address | 20 a second, bursts of 100 |
-| `POST` to `/api/…/files` | Client address | 30 a minute, bursts of 10 |
-| `POST` to `/api/…/files` | Client address | 2 at once |
-| Connections | Client address | 64 at once |
+| What                                          | Keyed by       | Limit                      |
+| --------------------------------------------- | -------------- | -------------------------- |
+| Requests under `/api/`                        | Client address | 20 a second, bursts of 100 |
+| `POST` to `/api/…/files`                      | Client address | 30 a minute, bursts of 10  |
+| `POST` to `/api/…/files`                      | Client address | 2 at once                  |
+| Connections                                   | Client address | 64 at once                 |
+| Requests in flight for the web servers' files | Client address | 256 at once                |
 
 A refused request gets 429 with `Retry-After`. The numbers are a starting
 point, set in one file the stack's tests read.
+
+Amended 21 Dec 2026: under HTTP/2 nginx counts each request in flight as a
+connection, and one console page asks for some 60 script files at once, so
+two people behind one address opening it together could be refused a
+script and get a page that never starts. The web servers' files, which are
+reads only, now take 256 at once; everything else keeps 64.
 
 TLS and HSTS:
 
@@ -287,10 +294,10 @@ The API counts uploads per membership and per client address in
 instance counts together, beside ADR 0047's checks and the proxy's first
 layer:
 
-| Counted against | Files | Bytes |
-| --- | --- | --- |
-| The uploading membership | 100 an hour | 250 MiB per 12 hours |
-| The client address (IPv6 by /64) | 300 an hour | 1 GiB per 12 hours |
+| Counted against                  | Files       | Bytes                |
+| -------------------------------- | ----------- | -------------------- |
+| The uploading membership         | 100 an hour | 250 MiB per 12 hours |
+| The client address (IPv6 by /64) | 300 an hour | 1 GiB per 12 hours   |
 
 - This amends ADR 0028, which allows no other use of `app.request_limit`
   without a new ADR, in three ways and no more:
@@ -368,6 +375,7 @@ never destroys it.
   - erasure under ADR 0027.
 
   The sweep then deletes the object.
+
 - A scanner error, a timeout or no free scan slot at download gets 503 with
   `Retry-After`. The row is unchanged and nothing is sent.
 - This amends ADR 0047's rule that a final state never changes. A clean row
@@ -646,12 +654,12 @@ it exists.
 
 ## Dependency check
 
-| Image | Version | Licence | Released | Notes |
-| --- | --- | --- | --- | --- |
-| nginx (official, Alpine) | 1.31.6 | BSD-2-Clause; ACME module Apache-2.0 | Image built 2026-09-22 | Maintained by F5 and the nginx team, with regular mainline releases. Pinned by digest under the 7-day rule in [ADR 0001](0001-monorepo-toolchain.md) when added, with Trivy and the SBOM covering its OS packages |
-| Caddy (not chosen) | | Apache-2.0 | | Rate limits need a plugin build |
-| Traefik (not chosen) | | MIT | | Larger; query string in its access log |
-| HAProxy (not chosen) | | GPL-2.0-or-later, separate program | | Certificates by hand |
+| Image                    | Version | Licence                              | Released               | Notes                                                                                                                                                                                                             |
+| ------------------------ | ------- | ------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nginx (official, Alpine) | 1.31.6  | BSD-2-Clause; ACME module Apache-2.0 | Image built 2026-09-22 | Maintained by F5 and the nginx team, with regular mainline releases. Pinned by digest under the 7-day rule in [ADR 0001](0001-monorepo-toolchain.md) when added, with Trivy and the SBOM covering its OS packages |
+| Caddy (not chosen)       |         | Apache-2.0                           |                        | Rate limits need a plugin build                                                                                                                                                                                   |
+| Traefik (not chosen)     |         | MIT                                  |                        | Larger; query string in its access log                                                                                                                                                                            |
+| HAProxy (not chosen)     |         | GPL-2.0-or-later, separate program   |                        | Certificates by hand                                                                                                                                                                                              |
 
 No npm package is added. The proxy is a separate container under ADR 0002's
 service rule, like ClamAV and SeaweedFS.
