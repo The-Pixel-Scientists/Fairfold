@@ -115,6 +115,44 @@ describe('delivery to a stub server', () => {
     expect(service?.data).not.toMatch(/List-Unsubscribe/i);
   });
 
+  it('sends mailings to the mailing relay with its own login, and everything else to the main one', async () => {
+    const main = await stub();
+    // Same port, another loopback address: the relay shares the main port and TLS.
+    const bulk = await stub({ listen: { host: '127.0.0.2', port: main.port } });
+    const mailingRelay = {
+      host: '127.0.0.2',
+      auth: { user: 'bulk-key', password: new Secret('bulk-pw') },
+    };
+    const { sender } = setup(settings(main.port, { ...login, mailingRelay }));
+    const token = 'C'.repeat(160);
+
+    await sender.send({ ...email, unsubscribe: { origin: 'https://portal.example.org', token } });
+    await sender.send(email);
+
+    expect(bulk.messages).toHaveLength(1);
+    expect(bulk.messages[0]?.data).toMatch(/List-Unsubscribe-Post/);
+    expect(bulk.logins).toEqual(['bulk-key']);
+    expect(main.messages).toHaveLength(1);
+    expect(main.messages[0]?.data).not.toMatch(/List-Unsubscribe/);
+    expect(main.logins).toEqual(['mailer']);
+  });
+
+  it('uses the main login on a mailing relay that has none of its own', async () => {
+    const main = await stub();
+    const bulk = await stub({ listen: { host: '127.0.0.2', port: main.port } });
+    const { sender } = setup(
+      settings(main.port, { ...login, mailingRelay: { host: '127.0.0.2' } }),
+    );
+
+    await sender.send({
+      ...email,
+      unsubscribe: { origin: 'https://portal.example.org', token: 'D'.repeat(160) },
+    });
+
+    expect(bulk.logins).toEqual(['mailer']);
+    expect(main.messages).toHaveLength(0);
+  });
+
   it('never puts an end-of-data marker inside the body, even when it is tried', async () => {
     const server = await stub();
     const { sender } = setup(settings(server.port));

@@ -125,6 +125,15 @@ refuses --set secrets.formsHashKey=tps-forms-proof-key
 refuses --set forms.proofDifficulty=25
 refuses --set database.ca.configMap=
 refuses --set smtp.tls=none
+refuses --set smtp.mailingUser=bulk-key
+refuses --set smtp.mailingUser=bulk-key --set secrets.smtpMailingPassword=tps-smtp-mailing
+refuses --set secrets.smtpMailingPassword=tps-smtp-mailing
+mailing=$(helm template tps "$chart" --values "$values" --kube-version "$oldest" \
+  --set smtp.mailingHost=bulk.example.org --set smtp.mailingUser=bulk-key \
+  --set secrets.smtpMailingPassword=tps-smtp-mailing) \
+  || fail 'The schema refused a mailing relay with its own login.'
+grep --quiet 'smtp_mailing_password' <<< "$mailing" \
+  || fail 'The chart did not mount the mailing relay password.'
 refuses --set 'api.trustProxy[0]=0.0.0.0/0'
 refuses --set api.extraEnv.HTTPS_PROXY=http://proxy.example.org
 refuses --set-json 'database.networkPolicy={"cidr":"10.0.0.0/8","port":5432}'

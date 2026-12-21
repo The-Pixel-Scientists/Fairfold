@@ -74,5 +74,6 @@ spec:
         {{- include "tps.caVolume" $c | nindent 8 }}
         {{- $files := dict "app_worker_password" "appWorkerPassword" }}
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
+        {{- if .Values.smtp.mailingUser }}{{ $_ := set $files "smtp_mailing_password" "smtpMailingPassword" }}{{ end }}
         {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}
 {{- end }}

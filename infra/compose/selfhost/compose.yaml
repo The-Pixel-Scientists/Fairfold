@@ -65,6 +65,10 @@ x-smtp: &smtp
   TPS_SMTP_USER: ${TPS_SMTP_USER:-}
   # Set by ./fairfold when secrets/smtp_password exists, else empty.
   TPS_SMTP_PASSWORD_FILE: ${TPS_SMTP_PASSWORD_FILE:-}
+  TPS_SMTP_MAILING_HOST: ${TPS_SMTP_MAILING_HOST:-}
+  TPS_SMTP_MAILING_USER: ${TPS_SMTP_MAILING_USER:-}
+  # Set by ./fairfold when secrets/smtp_mailing_password exists, else empty.
+  TPS_SMTP_MAILING_PASSWORD_FILE: ${TPS_SMTP_MAILING_PASSWORD_FILE:-}
   # Set only for a relay with a private certificate authority
   # (compose.extra-ca.yaml mounts it).
   NODE_EXTRA_CA_CERTS: ${TPS_NODE_EXTRA_CA_CERTS:-}
@@ -204,6 +208,7 @@ services:
       - { source: storage_read_secret_key, <<: *node-secret }
       - { source: storage_scanner_secret_key, <<: *node-secret }
       - { source: smtp_password, <<: *node-secret }
+      - { source: smtp_mailing_password, <<: *node-secret }
       - { source: crm_preview_secret, <<: *node-secret }
       - { source: suppression_secret, <<: *node-secret }
       - { source: unsubscribe_secret, <<: *node-secret }
@@ -262,6 +267,7 @@ services:
       - { source: storage_scanner_secret_key, <<: *node-secret }
       - { source: storage_removal_secret_key, <<: *node-secret }
       - { source: smtp_password, <<: *node-secret }
+      - { source: smtp_mailing_password, <<: *node-secret }
       - { source: suppression_secret, <<: *node-secret }
       - { source: unsubscribe_secret, <<: *node-secret }
       - { source: connect_secret, <<: *node-secret }
@@ -440,6 +446,7 @@ services:
     secrets:
       - { source: app_worker_password, <<: *node-secret }
       - { source: smtp_password, <<: *node-secret }
+      - { source: smtp_mailing_password, <<: *node-secret }
     networks: [database, outbound]
     healthcheck:
       disable: true
@@ -579,6 +586,7 @@ secrets:
   connect_secret: { environment: TPS_SECRET_CONNECT_SECRET }
   warehouse_secret: { environment: TPS_SECRET_WAREHOUSE_SECRET }
   smtp_password: { environment: TPS_SECRET_SMTP_PASSWORD }
+  smtp_mailing_password: { environment: TPS_SECRET_SMTP_MAILING_PASSWORD }
   proxy_certificate: { environment: TPS_SECRET_PROXY_CERTIFICATE }
   proxy_key: { environment: TPS_SECRET_PROXY_KEY }
   storage_identities: { environment: TPS_SECRET_STORAGE_IDENTITIES }

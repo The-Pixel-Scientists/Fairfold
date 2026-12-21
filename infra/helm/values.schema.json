@@ -214,6 +214,8 @@
         "from": { "type": "string", "pattern": "^[^\\s@]+@[^\\s@]+$" },
         "user": { "type": "string", "maxLength": 256, "pattern": "^[^\\x00-\\x1f\\x7f]*$" },
         "skipTestDomains": { "type": "boolean" },
+        "mailingHost": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/host" }] },
+        "mailingUser": { "type": "string", "maxLength": 256, "pattern": "^[^\\x00-\\x1f\\x7f]*$" },
         "networkPolicy": { "$ref": "#/definitions/peer" }
       }
     },
@@ -267,6 +269,7 @@
         "storageScannerSecretKey",
         "storageRemovalSecretKey",
         "smtpPassword",
+        "smtpMailingPassword",
         "edgeTls",
         "crmPreviewSecret",
         "suppressionSecret",
@@ -296,6 +299,7 @@
         "storageScannerSecretKey": { "$ref": "#/definitions/name" },
         "storageRemovalSecretKey": { "$ref": "#/definitions/name" },
         "smtpPassword": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "smtpMailingPassword": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "edgeTls": { "$ref": "#/definitions/name" },
         "crmPreviewSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "suppressionSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
@@ -480,6 +484,18 @@
     }
   },
   "allOf": [
+    {
+      "if": { "properties": { "smtp": { "properties": { "mailingUser": { "const": "" } } } } },
+      "then": {
+        "properties": { "secrets": { "properties": { "smtpMailingPassword": { "const": "" } } } }
+      },
+      "else": {
+        "properties": {
+          "smtp": { "properties": { "mailingHost": { "minLength": 1 } } },
+          "secrets": { "properties": { "smtpMailingPassword": { "minLength": 1 } } }
+        }
+      }
+    },
     {
       "if": { "properties": { "smtp": { "properties": { "user": { "const": "" } } } } },
       "then": {

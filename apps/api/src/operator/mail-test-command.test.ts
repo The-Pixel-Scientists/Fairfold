@@ -50,6 +50,16 @@ describe('the mail check', () => {
     expect(result.out.join('\n')).toContain('took the message for it@example.org');
   });
 
+  it('checks the mailing relay as well when there is one', async () => {
+    const result = await run(['--to', 'it@example.org'], true, {
+      ...env,
+      TPS_SMTP_MAILING_HOST: '127.0.0.2',
+    });
+    expect(result.code).toBe(0);
+    expect(result.sent).toHaveLength(2);
+    expect(result.out.join('\n')).toContain('The mailing relay 127.0.0.2 took the message');
+  });
+
   it('says the relay refused, with the code alone', async () => {
     const result = await run(['--to', 'it@example.org'], false);
     expect(result.code).toBe(1);

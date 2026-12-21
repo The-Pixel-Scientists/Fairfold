@@ -87,6 +87,16 @@ export interface SmtpSettings {
    * the mail server, which could only bounce it.
    */
   readonly skipTestDomains?: boolean;
+  /**
+   * TPS_SMTP_MAILING_HOST: a second relay for mailings (marketing email with
+   * an unsubscribe link) and nothing else, on the same port and TLS, for a
+   * provider that keeps bulk mail apart, such as Postmark's broadcast host.
+   * Its own login, or the main one when it has none.
+   */
+  readonly mailingRelay?: {
+    readonly host: string;
+    readonly auth?: { readonly user: string; readonly password: Secret };
+  };
 }
 
 export interface Config {
@@ -143,7 +153,12 @@ const HOST_NAME = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
 const LOOPBACK_HOST = '127.0.0.1';
 
 /** Variables that can also come from a file, named by NAME_FILE. */
-const FILE_VARIABLES = ['TPS_DB_APP_API_PASSWORD', 'TPS_DB_TLS_CA', 'TPS_SMTP_PASSWORD'] as const;
+const FILE_VARIABLES = [
+  'TPS_DB_APP_API_PASSWORD',
+  'TPS_DB_TLS_CA',
+  'TPS_SMTP_PASSWORD',
+  'TPS_SMTP_MAILING_PASSWORD',
+] as const;
 
 /** Proxy variables that the API refuses, in any case. */
 const PROXY_VARIABLES: ReadonlySet<string> = new Set([
@@ -292,6 +307,23 @@ function environmentSchema(development: boolean) {
         .enum(['0', '1'], { error: () => 'TPS_SMTP_SKIP_TEST_DOMAINS must be 1 or 0.' })
         .optional()
         .transform((value) => value === '1'),
+      TPS_SMTP_MAILING_HOST: hostVariable('TPS_SMTP_MAILING_HOST').optional(),
+      TPS_SMTP_MAILING_USER: z
+        .string()
+        .max(256)
+        .refine(
+          (user) => user !== '' && !hasControlCharacter(user),
+          'TPS_SMTP_MAILING_USER must be 1 to 256 characters with no control characters.',
+        )
+        .optional(),
+      TPS_SMTP_MAILING_PASSWORD: z
+        .string()
+        .max(256)
+        .refine(
+          (password) => !hasControlCharacter(password),
+          'TPS_SMTP_MAILING_PASSWORD must be at most 256 characters with no control characters.',
+        )
+        .optional(),
       TPS_SMTP_FROM: z
         .string()
         .refine(
@@ -335,10 +367,34 @@ function environmentSchema(development: boolean) {
             'user: they go together.',
         });
       }
+      if (env.TPS_SMTP_MAILING_USER === undefined && env.TPS_SMTP_MAILING_PASSWORD !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['TPS_SMTP_MAILING_USER'],
+          message: 'Set TPS_SMTP_MAILING_USER, or leave out its password: they go together.',
+        });
+      }
+      if (env.TPS_SMTP_MAILING_USER !== undefined && env.TPS_SMTP_MAILING_PASSWORD === undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['TPS_SMTP_MAILING_PASSWORD'],
+          message:
+            'Set TPS_SMTP_MAILING_PASSWORD or TPS_SMTP_MAILING_PASSWORD_FILE, or leave out ' +
+            'the mailing user: they go together.',
+        });
+      }
+      if (env.TPS_SMTP_MAILING_USER !== undefined && env.TPS_SMTP_MAILING_HOST === undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['TPS_SMTP_MAILING_HOST'],
+          message: 'Set TPS_SMTP_MAILING_HOST for the mailing login, or leave the login out.',
+        });
+      }
       // An IP literal, not a name: the mail client asks DNS before /etc/hosts,
       // so a spoofed answer could send a name such as localhost elsewhere.
-      const smtpHost = env.TPS_SMTP_HOST;
-      if (env.TPS_SMTP_TLS === 'none' && !(isIP(smtpHost) !== 0 && isLoopbackHost(smtpHost))) {
+      const loopbackIp = (host: string) => isIP(host) !== 0 && isLoopbackHost(host);
+      const smtpHosts = [env.TPS_SMTP_HOST, env.TPS_SMTP_MAILING_HOST ?? env.TPS_SMTP_HOST];
+      if (env.TPS_SMTP_TLS === 'none' && !smtpHosts.every(loopbackIp)) {
         context.addIssue({
           code: 'custom',
           path: ['TPS_SMTP_TLS'],
@@ -381,6 +437,19 @@ function mailSettings(values: Values): SmtpSettings {
     tls,
     from,
     ...(values.TPS_SMTP_SKIP_TEST_DOMAINS ? { skipTestDomains: true } : {}),
+    ...(values.TPS_SMTP_MAILING_HOST === undefined
+      ? {}
+      : { mailingRelay: mailingRelay(values.TPS_SMTP_MAILING_HOST, values) }),
+    ...(user === undefined || password === undefined
+      ? {}
+      : { auth: { user, password: new Secret(password) } }),
+  };
+}
+
+function mailingRelay(host: string, values: Values): NonNullable<SmtpSettings['mailingRelay']> {
+  const { TPS_SMTP_MAILING_USER: user, TPS_SMTP_MAILING_PASSWORD: password } = values;
+  return {
+    host,
     ...(user === undefined || password === undefined
       ? {}
       : { auth: { user, password: new Secret(password) } }),

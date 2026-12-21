@@ -71,6 +71,13 @@ smtp:
   # Mail to domains reserved for tests and examples counts as sent but never
   # reaches the relay, which could only bounce it.
   skipTestDomains: true
+  # Only for a relay that takes bulk mail on a host of its own, such as
+  # Postmark's broadcast stream (smtp-broadcasts.postmarkapp.com): mailings
+  # go there, on the same port and TLS, and everything else to host. With
+  # mailingUser, secrets.smtpMailingPassword is its password; without it,
+  # the main login is used. networkPolicy must reach both hosts.
+  mailingHost: ''
+  mailingUser: ''
   networkPolicy: {}
 
 # clamd, with ADR 0047's limits.
@@ -110,6 +117,7 @@ secrets:
   storageScannerSecretKey: ''
   storageRemovalSecretKey: ''
   smtpPassword: ''
+  smtpMailingPassword: ''
   edgeTls: ''
   # The modules' features, each off while its Secrets are left empty, and
   # each mounted by the API alone unless it says otherwise. Every value is
