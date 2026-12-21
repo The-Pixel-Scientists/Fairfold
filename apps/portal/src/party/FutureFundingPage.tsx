@@ -18,7 +18,7 @@ import { Screen } from '../auth/Screen.tsx';
 import { useFunderName } from '../funder.tsx';
 import { HOME_PATH } from '../paths.ts';
 import { futureFundingChoice } from './consent.ts';
-import { ReadPage, homeCrumb } from './parts.tsx';
+import { EverythingElse, ReadPage, homeCrumb } from './parts.tsx';
 import { PRIVACY_NOTICE_VERSION } from './privacy.ts';
 import { savedPath } from './Saved.tsx';
 import { useRead } from './useRead.ts';
@@ -101,6 +101,7 @@ function ChoiceForm({ profile }: { profile: Profile }) {
           privacy notice version {PRIVACY_NOTICE_VERSION}.
         </p>
       </form>
+      <EverythingElse />
     </>
   );
 }

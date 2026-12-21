@@ -17,7 +17,7 @@ import { SubmitButton } from '../auth/fields.tsx';
 import { Screen } from '../auth/Screen.tsx';
 import { HOME_PATH } from '../paths.ts';
 import { useDraft } from './drafts.ts';
-import { KeptNote, ReadPage, RestoredNotice, homeCrumb } from './parts.tsx';
+import { EverythingElse, KeptNote, ReadPage, RestoredNotice, homeCrumb } from './parts.tsx';
 import { savedPath } from './Saved.tsx';
 import { useRead } from './useRead.ts';
 
@@ -106,6 +106,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         <SubmitButton pending={form.pending} label="Save details" pendingLabel="Saving…" />
         <KeptNote />
       </form>
+      <EverythingElse />
     </>
   );
 }
