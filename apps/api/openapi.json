@@ -245595,6 +245595,26 @@
                           "holder": { "type": "string" },
                           "holderName": { "type": "string" },
                           "note": { "type": "string" },
+                          "endsOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "daysLeft": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -245617,6 +245637,8 @@
                           "holder",
                           "holderName",
                           "note",
+                          "endsOn",
+                          "daysLeft",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -245832,7 +245854,18 @@
                   "approvers": { "type": "number" },
                   "holderKind": { "type": "string", "enum": ["role", "team", "board"] },
                   "holder": { "type": "string" },
-                  "note": { "type": "string", "maxLength": 1000 }
+                  "note": { "type": "string", "maxLength": 1000 },
+                  "endsOn": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  }
                 },
                 "required": [
                   "duty",
@@ -245962,6 +245995,26 @@
                     "holder": { "type": "string" },
                     "holderName": { "type": "string" },
                     "note": { "type": "string" },
+                    "endsOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "daysLeft": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -245984,6 +246037,8 @@
                     "holder",
                     "holderName",
                     "note",
+                    "endsOn",
+                    "daysLeft",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -246465,7 +246520,18 @@
                   "approvers": { "type": "number" },
                   "holderKind": { "type": "string", "enum": ["role", "team", "board"] },
                   "holder": { "type": "string" },
-                  "note": { "type": "string", "maxLength": 1000 }
+                  "note": { "type": "string", "maxLength": 1000 },
+                  "endsOn": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  }
                 },
                 "required": [
                   "duty",
@@ -246595,6 +246661,26 @@
                     "holder": { "type": "string" },
                     "holderName": { "type": "string" },
                     "note": { "type": "string" },
+                    "endsOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "daysLeft": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -246617,6 +246703,8 @@
                     "holder",
                     "holderName",
                     "note",
+                    "endsOn",
+                    "daysLeft",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -247133,6 +247221,26 @@
                           "holder": { "type": "string" },
                           "holderName": { "type": "string" },
                           "note": { "type": "string" },
+                          "endsOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "daysLeft": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -247155,6 +247263,8 @@
                           "holder",
                           "holderName",
                           "note",
+                          "endsOn",
+                          "daysLeft",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -251414,6 +251524,155 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "delegationsEnding": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "duty": { "type": "string" },
+                          "action": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["award", "payment", "payment_details", "variation"]
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "ceilingMinor": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "GBP",
+                              "EUR",
+                              "USD",
+                              "CAD",
+                              "AUD",
+                              "NZD",
+                              "CHF",
+                              "SEK",
+                              "NOK",
+                              "DKK",
+                              "PLN",
+                              "CZK",
+                              "HUF",
+                              "RON",
+                              "JPY",
+                              "KRW",
+                              "CNY",
+                              "HKD",
+                              "SGD",
+                              "TWD",
+                              "INR",
+                              "PKR",
+                              "BDT",
+                              "LKR",
+                              "NPR",
+                              "MYR",
+                              "IDR",
+                              "PHP",
+                              "THB",
+                              "VND",
+                              "AED",
+                              "SAR",
+                              "QAR",
+                              "ILS",
+                              "TRY",
+                              "EGP",
+                              "MAD",
+                              "NGN",
+                              "GHS",
+                              "KES",
+                              "UGX",
+                              "TZS",
+                              "RWF",
+                              "ETB",
+                              "ZAR",
+                              "ZMW",
+                              "MWK",
+                              "XOF",
+                              "XAF",
+                              "BRL",
+                              "MXN",
+                              "ARS",
+                              "CLP",
+                              "COP",
+                              "PEN"
+                            ]
+                          },
+                          "approvers": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "holderKind": { "type": "string", "enum": ["role", "team", "board"] },
+                          "holder": { "type": "string" },
+                          "holderName": { "type": "string" },
+                          "note": { "type": "string" },
+                          "endsOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "daysLeft": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "duty",
+                          "action",
+                          "ceilingMinor",
+                          "currency",
+                          "approvers",
+                          "holderKind",
+                          "holder",
+                          "holderName",
+                          "note",
+                          "endsOn",
+                          "daysLeft",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -251422,7 +251681,8 @@
                     "unfinished",
                     "unfinishedCount",
                     "meetingsThisYear",
-                    "decisionsThisYear"
+                    "decisionsThisYear",
+                    "delegationsEnding"
                   ],
                   "additionalProperties": false
                 }

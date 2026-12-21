@@ -11,6 +11,7 @@ import {
   Notice,
   PageHeader,
   Select,
+  Tag,
   Textarea,
   useCan,
   useLoad,
@@ -23,6 +24,7 @@ import { useState } from 'react';
 import {
   createDelegationRule,
   DEFAULT_APPROVERS,
+  DELEGATION_WARNING_DAYS,
   delegatedActionLabels,
   delegatedActions,
   holderKinds,
@@ -46,12 +48,22 @@ import {
   approversText,
   ceilingText,
   formatCeiling,
+  formatDay,
   holderKindWords,
   parseCeiling,
   parseWhole,
 } from './words.ts';
 
-const FIELDS = ['duty', 'action', 'ceilingMinor', 'approvers', 'holderKind', 'holder', 'note'];
+const FIELDS = [
+  'duty',
+  'action',
+  'ceilingMinor',
+  'approvers',
+  'holderKind',
+  'holder',
+  'endsOn',
+  'note',
+];
 const NO_ACTION = '';
 const holderLists = { role: 'roles', team: 'teams', board: 'boards' } as const;
 
@@ -76,6 +88,7 @@ function RuleDialog({
   const [holderKind, setHolderKind] = useState<HolderKind>(rule?.holderKind ?? 'role');
   const [holder, setHolder] = useState(rule?.holder ?? '');
   const [note, setNote] = useState(rule?.note ?? '');
+  const [endsOn, setEndsOn] = useState(rule?.endsOn ?? '');
   const options = holders[holderLists[holderKind]];
 
   const form = useSubmit(
@@ -103,6 +116,7 @@ function RuleDialog({
         holderKind,
         holder,
         note,
+        endsOn: endsOn === '' ? null : endsOn,
       };
       if (rule === undefined) await call(createDelegationRule, { body });
       else await call(updateDelegationRule, { params: { ruleId: rule.id }, body });
@@ -224,6 +238,21 @@ function RuleDialog({
         </FormField>
       </div>
       <FormField
+        id="endsOn"
+        label="Holds until"
+        optional
+        hint={`The last day this authority holds, such as when your scheme is next reviewed. After it, the rule no longer counts. You are warned ${String(DELEGATION_WARNING_DAYS)} days before. Leave empty if it does not end.`}
+        error={form.errorFor('endsOn')}
+      >
+        <Input
+          type="date"
+          value={endsOn}
+          onChange={(event) => {
+            setEndsOn(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+      <FormField
         id="note"
         label="Note"
         optional
@@ -239,6 +268,22 @@ function RuleDialog({
         />
       </FormField>
     </FormDialog>
+  );
+}
+
+/** When a rule ends, with a warning as it comes near or once it has passed. */
+export function HoldsUntil({ rule }: { rule: DelegationRule }) {
+  if (rule.endsOn === null || rule.daysLeft === null) return <None />;
+  const days = rule.daysLeft;
+  return (
+    <span className="flex flex-wrap items-baseline gap-2">
+      {formatDay(rule.endsOn)}
+      {days < 0 ? (
+        <Tag tone="danger">Ended</Tag>
+      ) : days <= DELEGATION_WARNING_DAYS ? (
+        <Tag tone="warning">{days === 0 ? 'Ends today' : `Ends in ${String(days)} days`}</Tag>
+      ) : null}
+    </span>
   );
 }
 
@@ -283,6 +328,7 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
     },
     { key: 'holder', header: 'Held by', cell: (row) => row.holderName },
     { key: 'approvers', header: 'Needs', cell: (row) => approversText(row.approvers) },
+    { key: 'until', header: 'Holds until', cell: (row) => <HoldsUntil rule={row} /> },
     ...(manage && holders !== null
       ? [
           {
@@ -339,7 +385,9 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
         title={`With no rule, an approval takes ${String(DEFAULT_APPROVERS)} people`}
       >
         Where you set no rule for an approval, any {String(DEFAULT_APPROVERS)} people who are
-        allowed to approve it may do so together. Add rules to say who, and up to how much.
+        allowed to approve it may do so together. Add rules to say who, and up to how much. A rule
+        that has ended no longer counts, and once every rule for an approval has ended, no one may
+        approve it until you renew one.
       </Notice>
       {rules.length === 0 ? (
         <EmptyState title="No rules yet">
