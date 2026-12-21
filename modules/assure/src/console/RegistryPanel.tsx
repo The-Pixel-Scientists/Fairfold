@@ -117,8 +117,8 @@ function OfficerItem({
           <RecordPicker
             label={`Who is ${officer.name}?`}
             hint="Search your records by name. Check it is the same person before you link them: a link lets a sanctions match on this officer be decided against them."
-            module="crm"
-            kind="crm.person"
+            module="party"
+            kind="party.person"
             onPick={setChosen}
           />
           <div className="flex flex-wrap gap-2">

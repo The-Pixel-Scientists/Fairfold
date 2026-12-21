@@ -190,9 +190,13 @@ export function riskHandlers(deps: RiskDependencies) {
       ...reportsSignal(rules, overdue, applicationId),
     ];
     const [rating] = organisationId === null ? [] : await readRatings(tx, organisationId);
+    const [organisation] =
+      organisationId === null ? [] : await organisationSummaries(tx, [organisationId]);
     return {
       applicationId,
       organisationId,
+      organisationName: organisation?.name ?? null,
+      roundName: facts?.roundName ?? '',
       signals,
       rating: rating ?? null,
       suggested: suggestedRating(raisedKinds(signals).length),

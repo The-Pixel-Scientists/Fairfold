@@ -16,6 +16,7 @@ import {
   Textarea,
   WhenLoaded,
   Link,
+  useCan,
   useLeaveGuard,
   useLoad,
   useSubmit,
@@ -76,13 +77,15 @@ function Chosen({ found, empty }: { found: Found | null; empty: string }) {
 function Form({ visit }: { visit: Visit | null }) {
   const [organisation, setOrganisation] = useState<Found | null>(null);
   const [application, setApplication] = useState<Found | null>(null);
+  // Only someone who can read applications can search them; for anyone else the box would never find one.
+  const findsApplications = useCan('grants.applications.read');
   const [visitedOn, setVisitedOn] = useState<string | null>(visit?.visitedOn ?? null);
   const [planned, setPlanned] = useState(visit?.planned ?? false);
   const [type, setType] = useState<Visit['type'] | ''>(visit?.type ?? '');
   const [attendees, setAttendees] = useState<readonly Found[]>(
-    (visit?.attendeePersonIds ?? []).map((id, index) => ({
+    (visit?.attendees ?? []).map(({ id, name }, index) => ({
       id,
-      label: `Recorded attendee ${String(index + 1)}`,
+      label: name ?? `Attendee ${String(index + 1)}, no longer on record`,
     })),
   );
   const [findings, setFindings] = useState(visit?.findings ?? '');
@@ -167,8 +170,8 @@ function Form({ visit }: { visit: Visit | null }) {
               <RecordPicker
                 label="Organisation"
                 hint="Search by name. Choose the organisation you visited."
-                module="crm"
-                kind="crm.organisation"
+                module="party"
+                kind="party.organisation"
                 onPick={setOrganisation}
               />
               <Chosen found={organisation} empty="No organisation chosen." />
@@ -176,16 +179,18 @@ function Form({ visit }: { visit: Visit | null }) {
                 <p className="font-medium text-danger">{form.errorFor('organisationId')}</p>
               )}
             </div>
-            <div className="flex flex-col gap-2">
-              <RecordPicker
-                label="Application"
-                hint="Optional. Search by reference or name."
-                module="grants"
-                kind="grants.application"
-                onPick={setApplication}
-              />
-              <Chosen found={application} empty="No application chosen." />
-            </div>
+            {findsApplications && (
+              <div className="flex flex-col gap-2">
+                <RecordPicker
+                  label="Application"
+                  hint="Optional. Search by reference or name."
+                  module="grants"
+                  kind="grants.application"
+                  onPick={setApplication}
+                />
+                <Chosen found={application} empty="No application chosen." />
+              </div>
+            )}
           </>
         ) : (
           <p>
@@ -224,8 +229,8 @@ function Form({ visit }: { visit: Visit | null }) {
         <RecordPicker
           label="Add an attendee"
           hint="Search for a person by name. Choose from the results."
-          module="crm"
-          kind="crm.person"
+          module="party"
+          kind="party.person"
           onPick={(person) => {
             if (!attendees.some(({ id }) => id === person.id)) setAttendees([...attendees, person]);
             setSaid(`${person.label} added.`);

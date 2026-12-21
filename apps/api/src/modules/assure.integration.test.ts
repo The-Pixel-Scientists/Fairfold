@@ -917,7 +917,9 @@ describe('monitoring visits', () => {
   beforeAll(async () => {
     applied = await addSubmitted(a.tenant);
     other = await addSubmitted(a.tenant);
-    attendee = await asMigratorIn(a.tenant.id, (client) => addPerson(client, a.tenant));
+    attendee = await asMigratorIn(a.tenant.id, (client) =>
+      addPerson(client, a.tenant, { given_name: 'Grace', family_name: 'Hopper' }),
+    );
     spare = await asMigratorIn(b.tenant.id, (client) => addPerson(client, b.tenant));
     await switchModule(a.tenant, 'grants');
   }, 60_000);
@@ -977,10 +979,14 @@ describe('monitoring visits', () => {
 
   it('audits a read of a visit with its findings, and answers another tenant as missing', async () => {
     const url = `/console/visits/${visit.id}`;
-    const read = await answer<{ findings: string; organisationName: string }>(
-      send(a.officer, 'GET', url),
-    );
+    const read = await answer<{
+      findings: string;
+      organisationName: string;
+      attendees: { id: string; name: string | null }[];
+    }>(send(a.officer, 'GET', url));
     expect(read.findings).toContain('trustees');
+    // Each attendee by name (#311), in the order recorded.
+    expect(read.attendees).toEqual([{ id: attendee, name: 'Grace Hopper' }]);
     expect(read.organisationName).toBe(visit.organisationName);
     expect(read.organisationName).not.toBe('');
     expect(await auditRows(a.tenant, 'assure.visit.viewed')).toEqual([

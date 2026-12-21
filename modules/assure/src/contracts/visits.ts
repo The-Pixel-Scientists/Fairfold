@@ -76,6 +76,8 @@ export const visitSchema = z.strictObject({
   planned: z.boolean(),
   type: z.enum(visitTypes),
   attendeePersonIds: z.array(idSchema),
+  /** The same people in the same order, each with their name as it reads now, or null once erased. */
+  attendees: z.array(z.strictObject({ id: idSchema, name: z.string().nullable() })),
   findings: z.string(),
   followUps: z.array(followUpSchema),
   /** Each file with its name, or null where the file has been erased. */

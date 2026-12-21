@@ -92,11 +92,11 @@ const search = {
   audience: 'staff',
   groups: [
     {
-      module: 'crm',
+      module: 'party',
       more: false,
       results: [
-        { kind: 'crm.organisation', id: organisation, label: 'Riverside Lunch Club' },
-        { kind: 'crm.person', id: person, label: 'Ada Example' },
+        { kind: 'party.organisation', id: organisation, label: 'Riverside Lunch Club' },
+        { kind: 'party.person', id: person, label: 'Ada Example' },
       ],
     },
   ],
@@ -290,6 +290,7 @@ test.describe('visits', () => {
             planned: false,
             type: summary.type,
             attendeePersonIds: [person],
+            attendees: [{ id: person, name: 'Ada Example' }],
             findings: 'Records in order.',
             followUps: [],
             evidence: [],

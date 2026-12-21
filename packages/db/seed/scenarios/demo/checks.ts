@@ -3,8 +3,8 @@
 // The demo funder's due diligence checklist (ADR 0051): the checks its
 // officer makes before a grant is paid, as version 1 of a checklist for the
 // Digital Inclusion Fund, with answers for the applications at panel: one
-// complete, one with the partnership agreement still to come, and one just
-// started. Every time is counted from the day the seed runs.
+// complete, one with the insurance date still to come, and one just started.
+// Every time is counted from the day the seed runs.
 
 import { randomUUID } from 'node:crypto';
 
@@ -126,6 +126,7 @@ export async function writeChecks(writer: PartWriter): Promise<void> {
        JOIN party.organisation o ON o.id = a.organisation_id
       WHERE a.status = 'submitted'`,
   );
+  const required = items.filter(([, , , , needed]) => needed).map(([key]) => key);
   for (const [group, given] of Object.entries(answers)) {
     const application = rows.find((row) => row.name === group)?.id;
     if (application === undefined)
@@ -139,6 +140,8 @@ export async function writeChecks(writer: PartWriter): Promise<void> {
         Object.fromEntries(Object.entries(given).map(([key, answer]) => [ids.get(key), answer])),
       ),
       saved_by: officer,
+      // As a save through the console does: every required item answered finishes the check.
+      completed_at: required.every((key) => key in given) ? new Date() : null,
     });
   }
 }

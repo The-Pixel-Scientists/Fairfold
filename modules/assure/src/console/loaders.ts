@@ -151,7 +151,7 @@ export const changeVisit = (visitId: string, body: VisitUpdate) =>
   call(updateVisit, { params: { visitId }, body });
 
 /** Organisations, people and applications by name, from the platform search. The term stays in the body. */
-export async function findRecords(term: string, module: 'crm' | 'grants', kind: string) {
+export async function findRecords(term: string, module: 'party' | 'grants', kind: string) {
   const found = await call(searchTerm, { body: { term, modules: [module] } });
   if (found.audience !== 'staff') return [];
   return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
