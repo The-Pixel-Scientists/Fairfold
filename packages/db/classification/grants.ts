@@ -286,6 +286,10 @@ export const grants = {
     recorded_by: internal,
     released_at: internal,
     released_by: internal,
+    approval_request_id: internal,
+    definition_key: internal,
+    step_id: internal,
+    board_decision_id: internal,
   },
   'grants.decision_email': {
     ...keyAndActors,

@@ -20,7 +20,12 @@ import { approvalKinds, createWorkflowService } from '../src/platform/approvals/
 import type { FileService } from '../src/platform/files/index.ts';
 import { createLogger } from '../src/logger.ts';
 import { clientReader } from '../src/modules/connect-access.ts';
-import { composeModules, type Mail, type ModuleInputs } from '../src/modules.ts';
+import {
+  composeModules,
+  delegatedAuthority,
+  type Mail,
+  type ModuleInputs,
+} from '../src/modules.ts';
 import { createGrantsTenant } from './modules-on.ts';
 import { addMember, type Member } from './settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
@@ -197,7 +202,7 @@ export async function startProgrammeApi(
     files,
     auth: auth.module,
     // The approval engine, as main.ts builds it, for the routes that ask for approval.
-    workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
+    workflow: createWorkflowService(approvalKinds, () => Promise.resolve(), delegatedAuthority),
     // As main.ts builds it: an API client's token stands where a session does (ADR 0044).
     clients: clientReader(database.inTenant),
     ...composeModules({ publicTenants: database.publicTenants, mail, jobs, ...modules(database) }),

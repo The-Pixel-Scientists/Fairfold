@@ -26,15 +26,17 @@ import type { DecisionList } from '../../contracts/index.ts';
 import { useParam } from '../assessment/Page.tsx';
 import { problemLines } from '../assessment/problems.ts';
 import { PROGRAMMES_PATH, programmePath, roundPath } from '../programme/paths.ts';
+import { submissionPath } from '../submissions/paths.ts';
 import { useOutcomeWord } from '../wording.ts';
 import { EmailPreview } from './EmailDialog.tsx';
 import { Failure } from './Failure.tsx';
 import { loadDecisionPage, loadDecisions, releaseChecked } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { decisionsPath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, overBudget, tally } from './totals.ts';
+import { budgetWords, countOf, deliveryWords, heldBack, overBudget, tally } from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 import { useStepUp } from './useStepUp.tsx';
+import { authorityWords } from './words.tsx';
 
 const CONFIRM_ID = 'confirm-release';
 
@@ -61,8 +63,9 @@ function Review({
   const [pending, setPending] = useState(false);
   const [choice, setChoice] = useState('');
 
+  const held = heldBack(list.submissions);
   const waiting = list.submissions.filter(
-    (row) => row.decision !== null && row.decision.releasedAt === null,
+    (row) => row.decision !== null && row.decision.releasedAt === null && !held.includes(row),
   );
   const counts = tally(waiting);
   const undecided = tally(list.submissions).undecided;
@@ -142,6 +145,25 @@ function Review({
                 </Tag>
                 <span>All awards: {budgetWords(list)}.</span>
               </li>
+              {held.length > 0 && (
+                <li className="flex items-start gap-3 py-2">
+                  <Tag tone="warning">Held back</Tag>
+                  <span className="flex flex-col gap-1">
+                    <span>
+                      {countOf(held.length, 'award')} not yet approved under your delegated
+                      authority. Their applicants are told nothing now.
+                    </span>
+                    <ul className="flex flex-col gap-1 text-sm text-muted">
+                      {held.map((row) => (
+                        <li key={row.submissionId}>
+                          <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
+                          {row.authority && `: ${authorityWords(row.authority).detail}`}
+                        </li>
+                      ))}
+                    </ul>
+                  </span>
+                </li>
+              )}
               <li className="flex items-start gap-3 py-2 last:pb-0">
                 <Tag tone={undecided > 0 ? 'warning' : 'success'}>
                   {undecided > 0 ? 'Check' : 'All decided'}
@@ -243,7 +265,8 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
   const [released, setReleased] = useState(false);
   const [unsent, setUnsent] = useState(initial.unsentEmails);
   const status = useRef<HTMLDivElement>(null);
-  const waiting = tally(list.submissions).unreleased;
+  const held = heldBack(list.submissions).length;
+  const waiting = tally(list.submissions).unreleased - held;
 
   useEffect(() => {
     if (done !== null) status.current?.focus();
@@ -298,7 +321,22 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
           }}
         />
       ) : (
-        !released && (
+        !released &&
+        (held > 0 ? (
+          <EmptyState
+            title="Nothing can be released yet"
+            action={
+              <Link to={decisionsPath(roundId)} className={buttonClassName()}>
+                Go to decisions
+              </Link>
+            }
+          >
+            <p>
+              {countOf(held, 'award')} {held === 1 ? 'is' : 'are'} not yet approved under your
+              delegated authority. Each submission’s decision says what it still needs.
+            </p>
+          </EmptyState>
+        ) : (
           <EmptyState
             title="No decisions to release"
             action={
@@ -312,7 +350,7 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
               then come back to release it.
             </p>
           </EmptyState>
-        )
+        ))
       )}
     </>
   );

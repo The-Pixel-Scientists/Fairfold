@@ -6,6 +6,9 @@
 import { call } from '@pixel-scientists/domain/api';
 
 import {
+  askAwardApproval,
+  linkAwardBoardDecision,
+  listAwardBoardDecisions,
   listDecisions,
   MAX_DECISIONS,
   previewDecisionEmail,
@@ -52,3 +55,15 @@ export const releaseChecked = (roundId: string, submissionIds: readonly string[]
   });
 
 export const sendUnsent = (roundId: string) => call(sendDecisionEmails, { params: { roundId } });
+
+/** Asks again for approval of an award under the delegated authority (#334). */
+export const askApproval = (submissionId: string) =>
+  call(askAwardApproval, { params: { submissionId } });
+
+/** The decisions of the boards that decide an award. */
+export const loadBoardChoices = (submissionId: string) =>
+  call(listAwardBoardDecisions, { params: { submissionId } });
+
+/** Names the board's decision that approves an award, or none. */
+export const linkBoardDecision = (submissionId: string, boardDecisionId: string | null) =>
+  call(linkAwardBoardDecision, { params: { submissionId }, body: { boardDecisionId } });

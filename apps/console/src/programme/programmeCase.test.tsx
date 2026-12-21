@@ -18,6 +18,7 @@ const decision = {
   outcome: 'Approved',
   decidedOn: '2026-11-30',
   board: 'Trustees',
+  boardId: '4c5b6a79-8869-4a4b-b3c2-d1e0f9a8b7c6',
 };
 
 const written = {

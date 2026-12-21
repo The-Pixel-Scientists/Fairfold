@@ -5,6 +5,7 @@
 // make. Not part of the app.
 
 import type {
+  AwardAuthority,
   Decision,
   DecisionList,
   DecisionRow,
@@ -29,7 +30,24 @@ export const api = {
   round: `GET /console/rounds/${ids.round}`,
   programme: `GET /console/programmes/${ids.programme}`,
   stepUp: 'POST /auth/step-up',
+  ask: (submissionId: string) => `POST /console/submissions/${submissionId}/decision/approval`,
+  boardChoices: (submissionId: string) =>
+    `GET /console/submissions/${submissionId}/decision/board-decisions`,
+  linkBoard: (submissionId: string) =>
+    `PUT /console/submissions/${submissionId}/decision/board-decision`,
 } as const;
+
+/** An award's standing with the delegated authority (#334). */
+export const standing = (change: Partial<AwardAuthority> = {}): AwardAuthority => ({
+  state: 'not_asked',
+  ready: false,
+  requestId: null,
+  approvers: 1,
+  holders: ['Awards panel'],
+  boards: [],
+  boardDecision: null,
+  ...change,
+});
 
 export const decision = (
   outcome: Outcome,
@@ -60,6 +78,7 @@ export const row = (n: number, change: Partial<DecisionRow> = {}): DecisionRow =
   reviews: 2,
   decision: null,
   email: null,
+  authority: null,
   ...change,
 });
 

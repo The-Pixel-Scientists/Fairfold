@@ -6,7 +6,18 @@ import { describe, expect, it } from 'vitest';
 
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, decision, heading, ids, list, ok, pageReads, row, rows } from './fixtures.ts';
+import {
+  api,
+  decision,
+  heading,
+  ids,
+  list,
+  ok,
+  pageReads,
+  row,
+  rows,
+  standing,
+} from './fixtures.ts';
 
 setUpConsoleTests();
 
@@ -84,6 +95,63 @@ describe('releasing the decisions of a round', () => {
     openConsole(PATH);
 
     expect(await screen.findByText(/£180,000 of £150,000, £30,000 over budget/)).toBeTruthy();
+  });
+
+  it('holds back awards not yet approved under the delegated authority', async () => {
+    const user = userEvent.setup();
+    const ready = row(1, {
+      decision: decision('accepted', {}, 4_000),
+      authority: standing({ state: 'own', ready: true, holders: ['Programme manager'] }),
+    });
+    const waiting = row(2, {
+      decision: decision('accepted', {}, 8_000),
+      authority: standing({ state: 'waiting', requestId: ids.round }),
+    });
+    const board = row(3, {
+      decision: decision('accepted', {}, 12_000),
+      authority: standing({
+        state: 'board',
+        approvers: null,
+        holders: [],
+        boards: [{ id: ids.round, name: 'Grants committee' }],
+      }),
+    });
+    const sent = stubApi({
+      ...pageReads(list([ready, waiting, board])),
+      [api.email(ready.submissionId)]: ok({ subject: 'Award', body: 'Well done.' }),
+      [api.stepUp]: ok(consoleSession()),
+      [api.release]: ok({ released: 1, sent: 1, failed: 0, pending: 0 }),
+    });
+    openConsole(PATH);
+
+    const summary = await screen.findByRole('group', { name: 'Decisions to release' });
+    expect(summary.textContent).toContain('Awarded£4,000to 1 applicant');
+    expect(
+      screen.getByText(/2 awards not yet approved under your delegated authority/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Waiting for one person in Awards panel to approve it/)).toBeTruthy();
+    expect(screen.getByText(/Grants committee decides awards of this size/)).toBeTruthy();
+
+    await user.click(screen.getByRole('checkbox', { name: /I have checked the summary/ }));
+    await user.click(screen.getByRole('button', { name: 'Release decisions' }));
+    await confirmItsYou(user);
+    await screen.findByText('Decisions released');
+    expect(sent.find(({ key }) => key === api.release)?.body).toEqual({
+      release: 'chosen',
+      submissionIds: [ready.submissionId],
+    });
+  });
+
+  it('says nothing can be released while every award waits for approval', async () => {
+    const waiting = row(1, {
+      decision: decision('accepted', {}, 8_000),
+      authority: standing({ state: 'waiting' }),
+    });
+    stubApi(pageReads(list([waiting])));
+    openConsole(PATH);
+
+    expect(await screen.findByText('Nothing can be released yet')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Release decisions' })).toBeNull();
   });
 
   it('asks for the box to be ticked before it asks who is releasing', async () => {

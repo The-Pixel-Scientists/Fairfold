@@ -18,12 +18,19 @@
 //   `grants.decision_email.sent` or `.failed`.
 // - Sending again tries the round's emails waiting to send or not sent the
 //   same way, recording `grants.decision_email.resent` for each.
+// - An award goes through the organisation's delegated authority (#334):
+//   recording one whose amount needs approval asks for it, a board's award
+//   names the board's decision, and a release refuses any award that is not
+//   ready. Asking again and naming the board's decision take
+//   `grants.decisions.record`.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
+import { boardDecisionSchema } from '../programme/case.ts';
 import {
+  awardAuthoritySchema,
   decisionListSchema,
   decisionSchema,
   emailDeliverySchema,
@@ -31,7 +38,12 @@ import {
   recordedSchema,
   releaseResultSchema,
 } from './answers.ts';
-import { bulkDecisionInputSchema, decisionInputSchema, releaseInputSchema } from './inputs.ts';
+import {
+  boardDecisionLinkSchema,
+  bulkDecisionInputSchema,
+  decisionInputSchema,
+  releaseInputSchema,
+} from './inputs.ts';
 
 const staff = { audience: 'console', module: 'grants', scope: 'tenant' } as const;
 
@@ -100,6 +112,35 @@ export const sendDecisionEmails = defineRoute({
   responses: { 200: emailDeliverySchema },
 });
 
+export const askAwardApproval = defineRoute({
+  ...record,
+  ...submission,
+  method: 'POST',
+  path: '/console/submissions/:submissionId/decision/approval',
+  summary:
+    "Ask again for approval of a submission's unreleased award, under the delegated authority",
+  responses: { 200: awardAuthoritySchema },
+});
+
+export const listAwardBoardDecisions = defineRoute({
+  ...record,
+  ...submission,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/decision/board-decisions',
+  summary: "The decisions of the boards that decide a submission's award, newest first",
+  responses: { 200: z.object({ boardDecisions: z.array(boardDecisionSchema) }) },
+});
+
+export const linkAwardBoardDecision = defineRoute({
+  ...record,
+  ...submission,
+  method: 'PUT',
+  path: '/console/submissions/:submissionId/decision/board-decision',
+  summary: "Name the board's decision that approves a submission's unreleased award",
+  body: boardDecisionLinkSchema,
+  responses: { 200: awardAuthoritySchema },
+});
+
 export const decisionRoutes = {
   listDecisions,
   recordDecision,
@@ -107,4 +148,7 @@ export const decisionRoutes = {
   previewDecisionEmail,
   releaseDecisions,
   sendDecisionEmails,
+  askAwardApproval,
+  listAwardBoardDecisions,
+  linkAwardBoardDecision,
 } as const;

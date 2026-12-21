@@ -120,4 +120,33 @@ approvals.
 - A request keeps the authority it was made under. A rule changed or ended
   later does not change a request already waiting.
 - An award decision is recorded and released in Grants, not through an
-  approval request, so award rules are not checked yet. That is a follow-up.
+  approval request, so award rules are not checked yet. That is a follow-up
+  (#334, below).
+
+## Amendment, 21 December 2026: awards ask the rules
+
+An award decision now goes through the `award` rules for its amount, in the
+base currency (#334, migration 0386). Grants asks the platform, which asks
+Governance, when an award is recorded and again when it is released:
+
+- **Rules held by a role or team, one person enough, and the recorder holds
+  one:** the recording is the approval. A programme manager may award up to
+  their own limit without a second pair of hands, as the rule says.
+- **Rules held by a role or team otherwise:** recording asks for approval
+  through a `grants.award_decision` request that keeps the authority, as
+  above, so only holders decide it, in the approvals inbox, and never the
+  recorder. Changing the award's outcome or amount drops its approval (the
+  database refuses to keep it) and asks again; a change by someone other
+  than whoever asked waits until the request is decided or withdrawn.
+- **Rules held only by boards:** the award names one of those boards'
+  decisions, recorded in Governance, before release. Grants reads board
+  decisions through Governance's server, never its tables.
+- **Rules for awards, none in force covering the amount:** the award cannot
+  be released. It can still be recorded, so a programme can see the gap.
+- **No rule for awards, or Governance off:** nothing changes.
+
+Release asks the rules again, so authority that lapsed after the award was
+recorded stops it then. The release page holds back awards that are not
+ready and says why; the API refuses a release that names one. The database
+refuses to release an award whose approval request is not approved, whatever
+the server does. Decisions imported as already released are left alone.

@@ -15,6 +15,7 @@ import { useState } from 'react';
 import type { DecisionList, Submission } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { formatMoment } from '../programme/format.ts';
+import { AwardAuthority } from './AwardAuthority.tsx';
 import { DecisionDialog } from './DecisionDialog.tsx';
 import { loadDecisions } from './loaders.ts';
 import { decisionsPath } from './paths.ts';
@@ -29,6 +30,16 @@ function Body({ submission, initial }: { submission: Placed; initial: DecisionLi
   const row = list.submissions.find(({ submissionId }) => submissionId === submission.id) ?? null;
   const decision = row?.decision ?? null;
   const releasedAt = decision?.releasedAt ?? null;
+
+  /** Reads the round's decisions again after a change, and says what changed. */
+  async function refresh(done: string) {
+    try {
+      setList(await loadDecisions(submission.round.id));
+      setNotice(done);
+    } catch (error) {
+      setNotice(`${done} The panel could not be refreshed: ${problemLines(error).join(' ')}`);
+    }
+  }
 
   return (
     <>
@@ -54,6 +65,16 @@ function Body({ submission, initial }: { submission: Placed; initial: DecisionLi
           </p>
         </div>
       )}
+      {row?.authority && (
+        <AwardAuthority
+          submissionId={row.submissionId}
+          organisation={row.organisation.name}
+          standing={row.authority}
+          onChanged={(changed) => {
+            void refresh(changed);
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {row && releasedAt === null && (
           <Button
@@ -76,18 +97,8 @@ function Body({ submission, initial }: { submission: Placed; initial: DecisionLi
         range={list.round}
         onRecorded={(recorded) => {
           setRecording(false);
-          loadDecisions(submission.round.id).then(
-            (next) => {
-              setList(next);
-              setNotice(
-                `Decision recorded for ${recorded.organisation.name}. Only staff can see it.`,
-              );
-            },
-            (error: unknown) => {
-              setNotice(
-                `Decision recorded. The panel could not be refreshed: ${problemLines(error).join(' ')}`,
-              );
-            },
+          void refresh(
+            `Decision recorded for ${recorded.organisation.name}. Only staff can see it.`,
           );
         }}
       />

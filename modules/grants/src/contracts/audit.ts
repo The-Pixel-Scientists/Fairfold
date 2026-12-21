@@ -57,6 +57,8 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.decision.recorded',
   'grants.decision.changed',
   'grants.decision.released',
+  'grants.decision.approval_asked',
+  'grants.decision.board_decision_named',
   'grants.decision_email.sent',
   'grants.decision_email.failed',
   'grants.decision_email.resent',

@@ -59,3 +59,16 @@ export function deliveryWords({ sent, failed, pending }: EmailDelivery): string 
     ...(failed > 0 ? [`${String(failed)} could not be sent.`] : []),
   ].join(' ');
 }
+
+/**
+ * Unreleased awards not yet ready under the delegated authority (#334): the
+ * release page holds them back, and the API would refuse them.
+ */
+export const heldBack = (rows: readonly DecisionRow[]): readonly DecisionRow[] =>
+  rows.filter(
+    (row) =>
+      row.decision !== null &&
+      row.decision.releasedAt === null &&
+      row.authority !== null &&
+      !row.authority.ready,
+  );

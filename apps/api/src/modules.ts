@@ -1046,6 +1046,9 @@ export function composeModules(
       route(decisionRoutes.previewDecisionEmail, grants.previewDecisionEmail),
       route(decisionRoutes.releaseDecisions, grants.releaseDecisions),
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
+      route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
+      route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),
+      route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
       route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
       // The same list as the programme pages, for a member who exports but does not manage programmes.

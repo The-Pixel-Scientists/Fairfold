@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables the decision routes use, with the columns they touch (migration
-// 0013 and the tables it refers to). Inserts take `tenant_id` from
+// The tables the decision routes use, with the columns they touch (migrations
+// 0013 and 0386, and the tables they refer to). Inserts take `tenant_id` from
 // `app.current_tenant_id()`, the transaction's own tenant, never from a value.
 
 import type {
@@ -54,6 +54,10 @@ type DecisionTables = {
     recorded_by: string;
     released_at: Date | null;
     released_by: string | null;
+    /** The award's approval request, under the delegated authority (migration 0386). */
+    approval_request_id: string | null;
+    /** The board's decision in Governance that approves the award (migration 0386). */
+    board_decision_id: string | null;
     created_by: string;
     updated_by: string;
   };

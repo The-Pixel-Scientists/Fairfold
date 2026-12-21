@@ -530,6 +530,7 @@ export interface DecisionLabel {
   readonly outcome: string;
   readonly decidedOn: string;
   readonly board: string;
+  readonly boardId: string;
 }
 
 /**
@@ -551,6 +552,7 @@ export async function decisionLabels(
       'd.outcome',
       eb.cast<string>('d.decided_on', 'text').as('decided_on'),
       'b.name as board',
+      'b.id as board_id',
     ])
     .orderBy('d.decided_on', 'desc')
     .orderBy('d.id');
@@ -562,5 +564,6 @@ export async function decisionLabels(
     outcome: row.outcome,
     decidedOn: row.decided_on,
     board: row.board,
+    boardId: row.board_id,
   }));
 }

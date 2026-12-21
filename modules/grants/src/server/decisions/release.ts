@@ -8,12 +8,28 @@
 // a job queued to send the email (send.ts). The worker sends it, so a slow
 // or failing mail server never delays or undoes a release. Only a named
 // person's request releases anything.
+//
+// An award is released only once the organisation's delegated authority is
+// met for it (#334, authority.ts), asked again now, so authority that has
+// lapsed since it was recorded stops it. One that is not ready refuses the
+// whole release, naming each; the console releases only those that are.
+
+import { formatMoney } from '@pixel-scientists/domain/platform';
 
 import type { ReleaseInput, ReleaseResult, EmailDelivery } from '../../contracts/index.ts';
+import { applicantNames } from '../applicants.ts';
 import { giveFirstCaseOfficers } from '../award/first-officer.ts';
 import { publishDecisionReleased } from '../events/index.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
+import {
+  authorityAsker,
+  boardDecisionsOf,
+  heldBackWords,
+  requestStatuses,
+  standingOf,
+} from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
+import { money } from './read.ts';
 import { queueEmails } from './send.ts';
 import { decisionsDb } from './tables.ts';
 
@@ -21,6 +37,8 @@ const refusals = {
   notReleasable:
     'This submission has no decision waiting to be released in this round. Remove it and try again.',
   none: 'No decisions were released. Remove the ones listed and try again.',
+  heldBack:
+    'No decisions were released. Some awards are not yet approved under your delegated authority: release the others, or get these approved first.',
 } as const;
 
 export function releaseHandlers(deps: DecisionDependencies) {
@@ -45,6 +63,11 @@ export function releaseHandlers(deps: DecisionDependencies) {
       .select([
         'd.id',
         'd.outcome',
+        'd.amount_minor',
+        'd.currency',
+        'd.recorded_by',
+        'd.approval_request_id',
+        'd.board_decision_id',
         'a.id as application_id',
         'a.organisation_id',
         'a.applicant_person_id',
@@ -65,6 +88,62 @@ export function releaseHandlers(deps: DecisionDependencies) {
           : [{ field: `body.submissionIds.${index}`, message: refusals.notReleasable }],
       );
       if (problems.length > 0) throw deps.refuse(409, refusals.none, problems);
+    }
+
+    const awards = decisions.flatMap((decision) =>
+      decision.outcome === 'accepted' && decision.amount_minor !== null
+        ? [{ ...decision, amount_minor: decision.amount_minor }]
+        : [],
+    );
+    if (awards.length > 0) {
+      const ask = authorityAsker(context.workflow);
+      const requests = await requestStatuses(
+        tx,
+        awards.map((award) => award.approval_request_id),
+      );
+      const boards = await boardDecisionsOf(
+        deps,
+        tx,
+        awards.map((award) => award.board_decision_id),
+      );
+      const held: { applicationId: string; partyId: string; words: string }[] = [];
+      for (const award of awards) {
+        const standing = await standingOf(
+          context.workflow,
+          await ask(Number(award.amount_minor), award.currency),
+          award,
+          award.approval_request_id === null ? undefined : requests.get(award.approval_request_id),
+          (id) => boards.get(id)?.boardId,
+        );
+        if (standing !== null && !standing.ready) {
+          held.push({
+            applicationId: award.application_id,
+            partyId: award.organisation_id ?? award.applicant_person_id,
+            words: heldBackWords(
+              standing.state,
+              formatMoney(money(award.amount_minor, award.currency)),
+            ),
+          });
+        }
+      }
+      if (held.length > 0) {
+        const names = await applicantNames(
+          tx,
+          held.map(({ partyId }) => partyId),
+        );
+        const chosen = input.body.release === 'chosen' ? input.body.submissionIds : [];
+        throw deps.refuse(
+          409,
+          refusals.heldBack,
+          held.map(({ applicationId, partyId, words }) => {
+            const index = chosen.indexOf(applicationId);
+            return {
+              field: index < 0 ? 'body.release' : `body.submissionIds.${index}`,
+              message: `${names.get(partyId) ?? 'An applicant'}: ${words}`,
+            };
+          }),
+        );
+      }
     }
 
     if (decisions.length > 0) {
