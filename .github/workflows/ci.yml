@@ -33,14 +33,17 @@ on:
 permissions:
   contents: read
 
-# Only the newest run for a branch or pull request is worth finishing, so a
-# new push cancels the one in progress, on main as well as on pull requests.
-# The organisation's runners are shared with other repositories, and a run
-# here takes about 35 of them. The nightly run has a group of its own, so a
-# push to main never cancels it and it never cancels a push's run.
+# On a pull request only the newest run is worth finishing, so a new push
+# cancels the one in progress. The organisation's runners are shared with
+# other repositories, and a run here takes about 35 of them. On main a run
+# in progress always finishes: merges land faster than a run takes, so
+# cancelling there left main with no finished run from one day to the next
+# (20 to 21 Dec). GitHub keeps only the newest run waiting behind it, so
+# main costs at most one run at a time. The nightly run has a group of its
+# own, so a push to main never holds it up and it never holds up a push.
 concurrency:
   group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # A step with no shell runs as `bash -e`, without pipefail, so a failure
 # before a pipe (the stack's specs go through `tee`) would pass.
