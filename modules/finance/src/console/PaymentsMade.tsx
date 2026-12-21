@@ -3,7 +3,7 @@
 // What a payee has been paid, all time: on the payee's own page, and on the
 // organisation's record in CRM, where the payee is the organisation.
 
-import { DataTable, Link, Panel, Stats, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { DataTable, Link, Panel, Stats, Tag, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { PaymentLedger, PaymentRequest } from '../contracts/index.ts';
@@ -25,7 +25,22 @@ const paidColumns: readonly Column<PaymentRequest>[] = [
     rowHeader: true,
     cell: (payment) => (payment.paidOn === null ? '' : formatDate(payment.paidOn)),
   },
-  { key: 'for', header: 'For', cell: (payment) => sourceWords(payment.source) },
+  {
+    key: 'for',
+    header: 'For',
+    cell: (payment) => (
+      <>
+        {sourceWords(payment.source)}
+        {payment.cameBack !== null && (
+          // Paid that day, then sent back by the bank, and so not in the total (#285).
+          <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <Tag tone="warning">Came back</Tag>
+            {formatDate(payment.cameBack.on)}
+          </span>
+        )}
+      </>
+    ),
+  },
   {
     key: 'amount',
     header: 'Amount',
@@ -41,7 +56,16 @@ function Made({ ledger }: { ledger: PaymentLedger }) {
         label="Paid to this payee"
         items={[
           { label: 'Payments', value: String(ledger.totals.payments) },
-          { label: 'Paid in all', value: pounds(ledger.totals.paidMinor, ledger.currency) },
+          {
+            label: 'Paid in all',
+            // What reached the payee: a payment the bank sent back is not counted (#285).
+            value: pounds(ledger.totals.paidMinor - ledger.totals.returnedMinor, ledger.currency),
+            ...(ledger.totals.returned === 0
+              ? {}
+              : {
+                  detail: `Not counting ${pounds(ledger.totals.returnedMinor, ledger.currency)} that came back from the bank`,
+                }),
+          },
           { label: 'Last paid', value: lastPaid(ledger.payments) },
         ]}
       />
