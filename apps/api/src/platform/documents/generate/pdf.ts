@@ -76,6 +76,11 @@ function block(doc: Doc, parent: Parent, item: DocumentBlock) {
     case 'table':
       doc.table({
         structParent: parent,
+        // A wide table gives its first column, which names the row, more room than
+        // the figures beside it, so a name is not broken in the middle of a word.
+        ...(item.header.length >= 4
+          ? { columnStyles: (column: number) => (column === 0 ? { width: '28%' } : '*') }
+          : {}),
         data: [
           item.header.map((text) => ({ text, type: 'TH', scope: 'Column' }) as const),
           ...item.rows,

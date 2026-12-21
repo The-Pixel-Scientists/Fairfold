@@ -5,11 +5,17 @@
 // organisations the meeting's decisions are about, and the platform's
 // renderer sets it as an accessible PDF. Made on request from live data and
 // never stored, so nothing outlives the response. The figures appear only
-// for a member who may read applications. Each download is recorded as a
+// for a member who may read applications. Since #347 the pack also opens the
+// funding figures with where the financial year's grant-making stands, by
+// programme, and counts what Payments paid. Each download is recorded as a
 // read of the meeting.
 
 import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
-import { organisationFigures } from '@pixel-scientists/grants/server';
+import {
+  organisationFigures,
+  type GrantMakingYear,
+  type GrantsPayments,
+} from '@pixel-scientists/grants/server';
 import type { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import type { MeetingPack, PackSection } from '@pixel-scientists/governance/server';
 import { organisationNames } from '@pixel-scientists/party/server';
@@ -22,12 +28,99 @@ type PackRoute = typeof governanceRoutes.downloadMeetingPack;
 
 const pounds = (amountMinor: number, currency: Currency) => formatMoney({ amountMinor, currency });
 
+type Tx = Parameters<Handler<PackRoute>>[0]['tx'];
+
+/** "1 April 2026", from an ISO date, with no time zone in it. */
+const day = (isoDate: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+
+/** What grants lends the pack: where sent instalments stand, and the year's grant-making. */
+export interface PackGrants {
+  readonly states?: GrantsPayments['states'] | undefined;
+  readonly year?: ((tx: Tx) => Promise<GrantMakingYear | null>) | undefined;
+}
+
+/**
+ * Where the financial year's grant-making stands, by programme with a total
+ * (#347): what was awarded, what has been paid, and what is still to pay
+ * before and after the year end. Null when there is nothing to show.
+ */
+export function grantMakingSection(year: GrantMakingYear | null): PackSection | null {
+  if (year === null || year.programmes.length === 0) return null;
+  const money = (amountMinor: number) => pounds(amountMinor, year.currency);
+  const total = (
+    key:
+      | 'awarded'
+      | 'awardedMinor'
+      | 'paidMinor'
+      | 'dueThisYearMinor'
+      | 'afterYearMinor'
+      | 'contingentMinor',
+  ) => year.programmes.reduce((sum, line) => sum + line[key], 0);
+  const contingent = total('contingentMinor');
+  const owed = total('dueThisYearMinor') + total('afterYearMinor');
+  const notes = [
+    `The financial year from ${day(year.from)} to ${day(year.to)}, as it stood on ${day(year.today)}. Amounts are in ${year.currency}.`,
+    owed === 0
+      ? 'Nothing is still to pay on the grants made.'
+      : contingent === 0
+        ? `All ${money(owed)} still to pay is committed: none of it waits on a condition.`
+        : `Of the ${money(owed)} still to pay, ${money(contingent)} waits on a condition the grantee has still to meet.`,
+    ...(year.missingRates.length === 0
+      ? []
+      : [
+          `Grants in ${year.missingRates.join(', ')} are left out: no exchange rate is recorded for them yet.`,
+        ]),
+  ];
+  return {
+    heading: 'Grant-making this financial year',
+    blocks: [
+      ...notes.map((text) => ({ type: 'paragraph' as const, text })),
+      {
+        type: 'table',
+        header: [
+          'Programme',
+          'Grants made',
+          'Awarded',
+          'Paid',
+          'To pay by year end',
+          'To pay after year end',
+        ],
+        rows: [
+          ...year.programmes.map((line) => [
+            line.name,
+            String(line.awarded),
+            money(line.awardedMinor),
+            money(line.paidMinor),
+            money(line.dueThisYearMinor),
+            money(line.afterYearMinor),
+          ]),
+          [
+            'Total',
+            String(total('awarded')),
+            money(total('awardedMinor')),
+            money(total('paidMinor')),
+            money(total('dueThisYearMinor')),
+            money(total('afterYearMinor')),
+          ],
+        ],
+      },
+    ],
+  };
+}
+
 /** The funding figures behind the decisions, where grants holds any. */
 async function figuresSection(
-  tx: Parameters<Handler<PackRoute>>[0]['tx'],
+  tx: Tx,
   organisationIds: readonly string[],
+  states: PackGrants['states'],
 ): Promise<PackSection | null> {
-  const figures = await organisationFigures(tx, organisationIds);
+  const figures = await organisationFigures(tx, organisationIds, states);
   if (figures.length === 0) return null;
   const names = await organisationNames(tx, organisationIds);
   return {
@@ -57,18 +150,20 @@ export const meetingPackFileName = (heldOn: string) => `board-pack-${heldOn}.pdf
 
 export function meetingPackHandler(
   meetingPack: (args: Parameters<Handler<PackRoute>>[0]) => Promise<MeetingPack>,
+  grants: PackGrants = {},
   now: () => Date = () => new Date(),
 ): Handler<PackRoute> {
   return async (args) => {
     const { tx, context, input } = args;
     const pack = await meetingPack(args);
     const sections = [...pack.sections];
-    if (
-      pack.organisationIds.length > 0 &&
-      (context.membership.permissions as ReadonlySet<string>).has('grants.applications.read')
-    ) {
-      const figures = await figuresSection(tx, pack.organisationIds);
-      if (figures !== null) sections.push(figures);
+    if ((context.membership.permissions as ReadonlySet<string>).has('grants.applications.read')) {
+      const year = grantMakingSection((await grants.year?.(tx)) ?? null);
+      if (year !== null) sections.push(year);
+      if (pack.organisationIds.length > 0) {
+        const figures = await figuresSection(tx, pack.organisationIds, grants.states);
+        if (figures !== null) sections.push(figures);
+      }
     }
     const model: DocumentModel = {
       title: pack.title,

@@ -31,6 +31,7 @@ import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
+import { yearEndOf } from './commitments.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { funderToday } from '@pixel-scientists/db';
@@ -74,6 +75,7 @@ type RegisterTables = {
     paid_on: string | null;
     requested_at: Date | null;
     position: number;
+    basis: string;
   };
   'grants.progress_report': {
     application_id: string;
@@ -84,6 +86,8 @@ type RegisterTables = {
   };
   'grants.agreement': { application_id: string; state: string };
   'grants.closeout': { application_id: string };
+  'app.tenant': { id: string; fiscal_year_start_month: number };
+  'app.tenant_module': { module: string; enabled: boolean };
   'grants.application_owner': { application_id: string; membership_id: string };
   'grants.grant_role': {
     application_id: string;
@@ -128,6 +132,12 @@ interface Built {
     paidOn: string;
     amountMinor: number;
     currency: GrantRow['currency'];
+  }[];
+  /** Each instalment still to pay, in the grant's currency; none once the grant is closed (#347). */
+  readonly owed: readonly {
+    dueOn: string;
+    amountMinor: number;
+    basis: 'liability' | 'contingent';
   }[];
 }
 
@@ -233,6 +243,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             'amount_minor',
             eb.cast<string | null>('paid_on', 'text').as('paid_on'),
             'requested_at',
+            'basis',
           ])
           .where('application_id', 'in', ids)
           .orderBy('due_on')
@@ -366,6 +377,13 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             currency: currencyOf(row.currency),
           })),
         ],
+        owed: isClosed
+          ? []
+          : unpaid.map((row) => ({
+              dueOn: row.due_on,
+              amountMinor: Number(row.amount_minor),
+              basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
+            })),
         dueSoonMinor: isClosed
           ? 0
           : sum(unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor))),
@@ -515,7 +533,122 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
-  return { listGrants, getProgrammeFigures, getGrantYears, getGrantOverview };
+  /**
+   * Where this financial year's grant-making stands, by programme, for a
+   * board pack (#347). The year is the funder's own, from its first month;
+   * amounts are in the base currency. Only released grants count (rule 8),
+   * so a pack never shows an award the grantee has not been told of.
+   * Null while grants is switched off.
+   */
+  async function grantMakingYear(tx: Tx): Promise<GrantMakingYear | null> {
+    const on = await registerDb(tx)
+      .selectFrom('app.tenant_module')
+      .select('enabled')
+      .where('module', '=', 'grants')
+      .executeTakeFirst();
+    if (on?.enabled !== true) return null;
+    const [grants, onDay, tenant] = await Promise.all([
+      allGrants(tx, []),
+      today(tx),
+      registerDb(tx)
+        .selectFrom('app.tenant')
+        .select('fiscal_year_start_month')
+        .executeTakeFirstOrThrow(),
+    ]);
+    const converter = await baseConverter(tx);
+    const { from, to } = financialYearOf(onDay, tenant.fiscal_year_start_month);
+    const inYear = (day: string) => day >= from && day <= to;
+    const inBase = (amountMinor: number, currency: GrantRow['currency']) =>
+      converter.toBase({ amountMinor, currency })?.amountMinor ?? 0;
+    const programmes = new Map<string, GrantMakingYear['programmes'][number]>();
+    for (const { row, payments, owed } of grants) {
+      if (row.status === 'to_release') continue;
+      const line = programmes.get(row.programme.id) ?? {
+        id: row.programme.id,
+        name: row.programme.title,
+        awarded: 0,
+        awardedMinor: 0,
+        paidMinor: 0,
+        dueThisYearMinor: 0,
+        afterYearMinor: 0,
+        contingentMinor: 0,
+      };
+      if (inYear(row.decidedAt.slice(0, 10))) {
+        line.awarded += 1;
+        line.awardedMinor += inBase(row.awardMinor, row.currency);
+      }
+      for (const payment of payments) {
+        if (inYear(payment.paidOn)) line.paidMinor += inBase(payment.amountMinor, payment.currency);
+      }
+      for (const instalment of owed) {
+        const amount = inBase(instalment.amountMinor, row.currency);
+        // One overdue and not paid is still to pay this year.
+        if (instalment.dueOn <= to) line.dueThisYearMinor += amount;
+        else line.afterYearMinor += amount;
+        if (instalment.basis === 'contingent') line.contingentMinor += amount;
+      }
+      programmes.set(row.programme.id, line);
+    }
+    const shown = [...programmes.values()]
+      .filter(
+        (line) => line.awarded + line.paidMinor + line.dueThisYearMinor + line.afterYearMinor > 0,
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+    return {
+      currency: converter.base,
+      from,
+      to,
+      today: onDay,
+      programmes: shown,
+      // Read last: the sums above note each currency they had no rate for.
+      missingRates: [...converter.missing],
+    };
+  }
+
+  return { listGrants, getProgrammeFigures, getGrantYears, getGrantOverview, grantMakingYear };
+}
+
+/** One programme's line in the year's grant-making (#347), in the base currency. */
+export interface GrantMakingProgramme {
+  readonly id: string;
+  readonly name: string;
+  /** Grants decided this financial year, and their amount now. */
+  awarded: number;
+  awardedMinor: number;
+  /** Paid this financial year, whichever way it was paid. */
+  paidMinor: number;
+  /** Still to pay by the year end, overdue instalments included. */
+  dueThisYearMinor: number;
+  /** Still to pay after the year end. */
+  afterYearMinor: number;
+  /** Of what is still to pay, the part that waits on a condition. */
+  contingentMinor: number;
+}
+
+export interface GrantMakingYear {
+  readonly currency: GrantRow['currency'];
+  /** The first and last days of the funder's financial year that holds today. */
+  readonly from: string;
+  readonly to: string;
+  readonly today: string;
+  /** Programmes with anything awarded, paid or still to pay, by name. */
+  readonly programmes: readonly GrantMakingProgramme[];
+  /** Currencies with no rate recorded: their grants are left out of the amounts. */
+  readonly missingRates: readonly GrantRow['currency'][];
+}
+
+/**
+ * The first and last days of the financial year `today` falls in, for a year
+ * starting in month `start` (1 to 12): 1 April 2026 to 31 March 2027 for a
+ * year from April, on any day in between.
+ */
+export function financialYearOf(today: string, start: number): { from: string; to: string } {
+  const [year = 0, month = 1] = today.split('-').map(Number);
+  const startYear = month >= start ? year : year - 1;
+  return {
+    from: `${String(startYear)}-${String(start).padStart(2, '0')}-01`,
+    to: yearEndOf(today, start),
+  };
 }
 
 type Converter = Awaited<ReturnType<typeof baseConverter>>;

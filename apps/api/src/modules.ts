@@ -1128,7 +1128,13 @@ export function composeModules(
       route(governanceRoutes.archiveBoard, governance.archiveBoard),
       route(governanceRoutes.listMeetings, governance.listMeetings),
       route(governanceRoutes.getMeeting, governance.getMeeting),
-      route(governanceRoutes.downloadMeetingPack, meetingPackHandler(governance.meetingPack)),
+      route(
+        governanceRoutes.downloadMeetingPack,
+        meetingPackHandler(governance.meetingPack, {
+          states: (tx, ids) => grantsPayments.states(tx, ids),
+          year: (tx) => grants.grantMakingYear(tx),
+        }),
+      ),
       route(governanceRoutes.createMeeting, governance.createMeeting, {
         replay: ({ tx, context, id }) =>
           governance.getMeeting({ tx, context, input: { params: { meetingId: created(id) } } }),
