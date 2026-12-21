@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Bank details for the first two payees waiting in Payments, so a payment
+// Bank details for the first two UK payees waiting in Payments, so a payment
 // run can be shown from start to finish: made, approved, released as a
-// payment file and marked paid (ADR 0043, ADR 0051).
+// payment file and marked paid (ADR 0043, ADR 0051), and for each payee
+// abroad an IBAN (ADR 0063).
 //
 // Each account is plainly invented: a sort code beginning 00-99, which no
-// bank uses, and an account number counted up from 12345678. Each was
+// bank uses, and an account number counted up from 12345678; abroad, an
+// IBAN and BIC at a bank called DEMO, which no bank is. Each was
 // entered by whoever prepares payments, verified by phone by whoever
 // approves them, and approved long enough ago for its cooling-off period
 // to have ended.
@@ -29,6 +31,11 @@ const KEY_VERSION = 1;
 const TABLE = 'finance.bank_account_version';
 
 type Column = 'account_name' | 'sort_code' | 'account_number' | 'roll_number' | 'bank_code';
+
+/** An invented IBAN for a payee abroad, by country: a bank called DEMO, with valid check digits. */
+const IBANS: Readonly<Record<string, { readonly iban: string; readonly bic: string }>> = {
+  NL: { iban: 'NL95DEMO0012345678', bic: 'DEMONL2A' },
+};
 
 /** The demo's bank details secret, or undefined when none is set. */
 export function readBankDetailsSecret(env: Env): string | undefined {
@@ -105,13 +112,25 @@ export async function writeBankDetails(writer: PartWriter, secret: string): Prom
     `SELECT o.id AS party_id, o.name
        FROM finance.payment_request r
        JOIN party.organisation o ON o.id = r.payee_party_id
-      WHERE r.tenant_id = $1 AND r.status = 'requested'
+      WHERE r.tenant_id = $1 AND r.status = 'requested' AND o.address_country_code = 'GB'
       GROUP BY o.id, o.name
       ORDER BY min(r.due_on), o.name
       LIMIT 2`,
     [tenantId],
   );
   if (payees.length === 0) throw new Error('The demo funder has no payee waiting in Payments.');
+  const { rows: abroad } = await client.query<{
+    party_id: string;
+    name: string;
+    country: string;
+  }>(
+    `SELECT DISTINCT o.id AS party_id, o.name, o.address_country_code AS country
+       FROM finance.payment_request r
+       JOIN party.organisation o ON o.id = r.payee_party_id
+      WHERE r.tenant_id = $1 AND r.status = 'requested' AND o.address_country_code <> 'GB'
+      ORDER BY o.name`,
+    [tenantId],
+  );
 
   const enteredBy = await holder(writer, 'payments_preparer');
   const verifiedBy = await approversOf(writer);
@@ -126,7 +145,76 @@ export async function writeBankDetails(writer: PartWriter, secret: string): Prom
         verifiedBy,
       });
     }
+    for (const [index, payee] of abroad.entries()) {
+      const account = IBANS[payee.country];
+      if (account === undefined) throw new Error(`The demo has no IBAN for ${payee.country}.`);
+      await writeIbanVersion(writer, secret, {
+        payee,
+        account,
+        entered: new Date(Date.now() - (20 + index) * DAY),
+        enteredBy,
+        verifiedBy,
+      });
+    }
   });
+}
+
+/**
+ * A payee's approved IBAN, entered on `entered` and checked by phone, as
+ * writeBankVersion() does for a UK account. Confirmation of Payee is a UK
+ * service, so none is taken. Call it inside backdated(BANK_TRIGGERS).
+ */
+async function writeIbanVersion(
+  writer: PartWriter,
+  secret: string,
+  {
+    payee,
+    account,
+    entered,
+    enteredBy,
+    verifiedBy,
+  }: {
+    readonly payee: { readonly party_id: string; readonly name: string; readonly country: string };
+    readonly account: { readonly iban: string; readonly bic: string };
+    readonly entered: Date;
+    readonly enteredBy: string;
+    readonly verifiedBy: readonly string[];
+  },
+): Promise<void> {
+  const { insert, tenantId } = writer;
+  const versionId = randomUUID();
+  const seal = (column: Column, value: string) =>
+    sealForDemo(secret, { column, versionId, tenantId }, value);
+  const approved = new Date(entered.getTime() + DAY);
+  await insert(TABLE, {
+    tenant_id: tenantId,
+    id: versionId,
+    payee_party_id: payee.party_id,
+    kind: 'iban',
+    country: payee.country,
+    bic: account.bic,
+    account_name: seal('account_name', payee.name),
+    account_number: seal('account_number', account.iban),
+    key_version: KEY_VERSION,
+    account_last4: account.iban.slice(-4),
+    // As the API fingerprints an IBAN: IBAN where a sort code goes.
+    fingerprint: fingerprintForDemo(secret, tenantId, 'IBAN', account.iban),
+    cop_result: 'not_checked',
+    status: 'approved',
+    proposed_by: enteredBy,
+    proposed_at: entered,
+    approved_at: approved,
+    active_from: new Date(approved.getTime() + 5 * DAY),
+  });
+  for (const [order, member] of verifiedBy.entries()) {
+    await insert('finance.bank_account_verification', {
+      tenant_id: tenantId,
+      version_id: versionId,
+      verified_by: member,
+      method: 'phone_on_record',
+      verified_at: new Date(approved.getTime() - (verifiedBy.length - 1 - order) * 3_600_000),
+    });
+  }
 }
 
 /** The triggers a seeded version and its check pass by: no session is open, and each keeps its own times. */

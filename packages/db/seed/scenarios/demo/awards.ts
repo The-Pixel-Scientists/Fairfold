@@ -157,6 +157,11 @@ const awards: Readonly<Record<string, AwardPlan>> = {
       ['Final report', 166, due()],
     ],
   },
+  // The twin town's group (ADR 0063): paid in one go, to a Dutch IBAN, once Payments pays it.
+  'Stichting Vrienden van Hollinsea': {
+    payments: [[1, 10, 'liability']],
+    reports: [['End of grant report', 140, due()]],
+  },
   // The prize and the challenge's winners (prizes.ts): a prize paid in one go, and a pilot paid in two halves.
   'Coldwell Coders': {
     payments: [[1, -30, { paid: -28 }]],
