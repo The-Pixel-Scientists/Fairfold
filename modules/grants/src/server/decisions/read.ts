@@ -11,6 +11,13 @@ import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.
 import { weightedTotal, spreadOf } from '../assessment/totals.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
+import {
+  authorityAsker,
+  boardDecisionsOf,
+  describeStanding,
+  requestStatuses,
+} from './authority.ts';
+import type { AwardWorkflow, DecisionDependencies } from './context.ts';
 import { decisionsDb } from './tables.ts';
 
 export const money = (amountMinor: string, currency: string | null): Money => ({
@@ -61,8 +68,19 @@ async function reviewsOf(
   );
 }
 
-/** The round's submitted submissions, highest mean score first, with their decisions and emails. */
-export async function readDecisionList(tx: Tx, roundId: string): Promise<DecisionList | undefined> {
+/**
+ * The round's submitted submissions, highest mean score first, with their
+ * decisions and emails, and each unreleased award's standing with the
+ * delegated authority (#334).
+ */
+export async function readDecisionList(
+  tx: Tx,
+  roundId: string,
+  authority: {
+    readonly workflow: AwardWorkflow;
+    readonly deps: Pick<DecisionDependencies, 'boardDecisions'>;
+  },
+): Promise<DecisionList | undefined> {
   const round = await readRound(tx, roundId);
   if (round === undefined) return undefined;
 
@@ -81,7 +99,10 @@ export async function readDecisionList(tx: Tx, roundId: string): Promise<Decisio
       'd.amount_minor',
       'd.currency',
       'd.recorded_at',
+      'd.recorded_by',
       'd.released_at',
+      'd.approval_request_id',
+      'd.board_decision_id',
       'e.status as email_status',
     ])
     .where('a.round_id', '=', roundId)
@@ -96,6 +117,38 @@ export async function readDecisionList(tx: Tx, roundId: string): Promise<Decisio
       )),
     ].map(([id, name]) => [id, { id, name }]),
   );
+
+  const awards = rows.flatMap((row) =>
+    row.outcome === 'accepted' &&
+    row.released_at === null &&
+    row.amount_minor !== null &&
+    row.recorded_by !== null
+      ? [{ ...row, amount_minor: row.amount_minor, recorded_by: row.recorded_by }]
+      : [],
+  );
+  const requests = await requestStatuses(
+    tx,
+    awards.map((row) => row.approval_request_id),
+  );
+  const boardDecisions = await boardDecisionsOf(
+    authority.deps,
+    tx,
+    awards.map((row) => row.board_decision_id),
+  );
+  const ask = authorityAsker(authority.workflow);
+  const standings = new Map<string, DecisionRow['authority']>();
+  for (const award of awards) {
+    standings.set(
+      award.id,
+      await describeStanding(
+        authority.workflow,
+        await ask(Number(award.amount_minor), award.currency),
+        award,
+        award.approval_request_id === null ? undefined : requests.get(award.approval_request_id),
+        boardDecisions,
+      ),
+    );
+  }
 
   let awarded = 0;
   let unsentEmails = 0;
@@ -118,6 +171,7 @@ export async function readDecisionList(tx: Tx, roundId: string): Promise<Decisio
         reviews: scored?.reviews ?? 0,
         decision,
         email: row.email_status,
+        authority: standings.get(row.id) ?? null,
       },
     ];
   });

@@ -16,6 +16,7 @@ const row = (decision: DecisionRow['decision']): DecisionRow => ({
   reviews: 0,
   decision,
   email: null,
+  authority: null,
 });
 
 const made = (outcome: 'accepted' | 'waitlisted' | 'declined', releasedAt: string | null) => ({

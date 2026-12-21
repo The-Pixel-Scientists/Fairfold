@@ -148,6 +148,19 @@ export interface RequestWorkflow {
   /** The pending requests the member may decide, or made, oldest first. */
   list(view: 'to_decide' | 'mine', cursor?: string): Promise<ApprovalPage>;
   /** Each step of the workflows that are on, with the count the organisation has set. */
+  /**
+   * What the organisation's delegated authority says about an action and an
+   * amount, without asking anyone (#334): null where nothing governs it
+   * (Governance off, or no rule for the action), `none` where rules exist
+   * and none in force covers the amount, otherwise the authority a request
+   * would keep. A tool that settles a governed matter without a request,
+   * such as an award its recorder holds the authority for, asks here first.
+   */
+  authority(governed: Governed): Promise<RequestAuthority | null | 'none'>;
+  /** Whether a member holds an authority now, by their roles and teams. */
+  holds(membershipId: string, authority: RequestAuthority): Promise<boolean>;
+  /** Who holds an authority, by name as each reads now, for the screens. */
+  describeAuthority(authority: RequestAuthority): Promise<NonNullable<AuthorityNames>>;
   settings(): Promise<ApprovalSettings>;
   /**
    * Sets how many approvers a step needs from now on, as the workflow's next
@@ -162,6 +175,8 @@ export interface RequestWorkflow {
 }
 
 export type WorkflowService = (request: WorkflowRequest) => RequestWorkflow;
+
+type AuthorityNames = ApprovalRequestDetail['authority'];
 
 /** A request's `requested_at` as the database writes it, so a page boundary loses no microseconds. */
 const cursorSchema = z.tuple([
@@ -281,23 +296,25 @@ export function createWorkflowService(
       return [...byKey.keys()].filter((key) => moduleOn(moduleOf(key), stored.get(moduleOf(key))));
     }
 
-    /** The roles and teams the member holds now, read once. */
+    /** The roles and teams a member holds now. */
+    async function holdingsOf(membershipId: string): Promise<Holdings> {
+      const own = await db
+        .selectFrom('app.membership')
+        .select('roles')
+        .where('id', '=', membershipId)
+        .executeTakeFirst();
+      const teams = await db
+        .selectFrom('app.team_member')
+        .select('team_id')
+        .where('membership_id', '=', membershipId)
+        .where('removed_at', 'is', null)
+        .execute();
+      return { roles: own?.roles ?? [], teamIds: teams.map(({ team_id }) => team_id) };
+    }
+
+    /** The session member's, read once. */
     let held: Promise<Holdings> | undefined;
-    const holdings = (): Promise<Holdings> =>
-      (held ??= (async () => {
-        const own = await db
-          .selectFrom('app.membership')
-          .select('roles')
-          .where('id', '=', membership.id)
-          .executeTakeFirst();
-        const teams = await db
-          .selectFrom('app.team_member')
-          .select('team_id')
-          .where('membership_id', '=', membership.id)
-          .where('removed_at', 'is', null)
-          .execute();
-        return { roles: own?.roles ?? [], teamIds: teams.map(({ team_id }) => team_id) };
-      })());
+    const holdings = (): Promise<Holdings> => (held ??= holdingsOf(membership.id));
 
     const authorityOf = (row: RequestRow): RequestAuthority | null =>
       row.authority === null ? null : requestAuthoritySchema.parse(row.authority);
@@ -326,6 +343,13 @@ export function createWorkflowService(
      * organisation has none for the action.
      */
     async function authorityFor(governed: Governed): Promise<RequestAuthority | null> {
+      const pinned = await answerFor(governed);
+      if (pinned === 'none') throw refusal('no_authority');
+      return pinned;
+    }
+
+    /** As authorityFor(), with `none` answered rather than refused. */
+    async function answerFor(governed: Governed): Promise<RequestAuthority | null | 'none'> {
       if (
         delegated === undefined ||
         !moduleOn('governance', (await switches()).get('governance'))
@@ -356,9 +380,7 @@ export function createWorkflowService(
         if (rate === undefined) throw refusal('no_rate');
         amountMinor = convert({ amountMinor, currency }, rate.rate, base).amountMinor;
       }
-      const pinned = pinAuthority(await delegated.answer(tx, governed.action, amountMinor));
-      if (pinned === 'none') throw refusal('no_authority');
-      return pinned;
+      return pinAuthority(await delegated.answer(tx, governed.action, amountMinor));
     }
 
     /** Who holds a request's authority, by name as each reads now, for the screens. */
@@ -718,6 +740,18 @@ export function createWorkflowService(
           ...(await partyOf(loaded)),
         });
         return detail(await loadOrThrow(id));
+      },
+
+      authority: answerFor,
+
+      async holds(membershipId, authority) {
+        return holdsAuthority(authority, await holdingsOf(membershipId));
+      },
+
+      async describeAuthority(authority) {
+        const names = await authorityNames(authority);
+        if (names === null) throw new Error('An authority always has names.');
+        return names;
       },
 
       settings,

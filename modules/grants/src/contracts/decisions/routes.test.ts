@@ -43,6 +43,21 @@ describe('decision routes', () => {
       ['GET /console/submissions/:submissionId/decision/email', 'grants.decisions.record', false],
       ['POST /console/rounds/:roundId/decisions/release', 'grants.decisions.release', true],
       ['POST /console/rounds/:roundId/decision-emails/send', 'grants.decisions.release', true],
+      [
+        'POST /console/submissions/:submissionId/decision/approval',
+        'grants.decisions.record',
+        false,
+      ],
+      [
+        'GET /console/submissions/:submissionId/decision/board-decisions',
+        'grants.decisions.record',
+        false,
+      ],
+      [
+        'PUT /console/submissions/:submissionId/decision/board-decision',
+        'grants.decisions.record',
+        false,
+      ],
     ]);
     for (const route of routes) {
       expect(route).toMatchObject({ audience: 'console', module: 'grants', scope: 'tenant' });
@@ -175,6 +190,7 @@ describe('the decision list', () => {
             releasedAt: null,
           },
           email: null,
+          authority: null,
         },
       ],
       awarded: minor(2_500_000),

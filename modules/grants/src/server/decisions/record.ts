@@ -8,6 +8,13 @@
 // its decisions, and the update then finds them released. The database
 // refuses a decision on an application that is not submitted and any change
 // to a released one; the checks here say why in plain words.
+//
+// An award goes through the organisation's delegated authority (#334,
+// authority.ts): recording one that needs approval asks for it in the same
+// transaction, and changing one drops its approval or board's decision, so
+// it is approved again. A change to an award waiting for approval withdraws
+// the request where the person changing it asked for it, and is refused
+// where someone else did.
 
 import { formatMoney, messages, type FieldProblem } from '@pixel-scientists/domain/platform';
 
@@ -18,6 +25,7 @@ import type {
   Recorded,
 } from '../../contracts/index.ts';
 import { readRound } from '../programme/read.ts';
+import { askApproval, authorityAsker, needsRequest, requestStatuses } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { toDecision } from './read.ts';
 import { decisionsDb } from './tables.ts';
@@ -28,6 +36,8 @@ const refusals = {
     'This submission was withdrawn, so it cannot be given a decision. Remove it and try again.',
   released: 'This decision has been released, so it can no longer change.',
   none: 'No decisions were recorded. Fix the ones listed and try again.',
+  waiting:
+    'Someone else asked for approval of this award, so it cannot change while it waits. Ask them to withdraw the request, or wait for the decision.',
 } as const;
 
 interface Item {
@@ -68,11 +78,41 @@ export function recordHandlers(deps: DecisionDependencies) {
       (
         await db
           .selectFrom('grants.decision')
-          .select(['id', 'application_id', 'outcome', 'amount_minor', 'released_at'])
+          .select([
+            'id',
+            'application_id',
+            'outcome',
+            'amount_minor',
+            'released_at',
+            'approval_request_id',
+            'board_decision_id',
+          ])
           .where('application_id', 'in', ids)
           .execute()
       ).map((row) => [row.application_id, row]),
     );
+
+    const actor = context.membership.id;
+    const requests = await requestStatuses(
+      tx,
+      [...before.values()].map((row) => row.approval_request_id),
+    );
+    /** The pending request a change to this decision would end, and who asked for it. */
+    const waitingOn = (submissionId: string) => {
+      const requestId = before.get(submissionId)?.approval_request_id ?? null;
+      const request = requestId === null ? undefined : requests.get(requestId);
+      return requestId !== null && request?.status === 'pending'
+        ? { requestId, requestedBy: request.requestedBy }
+        : undefined;
+    };
+    const unchanged = (submissionId: string, decision: DecisionInput) => {
+      const previous = before.get(submissionId);
+      return (
+        previous?.outcome === decision.outcome &&
+        asNumber(previous.amount_minor) ===
+          (decision.outcome === 'accepted' ? decision.amount.amountMinor : null)
+      );
+    };
 
     const range = `Enter an amount between ${formatMoney(round.awardMinimum)} and ${formatMoney(round.awardMaximum)}.`;
     const outOfRange: FieldProblem[] = [];
@@ -89,8 +129,12 @@ export function recordHandlers(deps: DecisionDependencies) {
             : before.get(submissionId)?.released_at
               ? refusals.released
               : undefined;
-      if (message !== undefined) {
-        unfit.push({ field, message });
+      const blocked =
+        message === undefined &&
+        !unchanged(submissionId, decision) &&
+        (waitingOn(submissionId)?.requestedBy ?? actor) !== actor;
+      if (message !== undefined || blocked) {
+        unfit.push({ field, message: message ?? refusals.waiting });
       } else if (
         decision.outcome === 'accepted' &&
         decision.amount.currency !== round.awardMinimum.currency
@@ -120,16 +164,15 @@ export function recordHandlers(deps: DecisionDependencies) {
       throw deps.refuse(outOfRange.length > 0 ? 400 : 409, detail, problems);
     }
 
-    const actor = context.membership.id;
+    const ask = authorityAsker(context.workflow);
     let written = 0;
     for (const { submissionId, decision } of items) {
       const amountMinor = decision.outcome === 'accepted' ? decision.amount.amountMinor : null;
       const previous = before.get(submissionId);
-      if (
-        previous?.outcome === decision.outcome &&
-        asNumber(previous.amount_minor) === amountMinor
-      ) {
-        continue;
+      if (unchanged(submissionId, decision)) continue;
+      const waiting = waitingOn(submissionId);
+      if (waiting !== undefined) {
+        await context.workflow.withdraw(waiting.requestId, 'changes_needed');
       }
       const values = {
         outcome: decision.outcome,
@@ -154,7 +197,8 @@ export function recordHandlers(deps: DecisionDependencies) {
         id = (
           await db
             .updateTable('grants.decision')
-            .set(values)
+            // A changed award is approved again (migration 0386).
+            .set({ ...values, approval_request_id: null, board_decision_id: null })
             .where('id', '=', previous.id)
             .returning('id')
             .executeTakeFirst()
@@ -162,6 +206,23 @@ export function recordHandlers(deps: DecisionDependencies) {
         // A release that committed first leaves no unreleased row to update.
         if (id === undefined) throw deps.refuse(409, refusals.released);
       }
+      let requestId: string | null = null;
+      if (decision.outcome === 'accepted') {
+        const answer = await ask(decision.amount.amountMinor, decision.amount.currency);
+        if (await needsRequest(context.workflow, answer, actor)) {
+          requestId = await askApproval(context.workflow, {
+            amount_minor: String(decision.amount.amountMinor),
+            currency: decision.amount.currency,
+          });
+          await db
+            .updateTable('grants.decision')
+            .set({ approval_request_id: requestId, updated_by: actor })
+            .where('id', '=', id)
+            .execute();
+        }
+      }
+      const approvalBefore = previous?.approval_request_id ?? null;
+      const boardBefore = previous?.board_decision_id ?? null;
       await context.audit.record({
         action: previous === undefined ? 'grants.decision.recorded' : 'grants.decision.changed',
         entityId: id,
@@ -171,6 +232,12 @@ export function recordHandlers(deps: DecisionDependencies) {
             before: asNumber(previous?.amount_minor ?? null),
             after: amountMinor,
           },
+          ...(approvalBefore === requestId
+            ? {}
+            : { [column('approval_request_id')]: { before: approvalBefore, after: requestId } }),
+          ...(boardBefore === null
+            ? {}
+            : { [column('board_decision_id')]: { before: boardBefore, after: null } }),
         },
       });
       written++;

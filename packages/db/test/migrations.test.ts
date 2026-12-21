@@ -171,13 +171,15 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.learning_note`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
-      // (0286) name board decisions.
+      // (0286) and award decisions (0386) name board decisions, and what
+      // names an award decision goes with it.
       await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
                          governance.vote, governance.decision_subject,
                          grants.programme_case,
-                         governance.meeting_task, governance.meeting_attendance`.execute(trx);
+                         governance.meeting_task, governance.meeting_attendance
+                CASCADE`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(

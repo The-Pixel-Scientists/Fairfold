@@ -96,6 +96,7 @@ export const boardDecisionSchema = z.object({
   outcome: z.string(),
   decidedOn: z.iso.date(),
   board: z.string(),
+  boardId: idSchema,
 });
 
 export type BoardDecisionChoice = z.infer<typeof boardDecisionSchema>;

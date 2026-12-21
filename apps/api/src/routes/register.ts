@@ -215,6 +215,9 @@ const noWorkflow: WorkflowService = () => ({
   state: withoutWorkflow,
   read: withoutWorkflow,
   list: withoutWorkflow,
+  authority: withoutWorkflow,
+  holds: withoutWorkflow,
+  describeAuthority: withoutWorkflow,
   settings: withoutWorkflow,
   setApprovers: withoutWorkflow,
 });

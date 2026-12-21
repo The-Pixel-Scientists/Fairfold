@@ -9,6 +9,7 @@ import { readTemplates } from '../programme/read.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { mergeValuesFor } from './email.ts';
 import { readDecisionList } from './read.ts';
+import { awardAuthorityHandlers } from './award-authority.ts';
 import { recordHandlers } from './record.ts';
 import { releaseHandlers } from './release.ts';
 import { decisionsDb } from './tables.ts';
@@ -16,9 +17,13 @@ import { decisionsDb } from './tables.ts';
 export function decisionHandlers(deps: DecisionDependencies) {
   async function listDecisions({
     tx,
+    context,
     input,
   }: DecisionArgs<{ params: { roundId: string } }>): Promise<DecisionList> {
-    return (await readDecisionList(tx, input.params.roundId)) ?? Promise.reject(deps.notFound());
+    return (
+      (await readDecisionList(tx, input.params.roundId, { workflow: context.workflow, deps })) ??
+      Promise.reject(deps.notFound())
+    );
   }
 
   /** The email as the programme's latest template for the outcome would fill it; staff only. */
@@ -54,5 +59,6 @@ export function decisionHandlers(deps: DecisionDependencies) {
     previewDecisionEmail,
     ...recordHandlers(deps),
     ...releaseHandlers(deps),
+    ...awardAuthorityHandlers(deps),
   };
 }

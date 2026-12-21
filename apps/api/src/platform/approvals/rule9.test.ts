@@ -49,6 +49,17 @@ const HANDLERS = [
   // Grants: a member asks for, signs off, turns down or withdraws a move
   // along a round's flow that needs sign-off (flow/).
   'modules/grants/src/server/flow/handlers.ts',
+  // And an award under the delegated authority (#334): recording asks for
+  // approval, or withdraws the recorder's own request when the award changes;
+  // the rest read where a request stands, or name it on the decision.
+  'modules/grants/src/server/decisions/authority.ts',
+  'modules/grants/src/server/decisions/award-authority.ts',
+  'modules/grants/src/server/decisions/read.ts',
+  'modules/grants/src/server/decisions/record.ts',
+  'modules/grants/src/server/decisions/release.ts',
+  'modules/grants/src/server/decisions/tables.ts',
+  // Subject access lists the column that names it, and reads it alone.
+  'modules/grants/src/server/subject-data.ts',
 ];
 
 describe('who can change an approval', () => {

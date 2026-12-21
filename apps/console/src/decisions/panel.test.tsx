@@ -13,7 +13,7 @@ import {
 } from '../submissions/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, decision, list, manager, ok, row } from './fixtures.ts';
+import { api, decision, list, manager, ok, row, standing } from './fixtures.ts';
 
 setUpConsoleTests();
 
@@ -148,6 +148,81 @@ describe("a submission's decision", () => {
     await screen.findByRole('region', { name: 'Organisation' });
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Decision' })).toBeNull();
+    });
+  });
+
+  it('asks again for approval of a rejected award', async () => {
+    const user = userEvent.setup();
+    const award = decision('accepted', {}, 8_000);
+    let held = list([mine({ decision: award, authority: standing({ state: 'rejected' }) })]);
+    const sent = stubApi(
+      detailReads(held, {
+        [api.list]: () => ok(held),
+        [api.ask(one.id)]: () => {
+          held = list([mine({ decision: award, authority: standing({ state: 'waiting' }) })]);
+          return ok(standing({ state: 'waiting' }));
+        },
+      }),
+    );
+    openConsole(DETAIL);
+
+    const region = await panel();
+    expect(await within(region).findByText('Approval rejected')).toBeTruthy();
+    await user.click(within(region).getByRole('button', { name: 'Ask again' }));
+    expect(await within(region).findByText('Waiting for approval')).toBeTruthy();
+    expect(within(region).getByRole('status').textContent).toContain('Approval asked');
+    expect(sent.some(({ key }) => key === api.ask(one.id))).toBe(true);
+  });
+
+  it('names the board’s decision on an award a board decides', async () => {
+    const user = userEvent.setup();
+    const award = decision('accepted', {}, 12_000);
+    const committee = { id: '00000000-0000-4000-8000-000000000901', name: 'Grants committee' };
+    const theirs = {
+      id: '00000000-0000-4000-8000-000000000902',
+      title: 'December awards',
+      outcome: 'Approved',
+      decidedOn: '2026-12-01',
+      board: committee.name,
+      boardId: committee.id,
+    };
+    const board = { state: 'board' as const, approvers: null, holders: [], boards: [committee] };
+    let held = list([mine({ decision: award, authority: standing(board) })]);
+    const sent = stubApi(
+      detailReads(held, {
+        [api.list]: () => ok(held),
+        [api.boardChoices(one.id)]: ok({ boardDecisions: [theirs] }),
+        [api.linkBoard(one.id)]: () => {
+          const linked = standing({
+            ...board,
+            state: 'board_linked',
+            ready: true,
+            boardDecision: theirs,
+          });
+          held = list([mine({ decision: award, authority: linked })]);
+          return ok(linked);
+        },
+      }),
+    );
+    openConsole(DETAIL);
+
+    const region = await panel();
+    expect(await within(region).findByText('Board decides')).toBeTruthy();
+    await user.click(within(region).getByRole('button', { name: 'Name the board’s decision' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Name the board’s decision' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Name this decision' }));
+    expect(
+      within(dialog).getAllByText('Choose the decision that approves this award.').length,
+    ).toBeGreaterThan(0);
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: /The board’s decision/ }),
+      theirs.id,
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Name this decision' }));
+    expect(await within(region).findByText('Board approved')).toBeTruthy();
+    expect(within(region).getByText(/Grants committee: December awards/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === api.linkBoard(one.id))?.body).toEqual({
+      boardDecisionId: theirs.id,
     });
   });
 });

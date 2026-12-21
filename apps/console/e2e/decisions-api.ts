@@ -144,6 +144,7 @@ export async function stubDecisions(
           reviews: 2,
           decision: held ? decisionOf(held) : null,
           email: held?.email ?? null,
+          authority: null,
         };
       }),
       awarded: {

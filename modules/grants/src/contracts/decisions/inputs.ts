@@ -49,3 +49,8 @@ export const releaseInputSchema = z.discriminatedUnion('release', [
 ]);
 
 export type ReleaseInput = z.infer<typeof releaseInputSchema>;
+
+/** The board's decision an award names (#334), or null to name none. */
+export const boardDecisionLinkSchema = z.strictObject({ boardDecisionId: idSchema.nullable() });
+
+export type BoardDecisionLink = z.infer<typeof boardDecisionLinkSchema>;

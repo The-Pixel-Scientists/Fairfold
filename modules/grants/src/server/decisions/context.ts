@@ -5,8 +5,10 @@
 // release the recent sign-in. The acting member comes from the session alone.
 
 import type { AuditChanges } from '@pixel-scientists/db';
+import type { Governed, RequestAuthority } from '@pixel-scientists/domain/workflow';
 
 import type { DecisionEmailErrorCode, GrantsAuditAction } from '../../contracts/index.ts';
+import type { BoardDecisions } from '../programme/case.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -38,6 +40,8 @@ export interface DecisionDependencies extends Pick<
   ): Promise<boolean>;
   /** The applicant portal's origin, which the emails link to. */
   readonly portalOrigin: string;
+  /** Governance's board decisions, which a board's award names (#334). */
+  readonly boardDecisions: BoardDecisions;
 }
 
 export interface DecisionAudit {
@@ -48,10 +52,27 @@ export interface DecisionAudit {
   }): Promise<void>;
 }
 
+/**
+ * The approval engine and the organisation's delegated authority, as the
+ * platform hands them to an award (#334).
+ */
+export interface AwardWorkflow {
+  request(input: { definitionKey: string; stepId: string; governed?: Governed }): Promise<string>;
+  withdraw(requestId: string, reasonCode: 'changes_needed'): Promise<unknown>;
+  authority(governed: Governed): Promise<RequestAuthority | null | 'none'>;
+  holds(membershipId: string, authority: RequestAuthority): Promise<boolean>;
+  describeAuthority(authority: RequestAuthority): Promise<{
+    readonly roles: readonly string[];
+    readonly teams: readonly string[];
+    readonly boards: readonly string[];
+  }>;
+}
+
 export interface DecisionContext {
   readonly requestId: string;
   readonly audit: DecisionAudit;
   readonly membership: { readonly id: string };
+  readonly workflow: AwardWorkflow;
 }
 
 export interface DecisionArgs<I> {

@@ -17592,6 +17592,22 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "approval_request_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "board_decision_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "created_at",
         "perField": false,
         "retention": {
@@ -17609,6 +17625,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "currency",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "definition_key",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -17657,6 +17681,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "released_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "step_id",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

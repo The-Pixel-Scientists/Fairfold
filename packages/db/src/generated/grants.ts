@@ -296,15 +296,19 @@ export interface GrantsConflictDeclaration {
 export interface GrantsDecision {
   amount_minor: Int8 | null;
   application_id: string;
+  approval_request_id: string | null;
+  board_decision_id: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   currency: string | null;
+  definition_key: Generated<string>;
   id: Generated<string>;
   outcome: string;
   recorded_at: Generated<Timestamp>;
   recorded_by: string;
   released_at: Timestamp | null;
   released_by: string | null;
+  step_id: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;

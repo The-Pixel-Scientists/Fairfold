@@ -8,6 +8,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { boardDecisionSchema } from '../programme/case.ts';
 import { outcomeSchema } from '../programme/lists.ts';
 import { decisionEmailStatusSchema } from './lists.ts';
 
@@ -20,6 +21,49 @@ export const decisionSchema = z.object({
 });
 
 export type Decision = z.infer<typeof decisionSchema>;
+
+/**
+ * Where an award stands with the organisation's delegated authority (#334):
+ *
+ * - `own`: whoever recorded it holds the authority alone.
+ * - `not_asked`, `waiting`, `approved`, `rejected`, `withdrawn`: it needs
+ *   approval from the holders, and this is where its request stands.
+ * - `board`: a board decides awards of this size, and no decision of one of
+ *   its `boards` is linked yet. `board_linked`: one is.
+ * - `nobody`: there are rules for awards and none in force covers it.
+ *
+ * Only `ready` ones may be released.
+ */
+export const awardAuthorityStates = [
+  'own',
+  'not_asked',
+  'waiting',
+  'approved',
+  'rejected',
+  'withdrawn',
+  'board',
+  'board_linked',
+  'nobody',
+] as const;
+
+export type AwardAuthorityState = (typeof awardAuthorityStates)[number];
+
+export const awardAuthoritySchema = z.object({
+  state: z.enum(awardAuthorityStates),
+  ready: z.boolean(),
+  /** The latest approval request, where one was asked. */
+  requestId: idSchema.nullable(),
+  /** How many must approve, where a role or team holds it. */
+  approvers: z.int().nullable(),
+  /** The roles and teams whose members may approve it, by name. */
+  holders: z.array(z.string()),
+  /** The boards that decide it, where only boards hold it. */
+  boards: z.array(z.object({ id: idSchema, name: z.string() })),
+  /** The board's decision the award names; null when none, or Governance no longer has it. */
+  boardDecision: boardDecisionSchema.nullable(),
+});
+
+export type AwardAuthority = z.infer<typeof awardAuthoritySchema>;
 
 /**
  * A submission as the decisions page shows it. `meanScore` is the mean of
@@ -35,6 +79,11 @@ export const decisionRowSchema = z.object({
   reviews: z.int(),
   decision: decisionSchema.nullable(),
   email: decisionEmailStatusSchema.nullable(),
+  /**
+   * An unreleased award's standing with the delegated authority; null for
+   * any other decision, or where no rule governs awards (#334).
+   */
+  authority: awardAuthoritySchema.nullable(),
 });
 
 export type DecisionRow = z.infer<typeof decisionRowSchema>;

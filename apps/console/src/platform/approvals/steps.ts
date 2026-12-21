@@ -12,6 +12,7 @@ import type {
 } from '@pixel-scientists/domain/workflow';
 import { bankDetailsWorkflow, paymentRunWorkflow } from '@pixel-scientists/finance/contracts';
 import {
+  awardWorkflow,
   programmeCaseWorkflow,
   stageMoveWorkflow,
   variationWorkflow,
@@ -19,6 +20,7 @@ import {
 import { stepLabel } from '@pixel-scientists/ui';
 
 const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
+  awardWorkflow,
   bankDetailsWorkflow,
   paymentRunWorkflow,
   programmeCaseWorkflow,
@@ -55,10 +57,15 @@ export interface SubjectPage {
   readonly decidedThere?: string;
 }
 
-// Every workflow shipped so far is decided in its own tool, whose route also
-// does the tool's part, so the platform's decide route refuses these
-// requests (ADR 0038) and each one sends the approver to the tool.
+// Most workflows are decided in their own tool, whose route also does the
+// tool's part, so the platform's decide route refuses those requests (ADR
+// 0038) and each one sends the approver to the tool. An award is approved
+// here: approving is all there is to it (#334).
 const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>> = {
+  [awardWorkflow.key]: (id) => ({
+    to: `/submissions/${id}`,
+    label: 'Open the application',
+  }),
   // A bank details request names the version, not the payee, so it opens
   // the payees with a change under way.
   [bankDetailsWorkflow.key]: () => ({

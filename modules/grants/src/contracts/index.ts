@@ -235,6 +235,10 @@ export {
 } from './attachments/routes.ts';
 export { grantsAuditActions, type GrantsAuditAction } from './audit.ts';
 export {
+  awardAuthoritySchema,
+  awardAuthorityStates,
+  type AwardAuthority,
+  type AwardAuthorityState,
   decisionListSchema,
   decisionRowSchema,
   decisionSchema,
@@ -257,10 +261,12 @@ export {
   type RenderedEmail,
 } from './decisions/email.ts';
 export {
+  boardDecisionLinkSchema,
   bulkDecisionInputSchema,
   decisionInputSchema,
   MAX_DECISIONS,
   releaseInputSchema,
+  type BoardDecisionLink,
   type BulkDecisionInput,
   type DecisionInput,
   type ReleaseInput,
@@ -274,7 +280,10 @@ export {
   type DecisionEmailStatus,
 } from './decisions/lists.ts';
 export {
+  askAwardApproval,
   decisionRoutes,
+  linkAwardBoardDecision,
+  listAwardBoardDecisions,
   listDecisions,
   previewDecisionEmail,
   recordDecision,
@@ -631,6 +640,7 @@ export {
   VARIATION_WORKFLOW,
   variationWorkflow,
 } from './award/workflows.ts';
+export { AWARD_STEP, AWARD_WORKFLOW, awardWorkflow } from './decisions/workflow.ts';
 export {
   criterionSchema,
   emailTemplateSchema,
